@@ -53,8 +53,14 @@ namespace Plot3D.Rendering.Software
         public PixelSize CanvasSize { get; private set; }
         public Color Background { get; private set; } = Colors.White;
 
-        /// <summary>Depth bias applied to <see cref="DrawStyle.PushBack"/> geometry so lines lying on it are painted later.</summary>
-        public double PushBackBias { get; set; } = 1e-4;
+        /// <summary>
+        /// Depth bias for <see cref="DrawStyle.PushBack"/> geometry, as a fraction of the mesh's depth range, so lines
+        /// lying on a surface (wireframe, markers) are painted after the triangles they rest on.
+        /// </summary>
+        public double PushBackFraction { get; set; } = 0.05;
+
+        /// <summary>Minimum absolute depth bias for <see cref="DrawStyle.PushBack"/> geometry.</summary>
+        public double PushBackMinimum { get; set; } = 1e-5;
 
         public virtual void BeginFrame(PixelSize size)
         {
@@ -102,7 +108,18 @@ namespace Plot3D.Rendering.Software
             }
 
             int layer = style.Background ? -1 : (style.Depth == DepthMode.Disabled ? 1 : 0);
-            double bias = style.PushBack ? PushBackBias : 0;
+            double bias = 0;
+            if (style.PushBack)
+            {
+                double minDepth = double.MaxValue, maxDepth = double.MinValue;
+                for (int v = 0; v < n; v++)
+                {
+                    if (!visible[v]) continue;
+                    minDepth = System.Math.Min(minDepth, depths[v]);
+                    maxDepth = System.Math.Max(maxDepth, depths[v]);
+                }
+                bias = maxDepth > minDepth ? System.Math.Max(PushBackMinimum, (maxDepth - minDepth) * PushBackFraction) : PushBackMinimum;
+            }
             int count = mesh.ElementCount;
 
             switch (kind)

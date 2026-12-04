@@ -120,6 +120,37 @@ namespace Plot3D
         /// Planar presets (XY, XZ, YZ) switch to orthographic projection so the view looks like a 2D plot;
         /// <see cref="ViewPreset.Isometric"/> switches back to perspective.
         /// </summary>
+        /// <summary>
+        /// Auto-zoom for a box with the given world half-extents centered at the origin. Orthographic views fit the
+        /// box's projection (tight framing for XY/XZ/YZ views); perspective views fit its bounding sphere.
+        /// </summary>
+        public void FitToBox(Vector3 halfExtents, float aspectRatio)
+        {
+            if (!Orthographic)
+            {
+                FitToBox(halfExtents.Length);
+                return;
+            }
+
+            Target = Vector3.Zero;
+            Vector3 right = Right, up = Up;
+            float halfWidth = 0, halfHeight = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3(
+                    (i & 1) == 0 ? -halfExtents.X : halfExtents.X,
+                    (i & 2) == 0 ? -halfExtents.Y : halfExtents.Y,
+                    (i & 4) == 0 ? -halfExtents.Z : halfExtents.Z);
+                halfWidth = Math.Max(halfWidth, Math.Abs(Vector3.Dot(corner, right)));
+                halfHeight = Math.Max(halfHeight, Math.Abs(Vector3.Dot(corner, up)));
+            }
+
+            // leave room around the box for tick labels and axis titles
+            float half = Math.Max(halfHeight, halfWidth / Math.Max(aspectRatio, 0.1f)) * 1.35f;
+            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            Distance = half / (float)Math.Tan(fov / 2);
+        }
+
         public void SetView(ViewPreset preset)
         {
             switch (preset)

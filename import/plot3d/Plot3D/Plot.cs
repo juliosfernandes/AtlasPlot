@@ -203,7 +203,11 @@ namespace Plot3D
         public void AutoScale() { Axes.AutoScale(); }
 
         /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
-        public void AutoZoom() { Camera.FitToBox(Axes.BoundingRadius); }
+        public void AutoZoom()
+        {
+            float aspect = LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f;
+            Camera.FitToBox(Axes.BoxAspect, aspect);
+        }
 
         /// <summary>Default orientation + auto-zoom.</summary>
         public void ResetView()
