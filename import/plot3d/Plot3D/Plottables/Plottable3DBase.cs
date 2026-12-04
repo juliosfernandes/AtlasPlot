@@ -10,7 +10,7 @@ namespace Plot3D.Plottables
     /// backend-neutral <see cref="MeshData"/> in <see cref="BuildGeometry"/> and draw it through
     /// <c>rp.Graphics</c>, so they work with OpenGL, SVG and Skia alike.
     /// </summary>
-    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource, IHighlightable
+    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource
     {
         private readonly MeshData selectionMesh = new MeshData();
         private readonly MeshData highlightMesh = new MeshData();
@@ -43,34 +43,36 @@ namespace Plot3D.Plottables
         public Color SelectionColor { get; set; } = new Color(255, 69, 0);
         public float SelectionMarkerSize { get; set; } = 12f;
 
-        #region Hover highlight (IHighlightable)
+        #region Hover highlight
 
-        /// <summary>Opt-in: when true the MouseMoveHighlight response highlights this plottable under the cursor.</summary>
+        // Not an interface contract: the hover state lives in Plot.CurrentHover (filled by the MouseMoveHover
+        // response from IHitTestable hits). These are just the built-in plottables' own options for drawing it.
+
+        /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
         public bool IsHighlightEnabled { get; set; }
 
         public HighlightTarget HighlightTarget { get; set; } = HighlightTarget.Element;
-
-        public HitTestResult Highlight { get; private set; }
 
         public Color HighlightColor { get; set; } = new Color(255, 190, 0);
 
         /// <summary>Diameter (screen pixels) of the ring drawn around a highlighted point or vertex.</summary>
         public float HighlightMarkerSize { get; set; } = 16f;
 
-        public virtual void SetHighlight(HitTestResult hit)
+        /// <summary>The hover hit on this plottable in the current frame, or null (also null when highlighting is off).</summary>
+        protected HitTestResult GetHover(RenderPack rp)
         {
-            Highlight = hit;
+            HitTestResult hover = rp.Plot.CurrentHover;
+            return IsHighlightEnabled && hover != null && hover.Plottable == this ? hover : null;
         }
 
-        /// <summary>
-        /// Draws hover highlight and selection on top of the plottable. Call at the end of <see cref="Render"/>.
-        /// </summary>
+        /// <summary>Draws hover highlight and selection on top of the plottable. Call at the end of <see cref="Render"/>.</summary>
         protected void RenderInteractionOverlays(RenderPack rp)
         {
-            if (Highlight != null)
+            HitTestResult hover = GetHover(rp);
+            if (hover != null)
             {
-                if (HighlightTarget == HighlightTarget.Plottable) RenderPlottableHighlight(rp);
-                else RenderElementHighlight(rp, Highlight);
+                if (HighlightTarget == HighlightTarget.Plottable) RenderPlottableHighlight(rp, hover);
+                else RenderElementHighlight(rp, hover);
             }
             RenderSelection(rp);
         }
@@ -91,9 +93,9 @@ namespace Plot3D.Plottables
         }
 
         /// <summary>Whole-object highlight. The default rings the element under the cursor; plottables override it.</summary>
-        protected virtual void RenderPlottableHighlight(RenderPack rp)
+        protected virtual void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            RenderElementHighlight(rp, Highlight);
+            RenderElementHighlight(rp, hit);
         }
 
         #endregion

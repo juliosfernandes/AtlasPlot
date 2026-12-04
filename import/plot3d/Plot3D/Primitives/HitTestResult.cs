@@ -71,9 +71,9 @@ namespace Plot3D
         }
     }
 
-    public sealed class HighlightChangedEventArgs : EventArgs
+    public sealed class HoverChangedEventArgs : EventArgs
     {
-        public HighlightChangedEventArgs(HitTestResult current, HitTestResult previous)
+        public HoverChangedEventArgs(HitTestResult current, HitTestResult previous)
         {
             Current = current;
             Previous = previous;

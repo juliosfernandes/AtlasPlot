@@ -39,11 +39,14 @@ namespace Plot3D
 
         public event EventHandler<SelectionChangedEventArgs> SelectionChanged;
 
-        /// <summary>Raised when the hover highlight moves to another element or plottable (or is cleared).</summary>
-        public event EventHandler<HighlightChangedEventArgs> HighlightChanged;
+        /// <summary>Raised when the element under the cursor changes (or the hover is cleared).</summary>
+        public event EventHandler<HoverChangedEventArgs> HoverChanged;
 
-        /// <summary>The current hover highlight, or null.</summary>
-        public HitTestResult CurrentHighlight { get; private set; }
+        /// <summary>
+        /// Hit under the cursor, or null. Maintained by <see cref="HoverAt"/> (the MouseMoveHover response calls it);
+        /// plottables read it while rendering to decide whether and how to highlight themselves.
+        /// </summary>
+        public HitTestResult CurrentHover { get; private set; }
 
         #region Rendering
 
@@ -110,7 +113,7 @@ namespace Plot3D
             lock (Sync)
             {
                 if (!PlottableList.Remove(plottable)) return;
-                if (CurrentHighlight != null && CurrentHighlight.Plottable == plottable) CurrentHighlight = null;
+                if (CurrentHover != null && CurrentHover.Plottable == plottable) CurrentHover = null;
                 var gpu = plottable as IGpuResource;
                 if (gpu != null) pendingRelease.Add(gpu);
             }
@@ -181,58 +184,46 @@ namespace Plot3D
         }
 
         /// <summary>
-        /// Hover: hit-tests the plottables that have highlighting enabled (<see cref="IHighlightable"/> +
-        /// <see cref="IHitTestable"/>) and moves the highlight to the best hit. Returns true if the highlighted
-        /// element or plottable changed (i.e. a redraw is needed).
+        /// Hover: hit-tests the visible <see cref="IHitTestable"/> plottables accepted by <paramref name="filter"/>
+        /// (all when null) and stores the best hit in <see cref="CurrentHover"/>. Returns true if the hovered
+        /// element changed (plottable, index or kind), i.e. a redraw is needed.
         /// </summary>
-        public bool HighlightAt(Pixel pixel, float tolerancePx = 8f)
+        public bool HoverAt(Pixel pixel, float tolerancePx = 8f, Func<IPlottable3D, bool> filter = null)
         {
             if (LastRender == null) return false;
 
             HitTestResult best = null;
             foreach (var p in PlottableList)
             {
-                var highlightable = p as IHighlightable;
                 var hitTestable = p as IHitTestable;
-                if (!p.IsVisible || highlightable == null || !highlightable.IsHighlightEnabled || hitTestable == null) continue;
+                if (!p.IsVisible || hitTestable == null || (filter != null && !filter(p))) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
                 if (hit != null && hit.IsBetterThan(best)) best = hit;
             }
-            return SetHighlight(best);
+            return SetHover(best);
         }
 
-        /// <summary>Removes the hover highlight. Returns true if something was highlighted.</summary>
-        public bool ClearHighlight()
+        /// <summary>Clears <see cref="CurrentHover"/>. Returns true if something was hovered.</summary>
+        public bool ClearHover()
         {
-            return SetHighlight(null);
+            return SetHover(null);
         }
 
-        private bool SetHighlight(HitTestResult hit)
+        private bool SetHover(HitTestResult hit)
         {
-            HitTestResult previous = CurrentHighlight;
-            if (SameHighlightTarget(hit, previous))
-            {
-                // same target: keep the latest hit (e.g. new point under the cursor) without asking for a redraw
-                if (hit != null) ((IHighlightable)hit.Plottable).SetHighlight(hit);
-                CurrentHighlight = hit;
-                return false;
-            }
+            HitTestResult previous = CurrentHover;
+            CurrentHover = hit;
+            if (SameElement(hit, previous)) return false;
 
-            if (previous != null) ((IHighlightable)previous.Plottable).SetHighlight(null);
-            if (hit != null) ((IHighlightable)hit.Plottable).SetHighlight(hit);
-            CurrentHighlight = hit;
-
-            var handler = HighlightChanged;
-            if (handler != null) handler(this, new HighlightChangedEventArgs(hit, previous));
+            var handler = HoverChanged;
+            if (handler != null) handler(this, new HoverChangedEventArgs(hit, previous));
             return true;
         }
 
-        private static bool SameHighlightTarget(HitTestResult a, HitTestResult b)
+        private static bool SameElement(HitTestResult a, HitTestResult b)
         {
             if (a == null || b == null) return a == null && b == null;
-            if (a.Plottable != b.Plottable) return false;
-            var h = a.Plottable as IHighlightable;
-            return (h != null && h.HighlightTarget == HighlightTarget.Plottable) || (a.Index == b.Index && a.Kind == b.Kind);
+            return a.Plottable == b.Plottable && a.Index == b.Index && a.Kind == b.Kind;
         }
 
         public IEnumerable<ISelectable> GetSelected()

@@ -185,7 +185,7 @@ namespace Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = Highlight != null || overlays, // keep edges/markers on top of the fill
+                PushBack = GetHover(rp) != null || overlays, // keep edges/markers on top of the fill
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -218,7 +218,7 @@ namespace Plot3D.Plottables
         protected override HitElementKind ElementKind { get { return HitElementKind.Vertex; } }
 
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
-        protected override void RenderPlottableHighlight(RenderPack rp)
+        protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
             rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
             {

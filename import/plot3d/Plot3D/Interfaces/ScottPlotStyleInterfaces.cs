@@ -69,7 +69,7 @@ namespace Plot3D
         void AutoScale(IEnumerable<IPlottable3D> plottables, IEnumerable<IAxis3D> axes, bool onlyUnset);
     }
 
-    /// <summary>What a hover highlight emphasizes.</summary>
+    /// <summary>What the built-in plottables emphasize when hovered (see <c>Plottable3DBase.HighlightTarget</c>).</summary>
     public enum HighlightTarget
     {
         /// <summary>The element under the cursor (face, vertex, point).</summary>
@@ -77,25 +77,6 @@ namespace Plot3D
 
         /// <summary>The whole plottable.</summary>
         Plottable,
-    }
-
-    /// <summary>
-    /// Plottables that react to the cursor hovering over them. The <c>MouseMoveHighlight</c> response hit-tests
-    /// enabled plottables (<see cref="IHitTestable"/>) on mouse move and calls <see cref="SetHighlight"/> on the one
-    /// under the cursor (and with null on the previous one); each plottable decides how to draw it.
-    /// </summary>
-    public interface IHighlightable
-    {
-        /// <summary>Opt-in per plottable (default off).</summary>
-        bool IsHighlightEnabled { get; set; }
-
-        HighlightTarget HighlightTarget { get; set; }
-
-        /// <summary>The current hover hit, or null.</summary>
-        HitTestResult Highlight { get; }
-
-        /// <summary>Sets (or clears, with null) the hover state. Must be cheap: it is called on mouse move.</summary>
-        void SetHighlight(HitTestResult hit);
     }
 
     public interface IHasLegendText

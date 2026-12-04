@@ -225,7 +225,7 @@ namespace Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = Highlight != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered,
+                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered,
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -313,7 +313,7 @@ namespace Plot3D.Plottables
         }
 
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
-        protected override void RenderPlottableHighlight(RenderPack rp)
+        protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
             rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
             {

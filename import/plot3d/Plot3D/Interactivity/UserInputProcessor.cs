@@ -35,7 +35,7 @@ namespace Plot3D.Interactivity
                 new MouseWheelZoom(),
                 new DoubleClickAutoScale(StandardMouseButtons.Left),
                 new SingleClickSelect(StandardMouseButtons.Left),
-                new MouseMoveHighlight(),
+                new MouseMoveHover(),
                 new KeyboardAutoscale(),
                 new KeyboardAutoZoom(),
                 new KeyboardViewPresets(),

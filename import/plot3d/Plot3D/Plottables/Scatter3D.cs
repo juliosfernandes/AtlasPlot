@@ -147,7 +147,7 @@ namespace Plot3D.Plottables
         }
 
         /// <summary>Whole-object hover: the line and markers redrawn thicker in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
-        protected override void RenderPlottableHighlight(RenderPack rp)
+        protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
             var mvp = Axes.DataToClip;
             if (Xs.Length > 1)
@@ -159,7 +159,7 @@ namespace Plot3D.Plottables
             {
                 Color = HighlightColor, PointSize = Math.Max(MarkerSize, 4f) + 4f, PointShape = MarkerShape.FilledCircle, Depth = DepthMode.Disabled,
             });
-            RenderElementHighlight(rp, Highlight);
+            RenderElementHighlight(rp, hit);
         }
 
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)
