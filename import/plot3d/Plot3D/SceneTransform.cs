@@ -27,7 +27,14 @@ namespace Plot3D
             BoxAspect = boxAspect;
             EqualScale = equalScale;
             ViewProjection = view * projection;
-            LightDirection = (eye - target).LengthSquared > 0 ? Vector3.Normalize(eye - target) : Vector3.UnitZ;
+            // MATLAB's "camlight right": a light 30 degrees right of and above the camera, so faces turned towards
+            // the viewer get different shades (a pure headlight lights them all alike)
+            Vector3 toEye = (eye - target).LengthSquared > 0 ? Vector3.Normalize(eye - target) : Vector3.UnitZ;
+            var right = new Vector3(view.M11, view.M21, view.M31);
+            var up = new Vector3(view.M12, view.M22, view.M32);
+            const float tan30 = 0.577f;
+            Vector3 light = toEye + tan30 * right + tan30 * up;
+            LightDirection = light.LengthSquared > 0 ? Vector3.Normalize(light) : toEye;
         }
 
         public PixelSize Size { get; private set; }

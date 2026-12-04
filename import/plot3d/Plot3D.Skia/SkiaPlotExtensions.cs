@@ -6,16 +6,39 @@ namespace Plot3D.Skia
     /// <summary>Export methods for <see cref="Plot"/> on SkiaSharp (like ScottPlot's SavePng/SaveJpeg).</summary>
     public static class SkiaPlotExtensions
     {
-        /// <summary>Renders the plot into a new raster image.</summary>
-        public static SKImage GetImage(this Plot plot, int width, int height)
+        /// <summary>
+        /// Renders the plot into a new raster image. With <paramref name="supersampling"/> &gt; 1 the scene is painted at
+        /// that many times the resolution and downsampled: smooth silhouettes for translucent surfaces (drawn without
+        /// per-triangle antialiasing to avoid seams). Layout, font sizes and marker sizes are unchanged.
+        /// </summary>
+        public static SKImage GetImage(this Plot plot, int width, int height, int supersampling = 2)
         {
             var backend = new SkiaBackend();
             plot.Render(backend, width, height);
-            using (var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            int k = System.Math.Max(1, supersampling);
+            if (k == 1)
             {
-                backend.Paint(surface.Canvas);
-                surface.Canvas.Flush();
-                return surface.Snapshot();
+                using (var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul)))
+                {
+                    backend.Paint(surface.Canvas);
+                    surface.Canvas.Flush();
+                    return surface.Snapshot();
+                }
+            }
+
+            using (var big = SKSurface.Create(new SKImageInfo(width * k, height * k, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            {
+                big.Canvas.Scale(k, k);
+                backend.Paint(big.Canvas);
+                big.Canvas.Flush();
+                using (SKImage hi = big.Snapshot())
+                using (var small = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul)))
+                using (var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true })
+                {
+                    small.Canvas.DrawImage(hi, new SKRect(0, 0, width, height), paint);
+                    small.Canvas.Flush();
+                    return small.Snapshot();
+                }
             }
         }
 

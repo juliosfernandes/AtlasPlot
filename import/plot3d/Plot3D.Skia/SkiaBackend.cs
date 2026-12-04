@@ -65,12 +65,17 @@ namespace Plot3D.Skia
                             path.LineTo(p.P1.X, p.P1.Y);
                             path.LineTo(p.P2.X, p.P2.Y);
                             path.Close();
-                            bool seams = HideSeams && p.Color.W >= 0.999f;
+                            bool opaque = p.Color.W >= 0.999f;
+                            bool seams = HideSeams && opaque;
                             fill.Color = ToSk(p.Color);
+                            // translucent: no AA, so triangles sharing an edge cover each pixel exactly once (AA would
+                            // leave lighter seams where two partial coverages combine)
+                            fill.IsAntialias = Antialias && (opaque || !HideSeams);
                             fill.Style = seams ? SKPaintStyle.StrokeAndFill : SKPaintStyle.Fill;
                             fill.StrokeWidth = seams ? 0.5f : 0f;
                             canvas.DrawPath(path, fill);
                             fill.Style = SKPaintStyle.Fill;
+                            fill.IsAntialias = Antialias;
                             break;
 
                         case Primitive2DKind.Line:

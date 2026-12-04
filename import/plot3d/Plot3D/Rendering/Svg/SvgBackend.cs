@@ -91,6 +91,8 @@ namespace Plot3D.Rendering.Svg
                     var polygon = Fill(new XElement(Svg + "polygon", new XAttribute("points", Points(p.P0, p.P1, p.P2))), p.Color);
                     if (HideSeams && p.Color.W >= 0.999f)
                         polygon.Add(new XAttribute("stroke", Hex(p.Color)), new XAttribute("stroke-width", "0.5"), new XAttribute("stroke-linejoin", "round"));
+                    else if (HideSeams)
+                        polygon.Add(CrispEdges());
                     return polygon;
 
                 case Primitive2DKind.Line:
@@ -196,8 +198,16 @@ namespace Plot3D.Rendering.Svg
             else Fill(polygon, average);
             if (HideSeams && opaque)
                 polygon.Add(new XAttribute("stroke", fill ?? Hex(average)), new XAttribute("stroke-width", F(SeamStrokeWidth)), new XAttribute("stroke-linejoin", "round"));
+            else if (HideSeams)
+                polygon.Add(CrispEdges());
             root.Add(polygon);
         }
+
+        /// <summary>
+        /// Translucent triangles can't hide seams with a stroke (the overlap would double the opacity). Without
+        /// antialiasing, triangles sharing an edge cover each pixel exactly once, so no lighter seams appear.
+        /// </summary>
+        private static XAttribute CrispEdges() { return new XAttribute("shape-rendering", "crispEdges"); }
 
         private static Pixel Mid(Pixel a, Pixel b) { return new Pixel((a.X + b.X) / 2, (a.Y + b.Y) / 2); }
 
