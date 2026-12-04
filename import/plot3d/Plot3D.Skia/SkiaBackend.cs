@@ -217,13 +217,15 @@ namespace Plot3D.Skia
                     SKShader shader = null;
                     if (piece.IsGradient)
                     {
+                        // opaque stops + one alpha on the paint: translucent gradients with per-stop alpha come out
+                        // too faint in PDF viewers (the alpha ends up applied twice); opacity is uniform per surface
                         shader = SKShader.CreateLinearGradient(
                             new SKPoint(piece.Start.X, piece.Start.Y), new SKPoint(piece.End.X, piece.End.Y),
-                            new[] { ToSk(piece.Colors[0]), ToSk(piece.Colors[1]), ToSk(piece.Colors[2]) },
+                            new[] { ToSk(Opaque(piece.Colors[0])), ToSk(Opaque(piece.Colors[1])), ToSk(Opaque(piece.Colors[2])) },
                             piece.Offsets, SKShaderTileMode.Clamp);
                     }
                     fill.Shader = shader;
-                    fill.Color = shader != null ? SKColors.White : ToSk(piece.Average);
+                    fill.Color = shader != null ? SKColors.White.WithAlpha(ToByte(piece.Average.W)) : ToSk(piece.Average);
                     bool seams = HideSeams && opaque;
                     fill.Style = seams ? SKPaintStyle.StrokeAndFill : SKPaintStyle.Fill;
                     fill.StrokeWidth = seams ? 0.5f : 0f;
@@ -233,6 +235,8 @@ namespace Plot3D.Skia
                     if (shader != null) shader.Dispose();
                 });
         }
+
+        private static Vector4 Opaque(Vector4 c) { return new Vector4(c.X, c.Y, c.Z, 1f); }
 
         private static SKColor ToSk(Vector4 c)
         {
