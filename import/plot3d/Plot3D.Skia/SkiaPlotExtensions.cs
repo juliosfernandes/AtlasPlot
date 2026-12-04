@@ -42,6 +42,21 @@ namespace Plot3D.Skia
             }
         }
 
+        /// <summary>Encoded image in memory (e.g. to return from a web service). No file, no window.</summary>
+        public static byte[] GetImageBytes(this Plot plot, int width, int height, SKEncodedImageFormat format = SKEncodedImageFormat.Png, int quality = 100)
+        {
+            using (SKImage image = plot.GetImage(width, height))
+            using (SKData data = image.Encode(format, quality))
+            {
+                return data.ToArray();
+            }
+        }
+
+        public static byte[] GetPngBytes(this Plot plot, int width, int height)
+        {
+            return plot.GetImageBytes(width, height, SKEncodedImageFormat.Png);
+        }
+
         public static void SavePng(this Plot plot, string path, int width, int height)
         {
             Save(plot, path, width, height, SKEncodedImageFormat.Png, 100);
