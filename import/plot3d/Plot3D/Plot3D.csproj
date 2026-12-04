@@ -76,6 +76,7 @@
     <Compile Include="Legend.cs" />
     <Compile Include="Plot.cs" />
     <Compile Include="PlottableAdder.cs" />
+    <Compile Include="Plottables\ParametricSurface3D.cs" />
     <Compile Include="Plottables\Plottable3DBase.cs" />
     <Compile Include="Plottables\Scatter3D.cs" />
     <Compile Include="Plottables\Surface3D.cs" />

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenTK;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
@@ -102,8 +103,8 @@ namespace Plot3D.Plottables
         /// <summary>Call from subclasses when data changes so the selection highlight is rebuilt.</summary>
         protected void InvalidateSelection() { selectionDirty = true; }
 
-        /// <summary>Draws selected elements as large markers on top of everything.</summary>
-        protected void RenderSelection(RenderPack rp)
+        /// <summary>Draws selected elements as large markers on top of everything (override for faces etc.).</summary>
+        protected virtual void RenderSelection(RenderPack rp)
         {
             if (Selected.Count == 0) return;
 
@@ -130,6 +131,9 @@ namespace Plot3D.Plottables
 
         #endregion
 
+        /// <summary>Kind reported by <see cref="HitTestElements"/> (points for scatters, vertices for meshes).</summary>
+        protected virtual HitElementKind ElementKind { get { return HitElementKind.Point; } }
+
         /// <summary>Nearest element (by <see cref="GetElementCoordinates"/>) within the tolerance. O(n).</summary>
         protected HitTestResult HitTestElements(Pixel pixel, float tolerancePx, int count)
         {
@@ -155,7 +159,9 @@ namespace Plot3D.Plottables
                     bestCoordinates = c;
                 }
             }
-            return best < 0 ? null : new HitTestResult(this, best, bestCoordinates, bestDistance);
+            if (best < 0) return null;
+            Vector4 clip = MathUtil.Transform(new Vector4((float)bestCoordinates.X, (float)bestCoordinates.Y, (float)bestCoordinates.Z, 1f), toClip);
+            return new HitTestResult(this, best, bestCoordinates, bestDistance, clip.Z / clip.W, ElementKind);
         }
 
         /// <summary>Asks every backend to free the copies of this plottable's meshes.</summary>

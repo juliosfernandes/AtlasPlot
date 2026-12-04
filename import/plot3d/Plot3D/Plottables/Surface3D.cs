@@ -258,6 +258,8 @@ namespace Plot3D.Plottables
             RenderSelection(rp);
         }
 
+        protected override HitElementKind ElementKind { get { return HitElementKind.Vertex; } }
+
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)
         {
             return HitTestElements(pixel, tolerancePx, Xs.Length * Ys.Length);

@@ -87,6 +87,43 @@ namespace Plot3D
             return Plottable(new TriSurface3D(xs, ys, zs, triangles));
         }
 
+        /// <summary>Surface from nu × nv matrices of X, Y and Z (can fold or close, e.g. spheres).</summary>
+        public ParametricSurface3D ParametricSurface(double[,] xs, double[,] ys, double[,] zs)
+        {
+            return Plottable(new ParametricSurface3D(xs, ys, zs));
+        }
+
+        /// <summary>Samples a parametric surface p(u, v) on an nu × nv grid.</summary>
+        public ParametricSurface3D ParametricSurface(Func<double, double, Coordinates3D> p,
+            double uMin, double uMax, double vMin, double vMax, int nu = 40, int nv = 40)
+        {
+            if (nu < 2 || nv < 2) throw new ArgumentException("nu and nv must be at least 2");
+            var xs = new double[nu, nv];
+            var ys = new double[nu, nv];
+            var zs = new double[nu, nv];
+            for (int i = 0; i < nu; i++)
+            {
+                double u = uMin + (uMax - uMin) * i / (nu - 1);
+                for (int j = 0; j < nv; j++)
+                {
+                    double v = vMin + (vMax - vMin) * j / (nv - 1);
+                    Coordinates3D c = p(u, v);
+                    xs[i, j] = c.X; ys[i, j] = c.Y; zs[i, j] = c.Z;
+                }
+            }
+            return ParametricSurface(xs, ys, zs);
+        }
+
+        /// <summary>Sphere made of <paramref name="longitudes"/> × <paramref name="latitudes"/> quads.</summary>
+        public ParametricSurface3D Sphere(Coordinates3D center, double radius, int longitudes = 24, int latitudes = 16)
+        {
+            return ParametricSurface((u, v) => new Coordinates3D(
+                    center.X + radius * Math.Sin(v) * Math.Cos(u),
+                    center.Y + radius * Math.Sin(v) * Math.Sin(u),
+                    center.Z + radius * Math.Cos(v)),
+                0, 2 * Math.PI, 0, Math.PI, longitudes + 1, latitudes + 1);
+        }
+
         /// <summary>Samples z = f(x, y) on a regular nx × ny grid.</summary>
         public Surface3D Function(Func<double, double, double> f, double xMin, double xMax, double yMin, double yMax,
                                   int nx = 60, int ny = 60)

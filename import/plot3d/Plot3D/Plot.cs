@@ -151,7 +151,7 @@ namespace Plot3D
                 var hitTestable = p as IHitTestable;
                 if (!p.IsVisible || hitTestable == null) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
-                if (hit != null && (best == null || hit.DistancePx <= best.DistancePx)) best = hit;
+                if (hit != null && hit.IsBetterThan(best)) best = hit; // closest in pixels, then nearest the camera
             }
             return best;
         }
