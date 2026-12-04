@@ -39,7 +39,8 @@ namespace Plot3D
         /// <summary>Vertical field of view, in degrees (also used to size the orthographic view).</summary>
         public float FieldOfView { get; set; } = 35f;
 
-        public bool Orthographic { get; set; }
+        /// <summary>Orthographic projection (default). Set to false for perspective.</summary>
+        public bool Orthographic { get; set; } = true;
 
         /// <summary>Point the camera orbits around, in world coordinates.</summary>
         public Vector3 Target { get; set; } = Vector3.Zero;
@@ -117,10 +118,6 @@ namespace Plot3D
         }
 
         /// <summary>
-        /// Planar presets (XY, XZ, YZ) switch to orthographic projection so the view looks like a 2D plot;
-        /// <see cref="ViewPreset.Isometric"/> switches back to perspective.
-        /// </summary>
-        /// <summary>
         /// Auto-zoom for a box with the given world half-extents centered at the origin. Orthographic views fit the
         /// box's projection (tight framing for XY/XZ/YZ views); perspective views fit its bounding sphere.
         /// </summary>
@@ -151,14 +148,15 @@ namespace Plot3D
             Distance = half / (float)Math.Tan(fov / 2);
         }
 
+        /// <summary>Sets the orientation; the projection (<see cref="Orthographic"/>) is left unchanged.</summary>
         public void SetView(ViewPreset preset)
         {
             switch (preset)
             {
-                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; Orthographic = true; break;
-                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; Orthographic = true; break;
-                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; Orthographic = true; break;
-                default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; Orthographic = false; break;
+                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; break;
+                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; break;
+                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; break;
+                default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; break;
             }
         }
 

@@ -19,7 +19,7 @@ namespace Plot3D
             Legend = new Legend(this);
             RenderManager = new RenderManager(this);
             Camera = new Camera();
-            Camera.FitToBox(Axes.BoundingRadius);
+            AutoZoom();
         }
 
         /// <summary>Lock held during rendering. Take it when changing data from another thread.</summary>
