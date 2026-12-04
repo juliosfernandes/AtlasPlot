@@ -107,6 +107,22 @@ namespace Plot3D
     /// Plottables whose colors come from a colormap over a data range (like ScottPlot's IHasColorAxis);
     /// a <c>Colorbar</c> displays them.
     /// </summary>
+    /// <summary>
+    /// A plottable that hides what is behind it (opaque surfaces). Hit tests ignore elements an occluder covers, so
+    /// a vertex behind a face can't be picked through it.
+    /// </summary>
+    public interface IOccluder
+    {
+        /// <summary>NDC depth (smaller = nearer) of the nearest opaque face at <paramref name="pixel"/>, if any.</summary>
+        bool TryGetFrontDepth(Pixel pixel, out double depth);
+    }
+
+    /// <summary>Answers whether a point (pixel + NDC depth) is hidden by an <see cref="IOccluder"/>. Implemented by <see cref="Plot"/>.</summary>
+    public interface IOcclusionQuery
+    {
+        bool IsOccluded(Pixel pixel, double depth);
+    }
+
     public interface IHasColorAxis
     {
         IColormap Colormap { get; set; }

@@ -10,7 +10,7 @@ namespace Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
+    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData wireMesh = new MeshData();
@@ -65,6 +65,14 @@ namespace Plot3D.Plottables
         public Color WireframeColor { get { return EdgeLineStyle.Color; } set { EdgeLineStyle.Color = value; } }
 
         public bool IsTransparent { get { return Opacity < 1f; } }
+
+        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
+        public bool TryGetFrontDepth(Pixel pixel, out double depth)
+        {
+            depth = double.MaxValue;
+            if (!IsVisible || IsTransparent) return false;
+            return TryGetFrontDepth(fillMesh, pixel, out depth);
+        }
 
         /// <summary>
         /// Markers drawn at the grid nodes (hidden by default). Like scatter markers, their size and stroke are in

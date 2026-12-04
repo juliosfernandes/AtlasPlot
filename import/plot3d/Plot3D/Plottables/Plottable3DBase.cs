@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenTK;
 using Plot3D.Rendering;
@@ -193,6 +194,15 @@ namespace Plot3D.Plottables
         protected virtual HitElementKind ElementKind { get { return HitElementKind.Point; } }
 
         /// <summary>Nearest element (by <see cref="GetElementCoordinates"/>) within the tolerance. O(n).</summary>
+        /// <summary>
+        /// Set by the plot with the scene: lets hit tests skip elements hidden behind opaque surfaces (this plottable's
+        /// own faces included). Null disables the check.
+        /// </summary>
+        public IOcclusionQuery Occlusion { get; set; }
+
+        /// <summary>
+        /// Nearest element within the tolerance that is not hidden by an opaque surface (see <see cref="Occlusion"/>).
+        /// </summary>
         protected HitTestResult HitTestElements(Pixel pixel, float tolerancePx, int count)
         {
             if (Axes == null || Axes.Scene == null) return null;
@@ -201,6 +211,7 @@ namespace Plot3D.Plottables
             var scene = Axes.Scene;
             int best = -1;
             float bestDistance = tolerancePx;
+            double bestDepth = 0;
             Coordinates3D bestCoordinates = new Coordinates3D();
 
             for (int i = 0; i < count; i++)
@@ -210,16 +221,74 @@ namespace Plot3D.Plottables
                 Pixel p;
                 if (!scene.Project(toClip, c.X, c.Y, c.Z, out p)) continue;
                 float d = p.DistanceTo(pixel);
-                if (d <= bestDistance)
-                {
-                    bestDistance = d;
-                    best = i;
-                    bestCoordinates = c;
-                }
+                if (d > bestDistance) continue;
+                Vector4 clip = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), toClip);
+                double depth = clip.Z / clip.W;
+                if (d == bestDistance && best >= 0 && depth >= bestDepth) continue;
+                if (Occlusion != null && Occlusion.IsOccluded(p, depth)) continue;
+                bestDistance = d;
+                best = i;
+                bestDepth = depth;
+                bestCoordinates = c;
             }
             if (best < 0) return null;
-            Vector4 clip = MathUtil.Transform(new Vector4((float)bestCoordinates.X, (float)bestCoordinates.Y, (float)bestCoordinates.Z, 1f), toClip);
-            return new HitTestResult(this, best, bestCoordinates, bestDistance, clip.Z / clip.W, ElementKind);
+            return new HitTestResult(this, best, bestCoordinates, bestDistance, bestDepth, ElementKind);
+        }
+
+        private MeshData depthMesh;
+        private int depthMeshVersion = -1;
+        private SceneTransform depthScene;
+        private Matrix4 depthToClip;
+        private Pixel[] depthPixels;
+        private double[] depthValues;
+        private bool[] depthValid;
+
+        /// <summary>
+        /// Depth of the nearest triangle of <paramref name="mesh"/> (positions in data units) under the pixel.
+        /// Projected vertices are cached until the mesh or the scene changes.
+        /// </summary>
+        protected bool TryGetFrontDepth(MeshData mesh, Pixel pixel, out double depth)
+        {
+            depth = double.MaxValue;
+            if (mesh == null || mesh.IsEmpty || Axes == null || Axes.Scene == null) return false;
+            Matrix4 toClip = Axes.DataToClip;
+            SceneTransform scene = Axes.Scene;
+            if (!ReferenceEquals(mesh, depthMesh) || mesh.Version != depthMeshVersion || !ReferenceEquals(scene, depthScene) || toClip != depthToClip)
+            {
+                int n = mesh.VertexCount;
+                depthPixels = new Pixel[n];
+                depthValues = new double[n];
+                depthValid = new bool[n];
+                for (int v = 0; v < n; v++)
+                {
+                    Vector3 pos = mesh.GetPosition(v);
+                    Vector4 clip = MathUtil.Transform(new Vector4(pos, 1f), toClip);
+                    if (clip.W <= 1e-6f || float.IsNaN(clip.X)) continue;
+                    depthValid[v] = scene.Project(toClip, pos.X, pos.Y, pos.Z, out depthPixels[v]);
+                    depthValues[v] = clip.Z / clip.W;
+                }
+                depthMesh = mesh; depthMeshVersion = mesh.Version; depthScene = scene; depthToClip = toClip;
+            }
+
+            bool found = false;
+            int count = mesh.ElementCount;
+            for (int e = 0; e + 2 < count; e += 3)
+            {
+                int a = mesh.GetIndex(e), b = mesh.GetIndex(e + 1), c = mesh.GetIndex(e + 2);
+                if (!depthValid[a] || !depthValid[b] || !depthValid[c]) continue;
+                Pixel pa = depthPixels[a], pb = depthPixels[b], pc = depthPixels[c];
+                double det = (pb.X - pa.X) * (double)(pc.Y - pa.Y) - (pc.X - pa.X) * (double)(pb.Y - pa.Y);
+                if (Math.Abs(det) < 1e-12) continue;
+                double w1 = ((pixel.X - pa.X) * (double)(pc.Y - pa.Y) - (pc.X - pa.X) * (double)(pixel.Y - pa.Y)) / det;
+                double w2 = ((pb.X - pa.X) * (double)(pixel.Y - pa.Y) - (pixel.X - pa.X) * (double)(pb.Y - pa.Y)) / det;
+                double w0 = 1 - w1 - w2;
+                const double inside = -1e-6;
+                if (w0 < inside || w1 < inside || w2 < inside) continue;
+                // NDC depth is affine in screen space for orthographic and perspective projections
+                double z = w0 * depthValues[a] + w1 * depthValues[b] + w2 * depthValues[c];
+                if (z < depth) { depth = z; found = true; }
+            }
+            return found;
         }
 
         /// <summary>Asks every backend to free the copies of this plottable's meshes.</summary>

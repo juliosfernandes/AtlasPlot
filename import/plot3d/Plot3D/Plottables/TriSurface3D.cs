@@ -12,7 +12,7 @@ namespace Plot3D.Plottables
     /// triangles are given they come from a 2D Delaunay triangulation of the XY positions. Colored by height,
     /// lit with smooth (vertex-averaged) normals, with optional triangle edges and vertex markers.
     /// </summary>
-    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
+    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
@@ -60,6 +60,14 @@ namespace Plot3D.Plottables
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
         public bool IsTransparent { get { return Opacity < 1f; } }
+
+        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
+        public bool TryGetFrontDepth(Pixel pixel, out double depth)
+        {
+            depth = double.MaxValue;
+            if (!IsVisible || IsTransparent) return false;
+            return TryGetFrontDepth(fillMesh, pixel, out depth);
+        }
 
         /// <summary>Triangle edges (visible by default). Width in screen pixels.</summary>
         public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };

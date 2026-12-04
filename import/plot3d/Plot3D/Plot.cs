@@ -66,7 +66,52 @@ namespace Plot3D
         {
             Axes.Primary.Scene = scene;
             foreach (var p in PlottableList)
+            {
                 if (p.Axes != null) p.Axes.Scene = scene;
+                var basePlottable = p as Plottables.Plottable3DBase;
+                if (basePlottable != null) basePlottable.Occlusion = HitTestOcclusion ? occlusion : null;
+            }
+        }
+
+        /// <summary>
+        /// If true (default), hit tests, hover and selection ignore elements hidden behind opaque surfaces
+        /// (<see cref="IOccluder"/>): only what is visible can be picked.
+        /// </summary>
+        public bool HitTestOcclusion { get; set; } = true;
+
+        /// <summary>Tolerance (NDC depth) so elements lying on a surface are not hidden by that same surface.</summary>
+        public double OcclusionDepthTolerance { get; set; } = 1e-5;
+
+        private OcclusionQuery occlusionField;
+        private OcclusionQuery occlusion { get { return occlusionField ?? (occlusionField = new OcclusionQuery(this)); } }
+
+        private sealed class OcclusionQuery : IOcclusionQuery
+        {
+            private readonly Plot plot;
+            public OcclusionQuery(Plot plot) { this.plot = plot; }
+
+            public bool IsOccluded(Pixel pixel, double depth)
+            {
+                foreach (var p in plot.PlottableList)
+                {
+                    var occluder = p as IOccluder;
+                    double front;
+                    if (occluder != null && p.IsVisible && occluder.TryGetFrontDepth(pixel, out front) &&
+                        front < depth - plot.OcclusionDepthTolerance)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>Final check for any <see cref="IHitTestable"/> (including user plottables): is the hit hidden?</summary>
+        private bool IsHidden(HitTestResult hit)
+        {
+            if (!HitTestOcclusion || hit == null || hit.Plottable == null || hit.Plottable.Axes == null || hit.Plottable.Axes.Scene == null) return false;
+            Pixel p;
+            var c = hit.Coordinates;
+            if (!hit.Plottable.Axes.Scene.Project(hit.Plottable.Axes.DataToClip, c.X, c.Y, c.Z, out p)) return false;
+            return occlusion.IsOccluded(p, hit.Depth);
         }
 
         /// <summary>Renders one frame with any backend (e.g. a <c>SkiaBackend</c>) at the given size.</summary>
@@ -163,7 +208,7 @@ namespace Plot3D
                 var hitTestable = p as IHitTestable;
                 if (!p.IsVisible || hitTestable == null) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
-                if (hit != null && hit.IsBetterThan(best)) best = hit; // closest in pixels, then nearest the camera
+                if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit; // closest in pixels, then nearest the camera
             }
             return best;
         }
@@ -200,7 +245,7 @@ namespace Plot3D
                 var hitTestable = p as IHitTestable;
                 if (!p.IsVisible || hitTestable == null || (filter != null && !filter(p))) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
-                if (hit != null && hit.IsBetterThan(best)) best = hit;
+                if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit;
             }
             return SetHover(best);
         }

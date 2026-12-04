@@ -27,7 +27,7 @@ namespace Plot3D.Plottables
     /// fold over itself or close (spheres, tori, tubes). Each grid cell is a quad (two triangles).
     /// Hit testing is per face: it returns the quad under the pixel that is nearest to the camera.
     /// </summary>
-    public class ParametricSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
+    public class ParametricSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
@@ -60,6 +60,14 @@ namespace Plot3D.Plottables
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
         public bool IsTransparent { get { return Opacity < 1f; } }
+
+        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
+        public bool TryGetFrontDepth(Pixel pixel, out double depth)
+        {
+            depth = double.MaxValue;
+            if (!IsVisible || IsTransparent) return false;
+            return TryGetFrontDepth(fillMesh, pixel, out depth);
+        }
 
         /// <summary>Quad edges. Width in screen pixels.</summary>
         public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };
