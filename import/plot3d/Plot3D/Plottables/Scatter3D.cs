@@ -9,7 +9,7 @@ namespace Plot3D.Plottables
     /// <see cref="MarkerStyle"/> with shortcut properties, plus optional coloring by Z through a colormap.
     /// </summary>
     public class Scatter3D : Plottable3DBase,
-        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
     {
         private readonly MeshData mesh = new MeshData();
         private IColormap colormap;
@@ -59,6 +59,13 @@ namespace Plot3D.Plottables
             Xs = xs; Ys = ys; Zs = zs;
             ClearSelection();
             Invalidate();
+        }
+
+        public CoordinateRange GetColorRange()
+        {
+            var range = CoordinateRange.NotSet;
+            foreach (double z in Zs) range = range.Expanded(z);
+            return range;
         }
 
         public override AxisLimits3D GetAxisLimits()

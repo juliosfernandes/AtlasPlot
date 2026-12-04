@@ -125,6 +125,14 @@ namespace Plot3D
                 0, 2 * Math.PI, 0, Math.PI, longitudes + 1, latitudes + 1);
         }
 
+        /// <summary>MATLAB-style colorbar for a plottable with a colormap (surfaces, colormapped scatters).</summary>
+        public Plottables.Colorbar Colorbar(IHasColorAxis source, string label = null)
+        {
+            var colorbar = new Plottables.Colorbar(source);
+            if (label != null) colorbar.Label.Text = label;
+            return Plottable(colorbar);
+        }
+
         /// <summary>Text in screen coordinates, anchored to a corner or edge of the canvas (like ScottPlot's Annotation).</summary>
         public Plottables.Annotation Annotation(string text, Alignment alignment = Alignment.UpperLeft)
         {

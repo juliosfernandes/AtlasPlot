@@ -31,6 +31,23 @@ namespace Plot3D
         public override string ToString() { return string.Format("({0:0.#}, {1:0.#})", X, Y); }
     }
 
+    /// <summary>Axis-aligned rectangle in pixels (origin top-left).</summary>
+    public struct PixelRect
+    {
+        public readonly float Left, Top, Right, Bottom;
+
+        public PixelRect(float left, float top, float right, float bottom)
+        {
+            Left = left; Top = top; Right = right; Bottom = bottom;
+        }
+
+        public float Width { get { return Right - Left; } }
+        public float Height { get { return Bottom - Top; } }
+        public Pixel Center { get { return new Pixel((Left + Right) / 2, (Top + Bottom) / 2); } }
+
+        public override string ToString() { return string.Format("[{0:0}, {1:0}] - [{2:0}, {3:0}]", Left, Top, Right, Bottom); }
+    }
+
     /// <summary>Size of a render target, in pixels.</summary>
     public struct PixelSize
     {

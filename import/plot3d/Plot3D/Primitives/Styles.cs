@@ -1,11 +1,20 @@
 namespace Plot3D
 {
+    /// <summary>Dash pattern of a line (MATLAB LineStyle "-", "--", ":", "-.").</summary>
+    public enum LinePattern { Solid, Dashed, Dotted, DashDot }
+
     /// <summary>Line appearance (like ScottPlot's LineStyle). Widths above 1 px depend on driver support in OpenGL.</summary>
     public class LineStyle
     {
         public bool IsVisible { get; set; } = true;
         public float Width { get; set; } = 1f;
         public Color Color { get; set; } = Colors.Black;
+
+        /// <summary>
+        /// Dash pattern. Grid lines honor it in every backend (dashes are generated as geometry); other lines
+        /// may draw solid.
+        /// </summary>
+        public LinePattern Pattern { get; set; } = LinePattern.Solid;
 
         public bool CanBeRendered { get { return IsVisible && Width > 0 && Color.A > 0; } }
     }

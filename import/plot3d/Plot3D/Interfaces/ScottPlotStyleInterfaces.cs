@@ -102,4 +102,25 @@ namespace Plot3D
     {
         IColormap Colormap { get; set; }
     }
+
+    /// <summary>
+    /// Plottables whose colors come from a colormap over a data range (like ScottPlot's IHasColorAxis);
+    /// a <c>Colorbar</c> displays them.
+    /// </summary>
+    public interface IHasColorAxis
+    {
+        IColormap Colormap { get; set; }
+
+        /// <summary>Data range mapped onto the colormap (0 → first color, 1 → last color).</summary>
+        CoordinateRange GetColorRange();
+    }
+
+    /// <summary>
+    /// Plottables drawn beside the axes (colorbars...) that need room at the canvas edges. Their padding is added to
+    /// <c>AxisManager3D.PlotAreaPadding</c> when the plot area is computed.
+    /// </summary>
+    public interface IReservesPlotArea
+    {
+        Padding RequiredPadding { get; }
+    }
 }

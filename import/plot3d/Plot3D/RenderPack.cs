@@ -46,6 +46,12 @@ namespace Plot3D
         /// </summary>
         public AxesLayout AxesLayout { get; set; }
 
+        /// <summary>
+        /// Rectangle (pixels) the axis box is fitted into: the canvas minus <c>plot.Axes.GetEffectivePadding()</c>.
+        /// Panels drawn beside the axes (colorbars) align to it.
+        /// </summary>
+        public PixelRect PlotArea { get; set; }
+
         /// <summary>Shortcut for <see cref="IRenderBackend.DrawText"/>.</summary>
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {

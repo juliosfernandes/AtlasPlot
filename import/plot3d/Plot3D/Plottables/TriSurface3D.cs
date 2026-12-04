@@ -12,7 +12,7 @@ namespace Plot3D.Plottables
     /// triangles are given they come from a 2D Delaunay triangulation of the XY positions. Colored by height,
     /// lit with smooth (vertex-averaged) normals, with optional triangle edges and vertex markers.
     /// </summary>
-    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
@@ -97,6 +97,14 @@ namespace Plot3D.Plottables
             Triangles = triangles;
             ClearSelection();
             Invalidate();
+        }
+
+        public CoordinateRange GetColorRange()
+        {
+            if (colormapRange.HasValue) return colormapRange.Value;
+            var range = CoordinateRange.NotSet;
+            foreach (double z in Zs) range = range.Expanded(z);
+            return range;
         }
 
         public override AxisLimits3D GetAxisLimits()

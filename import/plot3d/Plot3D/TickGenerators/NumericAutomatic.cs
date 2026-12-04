@@ -10,6 +10,12 @@ namespace Plot3D.TickGenerators
         public Tick[] Ticks { get; set; } = new Tick[0];
         public int TargetTickCount { get; set; } = 6;
 
+        /// <summary>
+        /// Minor intervals per major interval (0 = no minor ticks; -1 = automatic: 4 when the major step is 2·10ⁿ,
+        /// otherwise 5). Minor ticks have <see cref="Tick.IsMajor"/> false and an empty label.
+        /// </summary>
+        public int MinorTickDivisions { get; set; } = -1;
+
         /// <summary>Converts a tick position to its label. Defaults to invariant "G6".</summary>
         public Func<double, string> LabelFormatter { get; set; } = DefaultLabelFormatter;
 
@@ -20,7 +26,33 @@ namespace Plot3D.TickGenerators
 
         public void Regenerate(CoordinateRange range)
         {
-            Ticks = Generate(range, TargetTickCount, LabelFormatter);
+            Tick[] major = Generate(range, TargetTickCount, LabelFormatter);
+            Ticks = MinorTickDivisions == 0 || major.Length < 2 ? major : WithMinorTicks(major, range, MinorTickDivisions);
+        }
+
+        /// <summary>Adds minor ticks between (and beyond) the major ticks, inside the range.</summary>
+        public static Tick[] WithMinorTicks(Tick[] major, CoordinateRange range, int divisions)
+        {
+            double step = major[1].Position - major[0].Position;
+            if (divisions < 0)
+            {
+                double mantissa = step / Math.Pow(10, Math.Floor(Math.Log10(step)));
+                divisions = Math.Abs(mantissa - 2) < 1e-6 ? 4 : 5;
+            }
+            double minorStep = step / divisions;
+            double eps = minorStep * 1e-6;
+
+            var ticks = new List<Tick>(major);
+            double start = major[0].Position - step;
+            for (int i = 0; i <= (major.Length + 1) * divisions; i++)
+            {
+                double t = start + i * minorStep;
+                if (t < range.Min - eps || t > range.Max + eps) continue;
+                if (i % divisions == 0) continue; // a major tick
+                ticks.Add(new Tick(t, string.Empty, false));
+            }
+            ticks.Sort((a, b) => a.Position.CompareTo(b.Position));
+            return ticks.ToArray();
         }
 
         public static Tick[] Generate(CoordinateRange range, int targetCount, Func<double, string> formatter)

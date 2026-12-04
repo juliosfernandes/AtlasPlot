@@ -1,17 +1,37 @@
+using System;
+using OpenTK;
 using Plot3D.Rendering;
+
+namespace Plot3D
+{
+    /// <summary>Which edges of the axis box are outlined (MATLAB Box/BoxStyle).</summary>
+    public enum BoxStyle
+    {
+        None,
+
+        /// <summary>Outline of the three back planes (MATLAB 'back', the default).</summary>
+        Back,
+
+        /// <summary>All twelve edges (MATLAB 'full'); front edges are depth-tested against the data.</summary>
+        Full,
+    }
+}
 
 namespace Plot3D.Grids
 {
     /// <summary>
-    /// Back panes, their outlines and grid lines at the ticks of the given axes (like ScottPlot's DefaultGrid).
-    /// Drawn by the RenderGridsBelowPlottables action. Geometry is cached and rebuilt only when the limits,
-    /// the ticks or the camera octant change, so pan/rotate/zoom just redraw it with a new matrix.
+    /// Back panes, major/minor grid lines at the ticks of the given axes and the box outline (like ScottPlot's
+    /// DefaultGrid, with MATLAB's options: XGrid/XMinorGrid per axis, GridLineStyle, MinorGridLineStyle, BoxStyle).
+    /// Drawn by RenderGridsBelowPlottables. Geometry is cached and rebuilt only when limits, ticks, camera octant or
+    /// styles change; dash patterns are generated as geometry so they look the same in every backend.
     /// </summary>
     public class DefaultGrid3D : IGrid3D, IGpuResource
     {
         private readonly CachedGeometry panes = new CachedGeometry();
-        private readonly CachedGeometry lines = new CachedGeometry();
-        private readonly CachedGeometry edges = new CachedGeometry();
+        private readonly CachedGeometry majorLines = new CachedGeometry();
+        private readonly CachedGeometry minorLines = new CachedGeometry();
+        private readonly CachedGeometry backEdges = new CachedGeometry();
+        private readonly CachedGeometry frontEdges = new CachedGeometry();
 
         public DefaultGrid3D(IAxes3D axes)
         {
@@ -24,14 +44,38 @@ namespace Plot3D.Grids
         public bool IsVisible { get; set; } = true;
         public bool IsBeneathPlottables { get; set; } = true;
 
+        /// <summary>Filled back planes (matplotlib look). MATLAB style turns them off.</summary>
         public bool ShowPanes { get; set; } = true;
         public Color PaneFillColor { get; set; } = new Color(242, 242, 242);
 
+        /// <summary>Major grid per axis (MATLAB XGrid, YGrid, ZGrid): lines perpendicular to the axis at its major ticks.</summary>
+        public bool XMajor { get; set; } = true;
+        public bool YMajor { get; set; } = true;
+        public bool ZMajor { get; set; } = true;
+
+        /// <summary>Minor grid per axis (MATLAB XMinorGrid...), at the minor ticks.</summary>
+        public bool XMinor { get; set; }
+        public bool YMinor { get; set; }
+        public bool ZMinor { get; set; }
+
+        /// <summary>Major grid lines (MATLAB: solid, alpha 0.15, width 0.5).</summary>
         public LineStyle MajorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 45) };
-        public LineStyle PaneEdgeLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 160) };
+
+        /// <summary>Minor grid lines (MATLAB: dotted, alpha 0.25, width 0.5).</summary>
+        public LineStyle MinorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 55), Pattern = LinePattern.Dotted };
+
+        public BoxStyle BoxStyle { get; set; } = BoxStyle.Back;
+        public LineStyle BoxLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 140) };
+
+        /// <summary>Same as <see cref="BoxLineStyle"/>.</summary>
+        public LineStyle PaneEdgeLineStyle { get { return BoxLineStyle; } }
+
+        /// <summary>Shortcut for the per-axis flags.</summary>
+        public void SetMajor(bool visible) { XMajor = YMajor = ZMajor = visible; }
+        public void SetMinor(bool visible) { XMinor = YMinor = ZMinor = visible; }
 
         /// <summary>Times the grid geometry was rebuilt (stays constant while only the camera moves within an octant).</summary>
-        public int GeometryBuildCount { get { return lines.BuildCount; } }
+        public int GeometryBuildCount { get { return majorLines.BuildCount; } }
 
         public void Render(RenderPack rp)
         {
@@ -39,37 +83,47 @@ namespace Plot3D.Grids
             AxisLimits3D l = Axes.GetLimits();
             if (!l.IsReal) return;
 
-            // the frame's layout already reflects the camera position; recompute only for other axes
-            AxesLayout lay = Axes == rp.Plot.Axes.Primary && rp.AxesLayout != null
-                ? rp.AxesLayout
-                : AxesLayout.Compute(Axes);
+            AxesLayout lay = Axes == rp.Plot.Axes.Primary && rp.AxesLayout != null ? rp.AxesLayout : AxesLayout.Compute(Axes);
 
             Tick[] xt = Axes.XAxis.TickGenerator.Ticks;
             Tick[] yt = Axes.YAxis.TickGenerator.Ticks;
             Tick[] zt = Axes.ZAxis.TickGenerator.Ticks;
+            Vector3 scale = Axes.DataScale;
 
             long key = new GeometryKey()
                 .Add(l.XMin).Add(l.XMax).Add(l.YMin).Add(l.YMax).Add(l.ZMin).Add(l.ZMax)
                 .Add(lay.BackX).Add(lay.BackY).Add(lay.BackZ)
                 .Add(xt).Add(yt).Add(zt)
+                .Add(scale.X).Add(scale.Y).Add(scale.Z)
+                .Add(XMajor).Add(YMajor).Add(ZMajor).Add(XMinor).Add(YMinor).Add(ZMinor)
+                .Add((long)MajorLineStyle.Pattern).Add((long)MinorLineStyle.Pattern).Add((long)BoxStyle)
                 .Value;
 
-            if (!lines.IsValidFor(key)) Rebuild(rp.Primitives, key, l, lay, xt, yt, zt);
+            if (!majorLines.IsValidFor(key)) Rebuild(rp.Primitives, key, l, lay, xt, yt, zt, scale);
 
             var mvp = Axes.DataToClip;
             var g = rp.Graphics;
 
             if (ShowPanes)
                 g.Draw(panes.Mesh, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = PaneFillColor, PushBack = true, Background = true });
-
+            if (MinorLineStyle.CanBeRendered)
+                g.Draw(minorLines.Mesh, PrimitiveKind.Lines, mvp, Lines(MinorLineStyle, true));
             if (MajorLineStyle.CanBeRendered)
-                g.Draw(lines.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = MajorLineStyle.Color, LineWidth = MajorLineStyle.Width, Background = true });
-
-            if (PaneEdgeLineStyle.CanBeRendered)
-                g.Draw(edges.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = PaneEdgeLineStyle.Color, LineWidth = PaneEdgeLineStyle.Width, Background = true });
+                g.Draw(majorLines.Mesh, PrimitiveKind.Lines, mvp, Lines(MajorLineStyle, true));
+            if (BoxStyle != BoxStyle.None && BoxLineStyle.CanBeRendered)
+            {
+                g.Draw(backEdges.Mesh, PrimitiveKind.Lines, mvp, Lines(BoxLineStyle, true));
+                if (BoxStyle == BoxStyle.Full)
+                    g.Draw(frontEdges.Mesh, PrimitiveKind.Lines, mvp, Lines(BoxLineStyle, false));
+            }
         }
 
-        private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout lay, Tick[] xt, Tick[] yt, Tick[] zt)
+        private static DrawStyle Lines(LineStyle style, bool background)
+        {
+            return new DrawStyle { Color = style.Color, LineWidth = style.Width, Background = background };
+        }
+
+        private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout lay, Tick[] xt, Tick[] yt, Tick[] zt, Vector3 scale)
         {
             prim.Clear();
             prim.Quad(lay.BackX, l.YMin, l.ZMin, lay.BackX, l.YMax, l.ZMin, lay.BackX, l.YMax, l.ZMax, lay.BackX, l.YMin, l.ZMax);
@@ -77,26 +131,95 @@ namespace Plot3D.Grids
             prim.Quad(l.XMin, l.YMin, lay.BackZ, l.XMax, l.YMin, lay.BackZ, l.XMax, l.YMax, lay.BackZ, l.XMin, l.YMax, lay.BackZ);
             panes.Update(key, prim.TakeVertices());
 
-            foreach (Tick t in yt) prim.Line(lay.BackX, t.Position, l.ZMin, lay.BackX, t.Position, l.ZMax);
-            foreach (Tick t in zt) prim.Line(lay.BackX, l.YMin, t.Position, lay.BackX, l.YMax, t.Position);
-            foreach (Tick t in xt) prim.Line(t.Position, lay.BackY, l.ZMin, t.Position, lay.BackY, l.ZMax);
-            foreach (Tick t in zt) prim.Line(l.XMin, lay.BackY, t.Position, l.XMax, lay.BackY, t.Position);
-            foreach (Tick t in xt) prim.Line(t.Position, l.YMin, lay.BackZ, t.Position, l.YMax, lay.BackZ);
-            foreach (Tick t in yt) prim.Line(l.XMin, t.Position, lay.BackZ, l.XMax, t.Position, lay.BackZ);
-            lines.Update(key, prim.TakeVertices());
+            var dash = new Dasher(prim, scale);
+            AddGridLines(dash, l, lay, xt, yt, zt, true, MajorLineStyle.Pattern);
+            majorLines.Update(key, prim.TakeVertices());
+            AddGridLines(dash, l, lay, xt, yt, zt, false, MinorLineStyle.Pattern);
+            minorLines.Update(key, prim.TakeVertices());
 
-            // the three edges where the back panes meet
-            prim.Line(lay.BackX, l.YMin, lay.BackZ, lay.BackX, l.YMax, lay.BackZ);
-            prim.Line(l.XMin, lay.BackY, lay.BackZ, l.XMax, lay.BackY, lay.BackZ);
-            prim.Line(lay.BackX, lay.BackY, l.ZMin, lay.BackX, lay.BackY, l.ZMax);
-            edges.Update(key, prim.TakeVertices());
+            // outline of the three back planes
+            double fx = lay.FrontX, fy = lay.FrontY, bx = lay.BackX, by = lay.BackY, bz = lay.BackZ;
+            double fz = bz == l.ZMin ? l.ZMax : l.ZMin;
+            prim.Line(bx, l.YMin, l.ZMin, bx, l.YMax, l.ZMin); prim.Line(bx, l.YMin, l.ZMax, bx, l.YMax, l.ZMax);
+            prim.Line(bx, l.YMin, l.ZMin, bx, l.YMin, l.ZMax); prim.Line(bx, l.YMax, l.ZMin, bx, l.YMax, l.ZMax);
+            prim.Line(l.XMin, by, l.ZMin, l.XMax, by, l.ZMin); prim.Line(l.XMin, by, l.ZMax, l.XMax, by, l.ZMax);
+            prim.Line(l.XMin, by, l.ZMin, l.XMin, by, l.ZMax); prim.Line(l.XMax, by, l.ZMin, l.XMax, by, l.ZMax);
+            prim.Line(l.XMin, l.YMin, bz, l.XMax, l.YMin, bz); prim.Line(l.XMin, l.YMax, bz, l.XMax, l.YMax, bz);
+            prim.Line(l.XMin, l.YMin, bz, l.XMin, l.YMax, bz); prim.Line(l.XMax, l.YMin, bz, l.XMax, l.YMax, bz);
+            backEdges.Update(key, prim.TakeVertices());
+
+            // the three edges meeting at the corner nearest to the camera (BoxStyle.Full)
+            prim.Line(l.XMin, fy, fz, l.XMax, fy, fz);
+            prim.Line(fx, l.YMin, fz, fx, l.YMax, fz);
+            prim.Line(fx, fy, l.ZMin, fx, fy, l.ZMax);
+            frontEdges.Update(key, prim.TakeVertices());
+        }
+
+        private void AddGridLines(Dasher dash, AxisLimits3D l, AxesLayout lay, Tick[] xt, Tick[] yt, Tick[] zt, bool major, LinePattern pattern)
+        {
+            bool x = major ? XMajor : XMinor, y = major ? YMajor : YMinor, z = major ? ZMajor : ZMinor;
+            double bx = lay.BackX, by = lay.BackY, bz = lay.BackZ;
+            foreach (Tick t in yt) if (y && t.IsMajor == major) { dash.Line(bx, t.Position, l.ZMin, bx, t.Position, l.ZMax, pattern); dash.Line(l.XMin, t.Position, bz, l.XMax, t.Position, bz, pattern); }
+            foreach (Tick t in zt) if (z && t.IsMajor == major) { dash.Line(bx, l.YMin, t.Position, bx, l.YMax, t.Position, pattern); dash.Line(l.XMin, by, t.Position, l.XMax, by, t.Position, pattern); }
+            foreach (Tick t in xt) if (x && t.IsMajor == major) { dash.Line(t.Position, by, l.ZMin, t.Position, by, l.ZMax, pattern); dash.Line(t.Position, l.YMin, bz, t.Position, l.YMax, bz, pattern); }
+        }
+
+        /// <summary>Splits lines into dashes measured in world units (so patterns look uniform on every axis).</summary>
+        private sealed class Dasher
+        {
+            private readonly PrimitiveRenderer prim;
+            private readonly Vector3d scale;
+            private const double Unit = 0.012; // world units (the box spans about 2)
+
+            public Dasher(PrimitiveRenderer prim, Vector3 scale)
+            {
+                this.prim = prim;
+                this.scale = new Vector3d(scale.X, scale.Y, scale.Z);
+            }
+
+            public void Line(double x0, double y0, double z0, double x1, double y1, double z1, LinePattern pattern)
+            {
+                double[] p = Pattern(pattern);
+                if (p == null) { prim.Line(x0, y0, z0, x1, y1, z1); return; }
+
+                var d = new Vector3d(x1 - x0, y1 - y0, z1 - z0);
+                double worldLength = new Vector3d(d.X * scale.X, d.Y * scale.Y, d.Z * scale.Z).Length;
+                if (worldLength <= 0) return;
+
+                double t = 0;
+                int k = 0;
+                while (t < worldLength)
+                {
+                    double end = Math.Min(worldLength, t + p[k % p.Length] * Unit);
+                    if (k % 2 == 0)
+                    {
+                        double a = t / worldLength, b = end / worldLength;
+                        prim.Line(x0 + d.X * a, y0 + d.Y * a, z0 + d.Z * a, x0 + d.X * b, y0 + d.Y * b, z0 + d.Z * b);
+                    }
+                    t = end;
+                    k++;
+                }
+            }
+
+            private static double[] Pattern(LinePattern pattern)
+            {
+                switch (pattern)
+                {
+                    case LinePattern.Dashed: return new[] { 4.0, 2.5 };
+                    case LinePattern.Dotted: return new[] { 0.6, 1.6 };
+                    case LinePattern.DashDot: return new[] { 4.0, 1.6, 0.6, 1.6 };
+                    default: return null;
+                }
+            }
         }
 
         public void ReleaseGpuResources()
         {
             panes.Release();
-            lines.Release();
-            edges.Release();
+            majorLines.Release();
+            minorLines.Release();
+            backEdges.Release();
+            frontEdges.Release();
         }
     }
 }

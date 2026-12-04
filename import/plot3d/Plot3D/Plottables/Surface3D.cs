@@ -10,7 +10,7 @@ namespace Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData wireMesh = new MeshData();
@@ -106,6 +106,14 @@ namespace Plot3D.Plottables
             Invalidate();
         }
 
+
+        public CoordinateRange GetColorRange()
+        {
+            if (ColormapRange.HasValue) return ColormapRange.Value;
+            var range = CoordinateRange.NotSet;
+            foreach (double z in Zs) range = range.Expanded(z);
+            return range;
+        }
 
         public override AxisLimits3D GetAxisLimits()
         {

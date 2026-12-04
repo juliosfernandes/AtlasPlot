@@ -1,10 +1,17 @@
+using System;
+using System.Collections.Generic;
+using OpenTK;
 using Plot3D.Rendering;
 
 namespace Plot3D.AxisPanels
 {
     /// <summary>
-    /// Common implementation of <see cref="IAxis3D"/>. Like a ScottPlot axis panel, it renders itself
-    /// (axis line, tick labels and title) when called by the RenderPanels action; it is not a plottable.
+    /// Common implementation of <see cref="IAxis3D"/>. Like a ScottPlot axis panel, it renders itself (axis line,
+    /// tick marks, tick labels and title) when called by the RenderPanels action; it is not a plottable.
+    /// Layout follows MATLAB: tick marks leave the labeled box edge along the neighbouring axis, pointing away from
+    /// the box (<see cref="TickDirection"/>), their length is a fraction of the longest projected axis
+    /// (<see cref="TickLength"/>), tick labels sit just past the tick ends, aligned by that direction, and the title
+    /// sits past the tick labels.
     /// </summary>
     public abstract class Axis3DBase : IAxis3D
     {
@@ -12,10 +19,10 @@ namespace Plot3D.AxisPanels
         {
             Dimension = dimension;
             Range = CoordinateRange.NotSet;
-            Label = new LabelStyle { Text = dimension.ToString(), FontSize = 15f };
+            Label = new LabelStyle { Text = dimension.ToString(), FontSize = 14f };
             TickLabelStyle = new LabelStyle { FontSize = 12f };
             TickGenerator = new TickGenerators.NumericAutomatic();
-            FrameLineStyle = new LineStyle { Color = new Color(0, 0, 0, 160) };
+            FrameLineStyle = new LineStyle { Color = new Color(38, 38, 38) };
         }
 
         public AxisDimension Dimension { get; private set; }
@@ -40,22 +47,21 @@ namespace Plot3D.AxisPanels
         public ITickGenerator TickGenerator { get; set; }
         public LineStyle FrameLineStyle { get; private set; }
 
-        public float TickLabelOffset { get; set; } = 18f;
-        public float LabelOffset { get; set; } = 44f;
+        public TickDirection TickDirection { get; set; } = TickDirection.Out;
+        public float TickLength { get; set; } = 0.025f;
+        public bool ShowMinorTicks { get; set; }
+        public float MinorTickLengthRatio { get; set; } = 0.5f;
+        public float TickLabelPadding { get; set; } = 4f;
+        public float LabelPadding { get; set; } = 8f;
 
         /// <summary>Rotation of the axis title in degrees, counter-clockwise on screen (the Z title is vertical, like MATLAB).</summary>
         public float LabelRotation { get; set; }
 
         /// <summary>
-        /// Labels are hidden when the projected axis is shorter than this fraction of the smaller canvas side
+        /// Ticks and labels are hidden when the projected axis is shorter than this fraction of the smaller canvas side
         /// (the axis points almost at the camera, e.g. Z in the XY view).
         /// </summary>
         public float MinVisibleFraction { get; set; } = 0.12f;
-
-        private float MinVisibleLengthPx(RenderPack rp)
-        {
-            return MinVisibleFraction * System.Math.Min(rp.Size.Width, rp.Size.Height);
-        }
 
         public void RegenerateTicks()
         {
@@ -64,6 +70,12 @@ namespace Plot3D.AxisPanels
 
         /// <summary>Data coordinates of the point at <paramref name="value"/> along the labeled box edge.</summary>
         protected abstract Coordinates3D PointOnEdge(double value, AxesLayout layout);
+
+        /// <summary>
+        /// Candidate data-space directions for the tick marks, pointing away from the box. The one that looks most
+        /// horizontal on screen is used.
+        /// </summary>
+        protected abstract IEnumerable<Vector3d> TickDirections(AxesLayout layout);
 
         public virtual void Render(RenderPack rp, IAxes3D axes, AxesLayout layout)
         {
@@ -75,48 +87,137 @@ namespace Plot3D.AxisPanels
             rp.Primitives.Line(a.X, a.Y, a.Z, b.X, b.Y, b.Z);
             rp.Primitives.DrawLines(rp, axes.DataToClip, FrameLineStyle, DepthMode.Disabled);
 
-            if (!TickLabelStyle.IsVisible && !Label.IsVisible) return;
-
-            Pixel pMin, pMax, center;
+            Pixel pMin, pMax;
             if (!axes.TryGetPixel(a, out pMin) || !axes.TryGetPixel(b, out pMax)) return;
-            if (!axes.TryGetPixel(layout.Limits.CenterCoordinates, out center)) return;
+            if (pMin.DistanceTo(pMax) < MinVisibleFraction * Math.Min(rp.Size.Width, rp.Size.Height)) return;
 
-            // axis seen (nearly) end-on: its labels would pile up, so hide them
-            if (pMin.DistanceTo(pMax) < MinVisibleLengthPx(rp)) return;
+            Pixel dir = TickScreenDirection(axes, layout);
+            float majorLength = TickLength * LongestAxisPx(axes, layout);
+            float minorLength = majorLength * MinorTickLengthRatio;
+            var pixelSpace = PrimitiveRenderer.PixelProjection(rp.Size);
 
-            Pixel mid = (pMin + pMax) * 0.5f;
-            Pixel outward = (mid - center).Normalized();
-            if (outward.Length < 0.5f) outward = new Pixel(0, 1);
+            // tick marks (screen space, so their length is independent of the data scale)
+            if (TickDirection != TickDirection.None && majorLength > 0)
+            {
+                foreach (Tick tick in TickGenerator.Ticks)
+                {
+                    if (!tick.IsMajor && !ShowMinorTicks) continue;
+                    Pixel p;
+                    if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
+                    float length = tick.IsMajor ? majorLength : minorLength;
+                    Pixel from = TickDirection == TickDirection.Out ? p : p - dir * length;
+                    Pixel to = TickDirection == TickDirection.In ? p : p + dir * length;
+                    rp.Primitives.Line(from.X, from.Y, 0, to.X, to.Y, 0);
+                }
+                rp.Primitives.DrawLines(rp, pixelSpace, FrameLineStyle, DepthMode.Disabled);
+            }
 
+            // tick labels just past the outer end of the ticks, aligned by the tick direction
+            float outer = TickDirection == TickDirection.Out || TickDirection == TickDirection.Both ? majorLength : 0f;
+            Alignment alignment = AlignmentFor(dir);
+            float labelExtent = 0;
             if (TickLabelStyle.IsVisible)
             {
                 foreach (Tick tick in TickGenerator.Ticks)
                 {
+                    if (!tick.IsMajor || string.IsNullOrEmpty(tick.Label)) continue;
                     Pixel p;
                     if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
-                    rp.DrawText(tick.Label, p + outward * TickLabelOffset,
-                        TickLabelStyle.FontSize, TickLabelStyle.ForeColor, Alignment.MiddleCenter);
+                    rp.DrawText(tick.Label, p + dir * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, alignment);
+                    PixelSize size = rp.Graphics.MeasureText(tick.Label, TickLabelStyle.FontSize);
+                    labelExtent = Math.Max(labelExtent, Math.Abs(size.Width * dir.X) + Math.Abs(size.Height * dir.Y));
                 }
             }
 
-            if (Label.IsVisible && LabelRotation != 0)
+            // title past the tick labels, centered on the axis
+            if (!Label.IsVisible || string.IsNullOrEmpty(Label.Text)) return;
+            Pixel mid = (pMin + pMax) * 0.5f;
+            float distance = outer + TickLabelPadding + labelExtent + LabelPadding;
+            if (LabelRotation != 0)
             {
-                double angle = LabelRotation * System.Math.PI / 180;
-                float size = Label.FontSize, cos = (float)System.Math.Cos(angle), sin = (float)System.Math.Sin(angle);
-                var frame = new TextFrame(mid + outward * LabelOffset, new Pixel(size * cos, -size * sin), new Pixel(size * sin, size * cos), -1);
+                double angle = LabelRotation * Math.PI / 180;
+                float s = Label.FontSize, cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+                Pixel center = mid + dir * (distance + s * 0.6f);
+                var frame = new TextFrame(center, new Pixel(s * cos, -s * sin), new Pixel(s * sin, s * cos), -1);
                 rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.ForeColor, Alignment.MiddleCenter, DepthMode.Disabled);
             }
-            else if (Label.IsVisible)
+            else
             {
-                rp.DrawText(Label.Text, mid + outward * LabelOffset,
-                    Label.FontSize, Label.ForeColor, Alignment.MiddleCenter);
+                rp.DrawText(Label.Text, mid + dir * distance, Label.FontSize, Label.ForeColor, alignment);
             }
         }
+
+        /// <summary>Screen direction (unit) of the tick marks: the candidate that looks most horizontal.</summary>
+        private Pixel TickScreenDirection(IAxes3D axes, AxesLayout layout)
+        {
+            AxisLimits3D l = layout.Limits;
+            Coordinates3D anchor = PointOnEdge(Range.Center, layout);
+            Pixel p0;
+            axes.TryGetPixel(anchor, out p0);
+
+            Pixel best = new Pixel(0, 0);
+            float bestScore = -1;
+            foreach (Vector3d d in TickDirections(layout))
+            {
+                var step = new Coordinates3D(anchor.X + d.X * l.XSpan * 0.05, anchor.Y + d.Y * l.YSpan * 0.05, anchor.Z + d.Z * l.ZSpan * 0.05);
+                Pixel p1;
+                if (!axes.TryGetPixel(step, out p1)) continue;
+                Pixel v = p1 - p0;
+                if (v.Length < 1e-3f) continue;
+                Pixel u = v.Normalized();
+                float score = Math.Abs(u.X) + 0.25f * v.Length / (v.Length + 1); // prefer horizontal, then longer
+                if (score > bestScore) { bestScore = score; best = u; }
+            }
+
+            if (bestScore < 0)
+            {
+                // degenerate: fall back to "away from the box center"
+                Pixel center;
+                axes.TryGetPixel(l.CenterCoordinates, out center);
+                best = (p0 - center).Normalized();
+                if (best.Length < 0.5f) best = new Pixel(0, 1);
+            }
+            return best;
+        }
+
+        /// <summary>Length in pixels of the longest of the three labeled axis lines (MATLAB normalizes TickLength by it).</summary>
+        private static float LongestAxisPx(IAxes3D axes, AxesLayout l)
+        {
+            AxisLimits3D b = l.Limits;
+            float longest = 0;
+            longest = Math.Max(longest, ProjectedLength(axes, new Coordinates3D(b.XMin, l.FrontY, l.BackZ), new Coordinates3D(b.XMax, l.FrontY, l.BackZ)));
+            longest = Math.Max(longest, ProjectedLength(axes, new Coordinates3D(l.FrontX, b.YMin, l.BackZ), new Coordinates3D(l.FrontX, b.YMax, l.BackZ)));
+            longest = Math.Max(longest, ProjectedLength(axes, new Coordinates3D(l.ZEdgeX, l.ZEdgeY, b.ZMin), new Coordinates3D(l.ZEdgeX, l.ZEdgeY, b.ZMax)));
+            return longest;
+        }
+
+        private static float ProjectedLength(IAxes3D axes, Coordinates3D a, Coordinates3D b)
+        {
+            Pixel pa, pb;
+            return axes.TryGetPixel(a, out pa) && axes.TryGetPixel(b, out pb) ? pa.DistanceTo(pb) : 0f;
+        }
+
+        /// <summary>Text alignment so that labels extend away from the axis along <paramref name="dir"/>.</summary>
+        protected static Alignment AlignmentFor(Pixel dir)
+        {
+            const float t = 0.38f;
+            int h = dir.X < -t ? 2 : (dir.X > t ? 0 : 1);  // 0 left, 1 center, 2 right (of the anchor)
+            int v = dir.Y > t ? 0 : (dir.Y < -t ? 2 : 1);  // 0 upper, 1 middle, 2 lower
+            Alignment[,] table =
+            {
+                { Alignment.UpperLeft, Alignment.UpperCenter, Alignment.UpperRight },
+                { Alignment.MiddleLeft, Alignment.MiddleCenter, Alignment.MiddleRight },
+                { Alignment.LowerLeft, Alignment.LowerCenter, Alignment.LowerRight },
+            };
+            return table[v, h];
+        }
+
+        protected static double Sign(double value, double center) { return value >= center ? 1.0 : -1.0; }
 
         public override string ToString() { return GetType().Name + " " + Range; }
     }
 
-    /// <summary>X axis, drawn along the front-bottom edge parallel to X.</summary>
+    /// <summary>X axis, drawn along the front-bottom edge parallel to X; ticks point along ±Y.</summary>
     public class XAxis3D : Axis3DBase
     {
         public XAxis3D() : base(AxisDimension.X) { }
@@ -125,9 +226,14 @@ namespace Plot3D.AxisPanels
         {
             return new Coordinates3D(value, l.FrontY, l.BackZ);
         }
+
+        protected override IEnumerable<Vector3d> TickDirections(AxesLayout l)
+        {
+            yield return new Vector3d(0, Sign(l.FrontY, l.Limits.YRange.Center), 0);
+        }
     }
 
-    /// <summary>Y axis, drawn along the front-bottom edge parallel to Y.</summary>
+    /// <summary>Y axis, drawn along the front-bottom edge parallel to Y; ticks point along ±X.</summary>
     public class YAxis3D : Axis3DBase
     {
         public YAxis3D() : base(AxisDimension.Y) { }
@@ -136,9 +242,14 @@ namespace Plot3D.AxisPanels
         {
             return new Coordinates3D(l.FrontX, value, l.BackZ);
         }
+
+        protected override IEnumerable<Vector3d> TickDirections(AxesLayout l)
+        {
+            yield return new Vector3d(Sign(l.FrontX, l.Limits.XRange.Center), 0, 0);
+        }
     }
 
-    /// <summary>Z axis, drawn along the vertical side edge furthest left on screen.</summary>
+    /// <summary>Z axis, drawn along the vertical side edge furthest left on screen; ticks point along ±X or ±Y.</summary>
     public class ZAxis3D : Axis3DBase
     {
         public ZAxis3D() : base(AxisDimension.Z) { LabelRotation = 90f; }
@@ -146,6 +257,12 @@ namespace Plot3D.AxisPanels
         protected override Coordinates3D PointOnEdge(double value, AxesLayout l)
         {
             return new Coordinates3D(l.ZEdgeX, l.ZEdgeY, value);
+        }
+
+        protected override IEnumerable<Vector3d> TickDirections(AxesLayout l)
+        {
+            yield return new Vector3d(Sign(l.ZEdgeX, l.Limits.XRange.Center), 0, 0);
+            yield return new Vector3d(0, Sign(l.ZEdgeY, l.Limits.YRange.Center), 0);
         }
     }
 }

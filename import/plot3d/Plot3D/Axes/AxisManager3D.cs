@@ -30,6 +30,16 @@ namespace Plot3D
         }
     }
 
+    /// <summary>Visual presets for the axis box.</summary>
+    public enum AxesStyle
+    {
+        /// <summary>Gray back panes, light grid (matplotlib mplot3d look; the library default).</summary>
+        Matplotlib,
+
+        /// <summary>White background, grid at 15% alpha, back box outline, ticks out, vertical Z title (MATLAB look).</summary>
+        Matlab,
+    }
+
     /// <summary>
     /// <c>plot.Axes</c> (like ScottPlot's AxisManager): owns the default X/Y/Z axes, the grids, axis rules
     /// and the auto-scaler, and offers limit helpers across every axis used by the plottables.
@@ -84,6 +94,55 @@ namespace Plot3D
 
         /// <summary>Margins around the plot area used by <see cref="AxesFillMode.StretchToFill"/>.</summary>
         public Padding PlotAreaPadding { get; set; } = new Padding(85, 40, 45, 70);
+
+        /// <summary>
+        /// Plot-area padding plus the room requested by visible plottables drawn beside the axes (e.g. colorbars).
+        /// </summary>
+        public Padding GetEffectivePadding()
+        {
+            Padding p = PlotAreaPadding;
+            foreach (var plottable in plot.PlottableList)
+            {
+                var reserves = plottable as IReservesPlotArea;
+                if (!plottable.IsVisible || reserves == null) continue;
+                Padding r = reserves.RequiredPadding;
+                p = new Padding(p.Left + r.Left, p.Right + r.Right, p.Top + r.Top, p.Bottom + r.Bottom);
+            }
+            return p;
+        }
+
+        /// <summary>Applies a visual preset to the default axes and grid.</summary>
+        public void ApplyStyle(AxesStyle style)
+        {
+            var grid = DefaultGrid;
+            foreach (var axis in new[] { XAxis, YAxis, ZAxis })
+            {
+                axis.TickDirection = TickDirection.Out;
+                axis.TickLength = 0.025f;
+            }
+
+            if (style == AxesStyle.Matlab)
+            {
+                grid.ShowPanes = false;
+                grid.MajorLineStyle.Color = new Color(38, 38, 38, 38);   // [0.15 0.15 0.15], alpha 0.15
+                grid.MajorLineStyle.Width = 0.5f;
+                grid.MinorLineStyle.Color = new Color(26, 26, 26, 64);   // alpha 0.25, dotted
+                grid.MinorLineStyle.Pattern = LinePattern.Dotted;
+                grid.BoxStyle = BoxStyle.Back;
+                grid.BoxLineStyle.Color = new Color(38, 38, 38, 90);
+                foreach (var axis in new[] { XAxis, YAxis, ZAxis })
+                    axis.FrameLineStyle.Color = new Color(38, 38, 38);
+            }
+            else
+            {
+                grid.ShowPanes = true;
+                grid.PaneFillColor = new Color(242, 242, 242);
+                grid.MajorLineStyle.Color = new Color(0, 0, 0, 45);
+                grid.MinorLineStyle.Color = new Color(0, 0, 0, 55);
+                grid.BoxStyle = BoxStyle.Back;
+                grid.BoxLineStyle.Color = new Color(0, 0, 0, 140);
+            }
+        }
 
         /// <summary>Half-extents in world units of the primary axes box (smaller than <see cref="BoxAspect"/> with EqualScale).</summary>
         public Vector3 GetWorldHalfExtents()

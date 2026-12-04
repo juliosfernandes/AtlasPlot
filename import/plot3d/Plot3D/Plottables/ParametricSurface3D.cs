@@ -27,7 +27,7 @@ namespace Plot3D.Plottables
     /// fold over itself or close (spheres, tori, tubes). Each grid cell is a quad (two triangles).
     /// Hit testing is per face: it returns the quad under the pixel that is nearest to the camera.
     /// </summary>
-    public class ParametricSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+    public class ParametricSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
@@ -92,6 +92,13 @@ namespace Plot3D.Plottables
             base.Invalidate();
             selectionGeometryDirty = true;
             hoverQuad = -1;
+        }
+
+        public CoordinateRange GetColorRange()
+        {
+            var range = CoordinateRange.NotSet;
+            foreach (double z in Zs) range = range.Expanded(z);
+            return range;
         }
 
         public override AxisLimits3D GetAxisLimits()

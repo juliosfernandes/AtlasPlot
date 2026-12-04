@@ -73,6 +73,12 @@ namespace Plot3D.RenderActions
             var axes = rp.Plot.Axes;
 
             rp.Camera = new CameraState(cam);
+            Padding padding = axes.GetEffectivePadding();
+            rp.PlotArea = new PixelRect(
+                System.Math.Min(padding.Left, rp.Size.Width * 0.4f),
+                System.Math.Min(padding.Top, rp.Size.Height * 0.4f),
+                rp.Size.Width - System.Math.Min(padding.Right, rp.Size.Width * 0.4f),
+                rp.Size.Height - System.Math.Min(padding.Bottom, rp.Size.Height * 0.4f));
             Matrix4 projection = cam.GetProjectionMatrix(rp.Size.AspectRatio);
             if (axes.FillMode == AxesFillMode.StretchToFill)
                 projection = projection * StretchToFill(cam, axes, rp.Size, projection);
@@ -135,7 +141,7 @@ namespace Plot3D.RenderActions
             }
             if (!(maxX > minX) || !(maxY > minY)) return Matrix4.Identity;
 
-            Padding pad = axes.PlotAreaPadding;
+            Padding pad = axes.GetEffectivePadding();
             float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
             float left = System.Math.Min(pad.Left, w * 0.4f), right = w - System.Math.Min(pad.Right, w * 0.4f);
             float top = System.Math.Min(pad.Top, h * 0.4f), bottom = h - System.Math.Min(pad.Bottom, h * 0.4f);
