@@ -19,14 +19,7 @@ namespace Plot3D.RenderActions
     {
         public void Render(RenderPack rp)
         {
-            var axes = rp.Plot.Axes;
-            foreach (var p in rp.Plot.PlottableList)
-            {
-                if (p.Axes == null) p.Axes = new Axes3D();
-                if (p.Axes.XAxis == null) p.Axes.XAxis = axes.XAxis;
-                if (p.Axes.YAxis == null) p.Axes.YAxis = axes.YAxis;
-                if (p.Axes.ZAxis == null) p.Axes.ZAxis = axes.ZAxis;
-            }
+            rp.Plot.Axes.AssignDefaultAxes();
         }
     }
 

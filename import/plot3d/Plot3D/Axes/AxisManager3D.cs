@@ -226,12 +226,26 @@ namespace Plot3D
         /// <summary>Fits every axis to the visible plottables that use it.</summary>
         public void AutoScale()
         {
+            AssignDefaultAxes();
             AutoScaler.AutoScale(plot.PlottableList, GetAllAxes(), false);
         }
 
         /// <summary>Fits only the axes whose range has not been set.</summary>
+        /// <summary>Gives plottables without axes the default X/Y/Z axes.</summary>
+        public void AssignDefaultAxes()
+        {
+            foreach (var p in plot.PlottableList)
+            {
+                if (p.Axes == null) p.Axes = new Axes3D();
+                if (p.Axes.XAxis == null) p.Axes.XAxis = XAxis;
+                if (p.Axes.YAxis == null) p.Axes.YAxis = YAxis;
+                if (p.Axes.ZAxis == null) p.Axes.ZAxis = ZAxis;
+            }
+        }
+
         public void AutoScaleUnset()
         {
+            AssignDefaultAxes();
             AutoScaler.AutoScale(plot.PlottableList, GetAllAxes(), true);
         }
 
