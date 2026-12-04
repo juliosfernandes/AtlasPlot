@@ -80,6 +80,7 @@
     <Compile Include="Plottables\Plottable3DBase.cs" />
     <Compile Include="Plottables\Scatter3D.cs" />
     <Compile Include="Plottables\Surface3D.cs" />
+    <Compile Include="Plottables\TextPlottables.cs" />
     <Compile Include="Plottables\TriSurface3D.cs" />
     <Compile Include="Primitives\Alignment.cs" />
     <Compile Include="Primitives\AxisLimits3D.cs" />

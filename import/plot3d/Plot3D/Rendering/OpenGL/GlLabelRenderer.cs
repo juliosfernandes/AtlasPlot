@@ -61,6 +61,47 @@ namespace Plot3D.Rendering.OpenGL
             shader.Set("uProjection", Matrix4.CreateOrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
             shader.Set("uColor", color);
             shader.Set("uTexture", 0);
+            shader.Set("uDepth", -1f);
+            GL.ActiveTexture(TextureUnit.Texture0);
+            GL.BindTexture(TextureTarget.Texture2D, tex.Handle);
+            quad.Draw(PrimitiveType.Triangles);
+            GL.BindTexture(TextureTarget.Texture2D, 0);
+        }
+
+        /// <summary>Size at which glyphs are rasterized for text drawn in a frame (then scaled by the GPU with mipmaps).</summary>
+        public const float FrameReferenceSize = 64f;
+
+        /// <summary>Text mapped by an affine frame (text in a 3D plane, or a billboard with depth).</summary>
+        public void DrawTextInFrame(ShaderProgram shader, PixelSize canvas, string text, TextFrame frame, Color color, Alignment alignment)
+        {
+            if (string.IsNullOrEmpty(text) || float.IsNaN(frame.Origin.X) || float.IsNaN(frame.Origin.Y)) return;
+
+            LabelTexture tex = GetTexture(text, FrameReferenceSize);
+            float w = tex.Width / FrameReferenceSize, h = tex.Height / FrameReferenceSize; // em units
+            float x0 = 0, y0 = 0;
+            switch (alignment)
+            {
+                case Alignment.UpperCenter: case Alignment.MiddleCenter: case Alignment.LowerCenter: x0 = -w / 2; break;
+                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: x0 = -w; break;
+            }
+            switch (alignment)
+            {
+                case Alignment.MiddleLeft: case Alignment.MiddleCenter: case Alignment.MiddleRight: y0 = -h / 2; break;
+                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y0 = -h; break;
+            }
+
+            Pixel a = frame.Map(x0, y0), b = frame.Map(x0 + w, y0), c = frame.Map(x0 + w, y0 + h), d = frame.Map(x0, y0 + h);
+            float[] v = quadVertices;
+            int i = 0;
+            Put(v, ref i, a.X, a.Y, 0, 0); Put(v, ref i, b.X, b.Y, 1, 0); Put(v, ref i, c.X, c.Y, 1, 1);
+            Put(v, ref i, a.X, a.Y, 0, 0); Put(v, ref i, c.X, c.Y, 1, 1); Put(v, ref i, d.X, d.Y, 0, 1);
+            quad.SetVertices(v);
+
+            shader.Use();
+            shader.Set("uProjection", Matrix4.CreateOrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
+            shader.Set("uColor", color);
+            shader.Set("uTexture", 0);
+            shader.Set("uDepth", (float)frame.Depth);
             GL.ActiveTexture(TextureUnit.Texture0);
             GL.BindTexture(TextureTarget.Texture2D, tex.Handle);
             quad.Draw(PrimitiveType.Triangles);
@@ -115,7 +156,9 @@ namespace Plot3D.Rendering.OpenGL
                     OpenTK.Graphics.OpenGL4.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
                 bmp.UnlockBits(data);
 
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+                // mipmaps keep text smooth when it is drawn smaller than rasterized (text in frames)
+                GL.GenerateMipmap(GenerateMipmapTarget.Texture2D);
+                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);

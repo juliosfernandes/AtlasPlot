@@ -82,23 +82,48 @@ namespace Plot3D.Skia
                             PaintMarker(canvas, p, fill, stroke, path);
                             break;
 
+                        case Primitive2DKind.Text when p.InFrame:
+                            {
+                                const float reference = 64f;
+                                TextFrame f = p.Frame;
+                                var m = new SKMatrix
+                                {
+                                    ScaleX = f.EmRight.X / reference, SkewX = f.EmDown.X / reference, TransX = f.Origin.X,
+                                    SkewY = f.EmRight.Y / reference, ScaleY = f.EmDown.Y / reference, TransY = f.Origin.Y,
+                                    Persp0 = 0, Persp1 = 0, Persp2 = 1,
+                                };
+                                canvas.Save();
+                                canvas.Concat(ref m);
+                                using (var paint = TextPaint(reference, Colors.Black, p.Alignment))
+                                {
+                                    paint.Color = ToSk(p.Color);
+                                    canvas.DrawText(p.Text, 0, BaselineOffset(paint, p.Alignment), paint);
+                                }
+                                canvas.Restore();
+                            }
+                            break;
+
                         case Primitive2DKind.Text:
                             using (var paint = TextPaint(p.FontSize, Colors.Black, p.Alignment))
                             {
                                 paint.Color = ToSk(p.Color);
-                                SKFontMetrics m = paint.FontMetrics;
-                                float y = p.P0.Y;
-                                switch (p.Alignment)
-                                {
-                                    case Alignment.UpperLeft: case Alignment.UpperCenter: case Alignment.UpperRight: y -= m.Ascent; break;
-                                    case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y -= m.Descent; break;
-                                    default: y -= (m.Ascent + m.Descent) / 2; break;
-                                }
-                                canvas.DrawText(p.Text, p.P0.X, y, paint);
+                                canvas.DrawText(p.Text, p.P0.X, p.P0.Y + BaselineOffset(paint, p.Alignment), paint);
                             }
                             break;
                     }
                 }
+            }
+        }
+
+        /// <summary>Vertical offset from the anchor to the baseline for the given alignment.</summary>
+        private static float BaselineOffset(SKPaint paint, Alignment alignment)
+        {
+            SKFontMetrics m = paint.FontMetrics;
+            switch (alignment)
+            {
+                case Alignment.UpperLeft: case Alignment.UpperCenter: case Alignment.UpperRight: return -m.Ascent;
+                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: return -m.Descent;
+                default: return -(m.Ascent + m.Descent) / 2;
             }
         }
 

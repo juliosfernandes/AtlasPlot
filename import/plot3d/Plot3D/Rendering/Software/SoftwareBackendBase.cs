@@ -34,6 +34,10 @@ namespace Plot3D.Rendering.Software
         public float FontSize;
         public Alignment Alignment;
 
+        /// <summary>Text drawn in an affine frame (<see cref="TextFrame"/>) instead of upright at <see cref="P0"/>.</summary>
+        public bool InFrame;
+        public TextFrame Frame;
+
         /// <summary>Normalized device depth (larger = farther). Only meaningful in layer 0.</summary>
         public double Depth;
 
@@ -220,6 +224,24 @@ namespace Plot3D.Rendering.Software
                 FontSize = fontSizePx,
                 Alignment = alignment,
                 Layer = 2,
+            });
+        }
+
+        public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
+        {
+            if (string.IsNullOrEmpty(text) || float.IsNaN(frame.Origin.X) || float.IsNaN(frame.Origin.Y)) return;
+            Add(new Primitive2D
+            {
+                Kind = Primitive2DKind.Text,
+                P0 = frame.Origin,
+                Color = color.ToVector4(),
+                Text = text,
+                FontSize = 1f,
+                Alignment = alignment,
+                InFrame = true,
+                Frame = frame,
+                Depth = frame.Depth,
+                Layer = depth == DepthMode.Disabled ? 2 : 0, // depth-sorted with the scene unless drawn on top
             });
         }
 

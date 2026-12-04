@@ -148,6 +148,16 @@ namespace Plot3D.Rendering.OpenGL
             GL.Enable(EnableCap.DepthTest);
         }
 
+        public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
+        {
+            if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
+            else GL.Enable(EnableCap.DepthTest);
+            GL.DepthMask(false); // text never hides what is drawn after it
+            labels.DrawTextInFrame(textShader, size, text, frame, color, alignment);
+            GL.Enable(EnableCap.DepthTest);
+            GL.DepthMask(true);
+        }
+
         public PixelSize MeasureText(string text, float fontSizePx)
         {
             return TextMeasurer.Measure(text, fontSizePx, labels.FontFamily);

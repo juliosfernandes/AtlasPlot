@@ -1,4 +1,5 @@
 using System;
+using OpenTK;
 using Plot3D.Plottables;
 
 namespace Plot3D
@@ -122,6 +123,27 @@ namespace Plot3D
                     center.Y + radius * Math.Sin(v) * Math.Sin(u),
                     center.Z + radius * Math.Cos(v)),
                 0, 2 * Math.PI, 0, Math.PI, longitudes + 1, latitudes + 1);
+        }
+
+        /// <summary>Text in screen coordinates, anchored to a corner or edge of the canvas (like ScottPlot's Annotation).</summary>
+        public Plottables.Annotation Annotation(string text, Alignment alignment = Alignment.UpperLeft)
+        {
+            return Plottable(new Plottables.Annotation(text, alignment));
+        }
+
+        /// <summary>Text at a point in data coordinates, always facing the screen, sized in pixels.</summary>
+        public Text3D Text(string text, double x, double y, double z)
+        {
+            return Plottable(new Text3D(text, new Coordinates3D(x, y, z)));
+        }
+
+        /// <summary>
+        /// Text lying in a 3D plane: starts at <paramref name="origin"/>, reads along <paramref name="right"/>, glyphs
+        /// point along <paramref name="up"/>, em height <paramref name="height"/> data units.
+        /// </summary>
+        public PlaneText3D PlaneText(string text, Coordinates3D origin, Vector3d right, Vector3d up, double height)
+        {
+            return Plottable(new PlaneText3D(text, origin, right, up, height));
         }
 
         /// <summary>Samples z = f(x, y) on a regular nx × ny grid.</summary>

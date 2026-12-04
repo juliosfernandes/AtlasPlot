@@ -35,7 +35,10 @@ namespace Plot3D.Rendering.Svg
         public float MaxGradientError { get; set; } = 4f / 255f;
 
         /// <summary>Maximum subdivision depth for smooth triangles (each level splits a triangle into four).</summary>
-        public int MaxSubdivisionDepth { get; set; } = 5;
+        public int MaxSubdivisionDepth { get; set; } = 4;
+
+        /// <summary>Triangles smaller than this (diameter, screen pixels) are never subdivided: errors there are invisible.</summary>
+        public float MinSubdivisionSizePx { get; set; } = 16f;
 
         public XDocument GetSvgDocument()
         {
@@ -96,6 +99,26 @@ namespace Plot3D.Rendering.Svg
                 case Primitive2DKind.Point:
                     return Marker(p);
 
+                case Primitive2DKind.Text when p.InFrame:
+                    {
+                        // glyphs at a reference size, mapped by the frame's affine matrix
+                        const float reference = 64f;
+                        TextFrame f = p.Frame;
+                        string matrix = string.Format(CultureInfo.InvariantCulture, "matrix({0} {1} {2} {3} {4} {5})",
+                            (f.EmRight.X / reference).ToString("0.#####", CultureInfo.InvariantCulture),
+                            (f.EmRight.Y / reference).ToString("0.#####", CultureInfo.InvariantCulture),
+                            (f.EmDown.X / reference).ToString("0.#####", CultureInfo.InvariantCulture),
+                            (f.EmDown.Y / reference).ToString("0.#####", CultureInfo.InvariantCulture),
+                            F(f.Origin.X), F(f.Origin.Y));
+                        return Fill(new XElement(Svg + "text",
+                            new XAttribute("transform", matrix),
+                            new XAttribute("font-family", FontFamily),
+                            new XAttribute("font-size", F(reference)),
+                            new XAttribute("text-anchor", Anchor(p.Alignment)),
+                            new XAttribute("dominant-baseline", Baseline(p.Alignment)),
+                            p.Text), p.Color);
+                    }
+
                 case Primitive2DKind.Text:
                     return Fill(new XElement(Svg + "text",
                         new XAttribute("x", F(p.P0.X)), new XAttribute("y", F(p.P0.Y)),
@@ -119,7 +142,8 @@ namespace Plot3D.Rendering.Svg
             float dx, dy, error;
             bool hasDirection = GradientDirection(pts, cols, out dx, out dy, out error);
 
-            if (hasDirection && error > MaxGradientError && depth < MaxSubdivisionDepth)
+            float diameter = Math.Max(pts[0].DistanceTo(pts[1]), Math.Max(pts[1].DistanceTo(pts[2]), pts[2].DistanceTo(pts[0])));
+            if (hasDirection && error > MaxGradientError && depth < MaxSubdivisionDepth && diameter > MinSubdivisionSizePx)
             {
                 Pixel m01 = Mid(pts[0], pts[1]), m12 = Mid(pts[1], pts[2]), m20 = Mid(pts[2], pts[0]);
                 Vector4 c01 = (cols[0] + cols[1]) / 2f, c12 = (cols[1] + cols[2]) / 2f, c20 = (cols[2] + cols[0]) / 2f;

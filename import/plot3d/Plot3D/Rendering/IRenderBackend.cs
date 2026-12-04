@@ -36,5 +36,41 @@ namespace Plot3D.Rendering
         void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment);
 
         PixelSize MeasureText(string text, float fontSizePx);
+
+        /// <summary>
+        /// Text in an affine frame: the em box is mapped to the screen by <paramref name="frame"/>, so it can lie in a
+        /// 3D plane (rotating and foreshortening with the camera) or be a billboard with a depth. With
+        /// <see cref="DepthMode.Normal"/>/<see cref="DepthMode.ReadOnly"/> it is hidden behind nearer geometry.
+        /// </summary>
+        void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth);
+    }
+
+    /// <summary>
+    /// Affine placement of text on the screen: the text's local point (x, y), measured in ems with y pointing down
+    /// the glyphs, lands at <c>Origin + EmRight * x + EmDown * y</c> (pixels). <see cref="Depth"/> is the normalized
+    /// device depth used for occlusion.
+    /// </summary>
+    public struct TextFrame
+    {
+        public Pixel Origin;
+        public Pixel EmRight;
+        public Pixel EmDown;
+        public double Depth;
+
+        public TextFrame(Pixel origin, Pixel emRight, Pixel emDown, double depth)
+        {
+            Origin = origin; EmRight = emRight; EmDown = emDown; Depth = depth;
+        }
+
+        /// <summary>Upright text of the given pixel size at a screen position (a billboard).</summary>
+        public static TextFrame ScreenAligned(Pixel origin, float fontSizePx, double depth)
+        {
+            return new TextFrame(origin, new Pixel(fontSizePx, 0), new Pixel(0, fontSizePx), depth);
+        }
+
+        public Pixel Map(float emX, float emY)
+        {
+            return new Pixel(Origin.X + EmRight.X * emX + EmDown.X * emY, Origin.Y + EmRight.Y * emX + EmDown.Y * emY);
+        }
     }
 }

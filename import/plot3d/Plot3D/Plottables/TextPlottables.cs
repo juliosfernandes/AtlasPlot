@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenTK;
+using Plot3D.Rendering;
+
+namespace Plot3D.Plottables
+{
+    /// <summary>
+    /// Text in screen coordinates (like ScottPlot's Annotation): anchored to a corner/edge of the canvas, or to an
+    /// explicit pixel, with optional background box. Not affected by the camera.
+    /// </summary>
+    public class Annotation : IPlottable3D, IRenderLast
+    {
+        public Annotation(string text, Alignment alignment = Alignment.UpperLeft)
+        {
+            Text = text;
+            Alignment = alignment;
+        }
+
+        public bool IsVisible { get; set; } = true;
+        public IAxes3D Axes { get; set; } = new Axes3D();
+        public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
+        public AxisLimits3D GetAxisLimits() { return AxisLimits3D.NoLimits; }
+
+        public string Text { get; set; }
+
+        /// <summary>Where on the canvas the text is anchored (and how it is aligned to that point).</summary>
+        public Alignment Alignment { get; set; }
+
+        /// <summary>If set, the text is anchored at this pixel instead of a canvas corner/edge.</summary>
+        public Pixel? Position { get; set; }
+
+        /// <summary>Distance in pixels from the canvas edges when anchored to them.</summary>
+        public float Margin { get; set; } = 10f;
+
+        public float FontSize { get; set; } = 14f;
+        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        public Color BackgroundColor { get; set; } = new Color(255, 255, 255, 220);
+        public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 100), Width = 1f };
+        public float Padding { get; set; } = 5f;
+
+        public void Render(RenderPack rp) { }
+
+        public void RenderLast(RenderPack rp)
+        {
+            if (string.IsNullOrEmpty(Text)) return;
+            Pixel anchor = Position ?? CanvasAnchor(rp.Size);
+            PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
+            TextBox.Draw(rp, Text, anchor, Alignment, size, FontSize, FontColor, BackgroundColor, BorderStyle, Padding);
+        }
+
+        private Pixel CanvasAnchor(PixelSize canvas)
+        {
+            float x, y;
+            switch (Alignment)
+            {
+                case Alignment.UpperLeft: case Alignment.MiddleLeft: case Alignment.LowerLeft: x = Margin + Padding; break;
+                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: x = canvas.Width - Margin - Padding; break;
+                default: x = canvas.Width / 2f; break;
+            }
+            switch (Alignment)
+            {
+                case Alignment.UpperLeft: case Alignment.UpperCenter: case Alignment.UpperRight: y = Margin + Padding; break;
+                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y = canvas.Height - Margin - Padding; break;
+                default: y = canvas.Height / 2f; break;
+            }
+            return new Pixel(x, y);
+        }
+    }
+
+    /// <summary>
+    /// Text attached to a point in data coordinates that always faces the screen (a billboard), sized in pixels
+    /// (like ScottPlot's Text). By default it is drawn on top; with <see cref="IsOccludable"/> nearer surfaces hide it.
+    /// </summary>
+    public class Text3D : IPlottable3D, IRenderLast
+    {
+        private readonly MeshData point = new MeshData();
+
+        public Text3D(string text, Coordinates3D location)
+        {
+            Text = text;
+            Location = location;
+        }
+
+        public bool IsVisible { get; set; } = true;
+        public IAxes3D Axes { get; set; } = new Axes3D();
+        public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
+
+        public AxisLimits3D GetAxisLimits()
+        {
+            return AxisLimits3D.NoLimits.Expand(Location.X, Location.Y, Location.Z);
+        }
+
+        public string Text { get; set; }
+        public Coordinates3D Location { get; set; }
+        public float FontSize { get; set; } = 14f;
+        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        public Alignment Alignment { get; set; } = Alignment.LowerLeft;
+
+        /// <summary>Offset in pixels from the projected location (x right, y down).</summary>
+        public Pixel Offset { get; set; } = new Pixel(6, -6);
+
+        /// <summary>Background box (only when drawn on top). Transparent = none.</summary>
+        public Color BackgroundColor { get; set; } = Colors.Transparent;
+        public LineStyle BorderStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 100) };
+
+        /// <summary>Marker at the anchor point (screen pixels).</summary>
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { Size = 6f, Color = new Color(30, 30, 30) };
+
+        /// <summary>If true the text and its marker are hidden by nearer geometry; otherwise they are drawn on top.</summary>
+        public bool IsOccludable { get; set; }
+
+        public void Render(RenderPack rp)
+        {
+            if (IsOccludable) Draw(rp, DepthMode.ReadOnly);
+        }
+
+        public void RenderLast(RenderPack rp)
+        {
+            if (!IsOccludable) Draw(rp, DepthMode.Disabled);
+        }
+
+        private void Draw(RenderPack rp, DepthMode depth)
+        {
+            if (string.IsNullOrEmpty(Text) || Axes == null || Axes.Scene == null) return;
+
+            Matrix4 toClip = Axes.DataToClip;
+            Vector4 clip = MathUtil.Transform(new Vector4((float)Location.X, (float)Location.Y, (float)Location.Z, 1f), toClip);
+            Pixel anchor;
+            if (clip.W <= 1e-6f || !Axes.Scene.Project(toClip, Location.X, Location.Y, Location.Z, out anchor)) return;
+            double ndcDepth = clip.Z / clip.W;
+
+            if (MarkerStyle.CanBeRendered)
+            {
+                point.Set(new[] { (float)Location.X, (float)Location.Y, (float)Location.Z });
+                rp.Graphics.Draw(point, PrimitiveKind.Points, toClip, new DrawStyle
+                {
+                    Color = MarkerStyle.Color, PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
+                    PointLineWidth = MarkerStyle.LineWidth, Depth = depth,
+                });
+            }
+
+            Pixel textAnchor = anchor + Offset;
+            if (depth == DepthMode.Disabled && (BackgroundColor.A > 0 || BorderStyle.CanBeRendered))
+            {
+                PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
+                TextBox.Draw(rp, Text, textAnchor, Alignment, size, FontSize, FontColor, BackgroundColor, BorderStyle, 3f);
+                return;
+            }
+
+            rp.Graphics.DrawTextInFrame(Text, TextFrame.ScreenAligned(textAnchor, FontSize, ndcDepth - 1e-6), FontColor, Alignment, depth);
+        }
+    }
+
+    /// <summary>
+    /// Text lying in a 3D plane: it starts at <see cref="Origin"/>, runs along <see cref="Right"/>, its glyphs point
+    /// along <see cref="Up"/> and its em height is <see cref="Height"/> data units (measured along Up). It rotates and
+    /// foreshortens with the camera and is hidden by nearer geometry, like text printed on a surface.
+    /// </summary>
+    public class PlaneText3D : IPlottable3D
+    {
+        public PlaneText3D(string text, Coordinates3D origin, Vector3d right, Vector3d up, double height)
+        {
+            Text = text;
+            Origin = origin;
+            Right = right;
+            Up = up;
+            Height = height;
+        }
+
+        public bool IsVisible { get; set; } = true;
+        public IAxes3D Axes { get; set; } = new Axes3D();
+        public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
+
+        public string Text { get; set; }
+        public Coordinates3D Origin { get; set; }
+
+        /// <summary>Reading direction (data space; only the direction matters).</summary>
+        public Vector3d Right { get; set; }
+
+        /// <summary>Direction the glyphs point to (data space; only the direction matters).</summary>
+        public Vector3d Up { get; set; }
+
+        /// <summary>Em height in data units along <see cref="Up"/>.</summary>
+        public double Height { get; set; }
+
+        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        public Alignment Alignment { get; set; } = Alignment.LowerLeft;
+
+        /// <summary>If false, the text is drawn on top of everything instead of being occluded.</summary>
+        public bool IsOccludable { get; set; } = true;
+
+        public AxisLimits3D GetAxisLimits()
+        {
+            Vector3d up = Up.LengthSquared > 0 ? Up.Normalized() * Height : Vector3d.Zero;
+            return AxisLimits3D.NoLimits
+                .Expand(Origin.X, Origin.Y, Origin.Z)
+                .Expand(Origin.X + up.X, Origin.Y + up.Y, Origin.Z + up.Z);
+        }
+
+        public void Render(RenderPack rp)
+        {
+            if (string.IsNullOrEmpty(Text) || Axes == null || Axes.Scene == null) return;
+            if (Up.LengthSquared == 0 || Right.LengthSquared == 0) return;
+
+            // Keep glyph proportions in world space (axes may scale X, Y, Z differently): the em is Height data units
+            // along Up; Right gets the same world length.
+            Vector3 scale = Axes.DataScale;
+            var s = new Vector3d(scale.X, scale.Y, scale.Z);
+            Vector3d upData = Up.Normalized() * Height;
+            double emWorld = Mul(upData, s).Length;
+            Vector3d rightWorldDir = Mul(Right, s).Normalized();
+            Vector3d rightData = Div(rightWorldDir * emWorld, s);
+
+            Matrix4 toClip = Axes.DataToClip;
+            Pixel o, r, u;
+            var origin = new Vector3d(Origin.X, Origin.Y, Origin.Z);
+            if (!Project(toClip, origin, out o) || !Project(toClip, origin + rightData, out r) || !Project(toClip, origin + upData, out u)) return;
+
+            Vector4 clip = MathUtil.Transform(new Vector4((float)origin.X, (float)origin.Y, (float)origin.Z, 1f), toClip);
+            var frame = new TextFrame(o, r - o, o - u, clip.Z / clip.W - 1e-6); // em down = opposite of up
+            rp.Graphics.DrawTextInFrame(Text, frame, FontColor, Alignment, IsOccludable ? DepthMode.ReadOnly : DepthMode.Disabled);
+        }
+
+        private bool Project(Matrix4 toClip, Vector3d p, out Pixel pixel)
+        {
+            return Axes.Scene.Project(toClip, p.X, p.Y, p.Z, out pixel);
+        }
+
+        private static Vector3d Mul(Vector3d a, Vector3d b) { return new Vector3d(a.X * b.X, a.Y * b.Y, a.Z * b.Z); }
+        private static Vector3d Div(Vector3d a, Vector3d b) { return new Vector3d(a.X / b.X, a.Y / b.Y, a.Z / b.Z); }
+    }
+
+    /// <summary>Screen-space text with an optional background box and border.</summary>
+    internal static class TextBox
+    {
+        public static void Draw(RenderPack rp, string text, Pixel anchor, Alignment alignment, PixelSize size, float fontSize,
+                                Color fontColor, Color background, LineStyle border, float padding)
+        {
+            float left = anchor.X, top = anchor.Y;
+            switch (alignment)
+            {
+                case Alignment.UpperCenter: case Alignment.MiddleCenter: case Alignment.LowerCenter: left -= size.Width / 2f; break;
+                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: left -= size.Width; break;
+            }
+            switch (alignment)
+            {
+                case Alignment.MiddleLeft: case Alignment.MiddleCenter: case Alignment.MiddleRight: top -= size.Height / 2f; break;
+                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: top -= size.Height; break;
+            }
+            float x0 = left - padding, y0 = top - padding, x1 = left + size.Width + padding, y1 = top + size.Height + padding;
+            var mvp = PrimitiveRenderer.PixelProjection(rp.Size);
+
+            if (background.A > 0)
+            {
+                rp.Primitives.Rect(x0, y0, x1, y1);
+                rp.Primitives.DrawTriangles(rp, mvp, background, DepthMode.Disabled);
+            }
+            if (border != null && border.CanBeRendered)
+            {
+                rp.Primitives.Line(x0, y0, 0, x1, y0, 0);
+                rp.Primitives.Line(x1, y0, 0, x1, y1, 0);
+                rp.Primitives.Line(x1, y1, 0, x0, y1, 0);
+                rp.Primitives.Line(x0, y1, 0, x0, y0, 0);
+                rp.Primitives.DrawLines(rp, mvp, border, DepthMode.Disabled);
+            }
+            rp.DrawText(text, anchor, fontSize, fontColor, alignment);
+        }
+    }
+}
