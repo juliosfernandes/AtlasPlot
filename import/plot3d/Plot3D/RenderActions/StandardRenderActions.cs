@@ -152,6 +152,15 @@ namespace Plot3D.RenderActions
 
             float sx = (ax1 - ax0) / (maxX - minX), sy = (ay1 - ay0) / (maxY - minY);
             float tx = ax0 - sx * minX, ty = ay0 - sy * minY;
+            if (axes.EqualScale)
+            {
+                // same pixels per world unit horizontally and vertically: fit the largest undistorted image, centered
+                float pixelsPerNdcX = w / 2, pixelsPerNdcY = h / 2;
+                float s = System.Math.Min(sx * pixelsPerNdcX, sy * pixelsPerNdcY);
+                sx = s / pixelsPerNdcX; sy = s / pixelsPerNdcY;
+                tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2;
+                ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2;
+            }
             float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
 
             // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
