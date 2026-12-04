@@ -408,7 +408,8 @@ namespace Plot3D
             if (Axes.HasUnsetAxes) Axes.AutoScaleUnset();
             float aspect = LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f;
             bool framed = Axes.GetAllAxes().Any(a => a.IsVisible);
-            Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect, framed ? 1.35f : 1.05f);
+            // the plot area padding already leaves room for tick labels and titles (FitIntoPlotArea)
+            Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect, framed ? 1.12f : 1.03f);
         }
 
         /// <summary>Default orientation + auto-zoom.</summary>

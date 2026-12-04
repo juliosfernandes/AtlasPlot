@@ -109,6 +109,8 @@ namespace Plot3D.RenderActions
             Matrix4 projection = cam.GetProjectionMatrix(size.AspectRatio);
             if (axes.FillMode == AxesFillMode.StretchToFill)
                 projection = projection * StretchToFill(cam, axes, size, projection);
+            else
+                projection = projection * FitIntoPlotArea(axes, size);
             return new SceneTransform(size, new CameraState(cam), cam.GetViewMatrix(), projection, axes.BoxAspect, axes.EqualScale);
         }
 
@@ -118,6 +120,26 @@ namespace Plot3D.RenderActions
         /// plot-area center. Appended to the projection, so everything that projects (rendering, labels, hit tests)
         /// sees the same stretched view.
         /// </summary>
+        /// <summary>
+        /// Cube mode: uniformly scales and centers the whole view into the plot area (canvas minus the effective
+        /// padding), so nothing drawn in the scene overlaps a colorbar or other reserved margins.
+        /// </summary>
+        public static Matrix4 FitIntoPlotArea(AxisManager3D axes, PixelSize size)
+        {
+            Padding pad = axes.GetEffectivePadding();
+            float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
+            float left = System.Math.Min(pad.Left, w * 0.4f), right = w - System.Math.Min(pad.Right, w * 0.4f);
+            float top = System.Math.Min(pad.Top, h * 0.4f), bottom = h - System.Math.Min(pad.Bottom, h * 0.4f);
+            float ax0 = 2 * left / w - 1, ax1 = 2 * right / w - 1;
+            float ay0 = 1 - 2 * bottom / h, ay1 = 1 - 2 * top / h;
+            float s = System.Math.Min((ax1 - ax0) / 2, (ay1 - ay0) / 2);
+            Matrix4 m = Matrix4.Identity;
+            m.Row0 = new Vector4(s, 0, 0, 0);
+            m.Row1 = new Vector4(0, s, 0, 0);
+            m.Row3 = new Vector4((ax0 + ax1) / 2, (ay0 + ay1) / 2, 0, 1);
+            return m;
+        }
+
         public static Matrix4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4 projection)
         {
             Vector3 half = axes.GetWorldHalfExtents();

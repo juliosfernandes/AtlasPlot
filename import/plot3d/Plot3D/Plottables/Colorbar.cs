@@ -71,7 +71,9 @@ namespace Plot3D.Plottables
 
             PixelRect area = rp.PlotArea;
             float x0 = area.Right + Gap, x1 = x0 + BarWidth;
-            float top = area.Top, bottom = area.Bottom, height = bottom - top;
+            // keep room for the title above the bar even when the plot area reaches the top (frameless plots)
+            float titleSpace = Label.IsVisible && !string.IsNullOrEmpty(Label.Text) ? Label.FontSize * 1.4f + 8 : 0;
+            float top = Math.Max(area.Top, titleSpace), bottom = area.Bottom, height = bottom - top;
             if (height < 10) return;
             var pixelSpace = PrimitiveRenderer.PixelProjection(rp.Size);
 

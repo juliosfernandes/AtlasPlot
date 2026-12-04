@@ -111,7 +111,6 @@ namespace Plot3D
             return p;
         }
 
-        /// <summary>Applies a visual preset to the default axes and grid.</summary>
         /// <summary>
         /// Hides (or shows again) every axis panel and grid, and shrinks the plot area padding, so only the
         /// plottables are drawn (like ScottPlot's <c>Axes.Frameless()</c>). Useful for CFD/geometry views; combine with
@@ -124,6 +123,7 @@ namespace Plot3D
             PlotAreaPadding = hide ? new Padding(10, 10, 10, 10) : new Padding(85, 40, 45, 70);
         }
 
+        /// <summary>Applies a visual preset to the default axes and grid.</summary>
         public void ApplyStyle(AxesStyle style)
         {
             var grid = DefaultGrid;
