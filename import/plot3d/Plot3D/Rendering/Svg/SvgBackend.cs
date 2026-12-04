@@ -27,6 +27,9 @@ namespace Plot3D.Rendering.Svg
         /// </summary>
         public bool HideSeams { get; set; } = true;
 
+        /// <summary>Width (pixels) of the seam-hiding stroke drawn around opaque smooth triangles.</summary>
+        public float SeamStrokeWidth { get; set; } = 1.2f;
+
         /// <summary>
         /// Largest color error (0..1 per channel) accepted when a smooth triangle is drawn with a single linear gradient.
         /// Triangles whose colors vary in more than one direction (e.g. red/green/blue corners) are subdivided until
@@ -192,7 +195,7 @@ namespace Plot3D.Rendering.Svg
             if (fill != null) polygon.Add(new XAttribute("fill", fill));
             else Fill(polygon, average);
             if (HideSeams && opaque)
-                polygon.Add(new XAttribute("stroke", fill ?? Hex(average)), new XAttribute("stroke-width", "0.5"), new XAttribute("stroke-linejoin", "round"));
+                polygon.Add(new XAttribute("stroke", fill ?? Hex(average)), new XAttribute("stroke-width", F(SeamStrokeWidth)), new XAttribute("stroke-linejoin", "round"));
             root.Add(polygon);
         }
 
