@@ -1,0 +1,137 @@
+using System;
+using OpenTK;
+
+namespace Plot3D
+{
+    /// <summary>
+    /// Orbit camera, Z-up. It looks at <see cref="Target"/> in world space, where the data box is
+    /// normalized to roughly [-1, 1]^3 (see <see cref="Axes3D.GetDataToWorld"/>).
+    /// </summary>
+    public class Camera
+    {
+        public const float DefaultAzimuth = -60f;
+        public const float DefaultElevation = 30f;
+
+        /// <summary>Rotation around the Z axis, in degrees.</summary>
+        public float Azimuth { get; set; } = DefaultAzimuth;
+
+        private float elevation = DefaultElevation;
+
+        /// <summary>Angle above the XY plane, in degrees. Clamped to (-89.9, 89.9) to keep the up vector valid.</summary>
+        public float Elevation
+        {
+            get { return elevation; }
+            set { elevation = MathUtil.Clamp(value, -89.9f, 89.9f); }
+        }
+
+        private float distance = 5f;
+
+        /// <summary>Distance from the eye to <see cref="Target"/>, in world units.</summary>
+        public float Distance
+        {
+            get { return distance; }
+            set { distance = MathUtil.Clamp(value, MinDistance, MaxDistance); }
+        }
+
+        public float MinDistance { get; set; } = 0.05f;
+        public float MaxDistance { get; set; } = 200f;
+
+        /// <summary>Vertical field of view, in degrees (also used to size the orthographic view).</summary>
+        public float FieldOfView { get; set; } = 35f;
+
+        public bool Orthographic { get; set; }
+
+        /// <summary>Point the camera orbits around, in world coordinates.</summary>
+        public Vector3 Target { get; set; } = Vector3.Zero;
+
+        /// <summary>Eye position in world coordinates.</summary>
+        public Vector3 Eye
+        {
+            get
+            {
+                float az = MathHelper.DegreesToRadians(Azimuth);
+                float el = MathHelper.DegreesToRadians(Elevation);
+                var dir = new Vector3(
+                    (float)(Math.Cos(el) * Math.Cos(az)),
+                    (float)(Math.Cos(el) * Math.Sin(az)),
+                    (float)Math.Sin(el));
+                return Target + dir * Distance;
+            }
+        }
+
+        public Vector3 Forward { get { return Vector3.Normalize(Target - Eye); } }
+        public Vector3 Right { get { return Vector3.Normalize(Vector3.Cross(Forward, Vector3.UnitZ)); } }
+        public Vector3 Up { get { return Vector3.Cross(Right, Forward); } }
+
+        public Matrix4 GetViewMatrix()
+        {
+            return Matrix4.LookAt(Eye, Target, Vector3.UnitZ);
+        }
+
+        public Matrix4 GetProjectionMatrix(float aspectRatio)
+        {
+            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            if (Orthographic)
+            {
+                float height = 2f * Distance * (float)Math.Tan(fov / 2);
+                return Matrix4.CreateOrthographic(height * aspectRatio, height, -Distance - 50f, Distance + 50f);
+            }
+            return Matrix4.CreatePerspectiveFieldOfView(fov, aspectRatio, 0.01f, 500f);
+        }
+
+        /// <summary>World units covered by one pixel at the target depth.</summary>
+        public float WorldUnitsPerPixel(int viewportHeightPx)
+        {
+            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            return 2f * Distance * (float)Math.Tan(fov / 2) / Math.Max(1, viewportHeightPx);
+        }
+
+        public void Orbit(float deltaAzimuthDeg, float deltaElevationDeg)
+        {
+            Azimuth += deltaAzimuthDeg;
+            Elevation += deltaElevationDeg;
+        }
+
+        /// <summary>Moves the target in the screen plane. Positive dx drags the scene to the right.</summary>
+        public void Pan(float dxPx, float dyPx, int viewportHeightPx)
+        {
+            float k = WorldUnitsPerPixel(viewportHeightPx);
+            Target += (-dxPx * Right + dyPx * Up) * k;
+        }
+
+        /// <summary>Multiplies the distance by <paramref name="factor"/> (&lt; 1 zooms in).</summary>
+        public void Zoom(float factor)
+        {
+            Distance *= factor;
+        }
+
+        /// <summary>
+        /// Auto-zoom: re-centers on the world origin and chooses the distance so that a sphere of radius
+        /// <paramref name="boundingRadius"/> (the normalized data box) fits the view. Keeps the rotation.
+        /// </summary>
+        public void FitToBox(float boundingRadius)
+        {
+            Target = Vector3.Zero;
+            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            Distance = boundingRadius / (float)Math.Sin(fov / 2) * 1.05f;
+        }
+
+        public void SetView(ViewPreset preset)
+        {
+            switch (preset)
+            {
+                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; break;
+                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; break;
+                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; break;
+                default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; break;
+            }
+        }
+
+        /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox"/>).</summary>
+        public void Reset()
+        {
+            SetView(ViewPreset.Isometric);
+            Target = Vector3.Zero;
+        }
+    }
+}

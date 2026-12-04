@@ -1,0 +1,14 @@
+using Plot3D.Interactivity;
+
+namespace Plot3D
+{
+    /// <summary>Implemented by UI controls that host a <see cref="Plot"/> (WinForms, WPF...).</summary>
+    public interface IPlotControl3D
+    {
+        Plot Plot { get; }
+        UserInputProcessor UserInputProcessor { get; }
+
+        /// <summary>Requests a redraw (asynchronously is fine).</summary>
+        void Refresh();
+    }
+}
