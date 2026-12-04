@@ -55,7 +55,7 @@ namespace Plot3D.Skia
         /// <summary>Vector PDF (one page of width × height points).</summary>
         public static void SavePdf(this Plot plot, string path, int width, int height)
         {
-            var backend = new SkiaBackend();
+            var backend = new SkiaBackend { VectorOutput = true };
             plot.Render(backend, width, height);
             using (var stream = new SKFileWStream(path))
             using (var document = SKDocument.CreatePdf(stream))

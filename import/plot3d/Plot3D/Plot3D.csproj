@@ -107,6 +107,7 @@
     <Compile Include="Rendering\OpenGL\OpenGlBackend.cs" />
     <Compile Include="Rendering\OpenGL\ShaderProgram.cs" />
     <Compile Include="Rendering\PrimitiveRenderer.cs" />
+    <Compile Include="Rendering\Software\LinearGradientTessellator.cs" />
     <Compile Include="Rendering\Software\MarkerGeometry.cs" />
     <Compile Include="Rendering\Software\SoftwareBackendBase.cs" />
     <Compile Include="Rendering\Svg\SvgBackend.cs" />

@@ -26,6 +26,16 @@ namespace Plot3D.Skia
         /// </summary>
         public bool HideSeams { get; set; } = true;
 
+        /// <summary>
+        /// Vector targets (PDF): Skia's PDF backend does not support per-vertex colors (DrawVertices), so smooth
+        /// triangles are drawn as linear-gradient pieces instead, like the SVG backend. Set by <c>SavePdf</c>.
+        /// </summary>
+        public bool VectorOutput { get; set; }
+
+        public float MaxGradientError { get; set; } = 4f / 255f;
+        public int MaxSubdivisionDepth { get; set; } = 4;
+        public float MinSubdivisionSizePx { get; set; } = 16f;
+
         public override PixelSize MeasureText(string text, float fontSizePx)
         {
             if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);
@@ -50,6 +60,10 @@ namespace Plot3D.Skia
                 {
                     switch (p.Kind)
                     {
+                        case Primitive2DKind.Triangle when p.Smooth && VectorOutput:
+                            PaintGradientTriangle(canvas, p, fill, path);
+                            break;
+
                         case Primitive2DKind.Triangle when p.Smooth:
                             // Gouraud: Skia interpolates the vertex colors (white paint keeps them unchanged)
                             fill.Color = SKColors.White;
@@ -184,6 +198,40 @@ namespace Plot3D.Skia
                 Typeface = SKTypeface.FromFamilyName(FontFamily),
                 Color = ToSk(color.ToVector4()),
             };
+        }
+
+        private void PaintGradientTriangle(SKCanvas canvas, Primitive2D p, SKPaint fill, SKPath path)
+        {
+            bool opaque = p.Color.W >= 0.999f;
+            LinearGradientTessellator.Tessellate(
+                new[] { p.P0, p.P1, p.P2 }, new[] { p.C0, p.C1, p.C2 },
+                MaxGradientError, MaxSubdivisionDepth, MinSubdivisionSizePx,
+                piece =>
+                {
+                    path.Reset();
+                    path.MoveTo(piece.P0.X, piece.P0.Y);
+                    path.LineTo(piece.P1.X, piece.P1.Y);
+                    path.LineTo(piece.P2.X, piece.P2.Y);
+                    path.Close();
+
+                    SKShader shader = null;
+                    if (piece.IsGradient)
+                    {
+                        shader = SKShader.CreateLinearGradient(
+                            new SKPoint(piece.Start.X, piece.Start.Y), new SKPoint(piece.End.X, piece.End.Y),
+                            new[] { ToSk(piece.Colors[0]), ToSk(piece.Colors[1]), ToSk(piece.Colors[2]) },
+                            piece.Offsets, SKShaderTileMode.Clamp);
+                    }
+                    fill.Shader = shader;
+                    fill.Color = shader != null ? SKColors.White : ToSk(piece.Average);
+                    bool seams = HideSeams && opaque;
+                    fill.Style = seams ? SKPaintStyle.StrokeAndFill : SKPaintStyle.Fill;
+                    fill.StrokeWidth = seams ? 0.5f : 0f;
+                    canvas.DrawPath(path, fill);
+                    fill.Shader = null;
+                    fill.Style = SKPaintStyle.Fill;
+                    if (shader != null) shader.Dispose();
+                });
         }
 
         private static SKColor ToSk(Vector4 c)
