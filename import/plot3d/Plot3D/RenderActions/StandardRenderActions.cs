@@ -154,10 +154,10 @@ namespace Plot3D.RenderActions
             float tx = ax0 - sx * minX, ty = ay0 - sy * minY;
             if (axes.EqualScale)
             {
-                // same pixels per world unit horizontally and vertically: fit the largest undistorted image, centered
-                float pixelsPerNdcX = w / 2, pixelsPerNdcY = h / 2;
-                float s = System.Math.Min(sx * pixelsPerNdcX, sy * pixelsPerNdcY);
-                sx = s / pixelsPerNdcX; sy = s / pixelsPerNdcY;
+                // the projection is already aspect-correct, so equal clip-space factors keep one pixel scale on both
+                // screen directions: fit the largest undistorted image, centered in the plot area
+                float s = System.Math.Min(sx, sy);
+                sx = s; sy = s;
                 tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2;
                 ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2;
             }

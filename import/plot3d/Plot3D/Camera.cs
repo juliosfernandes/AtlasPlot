@@ -121,7 +121,7 @@ namespace Plot3D
         /// Auto-zoom for a box with the given world half-extents centered at the origin. Orthographic views fit the
         /// box's projection (tight framing for XY/XZ/YZ views); perspective views fit its bounding sphere.
         /// </summary>
-        public void FitToBox(Vector3 halfExtents, float aspectRatio)
+        public void FitToBox(Vector3 halfExtents, float aspectRatio, float margin = 1.35f)
         {
             if (!Orthographic)
             {
@@ -142,8 +142,8 @@ namespace Plot3D
                 halfHeight = Math.Max(halfHeight, Math.Abs(Vector3.Dot(corner, up)));
             }
 
-            // leave room around the box for tick labels and axis titles
-            float half = Math.Max(halfHeight, halfWidth / Math.Max(aspectRatio, 0.1f)) * 1.35f;
+            // margin leaves room around the box for tick labels and axis titles
+            float half = Math.Max(halfHeight, halfWidth / Math.Max(aspectRatio, 0.1f)) * margin;
             float fov = MathHelper.DegreesToRadians(FieldOfView);
             Distance = half / (float)Math.Tan(fov / 2);
         }

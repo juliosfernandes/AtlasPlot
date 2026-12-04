@@ -266,8 +266,11 @@ namespace Plot3D
                 Camera.Distance = Camera.StretchReferenceDistance;
                 return;
             }
+            // limits are normally computed on the first render; fit the real box even before it
+            if (Axes.HasUnsetAxes) Axes.AutoScaleUnset();
             float aspect = LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f;
-            Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect);
+            bool framed = Axes.GetAllAxes().Any(a => a.IsVisible);
+            Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect, framed ? 1.35f : 1.05f);
         }
 
         /// <summary>Default orientation + auto-zoom.</summary>
