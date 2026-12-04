@@ -8,7 +8,7 @@
     <OutputType>Library</OutputType>
     <RootNamespace>Plot3D.WinForms</RootNamespace>
     <AssemblyName>Plot3D.WinForms</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <LangVersion>7.3</LangVersion>
     <Deterministic>true</Deterministic>

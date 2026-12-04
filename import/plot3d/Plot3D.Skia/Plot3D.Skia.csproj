@@ -8,7 +8,7 @@
     <OutputType>Library</OutputType>
     <RootNamespace>Plot3D.Skia</RootNamespace>
     <AssemblyName>Plot3D.Skia</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <LangVersion>7.3</LangVersion>
     <Deterministic>true</Deterministic>
@@ -39,7 +39,7 @@
       <HintPath>..\..\packages\OpenTK.3.3.3\lib\net20\OpenTK.dll</HintPath>
     </Reference>
     <Reference Include="SkiaSharp">
-      <HintPath>..\..\packages\SkiaSharp.2.88.9\lib\net462\SkiaSharp.dll</HintPath>
+      <HintPath>..\..\packages\SkiaSharp.2.88.9\lib\netstandard2.0\SkiaSharp.dll</HintPath>
     </Reference>
     <Reference Include="System.Memory">
       <HintPath>..\..\packages\System.Memory.4.5.5\lib\net461\System.Memory.dll</HintPath>
