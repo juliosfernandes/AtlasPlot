@@ -258,8 +258,14 @@ namespace Plot3D
         /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
         public void AutoZoom()
         {
+            if (Axes.FillMode == AxesFillMode.StretchToFill)
+            {
+                Camera.Target = OpenTK.Vector3.Zero;
+                Camera.Distance = Camera.StretchReferenceDistance;
+                return;
+            }
             float aspect = LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f;
-            Camera.FitToBox(Axes.BoxAspect, aspect);
+            Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect);
         }
 
         /// <summary>Default orientation + auto-zoom.</summary>

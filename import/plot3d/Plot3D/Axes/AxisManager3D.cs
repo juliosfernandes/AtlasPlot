@@ -6,6 +6,30 @@ using Plot3D.Grids;
 
 namespace Plot3D
 {
+    /// <summary>How the axis box is fitted into the canvas.</summary>
+    public enum AxesFillMode
+    {
+        /// <summary>
+        /// Like MATLAB: after projection the box is stretched independently in X and Y to fill the plot area.
+        /// Zoom and pan act on top of this fit.
+        /// </summary>
+        StretchToFill,
+
+        /// <summary>The box keeps its projected proportions (a cube looks like a cube); zoom controls its size.</summary>
+        Cube,
+    }
+
+    /// <summary>Space in pixels between the canvas edges and the plot area (room for tick labels, titles...).</summary>
+    public struct Padding
+    {
+        public float Left, Right, Top, Bottom;
+
+        public Padding(float left, float right, float top, float bottom)
+        {
+            Left = left; Right = right; Top = top; Bottom = bottom;
+        }
+    }
+
     /// <summary>
     /// <c>plot.Axes</c> (like ScottPlot's AxisManager): owns the default X/Y/Z axes, the grids, axis rules
     /// and the auto-scaler, and offers limit helpers across every axis used by the plottables.
@@ -54,6 +78,22 @@ namespace Plot3D
 
         /// <summary>Radius of the sphere that encloses the world box (used by auto-zoom).</summary>
         public float BoundingRadius { get { return BoxAspect.Length; } }
+
+        /// <summary>How the axis box is fitted into the canvas (default: stretch to fill, like MATLAB).</summary>
+        public AxesFillMode FillMode { get; set; } = AxesFillMode.StretchToFill;
+
+        /// <summary>Margins around the plot area used by <see cref="AxesFillMode.StretchToFill"/>.</summary>
+        public Padding PlotAreaPadding { get; set; } = new Padding(85, 40, 45, 70);
+
+        /// <summary>Half-extents in world units of the primary axes box (smaller than <see cref="BoxAspect"/> with EqualScale).</summary>
+        public Vector3 GetWorldHalfExtents()
+        {
+            if (!EqualScale) return BoxAspect;
+            AxisLimits3D l = GetLimits();
+            if (!l.IsReal) return BoxAspect;
+            double s = System.Math.Min(2 * BoxAspect.X / l.XSpan, System.Math.Min(2 * BoxAspect.Y / l.YSpan, 2 * BoxAspect.Z / l.ZSpan));
+            return new Vector3((float)(s * l.XSpan / 2), (float)(s * l.YSpan / 2), (float)(s * l.ZSpan / 2));
+        }
 
         /// <summary>Panels drawn by the RenderPanels action, with the primary axes.</summary>
         public IEnumerable<IPanel3D> GetPanels()

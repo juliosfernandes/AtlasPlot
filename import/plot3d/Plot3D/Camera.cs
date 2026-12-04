@@ -160,6 +160,15 @@ namespace Plot3D
             }
         }
 
+        /// <summary>
+        /// Distance that means "zoom 1" in <see cref="AxesFillMode.StretchToFill"/>: the box exactly fills the plot area.
+        /// Zooming changes <see cref="Distance"/>; the extra magnification is ReferenceDistance / Distance.
+        /// </summary>
+        public const float StretchReferenceDistance = 5f;
+
+        /// <summary>Magnification on top of the stretch-to-fill fit.</summary>
+        public float StretchZoom { get { return StretchReferenceDistance / Distance; } }
+
         /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox"/>).</summary>
         public void Reset()
         {

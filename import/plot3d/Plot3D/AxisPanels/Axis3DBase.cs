@@ -43,6 +43,9 @@ namespace Plot3D.AxisPanels
         public float TickLabelOffset { get; set; } = 18f;
         public float LabelOffset { get; set; } = 44f;
 
+        /// <summary>Rotation of the axis title in degrees, counter-clockwise on screen (the Z title is vertical, like MATLAB).</summary>
+        public float LabelRotation { get; set; }
+
         /// <summary>
         /// Labels are hidden when the projected axis is shorter than this fraction of the smaller canvas side
         /// (the axis points almost at the camera, e.g. Z in the XY view).
@@ -96,7 +99,14 @@ namespace Plot3D.AxisPanels
                 }
             }
 
-            if (Label.IsVisible)
+            if (Label.IsVisible && LabelRotation != 0)
+            {
+                double angle = LabelRotation * System.Math.PI / 180;
+                float size = Label.FontSize, cos = (float)System.Math.Cos(angle), sin = (float)System.Math.Sin(angle);
+                var frame = new TextFrame(mid + outward * LabelOffset, new Pixel(size * cos, -size * sin), new Pixel(size * sin, size * cos), -1);
+                rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.ForeColor, Alignment.MiddleCenter, DepthMode.Disabled);
+            }
+            else if (Label.IsVisible)
             {
                 rp.DrawText(Label.Text, mid + outward * LabelOffset,
                     Label.FontSize, Label.ForeColor, Alignment.MiddleCenter);
@@ -131,7 +141,7 @@ namespace Plot3D.AxisPanels
     /// <summary>Z axis, drawn along the vertical side edge furthest left on screen.</summary>
     public class ZAxis3D : Axis3DBase
     {
-        public ZAxis3D() : base(AxisDimension.Z) { }
+        public ZAxis3D() : base(AxisDimension.Z) { LabelRotation = 90f; }
 
         protected override Coordinates3D PointOnEdge(double value, AxesLayout l)
         {

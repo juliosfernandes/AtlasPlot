@@ -65,7 +65,7 @@ namespace Plot3D.RenderActions
     /// Builds the frame's <see cref="SceneTransform"/> from the camera (the 3D counterpart of ScottPlot's
     /// CalculateLayout) and assigns it to the primary axes and to every plottable's axes.
     /// </summary>
-    public class CalculateScene : IRenderAction
+    public partial class CalculateScene : IRenderAction
     {
         public void Render(RenderPack rp)
         {
@@ -73,11 +73,15 @@ namespace Plot3D.RenderActions
             var axes = rp.Plot.Axes;
 
             rp.Camera = new CameraState(cam);
+            Matrix4 projection = cam.GetProjectionMatrix(rp.Size.AspectRatio);
+            if (axes.FillMode == AxesFillMode.StretchToFill)
+                projection = projection * StretchToFill(cam, axes, rp.Size, projection);
+
             rp.Scene = new SceneTransform(
                 rp.Size,
                 rp.Camera,
                 cam.GetViewMatrix(),
-                cam.GetProjectionMatrix(rp.Size.AspectRatio),
+                projection,
                 axes.BoxAspect,
                 axes.EqualScale);
 
@@ -100,6 +104,56 @@ namespace Plot3D.RenderActions
                 var preparable = p as IPreparable;
                 if (p.IsVisible && preparable != null && !preparable.IsPrepared) preparable.Prepare(rp);
             }
+        }
+    }
+
+    public partial class CalculateScene
+    {
+        /// <summary>
+        /// 2D clip-space transform that maps the projected axis box (camera at the origin, i.e. without pan) onto the
+        /// plot area, scaling X and Y independently (MATLAB's stretch-to-fill), then applies the camera zoom around the
+        /// plot-area center. Appended to the projection, so everything that projects (rendering, labels, hit tests)
+        /// sees the same stretched view.
+        /// </summary>
+        public static Matrix4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4 projection)
+        {
+            Vector3 half = axes.GetWorldHalfExtents();
+            Matrix4 viewAtOrigin = Matrix4.LookAt(cam.Eye - cam.Target, Vector3.Zero, Vector3.UnitZ);
+            Matrix4 toClip = viewAtOrigin * projection;
+
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector4(
+                    (i & 1) == 0 ? -half.X : half.X,
+                    (i & 2) == 0 ? -half.Y : half.Y,
+                    (i & 4) == 0 ? -half.Z : half.Z, 1f);
+                Vector4 clip = MathUtil.Transform(corner, toClip);
+                if (clip.W <= 1e-6f) continue;
+                minX = System.Math.Min(minX, clip.X / clip.W); maxX = System.Math.Max(maxX, clip.X / clip.W);
+                minY = System.Math.Min(minY, clip.Y / clip.W); maxY = System.Math.Max(maxY, clip.Y / clip.W);
+            }
+            if (!(maxX > minX) || !(maxY > minY)) return Matrix4.Identity;
+
+            Padding pad = axes.PlotAreaPadding;
+            float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
+            float left = System.Math.Min(pad.Left, w * 0.4f), right = w - System.Math.Min(pad.Right, w * 0.4f);
+            float top = System.Math.Min(pad.Top, h * 0.4f), bottom = h - System.Math.Min(pad.Bottom, h * 0.4f);
+
+            // plot area in normalized device coordinates (y up)
+            float ax0 = 2 * left / w - 1, ax1 = 2 * right / w - 1;
+            float ay0 = 1 - 2 * bottom / h, ay1 = 1 - 2 * top / h;
+
+            float sx = (ax1 - ax0) / (maxX - minX), sy = (ay1 - ay0) / (maxY - minY);
+            float tx = ax0 - sx * minX, ty = ay0 - sy * minY;
+            float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+
+            // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
+            Matrix4 m = Matrix4.Identity;
+            m.Row0 = new Vector4(k * sx, 0, 0, 0);
+            m.Row1 = new Vector4(0, k * sy, 0, 0);
+            m.Row3 = new Vector4(k * (tx - cx) + cx, k * (ty - cy) + cy, 0, 1);
+            return m;
         }
     }
 
