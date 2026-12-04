@@ -57,6 +57,26 @@ namespace Plot3D.Plottables
         public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
         public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
 
+        private double[,] colorValues;
+
+        /// <summary>
+        /// Scalar per grid node mapped through <see cref="Colormap"/> (pressure, temperature...). Same dimensions as
+        /// the grid. Null: color by Z.
+        /// </summary>
+        public double[,] ColorValues
+        {
+            get { return colorValues; }
+            set
+            {
+                if (value != null && (value.GetLength(0) != Nu || value.GetLength(1) != Nv))
+                    throw new ArgumentException("ColorValues must have the same dimensions as the grid");
+                colorValues = value;
+                Invalidate();
+            }
+        }
+
+        private double ColorValue(int i, int j) { return colorValues != null ? colorValues[i, j] : Zs[i, j]; }
+
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
         public bool IsTransparent { get { return Opacity < 1f; } }
@@ -91,6 +111,7 @@ namespace Plot3D.Plottables
                 throw new ArgumentException("xs, ys and zs must have the same dimensions");
             if (nu < 2 || nv < 2) throw new ArgumentException("At least a 2x2 grid is required");
             Xs = xs; Ys = ys; Zs = zs;
+            if (colorValues != null && (colorValues.GetLength(0) != nu || colorValues.GetLength(1) != nv)) colorValues = null;
             ClearSelection();
             Invalidate();
         }
@@ -105,7 +126,7 @@ namespace Plot3D.Plottables
         public CoordinateRange GetColorRange()
         {
             var range = CoordinateRange.NotSet;
-            foreach (double z in Zs) range = range.Expanded(z);
+            foreach (double z in colorValues ?? Zs) range = range.Expanded(z);
             return range;
         }
 
@@ -160,8 +181,7 @@ namespace Plot3D.Plottables
         {
             int nu = Nu, nv = Nv, n = nu * nv;
 
-            var zRange = CoordinateRange.NotSet;
-            foreach (double z in Zs) zRange = zRange.Expanded(z);
+            CoordinateRange zRange = GetColorRange();
 
             var positions = new float[n * 3];
             var colors = new float[n * 4];
@@ -174,7 +194,7 @@ namespace Plot3D.Plottables
                     positions[v * 3] = (float)Xs[i, j];
                     positions[v * 3 + 1] = (float)Ys[i, j];
                     positions[v * 3 + 2] = (float)Zs[i, j];
-                    Color c = solidColor ?? colormap.GetColor(zRange.Normalize(Zs[i, j]));
+                    Color c = solidColor ?? colormap.GetColor(zRange.Normalize(ColorValue(i, j)));
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                 }
             }

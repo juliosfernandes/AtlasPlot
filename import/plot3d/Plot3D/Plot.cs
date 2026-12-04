@@ -114,6 +114,22 @@ namespace Plot3D
             return occlusion.IsOccluded(p, hit.Depth);
         }
 
+        private Plottables.Annotation titleAnnotation;
+
+        /// <summary>Title centered above the plot (like ScottPlot's <c>plot.Title()</c>). Calling it again updates the text.</summary>
+        public Plottables.Annotation Title(string text, float fontSize = 15f)
+        {
+            if (titleAnnotation == null || !PlottableList.Contains(titleAnnotation))
+            {
+                titleAnnotation = Add.Annotation(text, Alignment.UpperCenter);
+                titleAnnotation.BackgroundColor = Colors.Transparent;
+                titleAnnotation.BorderStyle.IsVisible = false;
+            }
+            titleAnnotation.Text = text;
+            titleAnnotation.FontSize = fontSize;
+            return titleAnnotation;
+        }
+
         /// <summary>Renders one frame with any backend (e.g. a <c>SkiaBackend</c>) at the given size.</summary>
         public void Render(Rendering.IRenderBackend backend, int width, int height)
         {
