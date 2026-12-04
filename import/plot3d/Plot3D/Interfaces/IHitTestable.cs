@@ -5,8 +5,8 @@ namespace Plot3D
     {
         /// <summary>
         /// Returns the element closest to <paramref name="pixel"/> within <paramref name="tolerancePx"/>,
-        /// or null if nothing is close enough.
+        /// or null. Uses the plottable's <see cref="IPlottable3D.Axes"/> (and its last <see cref="IAxes3D.Scene"/>).
         /// </summary>
-        HitTestResult HitTest(PlotTransform transform, Pixel pixel, float tolerancePx);
+        HitTestResult HitTest(Pixel pixel, float tolerancePx);
     }
 }

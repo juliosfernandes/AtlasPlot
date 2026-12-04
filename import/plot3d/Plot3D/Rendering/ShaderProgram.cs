@@ -71,9 +71,9 @@ namespace Plot3D.Rendering
         /// without transpose makes GLSL see M^T, so shaders use <c>uMvp * vec4(pos, 1)</c>.
         /// </summary>
         public void Set(string uniform, Matrix4 value) { GL.UniformMatrix4(Location(uniform), false, ref value); }
-        public void Set(string uniform, Vector4 value) { GL.Uniform4(Location(uniform), value); }
-        public void Set(string uniform, Vector3 value) { GL.Uniform3(Location(uniform), value); }
-        public void Set(string uniform, Vector2 value) { GL.Uniform2(Location(uniform), value); }
+        public void Set(string uniform, Vector4 value) { GL.Uniform4(Location(uniform), value.X, value.Y, value.Z, value.W); }
+        public void Set(string uniform, Vector3 value) { GL.Uniform3(Location(uniform), value.X, value.Y, value.Z); }
+        public void Set(string uniform, Vector2 value) { GL.Uniform2(Location(uniform), value.X, value.Y); }
         public void Set(string uniform, float value) { GL.Uniform1(Location(uniform), value); }
         public void Set(string uniform, int value) { GL.Uniform1(Location(uniform), value); }
         public void Set(string uniform, Color value) { Set(uniform, value.ToVector4()); }

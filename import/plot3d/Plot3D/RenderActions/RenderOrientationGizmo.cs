@@ -35,7 +35,7 @@ namespace Plot3D.RenderActions
             }
 
             // rotation only, orthographic, drawn in a small bottom-left viewport
-            Matrix4 mvp = rp.View.ClearTranslation() * Matrix4.CreateOrthographic(2.6f, 2.6f, -10f, 10f);
+            Matrix4 mvp = rp.Scene.View.ClearTranslation() * Matrix4.CreateOrthographic(2.6f, 2.6f, -10f, 10f);
 
             GL.Viewport(MarginPx, MarginPx, SizePx, SizePx);
             GL.Disable(EnableCap.DepthTest);

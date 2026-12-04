@@ -1,19 +1,25 @@
 using System;
 using OpenTK;
 using OpenTK.Graphics.OpenGL4;
-using Plot3D.Colormaps;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
 {
-    /// <summary>Points in 3D, optionally connected by a line (like ScottPlot's Scatter).</summary>
-    public class Scatter3D : Plottable3DBase, IHitTestable, ISelectable, ITransparent
+    /// <summary>
+    /// Points in 3D, optionally connected by a line (like ScottPlot's Scatter): <see cref="LineStyle"/> and
+    /// <see cref="MarkerStyle"/> with shortcut properties, plus optional coloring by Z through a colormap.
+    /// </summary>
+    public class Scatter3D : Plottable3DBase,
+        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
     {
         private readonly GpuMesh mesh = new GpuMesh(3, 4);
         private bool dirty = true;
+        private IColormap colormap;
 
         public Scatter3D(double[] xs, double[] ys, double[] zs)
         {
+            LineStyle = new LineStyle { Width = 1.5f, Color = Colors.Blue };
+            MarkerStyle = new MarkerStyle { Size = 6f, Color = Colors.Blue };
             SetData(xs, ys, zs);
         }
 
@@ -22,18 +28,29 @@ namespace Plot3D.Plottables
         public double[] Zs { get; private set; }
         public int Count { get { return Xs.Length; } }
 
-        public Color Color { get; set; } = Colors.Blue;
+        public LineStyle LineStyle { get; private set; }
+        public MarkerStyle MarkerStyle { get; private set; }
 
-        /// <summary>If set, points are colored by their Z value instead of <see cref="Color"/>.</summary>
-        public IColormap Colormap { get; set; }
+        public float LineWidth { get { return LineStyle.Width; } set { LineStyle.Width = value; } }
+        public Color LineColor { get { return LineStyle.Color; } set { LineStyle.Color = value; } }
+        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; dirty = true; } }
 
-        /// <summary>Marker diameter in pixels (0 hides markers).</summary>
-        public float MarkerSize { get; set; } = 6f;
+        /// <summary>Sets line and marker color.</summary>
+        public Color Color
+        {
+            get { return MarkerStyle.Color; }
+            set { LineStyle.Color = value; MarkerColor = value; }
+        }
 
-        /// <summary>Connecting line width in pixels (0 hides the line). Widths above 1 depend on driver support.</summary>
-        public float LineWidth { get; set; } = 1.5f;
+        /// <summary>If set, points and line are colored by their Z value.</summary>
+        public IColormap Colormap
+        {
+            get { return colormap; }
+            set { colormap = value; dirty = true; }
+        }
 
-        public bool IsTransparent { get { return Color.A < 255; } }
+        public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.Color.A < 255; } }
 
         public void SetData(double[] xs, double[] ys, double[] zs)
         {
@@ -45,7 +62,7 @@ namespace Plot3D.Plottables
             Invalidate();
         }
 
-        /// <summary>Call after modifying the arrays in place, or after changing colors/colormap.</summary>
+        /// <summary>Call after modifying the arrays in place.</summary>
         public void Invalidate()
         {
             dirty = true;
@@ -59,31 +76,37 @@ namespace Plot3D.Plottables
             return limits;
         }
 
-        protected override Vector3d GetElementPosition(int index)
+        protected override Coordinates3D GetElementCoordinates(int index)
         {
-            return new Vector3d(Xs[index], Ys[index], Zs[index]);
+            return new Coordinates3D(Xs[index], Ys[index], Zs[index]);
+        }
+
+        protected override LegendItem CreateLegendItem()
+        {
+            return new LegendItem
+            {
+                LabelText = LegendText,
+                LineColor = LineColor, LineWidth = LineWidth,
+                MarkerColor = MarkerColor, MarkerSize = MarkerSize,
+            };
         }
 
         private void Upload()
         {
             int n = Xs.Length;
             var data = new float[n * 7];
-            double zMin = double.PositiveInfinity, zMax = double.NegativeInfinity;
-            if (Colormap != null)
-            {
-                foreach (double z in Zs)
-                {
-                    if (double.IsNaN(z) || double.IsInfinity(z)) continue;
-                    zMin = Math.Min(zMin, z); zMax = Math.Max(zMax, z);
-                }
-            }
-            var range = new ColormapRange(zMin, zMax);
-            Vector4 solid = Color.ToVector4();
 
+            var zRange = CoordinateRange.NotSet;
+            if (colormap != null)
+                foreach (double z in Zs) zRange = zRange.Expanded(z);
+
+            Vector4 solid = MarkerColor.ToVector4();
             for (int i = 0, k = 0; i < n; i++)
             {
                 data[k++] = (float)Xs[i]; data[k++] = (float)Ys[i]; data[k++] = (float)Zs[i];
-                Vector4 c = Colormap != null ? Colormap.GetColor(range.Normalize(Zs[i])).WithAlpha(Color.A).ToVector4() : solid;
+                Vector4 c = colormap != null
+                    ? colormap.GetColor(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4()
+                    : solid;
                 data[k++] = c.X; data[k++] = c.Y; data[k++] = c.Z; data[k++] = c.W;
             }
             mesh.SetVertices(data);
@@ -97,11 +120,12 @@ namespace Plot3D.Plottables
 
             var shader = rp.Shaders.VertexColor;
             shader.Use();
-            shader.Set("uMvp", rp.DataMvp);
-            shader.Set("uOverrideColor", Colors.Transparent);
+            shader.Set("uMvp", Axes.DataToClip);
 
-            if (LineWidth > 0 && Xs.Length > 1)
+            if (LineStyle.CanBeRendered && Xs.Length > 1)
             {
+                // with a colormap the line follows the vertex colors, otherwise it uses LineColor
+                shader.Set("uOverrideColor", colormap != null ? Colors.Transparent : LineColor);
                 shader.Set("uRoundPoints", 0);
                 shader.Set("uPointSize", 1f);
                 GL.LineWidth(LineWidth);
@@ -109,33 +133,21 @@ namespace Plot3D.Plottables
                 GL.LineWidth(1f);
             }
 
-            if (MarkerSize > 0)
+            if (MarkerStyle.CanBeRendered)
             {
-                shader.Set("uRoundPoints", 1);
+                shader.Set("uOverrideColor", Colors.Transparent);
+                shader.Set("uRoundPoints", MarkerStyle.Shape == MarkerShape.FilledCircle ? 1 : 0);
                 shader.Set("uPointSize", MarkerSize);
                 mesh.Draw(PrimitiveType.Points);
             }
 
+            shader.Set("uOverrideColor", Colors.Transparent);
             RenderSelection(rp);
         }
 
-        /// <summary>Nearest projected point within the tolerance. O(n) per call.</summary>
-        public HitTestResult HitTest(PlotTransform transform, Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
         {
-            int best = -1;
-            float bestDistance = tolerancePx;
-            for (int i = 0; i < Xs.Length; i++)
-            {
-                Pixel p;
-                if (!transform.TryGetPixel(Xs[i], Ys[i], Zs[i], out p)) continue;
-                float d = p.DistanceTo(pixel);
-                if (d <= bestDistance)
-                {
-                    bestDistance = d;
-                    best = i;
-                }
-            }
-            return best < 0 ? null : new HitTestResult(this, best, GetElementPosition(best), bestDistance);
+            return HitTestElements(pixel, tolerancePx, Xs.Length);
         }
 
         public override void ReleaseGpuResources()

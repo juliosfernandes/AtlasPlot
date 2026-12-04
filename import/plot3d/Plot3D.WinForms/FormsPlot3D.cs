@@ -1,0 +1,175 @@
+using System;
+using System.ComponentModel;
+using System.Windows.Forms;
+using OpenTK;
+using OpenTK.Graphics;
+using Plot3D.Interactivity;
+using P3 = Plot3D;
+
+namespace Plot3D.WinForms
+{
+    /// <summary>
+    /// WinForms control that hosts a <see cref="P3.Plot"/> on an OpenTK <see cref="GLControl"/>
+    /// (like ScottPlot.WinForms.FormsPlot). Mouse and keyboard events are forwarded to the
+    /// <see cref="UserInputProcessor"/>; <see cref="Refresh"/> schedules a repaint.
+    /// </summary>
+    [ToolboxItem(true)]
+    public class FormsPlot3D : GLControl, IPlotControl3D
+    {
+        public FormsPlot3D()
+            : base(new GraphicsMode(new ColorFormat(32), 24, 8, 4), 3, 3, GraphicsContextFlags.Default)
+        {
+            Plot = new P3.Plot();
+            UserInputProcessor = new UserInputProcessor(this);
+            VSync = true;
+        }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public P3.Plot Plot { get; private set; }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public UserInputProcessor UserInputProcessor { get; private set; }
+
+        /// <summary>Replaces the plot (the old one is disposed).</summary>
+        public void Reset(P3.Plot plot)
+        {
+            if (plot == null) throw new ArgumentNullException(nameof(plot));
+            var old = Plot;
+            Plot = plot;
+            if (old != null && IsHandleCreated && !DesignMode)
+            {
+                MakeCurrent();
+                old.Dispose();
+            }
+            UserInputProcessor.Reset();
+            Invalidate();
+        }
+
+        /// <summary>Requests an asynchronous repaint.</summary>
+        void IPlotControl3D.Refresh()
+        {
+            Invalidate();
+        }
+
+        #region Rendering
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (DesignMode)
+            {
+                base.OnPaint(e);
+                return;
+            }
+
+            MakeCurrent();
+            Plot.Render(ClientSize.Width, ClientSize.Height);
+            SwapBuffers();
+            base.OnPaint(e);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            Invalidate();
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            if (!DesignMode && Context != null)
+            {
+                MakeCurrent();
+                Plot.Dispose();
+            }
+            base.OnHandleDestroyed(e);
+        }
+
+        #endregion
+
+        #region Input
+
+        private static Pixel ToPixel(MouseEventArgs e) { return new Pixel(e.X, e.Y); }
+
+        private static MouseButton ToButton(MouseButtons button)
+        {
+            switch (button)
+            {
+                case MouseButtons.Left: return StandardMouseButtons.Left;
+                case MouseButtons.Right: return StandardMouseButtons.Right;
+                case MouseButtons.Middle: return StandardMouseButtons.Middle;
+                default: return null;
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            var button = ToButton(e.Button);
+            if (button != null) UserInputProcessor.ProcessMouseDown(ToPixel(e), button);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            var button = ToButton(e.Button);
+            if (button != null) UserInputProcessor.ProcessMouseUp(ToPixel(e), button);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            UserInputProcessor.ProcessMouseMove(ToPixel(e));
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            UserInputProcessor.ProcessMouseWheel(ToPixel(e), e.Delta);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            UserInputProcessor.ProcessKeyDown(ToKey(e.KeyCode));
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            UserInputProcessor.ProcessKeyUp(ToKey(e.KeyCode));
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            base.OnLostFocus(e);
+            UserInputProcessor.ProcessLostFocus();
+        }
+
+        /// <summary>Lets arrow keys and similar reach OnKeyDown instead of moving focus.</summary>
+        protected override bool IsInputKey(Keys keyData)
+        {
+            return true;
+        }
+
+        private static Key ToKey(Keys keys)
+        {
+            switch (keys)
+            {
+                case Keys.ShiftKey: case Keys.LShiftKey: case Keys.RShiftKey: return StandardKeys.Shift;
+                case Keys.ControlKey: case Keys.LControlKey: case Keys.RControlKey: return StandardKeys.Control;
+                case Keys.Menu: case Keys.LMenu: case Keys.RMenu: return StandardKeys.Alt;
+                case Keys.Escape: return StandardKeys.Escape;
+                case Keys.Home: return StandardKeys.Home;
+            }
+
+            if (keys >= Keys.A && keys <= Keys.Z) return StandardKeys.Character((char)('A' + (keys - Keys.A)));
+            if (keys >= Keys.D0 && keys <= Keys.D9) return StandardKeys.Character((char)('0' + (keys - Keys.D0)));
+            if (keys >= Keys.NumPad0 && keys <= Keys.NumPad9) return StandardKeys.Character((char)('0' + (keys - Keys.NumPad0)));
+            return new Key(keys.ToString());
+        }
+
+        #endregion
+    }
+}

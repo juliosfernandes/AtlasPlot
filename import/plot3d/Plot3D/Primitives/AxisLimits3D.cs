@@ -15,6 +15,17 @@ namespace Plot3D
             ZMin = zMin; ZMax = zMax;
         }
 
+        public AxisLimits3D(CoordinateRange x, CoordinateRange y, CoordinateRange z)
+            : this(x.Min, x.Max, y.Min, y.Max, z.Min, z.Max)
+        {
+        }
+
+        public CoordinateRange XRange { get { return new CoordinateRange(XMin, XMax); } }
+        public CoordinateRange YRange { get { return new CoordinateRange(YMin, YMax); } }
+        public CoordinateRange ZRange { get { return new CoordinateRange(ZMin, ZMax); } }
+
+        public Coordinates3D CenterCoordinates { get { return new Coordinates3D((XMin + XMax) / 2, (YMin + YMax) / 2, (ZMin + ZMax) / 2); } }
+
         /// <summary>Limits that contain nothing. Union with any real limits yields those limits.</summary>
         public static readonly AxisLimits3D NoLimits = new AxisLimits3D(
             double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);

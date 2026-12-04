@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+
+namespace Plot3D
+{
+    /// <summary>
+    /// Plottables that draw something after the axes panels, in screen space and without depth testing
+    /// (like ScottPlot's IRenderLast). Called by the RenderPlottablesLast action.
+    /// </summary>
+    public interface IRenderLast
+    {
+        void RenderLast(RenderPack rp);
+    }
+
+    /// <summary>
+    /// Part of the axis box drawn by the RenderPanels action (like ScottPlot's IPanel). Axes implement it.
+    /// </summary>
+    public interface IPanel3D
+    {
+        bool IsVisible { get; set; }
+
+        /// <summary>Draws the panel for the given axes, whose scene is already set.</summary>
+        void Render(RenderPack rp, IAxes3D axes, AxesLayout layout);
+    }
+
+    /// <summary>Back panes and grid lines (like ScottPlot's IGrid).</summary>
+    public interface IGrid3D
+    {
+        bool IsVisible { get; set; }
+
+        /// <summary>If true it is drawn by RenderGridsBelowPlottables, otherwise by RenderGridsAbovePlottables.</summary>
+        bool IsBeneathPlottables { get; set; }
+
+        void Render(RenderPack rp);
+    }
+
+    /// <summary>
+    /// Plottables that adjust axis limits at render time, before ticks are calculated (like ScottPlot's
+    /// IManagesAxisLimits; e.g. streaming data that keeps the latest window in view).
+    /// </summary>
+    public interface IManagesAxisLimits
+    {
+        void UpdateAxisLimits(Plot plot);
+    }
+
+    /// <summary>A rule applied to the axes just before each render (like ScottPlot's IAxisRule).</summary>
+    public interface IAxisRule
+    {
+        void Apply(RenderPack rp);
+    }
+
+    /// <summary>Decides new axis limits when auto-scaling (like ScottPlot's IAutoScaler).</summary>
+    public interface IAutoScaler
+    {
+        /// <summary>Fits <paramref name="axes"/> to <paramref name="plottables"/>. If <paramref name="onlyUnset"/>, axes with a real range are kept.</summary>
+        void AutoScale(IEnumerable<IPlottable3D> plottables, IEnumerable<IAxis3D> axes, bool onlyUnset);
+    }
+
+    public interface IHasLegendText
+    {
+        string LegendText { get; set; }
+    }
+
+    public interface IHasLine
+    {
+        LineStyle LineStyle { get; }
+        float LineWidth { get; set; }
+        Color LineColor { get; set; }
+    }
+
+    public interface IHasMarker
+    {
+        MarkerStyle MarkerStyle { get; }
+        float MarkerSize { get; set; }
+        Color MarkerColor { get; set; }
+    }
+
+    public interface IHasColormap
+    {
+        IColormap Colormap { get; set; }
+    }
+}

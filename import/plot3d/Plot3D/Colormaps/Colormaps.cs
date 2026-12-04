@@ -2,14 +2,6 @@ using System;
 
 namespace Plot3D.Colormaps
 {
-    public interface IColormap
-    {
-        string Name { get; }
-
-        /// <summary>Color for a normalized value in [0, 1] (values outside are clamped).</summary>
-        Color GetColor(double fraction);
-    }
-
     /// <summary>Colormap defined by evenly spaced control points with linear interpolation.</summary>
     public abstract class ControlPointColormap : IColormap
     {
@@ -62,19 +54,5 @@ namespace Plot3D.Colormaps
     public class Grayscale : ControlPointColormap
     {
         public Grayscale() : base("Grayscale", Colors.Black, Colors.White) { }
-    }
-
-    /// <summary>Maps values from a data range to a colormap.</summary>
-    public struct ColormapRange
-    {
-        public readonly double Min, Max;
-
-        public ColormapRange(double min, double max) { Min = min; Max = max; }
-
-        public double Normalize(double value)
-        {
-            double span = Max - Min;
-            return span > 0 ? (value - Min) / span : 0.5;
-        }
     }
 }

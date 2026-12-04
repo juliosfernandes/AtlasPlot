@@ -1,0 +1,74 @@
+using OpenTK;
+
+namespace Plot3D
+{
+    /// <summary>
+    /// Camera and viewport of one frame (the 3D analogue of ScottPlot's DataRect). Shared by all
+    /// <see cref="IAxes3D"/>: each axes maps its own data ranges into the same world box, then this
+    /// transform takes world coordinates to clip space and pixels.
+    /// </summary>
+    public sealed class SceneTransform
+    {
+        public SceneTransform(PixelSize size, CameraState camera, Matrix4 view, Matrix4 projection,
+                              Vector3 boxAspect, bool equalScale)
+            : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale)
+        {
+            Camera = camera;
+        }
+
+        public SceneTransform(PixelSize size, Matrix4 view, Matrix4 projection, Vector3 eye, Vector3 target,
+                              Vector3 boxAspect, bool equalScale)
+        {
+            Size = size;
+            View = view;
+            Projection = projection;
+            Eye = eye;
+            Target = target;
+            BoxAspect = boxAspect;
+            EqualScale = equalScale;
+            ViewProjection = view * projection;
+            LightDirection = (eye - target).LengthSquared > 0 ? Vector3.Normalize(eye - target) : Vector3.UnitZ;
+        }
+
+        public PixelSize Size { get; private set; }
+
+        /// <summary>Camera snapshot this scene was built from (may be null for scenes built from raw matrices).</summary>
+        public CameraState Camera { get; private set; }
+        public Matrix4 View { get; private set; }
+        public Matrix4 Projection { get; private set; }
+        public Matrix4 ViewProjection { get; private set; }
+
+        /// <summary>Eye position in world coordinates.</summary>
+        public Vector3 Eye { get; private set; }
+        public Vector3 Target { get; private set; }
+
+        /// <summary>Direction towards the light in world coordinates (headlight).</summary>
+        public Vector3 LightDirection { get; private set; }
+
+        /// <summary>Half-extents of the world box that every axes maps its data into.</summary>
+        public Vector3 BoxAspect { get; private set; }
+
+        /// <summary>If true, axes use the same data→world scale on X, Y and Z.</summary>
+        public bool EqualScale { get; private set; }
+
+        /// <summary>Projects a point given in the space that <paramref name="toClip"/> starts from.</summary>
+        public bool Project(Matrix4 toClip, double x, double y, double z, out Pixel pixel)
+        {
+            Vector4 clip = MathUtil.Transform(new Vector4((float)x, (float)y, (float)z, 1f), toClip);
+            if (clip.W <= 1e-6f)
+            {
+                pixel = new Pixel(float.NaN, float.NaN);
+                return false;
+            }
+            float nx = clip.X / clip.W;
+            float ny = clip.Y / clip.W;
+            pixel = new Pixel((nx + 1f) * 0.5f * Size.Width, (1f - ny) * 0.5f * Size.Height);
+            return true;
+        }
+
+        public bool TryGetPixelFromWorld(Vector3 world, out Pixel pixel)
+        {
+            return Project(ViewProjection, world.X, world.Y, world.Z, out pixel);
+        }
+    }
+}

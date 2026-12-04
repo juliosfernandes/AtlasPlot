@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Plot3D
+{
+    /// <summary>
+    /// The 3D plot: plottables, axes, camera, legend and render pipeline (like ScottPlot's Plot).
+    /// Rendering must happen on the thread that owns the GL context; the control does that.
+    /// </summary>
+    public class Plot : IDisposable
+    {
+        private readonly List<IGpuResource> pendingRelease = new List<IGpuResource>();
+
+        public Plot()
+        {
+            Axes = new AxisManager3D(this);
+            Add = new PlottableAdder(this);
+            Legend = new Legend(this);
+            RenderManager = new RenderManager(this);
+            Camera = new Camera();
+            Camera.FitToBox(Axes.BoundingRadius);
+        }
+
+        /// <summary>Lock held during rendering. Take it when changing data from another thread.</summary>
+        public object Sync { get; } = new object();
+
+        public List<IPlottable3D> PlottableList { get; } = new List<IPlottable3D>();
+        public PlottableAdder Add { get; private set; }
+        public AxisManager3D Axes { get; private set; }
+        public Camera Camera { get; private set; }
+        public Legend Legend { get; private set; }
+        public RenderManager RenderManager { get; private set; }
+
+        public Color FigureBackgroundColor { get; set; } = Colors.White;
+
+        /// <summary>Scene of the last frame (null before the first render). Used by interactions and hit testing.</summary>
+        public SceneTransform LastRender { get; internal set; }
+
+        public event EventHandler<SelectionChangedEventArgs> SelectionChanged;
+
+        #region Rendering
+
+        /// <summary>Renders a frame. The GL context must be current.</summary>
+        public void Render(int width, int height) { RenderManager.Render(new PixelSize(width, height)); }
+
+        public void Render(PixelSize size) { RenderManager.Render(size); }
+
+        internal void ReleasePendingGpuResources()
+        {
+            foreach (var r in pendingRelease) r.ReleaseGpuResources();
+            pendingRelease.Clear();
+        }
+
+        #endregion
+
+        #region Plottables
+
+        public IEnumerable<IPlottable3D> GetPlottables() { return PlottableList; }
+
+        public IEnumerable<T> GetPlottables<T>() where T : IPlottable3D { return PlottableList.OfType<T>(); }
+
+        internal void OnPlottablesChanged()
+        {
+            if (Axes.AutoScaleOnChange) Axes.InvalidateLimits();
+        }
+
+        /// <summary>Removes a plottable. Its GPU resources are released at the start of the next frame.</summary>
+        public void Remove(IPlottable3D plottable)
+        {
+            lock (Sync)
+            {
+                if (!PlottableList.Remove(plottable)) return;
+                var gpu = plottable as IGpuResource;
+                if (gpu != null) pendingRelease.Add(gpu);
+            }
+            OnPlottablesChanged();
+        }
+
+        public void Remove<T>() where T : IPlottable3D
+        {
+            foreach (var p in PlottableList.OfType<T>().ToList()) Remove(p);
+        }
+
+        public void Clear()
+        {
+            foreach (var p in PlottableList.ToList()) Remove(p);
+        }
+
+        /// <summary>Moves the plottable to the end of the list so it is rendered last.</summary>
+        public void MoveToFront(IPlottable3D plottable)
+        {
+            if (PlottableList.Remove(plottable)) PlottableList.Add(plottable);
+        }
+
+        public void MoveToBack(IPlottable3D plottable)
+        {
+            if (PlottableList.Remove(plottable)) PlottableList.Insert(0, plottable);
+        }
+
+        #endregion
+
+        #region Coordinates, hit testing and selection
+
+        /// <summary>Pixel of a data point on the primary axes, as of the last render.</summary>
+        public bool TryGetPixel(Coordinates3D coordinates, out Pixel pixel)
+        {
+            return Axes.Primary.TryGetPixel(coordinates, out pixel);
+        }
+
+        /// <summary>Topmost <see cref="IHitTestable"/> element within <paramref name="tolerancePx"/> of the pixel.</summary>
+        public HitTestResult HitTest(Pixel pixel, float tolerancePx = 8f)
+        {
+            if (LastRender == null) return null;
+            HitTestResult best = null;
+            foreach (var p in PlottableList)
+            {
+                var hitTestable = p as IHitTestable;
+                if (!p.IsVisible || hitTestable == null) continue;
+                var hit = hitTestable.HitTest(pixel, tolerancePx);
+                if (hit != null && (best == null || hit.DistancePx <= best.DistancePx)) best = hit;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Hit-tests at <paramref name="pixel"/> and selects the element found. Without <paramref name="additive"/>
+        /// the previous selection is cleared first. Raises <see cref="SelectionChanged"/>.
+        /// </summary>
+        public HitTestResult SelectAt(Pixel pixel, bool additive, float tolerancePx = 8f)
+        {
+            var hit = HitTest(pixel, tolerancePx);
+            if (!additive) ClearSelectionSilently();
+            if (hit != null)
+            {
+                var selectable = hit.Plottable as ISelectable;
+                if (selectable != null) selectable.Select(hit, additive);
+            }
+            RaiseSelectionChanged(hit);
+            return hit;
+        }
+
+        public IEnumerable<ISelectable> GetSelected()
+        {
+            return PlottableList.OfType<ISelectable>().Where(s => s.IsSelected);
+        }
+
+        public void ClearSelection()
+        {
+            ClearSelectionSilently();
+            RaiseSelectionChanged(null);
+        }
+
+        private void ClearSelectionSilently()
+        {
+            foreach (var s in PlottableList.OfType<ISelectable>()) s.ClearSelection();
+        }
+
+        private void RaiseSelectionChanged(HitTestResult hit)
+        {
+            var handler = SelectionChanged;
+            if (handler != null) handler(this, new SelectionChangedEventArgs(hit));
+        }
+
+        #endregion
+
+        #region View
+
+        /// <summary>Fits the axis limits to the data.</summary>
+        public void AutoScale() { Axes.AutoScale(); }
+
+        /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
+        public void AutoZoom() { Camera.FitToBox(Axes.BoundingRadius); }
+
+        /// <summary>Default orientation + auto-zoom.</summary>
+        public void ResetView()
+        {
+            Camera.Reset();
+            AutoZoom();
+        }
+
+        public void SetView(ViewPreset preset)
+        {
+            Camera.SetView(preset);
+            AutoZoom();
+        }
+
+        #endregion
+
+        /// <summary>Releases all GPU resources. Call with the GL context current (the control does it).</summary>
+        public void Dispose()
+        {
+            lock (Sync)
+            {
+                ReleasePendingGpuResources();
+                foreach (var p in PlottableList)
+                {
+                    var gpu = p as IGpuResource;
+                    if (gpu != null) gpu.ReleaseGpuResources();
+                }
+                RenderManager.Dispose();
+            }
+        }
+    }
+}

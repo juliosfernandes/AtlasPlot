@@ -11,7 +11,7 @@ namespace Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHitTestable, ISelectable, ITransparent
+    public class Surface3D : Plottable3DBase, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
     {
         private readonly GpuMesh fillMesh = new GpuMesh(3, 3, 4);
         private readonly GpuMesh wireMesh = new GpuMesh(3);
@@ -31,8 +31,8 @@ namespace Plot3D.Plottables
         /// <summary>If set, overrides the colormap with a single color.</summary>
         public Color? SolidColor { get; set; }
 
-        /// <summary>Colormap range; if null the min/max of Zs is used.</summary>
-        public ColormapRange? ColorRange { get; set; }
+        /// <summary>Range mapped onto the colormap; if null the min/max of Zs is used.</summary>
+        public CoordinateRange? ColormapRange { get; set; }
 
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
@@ -70,10 +70,15 @@ namespace Plot3D.Plottables
             return limits;
         }
 
-        protected override Vector3d GetElementPosition(int index)
+        protected override Coordinates3D GetElementCoordinates(int index)
         {
             int i = index / Ys.Length, j = index % Ys.Length;
-            return new Vector3d(Xs[i], Ys[j], Zs[i, j]);
+            return new Coordinates3D(Xs[i], Ys[j], Zs[i, j]);
+        }
+
+        protected override LegendItem CreateLegendItem()
+        {
+            return new LegendItem { LabelText = LegendText, FillColor = SolidColor ?? Colormap.GetColor(0.5) };
         }
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
@@ -82,17 +87,12 @@ namespace Plot3D.Plottables
         {
             int nx = Xs.Length, ny = Ys.Length;
 
-            ColormapRange range;
-            if (ColorRange.HasValue) range = ColorRange.Value;
+            CoordinateRange range;
+            if (ColormapRange.HasValue) range = ColormapRange.Value;
             else
             {
-                double zMin = double.PositiveInfinity, zMax = double.NegativeInfinity;
-                foreach (double z in Zs)
-                {
-                    if (!Finite(z)) continue;
-                    zMin = Math.Min(zMin, z); zMax = Math.Max(zMax, z);
-                }
-                range = new ColormapRange(zMin, zMax);
+                range = CoordinateRange.NotSet;
+                foreach (double z in Zs) range = range.Expanded(z);
             }
 
             var vertices = new float[nx * ny * 10];
@@ -168,9 +168,9 @@ namespace Plot3D.Plottables
 
             var lit = rp.Shaders.Lit;
             lit.Use();
-            lit.Set("uMvp", rp.DataMvp);
-            lit.Set("uNormalScale", rp.NormalScale);
-            lit.Set("uLightDir", rp.LightDirection);
+            lit.Set("uMvp", Axes.DataToClip);
+            lit.Set("uNormalScale", Axes.NormalScale);
+            lit.Set("uLightDir", Axes.Scene.LightDirection);
             lit.Set("uAmbient", Ambient);
             lit.Set("uOpacity", Opacity);
 
@@ -186,7 +186,7 @@ namespace Plot3D.Plottables
             {
                 var flat = rp.Shaders.UniformColor;
                 flat.Use();
-                flat.Set("uMvp", rp.DataMvp);
+                flat.Set("uMvp", Axes.DataToClip);
                 flat.Set("uColor", WireframeColor);
                 GL.LineWidth(1f);
                 wireMesh.Draw(PrimitiveType.Lines);
@@ -195,29 +195,9 @@ namespace Plot3D.Plottables
             RenderSelection(rp);
         }
 
-        /// <summary>Nearest projected grid vertex within the tolerance. O(nx·ny) per call.</summary>
-        public HitTestResult HitTest(PlotTransform transform, Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
         {
-            int best = -1;
-            float bestDistance = tolerancePx;
-            int ny = Ys.Length;
-            for (int i = 0; i < Xs.Length; i++)
-            {
-                for (int j = 0; j < ny; j++)
-                {
-                    double z = Zs[i, j];
-                    if (!Finite(z)) continue;
-                    Pixel p;
-                    if (!transform.TryGetPixel(Xs[i], Ys[j], z, out p)) continue;
-                    float d = p.DistanceTo(pixel);
-                    if (d <= bestDistance)
-                    {
-                        bestDistance = d;
-                        best = i * ny + j;
-                    }
-                }
-            }
-            return best < 0 ? null : new HitTestResult(this, best, GetElementPosition(best), bestDistance);
+            return HitTestElements(pixel, tolerancePx, Xs.Length * Ys.Length);
         }
 
         public override void ReleaseGpuResources()

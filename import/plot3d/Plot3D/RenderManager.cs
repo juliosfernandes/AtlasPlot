@@ -7,8 +7,8 @@ using Plot3D.Rendering;
 namespace Plot3D
 {
     /// <summary>
-    /// Runs the ordered list of <see cref="IRenderAction"/>s that make up a frame. Mirrors ScottPlot's
-    /// RenderManager: users can insert, remove or replace actions to customize the pipeline.
+    /// Runs the ordered list of <see cref="IRenderAction"/>s that make up a frame (like ScottPlot's
+    /// RenderManager). Users can insert, remove or replace actions to customize the pipeline.
     /// </summary>
     public class RenderManager : IDisposable
     {
@@ -24,6 +24,7 @@ namespace Plot3D
 
         public ShaderLibrary Shaders { get; } = new ShaderLibrary();
         public LabelRenderer Labels { get; } = new LabelRenderer();
+        public PrimitiveRenderer Primitives { get; } = new PrimitiveRenderer();
 
         public bool EnableRendering { get; set; } = true;
         public int RenderCount { get; private set; }
@@ -40,14 +41,18 @@ namespace Plot3D
             return new List<IRenderAction>
             {
                 new ClearCanvas(),
-                new AutoScaleIfNeeded(),
-                new CalculateTransforms(),
-                new RenderGrid(),
+                new ReplaceNullAxesWithDefaults(),
+                new AutoScaleUnsetAxes(),
+                new ExecutePlottableAxisManagers(),
+                new ApplyAxisRules(),
+                new CalculateScene(),
+                new RegenerateTicks(),
+                new RenderGridsBelowPlottables(),
                 new RenderPlottables(),
-                new RenderTransparentPlottables(),
-                new RenderAxesFrame(),
-                new RenderAxisLabels(),
-                new RenderPlottableOverlays(),
+                new RenderGridsAbovePlottables(),
+                new RenderPanels(),
+                new RenderLegends(),
+                new RenderPlottablesLast(),
                 new RenderOrientationGizmo(),
             };
         }
@@ -62,7 +67,7 @@ namespace Plot3D
                 plot.ReleasePendingGpuResources();
 
                 var sw = Stopwatch.StartNew();
-                var rp = new RenderPack(plot, size, Shaders, Labels);
+                var rp = new RenderPack(plot, size, Shaders, Labels, Primitives);
 
                 var starting = RenderStarting;
                 if (starting != null) starting(this, rp);
@@ -70,7 +75,7 @@ namespace Plot3D
                 foreach (var action in RenderActions)
                     action.Render(rp);
 
-                plot.LastRender = rp.Transform;
+                plot.LastRender = rp.Scene;
                 RenderCount++;
                 LastRenderDuration = sw.Elapsed;
 
@@ -87,6 +92,7 @@ namespace Plot3D
                 var gpu = action as IGpuResource;
                 if (gpu != null) gpu.ReleaseGpuResources();
             }
+            Primitives.Dispose();
             Labels.Dispose();
             Shaders.Dispose();
         }

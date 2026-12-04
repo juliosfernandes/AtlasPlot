@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{6B1E2A4C-1F0A-4C3E-9B0E-1A2B3C4D5E01}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Plot3D</RootNamespace>
+    <AssemblyName>Plot3D</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenTK, Version=3.3.3.0, Culture=neutral, PublicKeyToken=bad199fe84eb3df4, processorArchitecture=MSIL">
+      <HintPath>..\..\packages\OpenTK.3.3.3\lib\net20\OpenTK.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Axes\Axes3D.cs" />
+    <Compile Include="Axes\AxesLayout.cs" />
+    <Compile Include="Axes\AxisManager3D.cs" />
+    <Compile Include="Axes\FractionalAutoScaler3D.cs" />
+    <Compile Include="AxisPanels\Axis3DBase.cs" />
+    <Compile Include="Camera.cs" />
+    <Compile Include="CameraState.cs" />
+    <Compile Include="Colormaps\Colormaps.cs" />
+    <Compile Include="Grids\DefaultGrid3D.cs" />
+    <Compile Include="Interactivity\InputPrimitives.cs" />
+    <Compile Include="Interactivity\Interfaces.cs" />
+    <Compile Include="Interactivity\UserActionResponses\ClickAndKeyResponses.cs" />
+    <Compile Include="Interactivity\UserActionResponses\MouseDragResponses.cs" />
+    <Compile Include="Interactivity\UserActions\UserActions.cs" />
+    <Compile Include="Interactivity\UserInputProcessor.cs" />
+    <Compile Include="Interfaces\IAxes3D.cs" />
+    <Compile Include="Interfaces\IAxis3D.cs" />
+    <Compile Include="Interfaces\IColormap.cs" />
+    <Compile Include="Interfaces\IGpuResource.cs" />
+    <Compile Include="Interfaces\IHitTestable.cs" />
+    <Compile Include="Interfaces\IPlotControl3D.cs" />
+    <Compile Include="Interfaces\IPlottable3D.cs" />
+    <Compile Include="Interfaces\IRenderAction.cs" />
+    <Compile Include="Interfaces\IRenderable3D.cs" />
+    <Compile Include="Interfaces\ISelectable.cs" />
+    <Compile Include="Interfaces\ITickGenerator.cs" />
+    <Compile Include="Interfaces\ITransparent.cs" />
+    <Compile Include="Interfaces\ScottPlotStyleInterfaces.cs" />
+    <Compile Include="Legend.cs" />
+    <Compile Include="Plot.cs" />
+    <Compile Include="PlottableAdder.cs" />
+    <Compile Include="Plottables\Plottable3DBase.cs" />
+    <Compile Include="Plottables\Scatter3D.cs" />
+    <Compile Include="Plottables\Surface3D.cs" />
+    <Compile Include="Primitives\Alignment.cs" />
+    <Compile Include="Primitives\AxisLimits3D.cs" />
+    <Compile Include="Primitives\Color.cs" />
+    <Compile Include="Primitives\Coordinates3D.cs" />
+    <Compile Include="Primitives\HitTestResult.cs" />
+    <Compile Include="Primitives\LabelStyle.cs" />
+    <Compile Include="Primitives\MathUtil.cs" />
+    <Compile Include="Primitives\Pixel.cs" />
+    <Compile Include="Primitives\Styles.cs" />
+    <Compile Include="RenderActions\RenderOrientationGizmo.cs" />
+    <Compile Include="RenderActions\StandardRenderActions.cs" />
+    <Compile Include="RenderManager.cs" />
+    <Compile Include="RenderPack.cs" />
+    <Compile Include="Rendering\BuiltInShaders.cs" />
+    <Compile Include="Rendering\GpuMesh.cs" />
+    <Compile Include="Rendering\LabelRenderer.cs" />
+    <Compile Include="Rendering\PrimitiveRenderer.cs" />
+    <Compile Include="Rendering\ShaderLibrary.cs" />
+    <Compile Include="Rendering\ShaderProgram.cs" />
+    <Compile Include="SceneTransform.cs" />
+    <Compile Include="TickGenerators\NumericAutomatic.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
