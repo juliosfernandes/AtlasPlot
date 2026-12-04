@@ -49,6 +49,15 @@ namespace Plot3D.Skia
                 {
                     switch (p.Kind)
                     {
+                        case Primitive2DKind.Triangle when p.Smooth:
+                            // Gouraud: Skia interpolates the vertex colors (white paint keeps them unchanged)
+                            fill.Color = SKColors.White;
+                            canvas.DrawVertices(SKVertexMode.Triangles,
+                                new[] { new SKPoint(p.P0.X, p.P0.Y), new SKPoint(p.P1.X, p.P1.Y), new SKPoint(p.P2.X, p.P2.Y) },
+                                new[] { ToSk(p.C0), ToSk(p.C1), ToSk(p.C2) },
+                                fill);
+                            break;
+
                         case Primitive2DKind.Triangle:
                             path.Reset();
                             path.MoveTo(p.P0.X, p.P0.Y);

@@ -37,6 +37,23 @@ namespace Plot3D.Plottables
         public int TriangleCount { get { return Triangles.Length / 3; } }
 
         public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
+
+        private Color[] vertexColors;
+
+        /// <summary>
+        /// Explicit color per sample (overrides colormap and solid color). Colors are interpolated inside each
+        /// triangle (smoothly on the GPU and in the SVG/Skia backends).
+        /// </summary>
+        public Color[] VertexColors
+        {
+            get { return vertexColors; }
+            set
+            {
+                if (value != null && value.Length != Xs.Length) throw new ArgumentException("one color per sample is required");
+                vertexColors = value;
+                Invalidate();
+            }
+        }
         public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
         public CoordinateRange? ColormapRange { get { return colormapRange; } set { colormapRange = value; Invalidate(); } }
 
@@ -116,7 +133,7 @@ namespace Plot3D.Plottables
                 positions[i * 3] = (float)Xs[i];
                 positions[i * 3 + 1] = (float)Ys[i];
                 positions[i * 3 + 2] = Finite(Zs[i]) ? (float)Zs[i] : 0f;
-                Color c = solidColor ?? colormap.GetColor(range.Normalize(Zs[i]));
+                Color c = vertexColors != null ? vertexColors[i] : solidColor ?? colormap.GetColor(range.Normalize(Zs[i]));
                 colors[i * 4] = c.R / 255f; colors[i * 4 + 1] = c.G / 255f; colors[i * 4 + 2] = c.B / 255f; colors[i * 4 + 3] = c.A / 255f;
             }
 

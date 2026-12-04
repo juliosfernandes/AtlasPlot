@@ -12,8 +12,14 @@ namespace Plot3D.Rendering.Software
         public Primitive2DKind Kind;
         public Pixel P0, P1, P2;
 
-        /// <summary>Final RGBA (0..1) after lighting and opacity.</summary>
+        /// <summary>Final RGBA (0..1) after lighting and opacity (flat color: average of the vertices).</summary>
         public Vector4 Color;
+
+        /// <summary>Per-vertex colors of a triangle (after lighting), for smooth (Gouraud) shading.</summary>
+        public Vector4 C0, C1, C2;
+
+        /// <summary>True when the triangle's vertex colors differ and should be interpolated.</summary>
+        public bool Smooth;
 
         /// <summary>Line width or marker diameter, in screen pixels.</summary>
         public float Size;
@@ -51,6 +57,15 @@ namespace Plot3D.Rendering.Software
         public bool IsInteractive { get { return false; } }
 
         public PixelSize CanvasSize { get; private set; }
+
+        /// <summary>
+        /// Interpolate colors inside triangles (Gouraud shading: lighting computed per vertex with the vertex normal),
+        /// like the GPU does. When false each triangle gets one flat color.
+        /// </summary>
+        public bool SmoothShading { get; set; } = true;
+
+        /// <summary>Triangles whose vertex colors differ by less than this (per channel, 0..1) are drawn flat.</summary>
+        public float SmoothThreshold { get; set; } = 1.5f / 255f;
         public Color Background { get; private set; } = Colors.White;
 
         /// <summary>
@@ -129,15 +144,19 @@ namespace Plot3D.Rendering.Software
                     {
                         int a = mesh.GetIndex(e), b = mesh.GetIndex(e + 1), c = mesh.GetIndex(e + 2);
                         if (!visible[a] || !visible[b] || !visible[c]) continue;
-                        Vector4 color = style.Shade(
-                            (VertexColor(mesh, a) + VertexColor(mesh, b) + VertexColor(mesh, c)) / 3f,
-                            VertexNormal(mesh, a) + VertexNormal(mesh, b) + VertexNormal(mesh, c));
+                        // shade each vertex with its own color and normal (Gouraud), flat color = average
+                        Vector4 c0 = style.Shade(VertexColor(mesh, a), VertexNormal(mesh, a));
+                        Vector4 c1 = style.Shade(VertexColor(mesh, b), VertexNormal(mesh, b));
+                        Vector4 c2 = style.Shade(VertexColor(mesh, c), VertexNormal(mesh, c));
+                        Vector4 color = (c0 + c1 + c2) / 3f;
                         if (color.W <= 0) continue;
                         Add(new Primitive2D
                         {
                             Kind = Primitive2DKind.Triangle,
                             P0 = pixels[a], P1 = pixels[b], P2 = pixels[c],
                             Color = color,
+                            C0 = c0, C1 = c1, C2 = c2,
+                            Smooth = SmoothShading && (MaxDifference(c0, c1) > SmoothThreshold || MaxDifference(c0, c2) > SmoothThreshold),
                             Depth = (depths[a] + depths[b] + depths[c]) / 3 + bias,
                             Layer = layer,
                         });
@@ -224,6 +243,12 @@ namespace Plot3D.Rendering.Software
         {
             p.Order = order++;
             items.Add(p);
+        }
+
+        private static float MaxDifference(Vector4 a, Vector4 b)
+        {
+            return System.Math.Max(System.Math.Max(System.Math.Abs(a.X - b.X), System.Math.Abs(a.Y - b.Y)),
+                                   System.Math.Max(System.Math.Abs(a.Z - b.Z), System.Math.Abs(a.W - b.W)));
         }
 
         private static Vector4 VertexColor(MeshData mesh, int v) { return mesh.HasColors ? mesh.GetColor(v) : Vector4.One; }

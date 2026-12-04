@@ -41,8 +41,21 @@ namespace Plot3D.Rendering.Svg
                 root.Add(Fill(new XElement(Svg + "rect", new XAttribute("width", "100%"), new XAttribute("height", "100%")), bg));
             }
 
+            int gradientId = 0;
             foreach (Primitive2D p in GetSortedPrimitives())
             {
+                if (p.Kind == Primitive2DKind.Triangle && p.Smooth)
+                {
+                    XElement gradient = TriangleGradient(p, "g" + gradientId);
+                    if (gradient != null)
+                    {
+                        root.Add(gradient);
+                        root.Add(SmoothTriangle(p, "g" + gradientId));
+                        gradientId++;
+                        continue;
+                    }
+                }
+
                 XElement e = ToElement(p);
                 if (e != null) root.Add(e);
             }
@@ -89,6 +102,80 @@ namespace Plot3D.Rendering.Svg
                         p.Text), p.Color);
             }
             return null;
+        }
+
+        /// <summary>
+        /// SVG has no three-color (Gouraud) fill, so each smooth triangle gets a linear gradient along the direction in
+        /// which its color changes most (the gradient of the luminance, or of the most varying channel). The stops sit
+        /// at the projections of the three vertices, so the result is exact whenever the color varies along a single
+        /// direction inside the triangle, and a close approximation otherwise.
+        /// </summary>
+        private static XElement TriangleGradient(Primitive2D p, string id)
+        {
+            Pixel[] pts = { p.P0, p.P1, p.P2 };
+            Vector4[] cols = { p.C0, p.C1, p.C2 };
+
+            float gx, gy;
+            if (!FieldGradient(pts, cols, c => 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z, out gx, out gy) || gx * gx + gy * gy < 1e-10f)
+            {
+                // luminance flat but hue changes: follow the channel with the strongest gradient
+                float best = 0;
+                Func<Vector4, float>[] channels = { c => c.X, c => c.Y, c => c.Z, c => c.W };
+                foreach (var channel in channels)
+                {
+                    float cx, cy;
+                    if (FieldGradient(pts, cols, channel, out cx, out cy) && cx * cx + cy * cy > best)
+                    {
+                        best = cx * cx + cy * cy; gx = cx; gy = cy;
+                    }
+                }
+                if (best < 1e-10f) return null;
+            }
+
+            float len = (float)Math.Sqrt(gx * gx + gy * gy);
+            float dx = gx / len, dy = gy / len;
+            var t = new float[3];
+            for (int i = 0; i < 3; i++) t[i] = pts[i].X * dx + pts[i].Y * dy;
+            float tMin = t.Min(), tMax = t.Max();
+            if (tMax - tMin < 1e-3f) return null;
+
+            var gradient = new XElement(Svg + "linearGradient",
+                new XAttribute("id", id),
+                new XAttribute("gradientUnits", "userSpaceOnUse"),
+                new XAttribute("x1", F(dx * tMin)), new XAttribute("y1", F(dy * tMin)),
+                new XAttribute("x2", F(dx * tMax)), new XAttribute("y2", F(dy * tMax)));
+
+            foreach (int i in new[] { 0, 1, 2 }.OrderBy(i => t[i]))
+            {
+                var stop = new XElement(Svg + "stop",
+                    new XAttribute("offset", ((t[i] - tMin) / (tMax - tMin)).ToString("0.###", CultureInfo.InvariantCulture)),
+                    new XAttribute("stop-color", Hex(cols[i])));
+                if (cols[i].W < 0.999f) stop.Add(new XAttribute("stop-opacity", Alpha(cols[i].W)));
+                gradient.Add(stop);
+            }
+            return gradient;
+        }
+
+        /// <summary>Gradient (a, b) of the affine function through the three (pixel, value) pairs.</summary>
+        private static bool FieldGradient(Pixel[] p, Vector4[] c, Func<Vector4, float> value, out float a, out float b)
+        {
+            float x1 = p[1].X - p[0].X, y1 = p[1].Y - p[0].Y, x2 = p[2].X - p[0].X, y2 = p[2].Y - p[0].Y;
+            float v1 = value(c[1]) - value(c[0]), v2 = value(c[2]) - value(c[0]);
+            float det = x1 * y2 - x2 * y1;
+            a = b = 0;
+            if (Math.Abs(det) < 1e-9f) return false;
+            a = (v1 * y2 - v2 * y1) / det;
+            b = (x1 * v2 - x2 * v1) / det;
+            return true;
+        }
+
+        private XElement SmoothTriangle(Primitive2D p, string gradientId)
+        {
+            string url = "url(#" + gradientId + ")";
+            var polygon = new XElement(Svg + "polygon", new XAttribute("points", Points(p.P0, p.P1, p.P2)), new XAttribute("fill", url));
+            if (HideSeams && p.Color.W >= 0.999f)
+                polygon.Add(new XAttribute("stroke", url), new XAttribute("stroke-width", "0.5"), new XAttribute("stroke-linejoin", "round"));
+            return polygon;
         }
 
         /// <summary>Markers are sized in screen pixels (p.Size is the diameter), never in data units.</summary>
