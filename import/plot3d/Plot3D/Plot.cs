@@ -258,6 +258,83 @@ namespace Plot3D
         public void AutoScale() { Axes.AutoScale(); }
 
         /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
+        /// <summary>
+        /// Moves the camera so the scene follows the cursor one-to-one: every point on the plane through the camera
+        /// target (every point, in orthographic views) moves exactly (<paramref name="dxPx"/>, <paramref name="dyPx"/>)
+        /// pixels. Uses the same projection as rendering, stretch-to-fill included.
+        /// </summary>
+        public void PanBy(float dxPx, float dyPx)
+        {
+            SceneTransform scene = RenderActions.CalculateScene.ComputeScene(this, InteractionSize());
+            float a, b;
+            if (!SolveScreenPlane(scene, dxPx, dyPx, out a, out b))
+            {
+                Camera.Pan(dxPx, dyPx, scene.Size.Height);
+                return;
+            }
+            // moving the target by +v moves the scene by -J v on screen
+            Camera.Target -= a * Camera.Right + b * Camera.Up;
+        }
+
+        /// <summary>
+        /// Zooms by <paramref name="factor"/> (&lt; 1 zooms in) keeping the point under <paramref name="pixel"/> fixed
+        /// on screen.
+        /// </summary>
+        public void ZoomAt(Pixel pixel, float factor)
+        {
+            PixelSize size = InteractionSize();
+            SceneTransform before = RenderActions.CalculateScene.ComputeScene(this, size);
+            OpenTK.Vector3 anchor;
+            if (!PointOnTargetPlane(before, pixel, out anchor))
+            {
+                Camera.Zoom(factor);
+                return;
+            }
+
+            Camera.Zoom(factor);
+            SceneTransform after = RenderActions.CalculateScene.ComputeScene(this, size);
+            Pixel moved;
+            if (after.TryGetPixelFromWorld(anchor, out moved))
+                PanBy(pixel.X - moved.X, pixel.Y - moved.Y);
+        }
+
+        private PixelSize InteractionSize()
+        {
+            return LastRender != null ? LastRender.Size : new PixelSize(800, 600);
+        }
+
+        /// <summary>World point on the plane through the camera target (normal to the view) that projects to <paramref name="pixel"/>.</summary>
+        private bool PointOnTargetPlane(SceneTransform scene, Pixel pixel, out OpenTK.Vector3 point)
+        {
+            point = Camera.Target;
+            Pixel center;
+            if (!scene.TryGetPixelFromWorld(Camera.Target, out center)) return false;
+            float a, b;
+            if (!SolveScreenPlane(scene, pixel.X - center.X, pixel.Y - center.Y, out a, out b)) return false;
+            point = Camera.Target + a * Camera.Right + b * Camera.Up;
+            return true;
+        }
+
+        /// <summary>
+        /// Solves J (a, b) = (dx, dy), where J is the pixel displacement of a world step along the camera's Right (a)
+        /// and Up (b) directions at the target (exact for orthographic projections, linear there).
+        /// </summary>
+        private bool SolveScreenPlane(SceneTransform scene, float dx, float dy, out float a, out float b)
+        {
+            a = b = 0;
+            OpenTK.Vector3 t = Camera.Target;
+            Pixel p0, pr, pu;
+            if (!scene.TryGetPixelFromWorld(t, out p0) ||
+                !scene.TryGetPixelFromWorld(t + Camera.Right, out pr) ||
+                !scene.TryGetPixelFromWorld(t + Camera.Up, out pu)) return false;
+            double j11 = pr.X - p0.X, j21 = pr.Y - p0.Y, j12 = pu.X - p0.X, j22 = pu.Y - p0.Y;
+            double det = j11 * j22 - j12 * j21;
+            if (Math.Abs(det) < 1e-12) return false;
+            a = (float)((dx * j22 - dy * j12) / det);
+            b = (float)((dy * j11 - dx * j21) / det);
+            return true;
+        }
+
         public void AutoZoom()
         {
             if (Axes.FillMode == AxesFillMode.StretchToFill)

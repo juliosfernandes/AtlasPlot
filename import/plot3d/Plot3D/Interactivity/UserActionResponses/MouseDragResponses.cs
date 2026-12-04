@@ -94,7 +94,7 @@ namespace Plot3D.Interactivity.UserActionResponses
         }
     }
 
-    /// <summary>Moves the camera target in the screen plane so the scene follows the cursor.</summary>
+    /// <summary>Pans so the point grabbed stays under the cursor (one-to-one with the mouse).</summary>
     public class MouseDragPan : MouseDragResponseBase
     {
         public MouseDragPan(MouseButton button) : base(button) { }
@@ -103,12 +103,11 @@ namespace Plot3D.Interactivity.UserActionResponses
 
         protected override void Drag(Plot plot, Pixel start, Pixel previous, Pixel current)
         {
-            int height = plot.LastRender != null ? plot.LastRender.Size.Height : 600;
-            plot.Camera.Pan(current.X - previous.X, current.Y - previous.Y, height);
+            plot.PanBy(current.X - previous.X, current.Y - previous.Y);
         }
     }
 
-    /// <summary>Zooms continuously while dragging vertically (down zooms out).</summary>
+    /// <summary>Zooms continuously while dragging vertically (down zooms out), around the point where the drag started.</summary>
     public class MouseDragZoom : MouseDragResponseBase
     {
         public MouseDragZoom(MouseButton button) : base(button) { }
@@ -119,7 +118,7 @@ namespace Plot3D.Interactivity.UserActionResponses
 
         protected override void Drag(Plot plot, Pixel start, Pixel previous, Pixel current)
         {
-            plot.Camera.Zoom((float)Math.Exp((current.Y - previous.Y) * Sensitivity));
+            plot.ZoomAt(start, (float)Math.Exp((current.Y - previous.Y) * Sensitivity));
         }
     }
 }

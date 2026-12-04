@@ -72,17 +72,7 @@ namespace Plot3D.RenderActions
                 System.Math.Min(padding.Top, rp.Size.Height * 0.4f),
                 rp.Size.Width - System.Math.Min(padding.Right, rp.Size.Width * 0.4f),
                 rp.Size.Height - System.Math.Min(padding.Bottom, rp.Size.Height * 0.4f));
-            Matrix4 projection = cam.GetProjectionMatrix(rp.Size.AspectRatio);
-            if (axes.FillMode == AxesFillMode.StretchToFill)
-                projection = projection * StretchToFill(cam, axes, rp.Size, projection);
-
-            rp.Scene = new SceneTransform(
-                rp.Size,
-                rp.Camera,
-                cam.GetViewMatrix(),
-                projection,
-                axes.BoxAspect,
-                axes.EqualScale);
+            rp.Scene = ComputeScene(rp.Plot, rp.Size);
 
             rp.Plot.AssignScene(rp.Scene);
 
@@ -108,6 +98,20 @@ namespace Plot3D.RenderActions
 
     public partial class CalculateScene
     {
+        /// <summary>
+        /// Scene (view and projection, stretch included) the next frame of <paramref name="size"/> pixels would use
+        /// for the plot's current camera. Interactions use it to map pixels exactly, without rendering.
+        /// </summary>
+        public static SceneTransform ComputeScene(Plot plot, PixelSize size)
+        {
+            Camera cam = plot.Camera;
+            var axes = plot.Axes;
+            Matrix4 projection = cam.GetProjectionMatrix(size.AspectRatio);
+            if (axes.FillMode == AxesFillMode.StretchToFill)
+                projection = projection * StretchToFill(cam, axes, size, projection);
+            return new SceneTransform(size, new CameraState(cam), cam.GetViewMatrix(), projection, axes.BoxAspect, axes.EqualScale);
+        }
+
         /// <summary>
         /// 2D clip-space transform that maps the projected axis box (camera at the origin, i.e. without pan) onto the
         /// plot area, scaling X and Y independently (MATLAB's stretch-to-fill), then applies the camera zoom around the

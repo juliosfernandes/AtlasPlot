@@ -3,15 +3,17 @@ using Plot3D.Interactivity.UserActions;
 
 namespace Plot3D.Interactivity.UserActionResponses
 {
-    /// <summary>Wheel up zooms in, wheel down zooms out (camera distance).</summary>
+    /// <summary>Wheel up zooms in, wheel down zooms out, keeping the point under the cursor fixed.</summary>
     public class MouseWheelZoom : IUserActionResponse
     {
         public float ZoomFactor { get; set; } = 1.15f;
 
         public ResponseInfo Execute(Plot plot, IUserAction userAction, KeyboardState keys)
         {
-            if (userAction is MouseWheelUp) { plot.Camera.Zoom(1f / ZoomFactor); return ResponseInfo.Refresh; }
-            if (userAction is MouseWheelDown) { plot.Camera.Zoom(ZoomFactor); return ResponseInfo.Refresh; }
+            var up = userAction as MouseWheelUp;
+            if (up != null) { plot.ZoomAt(up.Pixel, 1f / ZoomFactor); return ResponseInfo.Refresh; }
+            var down = userAction as MouseWheelDown;
+            if (down != null) { plot.ZoomAt(down.Pixel, ZoomFactor); return ResponseInfo.Refresh; }
             return ResponseInfo.NoActionRequired;
         }
 

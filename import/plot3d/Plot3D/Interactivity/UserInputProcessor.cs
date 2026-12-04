@@ -28,10 +28,10 @@ namespace Plot3D.Interactivity
         {
             return new List<IUserActionResponse>
             {
-                new MouseDragPan(StandardMouseButtons.Left) { RequiredKey = StandardKeys.Shift },
+                new MouseDragPan(StandardMouseButtons.Left) { RequiredKey = StandardKeys.Shift }, // for touchpads
                 new MouseDragRotate(StandardMouseButtons.Left),
-                new MouseDragPan(StandardMouseButtons.Right),
-                new MouseDragZoom(StandardMouseButtons.Middle),
+                new MouseDragPan(StandardMouseButtons.Middle),
+                new MouseDragZoom(StandardMouseButtons.Right),
                 new MouseWheelZoom(),
                 new DoubleClickAutoScale(StandardMouseButtons.Left),
                 new SingleClickSelect(StandardMouseButtons.Left),
