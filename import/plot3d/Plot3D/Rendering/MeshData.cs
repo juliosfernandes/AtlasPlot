@@ -124,6 +124,13 @@ namespace Plot3D.Rendering
         /// <summary>Pushes filled geometry slightly back so lines lying on it win (panes, surface under wireframe).</summary>
         public bool PushBack { get; set; }
 
+        /// <summary>
+        /// Geometry that is always behind the data (back panes, grid). GPU backends depth-test it normally;
+        /// painter's-algorithm backends paint it first, in call order, instead of sorting it with the scene
+        /// (a large pane has one average depth that would wrongly cover parts of the data).
+        /// </summary>
+        public bool Background { get; set; }
+
         /// <summary>Final color of a vertex after uniform/vertex color, lighting and opacity (used by software backends).</summary>
         public Vector4 Shade(Vector4 vertexColor, Vector3 dataNormal)
         {

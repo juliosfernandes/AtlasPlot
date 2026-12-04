@@ -43,6 +43,17 @@ namespace Plot3D.AxisPanels
         public float TickLabelOffset { get; set; } = 18f;
         public float LabelOffset { get; set; } = 44f;
 
+        /// <summary>
+        /// Labels are hidden when the projected axis is shorter than this fraction of the smaller canvas side
+        /// (the axis points almost at the camera, e.g. Z in the XY view).
+        /// </summary>
+        public float MinVisibleFraction { get; set; } = 0.12f;
+
+        private float MinVisibleLengthPx(RenderPack rp)
+        {
+            return MinVisibleFraction * System.Math.Min(rp.Size.Width, rp.Size.Height);
+        }
+
         public void RegenerateTicks()
         {
             TickGenerator.Regenerate(Range);
@@ -67,8 +78,8 @@ namespace Plot3D.AxisPanels
             if (!axes.TryGetPixel(a, out pMin) || !axes.TryGetPixel(b, out pMax)) return;
             if (!axes.TryGetPixel(layout.Limits.CenterCoordinates, out center)) return;
 
-            // axis seen end-on: labels would pile up
-            if (pMin.DistanceTo(pMax) < 25f) return;
+            // axis seen (nearly) end-on: its labels would pile up, so hide them
+            if (pMin.DistanceTo(pMax) < MinVisibleLengthPx(rp)) return;
 
             Pixel mid = (pMin + pMax) * 0.5f;
             Pixel outward = (mid - center).Normalized();

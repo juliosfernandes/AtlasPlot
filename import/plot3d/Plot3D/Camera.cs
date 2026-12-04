@@ -116,14 +116,18 @@ namespace Plot3D
             Distance = boundingRadius / (float)Math.Sin(fov / 2) * 1.05f;
         }
 
+        /// <summary>
+        /// Planar presets (XY, XZ, YZ) switch to orthographic projection so the view looks like a 2D plot;
+        /// <see cref="ViewPreset.Isometric"/> switches back to perspective.
+        /// </summary>
         public void SetView(ViewPreset preset)
         {
             switch (preset)
             {
-                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; break;
-                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; break;
-                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; break;
-                default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; break;
+                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; Orthographic = true; break;
+                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; Orthographic = true; break;
+                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; Orthographic = true; break;
+                default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; Orthographic = false; break;
             }
         }
 

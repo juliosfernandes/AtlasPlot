@@ -78,8 +78,10 @@ namespace Plot3D.Plottables
             return new LegendItem
             {
                 LabelText = LegendText,
-                LineColor = LineColor, LineWidth = LineWidth,
-                MarkerColor = MarkerColor, MarkerSize = MarkerSize,
+                LineColor = colormap != null ? colormap.GetColor(0.5) : LineColor,
+                LineWidth = LineWidth,
+                MarkerColor = colormap != null ? colormap.GetColor(0.5) : MarkerColor,
+                MarkerSize = MarkerSize,
             };
         }
 

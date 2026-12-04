@@ -31,7 +31,7 @@ namespace Plot3D.Rendering.Software
         /// <summary>Normalized device depth (larger = farther). Only meaningful in layer 0.</summary>
         public double Depth;
 
-        /// <summary>0 = depth-sorted scene, 1 = overlay (call order), 2 = text (call order).</summary>
+        /// <summary>-1 = background (call order), 0 = depth-sorted scene, 1 = overlay (call order), 2 = text (call order).</summary>
         public int Layer;
         public long Order;
     }
@@ -101,7 +101,7 @@ namespace Plot3D.Rendering.Software
                 visible[v] = true;
             }
 
-            int layer = style.Depth == DepthMode.Disabled ? 1 : 0;
+            int layer = style.Background ? -1 : (style.Depth == DepthMode.Disabled ? 1 : 0);
             double bias = style.PushBack ? PushBackBias : 0;
             int count = mesh.ElementCount;
 
@@ -192,7 +192,7 @@ namespace Plot3D.Rendering.Software
             return TextMeasurer.Measure(text, fontSizePx);
         }
 
-        /// <summary>Primitives in paint order: scene far→near, then overlays, then text.</summary>
+        /// <summary>Primitives in paint order: background, scene far→near, overlays, text.</summary>
         public IEnumerable<Primitive2D> GetSortedPrimitives()
         {
             return items

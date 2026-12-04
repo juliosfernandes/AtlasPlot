@@ -60,13 +60,13 @@ namespace Plot3D.Grids
             var g = rp.Graphics;
 
             if (ShowPanes)
-                g.Draw(panes.Mesh, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = PaneFillColor, PushBack = true });
+                g.Draw(panes.Mesh, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = PaneFillColor, PushBack = true, Background = true });
 
             if (MajorLineStyle.CanBeRendered)
-                g.Draw(lines.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = MajorLineStyle.Color, LineWidth = MajorLineStyle.Width });
+                g.Draw(lines.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = MajorLineStyle.Color, LineWidth = MajorLineStyle.Width, Background = true });
 
             if (PaneEdgeLineStyle.CanBeRendered)
-                g.Draw(edges.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = PaneEdgeLineStyle.Color, LineWidth = PaneEdgeLineStyle.Width });
+                g.Draw(edges.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = PaneEdgeLineStyle.Color, LineWidth = PaneEdgeLineStyle.Width, Background = true });
         }
 
         private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout lay, Tick[] xt, Tick[] yt, Tick[] zt)
