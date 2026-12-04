@@ -50,7 +50,7 @@ namespace Plot3D
         public Vector3 Target { get; private set; }
 
         /// <summary>Direction towards the light in world coordinates (headlight).</summary>
-        public Vector3 LightDirection { get; private set; }
+        public Vector3 LightDirection { get; internal set; }
 
         /// <summary>Half-extents of the world box that every axes maps its data into.</summary>
         public Vector3 BoxAspect { get; private set; }

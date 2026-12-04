@@ -111,7 +111,9 @@ namespace Plot3D.RenderActions
                 projection = projection * StretchToFill(cam, axes, size, projection);
             else
                 projection = projection * FitIntoPlotArea(axes, size);
-            return new SceneTransform(size, new CameraState(cam), cam.GetViewMatrix(), projection, axes.BoxAspect, axes.EqualScale);
+            var scene = new SceneTransform(size, new CameraState(cam), cam.GetViewMatrix(), projection, axes.BoxAspect, axes.EqualScale);
+            scene.LightDirection = plot.Lighting.GetDirection(cam);
+            return scene;
         }
 
         /// <summary>

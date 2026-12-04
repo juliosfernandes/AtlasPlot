@@ -78,7 +78,11 @@ namespace Plot3D.Plottables
         private double ColorValue(int i, int j) { return colorValues != null ? colorValues[i, j] : Zs[i, j]; }
 
         public float Opacity { get; set; } = 1f;
+        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
         public float Ambient { get; set; } = 0.35f;
+
+        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
+        public bool IsLit { get; set; } = true;
         public bool IsTransparent { get { return Opacity < 1f; } }
 
         /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
@@ -254,7 +258,7 @@ namespace Plot3D.Plottables
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
-                Lit = true,
+                Lit = IsLit,
                 NormalScale = Axes.NormalScale,
                 LightDirection = Axes.Scene.LightDirection,
                 Ambient = Ambient,

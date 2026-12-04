@@ -74,6 +74,7 @@
     <Compile Include="Interfaces\ITransparent.cs" />
     <Compile Include="Interfaces\ScottPlotStyleInterfaces.cs" />
     <Compile Include="Legend.cs" />
+    <Compile Include="Lighting.cs" />
     <Compile Include="Plot.cs" />
     <Compile Include="PlottableAdder.cs" />
     <Compile Include="Plottables\Colorbar.cs" />

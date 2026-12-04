@@ -52,7 +52,11 @@ namespace Plot3D.Plottables
         }
 
         public float Opacity { get; set; } = 1f;
+        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
         public float Ambient { get; set; } = 0.35f;
+
+        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
+        public bool IsLit { get; set; } = true;
 
         /// <summary>Edges of the grid cells (the quads, without their diagonals). Width in screen pixels.</summary>
         public LineStyle EdgeLineStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 70), Width = 1f };
@@ -238,7 +242,7 @@ namespace Plot3D.Plottables
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
-                Lit = true,
+                Lit = IsLit,
                 NormalScale = Axes.NormalScale,
                 LightDirection = Axes.Scene.LightDirection,
                 Ambient = Ambient,

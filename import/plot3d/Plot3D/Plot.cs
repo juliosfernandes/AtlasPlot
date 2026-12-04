@@ -34,6 +34,9 @@ namespace Plot3D
 
         public Color FigureBackgroundColor { get; set; } = Colors.White;
 
+        /// <summary>The directional light used by lit plottables (camera-relative by default, like MATLAB's camlight right).</summary>
+        public Lighting Lighting { get; } = new Lighting();
+
         /// <summary>Scene of the last frame (null before the first render). Used by interactions and hit testing.</summary>
         public SceneTransform LastRender { get; internal set; }
 
