@@ -34,6 +34,14 @@ namespace Plot3D.Interactivity.UserActions
         public string Description { get { return "mouse move " + Pixel; } }
     }
 
+    /// <summary>The cursor left the control.</summary>
+    public class MouseLeave : IUserAction
+    {
+        public MouseLeave() { DateTime = DateTime.Now; }
+        public DateTime DateTime { get; private set; }
+        public string Description { get { return "mouse leave"; } }
+    }
+
     public class MouseWheelUp : IMouseAction
     {
         public MouseWheelUp(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }

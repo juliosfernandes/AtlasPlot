@@ -10,9 +10,10 @@ namespace Plot3D.Plottables
     /// backend-neutral <see cref="MeshData"/> in <see cref="BuildGeometry"/> and draw it through
     /// <c>rp.Graphics</c>, so they work with OpenGL, SVG and Skia alike.
     /// </summary>
-    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource
+    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource, IHighlightable
     {
         private readonly MeshData selectionMesh = new MeshData();
+        private readonly MeshData highlightMesh = new MeshData();
         private bool selectionDirty = true;
         private bool geometryDirty = true;
 
@@ -41,6 +42,61 @@ namespace Plot3D.Plottables
 
         public Color SelectionColor { get; set; } = new Color(255, 69, 0);
         public float SelectionMarkerSize { get; set; } = 12f;
+
+        #region Hover highlight (IHighlightable)
+
+        /// <summary>Opt-in: when true the MouseMoveHighlight response highlights this plottable under the cursor.</summary>
+        public bool IsHighlightEnabled { get; set; }
+
+        public HighlightTarget HighlightTarget { get; set; } = HighlightTarget.Element;
+
+        public HitTestResult Highlight { get; private set; }
+
+        public Color HighlightColor { get; set; } = new Color(255, 190, 0);
+
+        /// <summary>Diameter (screen pixels) of the ring drawn around a highlighted point or vertex.</summary>
+        public float HighlightMarkerSize { get; set; } = 16f;
+
+        public virtual void SetHighlight(HitTestResult hit)
+        {
+            Highlight = hit;
+        }
+
+        /// <summary>
+        /// Draws hover highlight and selection on top of the plottable. Call at the end of <see cref="Render"/>.
+        /// </summary>
+        protected void RenderInteractionOverlays(RenderPack rp)
+        {
+            if (Highlight != null)
+            {
+                if (HighlightTarget == HighlightTarget.Plottable) RenderPlottableHighlight(rp);
+                else RenderElementHighlight(rp, Highlight);
+            }
+            RenderSelection(rp);
+        }
+
+        /// <summary>Default element highlight: a ring around the hit element. Override for faces, segments, etc.</summary>
+        protected virtual void RenderElementHighlight(RenderPack rp, HitTestResult hit)
+        {
+            Coordinates3D c = hit.Kind == HitElementKind.Face ? hit.Coordinates : GetElementCoordinates(hit.Index);
+            highlightMesh.Set(new[] { (float)c.X, (float)c.Y, (float)c.Z });
+            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
+            {
+                Color = HighlightColor,
+                PointSize = HighlightMarkerSize,
+                PointShape = MarkerShape.OpenCircle,
+                PointLineWidth = 3f,
+                Depth = DepthMode.Disabled,
+            });
+        }
+
+        /// <summary>Whole-object highlight. The default rings the element under the cursor; plottables override it.</summary>
+        protected virtual void RenderPlottableHighlight(RenderPack rp)
+        {
+            RenderElementHighlight(rp, Highlight);
+        }
+
+        #endregion
 
         public abstract AxisLimits3D GetAxisLimits();
         public abstract void Render(RenderPack rp);
@@ -168,6 +224,7 @@ namespace Plot3D.Plottables
         public virtual void ReleaseGpuResources()
         {
             selectionMesh.Release();
+            highlightMesh.Release();
             selectionDirty = true;
             geometryDirty = true;
         }

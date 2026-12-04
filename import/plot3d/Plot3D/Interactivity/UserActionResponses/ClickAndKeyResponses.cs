@@ -87,6 +87,41 @@ namespace Plot3D.Interactivity.UserActionResponses
         public void ResetState(Plot plot) { pressed = false; }
     }
 
+    /// <summary>
+    /// Hover highlighting: on mouse move (outside drags) calls <see cref="Plot.HighlightAt"/>, which hit-tests the
+    /// plottables with <see cref="IHighlightable.IsHighlightEnabled"/> and lets each one draw its highlight. A redraw is
+    /// requested only when the highlighted element changes. Pressing a button or leaving the control clears it.
+    /// </summary>
+    public class MouseMoveHighlight : IUserActionResponse
+    {
+        private DateTime lastHitTest = DateTime.MinValue;
+
+        public float TolerancePx { get; set; } = 8f;
+
+        /// <summary>Minimum time between hit tests (0 = every mouse move). Raise it for very large meshes.</summary>
+        public int MinIntervalMs { get; set; }
+
+        public ResponseInfo Execute(Plot plot, IUserAction userAction, KeyboardState keys)
+        {
+            var move = userAction as MouseMove;
+            if (move != null)
+            {
+                if (MinIntervalMs > 0 && (move.DateTime - lastHitTest).TotalMilliseconds < MinIntervalMs)
+                    return ResponseInfo.NoActionRequired;
+                lastHitTest = move.DateTime;
+                return plot.HighlightAt(move.Pixel, TolerancePx) ? ResponseInfo.Refresh : ResponseInfo.NoActionRequired;
+            }
+
+            var button = userAction as IMouseButtonAction;
+            if (userAction is MouseLeave || (button != null && button.IsPressed))
+                return plot.ClearHighlight() ? ResponseInfo.Refresh : ResponseInfo.NoActionRequired;
+
+            return ResponseInfo.NoActionRequired;
+        }
+
+        public void ResetState(Plot plot) { lastHitTest = DateTime.MinValue; }
+    }
+
     /// <summary>Base for responses triggered by a single key press.</summary>
     public abstract class KeyPressResponseBase : IUserActionResponse
     {

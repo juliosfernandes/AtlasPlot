@@ -71,6 +71,20 @@ namespace Plot3D
         }
     }
 
+    public sealed class HighlightChangedEventArgs : EventArgs
+    {
+        public HighlightChangedEventArgs(HitTestResult current, HitTestResult previous)
+        {
+            Current = current;
+            Previous = previous;
+        }
+
+        /// <summary>The element/plottable now under the cursor, or null.</summary>
+        public HitTestResult Current { get; private set; }
+
+        public HitTestResult Previous { get; private set; }
+    }
+
     public sealed class SelectionChangedEventArgs : EventArgs
     {
         public SelectionChangedEventArgs(HitTestResult hit) { Hit = hit; }

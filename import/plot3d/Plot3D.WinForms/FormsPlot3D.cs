@@ -132,6 +132,12 @@ namespace Plot3D.WinForms
             UserInputProcessor.ProcessMouseMove(ToPixel(e));
         }
 
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            UserInputProcessor.ProcessMouseLeave();
+        }
+
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);

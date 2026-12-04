@@ -35,6 +35,7 @@ namespace Plot3D.Interactivity
                 new MouseWheelZoom(),
                 new DoubleClickAutoScale(StandardMouseButtons.Left),
                 new SingleClickSelect(StandardMouseButtons.Left),
+                new MouseMoveHighlight(),
                 new KeyboardAutoscale(),
                 new KeyboardAutoZoom(),
                 new KeyboardViewPresets(),
@@ -114,6 +115,8 @@ namespace Plot3D.Interactivity
         }
 
         public void ProcessMouseMove(Pixel pixel) { Process(new MouseMove(pixel)); }
+
+        public void ProcessMouseLeave() { Process(new MouseLeave()); }
 
         /// <summary><paramref name="delta"/> &gt; 0 scrolls up (zoom in).</summary>
         public void ProcessMouseWheel(Pixel pixel, float delta)

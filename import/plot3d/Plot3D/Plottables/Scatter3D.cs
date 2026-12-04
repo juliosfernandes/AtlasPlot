@@ -143,7 +143,23 @@ namespace Plot3D.Plottables
                 });
             }
 
-            RenderSelection(rp);
+            RenderInteractionOverlays(rp);
+        }
+
+        /// <summary>Whole-object hover: the line and markers redrawn thicker in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
+        protected override void RenderPlottableHighlight(RenderPack rp)
+        {
+            var mvp = Axes.DataToClip;
+            if (Xs.Length > 1)
+                rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
+                {
+                    Color = HighlightColor, LineWidth = Math.Max(LineWidth, 1f) + 3f, Depth = DepthMode.Disabled,
+                });
+            rp.Graphics.Draw(mesh, PrimitiveKind.Points, mvp, new DrawStyle
+            {
+                Color = HighlightColor, PointSize = Math.Max(MarkerSize, 4f) + 4f, PointShape = MarkerShape.FilledCircle, Depth = DepthMode.Disabled,
+            });
+            RenderElementHighlight(rp, Highlight);
         }
 
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)

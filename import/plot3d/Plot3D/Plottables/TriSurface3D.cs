@@ -185,7 +185,7 @@ namespace Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = overlays, // keep edges/markers on top of the fill
+                PushBack = Highlight != null || overlays, // keep edges/markers on top of the fill
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -212,10 +212,19 @@ namespace Plot3D.Plottables
                 });
             }
 
-            RenderSelection(rp);
+            RenderInteractionOverlays(rp);
         }
 
         protected override HitElementKind ElementKind { get { return HitElementKind.Vertex; } }
+
+        /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
+        protected override void RenderPlottableHighlight(RenderPack rp)
+        {
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
+            {
+                Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
+            });
+        }
 
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)
         {

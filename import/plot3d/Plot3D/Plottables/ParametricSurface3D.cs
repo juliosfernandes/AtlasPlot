@@ -34,6 +34,9 @@ namespace Plot3D.Plottables
         private readonly MeshData markerMesh = new MeshData();
         private readonly MeshData selectionFill = new MeshData();
         private readonly MeshData selectionEdges = new MeshData();
+        private readonly MeshData hoverFill = new MeshData();
+        private readonly MeshData hoverEdges = new MeshData();
+        private int hoverQuad = -1;
         private bool selectionGeometryDirty = true;
         private IColormap colormap = new Viridis();
         private Color? solidColor;
@@ -88,6 +91,7 @@ namespace Plot3D.Plottables
         {
             base.Invalidate();
             selectionGeometryDirty = true;
+            hoverQuad = -1;
         }
 
         public override AxisLimits3D GetAxisLimits()
@@ -221,7 +225,7 @@ namespace Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered,
+                PushBack = Highlight != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered,
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -237,7 +241,7 @@ namespace Plot3D.Plottables
                     PointLineWidth = MarkerStyle.LineWidth, Opacity = Opacity, Depth = depth,
                 });
 
-            RenderSelection(rp);
+            RenderInteractionOverlays(rp);
         }
 
         /// <summary>Selected quads: filled with <see cref="Plottable3DBase.SelectionColor"/> and outlined, on top.</summary>
@@ -286,6 +290,37 @@ namespace Plot3D.Plottables
         }
 
         /// <summary>Nearest quad under the pixel (front-most), or null. <paramref name="tolerancePx"/> is not used for faces.</summary>
+        /// <summary>Element hover: the quad under the cursor, outlined and lightly filled (front-most quad only).</summary>
+        protected override void RenderElementHighlight(RenderPack rp, HitTestResult hit)
+        {
+            if (hit.Kind != HitElementKind.Face) { base.RenderElementHighlight(rp, hit); return; }
+
+            if (hoverQuad != hit.Index || hoverFill.IsEmpty)
+            {
+                Coordinates3D[] c = GetQuadCorners(hit.Index);
+                var fill = new List<float>();
+                var lines = new List<float>();
+                foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) Add(fill, c[k]);
+                for (int k = 0; k < 4; k++) { Add(lines, c[k]); Add(lines, c[(k + 1) % 4]); }
+                hoverFill.Set(fill.ToArray());
+                hoverEdges.Set(lines.ToArray());
+                hoverQuad = hit.Index;
+            }
+
+            var mvp = Axes.DataToClip;
+            rp.Graphics.Draw(hoverFill, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = HighlightColor.WithAlpha((byte)90), Depth = DepthMode.Disabled });
+            rp.Graphics.Draw(hoverEdges, PrimitiveKind.Lines, mvp, new DrawStyle { Color = HighlightColor, LineWidth = 2.5f, Depth = DepthMode.Disabled });
+        }
+
+        /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
+        protected override void RenderPlottableHighlight(RenderPack rp)
+        {
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
+            {
+                Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
+            });
+        }
+
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)
         {
             return HitTestAllFaces(pixel).FirstOrDefault();
@@ -373,6 +408,9 @@ namespace Plot3D.Plottables
             markerMesh.Release();
             selectionFill.Release();
             selectionEdges.Release();
+            hoverFill.Release();
+            hoverEdges.Release();
+            hoverQuad = -1;
         }
     }
 }
