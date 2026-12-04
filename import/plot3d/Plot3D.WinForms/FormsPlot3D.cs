@@ -16,8 +16,17 @@ namespace Plot3D.WinForms
     [ToolboxItem(true)]
     public class FormsPlot3D : GLControl, IPlotControl3D
     {
+        /// <summary>MSAA samples requested by the parameterless constructor (the driver picks the closest supported).</summary>
+        public static int DefaultSamples = 8;
+
         public FormsPlot3D()
-            : base(new GraphicsMode(new ColorFormat(32), 24, 8, 4), 3, 3, GraphicsContextFlags.Default)
+            : this(DefaultSamples)
+        {
+        }
+
+        /// <param name="samples">Multisample anti-aliasing samples (0 disables MSAA; lines then use GL line smoothing).</param>
+        public FormsPlot3D(int samples)
+            : base(new GraphicsMode(new ColorFormat(32), 24, 8, samples), 3, 3, GraphicsContextFlags.Default)
         {
             Plot = new P3.Plot();
             UserInputProcessor = new UserInputProcessor(this);

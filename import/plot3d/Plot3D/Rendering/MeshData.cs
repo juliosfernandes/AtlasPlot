@@ -1,0 +1,143 @@
+using System;
+using OpenTK;
+
+namespace Plot3D.Rendering
+{
+    public enum PrimitiveKind { Points, Lines, LineStrip, Triangles }
+
+    /// <summary>How a draw call interacts with depth.</summary>
+    public enum DepthMode
+    {
+        /// <summary>Depth-tested and written (opaque geometry).</summary>
+        Normal,
+
+        /// <summary>Depth-tested but not written (transparent geometry).</summary>
+        ReadOnly,
+
+        /// <summary>Drawn on top of everything, in call order (overlays, labels, selection).</summary>
+        Disabled,
+    }
+
+    /// <summary>
+    /// Backend-neutral geometry in data units: positions plus optional per-vertex colors, normals and indices.
+    /// Plottables build it once (when their data changes); each <see cref="IRenderBackend"/> compiles it into
+    /// its own representation (GPU buffers, CPU arrays...) and recompiles only when <see cref="Version"/> changes.
+    /// </summary>
+    public sealed class MeshData
+    {
+        public float[] Positions { get; private set; }
+
+        /// <summary>RGBA per vertex (0..1), or null to use <see cref="DrawStyle.Color"/>.</summary>
+        public float[] Colors { get; private set; }
+
+        /// <summary>Normal per vertex in data space, or null.</summary>
+        public float[] Normals { get; private set; }
+
+        /// <summary>Indices, interpreted according to the <see cref="PrimitiveKind"/> of the draw call; null = sequential.</summary>
+        public uint[] Indices { get; private set; }
+
+        /// <summary>Incremented on every <see cref="Set"/>; backends compare it with their cached copy.</summary>
+        public int Version { get; private set; }
+
+        /// <summary>Set by <see cref="Release"/>; backends free their copy at the start of the next frame.</summary>
+        public bool IsReleased { get; private set; }
+
+        public int VertexCount { get { return Positions == null ? 0 : Positions.Length / 3; } }
+        public bool IsEmpty { get { return VertexCount == 0; } }
+        public bool HasColors { get { return Colors != null; } }
+        public bool HasNormals { get { return Normals != null; } }
+
+        public void Set(float[] positions, float[] colors = null, float[] normals = null, uint[] indices = null)
+        {
+            if (positions == null) throw new ArgumentNullException(nameof(positions));
+            int n = positions.Length / 3;
+            if (colors != null && colors.Length != n * 4) throw new ArgumentException("colors must have 4 floats per vertex");
+            if (normals != null && normals.Length != n * 3) throw new ArgumentException("normals must have 3 floats per vertex");
+
+            Positions = positions;
+            Colors = colors;
+            Normals = normals;
+            Indices = indices;
+            Version++;
+            IsReleased = false;
+        }
+
+        /// <summary>Asks every backend to free its copy (the data itself is kept and can be drawn again).</summary>
+        public void Release()
+        {
+            IsReleased = true;
+        }
+
+        /// <summary>Number of elements addressed by a draw call (indices if present, vertices otherwise).</summary>
+        public int ElementCount { get { return Indices != null ? Indices.Length : VertexCount; } }
+
+        public int GetIndex(int element) { return Indices != null ? (int)Indices[element] : element; }
+
+        public Vector3 GetPosition(int vertex)
+        {
+            return new Vector3(Positions[vertex * 3], Positions[vertex * 3 + 1], Positions[vertex * 3 + 2]);
+        }
+
+        public Vector4 GetColor(int vertex)
+        {
+            return new Vector4(Colors[vertex * 4], Colors[vertex * 4 + 1], Colors[vertex * 4 + 2], Colors[vertex * 4 + 3]);
+        }
+
+        public Vector3 GetNormal(int vertex)
+        {
+            return new Vector3(Normals[vertex * 3], Normals[vertex * 3 + 1], Normals[vertex * 3 + 2]);
+        }
+    }
+
+    /// <summary>Appearance of one draw call (the backend-neutral equivalent of shader uniforms and GL state).</summary>
+    public sealed class DrawStyle
+    {
+        /// <summary>Uniform color; null uses the per-vertex colors of the mesh.</summary>
+        public Color? Color { get; set; }
+
+        /// <summary>Marker diameter in pixels for <see cref="PrimitiveKind.Points"/>.</summary>
+        public float PointSize { get; set; } = 1f;
+
+        /// <summary>Marker shape for <see cref="PrimitiveKind.Points"/>.</summary>
+        public MarkerShape PointShape { get; set; } = MarkerShape.FilledCircle;
+
+        /// <summary>Stroke width in pixels for open marker shapes, crosses and eks.</summary>
+        public float PointLineWidth { get; set; } = 1.5f;
+        public float LineWidth { get; set; } = 1f;
+
+        /// <summary>Two-sided diffuse (headlight) lighting using the mesh normals.</summary>
+        public bool Lit { get; set; }
+
+        /// <summary>Converts data-space normals to world space (see <see cref="IAxes3D.NormalScale"/>).</summary>
+        public Vector3 NormalScale { get; set; } = Vector3.One;
+
+        /// <summary>Direction towards the light in world space.</summary>
+        public Vector3 LightDirection { get; set; } = Vector3.UnitZ;
+
+        public float Ambient { get; set; } = 0.35f;
+
+        /// <summary>Multiplies the alpha of every color.</summary>
+        public float Opacity { get; set; } = 1f;
+
+        public DepthMode Depth { get; set; } = DepthMode.Normal;
+
+        /// <summary>Pushes filled geometry slightly back so lines lying on it win (panes, surface under wireframe).</summary>
+        public bool PushBack { get; set; }
+
+        /// <summary>Final color of a vertex after uniform/vertex color, lighting and opacity (used by software backends).</summary>
+        public Vector4 Shade(Vector4 vertexColor, Vector3 dataNormal)
+        {
+            Vector4 c = Color.HasValue ? Color.Value.ToVector4() : vertexColor;
+            if (Lit)
+            {
+                Vector3 n = dataNormal * NormalScale;
+                float len = n.Length;
+                float diffuse = len > 0 ? Math.Abs(Vector3.Dot(n / len, LightDirection.Normalized())) : 1f;
+                float light = Ambient + (1f - Ambient) * diffuse;
+                c = new Vector4(c.X * light, c.Y * light, c.Z * light, c.W);
+            }
+            c.W *= Opacity;
+            return c;
+        }
+    }
+}

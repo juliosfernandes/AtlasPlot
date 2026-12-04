@@ -1,18 +1,17 @@
-using OpenTK.Graphics.OpenGL4;
 using Plot3D.Rendering;
 
 namespace Plot3D.Grids
 {
     /// <summary>
     /// Back panes, their outlines and grid lines at the ticks of the given axes (like ScottPlot's DefaultGrid).
-    /// Drawn by the RenderGridsBelowPlottables action. Geometry is cached on the GPU and rebuilt only when the
-    /// limits, the ticks or the camera octant change, so pan/rotate/zoom just redraw it with a new MVP.
+    /// Drawn by the RenderGridsBelowPlottables action. Geometry is cached and rebuilt only when the limits,
+    /// the ticks or the camera octant change, so pan/rotate/zoom just redraw it with a new matrix.
     /// </summary>
     public class DefaultGrid3D : IGrid3D, IGpuResource
     {
-        private readonly CachedMesh panes = new CachedMesh();
-        private readonly CachedMesh lines = new CachedMesh();
-        private readonly CachedMesh edges = new CachedMesh();
+        private readonly CachedGeometry panes = new CachedGeometry();
+        private readonly CachedGeometry lines = new CachedGeometry();
+        private readonly CachedGeometry edges = new CachedGeometry();
 
         public DefaultGrid3D(IAxes3D axes)
         {
@@ -58,26 +57,16 @@ namespace Plot3D.Grids
             if (!lines.IsValidFor(key)) Rebuild(rp.Primitives, key, l, lay, xt, yt, zt);
 
             var mvp = Axes.DataToClip;
+            var g = rp.Graphics;
 
             if (ShowPanes)
-            {
-                // push panes slightly back so grid lines lying on them always win the depth test
-                GL.Enable(EnableCap.PolygonOffsetFill);
-                GL.PolygonOffset(1f, 1f);
-                panes.Draw(rp, mvp, PaneFillColor, PrimitiveType.Triangles);
-                GL.Disable(EnableCap.PolygonOffsetFill);
-            }
+                g.Draw(panes.Mesh, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = PaneFillColor, PushBack = true });
 
-            DrawLines(rp, lines, mvp, MajorLineStyle);
-            DrawLines(rp, edges, mvp, PaneEdgeLineStyle);
-        }
+            if (MajorLineStyle.CanBeRendered)
+                g.Draw(lines.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = MajorLineStyle.Color, LineWidth = MajorLineStyle.Width });
 
-        private static void DrawLines(RenderPack rp, CachedMesh mesh, OpenTK.Matrix4 mvp, LineStyle style)
-        {
-            if (!style.CanBeRendered) return;
-            GL.LineWidth(style.Width);
-            mesh.Draw(rp, mvp, style.Color, PrimitiveType.Lines);
-            GL.LineWidth(1f);
+            if (PaneEdgeLineStyle.CanBeRendered)
+                g.Draw(edges.Mesh, PrimitiveKind.Lines, mvp, new DrawStyle { Color = PaneEdgeLineStyle.Color, LineWidth = PaneEdgeLineStyle.Width });
         }
 
         private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout lay, Tick[] xt, Tick[] yt, Tick[] zt)
@@ -105,9 +94,9 @@ namespace Plot3D.Grids
 
         public void ReleaseGpuResources()
         {
-            panes.Dispose();
-            lines.Dispose();
-            edges.Dispose();
+            panes.Release();
+            lines.Release();
+            edges.Release();
         }
     }
 }

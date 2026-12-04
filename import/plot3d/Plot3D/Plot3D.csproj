@@ -35,15 +35,16 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="OpenTK, Version=3.3.3.0, Culture=neutral, PublicKeyToken=bad199fe84eb3df4, processorArchitecture=MSIL">
+    <Reference Include="OpenTK">
       <HintPath>..\..\packages\OpenTK.3.3.3\lib\net20\OpenTK.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Axes\Axes3D.cs" />
     <Compile Include="Axes\AxesLayout.cs" />
     <Compile Include="Axes\AxisManager3D.cs" />
@@ -87,17 +88,25 @@
     <Compile Include="Primitives\MathUtil.cs" />
     <Compile Include="Primitives\Pixel.cs" />
     <Compile Include="Primitives\Styles.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RenderActions\RenderOrientationGizmo.cs" />
     <Compile Include="RenderActions\StandardRenderActions.cs" />
     <Compile Include="RenderManager.cs" />
     <Compile Include="RenderPack.cs" />
-    <Compile Include="Rendering\BuiltInShaders.cs" />
-    <Compile Include="Rendering\CachedMesh.cs" />
-    <Compile Include="Rendering\GpuMesh.cs" />
-    <Compile Include="Rendering\LabelRenderer.cs" />
+    <Compile Include="Rendering\GeometryKey.cs" />
+    <Compile Include="Rendering\IRenderBackend.cs" />
+    <Compile Include="Rendering\MeshData.cs" />
+    <Compile Include="Rendering\OpenGL\GlLabelRenderer.cs" />
+    <Compile Include="Rendering\OpenGL\GlMesh.cs" />
+    <Compile Include="Rendering\OpenGL\GlShaders.cs" />
+    <Compile Include="Rendering\OpenGL\GpuMesh.cs" />
+    <Compile Include="Rendering\OpenGL\OpenGlBackend.cs" />
+    <Compile Include="Rendering\OpenGL\ShaderProgram.cs" />
     <Compile Include="Rendering\PrimitiveRenderer.cs" />
-    <Compile Include="Rendering\ShaderLibrary.cs" />
-    <Compile Include="Rendering\ShaderProgram.cs" />
+    <Compile Include="Rendering\Software\MarkerGeometry.cs" />
+    <Compile Include="Rendering\Software\SoftwareBackendBase.cs" />
+    <Compile Include="Rendering\Svg\SvgBackend.cs" />
+    <Compile Include="Rendering\TextMeasurer.cs" />
     <Compile Include="SceneTransform.cs" />
     <Compile Include="TickGenerators\NumericAutomatic.cs" />
   </ItemGroup>

@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenTK;
+using OpenTK.Graphics.OpenGL4;
+
+namespace Plot3D.Rendering.OpenGL
+{
+    /// <summary>
+    /// Interactive GPU backend (OpenGL 3.3 core). Each <see cref="MeshData"/> is compiled once into a VAO/VBO
+    /// and re-uploaded only when its <see cref="MeshData.Version"/> changes, so camera moves cost only a
+    /// uniform update per draw. All methods must be called with the GL context current.
+    /// </summary>
+    public sealed class OpenGlBackend : IRenderBackend
+    {
+        private readonly Dictionary<MeshData, GlMesh> meshes = new Dictionary<MeshData, GlMesh>();
+        private readonly GlLabelRenderer labels = new GlLabelRenderer();
+        private ShaderProgram meshShader;
+        private ShaderProgram textShader;
+        private PixelSize size;
+        private long frame;
+
+        public string Name { get { return "OpenGL"; } }
+        public bool IsInteractive { get { return true; } }
+
+        /// <summary>Meshes not drawn for this many frames are freed (they are re-uploaded if drawn again).</summary>
+        public int EvictAfterFrames { get; set; } = 600;
+
+        /// <summary>Number of meshes currently held on the GPU.</summary>
+        public int CachedMeshCount { get { return meshes.Count; } }
+
+        /// <summary>Number of uploads since creation; stays constant while only the camera moves.</summary>
+        public int UploadCount { get; private set; }
+
+        /// <summary>
+        /// Re-sorts the triangles of transparent meshes (<see cref="DepthMode.ReadOnly"/>) back-to-front every frame,
+        /// so a translucent surface blends correctly with itself. Only an index buffer is uploaded per frame.
+        /// </summary>
+        public bool SortTransparentTriangles { get; set; } = true;
+
+        /// <summary>Meshes with more triangles than this are drawn unsorted (sorting cost grows as n·log n).</summary>
+        public int MaxSortedTriangles { get; set; } = 500000;
+
+        /// <summary>Smooths lines when the context has no multisampling (MSAA already anti-aliases lines).</summary>
+        public bool SmoothLines { get; set; } = true;
+
+        public void BeginFrame(PixelSize canvasSize)
+        {
+            size = canvasSize;
+            frame++;
+            EvictStaleMeshes();
+
+            if (meshShader == null)
+            {
+                meshShader = new ShaderProgram("Mesh", GlShaders.MeshVertex, GlShaders.MeshFragment);
+                textShader = new ShaderProgram("Text", GlShaders.TextVertex, GlShaders.TextFragment);
+            }
+
+            ResetViewport();
+            GL.Enable(EnableCap.DepthTest);
+            GL.DepthFunc(DepthFunction.Lequal);
+            GL.DepthMask(true);
+            GL.Enable(EnableCap.Blend);
+            GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+            GL.Enable(EnableCap.ProgramPointSize);
+            GL.Enable(EnableCap.Multisample);
+            GL.Disable(EnableCap.CullFace);
+            if (SmoothLines)
+            {
+                GL.Enable(EnableCap.LineSmooth);
+                GL.Hint(HintTarget.LineSmoothHint, HintMode.Nicest);
+            }
+            else
+            {
+                GL.Disable(EnableCap.LineSmooth);
+            }
+        }
+
+        public void Clear(Color background)
+        {
+            Vector4 bg = background.ToVector4();
+            GL.ClearColor(bg.X, bg.Y, bg.Z, bg.W);
+            GL.DepthMask(true);
+            GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        }
+
+        public void EndFrame()
+        {
+            GL.BindVertexArray(0);
+            GL.UseProgram(0);
+        }
+
+        public void SetViewport(int x, int y, int width, int height)
+        {
+            // GL viewports start at the bottom-left corner
+            GL.Viewport(x, size.Height - y - height, width, height);
+        }
+
+        public void ResetViewport()
+        {
+            GL.Viewport(0, 0, size.Width, size.Height);
+        }
+
+        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4 toClip, DrawStyle style)
+        {
+            if (mesh == null || mesh.IsEmpty) return;
+            GlMesh gl = GetCompiled(mesh);
+            if (!gl.HasColors && !style.Color.HasValue) return; // nothing to color it with
+
+            ApplyDepth(style.Depth);
+            if (style.PushBack)
+            {
+                GL.Enable(EnableCap.PolygonOffsetFill);
+                GL.PolygonOffset(1f, 1f);
+            }
+
+            var s = meshShader;
+            s.Use();
+            s.Set("uMvp", toClip);
+            s.Set("uPointSize", style.PointSize);
+            s.Set("uNormalScale", style.NormalScale);
+            s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
+            s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
+            bool points = kind == PrimitiveKind.Points;
+            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
+            s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
+            s.Set("uLit", style.Lit && gl.HasNormals ? 1 : 0);
+            s.Set("uLightDir", style.LightDirection);
+            s.Set("uAmbient", style.Ambient);
+            s.Set("uOpacity", style.Opacity);
+
+            if (kind == PrimitiveKind.Lines || kind == PrimitiveKind.LineStrip) GL.LineWidth(style.LineWidth);
+            if (kind == PrimitiveKind.Triangles && style.Depth == DepthMode.ReadOnly && SortTransparentTriangles
+                && mesh.ElementCount / 3 <= MaxSortedTriangles)
+                gl.DrawWithIndices(PrimitiveType.Triangles, SortBackToFront(mesh, toClip));
+            else
+                gl.Draw(ToGl(kind));
+            GL.LineWidth(1f);
+
+            GL.Disable(EnableCap.PolygonOffsetFill);
+            ApplyDepth(DepthMode.Normal);
+        }
+
+        public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
+            GL.Disable(EnableCap.DepthTest);
+            labels.DrawText(textShader, size, text, anchor, fontSizePx, color, alignment);
+            GL.Enable(EnableCap.DepthTest);
+        }
+
+        public PixelSize MeasureText(string text, float fontSizePx)
+        {
+            return TextMeasurer.Measure(text, fontSizePx, labels.FontFamily);
+        }
+
+        private GlMesh GetCompiled(MeshData mesh)
+        {
+            GlMesh gl;
+            if (!meshes.TryGetValue(mesh, out gl))
+            {
+                gl = new GlMesh();
+                meshes[mesh] = gl;
+            }
+            if (gl.UploadedVersion != mesh.Version)
+            {
+                gl.Upload(mesh);
+                UploadCount++;
+            }
+            gl.LastUsedFrame = frame;
+            return gl;
+        }
+
+        /// <summary>Triangle indices ordered from farthest to nearest for the given transform.</summary>
+        private static uint[] SortBackToFront(MeshData mesh, Matrix4 toClip)
+        {
+            int n = mesh.VertexCount;
+            var depth = new float[n];
+            for (int v = 0; v < n; v++)
+            {
+                Vector4 clip = MathUtil.Transform(new Vector4(mesh.GetPosition(v), 1f), toClip);
+                depth[v] = clip.W > 1e-6f ? clip.Z / clip.W : float.MaxValue;
+            }
+
+            int triangles = mesh.ElementCount / 3;
+            var keys = new float[triangles];
+            var order = new int[triangles];
+            for (int t = 0; t < triangles; t++)
+            {
+                int a = mesh.GetIndex(t * 3), b = mesh.GetIndex(t * 3 + 1), c = mesh.GetIndex(t * 3 + 2);
+                keys[t] = -(depth[a] + depth[b] + depth[c]); // negative: descending depth = far first
+                order[t] = t;
+            }
+            Array.Sort(keys, order);
+
+            var sorted = new uint[triangles * 3];
+            for (int t = 0; t < triangles; t++)
+            {
+                int src = order[t] * 3;
+                sorted[t * 3] = (uint)mesh.GetIndex(src);
+                sorted[t * 3 + 1] = (uint)mesh.GetIndex(src + 1);
+                sorted[t * 3 + 2] = (uint)mesh.GetIndex(src + 2);
+            }
+            return sorted;
+        }
+
+        private void EvictStaleMeshes()
+        {
+            var stale = meshes
+                .Where(kv => kv.Key.IsReleased || frame - kv.Value.LastUsedFrame > EvictAfterFrames)
+                .Select(kv => kv.Key)
+                .ToList();
+            foreach (var key in stale)
+            {
+                meshes[key].Dispose();
+                meshes.Remove(key);
+            }
+        }
+
+        private static void ApplyDepth(DepthMode mode)
+        {
+            switch (mode)
+            {
+                case DepthMode.Disabled:
+                    GL.Disable(EnableCap.DepthTest);
+                    GL.DepthMask(false);
+                    break;
+                case DepthMode.ReadOnly:
+                    GL.Enable(EnableCap.DepthTest);
+                    GL.DepthMask(false);
+                    break;
+                default:
+                    GL.Enable(EnableCap.DepthTest);
+                    GL.DepthMask(true);
+                    break;
+            }
+        }
+
+        private static PrimitiveType ToGl(PrimitiveKind kind)
+        {
+            switch (kind)
+            {
+                case PrimitiveKind.Points: return PrimitiveType.Points;
+                case PrimitiveKind.Lines: return PrimitiveType.Lines;
+                case PrimitiveKind.LineStrip: return PrimitiveType.LineStrip;
+                default: return PrimitiveType.Triangles;
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var m in meshes.Values) m.Dispose();
+            meshes.Clear();
+            labels.Dispose();
+            if (meshShader != null) meshShader.Dispose();
+            if (textShader != null) textShader.Dispose();
+            meshShader = textShader = null;
+        }
+    }
+}

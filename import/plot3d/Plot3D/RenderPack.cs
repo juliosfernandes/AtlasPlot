@@ -5,30 +5,28 @@ namespace Plot3D
 {
     /// <summary>
     /// Everything a render action, panel, grid or plottable needs for the current frame (like ScottPlot's
-    /// RenderPack). <see cref="Camera"/>, <see cref="Scene"/> and <see cref="AxesLayout"/> are filled in by the
-    /// CalculateScene action; render actions copy the scene into each plottable's <see cref="IAxes3D.Scene"/>
-    /// before calling Render (as ScottPlot assigns DataRect).
+    /// RenderPack). Drawing goes through <see cref="Graphics"/>, so the same renderables work with any
+    /// backend (OpenGL on screen, SVG/Skia for export). <see cref="Camera"/>, <see cref="Scene"/> and
+    /// <see cref="AxesLayout"/> are filled in by the CalculateScene action.
     /// </summary>
     public sealed class RenderPack
     {
-        internal RenderPack(Plot plot, PixelSize size, ShaderLibrary shaders, LabelRenderer labels, PrimitiveRenderer primitives)
+        internal RenderPack(Plot plot, PixelSize size, IRenderBackend graphics, PrimitiveRenderer primitives)
         {
             Plot = plot;
             Size = size;
-            Shaders = shaders;
-            Labels = labels;
+            Graphics = graphics;
             Primitives = primitives;
             Stopwatch = Stopwatch.StartNew();
         }
 
         public Plot Plot { get; private set; }
         public PixelSize Size { get; private set; }
-        public ShaderLibrary Shaders { get; private set; }
 
-        /// <summary>Screen-space text.</summary>
-        public LabelRenderer Labels { get; private set; }
+        /// <summary>The drawing engine of this frame (the counterpart of ScottPlot's SKCanvas).</summary>
+        public IRenderBackend Graphics { get; private set; }
 
-        /// <summary>Small per-frame lines and triangles with a uniform color.</summary>
+        /// <summary>Small per-frame lines and triangles built on the fly and sent to <see cref="Graphics"/>.</summary>
         public PrimitiveRenderer Primitives { get; private set; }
 
         public Stopwatch Stopwatch { get; private set; }
@@ -47,5 +45,11 @@ namespace Plot3D
         /// (null before CalculateScene runs or while the primary axes have no limits).
         /// </summary>
         public AxesLayout AxesLayout { get; set; }
+
+        /// <summary>Shortcut for <see cref="IRenderBackend.DrawText"/>.</summary>
+        public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
+            Graphics.DrawText(text, anchor, fontSizePx, color, alignment);
+        }
     }
 }

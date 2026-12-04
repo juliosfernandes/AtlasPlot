@@ -36,7 +36,7 @@ namespace Plot3D
             float rowHeight = 0, textWidth = 0;
             foreach (var item in items)
             {
-                PixelSize s = rp.Labels.Measure(item.LabelText, FontSize);
+                PixelSize s = rp.Graphics.MeasureText(item.LabelText, FontSize);
                 textWidth = Math.Max(textWidth, s.Width);
                 rowHeight = Math.Max(rowHeight, Math.Max(s.Height, SwatchSize));
             }
@@ -63,13 +63,13 @@ namespace Plot3D
             var mvp = PrimitiveRenderer.PixelProjection(rp.Size);
 
             prim.Rect(left, top, left + width, top + height);
-            prim.DrawTriangles(rp, mvp, BackgroundColor);
+            prim.DrawTriangles(rp, mvp, BackgroundColor, DepthMode.Disabled);
 
             prim.Line(left, top, 0, left + width, top, 0);
             prim.Line(left + width, top, 0, left + width, top + height, 0);
             prim.Line(left + width, top + height, 0, left, top + height, 0);
             prim.Line(left, top + height, 0, left, top, 0);
-            prim.DrawLines(rp, mvp, OutlineStyle);
+            prim.DrawLines(rp, mvp, OutlineStyle, DepthMode.Disabled);
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -78,9 +78,9 @@ namespace Plot3D
                 float sx = left + Padding;
 
                 prim.Rect(sx, rowCenter - SwatchSize / 2, sx + SwatchSize, rowCenter + SwatchSize / 2);
-                prim.DrawTriangles(rp, mvp, SwatchColor(item));
+                prim.DrawTriangles(rp, mvp, SwatchColor(item), DepthMode.Disabled);
 
-                rp.Labels.DrawText(rp, item.LabelText, new Pixel(sx + SwatchSize + Padding, rowCenter),
+                rp.DrawText(item.LabelText, new Pixel(sx + SwatchSize + Padding, rowCenter),
                     FontSize, FontColor, Alignment.MiddleLeft);
             }
         }

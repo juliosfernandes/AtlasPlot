@@ -1,13 +1,13 @@
 using System;
 using OpenTK.Graphics.OpenGL4;
 
-namespace Plot3D.Rendering
+namespace Plot3D.Rendering.OpenGL
 {
     /// <summary>
     /// VAO + VBO (+ optional EBO) with an interleaved float layout. Attribute i is bound to location i.
     /// GL objects are created lazily on first upload, so instances can be built before a context exists.
     /// </summary>
-    public sealed class GpuMesh : IDisposable
+    internal sealed class GpuMesh : IDisposable
     {
         private readonly int[] attributeSizes;
         private readonly int strideFloats;

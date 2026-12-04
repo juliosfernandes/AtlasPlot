@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using OpenTK;
-using OpenTK.Graphics.OpenGL4;
 using Plot3D.Colormaps;
 using Plot3D.Rendering;
 
@@ -11,10 +10,12 @@ namespace Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
     {
-        private readonly GpuMesh fillMesh = new GpuMesh(3, 3, 4);
-        private readonly GpuMesh wireMesh = new GpuMesh(3);
+        private readonly MeshData fillMesh = new MeshData();
+        private readonly MeshData wireMesh = new MeshData();
+        private readonly MeshData markerMesh = new MeshData();
+        private int markerEvery = 1;
 
         public Surface3D(double[] xs, double[] ys, double[,] zs)
         {
@@ -58,6 +59,34 @@ namespace Plot3D.Plottables
 
         public bool IsTransparent { get { return Opacity < 1f; } }
 
+        /// <summary>
+        /// Markers drawn at the grid nodes (hidden by default). Like scatter markers, their size and stroke are in
+        /// screen pixels, so they keep their size while zooming or rotating.
+        /// </summary>
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
+
+        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
+
+        /// <summary>If true (default) markers take the colormap color of their node; otherwise <see cref="MarkerColor"/>.</summary>
+        public bool MarkersUseColormap { get; set; } = true;
+
+        /// <summary>Draws a marker on every n-th node in each direction (useful for dense grids).</summary>
+        public int MarkerEvery
+        {
+            get { return markerEvery; }
+            set { markerEvery = Math.Max(1, value); Invalidate(); }
+        }
+
+        /// <summary>Shortcut: shows markers with the given shape and size.</summary>
+        public void ShowMarkers(MarkerShape shape = MarkerShape.FilledCircle, float size = 5f)
+        {
+            MarkerStyle.Shape = shape;
+            MarkerStyle.Size = size;
+            MarkerStyle.IsVisible = true;
+        }
+
         public void SetData(double[] xs, double[] ys, double[,] zs)
         {
             if (xs == null || ys == null || zs == null) throw new ArgumentNullException();
@@ -93,7 +122,7 @@ namespace Plot3D.Plottables
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
-        protected override void UploadGeometry(RenderPack rp)
+        protected override void BuildGeometry()
         {
             int nx = Xs.Length, ny = Ys.Length;
 
@@ -105,14 +134,17 @@ namespace Plot3D.Plottables
                 foreach (double z in Zs) range = range.Expanded(z);
             }
 
-            var vertices = new float[nx * ny * 10];
-            int k = 0;
+            int count = nx * ny;
+            var positions = new float[count * 3];
+            var normals = new float[count * 3];
+            var colors = new float[count * 4];
             for (int i = 0; i < nx; i++)
             {
                 int i0 = Math.Max(i - 1, 0), i1 = Math.Min(i + 1, nx - 1);
                 for (int j = 0; j < ny; j++)
                 {
                     int j0 = Math.Max(j - 1, 0), j1 = Math.Min(j + 1, ny - 1);
+                    int v = i * ny + j;
                     double z = Zs[i, j];
 
                     // data-space normal from central differences: n = (-dz/dx, -dz/dy, 1)
@@ -123,9 +155,9 @@ namespace Plot3D.Plottables
 
                     Color c = SolidColor ?? Colormap.GetColor(range.Normalize(z));
 
-                    vertices[k++] = (float)Xs[i]; vertices[k++] = (float)Ys[j]; vertices[k++] = Finite(z) ? (float)z : 0f;
-                    vertices[k++] = (float)n.X; vertices[k++] = (float)n.Y; vertices[k++] = (float)n.Z;
-                    vertices[k++] = c.R / 255f; vertices[k++] = c.G / 255f; vertices[k++] = c.B / 255f; vertices[k++] = c.A / 255f;
+                    positions[v * 3] = (float)Xs[i]; positions[v * 3 + 1] = (float)Ys[j]; positions[v * 3 + 2] = Finite(z) ? (float)z : 0f;
+                    normals[v * 3] = (float)n.X; normals[v * 3 + 1] = (float)n.Y; normals[v * 3 + 2] = (float)n.Z;
+                    colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                 }
             }
 
@@ -155,50 +187,64 @@ namespace Plot3D.Plottables
                 }
             }
 
-            fillMesh.SetVertices(vertices);
-            fillMesh.SetIndices(triangles.ToArray());
+            fillMesh.Set(positions, colors, normals, triangles.ToArray());
 
-            // wireframe reuses positions only
-            var positions = new float[nx * ny * 3];
-            for (int v = 0; v < nx * ny; v++)
+            // marker nodes: finite vertices on the MarkerEvery sub-grid, with their colormap colors
+            var markerPositions = new List<float>();
+            var markerColors = new List<float>();
+            for (int i = 0; i < nx; i += markerEvery)
             {
-                positions[v * 3] = vertices[v * 10];
-                positions[v * 3 + 1] = vertices[v * 10 + 1];
-                positions[v * 3 + 2] = vertices[v * 10 + 2];
+                for (int j = 0; j < ny; j += markerEvery)
+                {
+                    if (!Finite(Zs[i, j])) continue;
+                    int v = i * ny + j;
+                    for (int c = 0; c < 3; c++) markerPositions.Add(positions[v * 3 + c]);
+                    for (int c = 0; c < 4; c++) markerColors.Add(colors[v * 4 + c]);
+                }
             }
-            wireMesh.SetVertices(positions);
-            wireMesh.SetIndices(lines.ToArray());
-
+            markerMesh.Set(markerPositions.ToArray(), markerColors.ToArray());
+            wireMesh.Set(positions, null, null, lines.ToArray());
         }
 
         public override void Render(RenderPack rp)
         {
             Prepare(rp); // no-op unless the data changed
 
-            var lit = rp.Shaders.Lit;
-            lit.Use();
-            lit.Set("uMvp", Axes.DataToClip);
-            lit.Set("uNormalScale", Axes.NormalScale);
-            lit.Set("uLightDir", Axes.Scene.LightDirection);
-            lit.Set("uAmbient", Ambient);
-            lit.Set("uOpacity", Opacity);
+            var mvp = Axes.DataToClip;
+            var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
+
+            rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
+            {
+                Lit = true,
+                NormalScale = Axes.NormalScale,
+                LightDirection = Axes.Scene.LightDirection,
+                Ambient = Ambient,
+                Opacity = Opacity,
+                Depth = depth,
+                PushBack = ShowWireframe || MarkerStyle.CanBeRendered, // keep lines/markers on top of the fill
+            });
 
             if (ShowWireframe)
             {
-                GL.Enable(EnableCap.PolygonOffsetFill);
-                GL.PolygonOffset(1f, 1f);
+                rp.Graphics.Draw(wireMesh, PrimitiveKind.Lines, mvp, new DrawStyle
+                {
+                    Color = WireframeColor,
+                    Opacity = Opacity,
+                    Depth = depth,
+                });
             }
-            fillMesh.Draw(PrimitiveType.Triangles);
-            GL.Disable(EnableCap.PolygonOffsetFill);
 
-            if (ShowWireframe)
+            if (MarkerStyle.CanBeRendered)
             {
-                var flat = rp.Shaders.UniformColor;
-                flat.Use();
-                flat.Set("uMvp", Axes.DataToClip);
-                flat.Set("uColor", WireframeColor);
-                GL.LineWidth(1f);
-                wireMesh.Draw(PrimitiveType.Lines);
+                rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
+                {
+                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.Color,
+                    PointSize = MarkerStyle.Size,
+                    PointShape = MarkerStyle.Shape,
+                    PointLineWidth = MarkerStyle.LineWidth,
+                    Opacity = Opacity,
+                    Depth = depth,
+                });
             }
 
             RenderSelection(rp);
@@ -212,8 +258,9 @@ namespace Plot3D.Plottables
         public override void ReleaseGpuResources()
         {
             base.ReleaseGpuResources();
-            fillMesh.Dispose();
-            wireMesh.Dispose();
+            fillMesh.Release();
+            wireMesh.Release();
+            markerMesh.Release();
         }
     }
 }

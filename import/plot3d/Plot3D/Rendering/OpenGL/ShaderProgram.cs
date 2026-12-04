@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using OpenTK;
 using OpenTK.Graphics.OpenGL4;
 
-namespace Plot3D.Rendering
+namespace Plot3D.Rendering.OpenGL
 {
     /// <summary>Compiled and linked GLSL program with cached uniform locations.</summary>
     public sealed class ShaderProgram : IDisposable

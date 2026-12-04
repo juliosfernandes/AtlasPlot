@@ -41,7 +41,7 @@ namespace Plot3D
 
         #region Rendering
 
-        /// <summary>Renders a frame. The GL context must be current.</summary>
+        /// <summary>Renders a frame with the on-screen backend. For OpenGL the context must be current.</summary>
         public void Render(int width, int height) { RenderManager.Render(new PixelSize(width, height)); }
 
         public void Render(PixelSize size) { RenderManager.Render(size); }
@@ -50,6 +50,39 @@ namespace Plot3D
         {
             foreach (var r in pendingRelease) r.ReleaseGpuResources();
             pendingRelease.Clear();
+        }
+
+        /// <summary>Points the primary axes and every plottable's axes at <paramref name="scene"/>.</summary>
+        internal void AssignScene(SceneTransform scene)
+        {
+            Axes.Primary.Scene = scene;
+            foreach (var p in PlottableList)
+                if (p.Axes != null) p.Axes.Scene = scene;
+        }
+
+        /// <summary>Renders one frame with any backend (e.g. a <c>SkiaBackend</c>) at the given size.</summary>
+        public void Render(Rendering.IRenderBackend backend, int width, int height)
+        {
+            RenderManager.Render(new PixelSize(width, height), backend);
+        }
+
+        #endregion
+
+        #region Export
+
+        /// <summary>Renders the plot as SVG (vector) text, like ScottPlot's GetSvgXml.</summary>
+        public string GetSvgXml(int width, int height)
+        {
+            using (var svg = new Rendering.Svg.SvgBackend())
+            {
+                Render(svg, width, height);
+                return svg.GetSvgXml();
+            }
+        }
+
+        public void SaveSvg(string path, int width, int height)
+        {
+            System.IO.File.WriteAllText(path, GetSvgXml(width, height), new System.Text.UTF8Encoding(false));
         }
 
         #endregion

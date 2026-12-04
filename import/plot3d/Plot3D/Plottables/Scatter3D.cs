@@ -1,6 +1,5 @@
 using System;
 using OpenTK;
-using OpenTK.Graphics.OpenGL4;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
@@ -12,7 +11,7 @@ namespace Plot3D.Plottables
     public class Scatter3D : Plottable3DBase,
         IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
     {
-        private readonly GpuMesh mesh = new GpuMesh(3, 4);
+        private readonly MeshData mesh = new MeshData();
         private IColormap colormap;
 
         public Scatter3D(double[] xs, double[] ys, double[] zs)
@@ -34,6 +33,7 @@ namespace Plot3D.Plottables
         public Color LineColor { get { return LineStyle.Color; } set { LineStyle.Color = value; } }
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
         public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; Invalidate(); } }
+        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
         /// <summary>Sets line and marker color.</summary>
         public Color Color
@@ -61,7 +61,6 @@ namespace Plot3D.Plottables
             Invalidate();
         }
 
-
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
@@ -84,25 +83,31 @@ namespace Plot3D.Plottables
             };
         }
 
-        protected override void UploadGeometry(RenderPack rp)
+        protected override void BuildGeometry()
         {
             int n = Xs.Length;
-            var data = new float[n * 7];
-
-            var zRange = CoordinateRange.NotSet;
-            if (colormap != null)
-                foreach (double z in Zs) zRange = zRange.Expanded(z);
-
-            Vector4 solid = MarkerColor.ToVector4();
-            for (int i = 0, k = 0; i < n; i++)
+            var positions = new float[n * 3];
+            for (int i = 0; i < n; i++)
             {
-                data[k++] = (float)Xs[i]; data[k++] = (float)Ys[i]; data[k++] = (float)Zs[i];
-                Vector4 c = colormap != null
-                    ? colormap.GetColor(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4()
-                    : solid;
-                data[k++] = c.X; data[k++] = c.Y; data[k++] = c.Z; data[k++] = c.W;
+                positions[i * 3] = (float)Xs[i];
+                positions[i * 3 + 1] = (float)Ys[i];
+                positions[i * 3 + 2] = (float)Zs[i];
             }
-            mesh.SetVertices(data);
+
+            float[] colors = null;
+            if (colormap != null)
+            {
+                var zRange = CoordinateRange.NotSet;
+                foreach (double z in Zs) zRange = zRange.Expanded(z);
+                colors = new float[n * 4];
+                for (int i = 0; i < n; i++)
+                {
+                    Vector4 c = colormap.GetColor(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4();
+                    colors[i * 4] = c.X; colors[i * 4 + 1] = c.Y; colors[i * 4 + 2] = c.Z; colors[i * 4 + 3] = c.W;
+                }
+            }
+
+            mesh.Set(positions, colors);
         }
 
         public override void Render(RenderPack rp)
@@ -110,30 +115,32 @@ namespace Plot3D.Plottables
             if (Xs.Length == 0) return;
             Prepare(rp); // no-op unless the data changed
 
-            var shader = rp.Shaders.VertexColor;
-            shader.Use();
-            shader.Set("uMvp", Axes.DataToClip);
+            var mvp = Axes.DataToClip;
+            var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             if (LineStyle.CanBeRendered && Xs.Length > 1)
             {
                 // with a colormap the line follows the vertex colors, otherwise it uses LineColor
-                shader.Set("uOverrideColor", colormap != null ? Colors.Transparent : LineColor);
-                shader.Set("uRoundPoints", 0);
-                shader.Set("uPointSize", 1f);
-                GL.LineWidth(LineWidth);
-                mesh.Draw(PrimitiveType.LineStrip);
-                GL.LineWidth(1f);
+                rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
+                {
+                    Color = colormap != null ? (Color?)null : LineColor,
+                    LineWidth = LineWidth,
+                    Depth = depth,
+                });
             }
 
             if (MarkerStyle.CanBeRendered)
             {
-                shader.Set("uOverrideColor", Colors.Transparent);
-                shader.Set("uRoundPoints", MarkerStyle.Shape == MarkerShape.FilledCircle ? 1 : 0);
-                shader.Set("uPointSize", MarkerSize);
-                mesh.Draw(PrimitiveType.Points);
+                rp.Graphics.Draw(mesh, PrimitiveKind.Points, mvp, new DrawStyle
+                {
+                    Color = colormap != null ? (Color?)null : MarkerColor,
+                    PointSize = MarkerSize,
+                    PointShape = MarkerStyle.Shape,
+                    PointLineWidth = MarkerStyle.LineWidth,
+                    Depth = depth,
+                });
             }
 
-            shader.Set("uOverrideColor", Colors.Transparent);
             RenderSelection(rp);
         }
 
@@ -145,7 +152,7 @@ namespace Plot3D.Plottables
         public override void ReleaseGpuResources()
         {
             base.ReleaseGpuResources();
-            mesh.Dispose();
+            mesh.Release();
         }
     }
 }

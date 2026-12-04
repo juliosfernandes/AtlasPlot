@@ -1,4 +1,4 @@
-using OpenTK.Graphics.OpenGL4;
+using Plot3D.Rendering;
 
 namespace Plot3D.AxisPanels
 {
@@ -59,7 +59,7 @@ namespace Plot3D.AxisPanels
             Coordinates3D a = PointOnEdge(Range.Min, layout);
             Coordinates3D b = PointOnEdge(Range.Max, layout);
             rp.Primitives.Line(a.X, a.Y, a.Z, b.X, b.Y, b.Z);
-            rp.Primitives.DrawLines(rp, axes.DataToClip, FrameLineStyle);
+            rp.Primitives.DrawLines(rp, axes.DataToClip, FrameLineStyle, DepthMode.Disabled);
 
             if (!TickLabelStyle.IsVisible && !Label.IsVisible) return;
 
@@ -80,14 +80,14 @@ namespace Plot3D.AxisPanels
                 {
                     Pixel p;
                     if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
-                    rp.Labels.DrawText(rp, tick.Label, p + outward * TickLabelOffset,
+                    rp.DrawText(tick.Label, p + outward * TickLabelOffset,
                         TickLabelStyle.FontSize, TickLabelStyle.ForeColor, Alignment.MiddleCenter);
                 }
             }
 
             if (Label.IsVisible)
             {
-                rp.Labels.DrawText(rp, Label.Text, mid + outward * LabelOffset,
+                rp.DrawText(Label.Text, mid + outward * LabelOffset,
                     Label.FontSize, Label.ForeColor, Alignment.MiddleCenter);
             }
         }

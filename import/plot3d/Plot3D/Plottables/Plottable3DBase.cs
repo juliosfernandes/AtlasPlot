@@ -1,49 +1,19 @@
 using System.Collections.Generic;
-using OpenTK.Graphics.OpenGL4;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
 {
     /// <summary>
-    /// Convenience base for plottables: visibility, axes, legend text, GPU geometry caching
-    /// (<see cref="IPreparable"/>), resource bookkeeping and an index-based selection set with a highlight pass.
-    /// Capabilities are still opt-in through interfaces.
+    /// Convenience base for plottables: visibility, axes, legend text, geometry caching (<see cref="IPreparable"/>),
+    /// resource bookkeeping and an index-based selection set with a highlight pass. Subclasses build
+    /// backend-neutral <see cref="MeshData"/> in <see cref="BuildGeometry"/> and draw it through
+    /// <c>rp.Graphics</c>, so they work with OpenGL, SVG and Skia alike.
     /// </summary>
     public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource
     {
-        private readonly GpuMesh selectionMesh = new GpuMesh(3, 4);
+        private readonly MeshData selectionMesh = new MeshData();
         private bool selectionDirty = true;
         private bool geometryDirty = true;
-
-        #region GPU geometry (IPreparable)
-
-        public bool IsPrepared { get { return !geometryDirty; } }
-
-        /// <summary>Uploads the geometry if it changed since the last upload.</summary>
-        public void Prepare(RenderPack rp)
-        {
-            if (!geometryDirty) return;
-            UploadGeometry(rp);
-            geometryDirty = false;
-        }
-
-        /// <summary>
-        /// Marks the geometry as stale. Call after changing data in place or any option baked into the
-        /// vertices (colors, colormap...). The upload happens once, at the start of the next frame.
-        /// </summary>
-        public virtual void Invalidate()
-        {
-            geometryDirty = true;
-            selectionDirty = true;
-        }
-
-        /// <summary>
-        /// Builds vertex data in data units and uploads it to GPU buffers. Called only when the data
-        /// changed — never because the camera moved (the camera only changes the MVP uniform).
-        /// </summary>
-        protected abstract void UploadGeometry(RenderPack rp);
-
-        #endregion
 
         protected readonly HashSet<int> Selected = new HashSet<int>();
 
@@ -73,6 +43,36 @@ namespace Plot3D.Plottables
 
         public abstract AxisLimits3D GetAxisLimits();
         public abstract void Render(RenderPack rp);
+
+        #region Geometry (IPreparable)
+
+        public bool IsPrepared { get { return !geometryDirty; } }
+
+        /// <summary>Rebuilds the geometry if it changed since the last build.</summary>
+        public void Prepare(RenderPack rp)
+        {
+            if (!geometryDirty) return;
+            BuildGeometry();
+            geometryDirty = false;
+        }
+
+        /// <summary>
+        /// Marks the geometry as stale. Call after changing data in place or any option baked into the
+        /// vertices (colors, colormap...). The rebuild happens once, at the start of the next frame.
+        /// </summary>
+        public virtual void Invalidate()
+        {
+            geometryDirty = true;
+            selectionDirty = true;
+        }
+
+        /// <summary>
+        /// Fills this plottable's <see cref="MeshData"/> (in data units). Called only when the data changed —
+        /// never because the camera moved. Backends compile the meshes (e.g. into VBOs) when their version changes.
+        /// </summary>
+        protected abstract void BuildGeometry();
+
+        #endregion
 
         #region Selection (ISelectable support for subclasses)
 
@@ -109,33 +109,23 @@ namespace Plot3D.Plottables
 
             if (selectionDirty)
             {
-                var data = new float[Selected.Count * 7];
+                var positions = new float[Selected.Count * 3];
                 int i = 0;
                 foreach (int index in Selected)
                 {
                     Coordinates3D c = GetElementCoordinates(index);
-                    data[i++] = (float)c.X; data[i++] = (float)c.Y; data[i++] = (float)c.Z;
-                    data[i++] = 1; data[i++] = 1; data[i++] = 1; data[i++] = 1;
+                    positions[i++] = (float)c.X; positions[i++] = (float)c.Y; positions[i++] = (float)c.Z;
                 }
-                selectionMesh.SetVertices(data);
+                selectionMesh.Set(positions);
                 selectionDirty = false;
             }
 
-            var shader = rp.Shaders.VertexColor;
-            shader.Use();
-            shader.Set("uMvp", Axes.DataToClip);
-            shader.Set("uRoundPoints", 1);
-
-            GL.Disable(EnableCap.DepthTest);
             // white halo, then colored marker
-            shader.Set("uPointSize", SelectionMarkerSize + 4f);
-            shader.Set("uOverrideColor", Colors.White);
-            selectionMesh.Draw(PrimitiveType.Points);
-            shader.Set("uPointSize", SelectionMarkerSize);
-            shader.Set("uOverrideColor", SelectionColor);
-            selectionMesh.Draw(PrimitiveType.Points);
-            shader.Set("uOverrideColor", Colors.Transparent);
-            GL.Enable(EnableCap.DepthTest);
+            var mvp = Axes.DataToClip;
+            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
+                new DrawStyle { Color = Colors.White, PointSize = SelectionMarkerSize + 4f, Depth = DepthMode.Disabled });
+            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
+                new DrawStyle { Color = SelectionColor, PointSize = SelectionMarkerSize, Depth = DepthMode.Disabled });
         }
 
         #endregion
@@ -168,9 +158,10 @@ namespace Plot3D.Plottables
             return best < 0 ? null : new HitTestResult(this, best, bestCoordinates, bestDistance);
         }
 
+        /// <summary>Asks every backend to free the copies of this plottable's meshes.</summary>
         public virtual void ReleaseGpuResources()
         {
-            selectionMesh.Dispose();
+            selectionMesh.Release();
             selectionDirty = true;
             geometryDirty = true;
         }

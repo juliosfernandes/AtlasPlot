@@ -1,19 +1,17 @@
-using System;
 using System.Collections.Generic;
 using OpenTK;
-using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering
 {
     /// <summary>
-    /// Immediate-mode helper for small, per-frame geometry (axis lines, grids, panes, legend boxes).
-    /// Build vertices with <see cref="Line"/>/<see cref="Quad"/>, then <see cref="DrawLines"/> or
-    /// <see cref="DrawTriangles"/>. Shares one dynamic buffer owned by the <see cref="RenderManager"/>.
+    /// Immediate-mode helper for small per-frame geometry (axis lines, legend boxes). Build vertices with
+    /// <see cref="Line"/>/<see cref="Quad"/>/<see cref="Rect"/>, then <see cref="DrawLines"/> or
+    /// <see cref="DrawTriangles"/>, which send them to the frame's <see cref="IRenderBackend"/>.
     /// </summary>
-    public sealed class PrimitiveRenderer : IDisposable
+    public sealed class PrimitiveRenderer
     {
-        private readonly GpuMesh mesh = new GpuMesh(3);
         private readonly List<float> buffer = new List<float>();
+        private readonly MeshData scratch = new MeshData();
 
         public void Clear() { buffer.Clear(); }
 
@@ -49,7 +47,7 @@ namespace Plot3D.Rendering
             return Matrix4.CreateOrthographicOffCenter(0, size.Width, size.Height, 0, -1, 1);
         }
 
-        /// <summary>Returns the vertices built so far and clears the buffer (e.g. to store them in a <see cref="CachedMesh"/>).</summary>
+        /// <summary>Returns the vertices built so far and clears the buffer.</summary>
         public float[] TakeVertices()
         {
             float[] v = buffer.ToArray();
@@ -57,32 +55,22 @@ namespace Plot3D.Rendering
             return v;
         }
 
-        public void DrawLines(RenderPack rp, Matrix4 mvp, LineStyle style)
+        public void DrawLines(RenderPack rp, Matrix4 toClip, LineStyle style, DepthMode depth = DepthMode.Normal)
         {
             if (style == null || !style.CanBeRendered) { Clear(); return; }
-            GL.LineWidth(style.Width);
-            Draw(rp, mvp, style.Color, PrimitiveType.Lines);
-            GL.LineWidth(1f);
+            Draw(rp, PrimitiveKind.Lines, toClip, new DrawStyle { Color = style.Color, LineWidth = style.Width, Depth = depth });
         }
 
-        public void DrawTriangles(RenderPack rp, Matrix4 mvp, Color color)
+        public void DrawTriangles(RenderPack rp, Matrix4 toClip, Color color, DepthMode depth = DepthMode.Normal, bool pushBack = false)
         {
-            Draw(rp, mvp, color, PrimitiveType.Triangles);
+            Draw(rp, PrimitiveKind.Triangles, toClip, new DrawStyle { Color = color, Depth = depth, PushBack = pushBack });
         }
 
-        private void Draw(RenderPack rp, Matrix4 mvp, Color color, PrimitiveType primitive)
+        private void Draw(RenderPack rp, PrimitiveKind kind, Matrix4 toClip, DrawStyle style)
         {
             if (buffer.Count == 0) return;
-            mesh.SetVertices(buffer.ToArray());
-            buffer.Clear();
-
-            var shader = rp.Shaders.UniformColor;
-            shader.Use();
-            shader.Set("uMvp", mvp);
-            shader.Set("uColor", color);
-            mesh.Draw(primitive);
+            scratch.Set(TakeVertices());
+            rp.Graphics.Draw(scratch, kind, toClip, style);
         }
-
-        public void Dispose() { mesh.Dispose(); }
     }
 }

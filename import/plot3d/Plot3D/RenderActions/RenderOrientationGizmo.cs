@@ -1,5 +1,4 @@
 using OpenTK;
-using OpenTK.Graphics.OpenGL4;
 using Plot3D.Rendering;
 
 namespace Plot3D.RenderActions
@@ -7,8 +6,7 @@ namespace Plot3D.RenderActions
     /// <summary>Small XYZ triad in a corner showing the current camera orientation.</summary>
     public class RenderOrientationGizmo : IRenderAction, IGpuResource
     {
-        private readonly GpuMesh mesh = new GpuMesh(3, 4);
-        private bool uploaded;
+        private readonly MeshData mesh = new MeshData();
 
         public bool IsVisible { get; set; } = true;
         public int SizePx { get; set; } = 90;
@@ -21,63 +19,45 @@ namespace Plot3D.RenderActions
 
         public void Render(RenderPack rp)
         {
-            if (!IsVisible || rp.Size.Width < SizePx * 2 || rp.Size.Height < SizePx * 2) return;
+            if (!IsVisible || rp.Scene == null || rp.Size.Width < SizePx * 2 || rp.Size.Height < SizePx * 2) return;
 
-            if (!uploaded)
+            if (mesh.IsEmpty)
             {
-                var data = new float[6 * 7];
-                int k = 0;
-                AddAxis(data, ref k, Vector3.UnitX, XColor);
-                AddAxis(data, ref k, Vector3.UnitY, YColor);
-                AddAxis(data, ref k, Vector3.UnitZ, ZColor);
-                mesh.SetVertices(data);
-                uploaded = true;
+                var positions = new float[] { 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 };
+                var colors = new float[6 * 4];
+                Color[] axisColors = { XColor, XColor, YColor, YColor, ZColor, ZColor };
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector4 c = axisColors[i].ToVector4();
+                    colors[i * 4] = c.X; colors[i * 4 + 1] = c.Y; colors[i * 4 + 2] = c.Z; colors[i * 4 + 3] = c.W;
+                }
+                mesh.Set(positions, colors);
             }
 
             // rotation only, orthographic, drawn in a small bottom-left viewport
             Matrix4 mvp = rp.Scene.View.ClearTranslation() * Matrix4.CreateOrthographic(2.6f, 2.6f, -10f, 10f);
+            int top = rp.Size.Height - MarginPx - SizePx;
 
-            GL.Viewport(MarginPx, MarginPx, SizePx, SizePx);
-            GL.Disable(EnableCap.DepthTest);
-            var shader = rp.Shaders.VertexColor;
-            shader.Use();
-            shader.Set("uMvp", mvp);
-            shader.Set("uRoundPoints", 0);
-            shader.Set("uPointSize", 1f);
-            shader.Set("uOverrideColor", Colors.Transparent);
-            GL.LineWidth(LineWidth);
-            mesh.Draw(PrimitiveType.Lines);
-            GL.LineWidth(1f);
-            GL.Viewport(0, 0, rp.Size.Width, rp.Size.Height);
+            rp.Graphics.SetViewport(MarginPx, top, SizePx, SizePx);
+            rp.Graphics.Draw(mesh, PrimitiveKind.Lines, mvp, new DrawStyle { LineWidth = LineWidth, Depth = DepthMode.Disabled });
+            rp.Graphics.ResetViewport();
 
-            DrawLetter(rp, mvp, Vector3.UnitX * 1.18f, "X", XColor);
-            DrawLetter(rp, mvp, Vector3.UnitY * 1.18f, "Y", YColor);
-            DrawLetter(rp, mvp, Vector3.UnitZ * 1.18f, "Z", ZColor);
-            GL.Enable(EnableCap.DepthTest);
+            DrawLetter(rp, mvp, top, Vector3.UnitX * 1.18f, "X", XColor);
+            DrawLetter(rp, mvp, top, Vector3.UnitY * 1.18f, "Y", YColor);
+            DrawLetter(rp, mvp, top, Vector3.UnitZ * 1.18f, "Z", ZColor);
         }
 
-        private void DrawLetter(RenderPack rp, Matrix4 mvp, Vector3 tip, string text, Color color)
+        private void DrawLetter(RenderPack rp, Matrix4 mvp, int top, Vector3 tip, string text, Color color)
         {
             Vector4 clip = MathUtil.Transform(new Vector4(tip, 1f), mvp);
             float px = MarginPx + (clip.X / clip.W + 1f) * 0.5f * SizePx;
-            float py = rp.Size.Height - MarginPx - (clip.Y / clip.W + 1f) * 0.5f * SizePx;
-            rp.Labels.DrawText(rp, text, new Pixel(px, py), 12f, color, Alignment.MiddleCenter);
-        }
-
-        private static void AddAxis(float[] data, ref int k, Vector3 axis, Color color)
-        {
-            Vector4 c = color.ToVector4();
-            foreach (var p in new[] { Vector3.Zero, axis })
-            {
-                data[k++] = p.X; data[k++] = p.Y; data[k++] = p.Z;
-                data[k++] = c.X; data[k++] = c.Y; data[k++] = c.Z; data[k++] = c.W;
-            }
+            float py = top + (1f - clip.Y / clip.W) * 0.5f * SizePx;
+            rp.DrawText(text, new Pixel(px, py), 12f, color, Alignment.MiddleCenter);
         }
 
         public void ReleaseGpuResources()
         {
-            mesh.Dispose();
-            uploaded = false;
+            mesh.Release();
         }
     }
 }

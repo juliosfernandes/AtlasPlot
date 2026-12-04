@@ -3,28 +3,33 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Plot3D.RenderActions;
 using Plot3D.Rendering;
+using Plot3D.Rendering.OpenGL;
 
 namespace Plot3D
 {
     /// <summary>
     /// Runs the ordered list of <see cref="IRenderAction"/>s that make up a frame (like ScottPlot's
-    /// RenderManager). Users can insert, remove or replace actions to customize the pipeline.
+    /// RenderManager) against an <see cref="IRenderBackend"/>. Users can insert, remove or replace actions.
     /// </summary>
     public class RenderManager : IDisposable
     {
         private readonly Plot plot;
+        private readonly PrimitiveRenderer primitives = new PrimitiveRenderer();
 
         internal RenderManager(Plot plot)
         {
             this.plot = plot;
             RenderActions = DefaultRenderActions();
+            Backend = new OpenGlBackend();
         }
 
         public List<IRenderAction> RenderActions { get; private set; }
 
-        public ShaderLibrary Shaders { get; } = new ShaderLibrary();
-        public LabelRenderer Labels { get; } = new LabelRenderer();
-        public PrimitiveRenderer Primitives { get; } = new PrimitiveRenderer();
+        /// <summary>
+        /// Backend used for on-screen rendering (<see cref="OpenGlBackend"/> by default; GL objects are created
+        /// lazily on the first frame). Export methods render with their own backend without touching this one.
+        /// </summary>
+        public IRenderBackend Backend { get; set; }
 
         public bool EnableRendering { get; set; } = true;
         public int RenderCount { get; private set; }
@@ -33,7 +38,7 @@ namespace Plot3D
         /// <summary>Raised after the RenderPack is created, before the first action runs.</summary>
         public event EventHandler<RenderPack> RenderStarting;
 
-        /// <summary>Raised after the last action runs (GL context still current).</summary>
+        /// <summary>Raised after the last action runs.</summary>
         public event EventHandler<RenderPack> RenderFinished;
 
         public static List<IRenderAction> DefaultRenderActions()
@@ -58,17 +63,31 @@ namespace Plot3D
             };
         }
 
-        /// <summary>Renders a frame. The caller must have made the GL context current.</summary>
+        /// <summary>Renders a frame with <see cref="Backend"/>. For OpenGL the context must be current.</summary>
         public void Render(PixelSize size)
         {
+            Render(size, Backend);
+        }
+
+        /// <summary>
+        /// Renders a frame with any backend. Rendering with a backend other than <see cref="Backend"/> (an export)
+        /// does not change <see cref="Plot.LastRender"/>, so interactions keep using the on-screen scene.
+        /// </summary>
+        public void Render(PixelSize size, IRenderBackend backend)
+        {
+            if (backend == null) throw new ArgumentNullException(nameof(backend));
             if (!EnableRendering || size.IsEmpty) return;
 
             lock (plot.Sync)
             {
-                plot.ReleasePendingGpuResources();
+                plot.ReleasePendingGpuResources(); // marks meshes of removed plottables; backends free them
 
+                bool isScreen = backend == Backend;
+                SceneTransform previousScene = plot.LastRender;
                 var sw = Stopwatch.StartNew();
-                var rp = new RenderPack(plot, size, Shaders, Labels, Primitives);
+
+                backend.BeginFrame(size);
+                var rp = new RenderPack(plot, size, backend, primitives);
 
                 var starting = RenderStarting;
                 if (starting != null) starting(this, rp);
@@ -76,16 +95,25 @@ namespace Plot3D
                 foreach (var action in RenderActions)
                     action.Render(rp);
 
-                plot.LastRender = rp.Scene;
-                RenderCount++;
-                LastRenderDuration = sw.Elapsed;
+                backend.EndFrame();
+
+                if (isScreen)
+                {
+                    plot.LastRender = rp.Scene;
+                    RenderCount++;
+                    LastRenderDuration = sw.Elapsed;
+                }
+                else if (previousScene != null)
+                {
+                    plot.AssignScene(previousScene); // keep hit testing consistent with what is on screen
+                }
 
                 var finished = RenderFinished;
                 if (finished != null) finished(this, rp);
             }
         }
 
-        /// <summary>Releases shaders, label textures and GPU resources owned by render actions.</summary>
+        /// <summary>Releases backend resources and GPU resources owned by render actions.</summary>
         public void Dispose()
         {
             foreach (var action in RenderActions)
@@ -93,9 +121,7 @@ namespace Plot3D
                 var gpu = action as IGpuResource;
                 if (gpu != null) gpu.ReleaseGpuResources();
             }
-            Primitives.Dispose();
-            Labels.Dispose();
-            Shaders.Dispose();
+            if (Backend != null) Backend.Dispose();
         }
     }
 }

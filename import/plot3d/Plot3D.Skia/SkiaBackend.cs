@@ -1,0 +1,159 @@
+using System;
+using OpenTK;
+using Plot3D.Rendering.Software;
+using SkiaSharp;
+
+namespace Plot3D.Skia
+{
+    /// <summary>
+    /// Raster/vector export backend on SkiaSharp. Geometry is projected and depth-sorted on the CPU
+    /// (painter's algorithm, triangle by triangle, so transparency blends correctly) and painted with
+    /// anti-aliasing on any <see cref="SKCanvas"/>: bitmap (PNG/JPEG), PDF document or SKSvgCanvas.
+    /// Marker sizes and line widths are screen pixels.
+    /// </summary>
+    public sealed class SkiaBackend : SoftwareBackendBase
+    {
+        public override string Name { get { return "Skia"; } }
+
+        public string FontFamily { get; set; } = "Segoe UI";
+
+        public bool Antialias { get; set; } = true;
+
+        /// <summary>
+        /// Strokes opaque triangles with their own color so anti-aliased edges do not leave hairline seams
+        /// between neighbors (translucent triangles are not stroked, to avoid double blending).
+        /// </summary>
+        public bool HideSeams { get; set; } = true;
+
+        public override PixelSize MeasureText(string text, float fontSizePx)
+        {
+            if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);
+            using (var paint = TextPaint(fontSizePx, Colors.Black, Alignment.UpperLeft))
+            {
+                float width = paint.MeasureText(text);
+                SKFontMetrics m = paint.FontMetrics;
+                return new PixelSize((int)Math.Ceiling(width) + 2, (int)Math.Ceiling(m.Descent - m.Ascent) + 2);
+            }
+        }
+
+        /// <summary>Paints the primitives collected by the last render onto <paramref name="canvas"/>.</summary>
+        public void Paint(SKCanvas canvas)
+        {
+            canvas.Clear(ToSk(Background.ToVector4()));
+
+            using (var fill = new SKPaint { IsAntialias = Antialias, Style = SKPaintStyle.Fill })
+            using (var stroke = new SKPaint { IsAntialias = Antialias, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round })
+            using (var path = new SKPath())
+            {
+                foreach (Primitive2D p in GetSortedPrimitives())
+                {
+                    switch (p.Kind)
+                    {
+                        case Primitive2DKind.Triangle:
+                            path.Reset();
+                            path.MoveTo(p.P0.X, p.P0.Y);
+                            path.LineTo(p.P1.X, p.P1.Y);
+                            path.LineTo(p.P2.X, p.P2.Y);
+                            path.Close();
+                            bool seams = HideSeams && p.Color.W >= 0.999f;
+                            fill.Color = ToSk(p.Color);
+                            fill.Style = seams ? SKPaintStyle.StrokeAndFill : SKPaintStyle.Fill;
+                            fill.StrokeWidth = seams ? 0.5f : 0f;
+                            canvas.DrawPath(path, fill);
+                            fill.Style = SKPaintStyle.Fill;
+                            break;
+
+                        case Primitive2DKind.Line:
+                            stroke.Color = ToSk(p.Color);
+                            stroke.StrokeWidth = p.Size;
+                            canvas.DrawLine(p.P0.X, p.P0.Y, p.P1.X, p.P1.Y, stroke);
+                            break;
+
+                        case Primitive2DKind.Point:
+                            PaintMarker(canvas, p, fill, stroke, path);
+                            break;
+
+                        case Primitive2DKind.Text:
+                            using (var paint = TextPaint(p.FontSize, Colors.Black, p.Alignment))
+                            {
+                                paint.Color = ToSk(p.Color);
+                                SKFontMetrics m = paint.FontMetrics;
+                                float y = p.P0.Y;
+                                switch (p.Alignment)
+                                {
+                                    case Alignment.UpperLeft: case Alignment.UpperCenter: case Alignment.UpperRight: y -= m.Ascent; break;
+                                    case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y -= m.Descent; break;
+                                    default: y -= (m.Ascent + m.Descent) / 2; break;
+                                }
+                                canvas.DrawText(p.Text, p.P0.X, y, paint);
+                            }
+                            break;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Markers in screen pixels: p.Size is the diameter, p.StrokeWidth the outline width.</summary>
+        private static void PaintMarker(SKCanvas canvas, Primitive2D p, SKPaint fill, SKPaint stroke, SKPath path)
+        {
+            float cx = p.P0.X, cy = p.P0.Y, size = p.Size;
+            bool open = MarkerStyle.IsOpen(p.Shape);
+            SKColor color = ToSk(p.Color);
+            stroke.Color = color;
+            stroke.StrokeWidth = p.StrokeWidth;
+            fill.Color = color;
+
+            if (MarkerGeometry.IsCircle(p.Shape))
+            {
+                if (open) canvas.DrawCircle(cx, cy, Math.Max((size - p.StrokeWidth) / 2, 0.1f), stroke);
+                else canvas.DrawCircle(cx, cy, size / 2, fill);
+                return;
+            }
+
+            if (MarkerGeometry.IsSegments(p.Shape))
+            {
+                Pixel[] s = MarkerGeometry.Segments(p.Shape, cx, cy, size);
+                canvas.DrawLine(s[0].X, s[0].Y, s[1].X, s[1].Y, stroke);
+                canvas.DrawLine(s[2].X, s[2].Y, s[3].X, s[3].Y, stroke);
+                return;
+            }
+
+            Pixel[] poly = MarkerGeometry.Polygon(p.Shape, cx, cy, open ? size - p.StrokeWidth : size);
+            if (poly.Length == 0) return;
+            path.Reset();
+            path.MoveTo(poly[0].X, poly[0].Y);
+            for (int i = 1; i < poly.Length; i++) path.LineTo(poly[i].X, poly[i].Y);
+            path.Close();
+            canvas.DrawPath(path, open ? stroke : fill);
+        }
+
+        private SKPaint TextPaint(float size, Color color, Alignment alignment)
+        {
+            SKTextAlign align;
+            switch (alignment)
+            {
+                case Alignment.UpperLeft: case Alignment.MiddleLeft: case Alignment.LowerLeft: align = SKTextAlign.Left; break;
+                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: align = SKTextAlign.Right; break;
+                default: align = SKTextAlign.Center; break;
+            }
+            return new SKPaint
+            {
+                IsAntialias = Antialias,
+                TextSize = size,
+                TextAlign = align,
+                Typeface = SKTypeface.FromFamilyName(FontFamily),
+                Color = ToSk(color.ToVector4()),
+            };
+        }
+
+        private static SKColor ToSk(Vector4 c)
+        {
+            return new SKColor(ToByte(c.X), ToByte(c.Y), ToByte(c.Z), ToByte(c.W));
+        }
+
+        private static byte ToByte(float v)
+        {
+            return (byte)Math.Round((v < 0 ? 0 : (v > 1 ? 1 : v)) * 255);
+        }
+    }
+}
