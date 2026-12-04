@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using OpenTK;
+using Plot3D.Colormaps;
+using Plot3D.Rendering;
+using Plot3D.Triangulation;
+
+namespace Plot3D.Plottables
+{
+    /// <summary>
+    /// Surface on an irregular grid: scattered samples (Xs[i], Ys[i], Zs[i]) connected by triangles. If no
+    /// triangles are given they come from a 2D Delaunay triangulation of the XY positions. Colored by height,
+    /// lit with smooth (vertex-averaged) normals, with optional triangle edges and vertex markers.
+    /// </summary>
+    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
+    {
+        private readonly MeshData fillMesh = new MeshData();
+        private readonly MeshData edgeMesh = new MeshData();
+        private readonly MeshData markerMesh = new MeshData();
+        private IColormap colormap = new Viridis();
+        private Color? solidColor;
+        private CoordinateRange? colormapRange;
+
+        /// <param name="triangles">Vertex indices, three per triangle; null computes a Delaunay triangulation in XY.</param>
+        public TriSurface3D(double[] xs, double[] ys, double[] zs, int[] triangles = null)
+        {
+            SetData(xs, ys, zs, triangles);
+        }
+
+        public double[] Xs { get; private set; }
+        public double[] Ys { get; private set; }
+        public double[] Zs { get; private set; }
+
+        /// <summary>Vertex indices, three per triangle.</summary>
+        public int[] Triangles { get; private set; }
+
+        public int TriangleCount { get { return Triangles.Length / 3; } }
+
+        public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
+        public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
+        public CoordinateRange? ColormapRange { get { return colormapRange; } set { colormapRange = value; Invalidate(); } }
+
+        public float Opacity { get; set; } = 1f;
+        public float Ambient { get; set; } = 0.35f;
+        public bool IsTransparent { get { return Opacity < 1f; } }
+
+        /// <summary>Triangle edges (visible by default). Width in screen pixels.</summary>
+        public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };
+
+        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
+
+        /// <summary>Markers on the sample points (hidden by default). Size in screen pixels.</summary>
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
+
+        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
+
+        /// <summary>If true (default) markers take the colormap color of their sample; otherwise <see cref="MarkerColor"/>.</summary>
+        public bool MarkersUseColormap { get; set; } = true;
+
+        public void ShowMarkers(MarkerShape shape = MarkerShape.FilledCircle, float size = 5f)
+        {
+            MarkerStyle.Shape = shape;
+            MarkerStyle.Size = size;
+            MarkerStyle.IsVisible = true;
+        }
+
+        public void SetData(double[] xs, double[] ys, double[] zs, int[] triangles = null)
+        {
+            if (xs == null || ys == null || zs == null) throw new ArgumentNullException();
+            if (xs.Length != ys.Length || xs.Length != zs.Length)
+                throw new ArgumentException("xs, ys and zs must have the same length");
+            triangles = triangles ?? Delaunay2D.Triangulate(xs, ys);
+            if (triangles.Length % 3 != 0) throw new ArgumentException("triangles must hold three indices per triangle");
+            foreach (int index in triangles)
+                if (index < 0 || index >= xs.Length) throw new ArgumentException("triangle index out of range");
+
+            Xs = xs; Ys = ys; Zs = zs;
+            Triangles = triangles;
+            ClearSelection();
+            Invalidate();
+        }
+
+        public override AxisLimits3D GetAxisLimits()
+        {
+            var limits = AxisLimits3D.NoLimits;
+            for (int i = 0; i < Xs.Length; i++) limits = limits.Expand(Xs[i], Ys[i], Zs[i]);
+            return limits;
+        }
+
+        protected override Coordinates3D GetElementCoordinates(int index)
+        {
+            return new Coordinates3D(Xs[index], Ys[index], Zs[index]);
+        }
+
+        protected override LegendItem CreateLegendItem()
+        {
+            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.GetColor(0.5) };
+        }
+
+        private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
+
+        protected override void BuildGeometry()
+        {
+            int n = Xs.Length;
+
+            CoordinateRange range = colormapRange ?? CoordinateRange.NotSet;
+            if (!colormapRange.HasValue)
+                foreach (double z in Zs) range = range.Expanded(z);
+
+            var positions = new float[n * 3];
+            var colors = new float[n * 4];
+            for (int i = 0; i < n; i++)
+            {
+                positions[i * 3] = (float)Xs[i];
+                positions[i * 3 + 1] = (float)Ys[i];
+                positions[i * 3 + 2] = Finite(Zs[i]) ? (float)Zs[i] : 0f;
+                Color c = solidColor ?? colormap.GetColor(range.Normalize(Zs[i]));
+                colors[i * 4] = c.R / 255f; colors[i * 4 + 1] = c.G / 255f; colors[i * 4 + 2] = c.B / 255f; colors[i * 4 + 3] = c.A / 255f;
+            }
+
+            // smooth normals: area-weighted average of the face normals around each vertex (data space)
+            var normalSums = new Vector3d[n];
+            var indices = new List<uint>(Triangles.Length);
+            var edges = new HashSet<long>();
+            var edgeIndices = new List<uint>();
+            for (int t = 0; t < Triangles.Length; t += 3)
+            {
+                int a = Triangles[t], b = Triangles[t + 1], c = Triangles[t + 2];
+                if (!Finite(Zs[a]) || !Finite(Zs[b]) || !Finite(Zs[c])) continue;
+
+                var pa = new Vector3d(Xs[a], Ys[a], Zs[a]);
+                Vector3d face = Vector3d.Cross(new Vector3d(Xs[b], Ys[b], Zs[b]) - pa, new Vector3d(Xs[c], Ys[c], Zs[c]) - pa);
+                if (face.Z < 0) face = -face; // keep normals pointing up (+Z) for consistent lighting
+                normalSums[a] += face; normalSums[b] += face; normalSums[c] += face;
+
+                indices.Add((uint)a); indices.Add((uint)b); indices.Add((uint)c);
+                AddEdge(edges, edgeIndices, a, b);
+                AddEdge(edges, edgeIndices, b, c);
+                AddEdge(edges, edgeIndices, c, a);
+            }
+
+            var normals = new float[n * 3];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3d nrm = normalSums[i].LengthSquared > 0 ? normalSums[i].Normalized() : Vector3d.UnitZ;
+                normals[i * 3] = (float)nrm.X; normals[i * 3 + 1] = (float)nrm.Y; normals[i * 3 + 2] = (float)nrm.Z;
+            }
+
+            fillMesh.Set(positions, colors, normals, indices.ToArray());
+            edgeMesh.Set(positions, null, null, edgeIndices.ToArray());
+
+            var markerPositions = new List<float>();
+            var markerColors = new List<float>();
+            for (int i = 0; i < n; i++)
+            {
+                if (!Finite(Zs[i])) continue;
+                for (int k = 0; k < 3; k++) markerPositions.Add(positions[i * 3 + k]);
+                for (int k = 0; k < 4; k++) markerColors.Add(colors[i * 4 + k]);
+            }
+            markerMesh.Set(markerPositions.ToArray(), markerColors.ToArray());
+        }
+
+        private static void AddEdge(HashSet<long> edges, List<uint> list, int a, int b)
+        {
+            long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+            if (!edges.Add(key)) return;
+            list.Add((uint)a); list.Add((uint)b);
+        }
+
+        public override void Render(RenderPack rp)
+        {
+            Prepare(rp); // no-op unless the data changed
+
+            var mvp = Axes.DataToClip;
+            var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
+            bool overlays = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered;
+
+            rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
+            {
+                Lit = true,
+                NormalScale = Axes.NormalScale,
+                LightDirection = Axes.Scene.LightDirection,
+                Ambient = Ambient,
+                Opacity = Opacity,
+                Depth = depth,
+                PushBack = overlays, // keep edges/markers on top of the fill
+            });
+
+            if (EdgeLineStyle.CanBeRendered)
+            {
+                rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, mvp, new DrawStyle
+                {
+                    Color = EdgeLineStyle.Color,
+                    LineWidth = EdgeLineStyle.Width,
+                    Opacity = Opacity,
+                    Depth = depth,
+                });
+            }
+
+            if (MarkerStyle.CanBeRendered)
+            {
+                rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
+                {
+                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.Color,
+                    PointSize = MarkerStyle.Size,
+                    PointShape = MarkerStyle.Shape,
+                    PointLineWidth = MarkerStyle.LineWidth,
+                    Opacity = Opacity,
+                    Depth = depth,
+                });
+            }
+
+            RenderSelection(rp);
+        }
+
+        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
+        {
+            return HitTestElements(pixel, tolerancePx, Xs.Length);
+        }
+
+        public override void ReleaseGpuResources()
+        {
+            base.ReleaseGpuResources();
+            fillMesh.Release();
+            edgeMesh.Release();
+            markerMesh.Release();
+        }
+    }
+}

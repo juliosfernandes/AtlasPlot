@@ -54,8 +54,15 @@ namespace Plot3D.Plottables
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
 
-        public bool ShowWireframe { get; set; }
-        public Color WireframeColor { get; set; } = new Color(0, 0, 0, 70);
+        /// <summary>Edges of the grid cells (the quads, without their diagonals). Width in screen pixels.</summary>
+        public LineStyle EdgeLineStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 70), Width = 1f };
+
+        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
+
+        /// <summary>Same as <see cref="ShowEdges"/>.</summary>
+        public bool ShowWireframe { get { return ShowEdges; } set { ShowEdges = value; } }
+
+        public Color WireframeColor { get { return EdgeLineStyle.Color; } set { EdgeLineStyle.Color = value; } }
 
         public bool IsTransparent { get { return Opacity < 1f; } }
 
@@ -221,14 +228,15 @@ namespace Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = ShowWireframe || MarkerStyle.CanBeRendered, // keep lines/markers on top of the fill
+                PushBack = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered, // keep lines/markers on top of the fill
             });
 
-            if (ShowWireframe)
+            if (EdgeLineStyle.CanBeRendered)
             {
                 rp.Graphics.Draw(wireMesh, PrimitiveKind.Lines, mvp, new DrawStyle
                 {
-                    Color = WireframeColor,
+                    Color = EdgeLineStyle.Color,
+                    LineWidth = EdgeLineStyle.Width,
                     Opacity = Opacity,
                     Depth = depth,
                 });

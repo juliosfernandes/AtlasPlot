@@ -79,6 +79,7 @@
     <Compile Include="Plottables\Plottable3DBase.cs" />
     <Compile Include="Plottables\Scatter3D.cs" />
     <Compile Include="Plottables\Surface3D.cs" />
+    <Compile Include="Plottables\TriSurface3D.cs" />
     <Compile Include="Primitives\Alignment.cs" />
     <Compile Include="Primitives\AxisLimits3D.cs" />
     <Compile Include="Primitives\Color.cs" />
@@ -109,6 +110,7 @@
     <Compile Include="Rendering\TextMeasurer.cs" />
     <Compile Include="SceneTransform.cs" />
     <Compile Include="TickGenerators\NumericAutomatic.cs" />
+    <Compile Include="Triangulation\Delaunay2D.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

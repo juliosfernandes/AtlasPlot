@@ -78,6 +78,15 @@ namespace Plot3D
             return Plottable(new Surface3D(xs, ys, zs));
         }
 
+        /// <summary>
+        /// Surface through scattered samples (irregular grid). Without <paramref name="triangles"/> the XY positions
+        /// are triangulated with Delaunay.
+        /// </summary>
+        public TriSurface3D TriSurface(double[] xs, double[] ys, double[] zs, int[] triangles = null)
+        {
+            return Plottable(new TriSurface3D(xs, ys, zs, triangles));
+        }
+
         /// <summary>Samples z = f(x, y) on a regular nx × ny grid.</summary>
         public Surface3D Function(Func<double, double, double> f, double xMin, double xMax, double yMin, double yMax,
                                   int nx = 60, int ny = 60)
