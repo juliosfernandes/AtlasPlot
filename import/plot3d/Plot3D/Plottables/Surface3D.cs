@@ -15,7 +15,6 @@ namespace Plot3D.Plottables
     {
         private readonly GpuMesh fillMesh = new GpuMesh(3, 3, 4);
         private readonly GpuMesh wireMesh = new GpuMesh(3);
-        private bool dirty = true;
 
         public Surface3D(double[] xs, double[] ys, double[,] zs)
         {
@@ -26,13 +25,30 @@ namespace Plot3D.Plottables
         public double[] Ys { get; private set; }
         public double[,] Zs { get; private set; }
 
-        public IColormap Colormap { get; set; } = new Viridis();
+        private IColormap colormap = new Viridis();
+        private Color? solidColor;
+        private CoordinateRange? colormapRange;
+
+        /// <summary>Colors are baked into the vertices, so setting it re-uploads the geometry once.</summary>
+        public IColormap Colormap
+        {
+            get { return colormap; }
+            set { colormap = value; Invalidate(); }
+        }
 
         /// <summary>If set, overrides the colormap with a single color.</summary>
-        public Color? SolidColor { get; set; }
+        public Color? SolidColor
+        {
+            get { return solidColor; }
+            set { solidColor = value; Invalidate(); }
+        }
 
         /// <summary>Range mapped onto the colormap; if null the min/max of Zs is used.</summary>
-        public CoordinateRange? ColormapRange { get; set; }
+        public CoordinateRange? ColormapRange
+        {
+            get { return colormapRange; }
+            set { colormapRange = value; Invalidate(); }
+        }
 
         public float Opacity { get; set; } = 1f;
         public float Ambient { get; set; } = 0.35f;
@@ -54,12 +70,6 @@ namespace Plot3D.Plottables
             Invalidate();
         }
 
-        /// <summary>Call after modifying the arrays in place or changing color options.</summary>
-        public void Invalidate()
-        {
-            dirty = true;
-            InvalidateSelection();
-        }
 
         public override AxisLimits3D GetAxisLimits()
         {
@@ -83,7 +93,7 @@ namespace Plot3D.Plottables
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
-        private void Upload()
+        protected override void UploadGeometry(RenderPack rp)
         {
             int nx = Xs.Length, ny = Ys.Length;
 
@@ -159,12 +169,11 @@ namespace Plot3D.Plottables
             wireMesh.SetVertices(positions);
             wireMesh.SetIndices(lines.ToArray());
 
-            dirty = false;
         }
 
         public override void Render(RenderPack rp)
         {
-            if (dirty) Upload();
+            Prepare(rp); // no-op unless the data changed
 
             var lit = rp.Shaders.Lit;
             lit.Use();
@@ -205,7 +214,6 @@ namespace Plot3D.Plottables
             base.ReleaseGpuResources();
             fillMesh.Dispose();
             wireMesh.Dispose();
-            dirty = true;
         }
     }
 }

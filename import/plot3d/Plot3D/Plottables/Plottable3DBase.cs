@@ -5,13 +5,45 @@ using Plot3D.Rendering;
 namespace Plot3D.Plottables
 {
     /// <summary>
-    /// Convenience base for plottables: visibility, axes, legend text, GPU-resource bookkeeping and an
-    /// index-based selection set with a highlight pass. Capabilities are still opt-in through interfaces.
+    /// Convenience base for plottables: visibility, axes, legend text, GPU geometry caching
+    /// (<see cref="IPreparable"/>), resource bookkeeping and an index-based selection set with a highlight pass.
+    /// Capabilities are still opt-in through interfaces.
     /// </summary>
-    public abstract class Plottable3DBase : IPlottable3D, IGpuResource
+    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource
     {
         private readonly GpuMesh selectionMesh = new GpuMesh(3, 4);
         private bool selectionDirty = true;
+        private bool geometryDirty = true;
+
+        #region GPU geometry (IPreparable)
+
+        public bool IsPrepared { get { return !geometryDirty; } }
+
+        /// <summary>Uploads the geometry if it changed since the last upload.</summary>
+        public void Prepare(RenderPack rp)
+        {
+            if (!geometryDirty) return;
+            UploadGeometry(rp);
+            geometryDirty = false;
+        }
+
+        /// <summary>
+        /// Marks the geometry as stale. Call after changing data in place or any option baked into the
+        /// vertices (colors, colormap...). The upload happens once, at the start of the next frame.
+        /// </summary>
+        public virtual void Invalidate()
+        {
+            geometryDirty = true;
+            selectionDirty = true;
+        }
+
+        /// <summary>
+        /// Builds vertex data in data units and uploads it to GPU buffers. Called only when the data
+        /// changed — never because the camera moved (the camera only changes the MVP uniform).
+        /// </summary>
+        protected abstract void UploadGeometry(RenderPack rp);
+
+        #endregion
 
         protected readonly HashSet<int> Selected = new HashSet<int>();
 
@@ -140,6 +172,7 @@ namespace Plot3D.Plottables
         {
             selectionMesh.Dispose();
             selectionDirty = true;
+            geometryDirty = true;
         }
     }
 }

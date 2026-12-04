@@ -46,6 +46,7 @@ namespace Plot3D
                 new ExecutePlottableAxisManagers(),
                 new ApplyAxisRules(),
                 new CalculateScene(),
+                new PrepareGpuResources(),
                 new RegenerateTicks(),
                 new RenderGridsBelowPlottables(),
                 new RenderPlottables(),

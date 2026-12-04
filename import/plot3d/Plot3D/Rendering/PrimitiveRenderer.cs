@@ -49,6 +49,14 @@ namespace Plot3D.Rendering
             return Matrix4.CreateOrthographicOffCenter(0, size.Width, size.Height, 0, -1, 1);
         }
 
+        /// <summary>Returns the vertices built so far and clears the buffer (e.g. to store them in a <see cref="CachedMesh"/>).</summary>
+        public float[] TakeVertices()
+        {
+            float[] v = buffer.ToArray();
+            buffer.Clear();
+            return v;
+        }
+
         public void DrawLines(RenderPack rp, Matrix4 mvp, LineStyle style)
         {
             if (style == null || !style.CanBeRendered) { Clear(); return; }

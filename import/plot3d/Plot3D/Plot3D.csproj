@@ -92,6 +92,7 @@
     <Compile Include="RenderManager.cs" />
     <Compile Include="RenderPack.cs" />
     <Compile Include="Rendering\BuiltInShaders.cs" />
+    <Compile Include="Rendering\CachedMesh.cs" />
     <Compile Include="Rendering\GpuMesh.cs" />
     <Compile Include="Rendering\LabelRenderer.cs" />
     <Compile Include="Rendering\PrimitiveRenderer.cs" />

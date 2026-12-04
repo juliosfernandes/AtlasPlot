@@ -105,6 +105,22 @@ namespace Plot3D.RenderActions
         }
     }
 
+    /// <summary>
+    /// Uploads geometry of <see cref="IPreparable"/> plottables whose data changed. While only the camera
+    /// moves, nothing is uploaded and every plottable is drawn from its existing GPU buffers.
+    /// </summary>
+    public class PrepareGpuResources : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var p in rp.Plot.PlottableList)
+            {
+                var preparable = p as IPreparable;
+                if (p.IsVisible && preparable != null && !preparable.IsPrepared) preparable.Prepare(rp);
+            }
+        }
+    }
+
     public class RegenerateTicks : IRenderAction
     {
         public void Render(RenderPack rp)

@@ -12,6 +12,20 @@ namespace Plot3D
     }
 
     /// <summary>
+    /// Objects that "compile" their geometry into GPU buffers (the modern equivalent of display lists).
+    /// The PrepareGpuResources action calls <see cref="Prepare"/> for visible plottables that are not prepared,
+    /// before anything is drawn; afterwards Render only binds buffers and sets uniforms, so camera
+    /// changes (pan, rotate, zoom) cost no CPU geometry work. Call the object's Invalidate method
+    /// after changing its data so it is prepared again on the next frame.
+    /// </summary>
+    public interface IPreparable
+    {
+        bool IsPrepared { get; }
+
+        void Prepare(RenderPack rp);
+    }
+
+    /// <summary>
     /// Part of the axis box drawn by the RenderPanels action (like ScottPlot's IPanel). Axes implement it.
     /// </summary>
     public interface IPanel3D

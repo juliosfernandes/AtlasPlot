@@ -193,9 +193,12 @@ namespace Plot3D
             lock (Sync)
             {
                 ReleasePendingGpuResources();
-                foreach (var p in PlottableList)
+                var owners = PlottableList.Cast<object>()
+                    .Concat(Axes.Grids)
+                    .Concat(Axes.GetPanels());
+                foreach (var owner in owners)
                 {
-                    var gpu = p as IGpuResource;
+                    var gpu = owner as IGpuResource;
                     if (gpu != null) gpu.ReleaseGpuResources();
                 }
                 RenderManager.Dispose();

@@ -13,7 +13,6 @@ namespace Plot3D.Plottables
         IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHitTestable, ISelectable, ITransparent
     {
         private readonly GpuMesh mesh = new GpuMesh(3, 4);
-        private bool dirty = true;
         private IColormap colormap;
 
         public Scatter3D(double[] xs, double[] ys, double[] zs)
@@ -34,7 +33,7 @@ namespace Plot3D.Plottables
         public float LineWidth { get { return LineStyle.Width; } set { LineStyle.Width = value; } }
         public Color LineColor { get { return LineStyle.Color; } set { LineStyle.Color = value; } }
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
-        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; dirty = true; } }
+        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; Invalidate(); } }
 
         /// <summary>Sets line and marker color.</summary>
         public Color Color
@@ -47,7 +46,7 @@ namespace Plot3D.Plottables
         public IColormap Colormap
         {
             get { return colormap; }
-            set { colormap = value; dirty = true; }
+            set { colormap = value; Invalidate(); }
         }
 
         public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.Color.A < 255; } }
@@ -62,12 +61,6 @@ namespace Plot3D.Plottables
             Invalidate();
         }
 
-        /// <summary>Call after modifying the arrays in place.</summary>
-        public void Invalidate()
-        {
-            dirty = true;
-            InvalidateSelection();
-        }
 
         public override AxisLimits3D GetAxisLimits()
         {
@@ -91,7 +84,7 @@ namespace Plot3D.Plottables
             };
         }
 
-        private void Upload()
+        protected override void UploadGeometry(RenderPack rp)
         {
             int n = Xs.Length;
             var data = new float[n * 7];
@@ -110,13 +103,12 @@ namespace Plot3D.Plottables
                 data[k++] = c.X; data[k++] = c.Y; data[k++] = c.Z; data[k++] = c.W;
             }
             mesh.SetVertices(data);
-            dirty = false;
         }
 
         public override void Render(RenderPack rp)
         {
             if (Xs.Length == 0) return;
-            if (dirty) Upload();
+            Prepare(rp); // no-op unless the data changed
 
             var shader = rp.Shaders.VertexColor;
             shader.Use();
@@ -154,7 +146,6 @@ namespace Plot3D.Plottables
         {
             base.ReleaseGpuResources();
             mesh.Dispose();
-            dirty = true;
         }
     }
 }
