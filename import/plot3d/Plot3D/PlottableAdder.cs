@@ -35,7 +35,7 @@ namespace Plot3D
             {
                 plot.PlottableList.Add(plottable);
             }
-            plot.OnPlottablesChanged();
+            plot.OnPlottablesChanged(plottable);
             return plottable;
         }
 

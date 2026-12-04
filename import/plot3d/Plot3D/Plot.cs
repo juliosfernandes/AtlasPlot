@@ -102,8 +102,10 @@ namespace Plot3D
 
         public IEnumerable<T> GetPlottables<T>() where T : IPlottable3D { return PlottableList.OfType<T>(); }
 
-        internal void OnPlottablesChanged()
+        internal void OnPlottablesChanged(IPlottable3D plottable)
         {
+            // plottables without data limits (colorbars, annotations) don't discard limits set by the user
+            if (plottable != null && !plottable.GetAxisLimits().IsReal) return;
             if (Axes.AutoScaleOnChange) Axes.InvalidateLimits();
         }
 
@@ -117,7 +119,7 @@ namespace Plot3D
                 var gpu = plottable as IGpuResource;
                 if (gpu != null) pendingRelease.Add(gpu);
             }
-            OnPlottablesChanged();
+            OnPlottablesChanged(plottable);
         }
 
         public void Remove<T>() where T : IPlottable3D
