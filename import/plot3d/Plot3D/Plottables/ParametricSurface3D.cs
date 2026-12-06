@@ -202,16 +202,23 @@ namespace Plot3D.Plottables
             if (!(size > 0)) return;
             double quantum = size * 1e-7;
 
-            var groups = new Dictionary<string, List<int>>();
+            int n = Nu * Nv;
+            var px = new double[n]; var py = new double[n]; var pz = new double[n];
             for (int i = 0; i < Nu; i++)
                 for (int j = 0; j < Nv; j++)
                 {
-                    if (!Finite(Xs[i, j]) || !Finite(Ys[i, j]) || !Finite(Zs[i, j])) continue;
-                    string key = Math.Round(Xs[i, j] / quantum) + "," + Math.Round(Ys[i, j] / quantum) + "," + Math.Round(Zs[i, j] / quantum);
-                    List<int> list;
-                    if (!groups.TryGetValue(key, out list)) groups[key] = list = new List<int>(1);
-                    list.Add(Vertex(i, j));
+                    int v = Vertex(i, j);
+                    px[v] = Xs[i, j]; py[v] = Ys[i, j]; pz[v] = Zs[i, j];
                 }
+            int[] rep = Plot3D.Rendering.PointWelder.Representatives(px, py, pz, quantum);
+            var groups = new Dictionary<int, List<int>>();
+            for (int v = 0; v < n; v++)
+            {
+                if (rep[v] < 0) continue;
+                List<int> list;
+                if (!groups.TryGetValue(rep[v], out list)) groups[rep[v]] = list = new List<int>(1);
+                list.Add(v);
+            }
             foreach (var list in groups.Values)
             {
                 if (list.Count < 2) continue;

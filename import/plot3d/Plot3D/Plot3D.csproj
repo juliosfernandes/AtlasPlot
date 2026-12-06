@@ -103,6 +103,7 @@
     <Compile Include="Rendering\GeometryKey.cs" />
     <Compile Include="Rendering\IRenderBackend.cs" />
     <Compile Include="Rendering\MeshData.cs" />
+    <Compile Include="Rendering\PointWelder.cs" />
     <Compile Include="Rendering\PrimitiveRenderer.cs" />
     <Compile Include="Rendering\Software\LinearGradientTessellator.cs" />
     <Compile Include="Rendering\Software\MarkerGeometry.cs" />
