@@ -60,6 +60,10 @@
       <Project>{6B1E2A4C-1F0A-4C3E-9B0E-1A2B3C4D5E01}</Project>
       <Name>Plot3D</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Plot3D.OpenGL\Plot3D.OpenGL.csproj">
+      <Project>{6B1E2A4C-1F0A-4C3E-9B0E-1A2B3C4D5E07}</Project>
+      <Name>Plot3D.OpenGL</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

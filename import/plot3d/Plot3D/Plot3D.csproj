@@ -40,7 +40,6 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Drawing" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Xml.Linq" />
   </ItemGroup>
@@ -102,13 +101,6 @@
     <Compile Include="Rendering\GeometryKey.cs" />
     <Compile Include="Rendering\IRenderBackend.cs" />
     <Compile Include="Rendering\MeshData.cs" />
-    <Compile Include="Rendering\OpenGL\GdiTextMeasurer.cs" />
-    <Compile Include="Rendering\OpenGL\GlLabelRenderer.cs" />
-    <Compile Include="Rendering\OpenGL\GlMesh.cs" />
-    <Compile Include="Rendering\OpenGL\GlShaders.cs" />
-    <Compile Include="Rendering\OpenGL\GpuMesh.cs" />
-    <Compile Include="Rendering\OpenGL\OpenGlBackend.cs" />
-    <Compile Include="Rendering\OpenGL\ShaderProgram.cs" />
     <Compile Include="Rendering\PrimitiveRenderer.cs" />
     <Compile Include="Rendering\Software\LinearGradientTessellator.cs" />
     <Compile Include="Rendering\Software\MarkerGeometry.cs" />

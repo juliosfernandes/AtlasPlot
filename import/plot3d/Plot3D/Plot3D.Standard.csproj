@@ -21,9 +21,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the old project's build folders and the OpenGL backend (moves to Plot3D.OpenGL in phase 1) -->
+    <!-- the old project's build folders -->
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
-    <Compile Remove="Rendering\OpenGL\**" />
   </ItemGroup>
 
   <ItemGroup>
