@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Plot3D.RenderActions;
 using Plot3D.Rendering;
-using Plot3D.Rendering.OpenGL;
 
 namespace Plot3D
 {
@@ -20,14 +19,14 @@ namespace Plot3D
         {
             this.plot = plot;
             RenderActions = DefaultRenderActions();
-            Backend = new OpenGlBackend();
         }
 
         public List<IRenderAction> RenderActions { get; private set; }
 
         /// <summary>
-        /// Backend used for on-screen rendering (<see cref="OpenGlBackend"/> by default; GL objects are created
-        /// lazily on the first frame). Export methods render with their own backend without touching this one.
+        /// Backend used for on-screen rendering, set by the control that shows the plot (FormsPlot3D uses the OpenGL
+        /// backend; other controls may use Skia). Null for plots that are only exported: export methods render with
+        /// their own backend without touching this one.
         /// </summary>
         public IRenderBackend Backend { get; set; }
 
@@ -66,6 +65,8 @@ namespace Plot3D
         /// <summary>Renders a frame with <see cref="Backend"/>. For OpenGL the context must be current.</summary>
         public void Render(PixelSize size)
         {
+            if (Backend == null)
+                throw new InvalidOperationException("No on-screen backend: set plot.RenderManager.Backend, or render/export with an explicit backend (SaveSvg, SavePng, Render(backend, w, h)).");
             Render(size, Backend);
         }
 

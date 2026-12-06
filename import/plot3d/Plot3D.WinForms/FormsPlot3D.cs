@@ -73,6 +73,8 @@ namespace Plot3D.WinForms
             }
 
             MakeCurrent();
+            if (Plot.RenderManager.Backend == null)
+                Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend();   // GL objects are created lazily
             Plot.Render(ClientSize.Width, ClientSize.Height);
             SwapBuffers();
             base.OnPaint(e);

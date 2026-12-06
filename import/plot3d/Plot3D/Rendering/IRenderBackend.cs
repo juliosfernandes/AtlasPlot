@@ -6,7 +6,7 @@ namespace Plot3D.Rendering
     /// <summary>
     /// A drawing engine (the role SkiaSharp's canvas plays in ScottPlot). Renderables never call a graphics
     /// API directly: they hand <see cref="MeshData"/> and text to the backend of the current
-    /// <see cref="RenderPack"/>. Implementations: <c>OpenGlBackend</c> (interactive, GPU), <c>SvgBackend</c>
+    /// <see cref="RenderPack"/>. Implementations: <c>OpenGlBackend</c> (interactive, GPU; set by the WinForms control), <c>SvgBackend</c>
     /// (vector export) and, in Plot3D.Skia, <c>SkiaBackend</c> (PNG/JPEG/PDF/SVG).
     /// </summary>
     public interface IRenderBackend : IDisposable
