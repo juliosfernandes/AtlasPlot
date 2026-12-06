@@ -26,5 +26,10 @@
   </ItemGroup>
 
 
+  <ItemGroup>
+    <!-- Vector3/Vector4/Matrix4x4: part of netstandard2.1, a package for netstandard2.0 (in-box on net461) -->
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+  </ItemGroup>
+
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>
