@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Plot3D.Rendering;
 using Plot3D.Rendering.Software;
@@ -35,6 +36,52 @@ namespace Plot3D.Skia
         public float MaxGradientError { get; set; } = 4f / 255f;
         public int MaxSubdivisionDepth { get; set; } = 4;
         public float MinSubdivisionSizePx { get; set; } = 16f;
+
+        private static readonly Dictionary<string, SKTypeface> typefaces = new Dictionary<string, SKTypeface>();
+        private static SKTypeface embeddedFont;
+
+        /// <summary>
+        /// Liberation Sans (SIL OFL 1.1, Arial metrics, the font the layout measures with), embedded in this assembly:
+        /// text is drawn even where no font is installed (containers, minimal Linux images).
+        /// </summary>
+        public static SKTypeface EmbeddedTypeface
+        {
+            get
+            {
+                lock (typefaces)
+                {
+                    if (embeddedFont != null) return embeddedFont;
+                    var assembly = typeof(SkiaBackend).Assembly;
+                    foreach (string name in assembly.GetManifestResourceNames())
+                    {
+                        if (!name.EndsWith("LiberationSans-Regular.ttf", StringComparison.OrdinalIgnoreCase)) continue;
+                        using (var stream = assembly.GetManifestResourceStream(name))
+                        using (var buffer = new System.IO.MemoryStream())
+                        {
+                            stream.CopyTo(buffer);
+                            embeddedFont = SKTypeface.FromData(SKData.CreateCopy(buffer.ToArray()));
+                        }
+                    }
+                    return embeddedFont;
+                }
+            }
+        }
+
+        /// <summary>The installed family if it exists, otherwise the embedded Liberation Sans (never an empty font).</summary>
+        private static SKTypeface ResolveTypeface(string family)
+        {
+            lock (typefaces)
+            {
+                SKTypeface typeface;
+                if (typefaces.TryGetValue(family ?? "", out typeface)) return typeface;
+                typeface = string.IsNullOrEmpty(family) ? null : SKTypeface.FromFamilyName(family);
+                bool found = typeface != null && string.Equals(typeface.FamilyName, family, StringComparison.OrdinalIgnoreCase)
+                             && typeface.GlyphCount > 0;
+                if (!found) typeface = EmbeddedTypeface ?? typeface;
+                typefaces[family ?? ""] = typeface;
+                return typeface;
+            }
+        }
 
         public override PixelSize MeasureText(string text, float fontSizePx)
         {
@@ -195,7 +242,7 @@ namespace Plot3D.Skia
                 IsAntialias = Antialias,
                 TextSize = size,
                 TextAlign = align,
-                Typeface = SKTypeface.FromFamilyName(FontFamily),
+                Typeface = ResolveTypeface(FontFamily),
                 Color = ToSk(color.ToVector4()),
             };
         }

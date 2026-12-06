@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Plot3D\Plot3D.Standard.csproj" />
+    <EmbeddedResource Include="LiberationSans-Regular.ttf" LogicalName="Plot3D.Skia.LiberationSans-Regular.ttf" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
   </ItemGroup>

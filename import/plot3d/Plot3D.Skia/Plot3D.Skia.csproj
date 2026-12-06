@@ -69,6 +69,11 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="LiberationSans-Regular.ttf">
+      <LogicalName>Plot3D.Skia.LiberationSans-Regular.ttf</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Plot3D\Plot3D.csproj">
       <Project>{6B1E2A4C-1F0A-4C3E-9B0E-1A2B3C4D5E01}</Project>
       <Name>Plot3D</Name>
