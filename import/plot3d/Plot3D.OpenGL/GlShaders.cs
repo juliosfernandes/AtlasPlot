@@ -1,8 +1,29 @@
 namespace Plot3D.Rendering.OpenGL
 {
+    /// <summary>Shading language and feature set the OpenGL backend targets.</summary>
+    public enum GlProfile
+    {
+        /// <summary>Desktop OpenGL 3.3 core (Windows, Linux, macOS).</summary>
+        Core33,
+
+        /// <summary>OpenGL ES 3.0 / WebGL2 (GLSL 300 es): phones, browsers, embedded devices.</summary>
+        Es30,
+    }
+
     /// <summary>GLSL 3.30 sources used by <see cref="OpenGlBackend"/>.</summary>
     internal static class GlShaders
     {
+        /// <summary>
+        /// The sources are written once in GLSL 3.30; for GLSL 300 es only the header changes (version line and default
+        /// precisions). Everything else used here (explicit attribute locations, fwidth, texture, integer uniforms)
+        /// is common to both.
+        /// </summary>
+        public static string For(GlProfile profile, string source)
+        {
+            if (profile != GlProfile.Es30) return source;
+            return source.Replace("#version 330 core", "#version 300 es\nprecision highp float;\nprecision highp int;");
+        }
+
         private const string MarkerFunctions = @"
 // Signed distance (in point-sprite units, sprite spans [-0.5, 0.5]) to a marker shape; negative inside.
 // Shape numbers follow the MarkerShape enum.

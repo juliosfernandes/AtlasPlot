@@ -132,7 +132,10 @@ namespace Plot3D.Rendering.OpenGL
 
         private static T Load<T>(Func<string, IntPtr> get, string name) where T : class
         {
-            return (T)(object)Marshal.GetDelegateForFunctionPointer(get(name), typeof(T));
+            // functions a context does not offer (desktop-only ones on ES) stay null; they are never called there
+            IntPtr address = get(name);
+            if (address == IntPtr.Zero) return null;
+            return (T)(object)Marshal.GetDelegateForFunctionPointer(address, typeof(T));
         }
 
         #region delegates

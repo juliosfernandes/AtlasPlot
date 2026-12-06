@@ -31,9 +31,32 @@ namespace Plot3D.Rendering.OpenGL
         /// functions are loaded on the first frame, with the context current. Null: <see cref="GL.Load"/> was already
         /// called by the host.
         /// </summary>
-        public OpenGlBackend(Func<string, IntPtr> getProcAddress = null)
+        /// <param name="getProcAddress">See above.</param>
+        /// <param name="profile">Desktop GL 3.3 core (default) or OpenGL ES 3.0 / WebGL2.</param>
+        public OpenGlBackend(Func<string, IntPtr> getProcAddress = null, GlProfile profile = GlProfile.Core33)
         {
             this.getProcAddress = getProcAddress;
+            Profile = profile;
+        }
+
+        /// <summary>Shading language and feature set (fixed at construction).</summary>
+        public GlProfile Profile { get; private set; }
+
+        /// <summary>
+        /// The shader sources the backend compiles for a profile, by file-like name ("mesh.vert", "text.frag"...):
+        /// for validation with external tools (CI runs glslangValidator on both profiles) and debugging.
+        /// </summary>
+        public static IDictionary<string, string> GetShaderSources(GlProfile profile)
+        {
+            return new Dictionary<string, string>
+            {
+                { "mesh.vert", GlShaders.For(profile, GlShaders.MeshVertex) },
+                { "mesh.frag", GlShaders.For(profile, GlShaders.MeshFragment) },
+                { "stroke.vert", GlShaders.For(profile, GlShaders.StrokeVertex) },
+                { "stroke.frag", GlShaders.For(profile, GlShaders.StrokeFragment) },
+                { "text.vert", GlShaders.For(profile, GlShaders.TextVertex) },
+                { "text.frag", GlShaders.For(profile, GlShaders.TextFragment) },
+            };
         }
 
         public string Name { get { return "OpenGL"; } }
@@ -81,9 +104,9 @@ namespace Plot3D.Rendering.OpenGL
 
             if (meshShader == null)
             {
-                meshShader = new ShaderProgram("Mesh", GlShaders.MeshVertex, GlShaders.MeshFragment);
-                textShader = new ShaderProgram("Text", GlShaders.TextVertex, GlShaders.TextFragment);
-                strokeShader = new ShaderProgram("Stroke", GlShaders.StrokeVertex, GlShaders.StrokeFragment);
+                meshShader = new ShaderProgram("Mesh", GlShaders.For(Profile, GlShaders.MeshVertex), GlShaders.For(Profile, GlShaders.MeshFragment));
+                textShader = new ShaderProgram("Text", GlShaders.For(Profile, GlShaders.TextVertex), GlShaders.For(Profile, GlShaders.TextFragment));
+                strokeShader = new ShaderProgram("Stroke", GlShaders.For(Profile, GlShaders.StrokeVertex), GlShaders.For(Profile, GlShaders.StrokeFragment));
             }
 
             ResetViewport();
@@ -95,10 +118,15 @@ namespace Plot3D.Rendering.OpenGL
             // over an opaque pixel leaves it opaque. With SrcAlpha for alpha too, read-back pixels (exports, tests)
             // came out partly transparent and looked washed out once composited on white
             GL.BlendFuncSeparate(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
-            GL.Enable(EnableCap.ProgramPointSize);
-            GL.Enable(EnableCap.Multisample);
             GL.Disable(EnableCap.CullFace);
-            if (SmoothLines)
+            // desktop-only switches (on ES they are always on, or do not exist and would raise GL errors)
+            bool desktop = Profile == GlProfile.Core33;
+            if (desktop)
+            {
+                GL.Enable(EnableCap.ProgramPointSize);
+                GL.Enable(EnableCap.Multisample);
+            }
+            if (SmoothLines && desktop)
             {
                 GL.Enable(EnableCap.LineSmooth);
                 GL.Hint(HintTarget.LineSmoothHint, HintMode.Nicest);
