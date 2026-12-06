@@ -139,6 +139,15 @@ namespace Plot3D
             RenderManager.Render(new PixelSize(width, height), backend);
         }
 
+        /// <summary>
+        /// Renders the on-screen frame with a backend created by the host (e.g. a new <c>SkiaBackend</c> per frame):
+        /// unlike an export, <see cref="LastRender"/> follows it, so zoom, pan and hit testing match what is shown.
+        /// </summary>
+        public void RenderScreen(Rendering.IRenderBackend backend, int width, int height)
+        {
+            RenderManager.Render(new PixelSize(width, height), backend, true);
+        }
+
         #endregion
 
         #region Export

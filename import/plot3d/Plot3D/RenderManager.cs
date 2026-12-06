@@ -76,6 +76,16 @@ namespace Plot3D
         /// </summary>
         public void Render(PixelSize size, IRenderBackend backend)
         {
+            Render(size, backend, backend == Backend);
+        }
+
+        /// <summary>
+        /// Renders a frame with any backend; <paramref name="isScreen"/> says it is what the user sees (hosts that paint
+        /// the screen with a new backend each frame, such as Blazor or the Skia path of Avalonia), so
+        /// <see cref="Plot.LastRender"/> follows it and interactions (zoom at a pixel, pan, hit test) use its size.
+        /// </summary>
+        public void Render(PixelSize size, IRenderBackend backend, bool isScreen)
+        {
             if (backend == null) throw new ArgumentNullException(nameof(backend));
             if (!EnableRendering || size.IsEmpty) return;
 
@@ -83,7 +93,6 @@ namespace Plot3D
             {
                 plot.ReleasePendingGpuResources(); // marks meshes of removed plottables; backends free them
 
-                bool isScreen = backend == Backend;
                 SceneTransform previousScene = plot.LastRender;
                 var sw = Stopwatch.StartNew();
 
