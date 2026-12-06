@@ -80,7 +80,10 @@ namespace Plot3D.Rendering.OpenGL
             GL.DepthFunc(DepthFunction.Lequal);
             GL.DepthMask(true);
             GL.Enable(EnableCap.Blend);
-            GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+            // colors blend with alpha; the alpha channel accumulates coverage (a + d(1 - a)), so a transparent layer
+            // over an opaque pixel leaves it opaque. With SrcAlpha for alpha too, read-back pixels (exports, tests)
+            // came out partly transparent and looked washed out once composited on white
+            GL.BlendFuncSeparate(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
             GL.Enable(EnableCap.ProgramPointSize);
             GL.Enable(EnableCap.Multisample);
             GL.Disable(EnableCap.CullFace);

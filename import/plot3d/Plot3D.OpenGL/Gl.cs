@@ -15,7 +15,7 @@ namespace Plot3D.Rendering.OpenGL
         PolygonOffsetFill = 0x8037, Multisample = 0x809D, ProgramPointSize = 0x8642,
     }
 
-    internal enum BlendingFactor : uint { SrcAlpha = 0x0302, OneMinusSrcAlpha = 0x0303 }
+    internal enum BlendingFactor : uint { One = 1, SrcAlpha = 0x0302, OneMinusSrcAlpha = 0x0303 }
     internal enum BufferTarget : uint { ArrayBuffer = 0x8892, ElementArrayBuffer = 0x8893 }
     internal enum BufferUsageHint : uint { StreamDraw = 0x88E0, StaticDraw = 0x88E4, DynamicDraw = 0x88E8 }
 
@@ -76,6 +76,7 @@ namespace Plot3D.Rendering.OpenGL
             bindTexture = Load<UIntUIntD>(get, "glBindTexture");
             bindVertexArray = Load<UIntD>(get, "glBindVertexArray");
             blendFunc = Load<UIntUIntD>(get, "glBlendFunc");
+            blendFuncSeparate = Load<UInt4D>(get, "glBlendFuncSeparate");
             bufferData = Load<BufferDataD>(get, "glBufferData");
             clear = Load<UIntD>(get, "glClear");
             clearColor = Load<Float4D>(get, "glClearColor");
@@ -139,6 +140,7 @@ namespace Plot3D.Rendering.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void VoidD();
         [UnmanagedFunctionPointer(Api)] private delegate void UIntD(uint a);
         [UnmanagedFunctionPointer(Api)] private delegate void UIntUIntD(uint a, uint b);
+        [UnmanagedFunctionPointer(Api)] private delegate void UInt4D(uint a, uint b, uint c, uint d);
         [UnmanagedFunctionPointer(Api)] private delegate void ActiveTextureD(uint texture);
         [UnmanagedFunctionPointer(Api)] private delegate void FloatD(float a);
         [UnmanagedFunctionPointer(Api)] private delegate void Float2D(float a, float b);
@@ -172,6 +174,7 @@ namespace Plot3D.Rendering.OpenGL
 
         private static ActiveTextureD activeTexture;
         private static UIntUIntD attachShader, bindBuffer, bindTexture, blendFunc, detachShader, hint;
+        private static UInt4D blendFuncSeparate;
         private static UIntD bindVertexArray, clear, compileShader, deleteProgram, deleteShader, depthFunc, disable,
             disableVertexAttribArray, enable, enableVertexAttribArray, generateMipmap, linkProgram, useProgram;
         private static BufferDataD bufferData;
@@ -215,6 +218,10 @@ namespace Plot3D.Rendering.OpenGL
         internal static void BindTexture(TextureTarget target, int texture) { bindTexture((uint)target, (uint)texture); }
         internal static void BindVertexArray(int array) { bindVertexArray((uint)array); }
         internal static void BlendFunc(BlendingFactor src, BlendingFactor dst) { blendFunc((uint)src, (uint)dst); }
+        internal static void BlendFuncSeparate(BlendingFactor srcRgb, BlendingFactor dstRgb, BlendingFactor srcAlpha, BlendingFactor dstAlpha)
+        {
+            blendFuncSeparate((uint)srcRgb, (uint)dstRgb, (uint)srcAlpha, (uint)dstAlpha);
+        }
 
         internal static void BufferData(BufferTarget target, IntPtr size, float[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
         internal static void BufferData(BufferTarget target, IntPtr size, uint[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
