@@ -107,7 +107,24 @@ namespace Plot3D.Plottables
 
             Xs = xs; Ys = ys; Zs = zs;
             Triangles = triangles;
+            normalXs = normalYs = normalZs = null;
             ClearSelection();
+            Invalidate();
+        }
+
+        private double[] normalXs, normalYs, normalZs;
+
+        /// <summary>
+        /// Uses these normals per vertex instead of averaging the faces around each vertex. For closed or folded meshes
+        /// (an imported model, Bézier patches) where the default, which turns face normals up (+Z) as for terrain data,
+        /// would cancel them out. Only the direction matters (lighting is two-sided). Null clears them.
+        /// </summary>
+        public void SetVertexNormals(double[] nx, double[] ny, double[] nz)
+        {
+            if (nx == null || ny == null || nz == null) { normalXs = normalYs = normalZs = null; Invalidate(); return; }
+            if (nx.Length != Xs.Length || ny.Length != Xs.Length || nz.Length != Xs.Length)
+                throw new ArgumentException("one normal per vertex");
+            normalXs = nx; normalYs = ny; normalZs = nz;
             Invalidate();
         }
 
@@ -181,7 +198,9 @@ namespace Plot3D.Plottables
             var normals = new float[n * 3];
             for (int i = 0; i < n; i++)
             {
-                Vector3d nrm = normalSums[i].LengthSquared > 0 ? normalSums[i].Normalized() : Vector3d.UnitZ;
+                Vector3d nrm = normalXs != null ? new Vector3d(normalXs[i], normalYs[i], normalZs[i])
+                             : normalSums[i];
+                nrm = nrm.LengthSquared > 0 ? nrm.Normalized() : Vector3d.UnitZ;
                 normals[i * 3] = (float)nrm.X; normals[i * 3 + 1] = (float)nrm.Y; normals[i * 3 + 2] = (float)nrm.Z;
             }
 
