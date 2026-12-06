@@ -181,14 +181,21 @@ void main()
     vUv = aUv;
 }";
 
+        // Glyphs from the signed distance field atlas (FontAtlas): 0.5 on the outline, anti-aliased by the
+        // screen-space rate of change, so the same texture works at any size, rotation or perspective.
         public const string TextFragment = @"#version 330 core
 in vec2 vUv;
 uniform sampler2D uTexture;
 uniform vec4 uColor;
+uniform float uEmbolden;
 out vec4 FragColor;
 void main()
 {
-    float coverage = texture(uTexture, vUv).r;
+    float d = texture(uTexture, vUv).r;
+    float g = max(length(vec2(dFdx(d), dFdy(d))), 1e-5);   // distance units per screen pixel
+    // outline moved out by uEmbolden pixels (small text matches hinted rasterizers), 1 px wide anti-aliasing
+    float coverage = clamp((d - 0.5) / g + uEmbolden + 0.5, 0.0, 1.0);
+    if (coverage <= 0.0) discard;
     FragColor = vec4(uColor.rgb, uColor.a * coverage);
 }";
     }

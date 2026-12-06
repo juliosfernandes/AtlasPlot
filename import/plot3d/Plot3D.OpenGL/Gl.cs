@@ -27,8 +27,8 @@ namespace Plot3D.Rendering.OpenGL
     internal enum GenerateMipmapTarget : uint { Texture2D = 0x0DE1 }
     internal enum HintTarget : uint { LineSmoothHint = 0x0C52 }
     internal enum HintMode : uint { Nicest = 0x1102 }
-    internal enum PixelFormat : uint { Rgba = 0x1908, Bgra = 0x80E1 }
-    internal enum PixelInternalFormat : int { Rgba = 0x1908 }
+    internal enum PixelFormat : uint { Red = 0x1903, Rgba = 0x1908, Bgra = 0x80E1 }
+    internal enum PixelInternalFormat : int { Rgba = 0x1908, R8 = 0x8229 }
     internal enum PixelType : uint { UnsignedByte = 0x1401 }
     internal enum PixelStoreParameter : uint { UnpackAlignment = 0x0CF5, PackAlignment = 0x0D05 }
     internal enum PrimitiveType : uint { Points = 0, Lines = 1, LineStrip = 3, Triangles = 4 }

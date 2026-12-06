@@ -1,82 +1,53 @@
 using System;
 using System.Collections.Generic;
-using System.Numerics;
-using SD = System.Drawing;
-using SDI = System.Drawing.Imaging;
-using SDT = System.Drawing.Text;
 
 namespace Plot3D.Rendering.OpenGL
 {
     /// <summary>
-    /// Draws screen-space text for <see cref="OpenGlBackend"/>. Each distinct (text, size) is rasterized once
-    /// with System.Drawing into a texture and cached.
+    /// Draws text for <see cref="OpenGlBackend"/> from the signed distance field atlas (<see cref="FontAtlas"/>,
+    /// Liberation Sans): one quad per glyph, no System.Drawing and no installed font. Layout uses the built-in
+    /// metrics (<see cref="BuiltInTextMeasurer"/>), the same as SVG and Skia, so boxes and alignment match.
     /// </summary>
     internal sealed class GlLabelRenderer : IDisposable
     {
-        private sealed class LabelTexture
-        {
-            public int Handle;
-            public int Width;
-            public int Height;
-        }
+        private readonly GpuMesh quads = new GpuMesh(2, 2);
+        private readonly BuiltInTextMeasurer measurer = new BuiltInTextMeasurer();
+        private readonly List<float> vertices = new List<float>();
+        private FontAtlas atlas;
 
-        private readonly Dictionary<string, LabelTexture> cache = new Dictionary<string, LabelTexture>();
-        private readonly GpuMesh quad = new GpuMesh(2, 2);
-        private readonly float[] quadVertices = new float[6 * 4];
+        /// <summary>Pixels the glyph outlines are moved out by (thin SDF text looks lighter than hinted text).</summary>
+        public float Embolden { get; set; } = 0.25f;
 
-        private readonly GdiTextMeasurer measurer = new GdiTextMeasurer();
+        private FontAtlas Atlas { get { return atlas ?? (atlas = new FontAtlas()); } }
 
-        public string FontFamily
-        {
-            get { return measurer.FontFamily; }
-            set { measurer.FontFamily = value; }
-        }
-
-        /// <summary>Box of a label as this renderer rasterizes it.</summary>
+        /// <summary>Box of a label as this renderer lays it out.</summary>
         public PixelSize Measure(string text, float fontSizePx) { return measurer.Measure(text, fontSizePx); }
-        public int MaxCachedLabels { get; set; } = 2000;
 
         public void DrawText(ShaderProgram shader, PixelSize canvas, string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(anchor.X) || float.IsNaN(anchor.Y)) return;
 
-            LabelTexture tex = GetTexture(text, fontSizePx);
-
+            PixelSize box = Measure(text, fontSizePx);
             float x = anchor.X, y = anchor.Y;
             switch (alignment)
             {
-                case Alignment.UpperCenter: case Alignment.MiddleCenter: case Alignment.LowerCenter: x -= tex.Width / 2f; break;
-                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: x -= tex.Width; break;
+                case Alignment.UpperCenter: case Alignment.MiddleCenter: case Alignment.LowerCenter: x -= box.Width / 2f; break;
+                case Alignment.UpperRight: case Alignment.MiddleRight: case Alignment.LowerRight: x -= box.Width; break;
             }
             switch (alignment)
             {
-                case Alignment.MiddleLeft: case Alignment.MiddleCenter: case Alignment.MiddleRight: y -= tex.Height / 2f; break;
-                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y -= tex.Height; break;
+                case Alignment.MiddleLeft: case Alignment.MiddleCenter: case Alignment.MiddleRight: y -= box.Height / 2f; break;
+                case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y -= box.Height; break;
             }
+            // snap the box to whole pixels, as the software backends do
+            float ox = (float)Math.Round(x), oy = (float)Math.Round(y);
 
-            // snap to whole pixels for crisp text
-            x = (float)Math.Round(x);
-            y = (float)Math.Round(y);
-            float x1 = x + tex.Width, y1 = y + tex.Height;
-
-            float[] v = quadVertices;
-            int i = 0;
-            Put(v, ref i, x, y, 0, 0); Put(v, ref i, x1, y, 1, 0); Put(v, ref i, x1, y1, 1, 1);
-            Put(v, ref i, x, y, 0, 0); Put(v, ref i, x1, y1, 1, 1); Put(v, ref i, x, y1, 0, 1);
-            quad.SetVertices(v);
-
-            shader.Use();
-            shader.Set("uProjection", MathUtil.OrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
-            shader.Set("uColor", color);
-            shader.Set("uTexture", 0);
-            shader.Set("uDepth", -1f);
-            GL.ActiveTexture(TextureUnit.Texture0);
-            GL.BindTexture(TextureTarget.Texture2D, tex.Handle);
-            quad.Draw(PrimitiveType.Triangles);
-            GL.BindTexture(TextureTarget.Texture2D, 0);
+            vertices.Clear();
+            Layout(text, fontSizePx, (px, py) => new Pixel(ox + px, oy + py));
+            Draw(shader, canvas, color, -1f);
         }
 
-        /// <summary>Size at which glyphs are rasterized for text drawn in a frame (then scaled by the GPU with mipmaps).</summary>
+        /// <summary>Size at which text in a frame is laid out (box rounding as for screen text of this size).</summary>
         public const float FrameReferenceSize = 64f;
 
         /// <summary>Text mapped by an affine frame (text in a 3D plane, or a billboard with depth).</summary>
@@ -84,8 +55,8 @@ namespace Plot3D.Rendering.OpenGL
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(frame.Origin.X) || float.IsNaN(frame.Origin.Y)) return;
 
-            LabelTexture tex = GetTexture(text, FrameReferenceSize);
-            float w = tex.Width / FrameReferenceSize, h = tex.Height / FrameReferenceSize; // em units
+            PixelSize box = Measure(text, FrameReferenceSize);
+            float w = box.Width / FrameReferenceSize, h = box.Height / FrameReferenceSize; // em units
             float x0 = 0, y0 = 0;
             switch (alignment)
             {
@@ -98,87 +69,67 @@ namespace Plot3D.Rendering.OpenGL
                 case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: y0 = -h; break;
             }
 
-            Pixel a = frame.Map(x0, y0), b = frame.Map(x0 + w, y0), c = frame.Map(x0 + w, y0 + h), d = frame.Map(x0, y0 + h);
-            float[] v = quadVertices;
-            int i = 0;
-            Put(v, ref i, a.X, a.Y, 0, 0); Put(v, ref i, b.X, b.Y, 1, 0); Put(v, ref i, c.X, c.Y, 1, 1);
-            Put(v, ref i, a.X, a.Y, 0, 0); Put(v, ref i, c.X, c.Y, 1, 1); Put(v, ref i, d.X, d.Y, 0, 1);
-            quad.SetVertices(v);
+            vertices.Clear();
+            Layout(text, FrameReferenceSize, (px, py) => frame.Map(x0 + px / FrameReferenceSize, y0 + py / FrameReferenceSize));
+            Draw(shader, canvas, color, (float)frame.Depth);
+        }
 
+        /// <summary>Glyph quads of a text laid out at a size, from the top-left corner of its box (y down).</summary>
+        private void Layout(string text, float fontSizePx, Func<float, float, Pixel> map)
+        {
+            FontAtlas font = Atlas;
+            float unit = fontSizePx / BuiltInTextMetrics.UnitsPerEm;
+            float pen = 1;
+            float baseline = BuiltInTextMeasurer.BaselineOffset(fontSizePx);
+            for (int i = 0; i < text.Length; i++)
+            {
+                int cp = text[i];
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    cp = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;
+                }
+                FontAtlas.Glyph g;
+                if (font.TryGet(cp, out g) || font.TryGet('?', out g) && cp > ' ')
+                {
+                    float left = pen + g.Left * fontSizePx, top = baseline - g.Top * fontSizePx;
+                    float right = left + g.Width * fontSizePx, bottom = top + g.Height * fontSizePx;
+                    Pixel a = map(left, top), b = map(right, top), c = map(right, bottom), d = map(left, bottom);
+                    Put(a, g.U0, g.V0); Put(b, g.U1, g.V0); Put(c, g.U1, g.V1);
+                    Put(a, g.U0, g.V0); Put(c, g.U1, g.V1); Put(d, g.U0, g.V1);
+                }
+                pen += BuiltInTextMeasurer.AdvanceUnits(cp) * unit;
+            }
+        }
+
+        private void Put(Pixel p, float u, float v)
+        {
+            vertices.Add(p.X); vertices.Add(p.Y); vertices.Add(u); vertices.Add(v);
+        }
+
+        private void Draw(ShaderProgram shader, PixelSize canvas, Color color, float depth)
+        {
+            if (vertices.Count == 0) return;
+            quads.SetVertices(vertices.ToArray());
             shader.Use();
             shader.Set("uProjection", MathUtil.OrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
             shader.Set("uColor", color);
             shader.Set("uTexture", 0);
-            shader.Set("uDepth", (float)frame.Depth);
+            shader.Set("uDepth", depth);
+            shader.Set("uEmbolden", Embolden);
             GL.ActiveTexture(TextureUnit.Texture0);
-            GL.BindTexture(TextureTarget.Texture2D, tex.Handle);
-            quad.Draw(PrimitiveType.Triangles);
+            GL.BindTexture(TextureTarget.Texture2D, Atlas.Texture);
+            quads.Draw(PrimitiveType.Triangles);
             GL.BindTexture(TextureTarget.Texture2D, 0);
         }
 
-        private static void Put(float[] v, ref int i, float x, float y, float u, float t)
-        {
-            v[i++] = x; v[i++] = y; v[i++] = u; v[i++] = t;
-        }
-
-        private LabelTexture GetTexture(string text, float fontSizePx)
-        {
-            string key = fontSizePx.ToString("0.#") + "|" + text;
-            LabelTexture tex;
-            if (cache.TryGetValue(key, out tex)) return tex;
-
-            if (cache.Count >= MaxCachedLabels) ClearCache();
-
-            tex = Rasterize(text, fontSizePx);
-            cache[key] = tex;
-            return tex;
-        }
-
-        private LabelTexture Rasterize(string text, float fontSizePx)
-        {
-            PixelSize size = measurer.Measure(text, fontSizePx);
-            int w = Math.Max(1, size.Width), h = Math.Max(1, size.Height);
-
-            using (var font = new SD.Font(FontFamily, fontSizePx, SD.FontStyle.Regular, SD.GraphicsUnit.Pixel))
-            using (var bmp = new SD.Bitmap(w, h, SDI.PixelFormat.Format32bppArgb))
-            {
-                using (var g = SD.Graphics.FromImage(bmp))
-                {
-                    g.Clear(SD.Color.Black);
-                    g.TextRenderingHint = SDT.TextRenderingHint.AntiAliasGridFit;
-                    g.DrawString(text, font, SD.Brushes.White, 1, 1, SD.StringFormat.GenericTypographic);
-                }
-
-                var data = bmp.LockBits(new SD.Rectangle(0, 0, w, h), SDI.ImageLockMode.ReadOnly, SDI.PixelFormat.Format32bppArgb);
-                int handle = GL.GenTexture();
-                GL.BindTexture(TextureTarget.Texture2D, handle);
-                GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
-                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, w, h, 0,
-                    PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
-                bmp.UnlockBits(data);
-
-                // mipmaps keep text smooth when it is drawn smaller than rasterized (text in frames)
-                GL.GenerateMipmap(GenerateMipmapTarget.Texture2D);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
-                GL.BindTexture(TextureTarget.Texture2D, 0);
-
-                return new LabelTexture { Handle = handle, Width = w, Height = h };
-            }
-        }
-
-        public void ClearCache()
-        {
-            foreach (var t in cache.Values) GL.DeleteTexture(t.Handle);
-            cache.Clear();
-        }
+        public void ClearCache() { }
 
         public void Dispose()
         {
-            ClearCache();
-            quad.Dispose();
+            if (atlas != null) atlas.Dispose();
+            atlas = null;
+            quads.Dispose();
         }
     }
 }

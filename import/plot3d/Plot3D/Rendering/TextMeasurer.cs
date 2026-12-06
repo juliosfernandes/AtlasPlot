@@ -58,6 +58,15 @@ namespace Plot3D.Rendering
             return new PixelSize((int)Math.Ceiling(width) + 2, (int)Math.Ceiling(height) + 2);
         }
 
+        /// <summary>Advance width of a code point in font units (<see cref="BuiltInTextMetrics.UnitsPerEm"/> per em).</summary>
+        public static int AdvanceUnits(int cp) { return Width(cp); }
+
+        /// <summary>Distance from the top of a measured box to the baseline, in pixels.</summary>
+        public static float BaselineOffset(float fontSizePx)
+        {
+            return 1 + BuiltInTextMetrics.Ascender * fontSizePx / BuiltInTextMetrics.UnitsPerEm;
+        }
+
         private static int Width(int cp)
         {
             short w;
