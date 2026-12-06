@@ -1,0 +1,38 @@
+<!--
+  Roadmap phase 0 spike: the same sources as Plot3D.csproj (old-style, net461, for VS2017 Express), built as an
+  SDK-style netstandard2.0 library by `dotnet build` (CI and the new platforms). Not part of Plot3D.sln.
+  Intermediate files go to obj.std so both projects can live in this folder.
+-->
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj.std\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Plot3D</AssemblyName>
+    <RootNamespace>Plot3D</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin.std\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the old project's build folders and the OpenGL backend (moves to Plot3D.OpenGL in phase 1) -->
+    <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+    <Compile Remove="Rendering\OpenGL\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- phase 0: OpenTK 3.3.3 only ships a net20 assembly; referenced directly to see what else breaks.
+         Phase 1 replaces it by System.Numerics. -->
+    <Reference Include="OpenTK">
+      <HintPath>..\..\packages\OpenTK.3.3.3\lib\net20\OpenTK.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>
