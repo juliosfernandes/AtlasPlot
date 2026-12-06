@@ -1,5 +1,4 @@
 using System;
-using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering.OpenGL
 {

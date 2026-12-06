@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering.OpenGL
 {
@@ -19,6 +18,19 @@ namespace Plot3D.Rendering.OpenGL
         private ShaderProgram textShader;
         private PixelSize size;
         private long frame;
+
+        private readonly Func<string, IntPtr> getProcAddress;
+
+        /// <summary>
+        /// Backend for a context created by the host. <paramref name="getProcAddress"/> returns OpenGL function
+        /// pointers of that context (wglGetProcAddress + opengl32 fallback, glXGetProcAddress, eglGetProcAddress...);
+        /// functions are loaded on the first frame, with the context current. Null: <see cref="GL.Load"/> was already
+        /// called by the host.
+        /// </summary>
+        public OpenGlBackend(Func<string, IntPtr> getProcAddress = null)
+        {
+            this.getProcAddress = getProcAddress;
+        }
 
         public string Name { get { return "OpenGL"; } }
         public bool IsInteractive { get { return true; } }
@@ -49,6 +61,13 @@ namespace Plot3D.Rendering.OpenGL
             size = canvasSize;
             frame++;
             EvictStaleMeshes();
+
+            if (!GL.IsLoaded)
+            {
+                if (getProcAddress == null)
+                    throw new InvalidOperationException("OpenGL functions are not loaded: pass getProcAddress to OpenGlBackend or call GL.Load first.");
+                GL.Load(getProcAddress);
+            }
 
             if (meshShader == null)
             {

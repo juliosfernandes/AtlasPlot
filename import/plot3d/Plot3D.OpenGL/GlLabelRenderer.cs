@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using OpenTK.Graphics.OpenGL4;
 using SD = System.Drawing;
 using SDI = System.Drawing.Imaging;
 using SDT = System.Drawing.Text;
@@ -155,7 +154,7 @@ namespace Plot3D.Rendering.OpenGL
                 GL.BindTexture(TextureTarget.Texture2D, handle);
                 GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
                 GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, w, h, 0,
-                    OpenTK.Graphics.OpenGL4.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
+                    PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
                 bmp.UnlockBits(data);
 
                 // mipmaps keep text smooth when it is drawn smaller than rasterized (text in frames)

@@ -64,6 +64,31 @@ namespace Plot3D.WinForms
 
         #region Rendering
 
+        private static IntPtr opengl32;
+
+        /// <summary>
+        /// OpenGL function pointers of the GLControl's context. wglGetProcAddress does not return the OpenGL 1.1
+        /// functions (glClear, glViewport, glDrawElements...), which are exported by opengl32.dll itself.
+        /// </summary>
+        private static IntPtr GetGlProcAddress(string name)
+        {
+            var context = (IGraphicsContextInternal)GraphicsContext.CurrentContext;
+            IntPtr p = context.GetAddress(name);
+            long v = p.ToInt64();
+            if (v == 0 || v == 1 || v == 2 || v == 3 || v == -1)
+            {
+                if (opengl32 == IntPtr.Zero) opengl32 = LoadLibrary("opengl32.dll");
+                p = GetProcAddress(opengl32, name);
+            }
+            return p;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr LoadLibrary(string fileName);
+
+        [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Ansi, ExactSpelling = true)]
+        private static extern IntPtr GetProcAddress(IntPtr module, string procName);
+
         protected override void OnPaint(PaintEventArgs e)
         {
             if (DesignMode)
@@ -74,7 +99,7 @@ namespace Plot3D.WinForms
 
             MakeCurrent();
             if (Plot.RenderManager.Backend == null)
-                Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend();   // GL objects are created lazily
+                Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend(GetGlProcAddress);   // loaded on the first frame
             Plot.Render(ClientSize.Width, ClientSize.Height);
             SwapBuffers();
             base.OnPaint(e);

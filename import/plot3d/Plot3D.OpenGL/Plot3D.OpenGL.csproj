@@ -35,9 +35,7 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="OpenTK">
-      <HintPath>..\..\packages\OpenTK.3.3.3\lib\net20\OpenTK.dll</HintPath>
-    </Reference>
+
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -47,6 +45,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="GdiTextMeasurer.cs" />
+    <Compile Include="Gl.cs" />
     <Compile Include="GlLabelRenderer.cs" />
     <Compile Include="GlMesh.cs" />
     <Compile Include="GlShaders.cs" />

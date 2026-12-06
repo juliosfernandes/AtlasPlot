@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering.OpenGL
 {
