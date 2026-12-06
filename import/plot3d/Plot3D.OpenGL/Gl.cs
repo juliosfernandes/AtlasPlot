@@ -77,6 +77,17 @@ namespace Plot3D.Rendering.OpenGL
             bindVertexArray = Load<UIntD>(get, "glBindVertexArray");
             blendFunc = Load<UIntUIntD>(get, "glBlendFunc");
             blendFuncSeparate = Load<UInt4D>(get, "glBlendFuncSeparate");
+            genFramebuffers = Load<GenD>(get, "glGenFramebuffers");
+            bindFramebuffer = Load<UIntUIntD>(get, "glBindFramebuffer");
+            deleteFramebuffers = Load<DeleteD>(get, "glDeleteFramebuffers");
+            genRenderbuffers = Load<GenD>(get, "glGenRenderbuffers");
+            bindRenderbuffer = Load<UIntUIntD>(get, "glBindRenderbuffer");
+            deleteRenderbuffers = Load<DeleteD>(get, "glDeleteRenderbuffers");
+            renderbufferStorageMultisample = Load<RenderbufferStorageMultisampleD>(get, "glRenderbufferStorageMultisample");
+            framebufferRenderbuffer = Load<UInt4D>(get, "glFramebufferRenderbuffer");
+            blitFramebuffer = Load<BlitFramebufferD>(get, "glBlitFramebuffer");
+            checkFramebufferStatus = Load<CheckFramebufferStatusD>(get, "glCheckFramebufferStatus");
+            getIntegerv = Load<GetIntegervD>(get, "glGetIntegerv");
             bufferData = Load<BufferDataD>(get, "glBufferData");
             clear = Load<UIntD>(get, "glClear");
             clearColor = Load<Float4D>(get, "glClearColor");
@@ -144,6 +155,10 @@ namespace Plot3D.Rendering.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void UIntD(uint a);
         [UnmanagedFunctionPointer(Api)] private delegate void UIntUIntD(uint a, uint b);
         [UnmanagedFunctionPointer(Api)] private delegate void UInt4D(uint a, uint b, uint c, uint d);
+        [UnmanagedFunctionPointer(Api)] private delegate void RenderbufferStorageMultisampleD(uint target, int samples, uint internalFormat, int width, int height);
+        [UnmanagedFunctionPointer(Api)] private delegate void BlitFramebufferD(int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0, int dstX1, int dstY1, uint mask, uint filter);
+        [UnmanagedFunctionPointer(Api)] private delegate uint CheckFramebufferStatusD(uint target);
+        [UnmanagedFunctionPointer(Api)] private delegate void GetIntegervD(uint pname, out int value);
         [UnmanagedFunctionPointer(Api)] private delegate void ActiveTextureD(uint texture);
         [UnmanagedFunctionPointer(Api)] private delegate void FloatD(float a);
         [UnmanagedFunctionPointer(Api)] private delegate void Float2D(float a, float b);
@@ -177,7 +192,14 @@ namespace Plot3D.Rendering.OpenGL
 
         private static ActiveTextureD activeTexture;
         private static UIntUIntD attachShader, bindBuffer, bindTexture, blendFunc, detachShader, hint;
-        private static UInt4D blendFuncSeparate;
+        private static UInt4D blendFuncSeparate, framebufferRenderbuffer;
+        private static GenD genFramebuffers, genRenderbuffers;
+        private static UIntUIntD bindFramebuffer, bindRenderbuffer;
+        private static DeleteD deleteFramebuffers, deleteRenderbuffers;
+        private static RenderbufferStorageMultisampleD renderbufferStorageMultisample;
+        private static BlitFramebufferD blitFramebuffer;
+        private static CheckFramebufferStatusD checkFramebufferStatus;
+        private static GetIntegervD getIntegerv;
         private static UIntD bindVertexArray, clear, compileShader, deleteProgram, deleteShader, depthFunc, disable,
             disableVertexAttribArray, enable, enableVertexAttribArray, generateMipmap, linkProgram, useProgram;
         private static BufferDataD bufferData;
@@ -261,6 +283,24 @@ namespace Plot3D.Rendering.OpenGL
         internal static int GenTexture() { uint t; genTextures(1, out t); return (int)t; }
         internal static int GenVertexArray() { uint a; genVertexArrays(1, out a); return (int)a; }
         public static int GetError() { return (int)getError(); }
+
+        /// <summary>glGetIntegerv for one value (e.g. 0x8CA6 GL_DRAW_FRAMEBUFFER_BINDING, 0x8D57 GL_MAX_SAMPLES).</summary>
+        public static int GetInteger(uint name) { int v; getIntegerv(name, out v); return v; }
+
+        // framebuffer objects (GL 3.0 / ES 3.0), used by GlFramebuffer
+        internal const uint Framebuffer = 0x8D40, ReadFramebuffer = 0x8CA8, DrawFramebuffer = 0x8CA9, Renderbuffer = 0x8D41;
+        internal const uint ColorAttachment0 = 0x8CE0, DepthAttachment = 0x8D00, FramebufferComplete = 0x8CD5;
+        internal const uint Rgba8 = 0x8058, DepthComponent24 = 0x81A6, Nearest = 0x2600;
+        internal static int GenFramebuffer() { uint b; genFramebuffers(1, out b); return (int)b; }
+        internal static void BindFramebuffer(uint target, int fb) { bindFramebuffer(target, (uint)fb); }
+        internal static void DeleteFramebuffer(int fb) { uint b = (uint)fb; deleteFramebuffers(1, ref b); }
+        internal static int GenRenderbuffer() { uint b; genRenderbuffers(1, out b); return (int)b; }
+        internal static void BindRenderbuffer(int rb) { bindRenderbuffer(Renderbuffer, (uint)rb); }
+        internal static void DeleteRenderbuffer(int rb) { uint b = (uint)rb; deleteRenderbuffers(1, ref b); }
+        internal static void RenderbufferStorageMultisample(int samples, uint format, int width, int height) { renderbufferStorageMultisample(Renderbuffer, samples, format, width, height); }
+        internal static void FramebufferRenderbuffer(uint attachment, int rb) { framebufferRenderbuffer(Framebuffer, attachment, Renderbuffer, (uint)rb); }
+        internal static uint CheckFramebufferStatus() { return checkFramebufferStatus(Framebuffer); }
+        internal static void BlitFramebuffer(int width, int height) { blitFramebuffer(0, 0, width, height, 0, 0, width, height, (uint)ClearBufferMask.ColorBufferBit, Nearest); }
         internal static void GetProgram(int program, GetProgramParameterName pname, out int value) { getProgramiv((uint)program, (uint)pname, out value); }
         internal static void GetShader(int shader, ShaderParameter pname, out int value) { getShaderiv((uint)shader, (uint)pname, out value); }
         internal static string GetProgramInfoLog(int program) { return InfoLog(program, getProgramInfoLog); }
