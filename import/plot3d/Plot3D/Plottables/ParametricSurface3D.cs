@@ -181,6 +181,51 @@ namespace Plot3D.Plottables
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
+        /// <summary>
+        /// Closed surfaces repeat vertices where the grid meets itself: the first and last column of a revolution, a
+        /// torus or a sphere, and the whole row that collapses into a pole. Each copy only saw the faces on its side,
+        /// so the lighting jumped across the seam. The normal sums of coincident vertices are added together (signs
+        /// aligned first: across the seam of a Möbius strip the orientation flips) and shared by all copies.
+        /// </summary>
+        private void MergeCoincidentNormals(Vector3d[] normalSums)
+        {
+            double xMin = double.MaxValue, xMax = double.MinValue, yMin = double.MaxValue, yMax = double.MinValue, zMin = double.MaxValue, zMax = double.MinValue;
+            for (int i = 0; i < Nu; i++)
+                for (int j = 0; j < Nv; j++)
+                {
+                    if (!Finite(Xs[i, j]) || !Finite(Ys[i, j]) || !Finite(Zs[i, j])) continue;
+                    xMin = Math.Min(xMin, Xs[i, j]); xMax = Math.Max(xMax, Xs[i, j]);
+                    yMin = Math.Min(yMin, Ys[i, j]); yMax = Math.Max(yMax, Ys[i, j]);
+                    zMin = Math.Min(zMin, Zs[i, j]); zMax = Math.Max(zMax, Zs[i, j]);
+                }
+            double size = Math.Max(xMax - xMin, Math.Max(yMax - yMin, zMax - zMin));
+            if (!(size > 0)) return;
+            double quantum = size * 1e-7;
+
+            var groups = new Dictionary<string, List<int>>();
+            for (int i = 0; i < Nu; i++)
+                for (int j = 0; j < Nv; j++)
+                {
+                    if (!Finite(Xs[i, j]) || !Finite(Ys[i, j]) || !Finite(Zs[i, j])) continue;
+                    string key = Math.Round(Xs[i, j] / quantum) + "," + Math.Round(Ys[i, j] / quantum) + "," + Math.Round(Zs[i, j] / quantum);
+                    List<int> list;
+                    if (!groups.TryGetValue(key, out list)) groups[key] = list = new List<int>(1);
+                    list.Add(Vertex(i, j));
+                }
+            foreach (var list in groups.Values)
+            {
+                if (list.Count < 2) continue;
+                Vector3d sum = normalSums[list[0]];
+                for (int k = 1; k < list.Count; k++)
+                {
+                    Vector3d other = normalSums[list[k]];
+                    sum += Vector3d.Dot(sum, other) < 0 ? -other : other;
+                }
+                foreach (int v in list)
+                    normalSums[v] = Vector3d.Dot(normalSums[v], sum) < 0 ? -sum : sum;
+            }
+        }
+
         protected override void BuildGeometry()
         {
             int nu = Nu, nv = Nv, n = nu * nv;
@@ -226,6 +271,8 @@ namespace Plot3D.Plottables
                     AddEdge(edges, edgeIndices, d, a);
                 }
             }
+
+            MergeCoincidentNormals(normalSums);
 
             var normals = new float[n * 3];
             for (int v = 0; v < n; v++)
