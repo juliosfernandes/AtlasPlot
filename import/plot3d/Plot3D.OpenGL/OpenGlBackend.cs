@@ -16,7 +16,11 @@ namespace Plot3D.Rendering.OpenGL
         private readonly GlLabelRenderer labels = new GlLabelRenderer();
         private ShaderProgram meshShader;
         private ShaderProgram textShader;
+        private ShaderProgram strokeShader;
+        private readonly Dictionary<MeshData, GlStrokeMesh> lineQuads = new Dictionary<MeshData, GlStrokeMesh>();
+        private readonly Dictionary<MeshData, GlStrokeMesh> pointQuads = new Dictionary<MeshData, GlStrokeMesh>();
         private PixelSize size;
+        private int viewportWidth, viewportHeight;
         private long frame;
 
         private readonly Func<string, IntPtr> getProcAddress;
@@ -39,7 +43,7 @@ namespace Plot3D.Rendering.OpenGL
         public int EvictAfterFrames { get; set; } = 600;
 
         /// <summary>Number of meshes currently held on the GPU.</summary>
-        public int CachedMeshCount { get { return meshes.Count; } }
+        public int CachedMeshCount { get { return meshes.Count + lineQuads.Count + pointQuads.Count; } }
 
         /// <summary>Number of uploads since creation; stays constant while only the camera moves.</summary>
         public int UploadCount { get; private set; }
@@ -55,6 +59,12 @@ namespace Plot3D.Rendering.OpenGL
 
         /// <summary>Smooths lines when the context has no multisampling (MSAA already anti-aliases lines).</summary>
         public bool SmoothLines { get; set; } = true;
+
+        /// <summary>
+        /// Draws lines and markers as screen-space quads (any width, round caps, markers clipped per pixel instead
+        /// of vanishing when their center leaves the view). False: GL_LINES / point sprites, as before.
+        /// </summary>
+        public bool ScreenSpaceStrokes { get; set; } = true;
 
         public void BeginFrame(PixelSize canvasSize)
         {
@@ -73,6 +83,7 @@ namespace Plot3D.Rendering.OpenGL
             {
                 meshShader = new ShaderProgram("Mesh", GlShaders.MeshVertex, GlShaders.MeshFragment);
                 textShader = new ShaderProgram("Text", GlShaders.TextVertex, GlShaders.TextFragment);
+                strokeShader = new ShaderProgram("Stroke", GlShaders.StrokeVertex, GlShaders.StrokeFragment);
             }
 
             ResetViewport();
@@ -116,16 +127,25 @@ namespace Plot3D.Rendering.OpenGL
         {
             // GL viewports start at the bottom-left corner
             GL.Viewport(x, size.Height - y - height, width, height);
+            viewportWidth = width;
+            viewportHeight = height;
         }
 
         public void ResetViewport()
         {
             GL.Viewport(0, 0, size.Width, size.Height);
+            viewportWidth = size.Width;
+            viewportHeight = size.Height;
         }
 
         public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (mesh == null || mesh.IsEmpty) return;
+            if (ScreenSpaceStrokes && kind != PrimitiveKind.Triangles)
+            {
+                DrawStrokes(mesh, kind, toClip, style);
+                return;
+            }
             GlMesh gl = GetCompiled(mesh);
             if (!gl.HasColors && !style.Color.HasValue) return; // nothing to color it with
 
@@ -160,6 +180,45 @@ namespace Plot3D.Rendering.OpenGL
             GL.LineWidth(1f);
 
             GL.Disable(EnableCap.PolygonOffsetFill);
+            ApplyDepth(DepthMode.Normal);
+        }
+
+        private void DrawStrokes(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
+        {
+            bool points = kind == PrimitiveKind.Points;
+            var cache = points ? pointQuads : lineQuads;
+            GlStrokeMesh quads;
+            if (!cache.TryGetValue(mesh, out quads)) { quads = new GlStrokeMesh(); cache[mesh] = quads; }
+            if (quads.UploadedVersion != mesh.Version) { quads.Upload(mesh, kind); UploadCount++; }
+            quads.LastUsedFrame = frame;
+            if (!quads.HasColors && !style.Color.HasValue) return;
+
+            ApplyDepth(style.Depth);
+            var s = strokeShader;
+            s.Use();
+            s.Set("uMvp", toClip);
+            s.Set("uViewport", new Vector2(Math.Max(1, viewportWidth), Math.Max(1, viewportHeight)));
+            s.Set("uMode", points ? 1 : 0);
+            s.Set("uWidth", Math.Max(0.1f, style.LineWidth));
+            s.Set("uPointSize", style.PointSize);
+            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
+            s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
+            s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
+            s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
+            s.Set("uOpacity", style.Opacity);
+            if (style.Depth == DepthMode.Normal)
+            {
+                s.Set("uPass", 1);
+                quads.Draw();
+                GL.DepthMask(false);
+                s.Set("uPass", 2);
+                quads.Draw();
+            }
+            else
+            {
+                s.Set("uPass", 0);
+                quads.Draw();
+            }
             ApplyDepth(DepthMode.Normal);
         }
 
@@ -246,6 +305,11 @@ namespace Plot3D.Rendering.OpenGL
                 meshes[key].Dispose();
                 meshes.Remove(key);
             }
+            foreach (var cache in new[] { lineQuads, pointQuads })
+            {
+                var old = cache.Where(kv => kv.Key.IsReleased || frame - kv.Value.LastUsedFrame > EvictAfterFrames).Select(kv => kv.Key).ToList();
+                foreach (var key in old) { cache[key].Dispose(); cache.Remove(key); }
+            }
         }
 
         private static void ApplyDepth(DepthMode mode)
@@ -282,6 +346,11 @@ namespace Plot3D.Rendering.OpenGL
         {
             foreach (var m in meshes.Values) m.Dispose();
             meshes.Clear();
+            foreach (var m in lineQuads.Values.Concat(pointQuads.Values)) m.Dispose();
+            lineQuads.Clear();
+            pointQuads.Clear();
+            if (strokeShader != null) strokeShader.Dispose();
+            strokeShader = null;
             labels.Dispose();
             if (meshShader != null) meshShader.Dispose();
             if (textShader != null) textShader.Dispose();

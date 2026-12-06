@@ -49,6 +49,7 @@
     <Compile Include="GlLabelRenderer.cs" />
     <Compile Include="GlMesh.cs" />
     <Compile Include="GlShaders.cs" />
+    <Compile Include="GlStrokeMesh.cs" />
     <Compile Include="GpuMesh.cs" />
     <Compile Include="OpenGlBackend.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
