@@ -98,9 +98,11 @@
     <Compile Include="RenderActions\StandardRenderActions.cs" />
     <Compile Include="RenderManager.cs" />
     <Compile Include="RenderPack.cs" />
+    <Compile Include="Rendering\BuiltInTextMetrics.cs" />
     <Compile Include="Rendering\GeometryKey.cs" />
     <Compile Include="Rendering\IRenderBackend.cs" />
     <Compile Include="Rendering\MeshData.cs" />
+    <Compile Include="Rendering\OpenGL\GdiTextMeasurer.cs" />
     <Compile Include="Rendering\OpenGL\GlLabelRenderer.cs" />
     <Compile Include="Rendering\OpenGL\GlMesh.cs" />
     <Compile Include="Rendering\OpenGL\GlShaders.cs" />

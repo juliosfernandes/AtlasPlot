@@ -25,7 +25,16 @@ namespace Plot3D.Rendering.OpenGL
         private readonly GpuMesh quad = new GpuMesh(2, 2);
         private readonly float[] quadVertices = new float[6 * 4];
 
-        public string FontFamily { get; set; } = TextMeasurer.DefaultFontFamily;
+        private readonly GdiTextMeasurer measurer = new GdiTextMeasurer();
+
+        public string FontFamily
+        {
+            get { return measurer.FontFamily; }
+            set { measurer.FontFamily = value; }
+        }
+
+        /// <summary>Box of a label as this renderer rasterizes it.</summary>
+        public PixelSize Measure(string text, float fontSizePx) { return measurer.Measure(text, fontSizePx); }
         public int MaxCachedLabels { get; set; } = 2000;
 
         public void DrawText(ShaderProgram shader, PixelSize canvas, string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
@@ -135,7 +144,7 @@ namespace Plot3D.Rendering.OpenGL
 
         private LabelTexture Rasterize(string text, float fontSizePx)
         {
-            PixelSize size = TextMeasurer.Measure(text, fontSizePx, FontFamily);
+            PixelSize size = measurer.Measure(text, fontSizePx);
             int w = Math.Max(1, size.Width), h = Math.Max(1, size.Height);
 
             using (var font = new SD.Font(FontFamily, fontSizePx, SD.FontStyle.Regular, SD.GraphicsUnit.Pixel))

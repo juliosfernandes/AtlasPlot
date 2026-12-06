@@ -160,7 +160,7 @@ namespace Plot3D.Rendering.OpenGL
 
         public PixelSize MeasureText(string text, float fontSizePx)
         {
-            return TextMeasurer.Measure(text, fontSizePx, labels.FontFamily);
+            return labels.Measure(text, fontSizePx);
         }
 
         private GlMesh GetCompiled(MeshData mesh)

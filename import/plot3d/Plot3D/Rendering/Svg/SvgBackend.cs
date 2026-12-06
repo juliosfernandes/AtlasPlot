@@ -19,7 +19,11 @@ namespace Plot3D.Rendering.Svg
 
         public override string Name { get { return "SVG"; } }
 
-        public string FontFamily { get; set; } = "Segoe UI, Helvetica, Arial, sans-serif";
+        /// <summary>
+        /// Font stack written to the SVG. The default matches the built-in text metrics (Liberation Sans = Arial
+        /// metrics), so text drawn by the viewer has the size the layout assumed on Windows, macOS and Linux.
+        /// </summary>
+        public string FontFamily { get; set; } = "Arial, 'Liberation Sans', Helvetica, sans-serif";
 
         /// <summary>
         /// Strokes opaque triangles with their own fill so anti-aliasing does not leave hairline seams between

@@ -1,40 +1,77 @@
 using System;
 using System.Collections.Generic;
-using SD = System.Drawing;
 
 namespace Plot3D.Rendering
 {
-    /// <summary>Measures text with System.Drawing (used by backends that do not rasterize text themselves).</summary>
+    /// <summary>Measures the box of a single-line text in pixels (width × line height).</summary>
+    public interface ITextMeasurer
+    {
+        PixelSize Measure(string text, float fontSizePx);
+    }
+
+    /// <summary>
+    /// Text measurement used by backends that do not rasterize text themselves (SVG) and by layout code.
+    /// The default, <see cref="BuiltInTextMeasurer"/>, needs no font installed and no System.Drawing, so it gives
+    /// the same layout on every platform. Backends that rasterize text (Skia, OpenGL) measure with their own fonts.
+    /// </summary>
     public static class TextMeasurer
     {
-        private static readonly Dictionary<string, PixelSize> cache = new Dictionary<string, PixelSize>();
-        private static readonly object sync = new object();
+        private static ITextMeasurer current = new BuiltInTextMeasurer();
 
-        public static string DefaultFontFamily = "Segoe UI";
+        public static ITextMeasurer Current
+        {
+            get { return current; }
+            set { current = value ?? new BuiltInTextMeasurer(); }
+        }
 
-        public static PixelSize Measure(string text, float fontSizePx, string fontFamily = null)
+        public static PixelSize Measure(string text, float fontSizePx)
+        {
+            return current.Measure(text, fontSizePx);
+        }
+    }
+
+    /// <summary>
+    /// Measures with embedded advance widths of Liberation Sans (metric-compatible with Arial; see
+    /// tools/gen_text_metrics.py). Matches what SVG viewers draw with the SVG backend's default font stack.
+    /// </summary>
+    public sealed class BuiltInTextMeasurer : ITextMeasurer
+    {
+        private static readonly Dictionary<int, short> extra = BuildLookup();
+
+        public PixelSize Measure(string text, float fontSizePx)
         {
             if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);
-            fontFamily = fontFamily ?? DefaultFontFamily;
-            string key = fontFamily + "|" + fontSizePx.ToString("0.#") + "|" + text;
-
-            lock (sync)
+            long units = 0;
+            for (int i = 0; i < text.Length; i++)
             {
-                PixelSize size;
-                if (cache.TryGetValue(key, out size)) return size;
-
-                using (var font = new SD.Font(fontFamily, fontSizePx, SD.FontStyle.Regular, SD.GraphicsUnit.Pixel))
-                using (var bmp = new SD.Bitmap(1, 1))
-                using (var g = SD.Graphics.FromImage(bmp))
+                int cp = text[i];
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
                 {
-                    SD.SizeF s = g.MeasureString(text, font, SD.PointF.Empty, SD.StringFormat.GenericTypographic);
-                    size = new PixelSize((int)Math.Ceiling(s.Width) + 2, (int)Math.Ceiling(s.Height) + 2);
+                    cp = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;
                 }
-
-                if (cache.Count > 5000) cache.Clear();
-                cache[key] = size;
-                return size;
+                units += Width(cp);
             }
+            float scale = fontSizePx / BuiltInTextMetrics.UnitsPerEm;
+            float width = units * scale;
+            float height = (BuiltInTextMetrics.Ascender + BuiltInTextMetrics.Descender) * scale;
+            return new PixelSize((int)Math.Ceiling(width) + 2, (int)Math.Ceiling(height) + 2);
+        }
+
+        private static int Width(int cp)
+        {
+            short w;
+            if (extra.TryGetValue(cp, out w) && w >= 0) return w;
+            return BuiltInTextMetrics.FallbackWidth;
+        }
+
+        private static Dictionary<int, short> BuildLookup()
+        {
+            var lookup = new Dictionary<int, short>();
+            foreach (var range in BuiltInTextMetrics.Ranges)
+                for (int k = 0; k < range.Widths.Length; k++)
+                    lookup[range.First + k] = range.Widths[k];
+            return lookup;
         }
     }
 }
