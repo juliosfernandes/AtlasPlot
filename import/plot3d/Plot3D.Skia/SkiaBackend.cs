@@ -230,9 +230,12 @@ namespace Plot3D.Skia
                 this.stroke = stroke;
             }
 
+            /// <summary>Vertices per DrawVertices call: Skia's native code crashed with very large batches (Windows).</summary>
+            private const int MaxBatchVertices = 30000;
+
             public void AddTriangle(Primitive2D p)
             {
-                if (lines.Count > 0) Flush();
+                if (lines.Count > 0 || positions.Count >= MaxBatchVertices) Flush();
                 positions.Add(new SKPoint(p.P0.X, p.P0.Y));
                 positions.Add(new SKPoint(p.P1.X, p.P1.Y));
                 positions.Add(new SKPoint(p.P2.X, p.P2.Y));
@@ -250,7 +253,7 @@ namespace Plot3D.Skia
             public void AddLine(Primitive2D p)
             {
                 SKColor c = ToSk(p.Color);
-                if (positions.Count > 0 || (lines.Count > 0 && (c != lineColor || p.Size != lineWidth))) Flush();
+                if (positions.Count > 0 || lines.Count >= MaxBatchVertices || (lines.Count > 0 && (c != lineColor || p.Size != lineWidth))) Flush();
                 lineColor = c;
                 lineWidth = p.Size;
                 lines.Add(new SKPoint(p.P0.X, p.P0.Y));
