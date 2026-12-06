@@ -113,12 +113,12 @@ namespace Plot3D.Skia
                     // others without left the background showing through where the two kinds meet. Silhouettes are
                     // smoothed by supersampling in GetImage; only anti-aliased translucent triangles (HideSeams off) and
                     // vector output (PDF) are painted one by one.
-                    if (p.Kind == Primitive2DKind.Triangle && !VectorOutput && (p.Smooth || p.Color.W >= 0.999f || !TriangleAntialias(p)))
+                    if (p.Kind == Primitive2DKind.Triangle && !VectorOutput && Batch.Safe(p) && (p.Smooth || p.Color.W >= 0.999f || !TriangleAntialias(p)))
                     {
                         batch.AddTriangle(p);
                         continue;
                     }
-                    if (p.Kind == Primitive2DKind.Line && BatchLines)
+                    if (p.Kind == Primitive2DKind.Line && BatchLines && Batch.Safe(p))
                     {
                         batch.AddLine(p);
                         continue;
@@ -231,7 +231,29 @@ namespace Plot3D.Skia
             }
 
             /// <summary>Vertices per DrawVertices call: Skia's native code crashed with very large batches (Windows).</summary>
-            private const int MaxBatchVertices = 30000;
+            private const int MaxBatchVertices = 12000;
+
+            /// <summary>
+            /// Largest coordinate sent to DrawVertices/DrawPoints. Skia's native batch rasterizers have crashed on
+            /// Windows with non-finite or very distant vertices (geometry crossing the near plane); such primitives
+            /// are drawn one by one as paths instead.
+            /// </summary>
+            private const float MaxCoordinate = 1e5f;
+
+            private static bool Ok(float v) { return !float.IsNaN(v) && v > -MaxCoordinate && v < MaxCoordinate; }
+
+            private static bool Ok(Vector4 c) { return !float.IsNaN(c.X) && !float.IsNaN(c.Y) && !float.IsNaN(c.Z) && !float.IsNaN(c.W); }
+
+            public static bool Safe(Primitive2D p)
+            {
+                if (!Ok(p.P0.X) || !Ok(p.P0.Y) || !Ok(p.P1.X) || !Ok(p.P1.Y) || !Ok(p.Color)) return false;
+                if (p.Kind == Primitive2DKind.Triangle)
+                {
+                    if (!Ok(p.P2.X) || !Ok(p.P2.Y)) return false;
+                    if (p.Smooth && (!Ok(p.C0) || !Ok(p.C1) || !Ok(p.C2))) return false;
+                }
+                return true;
+            }
 
             public void AddTriangle(Primitive2D p)
             {

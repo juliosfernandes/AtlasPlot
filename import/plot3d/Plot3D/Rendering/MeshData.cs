@@ -157,6 +157,7 @@ namespace Plot3D.Rendering
                     else
                         diffuse = Math.Abs(nl);
                 }
+                if (float.IsNaN(diffuse)) diffuse = 1f;
                 float light = Ambient + (1f - Ambient) * diffuse;
                 c = new Vector4(c.X * light, c.Y * light, c.Z * light, c.W);
             }
