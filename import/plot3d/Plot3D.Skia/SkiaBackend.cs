@@ -103,8 +103,23 @@ namespace Plot3D.Skia
             using (var stroke = new SKPaint { IsAntialias = Antialias, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round })
             using (var path = new SKPath())
             {
+                var batch = new Batch(canvas, fill, stroke);
                 foreach (Primitive2D p in GetSortedPrimitives())
                 {
+                    // consecutive triangles drawn without anti-aliasing, and consecutive lines of the same color and width,
+                    // go to Skia in one call: far fewer calls (much faster in WebAssembly) and no pixel gaps between
+                    // triangles of one mesh. Paint order is unchanged.
+                    if (p.Kind == Primitive2DKind.Triangle && !VectorOutput && (p.Smooth || !TriangleAntialias(p)))
+                    {
+                        batch.AddTriangle(p);
+                        continue;
+                    }
+                    if (p.Kind == Primitive2DKind.Line && BatchLines)
+                    {
+                        batch.AddLine(p);
+                        continue;
+                    }
+                    batch.Flush();
                     switch (p.Kind)
                     {
                         case Primitive2DKind.Triangle when p.Smooth && VectorOutput:
@@ -178,6 +193,87 @@ namespace Plot3D.Skia
                             }
                             break;
                     }
+                }
+                batch.Flush();
+            }
+        }
+
+        /// <summary>Draws consecutive lines of the same color and width in one call (default true).</summary>
+        public bool BatchLines { get; set; } = true;
+
+        /// <summary>Whether a flat triangle is painted with anti-aliasing (as a path) rather than in a batch.</summary>
+        private bool TriangleAntialias(Primitive2D p)
+        {
+            bool opaque = p.Color.W >= 0.999f;
+            return Antialias && (opaque || !HideSeams);
+        }
+
+        /// <summary>Accumulates triangles (DrawVertices) or lines (DrawPoints) and flushes them in one Skia call.</summary>
+        private sealed class Batch
+        {
+            private readonly SKCanvas canvas;
+            private readonly SKPaint fill, stroke;
+            private readonly List<SKPoint> positions = new List<SKPoint>();
+            private readonly List<SKColor> colors = new List<SKColor>();
+            private readonly List<SKPoint> lines = new List<SKPoint>();
+            private SKColor lineColor;
+            private float lineWidth;
+
+            public Batch(SKCanvas canvas, SKPaint fill, SKPaint stroke)
+            {
+                this.canvas = canvas;
+                this.fill = fill;
+                this.stroke = stroke;
+            }
+
+            public void AddTriangle(Primitive2D p)
+            {
+                if (lines.Count > 0) Flush();
+                positions.Add(new SKPoint(p.P0.X, p.P0.Y));
+                positions.Add(new SKPoint(p.P1.X, p.P1.Y));
+                positions.Add(new SKPoint(p.P2.X, p.P2.Y));
+                if (p.Smooth)
+                {
+                    colors.Add(ToSk(p.C0)); colors.Add(ToSk(p.C1)); colors.Add(ToSk(p.C2));
+                }
+                else
+                {
+                    SKColor c = ToSk(p.Color);
+                    colors.Add(c); colors.Add(c); colors.Add(c);
+                }
+            }
+
+            public void AddLine(Primitive2D p)
+            {
+                SKColor c = ToSk(p.Color);
+                if (positions.Count > 0 || (lines.Count > 0 && (c != lineColor || p.Size != lineWidth))) Flush();
+                lineColor = c;
+                lineWidth = p.Size;
+                lines.Add(new SKPoint(p.P0.X, p.P0.Y));
+                lines.Add(new SKPoint(p.P1.X, p.P1.Y));
+            }
+
+            public void Flush()
+            {
+                if (positions.Count > 0)
+                {
+                    // vertex colors are used as they are with a white paint
+                    var color = fill.Color;
+                    bool antialias = fill.IsAntialias;
+                    fill.Color = SKColors.White;
+                    fill.IsAntialias = false;
+                    canvas.DrawVertices(SKVertexMode.Triangles, positions.ToArray(), colors.ToArray(), fill);
+                    fill.Color = color;
+                    fill.IsAntialias = antialias;
+                    positions.Clear();
+                    colors.Clear();
+                }
+                if (lines.Count > 0)
+                {
+                    stroke.Color = lineColor;
+                    stroke.StrokeWidth = lineWidth;
+                    canvas.DrawPoints(SKPointMode.Lines, lines.ToArray(), stroke);
+                    lines.Clear();
                 }
             }
         }
