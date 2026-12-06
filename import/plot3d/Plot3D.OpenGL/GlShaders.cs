@@ -80,6 +80,7 @@ uniform int uPointShape;      // 0 = not a point draw, otherwise MarkerShape
 uniform float uPointStroke;   // stroke width as a fraction of the point size
 uniform int uLit;
 uniform vec3 uLightDir;
+uniform vec3 uViewDir;        // towards the camera; zero: |n.L| (older two-sided lighting)
 uniform float uAmbient;
 uniform float uOpacity;
 out vec4 FragColor;
@@ -97,7 +98,13 @@ void main()
     }
     if (uLit == 1)
     {
-        float diffuse = abs(dot(normalize(vNormal), normalize(uLightDir)));
+        vec3 n = normalize(vNormal);
+        float nl = dot(n, normalize(uLightDir));
+        float diffuse;
+        if (dot(uViewDir, uViewDir) > 0.0)
+            diffuse = max(dot(n, uViewDir) < 0.0 ? -nl : nl, 0.0);   // normal turned towards the camera
+        else
+            diffuse = abs(nl);
         color.rgb *= uAmbient + (1.0 - uAmbient) * diffuse;
     }
     FragColor = vec4(color.rgb, color.a * uOpacity);

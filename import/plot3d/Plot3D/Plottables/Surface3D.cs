@@ -245,6 +245,7 @@ namespace Plot3D.Plottables
                 Lit = IsLit,
                 NormalScale = Axes.NormalScale,
                 LightDirection = Axes.Scene.LightDirection,
+                ViewDirection = Axes.Scene.ViewDirection,
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,

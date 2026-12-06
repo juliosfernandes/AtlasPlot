@@ -52,6 +52,16 @@ namespace Plot3D
         /// <summary>Direction towards the light in world coordinates (headlight).</summary>
         public Vector3 LightDirection { get; internal set; }
 
+        /// <summary>Unit direction from the target towards the camera (world space), for two-sided lighting.</summary>
+        public Vector3 ViewDirection
+        {
+            get
+            {
+                Vector3 d = Eye - Target;
+                return d.LengthSquared() > 0 ? Vector3.Normalize(d) : Vector3.UnitZ;
+            }
+        }
+
         /// <summary>Half-extents of the world box that every axes maps its data into.</summary>
         public Vector3 BoxAspect { get; private set; }
 

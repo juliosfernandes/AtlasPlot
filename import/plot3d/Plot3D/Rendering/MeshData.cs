@@ -114,6 +114,14 @@ namespace Plot3D.Rendering
         /// <summary>Direction towards the light in world space.</summary>
         public Vector3 LightDirection { get; set; } = Vector3.UnitZ;
 
+        /// <summary>
+        /// Direction towards the camera in world space (<see cref="SceneTransform.ViewDirection"/>). With it, two-sided
+        /// lighting turns each normal towards the camera and lights it with max(0, n·L): the side of a closed body that
+        /// faces away from a fixed light gets only the ambient term. Zero: the older |n·L|, which also lit that side
+        /// and left a crease where n·L changes sign.
+        /// </summary>
+        public Vector3 ViewDirection { get; set; }
+
         public float Ambient { get; set; } = 0.35f;
 
         /// <summary>Multiplies the alpha of every color.</summary>
@@ -139,7 +147,16 @@ namespace Plot3D.Rendering
             {
                 Vector3 n = dataNormal * NormalScale;
                 float len = n.Length();
-                float diffuse = len > 0 ? Math.Abs(Vector3.Dot(n / len, Vector3.Normalize(LightDirection))) : 1f;
+                float diffuse = 1f;
+                if (len > 0)
+                {
+                    Vector3 nn = n / len;
+                    float nl = Vector3.Dot(nn, Vector3.Normalize(LightDirection));
+                    if (ViewDirection.LengthSquared() > 0)
+                        diffuse = Math.Max(0f, Vector3.Dot(nn, ViewDirection) < 0 ? -nl : nl);   // normal faces the camera
+                    else
+                        diffuse = Math.Abs(nl);
+                }
                 float light = Ambient + (1f - Ambient) * diffuse;
                 c = new Vector4(c.X * light, c.Y * light, c.Z * light, c.W);
             }

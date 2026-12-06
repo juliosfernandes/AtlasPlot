@@ -196,6 +196,7 @@ namespace Plot3D.Rendering.OpenGL
             s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
             s.Set("uLit", style.Lit && gl.HasNormals ? 1 : 0);
             s.Set("uLightDir", style.LightDirection);
+            s.Set("uViewDir", style.ViewDirection);
             s.Set("uAmbient", style.Ambient);
             s.Set("uOpacity", style.Opacity);
 
