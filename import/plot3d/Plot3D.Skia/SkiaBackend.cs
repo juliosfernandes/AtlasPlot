@@ -133,7 +133,7 @@ namespace Plot3D.Skia
                         case Primitive2DKind.Triangle when p.Smooth:
                             // Gouraud: Skia interpolates the vertex colors (white paint keeps them unchanged)
                             fill.Color = SKColors.White;
-                            canvas.DrawVertices(SKVertexMode.Triangles,
+                            DrawTriangles(canvas,
                                 new[] { new SKPoint(p.P0.X, p.P0.Y), new SKPoint(p.P1.X, p.P1.Y), new SKPoint(p.P2.X, p.P2.Y) },
                                 new[] { ToSk(p.C0), ToSk(p.C1), ToSk(p.C2) },
                                 fill);
@@ -199,6 +199,21 @@ namespace Plot3D.Skia
                     }
                 }
                 batch.Flush();
+            }
+        }
+
+        /// <summary>
+        /// Gouraud triangles with per-vertex colors. SkiaSharp 2.88's DrawVertices(mode, points, colors, paint) builds an
+        /// SKVertices it does not keep alive during the native call, so the garbage collector can finalize it while Skia
+        /// is still reading it (an intermittent AccessViolationException, more likely with large batches). Here the
+        /// vertices are owned and disposed only after the draw.
+        /// </summary>
+        private static void DrawTriangles(SKCanvas canvas, SKPoint[] positions, SKColor[] colors, SKPaint paint)
+        {
+            using (SKVertices vertices = SKVertices.CreateCopy(SKVertexMode.Triangles, positions, colors))
+            {
+                canvas.DrawVertices(vertices, SKBlendMode.Modulate, paint);
+                GC.KeepAlive(vertices);
             }
         }
 
@@ -291,7 +306,7 @@ namespace Plot3D.Skia
                     bool antialias = fill.IsAntialias;
                     fill.Color = SKColors.White;
                     fill.IsAntialias = false;
-                    canvas.DrawVertices(SKVertexMode.Triangles, positions.ToArray(), colors.ToArray(), fill);
+                    DrawTriangles(canvas, positions.ToArray(), colors.ToArray(), fill);
                     fill.Color = color;
                     fill.IsAntialias = antialias;
                     positions.Clear();
