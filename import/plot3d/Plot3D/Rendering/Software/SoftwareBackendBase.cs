@@ -98,6 +98,7 @@ namespace Plot3D.Rendering.Software
             CanvasSize = size;
             items.Clear();
             pending.Clear();
+            edgesAttached = false;
             meshesInFrame = 0;
             order = 0;
             ResetViewport();
@@ -461,6 +462,7 @@ namespace Plot3D.Rendering.Software
         public IEnumerable<Primitive2D> GetSortedPrimitives()
         {
             FlushPending();
+            AttachEdgesToFaces();
             if (!ResolveIntersections || meshesInFrame < 2)
                 return items
                     .OrderBy(p => p.Layer)
@@ -474,6 +476,62 @@ namespace Plot3D.Rendering.Software
             LastIntersectionStats.OrderMilliseconds = watch.Elapsed.TotalMilliseconds;
             result.AddRange(items.Where(p => p.Layer > 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
             return result;
+        }
+
+        /// <summary>
+        /// A mesh edge (a line lying on the border of scene triangles) is painted right after the nearest triangle that
+        /// contains it, instead of relying only on the push-back bias of the faces. The bias is a fraction of the whole
+        /// mesh's depth range, which can exceed the local thickness of a thin feature (the tip of a peak seen up close):
+        /// edges of the back side then showed through the front faces. Edges are matched by their screen end points
+        /// (the same vertices project to the same pixels).
+        /// </summary>
+        private void AttachEdgesToFaces()
+        {
+            if (edgesAttached) return;
+            edgesAttached = true;
+            var nearestFace = new Dictionary<EdgeKey, double>();
+            foreach (var p in items)
+            {
+                if (p.Layer != 0 || p.Kind != Primitive2DKind.Triangle) continue;
+                AddFaceEdge(nearestFace, p.P0, p.P1, p.Depth);
+                AddFaceEdge(nearestFace, p.P1, p.P2, p.Depth);
+                AddFaceEdge(nearestFace, p.P2, p.P0, p.Depth);
+            }
+            if (nearestFace.Count == 0) return;
+            foreach (var p in items)
+            {
+                if (p.Layer != 0 || p.Kind != Primitive2DKind.Line) continue;
+                double depth;
+                if (nearestFace.TryGetValue(new EdgeKey(p.P0, p.P1), out depth)) p.Depth = depth - 1e-9;
+            }
+        }
+
+        private bool edgesAttached;
+
+        private static void AddFaceEdge(Dictionary<EdgeKey, double> map, Pixel a, Pixel b, double depth)
+        {
+            var key = new EdgeKey(a, b);
+            double current;
+            if (!map.TryGetValue(key, out current) || depth < current) map[key] = depth;
+        }
+
+        /// <summary>Unordered pair of screen points, quantized to 1/64 pixel.</summary>
+        private struct EdgeKey : System.IEquatable<EdgeKey>
+        {
+            private readonly int x0, y0, x1, y1;
+
+            public EdgeKey(Pixel a, Pixel b)
+            {
+                int ax = Q(a.X), ay = Q(a.Y), bx = Q(b.X), by = Q(b.Y);
+                bool swap = ax > bx || (ax == bx && ay > by);
+                x0 = swap ? bx : ax; y0 = swap ? by : ay; x1 = swap ? ax : bx; y1 = swap ? ay : by;
+            }
+
+            private static int Q(float v) { return float.IsNaN(v) ? int.MinValue : (int)System.Math.Round(v * 64.0); }
+
+            public bool Equals(EdgeKey o) { return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1; }
+            public override bool Equals(object obj) { return obj is EdgeKey && Equals((EdgeKey)obj); }
+            public override int GetHashCode() { unchecked { return ((x0 * 397 ^ y0) * 397 ^ x1) * 397 ^ y1; } }
         }
 
         public int PrimitiveCount { get { FlushPending(); return items.Count; } }
