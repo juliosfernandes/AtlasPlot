@@ -67,6 +67,24 @@ namespace Plot3D.Skia
             Save(plot, path, width, height, SKEncodedImageFormat.Jpeg, quality);
         }
 
+        /// <summary>Vector PDF in memory (one page of width × height points), e.g. for a web response.</summary>
+        public static byte[] GetPdfBytes(this Plot plot, int width, int height)
+        {
+            var backend = new SkiaBackend { VectorOutput = true };
+            plot.Render(backend, width, height);
+            using (var stream = new SKDynamicMemoryWStream())
+            {
+                using (var document = SKDocument.CreatePdf(stream))
+                {
+                    SKCanvas canvas = document.BeginPage(width, height);
+                    backend.Paint(canvas);
+                    document.EndPage();
+                    document.Close();
+                }
+                using (SKData data = stream.DetachAsData()) return data.ToArray();
+            }
+        }
+
         /// <summary>Vector PDF (one page of width × height points).</summary>
         public static void SavePdf(this Plot plot, string path, int width, int height)
         {
