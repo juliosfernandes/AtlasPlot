@@ -109,7 +109,11 @@ namespace Plot3D.Skia
                     // consecutive triangles drawn without anti-aliasing, and consecutive lines of the same color and width,
                     // go to Skia in one call: far fewer calls (much faster in WebAssembly) and no pixel gaps between
                     // triangles of one mesh. Paint order is unchanged.
-                    if (p.Kind == Primitive2DKind.Triangle && !VectorOutput && (p.Smooth || !TriangleAntialias(p)))
+                    // every raster triangle goes to the batch (one watertight mesh): drawing some with anti-aliasing and
+                    // others without left the background showing through where the two kinds meet. Silhouettes are
+                    // smoothed by supersampling in GetImage; only anti-aliased translucent triangles (HideSeams off) and
+                    // vector output (PDF) are painted one by one.
+                    if (p.Kind == Primitive2DKind.Triangle && !VectorOutput && (p.Smooth || p.Color.W >= 0.999f || !TriangleAntialias(p)))
                     {
                         batch.AddTriangle(p);
                         continue;
