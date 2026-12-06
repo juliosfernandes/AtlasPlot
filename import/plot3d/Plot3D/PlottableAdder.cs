@@ -19,11 +19,13 @@ namespace Plot3D
             this.plot = plot;
         }
 
-        public Color[] Palette { get; set; } = global::Plot3D.Palette.Category10;
+        /// <summary>Colors given to new plottables in turn (lines, markers, solid surfaces). Default: Category10.</summary>
+        public IPalette Palette { get; set; } = global::Plot3D.Palette.Default;
 
+        /// <summary>The next palette color (each call advances to the following one).</summary>
         public Color GetNextColor()
         {
-            Color c = Palette[nextColorIndex % Palette.Length];
+            Color c = Palette.GetColor(nextColorIndex);
             nextColorIndex++;
             return c;
         }

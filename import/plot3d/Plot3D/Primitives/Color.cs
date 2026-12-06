@@ -84,16 +84,4 @@ namespace Plot3D
         public static readonly Color Orange = new Color(255, 127, 14);
         public static readonly Color Transparent = new Color(0, 0, 0, 0);
     }
-
-    /// <summary>Default categorical palette (Category10), used by <see cref="PlottableAdder"/>.</summary>
-    public static class Palette
-    {
-        public static readonly Color[] Category10 =
-        {
-            Color.FromHex("#1f77b4"), Color.FromHex("#ff7f0e"), Color.FromHex("#2ca02c"),
-            Color.FromHex("#d62728"), Color.FromHex("#9467bd"), Color.FromHex("#8c564b"),
-            Color.FromHex("#e377c2"), Color.FromHex("#7f7f7f"), Color.FromHex("#bcbd22"),
-            Color.FromHex("#17becf"),
-        };
-    }
 }

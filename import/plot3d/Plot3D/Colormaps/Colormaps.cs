@@ -2,57 +2,115 @@ using System;
 
 namespace Plot3D.Colormaps
 {
-    /// <summary>Colormap defined by evenly spaced control points with linear interpolation.</summary>
-    public abstract class ControlPointColormap : IColormap
+    /// <summary>
+    /// Colormap from a table of evenly spaced colors (0xRRGGBB), linearly interpolated between neighboring entries.
+    /// The tables of the built-in colormaps are the same as ScottPlot 5's (tools/import_scottplot_colors.py).
+    /// </summary>
+    public abstract class TableColormap : IColormap
     {
-        private readonly Color[] points;
+        private readonly Color[] colors;
 
-        protected ControlPointColormap(string name, params Color[] controlPoints)
+        protected TableColormap(string name, int[] rgb)
         {
-            if (controlPoints == null || controlPoints.Length < 2)
-                throw new ArgumentException("At least two control points are required");
+            if (rgb == null || rgb.Length < 2) throw new ArgumentException("At least two colors are required");
             Name = name;
-            points = controlPoints;
+            colors = new Color[rgb.Length];
+            for (int i = 0; i < rgb.Length; i++)
+                colors[i] = new Color((byte)(rgb[i] >> 16), (byte)(rgb[i] >> 8), (byte)rgb[i]);
         }
 
         public string Name { get; private set; }
 
         public Color GetColor(double fraction)
         {
-            if (double.IsNaN(fraction)) return Colors.Transparent;
-            fraction = MathUtil.Clamp(fraction, 0, 1);
-            double pos = fraction * (points.Length - 1);
-            int i = Math.Min((int)pos, points.Length - 2);
-            return Color.Lerp(points[i], points[i + 1], pos - i);
+            return Custom.Sample(colors, fraction);
         }
     }
 
-    public class Viridis : ControlPointColormap
+    /// <summary>Colormap through any list of colors, smooth (interpolated) or with hard steps.</summary>
+    public class Custom : IColormap
     {
-        public Viridis() : base("Viridis",
-            new Color(68, 1, 84), new Color(71, 44, 122), new Color(59, 81, 139),
-            new Color(44, 113, 142), new Color(33, 144, 141), new Color(39, 173, 129),
-            new Color(92, 200, 99), new Color(170, 220, 50), new Color(253, 231, 37))
-        { }
-    }
+        private readonly Color[] colors;
+        private readonly bool smooth;
 
-    public class Jet : IColormap
-    {
-        public string Name { get { return "Jet"; } }
-
-        public Color GetColor(double t)
+        /// <param name="colors">Evenly spaced colors from the low end to the high end (at least one).</param>
+        /// <param name="smooth">Interpolate between colors (true) or use hard steps, one per color (false).</param>
+        /// <param name="name">Display name.</param>
+        public Custom(Color[] colors, bool smooth = true, string name = "Custom")
         {
-            if (double.IsNaN(t)) return Colors.Transparent;
-            t = MathUtil.Clamp(t, 0, 1);
-            return Color.FromFloats(
-                MathUtil.Clamp(1.5 - Math.Abs(4 * t - 3), 0, 1),
-                MathUtil.Clamp(1.5 - Math.Abs(4 * t - 2), 0, 1),
-                MathUtil.Clamp(1.5 - Math.Abs(4 * t - 1), 0, 1));
+            if (colors == null || colors.Length == 0) throw new ArgumentException("At least one color is required");
+            this.colors = colors.Length == 1 ? new[] { colors[0], colors[0] } : (Color[])colors.Clone();
+            this.smooth = smooth;
+            Name = name;
+        }
+
+        public string Name { get; private set; }
+
+        public Color GetColor(double fraction)
+        {
+            if (smooth) return Sample(colors, fraction);
+            if (double.IsNaN(fraction)) return Colors.Transparent;
+            int i = (int)(MathUtil.Clamp(fraction, 0, 1) * colors.Length);
+            return colors[Math.Min(i, colors.Length - 1)];
+        }
+
+        internal static Color Sample(Color[] colors, double fraction)
+        {
+            if (double.IsNaN(fraction)) return Colors.Transparent;
+            double pos = MathUtil.Clamp(fraction, 0, 1) * (colors.Length - 1);
+            int i = Math.Min((int)pos, colors.Length - 2);
+            return Color.Lerp(colors[i], colors[i + 1], pos - i);
         }
     }
 
-    public class Grayscale : ControlPointColormap
+    /// <summary>Another colormap run backwards (high values get the low-end color).</summary>
+    public class Reversed : IColormap
     {
-        public Grayscale() : base("Grayscale", Colors.Black, Colors.White) { }
+        private readonly IColormap colormap;
+
+        public Reversed(IColormap colormap)
+        {
+            if (colormap == null) throw new ArgumentNullException("colormap");
+            this.colormap = colormap;
+        }
+
+        public string Name { get { return colormap.Name + " (reversed)"; } }
+
+        public Color GetColor(double fraction)
+        {
+            return double.IsNaN(fraction) ? Colors.Transparent : colormap.GetColor(1 - fraction);
+        }
+    }
+
+    /// <summary>Black to white.</summary>
+    public class Grayscale : IColormap
+    {
+        public string Name { get { return "Grayscale"; } }
+
+        public Color GetColor(double fraction)
+        {
+            if (double.IsNaN(fraction)) return Colors.Transparent;
+            byte v = (byte)Math.Round(255 * MathUtil.Clamp(fraction, 0, 1));
+            return new Color(v, v, v);
+        }
+    }
+
+    /// <summary>White to black.</summary>
+    public class GrayscaleReversed : IColormap
+    {
+        public string Name { get { return "Grayscale Reversed"; } }
+
+        public Color GetColor(double fraction)
+        {
+            if (double.IsNaN(fraction)) return Colors.Transparent;
+            byte v = (byte)Math.Round(255 * (1 - MathUtil.Clamp(fraction, 0, 1)));
+            return new Color(v, v, v);
+        }
+    }
+
+    /// <summary>A softer rainbow (ScottPlot's default colormap): blue, cyan, green, yellow, orange, red.</summary>
+    public class MellowRainbow : TableColormap
+    {
+        public MellowRainbow() : base("Mellow Rainbow", new[] { 0x466BE3, 0x29BBEC, 0x30F199, 0xEDD03A, 0xFB8023, 0xD23104 }) { }
     }
 }

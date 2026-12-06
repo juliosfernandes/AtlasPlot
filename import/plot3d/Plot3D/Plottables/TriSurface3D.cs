@@ -17,7 +17,7 @@ namespace Plot3D.Plottables
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
-        private IColormap colormap = new Viridis();
+        private IColormap colormap = global::Plot3D.Colormap.Default;
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 

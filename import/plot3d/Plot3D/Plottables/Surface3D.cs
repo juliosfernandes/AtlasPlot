@@ -26,7 +26,7 @@ namespace Plot3D.Plottables
         public double[] Ys { get; private set; }
         public double[,] Zs { get; private set; }
 
-        private IColormap colormap = new Viridis();
+        private IColormap colormap = global::Plot3D.Colormap.Default;
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 

@@ -38,7 +38,7 @@ namespace Plot3D.Plottables
         private readonly MeshData hoverEdges = new MeshData();
         private int hoverQuad = -1;
         private bool selectionGeometryDirty = true;
-        private IColormap colormap = new Viridis();
+        private IColormap colormap = global::Plot3D.Colormap.Default;
         private Color? solidColor;
 
         public ParametricSurface3D(double[,] xs, double[,] ys, double[,] zs)
