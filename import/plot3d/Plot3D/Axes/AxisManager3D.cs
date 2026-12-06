@@ -92,6 +92,14 @@ namespace Plot3D
         /// <summary>How the axis box is fitted into the canvas (default: stretch to fill, like MATLAB).</summary>
         public AxesFillMode FillMode { get; set; } = AxesFillMode.StretchToFill;
 
+        /// <summary>
+        /// In <see cref="AxesFillMode.StretchToFill"/>, the most the box may be stretched more in one screen direction
+        /// than in the other to fill the plot area (1 = never distorted). Keeps the box from turning very thin or very
+        /// flat on tall or wide areas such as phone screens. The default (1.8) is above what the usual 4:3 desktop sizes
+        /// use (up to about 1.7), and cuts the 3.5–4.5 of phones in portrait or landscape.
+        /// </summary>
+        public float MaxStretch { get; set; } = 1.8f;
+
         /// <summary>Margins around the plot area used by <see cref="AxesFillMode.StretchToFill"/>.</summary>
         public Padding PlotAreaPadding { get; set; } = new Padding(85, 40, 45, 70);
 

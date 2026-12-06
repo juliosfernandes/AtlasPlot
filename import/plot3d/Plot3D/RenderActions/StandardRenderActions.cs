@@ -178,6 +178,14 @@ namespace Plot3D.RenderActions
                 tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2;
                 ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2;
             }
+            else
+            {
+                // limit the distortion: on a tall or wide area (phones) stretching each screen direction to fill it
+                // made the box very thin or very flat; beyond MaxStretch the image keeps its proportions, centered
+                float m = System.Math.Max(1f, axes.MaxStretch);
+                if (sx > sy * m) { sx = sy * m; tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2; }
+                else if (sy > sx * m) { sy = sx * m; ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2; }
+            }
             float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
 
             // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
