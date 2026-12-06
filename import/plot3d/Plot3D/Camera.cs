@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D
 {
@@ -50,8 +50,8 @@ namespace Plot3D
         {
             get
             {
-                float az = MathHelper.DegreesToRadians(Azimuth);
-                float el = MathHelper.DegreesToRadians(Elevation);
+                float az = MathUtil.DegreesToRadians(Azimuth);
+                float el = MathUtil.DegreesToRadians(Elevation);
                 var dir = new Vector3(
                     (float)(Math.Cos(el) * Math.Cos(az)),
                     (float)(Math.Cos(el) * Math.Sin(az)),
@@ -64,26 +64,26 @@ namespace Plot3D
         public Vector3 Right { get { return Vector3.Normalize(Vector3.Cross(Forward, Vector3.UnitZ)); } }
         public Vector3 Up { get { return Vector3.Cross(Right, Forward); } }
 
-        public Matrix4 GetViewMatrix()
+        public Matrix4x4 GetViewMatrix()
         {
-            return Matrix4.LookAt(Eye, Target, Vector3.UnitZ);
+            return MathUtil.LookAt(Eye, Target, Vector3.UnitZ);
         }
 
-        public Matrix4 GetProjectionMatrix(float aspectRatio)
+        public Matrix4x4 GetProjectionMatrix(float aspectRatio)
         {
-            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            float fov = MathUtil.DegreesToRadians(FieldOfView);
             if (Orthographic)
             {
                 float height = 2f * Distance * (float)Math.Tan(fov / 2);
-                return Matrix4.CreateOrthographic(height * aspectRatio, height, -Distance - 50f, Distance + 50f);
+                return MathUtil.Orthographic(height * aspectRatio, height, -Distance - 50f, Distance + 50f);
             }
-            return Matrix4.CreatePerspectiveFieldOfView(fov, aspectRatio, 0.01f, 500f);
+            return MathUtil.PerspectiveFieldOfView(fov, aspectRatio, 0.01f, 500f);
         }
 
         /// <summary>World units covered by one pixel at the target depth.</summary>
         public float WorldUnitsPerPixel(int viewportHeightPx)
         {
-            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            float fov = MathUtil.DegreesToRadians(FieldOfView);
             return 2f * Distance * (float)Math.Tan(fov / 2) / Math.Max(1, viewportHeightPx);
         }
 
@@ -113,7 +113,7 @@ namespace Plot3D
         public void FitToBox(float boundingRadius)
         {
             Target = Vector3.Zero;
-            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            float fov = MathUtil.DegreesToRadians(FieldOfView);
             Distance = boundingRadius / (float)Math.Sin(fov / 2) * 1.05f;
         }
 
@@ -125,7 +125,7 @@ namespace Plot3D
         {
             if (!Orthographic)
             {
-                FitToBox(halfExtents.Length);
+                FitToBox(halfExtents.Length());
                 return;
             }
 
@@ -144,7 +144,7 @@ namespace Plot3D
 
             // margin leaves room around the box for tick labels and axis titles
             float half = Math.Max(halfHeight, halfWidth / Math.Max(aspectRatio, 0.1f)) * margin;
-            float fov = MathHelper.DegreesToRadians(FieldOfView);
+            float fov = MathUtil.DegreesToRadians(FieldOfView);
             Distance = half / (float)Math.Tan(fov / 2);
         }
 

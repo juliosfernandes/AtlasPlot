@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D.Rendering
 {
@@ -42,9 +42,9 @@ namespace Plot3D.Rendering
         }
 
         /// <summary>Matrix that maps pixel coordinates (origin top-left) to clip space.</summary>
-        public static Matrix4 PixelProjection(PixelSize size)
+        public static Matrix4x4 PixelProjection(PixelSize size)
         {
-            return Matrix4.CreateOrthographicOffCenter(0, size.Width, size.Height, 0, -1, 1);
+            return MathUtil.OrthographicOffCenter(0, size.Width, size.Height, 0, -1, 1);
         }
 
         /// <summary>Returns the vertices built so far and clears the buffer.</summary>
@@ -55,18 +55,18 @@ namespace Plot3D.Rendering
             return v;
         }
 
-        public void DrawLines(RenderPack rp, Matrix4 toClip, LineStyle style, DepthMode depth = DepthMode.Normal)
+        public void DrawLines(RenderPack rp, Matrix4x4 toClip, LineStyle style, DepthMode depth = DepthMode.Normal)
         {
             if (style == null || !style.CanBeRendered) { Clear(); return; }
             Draw(rp, PrimitiveKind.Lines, toClip, new DrawStyle { Color = style.Color, LineWidth = style.Width, Depth = depth });
         }
 
-        public void DrawTriangles(RenderPack rp, Matrix4 toClip, Color color, DepthMode depth = DepthMode.Normal, bool pushBack = false)
+        public void DrawTriangles(RenderPack rp, Matrix4x4 toClip, Color color, DepthMode depth = DepthMode.Normal, bool pushBack = false)
         {
             Draw(rp, PrimitiveKind.Triangles, toClip, new DrawStyle { Color = color, Depth = depth, PushBack = pushBack });
         }
 
-        private void Draw(RenderPack rp, PrimitiveKind kind, Matrix4 toClip, DrawStyle style)
+        private void Draw(RenderPack rp, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (buffer.Count == 0) return;
             scratch.Set(TakeVertices());

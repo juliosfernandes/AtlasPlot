@@ -1,4 +1,4 @@
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D
 {
@@ -44,7 +44,7 @@ namespace Plot3D
         public bool Orthographic { get; private set; }
 
         /// <summary>Distance from the eye to a world point (for back-to-front sorting).</summary>
-        public float DistanceTo(Vector3 worldPoint) { return (worldPoint - Position).Length; }
+        public float DistanceTo(Vector3 worldPoint) { return (worldPoint - Position).Length(); }
 
         /// <summary>
         /// Direction from which a world point is seen: for orthographic projection it is -Forward everywhere,
@@ -54,7 +54,7 @@ namespace Plot3D
         {
             if (Orthographic) return -Forward;
             Vector3 d = Position - worldPoint;
-            return d.LengthSquared > 0 ? Vector3.Normalize(d) : -Forward;
+            return d.LengthSquared() > 0 ? Vector3.Normalize(d) : -Forward;
         }
 
         /// <summary>True if a face with outward normal <paramref name="worldNormal"/> at <paramref name="worldPoint"/> faces the camera.</summary>

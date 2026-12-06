@@ -348,7 +348,7 @@ namespace Plot3D
         {
             PixelSize size = InteractionSize();
             SceneTransform before = RenderActions.CalculateScene.ComputeScene(this, size);
-            OpenTK.Vector3 anchor;
+            System.Numerics.Vector3 anchor;
             if (!PointOnTargetPlane(before, pixel, out anchor))
             {
                 Camera.Zoom(factor);
@@ -368,7 +368,7 @@ namespace Plot3D
         }
 
         /// <summary>World point on the plane through the camera target (normal to the view) that projects to <paramref name="pixel"/>.</summary>
-        private bool PointOnTargetPlane(SceneTransform scene, Pixel pixel, out OpenTK.Vector3 point)
+        private bool PointOnTargetPlane(SceneTransform scene, Pixel pixel, out System.Numerics.Vector3 point)
         {
             point = Camera.Target;
             Pixel center;
@@ -386,7 +386,7 @@ namespace Plot3D
         private bool SolveScreenPlane(SceneTransform scene, float dx, float dy, out float a, out float b)
         {
             a = b = 0;
-            OpenTK.Vector3 t = Camera.Target;
+            System.Numerics.Vector3 t = Camera.Target;
             Pixel p0, pr, pu;
             if (!scene.TryGetPixelFromWorld(t, out p0) ||
                 !scene.TryGetPixelFromWorld(t + Camera.Right, out pr) ||
@@ -403,7 +403,7 @@ namespace Plot3D
         {
             if (Axes.FillMode == AxesFillMode.StretchToFill)
             {
-                Camera.Target = OpenTK.Vector3.Zero;
+                Camera.Target = System.Numerics.Vector3.Zero;
                 Camera.Distance = Camera.StretchReferenceDistance;
                 return;
             }

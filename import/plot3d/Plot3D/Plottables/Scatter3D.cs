@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables

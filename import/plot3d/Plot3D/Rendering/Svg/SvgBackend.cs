@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Xml.Linq;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering.Software;
 
 namespace Plot3D.Rendering.Svg

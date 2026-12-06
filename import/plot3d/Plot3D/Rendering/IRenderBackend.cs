@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D.Rendering
 {
@@ -29,8 +29,8 @@ namespace Plot3D.Rendering
 
         /// <param name="mesh">Geometry in the space that <paramref name="toClip"/> starts from (usually data units).</param>
         /// <param name="kind">How vertices/indices are assembled.</param>
-        /// <param name="toClip">Row-vector matrix (OpenTK convention) to clip space, e.g. <c>Axes.DataToClip</c>.</param>
-        void Draw(MeshData mesh, PrimitiveKind kind, Matrix4 toClip, DrawStyle style);
+        /// <param name="toClip">Row-vector matrix (System.Numerics convention, v * M) to clip space, e.g. <c>Axes.DataToClip</c>.</param>
+        void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style);
 
         /// <summary>Screen-space text, always on top. <paramref name="anchor"/> is in pixels (origin top-left).</summary>
         void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment);

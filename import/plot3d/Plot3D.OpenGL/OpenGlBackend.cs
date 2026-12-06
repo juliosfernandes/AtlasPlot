@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering.OpenGL
@@ -101,7 +101,7 @@ namespace Plot3D.Rendering.OpenGL
             GL.Viewport(0, 0, size.Width, size.Height);
         }
 
-        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4 toClip, DrawStyle style)
+        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (mesh == null || mesh.IsEmpty) return;
             GlMesh gl = GetCompiled(mesh);
@@ -181,7 +181,7 @@ namespace Plot3D.Rendering.OpenGL
         }
 
         /// <summary>Triangle indices ordered from farthest to nearest for the given transform.</summary>
-        private static uint[] SortBackToFront(MeshData mesh, Matrix4 toClip)
+        private static uint[] SortBackToFront(MeshData mesh, Matrix4x4 toClip)
         {
             int n = mesh.VertexCount;
             var depth = new float[n];

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
 using SD = System.Drawing;
 using SDI = System.Drawing.Imaging;
@@ -67,7 +67,7 @@ namespace Plot3D.Rendering.OpenGL
             quad.SetVertices(v);
 
             shader.Use();
-            shader.Set("uProjection", Matrix4.CreateOrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
+            shader.Set("uProjection", MathUtil.OrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
             shader.Set("uColor", color);
             shader.Set("uTexture", 0);
             shader.Set("uDepth", -1f);
@@ -107,7 +107,7 @@ namespace Plot3D.Rendering.OpenGL
             quad.SetVertices(v);
 
             shader.Use();
-            shader.Set("uProjection", Matrix4.CreateOrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
+            shader.Set("uProjection", MathUtil.OrthographicOffCenter(0, canvas.Width, canvas.Height, 0, -1, 1));
             shader.Set("uColor", color);
             shader.Set("uTexture", 0);
             shader.Set("uDepth", (float)frame.Depth);

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
 
 namespace Plot3D.Rendering.OpenGL
@@ -70,7 +70,20 @@ namespace Plot3D.Rendering.OpenGL
         /// Sets a matrix uniform. OpenTK matrices are row-major with row vectors (v * M); uploading
         /// without transpose makes GLSL see M^T, so shaders use <c>uMvp * vec4(pos, 1)</c>.
         /// </summary>
-        public void Set(string uniform, Matrix4 value) { GL.UniformMatrix4(Location(uniform), false, ref value); }
+        /// <summary>
+        /// Uploads a row-vector matrix in row-major order with transpose = false: GLSL reads it column-major, i.e.
+        /// transposed, so <c>uMvp * v</c> in the shader equals <c>v * M</c> on the CPU.
+        /// </summary>
+        public void Set(string uniform, Matrix4x4 m)
+        {
+            matrixBuffer[0] = m.M11; matrixBuffer[1] = m.M12; matrixBuffer[2] = m.M13; matrixBuffer[3] = m.M14;
+            matrixBuffer[4] = m.M21; matrixBuffer[5] = m.M22; matrixBuffer[6] = m.M23; matrixBuffer[7] = m.M24;
+            matrixBuffer[8] = m.M31; matrixBuffer[9] = m.M32; matrixBuffer[10] = m.M33; matrixBuffer[11] = m.M34;
+            matrixBuffer[12] = m.M41; matrixBuffer[13] = m.M42; matrixBuffer[14] = m.M43; matrixBuffer[15] = m.M44;
+            GL.UniformMatrix4(Location(uniform), 1, false, matrixBuffer);
+        }
+
+        private readonly float[] matrixBuffer = new float[16];
         public void Set(string uniform, Vector4 value) { GL.Uniform4(Location(uniform), value.X, value.Y, value.Z, value.W); }
         public void Set(string uniform, Vector3 value) { GL.Uniform3(Location(uniform), value.X, value.Y, value.Z); }
         public void Set(string uniform, Vector2 value) { GL.Uniform2(Location(uniform), value.X, value.Y); }

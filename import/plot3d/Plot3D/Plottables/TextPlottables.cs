@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
@@ -125,7 +125,7 @@ namespace Plot3D.Plottables
         {
             if (string.IsNullOrEmpty(Text) || Axes == null || Axes.Scene == null) return;
 
-            Matrix4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = Axes.DataToClip;
             Vector4 clip = MathUtil.Transform(new Vector4((float)Location.X, (float)Location.Y, (float)Location.Z, 1f), toClip);
             Pixel anchor;
             if (clip.W <= 1e-6f || !Axes.Scene.Project(toClip, Location.X, Location.Y, Location.Z, out anchor)) return;
@@ -213,7 +213,7 @@ namespace Plot3D.Plottables
             Vector3d rightWorldDir = Mul(Right, s).Normalized();
             Vector3d rightData = Div(rightWorldDir * emWorld, s);
 
-            Matrix4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = Axes.DataToClip;
             Pixel o, r, u;
             var origin = new Vector3d(Origin.X, Origin.Y, Origin.Z);
             if (!Project(toClip, origin, out o) || !Project(toClip, origin + rightData, out r) || !Project(toClip, origin + upData, out u)) return;
@@ -223,7 +223,7 @@ namespace Plot3D.Plottables
             rp.Graphics.DrawTextInFrame(Text, frame, FontColor, Alignment, IsOccludable ? DepthMode.ReadOnly : DepthMode.Disabled);
         }
 
-        private bool Project(Matrix4 toClip, Vector3d p, out Pixel pixel)
+        private bool Project(Matrix4x4 toClip, Vector3d p, out Pixel pixel)
         {
             return Axes.Scene.Project(toClip, p.X, p.Y, p.Z, out pixel);
         }

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 using Plot3D.AxisPanels;
 using Plot3D.Grids;
 
@@ -87,7 +87,7 @@ namespace Plot3D
         public Vector3 BoxAspect { get; set; } = new Vector3(1f, 1f, 1f);
 
         /// <summary>Radius of the sphere that encloses the world box (used by auto-zoom).</summary>
-        public float BoundingRadius { get { return BoxAspect.Length; } }
+        public float BoundingRadius { get { return BoxAspect.Length(); } }
 
         /// <summary>How the axis box is fitted into the canvas (default: stretch to fill, like MATLAB).</summary>
         public AxesFillMode FillMode { get; set; } = AxesFillMode.StretchToFill;

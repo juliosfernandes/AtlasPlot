@@ -1,4 +1,4 @@
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D
 {
@@ -9,14 +9,14 @@ namespace Plot3D
     /// </summary>
     public sealed class SceneTransform
     {
-        public SceneTransform(PixelSize size, CameraState camera, Matrix4 view, Matrix4 projection,
+        public SceneTransform(PixelSize size, CameraState camera, Matrix4x4 view, Matrix4x4 projection,
                               Vector3 boxAspect, bool equalScale)
             : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale)
         {
             Camera = camera;
         }
 
-        public SceneTransform(PixelSize size, Matrix4 view, Matrix4 projection, Vector3 eye, Vector3 target,
+        public SceneTransform(PixelSize size, Matrix4x4 view, Matrix4x4 projection, Vector3 eye, Vector3 target,
                               Vector3 boxAspect, bool equalScale)
         {
             Size = size;
@@ -29,21 +29,21 @@ namespace Plot3D
             ViewProjection = view * projection;
             // MATLAB's "camlight right": a light 30 degrees right of and above the camera, so faces turned towards
             // the viewer get different shades (a pure headlight lights them all alike)
-            Vector3 toEye = (eye - target).LengthSquared > 0 ? Vector3.Normalize(eye - target) : Vector3.UnitZ;
+            Vector3 toEye = (eye - target).LengthSquared() > 0 ? Vector3.Normalize(eye - target) : Vector3.UnitZ;
             var right = new Vector3(view.M11, view.M21, view.M31);
             var up = new Vector3(view.M12, view.M22, view.M32);
             const float tan30 = 0.577f;
             Vector3 light = toEye + tan30 * right + tan30 * up;
-            LightDirection = light.LengthSquared > 0 ? Vector3.Normalize(light) : toEye;
+            LightDirection = light.LengthSquared() > 0 ? Vector3.Normalize(light) : toEye;
         }
 
         public PixelSize Size { get; private set; }
 
         /// <summary>Camera snapshot this scene was built from (may be null for scenes built from raw matrices).</summary>
         public CameraState Camera { get; private set; }
-        public Matrix4 View { get; private set; }
-        public Matrix4 Projection { get; private set; }
-        public Matrix4 ViewProjection { get; private set; }
+        public Matrix4x4 View { get; private set; }
+        public Matrix4x4 Projection { get; private set; }
+        public Matrix4x4 ViewProjection { get; private set; }
 
         /// <summary>Eye position in world coordinates.</summary>
         public Vector3 Eye { get; private set; }
@@ -59,7 +59,7 @@ namespace Plot3D
         public bool EqualScale { get; private set; }
 
         /// <summary>Projects a point given in the space that <paramref name="toClip"/> starts from.</summary>
-        public bool Project(Matrix4 toClip, double x, double y, double z, out Pixel pixel)
+        public bool Project(Matrix4x4 toClip, double x, double y, double z, out Pixel pixel)
         {
             Vector4 clip = MathUtil.Transform(new Vector4((float)x, (float)y, (float)z, 1f), toClip);
             if (clip.W <= 1e-6f)

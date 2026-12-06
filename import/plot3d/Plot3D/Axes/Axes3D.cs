@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 using Plot3D.AxisPanels;
 
 namespace Plot3D
@@ -61,17 +61,17 @@ namespace Plot3D
             }
         }
 
-        public Matrix4 DataToWorld
+        public Matrix4x4 DataToWorld
         {
             get
             {
                 Vector3 s = DataScale;
-                return Matrix4.CreateTranslation(-(float)SafeCenter(RangeOf(XAxis)), -(float)SafeCenter(RangeOf(YAxis)), -(float)SafeCenter(RangeOf(ZAxis)))
-                     * Matrix4.CreateScale(s.X, s.Y, s.Z);
+                return Matrix4x4.CreateTranslation(-(float)SafeCenter(RangeOf(XAxis)), -(float)SafeCenter(RangeOf(YAxis)), -(float)SafeCenter(RangeOf(ZAxis)))
+                     * Matrix4x4.CreateScale(s.X, s.Y, s.Z);
             }
         }
 
-        public Matrix4 DataToClip
+        public Matrix4x4 DataToClip
         {
             get
             {

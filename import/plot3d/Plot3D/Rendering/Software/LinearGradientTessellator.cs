@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D.Rendering.Software
 {

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Colormaps;
 using Plot3D.Rendering;
 using Plot3D.Triangulation;

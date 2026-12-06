@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D
 {
@@ -42,14 +42,14 @@ namespace Plot3D
         public Vector3 GetDirection(Camera camera)
         {
             if (Mode == LightMode.Fixed)
-                return Direction.LengthSquared > 0 ? Vector3.Normalize(Direction) : Vector3.UnitZ;
+                return Direction.LengthSquared() > 0 ? Vector3.Normalize(Direction) : Vector3.UnitZ;
 
             Vector3 toEye = camera.Eye - camera.Target;
-            toEye = toEye.LengthSquared > 0 ? Vector3.Normalize(toEye) : Vector3.UnitZ;
+            toEye = toEye.LengthSquared() > 0 ? Vector3.Normalize(toEye) : Vector3.UnitZ;
             double az = AzimuthOffset * Math.PI / 180, el = ElevationOffset * Math.PI / 180;
             Vector3 horizontal = (float)Math.Cos(az) * toEye + (float)Math.Sin(az) * camera.Right;
             Vector3 light = (float)Math.Cos(el) * horizontal + (float)Math.Sin(el) * camera.Up;
-            return light.LengthSquared > 0 ? Vector3.Normalize(light) : toEye;
+            return light.LengthSquared() > 0 ? Vector3.Normalize(light) : toEye;
         }
     }
 }

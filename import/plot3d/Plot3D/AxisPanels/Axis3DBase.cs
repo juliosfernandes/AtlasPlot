@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering;
 
 namespace Plot3D.AxisPanels

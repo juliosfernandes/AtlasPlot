@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D.Rendering.Software
 {
@@ -107,7 +107,7 @@ namespace Plot3D.Rendering.Software
             SetViewport(0, 0, CanvasSize.Width, CanvasSize.Height);
         }
 
-        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4 toClip, DrawStyle style)
+        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (mesh == null || mesh.IsEmpty) return;
             if (!mesh.HasColors && !style.Color.HasValue) return;

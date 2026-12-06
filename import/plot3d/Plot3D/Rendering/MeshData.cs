@@ -1,5 +1,5 @@
 using System;
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D.Rendering
 {
@@ -138,8 +138,8 @@ namespace Plot3D.Rendering
             if (Lit)
             {
                 Vector3 n = dataNormal * NormalScale;
-                float len = n.Length;
-                float diffuse = len > 0 ? Math.Abs(Vector3.Dot(n / len, LightDirection.Normalized())) : 1f;
+                float len = n.Length();
+                float diffuse = len > 0 ? Math.Abs(Vector3.Dot(n / len, Vector3.Normalize(LightDirection))) : 1f;
                 float light = Ambient + (1f - Ambient) * diffuse;
                 c = new Vector4(c.X * light, c.Y * light, c.Z * light, c.W);
             }

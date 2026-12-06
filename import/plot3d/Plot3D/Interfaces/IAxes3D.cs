@@ -1,4 +1,4 @@
-using OpenTK;
+using System.Numerics;
 
 namespace Plot3D
 {
@@ -18,10 +18,10 @@ namespace Plot3D
         SceneTransform Scene { get; set; }
 
         /// <summary>Data → normalized world box. Scale and translation only.</summary>
-        Matrix4 DataToWorld { get; }
+        Matrix4x4 DataToWorld { get; }
 
         /// <summary>Data → clip space (DataToWorld · View · Projection). Use as the uMvp shader uniform.</summary>
-        Matrix4 DataToClip { get; }
+        Matrix4x4 DataToClip { get; }
 
         /// <summary>Per-axis data→world scale factors.</summary>
         Vector3 DataScale { get; }

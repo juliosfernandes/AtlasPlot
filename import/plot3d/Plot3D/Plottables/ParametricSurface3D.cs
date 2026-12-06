@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Colormaps;
 using Plot3D.Rendering;
 
@@ -374,7 +374,7 @@ namespace Plot3D.Plottables
             var hits = new List<HitTestResult>();
             if (Axes == null || Axes.Scene == null) return hits;
 
-            Matrix4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = Axes.DataToClip;
             SceneTransform scene = Axes.Scene;
             int nu = Nu, nv = Nv;
             var px = new Pixel[nu * nv];

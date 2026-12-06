@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering;
 
 namespace Plot3D.Plottables
@@ -238,7 +238,7 @@ namespace Plot3D.Plottables
         private MeshData depthMesh;
         private int depthMeshVersion = -1;
         private SceneTransform depthScene;
-        private Matrix4 depthToClip;
+        private Matrix4x4 depthToClip;
         private Pixel[] depthPixels;
         private double[] depthValues;
         private bool[] depthValid;
@@ -251,7 +251,7 @@ namespace Plot3D.Plottables
         {
             depth = double.MaxValue;
             if (mesh == null || mesh.IsEmpty || Axes == null || Axes.Scene == null) return false;
-            Matrix4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = Axes.DataToClip;
             SceneTransform scene = Axes.Scene;
             if (!ReferenceEquals(mesh, depthMesh) || mesh.Version != depthMeshVersion || !ReferenceEquals(scene, depthScene) || toClip != depthToClip)
             {

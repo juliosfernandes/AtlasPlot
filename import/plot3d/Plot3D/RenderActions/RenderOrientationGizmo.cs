@@ -1,4 +1,4 @@
-using OpenTK;
+using System.Numerics;
 using Plot3D.Rendering;
 
 namespace Plot3D.RenderActions
@@ -35,7 +35,7 @@ namespace Plot3D.RenderActions
             }
 
             // rotation only, orthographic, drawn in a small bottom-left viewport
-            Matrix4 mvp = rp.Scene.View.ClearTranslation() * Matrix4.CreateOrthographic(2.6f, 2.6f, -10f, 10f);
+            Matrix4x4 mvp = MathUtil.WithoutTranslation(rp.Scene.View) * MathUtil.Orthographic(2.6f, 2.6f, -10f, 10f);
             int top = rp.Size.Height - MarginPx - SizePx;
 
             rp.Graphics.SetViewport(MarginPx, top, SizePx, SizePx);
@@ -47,7 +47,7 @@ namespace Plot3D.RenderActions
             DrawLetter(rp, mvp, top, Vector3.UnitZ * 1.18f, "Z", ZColor);
         }
 
-        private void DrawLetter(RenderPack rp, Matrix4 mvp, int top, Vector3 tip, string text, Color color)
+        private void DrawLetter(RenderPack rp, Matrix4x4 mvp, int top, Vector3 tip, string text, Color color)
         {
             Vector4 clip = MathUtil.Transform(new Vector4(tip, 1f), mvp);
             float px = MarginPx + (clip.X / clip.W + 1f) * 0.5f * SizePx;

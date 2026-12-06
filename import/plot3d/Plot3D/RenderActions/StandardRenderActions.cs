@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using OpenTK;
+using System.Numerics;
 
 // Render actions named after their ScottPlot 5 counterparts where one exists.
 namespace Plot3D.RenderActions
@@ -106,7 +106,7 @@ namespace Plot3D.RenderActions
         {
             Camera cam = plot.Camera;
             var axes = plot.Axes;
-            Matrix4 projection = cam.GetProjectionMatrix(size.AspectRatio);
+            Matrix4x4 projection = cam.GetProjectionMatrix(size.AspectRatio);
             if (axes.FillMode == AxesFillMode.StretchToFill)
                 projection = projection * StretchToFill(cam, axes, size, projection);
             else
@@ -126,7 +126,7 @@ namespace Plot3D.RenderActions
         /// Cube mode: uniformly scales and centers the whole view into the plot area (canvas minus the effective
         /// padding), so nothing drawn in the scene overlaps a colorbar or other reserved margins.
         /// </summary>
-        public static Matrix4 FitIntoPlotArea(AxisManager3D axes, PixelSize size)
+        public static Matrix4x4 FitIntoPlotArea(AxisManager3D axes, PixelSize size)
         {
             Padding pad = axes.GetEffectivePadding();
             float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
@@ -135,18 +135,14 @@ namespace Plot3D.RenderActions
             float ax0 = 2 * left / w - 1, ax1 = 2 * right / w - 1;
             float ay0 = 1 - 2 * bottom / h, ay1 = 1 - 2 * top / h;
             float s = System.Math.Min((ax1 - ax0) / 2, (ay1 - ay0) / 2);
-            Matrix4 m = Matrix4.Identity;
-            m.Row0 = new Vector4(s, 0, 0, 0);
-            m.Row1 = new Vector4(0, s, 0, 0);
-            m.Row3 = new Vector4((ax0 + ax1) / 2, (ay0 + ay1) / 2, 0, 1);
-            return m;
+            return MathUtil.ClipScaleTranslate(s, s, (ax0 + ax1) / 2, (ay0 + ay1) / 2);
         }
 
-        public static Matrix4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4 projection)
+        public static Matrix4x4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4x4 projection)
         {
             Vector3 half = axes.GetWorldHalfExtents();
-            Matrix4 viewAtOrigin = Matrix4.LookAt(cam.Eye - cam.Target, Vector3.Zero, Vector3.UnitZ);
-            Matrix4 toClip = viewAtOrigin * projection;
+            Matrix4x4 viewAtOrigin = MathUtil.LookAt(cam.Eye - cam.Target, Vector3.Zero, Vector3.UnitZ);
+            Matrix4x4 toClip = viewAtOrigin * projection;
 
             float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
             for (int i = 0; i < 8; i++)
@@ -160,7 +156,7 @@ namespace Plot3D.RenderActions
                 minX = System.Math.Min(minX, clip.X / clip.W); maxX = System.Math.Max(maxX, clip.X / clip.W);
                 minY = System.Math.Min(minY, clip.Y / clip.W); maxY = System.Math.Max(maxY, clip.Y / clip.W);
             }
-            if (!(maxX > minX) || !(maxY > minY)) return Matrix4.Identity;
+            if (!(maxX > minX) || !(maxY > minY)) return Matrix4x4.Identity;
 
             Padding pad = axes.GetEffectivePadding();
             float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
@@ -185,11 +181,7 @@ namespace Plot3D.RenderActions
             float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
 
             // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
-            Matrix4 m = Matrix4.Identity;
-            m.Row0 = new Vector4(k * sx, 0, 0, 0);
-            m.Row1 = new Vector4(0, k * sy, 0, 0);
-            m.Row3 = new Vector4(k * (tx - cx) + cx, k * (ty - cy) + cy, 0, 1);
-            return m;
+            return MathUtil.ClipScaleTranslate(k * sx, k * sy, k * (tx - cx) + cx, k * (ty - cy) + cy);
         }
     }
 
