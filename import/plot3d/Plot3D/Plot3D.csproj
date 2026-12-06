@@ -104,6 +104,8 @@
     <Compile Include="Rendering\PrimitiveRenderer.cs" />
     <Compile Include="Rendering\Software\LinearGradientTessellator.cs" />
     <Compile Include="Rendering\Software\MarkerGeometry.cs" />
+    <Compile Include="Rendering\Software\MeshIntersections.cs" />
+    <Compile Include="Rendering\Software\SceneOrder.cs" />
     <Compile Include="Rendering\Software\SoftwareBackendBase.cs" />
     <Compile Include="Rendering\Svg\SvgBackend.cs" />
     <Compile Include="Rendering\TextMeasurer.cs" />

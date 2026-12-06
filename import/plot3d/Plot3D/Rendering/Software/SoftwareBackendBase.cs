@@ -41,6 +41,18 @@ namespace Plot3D.Rendering.Software
         /// <summary>Normalized device depth (larger = farther). Only meaningful in layer 0.</summary>
         public double Depth;
 
+        /// <summary>
+        /// Per-vertex normalized device depth of a scene triangle, without the push-back bias (front/back tests between
+        /// meshes use the true geometry; the bias only keeps a mesh's own lines above its faces).
+        /// </summary>
+        public float Z0, Z1, Z2;
+
+        /// <summary>Which deferred mesh a scene triangle came from (-1: none); ordering is refined between meshes.</summary>
+        public int MeshId = -1;
+
+        /// <summary>Z0..Z2 are set (scene triangles and line segments; a segment repeats its end point as P2/Z2).</summary>
+        public bool HasVertexDepth;
+
         /// <summary>-1 = background (call order), 0 = depth-sorted scene, 1 = overlay (call order), 2 = text (call order).</summary>
         public int Layer;
         public long Order;
@@ -85,6 +97,8 @@ namespace Plot3D.Rendering.Software
         {
             CanvasSize = size;
             items.Clear();
+            pending.Clear();
+            meshesInFrame = 0;
             order = 0;
             ResetViewport();
         }
@@ -112,6 +126,20 @@ namespace Plot3D.Rendering.Software
             if (mesh == null || mesh.IsEmpty) return;
             if (!mesh.HasColors && !style.Color.HasValue) return;
 
+            int layer = style.Background ? -1 : (style.Depth == DepthMode.Disabled ? 1 : 0);
+            if (kind == PrimitiveKind.Triangles && layer == 0 && ResolveIntersections)
+            {
+                // scene triangles wait for the end of the frame: crossings with other meshes are split first
+                pending.Add(new PendingMesh { Mesh = mesh, ToClip = toClip, Style = style, Layer = layer });
+                return;
+            }
+            Emit(mesh, kind, toClip, style, layer, null, null, -1);
+        }
+
+        private void Emit(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style, int layer,
+                          MeshTriangles triangles, Dictionary<int, List<Plane3>> cuts, int meshId)
+        {
+
             int n = mesh.VertexCount;
             var pixels = new Pixel[n];
             var depths = new double[n];
@@ -126,7 +154,6 @@ namespace Plot3D.Rendering.Software
                 visible[v] = true;
             }
 
-            int layer = style.Background ? -1 : (style.Depth == DepthMode.Disabled ? 1 : 0);
             double bias = 0;
             if (style.PushBack)
             {
@@ -154,6 +181,13 @@ namespace Plot3D.Rendering.Software
                         Vector4 c2 = style.Shade(VertexColor(mesh, c), VertexNormal(mesh, c));
                         Vector4 color = (c0 + c1 + c2) / 3f;
                         if (color.W <= 0) continue;
+
+                        List<Plane3> planes;
+                        if (cuts != null && cuts.TryGetValue(e, out planes))
+                        {
+                            EmitPieces(mesh, triangles, e, a, b, c, c0, c1, c2, planes, toClip, bias, layer, meshId);
+                            continue;
+                        }
                         Add(new Primitive2D
                         {
                             Kind = Primitive2DKind.Triangle,
@@ -162,6 +196,9 @@ namespace Plot3D.Rendering.Software
                             C0 = c0, C1 = c1, C2 = c2,
                             Smooth = SmoothShading && (MaxDifference(c0, c1) > SmoothThreshold || MaxDifference(c0, c2) > SmoothThreshold),
                             Depth = (depths[a] + depths[b] + depths[c]) / 3 + bias,
+                            Z0 = (float)depths[a], Z1 = (float)depths[b], Z2 = (float)depths[c],
+                            MeshId = meshId,
+                            HasVertexDepth = true,
                             Layer = layer,
                         });
                     }
@@ -179,10 +216,12 @@ namespace Plot3D.Rendering.Software
                         Add(new Primitive2D
                         {
                             Kind = Primitive2DKind.Line,
-                            P0 = pixels[a], P1 = pixels[b],
+                            P0 = pixels[a], P1 = pixels[b], P2 = pixels[b],
                             Color = color,
                             Size = style.LineWidth,
                             Depth = (depths[a] + depths[b]) / 2 + bias,
+                            Z0 = (float)depths[a], Z1 = (float)depths[b], Z2 = (float)depths[b],
+                            HasVertexDepth = true,
                             Layer = layer,
                         });
                     }
@@ -211,6 +250,174 @@ namespace Plot3D.Rendering.Software
                     break;
             }
         }
+
+        /// <summary>Emits the pieces of a triangle split by the planes of the triangles that cross it.</summary>
+        private void EmitPieces(MeshData mesh, MeshTriangles triangles, int element, int a, int b, int c,
+                                Vector4 c0, Vector4 c1, Vector4 c2, List<Plane3> planes, Matrix4x4 toClip, double bias, int layer, int meshId)
+        {
+            int t = triangles.FindTriangle(element);
+            if (t < 0) return;
+            List<List<Vector3d>> pieces = TriangleSplitter.Split(triangles, t, planes);
+            Vector3d q0 = triangles.Positions[a], q1 = triangles.Positions[b], q2 = triangles.Positions[c];
+            foreach (var piece in pieces)
+            {
+                int n = piece.Count;
+                var px = new Pixel[n];
+                var depth = new double[n];
+                var col = new Vector4[n];
+                bool ok = true;
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3d w = piece[k];
+                    Vector3d p = TriangleSplitter.ToPosition(w, q0, q1, q2);
+                    Vector4 clip = MathUtil.Transform(new Vector4((float)p.X, (float)p.Y, (float)p.Z, 1f), toClip);
+                    if (clip.W <= 1e-6f) { ok = false; break; }
+                    float nx = clip.X / clip.W, ny = clip.Y / clip.W;
+                    px[k] = new Pixel(vpX + (nx + 1f) * 0.5f * vpW, vpY + (1f - ny) * 0.5f * vpH);
+                    depth[k] = clip.Z / clip.W;
+                    col[k] = c0 * (float)w.X + c1 * (float)w.Y + c2 * (float)w.Z;
+                }
+                if (!ok) continue;
+                for (int k = 1; k + 1 < n; k++)
+                {
+                    Vector4 color = (col[0] + col[k] + col[k + 1]) / 3f;
+                    if (color.W <= 0) continue;
+                    Add(new Primitive2D
+                    {
+                        Kind = Primitive2DKind.Triangle,
+                        P0 = px[0], P1 = px[k], P2 = px[k + 1],
+                        Color = color,
+                        C0 = col[0], C1 = col[k], C2 = col[k + 1],
+                        Smooth = SmoothShading && (MaxDifference(col[0], col[k]) > SmoothThreshold || MaxDifference(col[0], col[k + 1]) > SmoothThreshold),
+                        Depth = (depth[0] + depth[k] + depth[k + 1]) / 3 + bias,
+                        Z0 = (float)depth[0], Z1 = (float)depth[k], Z2 = (float)depth[k + 1],
+                        MeshId = meshId,
+                        HasVertexDepth = true,
+                        Layer = layer,
+                    });
+                    LastIntersectionStats.EmittedPieces++;
+                }
+            }
+        }
+
+        #region Intersections between meshes (roadmap: exact crossings in SVG, PDF and Skia)
+
+        private sealed class PendingMesh
+        {
+            public MeshData Mesh;
+            public Matrix4x4 ToClip;
+            public DrawStyle Style;
+            public int Layer;
+            public MeshTriangles Triangles;
+            public Dictionary<int, List<Plane3>> Cuts;
+        }
+
+        private sealed class PairResult
+        {
+            public readonly List<int> TrianglesA = new List<int>(), TrianglesB = new List<int>();
+        }
+
+        private struct PairKey : System.IEquatable<PairKey>
+        {
+            public MeshTriangles A, B;
+            public bool Equals(PairKey o) { return ReferenceEquals(A, o.A) && ReferenceEquals(B, o.B); }
+            public override bool Equals(object obj) { return obj is PairKey && Equals((PairKey)obj); }
+            public override int GetHashCode()
+            {
+                return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(A) * 397 ^ System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(B);
+            }
+        }
+
+        private readonly List<PendingMesh> pending = new List<PendingMesh>();
+        private int meshesInFrame;
+        private readonly Dictionary<MeshData, MeshTriangles> triangleCache = new Dictionary<MeshData, MeshTriangles>();
+        private readonly Dictionary<PairKey, PairResult> pairCache = new Dictionary<PairKey, PairResult>();
+
+        /// <summary>
+        /// Splits scene triangles where meshes drawn with the same transform cross each other, so crossings are exact
+        /// in the painter's algorithm (as with the GPU's depth buffer). Results depend only on the data: they are
+        /// cached by mesh version and reused while the camera moves.
+        /// </summary>
+        public bool ResolveIntersections { get; set; } = true;
+
+        /// <summary>What the last frame spent on intersections.</summary>
+        public IntersectionStats LastIntersectionStats { get; private set; } = new IntersectionStats();
+
+        private void FlushPending()
+        {
+            if (pending.Count == 0) return;
+            var stats = new IntersectionStats();
+            LastIntersectionStats = stats;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            var usedMeshes = new HashSet<MeshData>();
+            foreach (var p in pending)
+            {
+                MeshTriangles tri;
+                if (!triangleCache.TryGetValue(p.Mesh, out tri) || tri.Version != p.Mesh.Version)
+                {
+                    tri = new MeshTriangles(p.Mesh);
+                    triangleCache[p.Mesh] = tri;
+                    stats.BuiltMeshes++;
+                }
+                p.Triangles = tri;
+                usedMeshes.Add(p.Mesh);
+                stats.Triangles += tri.Count;
+            }
+
+            var usedPairs = new HashSet<PairKey>();
+            for (int i = 0; i < pending.Count; i++)
+                for (int j = i + 1; j < pending.Count; j++)
+                {
+                    PendingMesh pi = pending[i], pj = pending[j];
+                    if (ReferenceEquals(pi.Mesh, pj.Mesh) || pi.ToClip != pj.ToClip) continue;
+                    var key = new PairKey { A = pi.Triangles, B = pj.Triangles };
+                    PairResult result;
+                    if (!pairCache.TryGetValue(key, out result))
+                    {
+                        result = new PairResult();
+                        int tested = 0;
+                        MeshTriangles.FindCrossings(pi.Triangles, pj.Triangles, result.TrianglesA, result.TrianglesB, ref tested);
+                        pairCache[key] = result;
+                        stats.ComputedPairs++;
+                        stats.TestedTrianglePairs += tested;
+                    }
+                    usedPairs.Add(key);
+                    stats.Crossings += result.TrianglesA.Count;
+                    AddCuts(pi, result.TrianglesA, pj.Triangles, result.TrianglesB);
+                    AddCuts(pj, result.TrianglesB, pi.Triangles, result.TrianglesA);
+                }
+
+            // forget caches of meshes and pairs no longer drawn
+            foreach (var m in new List<MeshData>(triangleCache.Keys)) if (!usedMeshes.Contains(m)) triangleCache.Remove(m);
+            foreach (var k in new List<PairKey>(pairCache.Keys)) if (!usedPairs.Contains(k)) pairCache.Remove(k);
+            stats.SearchMilliseconds = watch.Elapsed.TotalMilliseconds;
+
+            for (int i = 0; i < pending.Count; i++)
+            {
+                var p = pending[i];
+                if (p.Cuts != null) stats.SplitTriangles += p.Cuts.Count;
+                Emit(p.Mesh, PrimitiveKind.Triangles, p.ToClip, p.Style, p.Layer, p.Triangles, p.Cuts, i);
+            }
+            meshesInFrame = pending.Count;
+            stats.TotalMilliseconds = watch.Elapsed.TotalMilliseconds;
+            pending.Clear();
+        }
+
+        private static void AddCuts(PendingMesh target, List<int> targetTriangles, MeshTriangles other, List<int> otherTriangles)
+        {
+            if (targetTriangles.Count == 0) return;
+            if (target.Cuts == null) target.Cuts = new Dictionary<int, List<Plane3>>();
+            for (int k = 0; k < targetTriangles.Count; k++)
+            {
+                int element = target.Triangles.SourceIndex[targetTriangles[k]];
+                List<Plane3> planes;
+                if (!target.Cuts.TryGetValue(element, out planes)) target.Cuts[element] = planes = new List<Plane3>();
+                planes.Add(other.Planes[otherTriangles[k]]);
+            }
+        }
+
+        #endregion
 
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
@@ -253,13 +460,23 @@ namespace Plot3D.Rendering.Software
         /// <summary>Primitives in paint order: background, scene far→near, overlays, text.</summary>
         public IEnumerable<Primitive2D> GetSortedPrimitives()
         {
-            return items
-                .OrderBy(p => p.Layer)
-                .ThenByDescending(p => p.Layer == 0 ? p.Depth : 0.0)
-                .ThenBy(p => p.Order);
+            FlushPending();
+            if (!ResolveIntersections || meshesInFrame < 2)
+                return items
+                    .OrderBy(p => p.Layer)
+                    .ThenByDescending(p => p.Layer == 0 ? p.Depth : 0.0)
+                    .ThenBy(p => p.Order);
+
+            var result = new List<Primitive2D>(items.Count);
+            result.AddRange(items.Where(p => p.Layer < 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            result.AddRange(SceneOrder.Sort(items.Where(p => p.Layer == 0).ToList(), vpH, LastIntersectionStats));
+            LastIntersectionStats.OrderMilliseconds = watch.Elapsed.TotalMilliseconds;
+            result.AddRange(items.Where(p => p.Layer > 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            return result;
         }
 
-        public int PrimitiveCount { get { return items.Count; } }
+        public int PrimitiveCount { get { FlushPending(); return items.Count; } }
 
         private void Add(Primitive2D p)
         {
