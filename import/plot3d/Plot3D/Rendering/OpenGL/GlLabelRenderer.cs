@@ -117,13 +117,6 @@ namespace Plot3D.Rendering.OpenGL
             GL.BindTexture(TextureTarget.Texture2D, 0);
         }
 
-        public PixelSize Measure(string text, float fontSizePx)
-        {
-            if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);
-            var tex = GetTexture(text, fontSizePx);
-            return new PixelSize(tex.Width, tex.Height);
-        }
-
         private static void Put(float[] v, ref int i, float x, float y, float u, float t)
         {
             v[i++] = x; v[i++] = y; v[i++] = u; v[i++] = t;
