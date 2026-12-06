@@ -51,6 +51,7 @@
     <Compile Include="Camera.cs" />
     <Compile Include="CameraState.cs" />
     <Compile Include="Colormaps\Colormaps.cs" />
+    <Compile Include="Expressions\AlgebraicParser.cs" />
     <Compile Include="Grids\DefaultGrid3D.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
     <Compile Include="Interactivity\Interfaces.cs" />
@@ -76,6 +77,7 @@
     <Compile Include="Plot.cs" />
     <Compile Include="PlottableAdder.cs" />
     <Compile Include="Plottables\Colorbar.cs" />
+    <Compile Include="Plottables\ExpressionSurface3D.cs" />
     <Compile Include="Plottables\ParametricSurface3D.cs" />
     <Compile Include="Plottables\Plottable3DBase.cs" />
     <Compile Include="Plottables\Scatter3D.cs" />

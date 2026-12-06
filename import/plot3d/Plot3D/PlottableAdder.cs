@@ -155,6 +155,15 @@ namespace Plot3D
         }
 
         /// <summary>Samples z = f(x, y) on a regular nx × ny grid.</summary>
+        /// <summary>
+        /// Surface z = f(x, y) from a text expression, e.g. <c>Expression("sinc(sqrt(x^2 + y^2))", -15, 15, -15, 15)</c>
+        /// (syntax in <see cref="Expressions.AlgebraicParser"/>). The expression and domain stay editable.
+        /// </summary>
+        public ExpressionSurface3D Expression(string expression, double xMin, double xMax, double yMin, double yMax, int resolution = 80)
+        {
+            return Plottable(new ExpressionSurface3D(expression, xMin, xMax, yMin, yMax, resolution));
+        }
+
         public Surface3D Function(Func<double, double, double> f, double xMin, double xMax, double yMin, double yMax,
                                   int nx = 60, int ny = 60)
         {
