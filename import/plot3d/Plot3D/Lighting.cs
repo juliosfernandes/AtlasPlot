@@ -14,8 +14,10 @@ namespace Plot3D
     }
 
     /// <summary>
-    /// One directional light shared by every lit plottable. Shading is diffuse on both faces plus ambient:
-    /// <c>color × (ambient + (1 − ambient) · |n · L|)</c>, with the ambient set per plottable (<c>Ambient</c>).
+    /// One directional light shared by every lit plottable. Shading is diffuse plus ambient:
+    /// <c>color × (ambient + (1 − ambient) · max(0, n · L))</c>, with the normal n turned towards the camera and the
+    /// ambient set per plottable (<c>Ambient</c>). Both sides of an open sheet are lit; the side of a closed body
+    /// facing away from a fixed light gets only the ambient term.
     /// </summary>
     public sealed class Lighting
     {

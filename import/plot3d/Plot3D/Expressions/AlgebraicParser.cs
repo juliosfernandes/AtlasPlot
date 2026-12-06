@@ -62,7 +62,7 @@ namespace Plot3D.Expressions
             }
         }
 
-        // Definição de precedência e associatividade dos operadores
+        // Operator precedence and associativity
         private static readonly Dictionary<string, OperatorInfo> Operators = new Dictionary<string, OperatorInfo>
         {
             { "+",  new OperatorInfo(2, false) },
@@ -71,10 +71,10 @@ namespace Plot3D.Expressions
             { "/",  new OperatorInfo(3, false) },
             { "%",  new OperatorInfo(3, false) },
             { "^",  new OperatorInfo(4, true) },
-            { "u-", new OperatorInfo(5, true) } // Menos unário (ex: -x ou -sin(y))
+            { "u-", new OperatorInfo(5, true) } // Unary minus (e.g. -x or -sin(y))
         };
 
-        // Mapeamento de funções matemáticas (Math e funções customizadas como Sinc)
+        // Math functions (System.Math plus custom ones such as Sinc)
         private static readonly Dictionary<string, FunctionInfo> Functions = new Dictionary<string, FunctionInfo>(StringComparer.OrdinalIgnoreCase)
         {
             { "sin",   new FunctionInfo(typeof(Math).GetMethod(nameof(Math.Sin), new[] { typeof(double) }), 1) },
@@ -100,7 +100,7 @@ namespace Plot3D.Expressions
             { "atan2", new FunctionInfo(typeof(Math).GetMethod(nameof(Math.Atan2), new[] { typeof(double), typeof(double) }), 2) }
         };
 
-        // Constantes matemáticas suportadas
+        // Supported constants
         private static readonly Dictionary<string, double> Constants = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
             { "pi", Math.PI },
@@ -108,32 +108,32 @@ namespace Plot3D.Expressions
         };
 
         /// <summary>
-        /// Função sinc não-normalizada: sin(x) / x para x != 0, e 1.0 para x == 0.
+        /// Unnormalized sinc: sin(x) / x for x != 0, and 1.0 for x == 0.
         /// </summary>
         public static double Sinc(double x)
         {
             if (Math.Abs(x) < 1e-8)
             {
-                // Expansão de Taylor de 2ª ordem evita divisão por zero e perda de precisão próximo a 0
+                // A second-order Taylor expansion avoids division by zero and precision loss near 0
                 return 1.0 - (x * x) / 6.0;
             }
             return Math.Sin(x) / x;
         }
 
         /// <summary>
-        /// Compila uma expressão matemática em texto para um delegado Func&lt;double, double, double&gt; f(x, y).
+        /// Compiles a text expression into a Func&lt;double, double, double&gt; delegate f(x, y).
         /// </summary>
         public static Func<double, double, double> Compile(string expression)
         {
             if (string.IsNullOrWhiteSpace(expression))
-                throw new ArgumentException("A expressão não pode ser vazia.");
+                throw new ArgumentException("The expression cannot be empty.");
 
             List<Token> tokens = Tokenize(expression);
             Queue<Token> rpn = ConvertToRpn(tokens);
             return BuildCompiledDelegate(rpn);
         }
 
-        // 1. Análise Léxica (Tokenizer)
+        // 1. Lexical analysis (tokenizer)
         private static List<Token> Tokenize(string input)
         {
             var tokens = new List<Token>();
@@ -149,7 +149,7 @@ namespace Plot3D.Expressions
                     continue;
                 }
 
-                // Números (inteiros ou decimais com ponto, incluindo notação científica ex: 1e-5)
+                // Numbers (integers or decimals with a point, including scientific notation, e.g. 1e-5)
                 if (char.IsDigit(c) || c == '.')
                 {
                     int start = i;
@@ -158,7 +158,7 @@ namespace Plot3D.Expressions
                         i++;
                     }
 
-                    // Suporte opcional a expoente numérico (ex: 1.5e-3 ou 2E+4)
+                    // Optional numeric exponent (e.g. 1.5e-3 or 2E+4)
                     if (i < input.Length && (input[i] == 'e' || input[i] == 'E'))
                     {
                         int expPos = i;
@@ -176,20 +176,20 @@ namespace Plot3D.Expressions
                         }
                         else
                         {
-                            i = expPos; // Não era expoente numérico, recua
+                            i = expPos; // Not a numeric exponent: step back
                         }
                     }
 
                     string numStr = input.Substring(start, i - start);
                     double parsed;
                     if (!double.TryParse(numStr, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
-                        throw new FormatException("Número inválido: '" + numStr + "'");
+                        throw new FormatException("Invalid number: '" + numStr + "'");
 
                     tokens.Add(new Token(TokenType.Number, numStr));
                     continue;
                 }
 
-                // Identificadores: Variáveis (x, y), Constantes (pi, e) ou Funções (sin, sinc, etc.)
+                // Identifiers: variables (x, y), constants (pi, e) or functions (sin, sinc, ...)
                 if (char.IsLetter(c))
                 {
                     int start = i;
@@ -215,12 +215,12 @@ namespace Plot3D.Expressions
                     }
                     else
                     {
-                        throw new ArgumentException("Identificador ou função desconhecida: '" + name + "'");
+                        throw new ArgumentException("Unknown identifier or function: '" + name + "'");
                     }
                     continue;
                 }
 
-                // Parênteses e Vírgula
+                // Parentheses and comma
                 if (c == '(')
                 {
                     tokens.Add(new Token(TokenType.LeftParen, "("));
@@ -263,7 +263,7 @@ namespace Plot3D.Expressions
                     }
                     else if (isUnaryContext && op == "+")
                     {
-                        // Ignora '+' unário (ex: +x)
+                        // Ignore unary '+' (e.g. +x)
                     }
                     else
                     {
@@ -273,13 +273,13 @@ namespace Plot3D.Expressions
                     continue;
                 }
 
-                throw new FormatException("Caractere inesperado na expressão: '" + c + "'");
+                throw new FormatException("Unexpected character in the expression: '" + c + "'");
             }
 
             return tokens;
         }
 
-        // 2. Algoritmo Shunting Yard (Infixa -> Pós-fixa / RPN)
+        // 2. Shunting-yard algorithm (infix -> postfix / RPN)
         private static Queue<Token> ConvertToRpn(List<Token> tokens)
         {
             var output = new Queue<Token>();
@@ -304,7 +304,7 @@ namespace Plot3D.Expressions
                             output.Enqueue(stack.Pop());
                         }
                         if (stack.Count == 0)
-                            throw new FormatException("Vírgula mal posicionada ou parênteses desbalanceados.");
+                            throw new FormatException("Misplaced comma or unbalanced parentheses.");
                         break;
 
                     case TokenType.Operator:
@@ -335,7 +335,7 @@ namespace Plot3D.Expressions
                             output.Enqueue(stack.Pop());
                         }
                         if (stack.Count == 0)
-                            throw new FormatException("Parênteses desbalanceados: ')' sem '(' correspondente.");
+                            throw new FormatException("Unbalanced parentheses: ')' without a matching '('.");
 
                         stack.Pop(); // Remove o '('
 
@@ -351,7 +351,7 @@ namespace Plot3D.Expressions
             {
                 Token top = stack.Pop();
                 if (top.Type == TokenType.LeftParen || top.Type == TokenType.RightParen)
-                    throw new FormatException("Parênteses desbalanceados na expressão.");
+                    throw new FormatException("Unbalanced parentheses in the expression.");
 
                 output.Enqueue(top);
             }
@@ -359,7 +359,7 @@ namespace Plot3D.Expressions
             return output;
         }
 
-        // 3. Compilação da RPN via Expression Trees para código nativo IL
+        // 3. Compile the RPN to IL through expression trees
         private static Func<double, double, double> BuildCompiledDelegate(Queue<Token> rpn)
         {
             ParameterExpression paramX = Expression.Parameter(typeof(double), "x");
@@ -387,13 +387,13 @@ namespace Plot3D.Expressions
                         if (token.Value == "u-")
                         {
                             if (stack.Count < 1)
-                                throw new FormatException("Operando ausente para negação unária.");
+                                throw new FormatException("Missing operand for unary minus.");
                             stack.Push(Expression.Negate(stack.Pop()));
                         }
                         else
                         {
                             if (stack.Count < 2)
-                                throw new FormatException("Operandos insuficientes para '" + token.Value + "'.");
+                                throw new FormatException("Not enough operands for '" + token.Value + "'.");
 
                             Expression right = stack.Pop();
                             Expression left = stack.Pop();
@@ -408,7 +408,7 @@ namespace Plot3D.Expressions
                                 case "%": opExpr = Expression.Modulo(left, right); break;
                                 case "^": opExpr = Expression.Call(powMethod, left, right); break;
                                 default:
-                                    throw new InvalidOperationException("Operador não suportado: " + token.Value);
+                                    throw new InvalidOperationException("Unsupported operator: " + token.Value);
                             }
 
                             stack.Push(opExpr);
@@ -418,7 +418,7 @@ namespace Plot3D.Expressions
                     case TokenType.Function:
                         FunctionInfo funcInfo = Functions[token.Value];
                         if (stack.Count < funcInfo.ArgCount)
-                            throw new FormatException("Argumentos insuficientes para a função '" + token.Value + "'.");
+                            throw new FormatException("Not enough arguments for the function '" + token.Value + "'.");
 
                         var args = new Expression[funcInfo.ArgCount];
                         for (int i = funcInfo.ArgCount - 1; i >= 0; i--)
@@ -431,7 +431,7 @@ namespace Plot3D.Expressions
             }
 
             if (stack.Count != 1)
-                throw new FormatException("Expressão malformada: sobraram valores na pilha de avaliação.");
+                throw new FormatException("Malformed expression: values left on the evaluation stack.");
 
             Expression<Func<double, double, double>> lambda =
                 Expression.Lambda<Func<double, double, double>>(stack.Pop(), paramX, paramY);

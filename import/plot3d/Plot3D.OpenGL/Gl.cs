@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-// Minimal OpenGL bindings for the functions this backend uses (roadmap phase 2): no OpenTK, no other dependency.
+// Minimal OpenGL bindings for the functions this backend uses: no OpenTK, no other dependency.
 // Function pointers come from whatever created the context (GLControl, GLWpfControl, Avalonia, GLFW, EGL, OSMesa)
 // through GL.Load(getProcAddress). Enum names and members mirror OpenTK's so the backend code reads the same;
 // the values are the ones from the OpenGL registry.

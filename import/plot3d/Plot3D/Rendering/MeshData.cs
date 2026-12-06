@@ -105,7 +105,7 @@ namespace Plot3D.Rendering
         public float PointLineWidth { get; set; } = 1.5f;
         public float LineWidth { get; set; } = 1f;
 
-        /// <summary>Two-sided diffuse (headlight) lighting using the mesh normals.</summary>
+        /// <summary>Two-sided diffuse lighting using the mesh normals (see <see cref="ViewDirection"/>).</summary>
         public bool Lit { get; set; }
 
         /// <summary>Converts data-space normals to world space (see <see cref="IAxes3D.NormalScale"/>).</summary>

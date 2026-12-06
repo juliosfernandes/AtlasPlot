@@ -301,7 +301,7 @@ namespace Plot3D.Rendering.Software
             }
         }
 
-        #region Intersections between meshes (roadmap: exact crossings in SVG, PDF and Skia)
+        #region Intersections between meshes (exact crossings in SVG, PDF and Skia)
 
         private sealed class PendingMesh
         {
