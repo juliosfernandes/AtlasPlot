@@ -6,6 +6,8 @@ namespace Plot3D.Skia
     /// <summary>Export methods for <see cref="Plot"/> on SkiaSharp (like ScottPlot's SavePng/SaveJpeg).</summary>
     public static class SkiaPlotExtensions
     {
+        static SkiaPlotExtensions() { NativeSkia.EnsureLoaded(); }   // before SkiaSharp's first native call (.NET Framework)
+
         /// <summary>
         /// Renders the plot into a new raster image. With <paramref name="supersampling"/> &gt; 1 the scene is painted at
         /// that many times the resolution and downsampled: smooth silhouettes for translucent surfaces (drawn without

@@ -37,6 +37,8 @@ namespace Plot3D.Skia
         public int MaxSubdivisionDepth { get; set; } = 4;
         public float MinSubdivisionSizePx { get; set; } = 16f;
 
+        static SkiaBackend() { NativeSkia.EnsureLoaded(); }   // before SkiaSharp's first native call (.NET Framework)
+
         private static readonly Dictionary<string, SKTypeface> typefaces = new Dictionary<string, SKTypeface>();
         private static SKTypeface embeddedFont;
 
