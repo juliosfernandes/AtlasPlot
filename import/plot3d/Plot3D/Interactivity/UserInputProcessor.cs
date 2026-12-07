@@ -24,17 +24,17 @@ namespace Plot3D.Interactivity
         public KeyboardState KeyState { get; } = new KeyboardState();
         public List<IUserActionResponse> UserActionResponses { get; private set; }
 
+        /// <summary>
+        /// Middle drag: pan. Right drag: rotate. Wheel: zoom at the cursor. The left button is left free for the
+        /// application (selection, dragging data...): add, for example, <c>new SingleClickSelect(StandardMouseButtons.Left)</c>.
+        /// </summary>
         public static List<IUserActionResponse> DefaultResponses()
         {
             return new List<IUserActionResponse>
             {
-                new MouseDragPan(StandardMouseButtons.Left) { RequiredKey = StandardKeys.Shift }, // for touchpads
-                new MouseDragRotate(StandardMouseButtons.Left),
                 new MouseDragPan(StandardMouseButtons.Middle),
-                new MouseDragZoom(StandardMouseButtons.Right),
+                new MouseDragRotate(StandardMouseButtons.Right),
                 new MouseWheelZoom(),
-                new DoubleClickAutoScale(StandardMouseButtons.Left),
-                new SingleClickSelect(StandardMouseButtons.Left),
                 new MouseMoveHover(),
                 new KeyboardAutoscale(),
                 new KeyboardAutoZoom(),
