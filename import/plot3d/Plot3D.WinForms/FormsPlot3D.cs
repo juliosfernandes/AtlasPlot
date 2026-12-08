@@ -97,13 +97,46 @@ namespace Plot3D.WinForms
                 return;
             }
 
-            MakeCurrent();
-            if (Plot.RenderManager.Backend == null)
-                Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend(GetGlProcAddress);   // loaded on the first frame
-            Plot.Render(ClientSize.Width, ClientSize.Height);
-            SwapBuffers();
+            // a panel collapsed by a splitter (or a minimized form) has no pixels to draw
+            if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
+            {
+                base.OnPaint(e);
+                return;
+            }
+
+            // An exception escaping OnPaint makes WinForms draw a red cross and never paint the control again, so a
+            // failed frame is recorded in LastRenderError and the next one tries again.
+            try
+            {
+                MakeCurrent();
+                // The backend's GL objects belong to the context it was created in. WinForms recreates a control's
+                // handle (and GLControl its context) in several situations, such as moving it to another parent;
+                // a backend from an older context draws nothing, so start a new one (it re-uploads everything).
+                if (Plot.RenderManager.Backend != null && !ReferenceEquals(backendContext, Context))
+                    Plot.RenderManager.Backend = null;   // its context is gone: nothing to delete
+                if (Plot.RenderManager.Backend == null)
+                {
+                    Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend(GetGlProcAddress);   // loaded on the first frame
+                    backendContext = Context;
+                }
+                Plot.Render(ClientSize.Width, ClientSize.Height);
+                SwapBuffers();
+                LastRenderError = null;
+            }
+            catch (Exception ex)
+            {
+                LastRenderError = ex;
+                System.Diagnostics.Trace.WriteLine("Plot3D: frame failed: " + ex);
+            }
             base.OnPaint(e);
         }
+
+        /// <summary>The exception of the last frame that failed to draw, or null if the last frame succeeded.</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Exception LastRenderError { get; private set; }
+
+        private IGraphicsContext backendContext;
 
         protected override void OnResize(EventArgs e)
         {
@@ -113,10 +146,15 @@ namespace Plot3D.WinForms
 
         protected override void OnHandleDestroyed(EventArgs e)
         {
+            // The context dies with the handle. Free the GPU resources while it is still current, and drop the
+            // backend so that, if the handle is created again (the control stays usable), drawing starts over in
+            // the new context instead of using a disposed backend.
             if (!DesignMode && Context != null)
             {
                 MakeCurrent();
                 Plot.Dispose();
+                Plot.RenderManager.Backend = null;
+                backendContext = null;
             }
             base.OnHandleDestroyed(e);
         }
