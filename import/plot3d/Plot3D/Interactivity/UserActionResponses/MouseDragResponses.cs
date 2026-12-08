@@ -89,8 +89,9 @@ namespace Plot3D.Interactivity.UserActionResponses
 
         protected override void Drag(Plot plot, Pixel start, Pixel previous, Pixel current)
         {
-            plot.Camera.Azimuth = azimuth0 - (current.X - start.X) * DegreesPerPixel;
-            plot.Camera.Elevation = elevation0 - (current.Y - start.Y) * DegreesPerPixel;
+            // angles from the drag's start, so small movements add up to the next step when the camera snaps
+            plot.Camera.Azimuth = plot.Camera.SnapToStep(azimuth0 - (current.X - start.X) * DegreesPerPixel);
+            plot.Camera.Elevation = plot.Camera.SnapToStep(elevation0 - (current.Y - start.Y) * DegreesPerPixel);
         }
     }
 

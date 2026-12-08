@@ -33,6 +33,24 @@ namespace Plot3D
             set { distance = MathUtil.Clamp(value, MinDistance, MaxDistance); }
         }
 
+        /// <summary>
+        /// Snaps interactive rotation (mouse drag, touch) to steps of <see cref="SnapAngle"/>: azimuth and elevation
+        /// move to the nearest multiple of the step. The axis-aligned views are multiples of 90°, so with any step
+        /// that divides 90 (15, 30, 45, 90) they are easy to land on: the top view (elevation 90°, along Z) and the
+        /// XZ and YZ planes (elevation 0°, azimuth a multiple of 90°). Off by default.
+        /// </summary>
+        public bool Snap { get; set; }
+
+        /// <summary>Step of <see cref="Snap"/>, in degrees (default 15). Zero or less disables snapping.</summary>
+        public float SnapAngle { get; set; } = 15f;
+
+        /// <summary>The angle rounded to the nearest multiple of <see cref="SnapAngle"/>, if <see cref="Snap"/> is on.</summary>
+        public float SnapToStep(float degrees)
+        {
+            if (!Snap || !(SnapAngle > 0)) return degrees;
+            return (float)(Math.Round(degrees / SnapAngle) * SnapAngle);
+        }
+
         public float MinDistance { get; set; } = 0.05f;
         public float MaxDistance { get; set; } = 200f;
 
