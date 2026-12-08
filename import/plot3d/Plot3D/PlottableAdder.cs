@@ -75,6 +75,16 @@ namespace Plot3D
             return scatter;
         }
 
+        /// <summary>
+        /// Points drawn the way their layout calls for: a grid surface if they form a complete rectangular grid (in
+        /// any order), a Delaunay surface if they are scattered samples of z = f(x, y), otherwise a line through them
+        /// in order. See <see cref="AutoPlot3D.Kind"/> and <see cref="AutoPlot3D.Reason"/>.
+        /// </summary>
+        public AutoPlot3D Auto(double[] xs, double[] ys, double[] zs)
+        {
+            return Plottable(new AutoPlot3D(xs, ys, zs) { LineColor = GetNextColor() });
+        }
+
         /// <summary>Surface on a grid: zs[i, j] is the height at (xs[i], ys[j]).</summary>
         public Surface3D Surface(double[] xs, double[] ys, double[,] zs)
         {
