@@ -100,8 +100,11 @@ namespace Plot3D.Rendering.OpenGL
                 }
                 finally { pin.Free(); }
                 GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
-                // distances average well: mipmaps keep small or far text smooth
+                // Mipmaps serve text painted on 3D planes, which can get very small. Only levels 0-1: deeper levels
+                // average distances across thin strokes (holes, jagged edges) and let neighbouring glyphs bleed into
+                // the padding. Screen text samples level 0 only (see GlLabelRenderer).
                 GL.GenerateMipmap(GenerateMipmapTarget.Texture2D);
+                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMaxLevel, 1);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
                 GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);

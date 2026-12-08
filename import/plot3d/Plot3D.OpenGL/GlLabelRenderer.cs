@@ -44,7 +44,7 @@ namespace Plot3D.Rendering.OpenGL
 
             vertices.Clear();
             Layout(text, fontSizePx, (px, py) => new Pixel(ox + px, oy + py));
-            Draw(shader, canvas, color, -1f);
+            Draw(shader, canvas, color, -1f, false);
         }
 
         /// <summary>Size at which text in a frame is laid out (box rounding as for screen text of this size).</summary>
@@ -71,7 +71,7 @@ namespace Plot3D.Rendering.OpenGL
 
             vertices.Clear();
             Layout(text, FrameReferenceSize, (px, py) => frame.Map(x0 + px / FrameReferenceSize, y0 + py / FrameReferenceSize));
-            Draw(shader, canvas, color, (float)frame.Depth);
+            Draw(shader, canvas, color, (float)frame.Depth, true);
         }
 
         /// <summary>Glyph quads of a text laid out at a size, from the top-left corner of its box (y down).</summary>
@@ -107,7 +107,7 @@ namespace Plot3D.Rendering.OpenGL
             vertices.Add(p.X); vertices.Add(p.Y); vertices.Add(u); vertices.Add(v);
         }
 
-        private void Draw(ShaderProgram shader, PixelSize canvas, Color color, float depth)
+        private void Draw(ShaderProgram shader, PixelSize canvas, Color color, float depth, bool mipmapped)
         {
             if (vertices.Count == 0) return;
             quads.SetVertices(vertices.ToArray());
@@ -119,6 +119,11 @@ namespace Plot3D.Rendering.OpenGL
             shader.Set("uEmbolden", Embolden);
             GL.ActiveTexture(TextureUnit.Texture0);
             GL.BindTexture(TextureTarget.Texture2D, Atlas.Texture);
+            // Screen text (ticks, titles, labels) is minified about 2-4x from the 40 px/em atlas, which a distance
+            // field handles with plain linear filtering. Mipmaps there blurred thin strokes into holes and jagged
+            // edges on some drivers, so they are used only for text in 3D planes, which can shrink much further.
+            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter,
+                (int)(mipmapped ? TextureMinFilter.LinearMipmapLinear : TextureMinFilter.Linear));
             quads.Draw(PrimitiveType.Triangles);
             GL.BindTexture(TextureTarget.Texture2D, 0);
         }

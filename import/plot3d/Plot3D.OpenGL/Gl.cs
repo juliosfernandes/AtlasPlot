@@ -37,9 +37,9 @@ namespace Plot3D.Rendering.OpenGL
     internal enum ShaderType : uint { FragmentShader = 0x8B30, VertexShader = 0x8B31 }
     internal enum TextureTarget : uint { Texture2D = 0x0DE1 }
     internal enum TextureUnit : uint { Texture0 = 0x84C0 }
-    internal enum TextureParameterName : uint { TextureMagFilter = 0x2800, TextureMinFilter = 0x2801, TextureWrapS = 0x2802, TextureWrapT = 0x2803 }
+    internal enum TextureParameterName : uint { TextureMagFilter = 0x2800, TextureMinFilter = 0x2801, TextureWrapS = 0x2802, TextureWrapT = 0x2803, TextureMaxLevel = 0x813D }
     internal enum TextureMagFilter : int { Linear = 0x2601 }
-    internal enum TextureMinFilter : int { LinearMipmapLinear = 0x2703 }
+    internal enum TextureMinFilter : int { Linear = 0x2601, LinearMipmapLinear = 0x2703 }
     internal enum TextureWrapMode : int { ClampToEdge = 0x812F }
     internal enum VertexAttribPointerType : uint { Float = 0x1406 }
     internal enum StringName : uint { Vendor = 0x1F00, Renderer = 0x1F01, Version = 0x1F02, ShadingLanguageVersion = 0x8B8C }

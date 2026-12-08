@@ -24,7 +24,7 @@ namespace Plot3D
         public List<IRenderAction> RenderActions { get; private set; }
 
         /// <summary>
-        /// Backend used for on-screen rendering, set by the control that shows the plot (FormsPlot3D uses the OpenGL
+        /// Backend used for on-screen rendering, set by the control that shows the plot (ControlPlot3D uses the OpenGL
         /// backend; other controls may use Skia). Null for plots that are only exported: export methods render with
         /// their own backend without touching this one.
         /// </summary>
