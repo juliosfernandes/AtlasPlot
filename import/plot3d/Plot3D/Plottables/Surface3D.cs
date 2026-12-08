@@ -68,7 +68,14 @@ namespace Plot3D.Plottables
 
         public Color WireframeColor { get { return EdgeLineStyle.Color; } set { EdgeLineStyle.Color = value; } }
 
-        public bool IsTransparent { get { return Opacity < 1f; } }
+        private bool translucentColors;
+
+        /// <summary>
+        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
+        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
+        /// writing depth, so they look right from every side.
+        /// </summary>
+        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
 
         /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
         public bool TryGetFrontDepth(Pixel pixel, out double depth)
@@ -151,6 +158,7 @@ namespace Plot3D.Plottables
 
         protected override void BuildGeometry()
         {
+            translucentColors = false;
             int nx = Xs.Length, ny = Ys.Length;
 
             CoordinateRange range;
@@ -185,6 +193,7 @@ namespace Plot3D.Plottables
                     positions[v * 3] = (float)Xs[i]; positions[v * 3 + 1] = (float)Ys[j]; positions[v * 3 + 2] = Finite(z) ? (float)z : 0f;
                     normals[v * 3] = (float)n.X; normals[v * 3 + 1] = (float)n.Y; normals[v * 3 + 2] = (float)n.Z;
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
+                    if (c.A < 255) translucentColors = true;
                 }
             }
 

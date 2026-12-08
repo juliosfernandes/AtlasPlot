@@ -63,7 +63,14 @@ namespace Plot3D.Plottables
 
         /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
         public bool IsLit { get; set; } = true;
-        public bool IsTransparent { get { return Opacity < 1f; } }
+        private bool translucentColors;
+
+        /// <summary>
+        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
+        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
+        /// writing depth, so they look right from every side.
+        /// </summary>
+        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
 
         /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
         public bool TryGetFrontDepth(Pixel pixel, out double depth)
@@ -157,6 +164,7 @@ namespace Plot3D.Plottables
 
         protected override void BuildGeometry()
         {
+            translucentColors = false;
             int n = Xs.Length;
 
             CoordinateRange range = colormapRange ?? CoordinateRange.NotSet;
@@ -172,6 +180,7 @@ namespace Plot3D.Plottables
                 positions[i * 3 + 2] = Finite(Zs[i]) ? (float)Zs[i] : 0f;
                 Color c = vertexColors != null ? vertexColors[i] : solidColor ?? colormap.GetColor(range.Normalize(Zs[i]));
                 colors[i * 4] = c.R / 255f; colors[i * 4 + 1] = c.G / 255f; colors[i * 4 + 2] = c.B / 255f; colors[i * 4 + 3] = c.A / 255f;
+                if (c.A < 255) translucentColors = true;
             }
 
             // smooth normals: area-weighted average of the face normals around each vertex (data space)
