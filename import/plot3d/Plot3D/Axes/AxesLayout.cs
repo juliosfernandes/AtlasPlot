@@ -36,7 +36,10 @@ namespace Plot3D
         public static AxesLayout Compute(IAxes3D axes)
         {
             AxisLimits3D l = axes.GetLimits();
-            Vector3 eye = axes.Scene.Eye; // world space; every axes box is centered at the origin
+            // Only the camera's direction (its octant) decides which faces are at the back, never where the eye is:
+            // panning moves the target and the eye with it, and a close perspective eye can sit beside the box, yet
+            // the same azimuth and elevation must always give the same panes.
+            Vector3 eye = axes.Scene.ViewDirection;   // unit vector from the target towards the camera
 
             var layout = new AxesLayout
             {
