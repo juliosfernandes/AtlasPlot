@@ -80,6 +80,14 @@ namespace Plot3D.Rendering.OpenGL
         /// <summary>Meshes with more triangles than this are drawn unsorted (sorting cost grows as n·log n).</summary>
         public int MaxSortedTriangles { get; set; } = 500000;
 
+        /// <summary>
+        /// How far a fill drawn under edges or markers is pushed back, in pixels of its own depth slope (the factor of
+        /// glPolygonOffset). Edges are drawn as screen-space quads half their width plus one pixel wide on each side of
+        /// the true edge; on a slanted face the surface beside the edge is nearer than the quad, so a small offset
+        /// hides part of the line. The default covers lines up to about 6 px wide.
+        /// </summary>
+        public float PushBackFactor { get; set; } = 4f;
+
         /// <summary>Smooths lines when the context has no multisampling (MSAA already anti-aliases lines).</summary>
         public bool SmoothLines { get; set; } = true;
 
@@ -181,7 +189,7 @@ namespace Plot3D.Rendering.OpenGL
             if (style.PushBack)
             {
                 GL.Enable(EnableCap.PolygonOffsetFill);
-                GL.PolygonOffset(1f, 1f);
+                GL.PolygonOffset(PushBackFactor, PushBackFactor);
             }
 
             var s = meshShader;
