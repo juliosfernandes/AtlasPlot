@@ -34,7 +34,7 @@ namespace Plot3D.WinForms
             Plot = new P3.Plot();
             UserInputProcessor = new UserInputProcessor(this);
 
-            gl = new GlSurface(new GraphicsMode(new ColorFormat(32), 24, 8, samples)) { Dock = DockStyle.Fill, VSync = true };
+            gl = new GlSurface(new GraphicsMode(new ColorFormat(32), 24, 8, samples)) { Dock = DockStyle.Fill, VSync = false };
             gl.Paint += (s, e) => RenderFrame();
             gl.Resize += (s, e) => gl.Invalidate();
             gl.HandleDestroyed += (s, e) => ReleaseGpu();
@@ -62,13 +62,31 @@ namespace Plot3D.WinForms
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Exception LastRenderError { get; private set; }
 
+        /// <summary>
+        /// Waits for the monitor's refresh before showing each frame. Off by default: the control only draws when
+        /// something changes, and with several OpenGL windows on one UI thread each synchronized swap blocks that
+        /// thread, so resizing or dragging becomes sluggish or freezes.
+        /// </summary>
+        [DefaultValue(false)]
+        public bool VSync
+        {
+            get { return gl.VSync; }
+            set { gl.VSync = value; }
+        }
+
         /// <summary>Replaces the plot (the old one is disposed).</summary>
         public void Reset(P3.Plot plot)
         {
             if (plot == null) throw new ArgumentNullException(nameof(plot));
             var old = Plot;
             Plot = plot;
-            if (old != null && gl.IsHandleCreated && !DesignMode && TryMakeCurrent()) old.Dispose();
+            if (old != null && gl.IsHandleCreated && !DesignMode)
+            {
+                using (KeepCurrentContext.Capture())
+                {
+                    if (TryMakeCurrent()) old.Dispose();
+                }
+            }
             backendContext = null;   // the new plot gets its own backend on the next frame
             UserInputProcessor.Reset();
             gl.Invalidate();
@@ -126,6 +144,10 @@ namespace Plot3D.WinForms
 
             // An exception escaping a Paint handler makes WinForms draw a red cross and never paint the control
             // again, so a failed frame is recorded in LastRenderError and the next one tries again.
+            // Other OpenGL controls in the application (OpenTK, SharpGL...) may expect their context to still be
+            // current when they draw; theirs is restored afterwards so their calls do not land in this control's
+            // context (which would break both).
+            using (KeepCurrentContext.Capture())
             try
             {
                 gl.MakeCurrent();
@@ -159,10 +181,13 @@ namespace Plot3D.WinForms
         private void ReleaseGpu()
         {
             if (DesignMode) return;
-            if (gl.Context != null && TryMakeCurrent())
+            using (KeepCurrentContext.Capture())
             {
-                try { Plot.Dispose(); }
-                catch (Exception ex) { System.Diagnostics.Trace.WriteLine("Plot3D: releasing GPU resources failed: " + ex); }
+                if (gl.Context != null && TryMakeCurrent())
+                {
+                    try { Plot.Dispose(); }
+                    catch (Exception ex) { System.Diagnostics.Trace.WriteLine("Plot3D: releasing GPU resources failed: " + ex); }
+                }
             }
             Plot.RenderManager.Backend = null;
             backendContext = null;
@@ -180,6 +205,41 @@ namespace Plot3D.WinForms
                 return false;
             }
         }
+
+        /// <summary>
+        /// Remembers the OpenGL context current on this thread (whoever made it current) and makes it current again
+        /// when disposed.
+        /// </summary>
+        private struct KeepCurrentContext : IDisposable
+        {
+            private readonly IntPtr dc;
+            private readonly IntPtr rc;
+
+            private KeepCurrentContext(IntPtr dc, IntPtr rc)
+            {
+                this.dc = dc;
+                this.rc = rc;
+            }
+
+            public static KeepCurrentContext Capture()
+            {
+                return new KeepCurrentContext(wglGetCurrentDC(), wglGetCurrentContext());
+            }
+
+            public void Dispose()
+            {
+                if (rc != IntPtr.Zero && wglGetCurrentContext() != rc) wglMakeCurrent(dc, rc);
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("opengl32.dll")]
+        private static extern IntPtr wglGetCurrentContext();
+
+        [System.Runtime.InteropServices.DllImport("opengl32.dll")]
+        private static extern IntPtr wglGetCurrentDC();
+
+        [System.Runtime.InteropServices.DllImport("opengl32.dll")]
+        private static extern bool wglMakeCurrent(IntPtr dc, IntPtr rc);
 
         #endregion
 
@@ -219,6 +279,15 @@ namespace Plot3D.WinForms
         private sealed class GlSurface : GLControl
         {
             public GlSurface(GraphicsMode mode) : base(mode, 3, 3, GraphicsContextFlags.Default) { }
+
+            /// <summary>GLControl makes its new context current; give the thread its previous context back.</summary>
+            protected override void OnHandleCreated(EventArgs e)
+            {
+                using (KeepCurrentContext.Capture())
+                {
+                    base.OnHandleCreated(e);
+                }
+            }
 
             /// <summary>Lets arrow keys and similar reach KeyDown instead of moving focus.</summary>
             protected override bool IsInputKey(Keys keyData)
