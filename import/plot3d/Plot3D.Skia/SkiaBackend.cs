@@ -85,7 +85,7 @@ namespace Plot3D.Skia
             }
         }
 
-        public override PixelSize MeasureText(string text, float fontSizePx)
+        protected override PixelSize MeasureLine(string text, float fontSizePx)
         {
             if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);
             using (var paint = TextPaint(fontSizePx, Colors.Black, Alignment.UpperLeft))

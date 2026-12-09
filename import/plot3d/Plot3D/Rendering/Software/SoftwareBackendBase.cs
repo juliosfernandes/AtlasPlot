@@ -423,6 +423,12 @@ namespace Plot3D.Rendering.Software
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(anchor.X) || float.IsNaN(anchor.Y)) return;
+            TextLayout.DrawLines(text, anchor, fontSizePx, alignment, MeasureLine,
+                (line, lineAnchor, lineAlignment) => AddText(line, lineAnchor, fontSizePx, color, lineAlignment));
+        }
+
+        private void AddText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
             Add(new Primitive2D
             {
                 Kind = Primitive2DKind.Text,
@@ -438,6 +444,12 @@ namespace Plot3D.Rendering.Software
         public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(frame.Origin.X) || float.IsNaN(frame.Origin.Y)) return;
+            TextLayout.DrawLines(text, frame, alignment, MeasureLine,
+                (line, lineFrame, lineAlignment) => AddTextInFrame(line, lineFrame, color, lineAlignment, depth));
+        }
+
+        private void AddTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
+        {
             Add(new Primitive2D
             {
                 Kind = Primitive2DKind.Text,
@@ -453,7 +465,14 @@ namespace Plot3D.Rendering.Software
             });
         }
 
-        public virtual PixelSize MeasureText(string text, float fontSizePx)
+        /// <summary>Box of the text; text with line breaks is measured as a block (see <see cref="TextLayout"/>).</summary>
+        public PixelSize MeasureText(string text, float fontSizePx)
+        {
+            return TextLayout.Measure(text, fontSizePx, MeasureLine);
+        }
+
+        /// <summary>Box of one line of text, as this backend draws it.</summary>
+        protected virtual PixelSize MeasureLine(string text, float fontSizePx)
         {
             return TextMeasurer.Measure(text, fontSizePx);
         }

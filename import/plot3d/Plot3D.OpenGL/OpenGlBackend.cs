@@ -263,7 +263,8 @@ namespace Plot3D.Rendering.OpenGL
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
             GL.Disable(EnableCap.DepthTest);
-            labels.DrawText(textShader, size, text, anchor, fontSizePx, color, alignment);
+            TextLayout.DrawLines(text, anchor, fontSizePx, alignment, labels.Measure,
+                (line, lineAnchor, lineAlignment) => labels.DrawText(textShader, size, line, lineAnchor, fontSizePx, color, lineAlignment));
             GL.Enable(EnableCap.DepthTest);
         }
 
@@ -272,14 +273,15 @@ namespace Plot3D.Rendering.OpenGL
             if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
             else GL.Enable(EnableCap.DepthTest);
             GL.DepthMask(false); // text never hides what is drawn after it
-            labels.DrawTextInFrame(textShader, size, text, frame, color, alignment);
+            TextLayout.DrawLines(text, frame, alignment, labels.Measure,
+                (line, lineFrame, lineAlignment) => labels.DrawTextInFrame(textShader, size, line, lineFrame, color, lineAlignment));
             GL.Enable(EnableCap.DepthTest);
             GL.DepthMask(true);
         }
 
         public PixelSize MeasureText(string text, float fontSizePx)
         {
-            return labels.Measure(text, fontSizePx);
+            return TextLayout.Measure(text, fontSizePx, labels.Measure);
         }
 
         private GlMesh GetCompiled(MeshData mesh)

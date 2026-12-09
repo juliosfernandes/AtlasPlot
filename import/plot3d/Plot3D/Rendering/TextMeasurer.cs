@@ -24,9 +24,10 @@ namespace Plot3D.Rendering
             set { current = value ?? new BuiltInTextMeasurer(); }
         }
 
+        /// <summary>Box of the text; text with line breaks is measured as a block (see <see cref="TextLayout"/>).</summary>
         public static PixelSize Measure(string text, float fontSizePx)
         {
-            return current.Measure(text, fontSizePx);
+            return TextLayout.Measure(text, fontSizePx, current.Measure);
         }
     }
 
