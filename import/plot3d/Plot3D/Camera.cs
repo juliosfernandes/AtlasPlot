@@ -12,16 +12,89 @@ namespace Plot3D
         public const float DefaultAzimuth = -60f;
         public const float DefaultElevation = 30f;
 
-        /// <summary>Rotation around the Z axis, in degrees.</summary>
-        public float Azimuth { get; set; } = DefaultAzimuth;
+        private float azimuth = DefaultAzimuth;
+
+        /// <summary>
+        /// Rotation around the Z axis, in degrees. Kept within <see cref="MinAzimuth"/> and <see cref="MaxAzimuth"/>
+        /// when both are set.
+        /// </summary>
+        public float Azimuth
+        {
+            get { return azimuth; }
+            set { azimuth = HasAzimuthLimits ? MathUtil.Clamp(value, minAzimuth, maxAzimuth) : value; }
+        }
 
         private float elevation = DefaultElevation;
 
-        /// <summary>Angle above the XY plane, in degrees. Clamped to (-89.9, 89.9) to keep the up vector valid.</summary>
+        /// <summary>
+        /// Angle above the XY plane, in degrees. Kept within <see cref="MinElevation"/> and <see cref="MaxElevation"/>
+        /// (never beyond ±89.9, to keep the up vector valid).
+        /// </summary>
         public float Elevation
         {
             get { return elevation; }
-            set { elevation = MathUtil.Clamp(value, -89.9f, 89.9f); }
+            set
+            {
+                float lo = float.IsNaN(minElevation) ? -89.9f : Math.Max(minElevation, -89.9f);
+                float hi = float.IsNaN(maxElevation) ? 89.9f : Math.Min(maxElevation, 89.9f);
+                elevation = MathUtil.Clamp(value, lo, Math.Max(lo, hi));
+            }
+        }
+
+        private float minElevation = -89.9f, maxElevation = 89.9f;
+        private float minAzimuth = float.NaN, maxAzimuth = float.NaN;
+
+        /// <summary>
+        /// Lowest elevation the camera can reach, in degrees (default −89.9: no limit). 0 keeps the camera at or above
+        /// the XY plane, so the data is never seen from below. Applies to mouse, touch, keyboard and code alike.
+        /// </summary>
+        public float MinElevation
+        {
+            get { return minElevation; }
+            set { SetLimits(ref minElevation, value, ref maxElevation, false); Elevation = elevation; }
+        }
+
+        /// <summary>Highest elevation the camera can reach, in degrees (default 89.9: no limit).</summary>
+        public float MaxElevation
+        {
+            get { return maxElevation; }
+            set { SetLimits(ref maxElevation, value, ref minElevation, true); Elevation = elevation; }
+        }
+
+        /// <summary>
+        /// Smallest azimuth, in degrees. Azimuth limits apply only when both <see cref="MinAzimuth"/> and
+        /// <see cref="MaxAzimuth"/> are set (NaN, the default, means no limit). The azimuth is not wrapped: give the
+        /// limits around the angles you use, such as −150 to 30 around the default −60.
+        /// </summary>
+        public float MinAzimuth
+        {
+            get { return minAzimuth; }
+            set { SetLimits(ref minAzimuth, value, ref maxAzimuth, false); Azimuth = azimuth; }
+        }
+
+        /// <summary>Largest azimuth, in degrees (see <see cref="MinAzimuth"/>).</summary>
+        public float MaxAzimuth
+        {
+            get { return maxAzimuth; }
+            set { SetLimits(ref maxAzimuth, value, ref minAzimuth, true); Azimuth = azimuth; }
+        }
+
+        private bool HasAzimuthLimits { get { return !float.IsNaN(minAzimuth) && !float.IsNaN(maxAzimuth); } }
+
+        /// <summary>Sets one limit; if it crosses the other one, the other one follows.</summary>
+        private static void SetLimits(ref float limit, float value, ref float other, bool isMax)
+        {
+            if (float.IsInfinity(value)) value = float.NaN;
+            limit = value;
+            if (float.IsNaN(value) || float.IsNaN(other)) return;
+            if (isMax ? other > value : other < value) other = value;
+        }
+
+        /// <summary>Removes every rotation limit.</summary>
+        public void ClearRotationLimits()
+        {
+            minElevation = -89.9f; maxElevation = 89.9f;
+            minAzimuth = float.NaN; maxAzimuth = float.NaN;
         }
 
         private float distance = 5f;
