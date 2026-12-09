@@ -127,6 +127,7 @@ namespace Plot3D
                 titleAnnotation = Add.Annotation(text, Alignment.UpperCenter);
                 titleAnnotation.BackgroundColor = Colors.Transparent;
                 titleAnnotation.BorderStyle.IsVisible = false;
+                titleAnnotation.ReservesSpace = true;   // a taller title pushes the axes down instead of covering them
             }
             titleAnnotation.Text = text;
             titleAnnotation.FontSize = fontSize;

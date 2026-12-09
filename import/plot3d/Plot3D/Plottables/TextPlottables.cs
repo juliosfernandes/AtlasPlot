@@ -10,7 +10,7 @@ namespace Plot3D.Plottables
     /// Text in screen coordinates (like ScottPlot's Annotation): anchored to a corner/edge of the canvas, or to an
     /// explicit pixel, with optional background box. Not affected by the camera.
     /// </summary>
-    public class Annotation : IPlottable3D, IRenderLast
+    public class Annotation : IPlottable3D, IRenderLast, IReservesPlotArea
     {
         public Annotation(string text, Alignment alignment = Alignment.UpperLeft)
         {
@@ -39,6 +39,36 @@ namespace Plot3D.Plottables
         public Color BackgroundColor { get; set; } = new Color(255, 255, 255, 220);
         public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 100), Width = 1f };
         public float Padding { get; set; } = 5f;
+
+        /// <summary>
+        /// Moves the axes away from the text instead of drawing over them, like the colorbar does: an annotation at
+        /// the top or bottom edge pushes the plot area down or up, one at the middle of the left or right edge pushes
+        /// it sideways. The default margins already fit a single-line title; only what is taller (more lines, a larger
+        /// font) is reserved. The plot title has it on. Ignored when <see cref="Position"/> is set.
+        /// </summary>
+        public bool ReservesSpace { get; set; }
+
+        /// <summary>Room this annotation takes from the plot area (see <see cref="ReservesSpace"/>).</summary>
+        public Plot3D.Padding RequiredPadding
+        {
+            get
+            {
+                if (!ReservesSpace || Position.HasValue || string.IsNullOrEmpty(Text)) return new Plot3D.Padding();
+                PixelSize size = TextMeasurer.Measure(Text, FontSize);
+                // what the default plot-area margins were sized for: one line of a 15 px title
+                float fits = TextMeasurer.Measure("X", 15f).Height;
+                float extraHeight = System.Math.Max(0f, size.Height - fits);
+                float width = size.Width + 2 * Padding + Margin;
+                switch (Alignment)
+                {
+                    case Alignment.UpperLeft: case Alignment.UpperCenter: case Alignment.UpperRight: return new Plot3D.Padding(0, 0, extraHeight, 0);
+                    case Alignment.LowerLeft: case Alignment.LowerCenter: case Alignment.LowerRight: return new Plot3D.Padding(0, 0, 0, extraHeight);
+                    case Alignment.MiddleLeft: return new Plot3D.Padding(width, 0, 0, 0);
+                    case Alignment.MiddleRight: return new Plot3D.Padding(0, width, 0, 0);
+                    default: return new Plot3D.Padding();
+                }
+            }
+        }
 
         public void Render(RenderPack rp) { }
 
