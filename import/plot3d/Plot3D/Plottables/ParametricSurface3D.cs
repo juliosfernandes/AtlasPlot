@@ -147,7 +147,7 @@ namespace Plot3D.Plottables
             for (int i = 0; i < Nu; i++)
                 for (int j = 0; j < Nv; j++)
                     limits = limits.Expand(Xs[i, j], Ys[i, j], Zs[i, j]);
-            return limits;
+            return ToAxes(limits);   // the data is in the body frame
         }
 
         private int Vertex(int i, int j) { return i * Nv + j; }
@@ -316,12 +316,13 @@ namespace Plot3D.Plottables
         {
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
                 Lit = IsLit,
+                NormalMatrix = NormalMatrix,
                 NormalScale = Axes.NormalScale,
                 LightDirection = Axes.Scene.LightDirection,
                 ViewDirection = Axes.Scene.ViewDirection,
@@ -367,7 +368,7 @@ namespace Plot3D.Plottables
                 selectionGeometryDirty = false;
             }
 
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             rp.Graphics.Draw(selectionFill, PrimitiveKind.Triangles, mvp,
                 new DrawStyle { Color = SelectionColor.WithAlpha((byte)210), Depth = DepthMode.Disabled });
             if (SelectionEdgeStyle.CanBeRendered)
@@ -410,7 +411,7 @@ namespace Plot3D.Plottables
                 hoverQuad = hit.Index;
             }
 
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             rp.Graphics.Draw(hoverFill, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = HighlightColor.WithAlpha((byte)90), Depth = DepthMode.Disabled });
             rp.Graphics.Draw(hoverEdges, PrimitiveKind.Lines, mvp, new DrawStyle { Color = HighlightColor, LineWidth = 2.5f, Depth = DepthMode.Disabled });
         }
@@ -418,7 +419,7 @@ namespace Plot3D.Plottables
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, ModelToClip, new DrawStyle
             {
                 Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
             });
@@ -438,7 +439,7 @@ namespace Plot3D.Plottables
             var hits = new List<HitTestResult>();
             if (Axes == null || Axes.Scene == null) return hits;
 
-            Matrix4x4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = ModelToClip;
             SceneTransform scene = Axes.Scene;
             int nu = Nu, nv = Nv;
             var px = new Pixel[nu * nv];
@@ -478,7 +479,7 @@ namespace Plot3D.Plottables
                         w0 * p0.X + w1 * p1.X + w2 * p2.X,
                         w0 * p0.Y + w1 * p1.Y + w2 * p2.Y,
                         w0 * p0.Z + w1 * p1.Z + w2 * p2.Z);
-                    hits.Add(new HitTestResult(this, i * (nv - 1) + j, point, 0f, z, HitElementKind.Face)
+                    hits.Add(new HitTestResult(this, i * (nv - 1) + j, ToAxes(point), 0f, z, HitElementKind.Face)
                     {
                         Tag = new QuadHitInfo { I = i, J = j, Triangle = triangle, W0 = w0, W1 = w1, W2 = w2 },
                     });

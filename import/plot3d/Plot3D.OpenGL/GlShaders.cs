@@ -60,6 +60,7 @@ layout(location = 1) in vec4 aColor;
 layout(location = 2) in vec3 aNormal;
 uniform mat4 uMvp;
 uniform float uPointSize;
+uniform mat4 uNormalMatrix;   // rotation of the plottable's transform
 uniform vec3 uNormalScale;
 out vec4 vColor;
 out vec3 vNormal;
@@ -68,7 +69,7 @@ void main()
     gl_Position = uMvp * vec4(aPos, 1.0);
     gl_PointSize = uPointSize;
     vColor = aColor;
-    vNormal = aNormal * uNormalScale;
+    vNormal = (mat3(uNormalMatrix) * aNormal) * uNormalScale;
 }";
 
         public const string MeshFragment = @"#version 330 core

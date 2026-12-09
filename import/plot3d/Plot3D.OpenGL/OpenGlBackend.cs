@@ -196,6 +196,7 @@ namespace Plot3D.Rendering.OpenGL
             s.Use();
             s.Set("uMvp", toClip);
             s.Set("uPointSize", style.PointSize);
+            s.Set("uNormalMatrix", style.NormalMatrix);
             s.Set("uNormalScale", style.NormalScale);
             s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
             s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);

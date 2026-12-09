@@ -108,6 +108,12 @@ namespace Plot3D.Rendering
         /// <summary>Two-sided diffuse lighting using the mesh normals (see <see cref="ViewDirection"/>).</summary>
         public bool Lit { get; set; }
 
+        /// <summary>
+        /// Rotates the mesh normals into data space before <see cref="NormalScale"/>: the rotation of the plottable's
+        /// <see cref="Transform3D"/> (only its 3×3 part is used). Identity for meshes that are not transformed.
+        /// </summary>
+        public Matrix4x4 NormalMatrix { get; set; } = Matrix4x4.Identity;
+
         /// <summary>Converts data-space normals to world space (see <see cref="IAxes3D.NormalScale"/>).</summary>
         public Vector3 NormalScale { get; set; } = Vector3.One;
 
@@ -145,7 +151,7 @@ namespace Plot3D.Rendering
             Vector4 c = Color.HasValue ? Color.Value.ToVector4() : vertexColor;
             if (Lit)
             {
-                Vector3 n = dataNormal * NormalScale;
+                Vector3 n = (NormalMatrix.IsIdentity ? dataNormal : Vector3.TransformNormal(dataNormal, NormalMatrix)) * NormalScale;
                 float len = n.Length();
                 float diffuse = 1f;
                 if (len > 0)

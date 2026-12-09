@@ -72,7 +72,7 @@ namespace Plot3D.Plottables
         {
             var limits = AxisLimits3D.NoLimits;
             for (int i = 0; i < Xs.Length; i++) limits = limits.Expand(Xs[i], Ys[i], Zs[i]);
-            return limits;
+            return ToAxes(limits);   // the data is in the body frame
         }
 
         protected override Coordinates3D GetElementCoordinates(int index)
@@ -124,7 +124,7 @@ namespace Plot3D.Plottables
             if (Xs.Length == 0) return;
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             if (LineStyle.CanBeRendered && Xs.Length > 1)
@@ -156,7 +156,7 @@ namespace Plot3D.Plottables
         /// <summary>Whole-object hover: the line and markers redrawn thicker in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             if (Xs.Length > 1)
                 rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
                 {

@@ -147,7 +147,7 @@ namespace Plot3D.Plottables
         {
             var limits = AxisLimits3D.NoLimits;
             for (int i = 0; i < Xs.Length; i++) limits = limits.Expand(Xs[i], Ys[i], Zs[i]);
-            return limits;
+            return ToAxes(limits);   // the data is in the body frame
         }
 
         protected override Coordinates3D GetElementCoordinates(int index)
@@ -238,13 +238,14 @@ namespace Plot3D.Plottables
         {
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
             bool overlays = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered;
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
                 Lit = IsLit,
+                NormalMatrix = NormalMatrix,
                 NormalScale = Axes.NormalScale,
                 LightDirection = Axes.Scene.LightDirection,
                 ViewDirection = Axes.Scene.ViewDirection,
@@ -286,7 +287,7 @@ namespace Plot3D.Plottables
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, Axes.DataToClip, new DrawStyle
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, ModelToClip, new DrawStyle
             {
                 Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
             });

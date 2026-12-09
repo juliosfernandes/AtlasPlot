@@ -193,6 +193,7 @@ namespace Plot3D.Plottables
         private void Sync()
         {
             inner.Axes = Axes;
+            inner.Transform = Transform;   // shared: moving this plottable moves what it shows
             inner.IsVisible = IsVisible;
             inner.Occlusion = Occlusion;
             inner.LegendText = LegendText;

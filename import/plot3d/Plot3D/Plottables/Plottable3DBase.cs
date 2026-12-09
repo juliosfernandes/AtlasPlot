@@ -24,6 +24,50 @@ namespace Plot3D.Plottables
 
         public IAxes3D Axes { get; set; } = new Axes3D();
 
+        private Transform3D transform = new Transform3D();
+
+        /// <summary>
+        /// Moves, rotates and scales the plottable without changing its data (identity by default). The data is in
+        /// the body frame; the transform places it on the axes. Changing it needs no <see cref="Invalidate"/>: only a
+        /// matrix changes, so even large meshes can be animated every frame. Two plottables can share one instance,
+        /// and <see cref="Transform3D.Parent"/> chains them (a part that moves with a body).
+        /// </summary>
+        public Transform3D Transform
+        {
+            get { return transform; }
+            set { transform = value ?? throw new ArgumentNullException(nameof(value)); }
+        }
+
+        /// <summary>From the body frame (the data) to clip space: <see cref="Transform"/> then the axes. Use it to draw this plottable's meshes.</summary>
+        protected Matrix4x4 ModelToClip
+        {
+            get { return transform.IsIdentity ? Axes.DataToClip : transform.Matrix * Axes.DataToClip; }
+        }
+
+        /// <summary>Rotation of <see cref="Transform"/> for lit meshes (<see cref="DrawStyle.NormalMatrix"/>).</summary>
+        protected Matrix4x4 NormalMatrix
+        {
+            get
+            {
+                if (transform.IsIdentity) return Matrix4x4.Identity;
+                Matrix4x4 m = transform.Matrix;
+                m.M41 = 0; m.M42 = 0; m.M43 = 0;   // the scale is uniform: normalizing the normal removes it
+                return m;
+            }
+        }
+
+        /// <summary>Converts a point of the data (body frame) to data units on the axes.</summary>
+        protected Coordinates3D ToAxes(Coordinates3D bodyPoint)
+        {
+            return transform.Apply(bodyPoint);
+        }
+
+        /// <summary>Limits of body-frame limits once placed by <see cref="Transform"/>. Return it from <see cref="GetAxisLimits"/>.</summary>
+        protected AxisLimits3D ToAxes(AxisLimits3D bodyLimits)
+        {
+            return transform.Apply(bodyLimits);
+        }
+
         /// <summary>Text shown in the legend. No legend item is produced when empty.</summary>
         public string LegendText { get; set; }
 
@@ -81,7 +125,8 @@ namespace Plot3D.Plottables
         /// <summary>Default element highlight: a ring around the hit element. Override for faces, segments, etc.</summary>
         protected virtual void RenderElementHighlight(RenderPack rp, HitTestResult hit)
         {
-            Coordinates3D c = hit.Kind == HitElementKind.Face ? hit.Coordinates : GetElementCoordinates(hit.Index);
+            // hit coordinates are on the axes; element coordinates are in the body frame
+            Coordinates3D c = hit.Kind == HitElementKind.Face ? hit.Coordinates : ToAxes(GetElementCoordinates(hit.Index));
             highlightMesh.Set(new[] { (float)c.X, (float)c.Y, (float)c.Z });
             rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
             {
@@ -181,7 +226,7 @@ namespace Plot3D.Plottables
             }
 
             // white halo, then colored marker
-            var mvp = Axes.DataToClip;
+            var mvp = ModelToClip;
             rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
                 new DrawStyle { Color = Colors.White, PointSize = SelectionMarkerSize + 4f, Depth = DepthMode.Disabled });
             rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
@@ -202,12 +247,13 @@ namespace Plot3D.Plottables
 
         /// <summary>
         /// Nearest element within the tolerance that is not hidden by an opaque surface (see <see cref="Occlusion"/>).
+        /// The result's coordinates are on the axes (after <see cref="Transform"/>).
         /// </summary>
         protected HitTestResult HitTestElements(Pixel pixel, float tolerancePx, int count)
         {
             if (Axes == null || Axes.Scene == null) return null;
 
-            var toClip = Axes.DataToClip;
+            var toClip = ModelToClip;
             var scene = Axes.Scene;
             int best = -1;
             float bestDistance = tolerancePx;
@@ -232,7 +278,7 @@ namespace Plot3D.Plottables
                 bestCoordinates = c;
             }
             if (best < 0) return null;
-            return new HitTestResult(this, best, bestCoordinates, bestDistance, bestDepth, ElementKind);
+            return new HitTestResult(this, best, ToAxes(bestCoordinates), bestDistance, bestDepth, ElementKind);
         }
 
         private MeshData depthMesh;
@@ -251,7 +297,7 @@ namespace Plot3D.Plottables
         {
             depth = double.MaxValue;
             if (mesh == null || mesh.IsEmpty || Axes == null || Axes.Scene == null) return false;
-            Matrix4x4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = ModelToClip;
             SceneTransform scene = Axes.Scene;
             if (!ReferenceEquals(mesh, depthMesh) || mesh.Version != depthMeshVersion || !ReferenceEquals(scene, depthScene) || toClip != depthToClip)
             {
