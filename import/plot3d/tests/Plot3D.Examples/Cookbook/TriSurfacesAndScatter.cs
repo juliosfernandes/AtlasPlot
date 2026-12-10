@@ -1,0 +1,108 @@
+using System;
+using Plot3D.Colormaps;
+
+namespace Plot3D.Examples.Recipes
+{
+    [CookbookCategory(4, "trisurface", "Triangle meshes", "TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles.")]
+    public static class TriSurfaces
+    {
+        [Recipe("Scattered measurements + Delaunay", "Without triangles, the (x, y) points are triangulated by Delaunay; markers show the samples.")]
+        public static void ScatteredMeasurements(Plot plot)
+        {
+            var random = new Random(7);
+            int n = 400;
+            var xs = new double[n];
+            var ys = new double[n];
+            var zs = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                double x = random.NextDouble() * 10, y = random.NextDouble() * 8;
+                xs[i] = x;
+                ys[i] = y;
+                zs[i] = 120 * Math.Exp(-((x - 3) * (x - 3) + (y - 5) * (y - 5)) / 4)
+                      + 70 * Math.Exp(-((x - 7.5) * (x - 7.5) + (y - 2.5) * (y - 2.5)) / 3)
+                      + 8 * Math.Sin(1.3 * x) * Math.Cos(1.1 * y) + 20;
+            }
+            var terrain = plot.Add.TriSurface(xs, ys, zs);
+            terrain.ShowMarkers(MarkerShape.FilledCircle, 3);
+            plot.Add.Colorbar(terrain, "Elevation [m]");
+            plot.Axes.ApplyStyle(AxesStyle.Matlab);
+            plot.Axes.SetLabels("East [km]", "North [km]", "Elevation [m]");
+            plot.Camera.Azimuth = -30;
+            plot.Camera.Elevation = 35;
+        }
+
+        [Recipe("Explicit triangles", "Pass the indices (3 per triangle) for meshes that are not z = f(x, y): here an octahedron.", Svg = true)]
+        public static void ExplicitTriangles(Plot plot)
+        {
+            double[] xs = { 1, -1, 0, 0, 0, 0 };
+            double[] ys = { 0, 0, 1, -1, 0, 0 };
+            double[] zs = { 0, 0, 0, 0, 1, -1 };
+            int[] triangles =
+            {
+                0, 2, 4,  2, 1, 4,  1, 3, 4,  3, 0, 4,
+                2, 0, 5,  1, 2, 5,  3, 1, 5,  0, 3, 5,
+            };
+            var octahedron = plot.Add.TriSurface(xs, ys, zs, triangles);
+            octahedron.Colormap = new Jet();
+            octahedron.ShowEdges = true;
+            octahedron.EdgeLineStyle.Color = Colors.Black;
+            octahedron.ShowMarkers(MarkerShape.FilledSquare, 8);
+            plot.Axes.EqualScale = true;
+        }
+    }
+
+    [CookbookCategory(5, "scatter", "Points and lines", "Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.")]
+    public static class Scatter
+    {
+        [Recipe("Marker shapes", "Every MarkerShape; the size is always in pixels, whatever the zoom.", Svg = true)]
+        public static void MarkerShapes(Plot plot)
+        {
+            MarkerShape[] shapes = (MarkerShape[])Enum.GetValues(typeof(MarkerShape));
+            for (int s = 1; s < shapes.Length; s++)
+            {
+                var xs = new double[6];
+                var ys = new double[6];
+                var zs = new double[6];
+                for (int i = 0; i < 6; i++) { xs[i] = i; ys[i] = 0; zs[i] = -s; }
+                var row = plot.Add.Scatter(xs, ys, zs);
+                row.MarkerShape = shapes[s];
+                row.MarkerSize = 12;
+                row.LineWidth = 1;
+                row.LegendText = shapes[s].ToString();
+            }
+            plot.Legend.IsVisible = true;
+            plot.SetView(ViewPreset.XZ);
+        }
+
+        [Recipe("Line colored by time: the Lorenz attractor", "A Colormap on a Scatter3D colors the vertices by their order (time).")]
+        public static void Lorenz(Plot plot)
+        {
+            double[] xs, ys, zs;
+            SampleData.Lorenz(8000, 0.005, out xs, out ys, out zs);
+            var line = plot.Add.ScatterLine(xs, ys, zs);
+            line.Colormap = new Viridis();
+            line.LineWidth = 1.2f;
+            plot.Axes.ApplyStyle(AxesStyle.Matlab);
+            plot.Axes.SetLabels("x", "y", "z");
+            plot.Title("Lorenz attractor (RK4, dt = 0.005)");
+            plot.Camera.Azimuth = -45;
+            plot.Camera.Elevation = 20;
+        }
+
+        [Recipe("Two clouds with a legend", "One color per series (Category10 palette), open and filled markers.", Svg = true)]
+        public static void TwoClusters(Plot plot)
+        {
+            var random = new Random(3);
+            var a = plot.Add.ScatterPoints(SampleData.RandomNormal(random, 150, 0, 0.6), SampleData.RandomNormal(random, 150, 0, 0.6), SampleData.RandomNormal(random, 150, 0, 0.6));
+            a.MarkerShape = MarkerShape.FilledCircle;
+            a.MarkerSize = 6;
+            a.LegendText = "Class A";
+            var b = plot.Add.ScatterPoints(SampleData.RandomNormal(random, 150, 2, 0.5), SampleData.RandomNormal(random, 150, 1.5, 0.5), SampleData.RandomNormal(random, 150, 1, 0.5));
+            b.MarkerShape = MarkerShape.OpenTriangleUp;
+            b.MarkerSize = 8;
+            b.LegendText = "Class B";
+            plot.Legend.IsVisible = true;
+        }
+    }
+}

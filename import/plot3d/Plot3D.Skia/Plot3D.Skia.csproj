@@ -37,19 +37,19 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="SkiaSharp">
-      <HintPath>..\..\packages\SkiaSharp.2.88.9\lib\netstandard2.0\SkiaSharp.dll</HintPath>
+      <HintPath>..\packages\SkiaSharp.2.88.9\lib\netstandard2.0\SkiaSharp.dll</HintPath>
     </Reference>
     <Reference Include="System.Memory">
-      <HintPath>..\..\packages\System.Memory.4.5.5\lib\net461\System.Memory.dll</HintPath>
+      <HintPath>..\packages\System.Memory.4.5.5\lib\net461\System.Memory.dll</HintPath>
     </Reference>
     <Reference Include="System.Buffers">
-      <HintPath>..\..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
+      <HintPath>..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
     </Reference>
     <Reference Include="System.Numerics.Vectors">
-      <HintPath>..\..\packages\System.Numerics.Vectors.4.5.0\lib\net46\System.Numerics.Vectors.dll</HintPath>
+      <HintPath>..\packages\System.Numerics.Vectors.4.5.0\lib\net46\System.Numerics.Vectors.dll</HintPath>
     </Reference>
     <Reference Include="System.Runtime.CompilerServices.Unsafe">
-      <HintPath>..\..\packages\System.Runtime.CompilerServices.Unsafe.4.5.3\lib\net461\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+      <HintPath>..\packages\System.Runtime.CompilerServices.Unsafe.4.5.3\lib\net461\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
     </Reference>
     <Reference Include="netstandard">
       <HintPath>$(MSBuildExtensionsPath)\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\netstandard.dll</HintPath>
@@ -77,17 +77,17 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-x86\native\libSkiaSharp.dll">
+    <None Include="..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-x86\native\libSkiaSharp.dll">
       <Link>x86\libSkiaSharp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>
-    <None Include="..\..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-x64\native\libSkiaSharp.dll">
+    <None Include="..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-x64\native\libSkiaSharp.dll">
       <Link>x64\libSkiaSharp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>
-    <None Include="..\..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-arm64\native\libSkiaSharp.dll">
+    <None Include="..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-arm64\native\libSkiaSharp.dll">
       <Link>arm64\libSkiaSharp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
