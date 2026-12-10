@@ -92,6 +92,7 @@ namespace Plot3D.Interactivity
                         primaryResponse = response;
                         break;
                     }
+                    if (info.Handled) break;
                 }
             }
 

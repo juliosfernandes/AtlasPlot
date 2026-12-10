@@ -49,7 +49,13 @@ namespace Plot3D.Interactivity
         /// </summary>
         public bool IsPrimary;
 
+        /// <summary>The action is used up: the responses after this one in the list do not receive it.</summary>
+        public bool Handled;
+
         public static readonly ResponseInfo NoActionRequired = new ResponseInfo();
+
+        /// <summary>Redraw, and keep the action from the responses that come after this one.</summary>
+        public static readonly ResponseInfo RefreshHandled = new ResponseInfo { RefreshNeeded = true, Handled = true };
         public static readonly ResponseInfo Refresh = new ResponseInfo { RefreshNeeded = true };
         public static readonly ResponseInfo RefreshPrimary = new ResponseInfo { RefreshNeeded = true, IsPrimary = true };
     }

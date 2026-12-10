@@ -43,6 +43,11 @@
     <Reference Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Animations\Animation.cs" />
+    <Compile Include="Animations\AnimationPlayer.cs" />
+    <Compile Include="Animations\PlayerInputResponse.cs" />
+    <Compile Include="Animations\PlayerOverlay.cs" />
+    <Compile Include="Animations\VideoWriters.cs" />
     <Compile Include="Axes\Axes3D.cs" />
     <Compile Include="Axes\AxesLayout.cs" />
     <Compile Include="Axes\AxisManager3D.cs" />

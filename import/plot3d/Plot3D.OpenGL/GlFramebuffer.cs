@@ -42,6 +42,41 @@ namespace Plot3D.Rendering.OpenGL
             GL.BindFramebuffer(GL.Framebuffer, target);
         }
 
+        /// <summary>The framebuffer object's name (0 before the first <see cref="Begin"/>).</summary>
+        public int Id { get { return framebuffer; } }
+
+        /// <summary>
+        /// Reads the drawing as RGBA bytes with the first row at the top. A multisampled framebuffer is resolved
+        /// through <paramref name="resolve"/> (a framebuffer created with 0 samples), which is required by OpenGL.
+        /// Leaves the default framebuffer bound.
+        /// </summary>
+        public void Read(byte[] rgba, GlFramebuffer resolve = null)
+        {
+            if (rgba == null || rgba.Length < width * height * 4) throw new ArgumentException("Buffer too small.", nameof(rgba));
+            int source = framebuffer;
+            if (samples > 0)
+            {
+                if (resolve == null) throw new ArgumentNullException(nameof(resolve), "A multisampled framebuffer needs a resolve framebuffer.");
+                resolve.Begin(width, height);
+                BlitTo(resolve.Id);
+                source = resolve.Id;
+            }
+            GL.BindFramebuffer(GL.ReadFramebuffer, source);
+            GL.ReadPixels(0, 0, width, height, rgba);
+            GL.BindFramebuffer(GL.Framebuffer, 0);
+
+            // OpenGL rows go bottom to top
+            int stride = width * 4;
+            var row = new byte[stride];
+            for (int y = 0; y < height / 2; y++)
+            {
+                int a = y * stride, b = (height - 1 - y) * stride;
+                Buffer.BlockCopy(rgba, a, row, 0, stride);
+                Buffer.BlockCopy(rgba, b, rgba, a, stride);
+                Buffer.BlockCopy(row, 0, rgba, b, stride);
+            }
+        }
+
         private void Allocate(int w, int h)
         {
             Release();

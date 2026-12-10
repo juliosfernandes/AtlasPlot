@@ -54,6 +54,17 @@ namespace Plot3D.Examples.Recipes
             plot.Axes.SetLimits(-7, 7, -1.5, 12.5, -0.5, 4.5);
         }
 
+        [Recipe("Animation player", "Animation keyframes for the aircraft and the camera, played by AnimationPlayer with a YouTube-like control bar (PlayerOverlay). In WinForms, PlayerPlot3D does all of this: plays, scrubs, exports GIF/MP4 and goes fullscreen; pan, rotate and zoom keep working while it plays.")]
+        public static void Player(Plot plot)
+        {
+            Plot3D.Animations.Animation animation = Plot3D.Examples.SampleAnimations.AircraftFlight(plot);
+            var player = new Plot3D.Animations.AnimationPlayer(plot, animation);
+            plot.PlottableList.Add(new Plot3D.Animations.PlayerOverlay(player));   // drawn last, over the scene
+            player.Seek(9);   // paused at 0:09: the bar stays visible
+
+            // WinForms: playerPlot3D.Load(animation) instead (it adds the overlay, the input and the clock)
+        }
+
         private static void ClimbingTurn(Plot plot, bool trueShape)
         {
             const double radius = 6, climb = 0.8;   // climb per radian of turn
@@ -94,7 +105,7 @@ namespace Plot3D.Examples.Recipes
         /// A simple aircraft made of ellipsoids, in its body frame: nose along +X, left wing along +Y, up along +Z,
         /// center of gravity at the origin. Every part gets <paramref name="transform"/>; the elevator is the last part.
         /// </summary>
-        private static List<ParametricSurface3D> AddAircraft(Plot plot, Transform3D transform, Color color, float opacity)
+        internal static List<ParametricSurface3D> AddAircraft(Plot plot, Transform3D transform, Color color, float opacity)
         {
             var parts = new List<ParametricSurface3D>
             {

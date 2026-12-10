@@ -53,6 +53,7 @@ namespace Plot3D.RenderTests
             RotationSnaps();
             TranslucentColorsAreTransparent();
             TransformPlacesTheData();
+            PlayerPlaysAndTakesInput();
             CookbookFigures(outDir);
             BuiltInTextMetricsCheck();
             Headless(outDir);
@@ -1083,6 +1084,66 @@ namespace Plot3D.RenderTests
             body.IgnoreAxisScale = true;
             bool trueShape = Near(body.Placed(new Coordinates3D(0, 0, 1)), 1, 0, 0.5) && Near(body.Placed(new Coordinates3D(1, 0, 0)), 2, 0, 0);
             Check(name, "IgnoreAxisScale undoes the stretch around the placed pivot", stretchedByAxes && trueShape);
+        }
+
+        /// <summary>Animation tracks, the player's clock and camera offset, the control bar's input and the GIF writer.</summary>
+        private static void PlayerPlaysAndTakesInput()
+        {
+            const string name = "player";
+            var plot = new Plot();
+            plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 20, 20);
+            var animation = new Plot3D.Animations.Animation();
+            animation.Camera.Add(0, new Plot3D.Animations.CameraPose(-60, 30)).Add(10, new Plot3D.Animations.CameraPose(300, 30), Plot3D.Animations.Easing.Linear);
+            double value = -1;
+            animation.Value((p, v) => value = v).Add(0, 0, Plot3D.Animations.Easing.Linear).Add(10, 100);
+            animation.Marker(4, "Turn");
+            var control = new TestControl { Plot = plot };
+            control.UserInputProcessor = new Plot3D.Interactivity.UserInputProcessor(control);
+            control.Refresh();
+
+            var player = new Plot3D.Animations.AnimationPlayer(plot, animation);
+            player.Seek(5);
+            Check(name, "tracks are interpolated", Math.Abs(value - 50) < 1e-9 && Math.Abs(plot.Camera.Azimuth - 120) < 1e-3);
+            plot.Camera.Azimuth += 20;
+            player.Seek(10);
+            Check(name, "the user's rotation is kept on top of the animation's camera", Math.Abs(plot.Camera.Azimuth - 320) < 1e-3);
+            player.ResetCameraOffset();
+            Check(name, "ResetCameraOffset returns to the animation's view", Math.Abs(plot.Camera.Azimuth - 300) < 1e-3);
+            player.Seek(2);
+            player.StepFrame(3);
+            Check(name, "frame steps at 30 fps", Math.Abs(player.Time - 2.1) < 1e-9);
+
+            var overlay = new Plot3D.Animations.PlayerOverlay(player);
+            plot.PlottableList.Add(overlay);
+            control.UserInputProcessor.UserActionResponses.Insert(0, new Plot3D.Animations.PlayerInputResponse(overlay));
+            player.Seek(4);
+            control.Refresh();
+            var left = Plot3D.Interactivity.StandardMouseButtons.Left;
+            var play = new Pixel(26, 582);   // play button: bottom-left of the 800×600 canvas
+            control.UserInputProcessor.ProcessMouseMove(play);
+            control.UserInputProcessor.ProcessMouseDown(play, left);
+            control.UserInputProcessor.ProcessMouseUp(play, left);
+            bool playing = player.IsPlaying;
+            player.Pause();
+            Pixel from = new Pixel(12 + 0.75f * 776, 554), to = new Pixel(12 + 0.5f * 776, 556);   // progress bar
+            control.UserInputProcessor.ProcessMouseMove(from);
+            control.UserInputProcessor.ProcessMouseDown(from, left);
+            control.UserInputProcessor.ProcessMouseMove(to);
+            control.UserInputProcessor.ProcessMouseUp(to, left);
+            Check(name, "the play button plays and the progress bar scrubs", playing && Math.Abs(player.Time - 5) < 0.05);
+            control.UserInputProcessor.ProcessKeyDown(Plot3D.Interactivity.StandardKeys.Character('1'));
+            Check(name, "digit keys seek and do not reach the view presets", Math.Abs(player.Time - 1) < 1e-6 && plot.Camera.Elevation < 80);
+            float azimuth = plot.Camera.Azimuth;
+            control.UserInputProcessor.ProcessMouseDown(new Pixel(400, 300), Plot3D.Interactivity.StandardMouseButtons.Right);
+            control.UserInputProcessor.ProcessMouseMove(new Pixel(450, 300));
+            control.UserInputProcessor.ProcessMouseUp(new Pixel(450, 300), Plot3D.Interactivity.StandardMouseButtons.Right);
+            Check(name, "rotating the scene still works", Math.Abs(plot.Camera.Azimuth - azimuth) > 1);
+
+            string gif = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plot3d-test.gif");
+            using (var writer = new Plot3D.Animations.GifWriter(gif, 32, 24, 10))
+                for (int f = 0; f < 3; f++) writer.AddFrame(Enumerable.Repeat((byte)(80 * f), 32 * 24 * 4).ToArray());
+            byte[] bytes = System.IO.File.ReadAllBytes(gif);
+            Check(name, "GIF file is complete", bytes.Length > 800 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) == "GIF89a" && bytes[bytes.Length - 1] == 0x3B);
         }
 
         /// <summary>A scatter that shows what Plottable3DBase computes for its transform.</summary>

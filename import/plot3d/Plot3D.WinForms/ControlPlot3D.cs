@@ -150,17 +150,7 @@ namespace Plot3D.WinForms
             using (KeepCurrentContext.Capture())
             try
             {
-                gl.MakeCurrent();
-                // The backend's GL objects belong to the context it was created in. WinForms recreates a control's
-                // handle (and GLControl its context) in several situations, such as moving it to another parent;
-                // a backend from an older context draws nothing, so start a new one (it re-uploads everything).
-                if (Plot.RenderManager.Backend != null && !ReferenceEquals(backendContext, gl.Context))
-                    Plot.RenderManager.Backend = null;   // its context is gone: nothing to delete
-                if (Plot.RenderManager.Backend == null)
-                {
-                    Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend(GetGlProcAddress);   // loaded on the first frame
-                    backendContext = gl.Context;
-                }
+                MakeCurrentWithBackend();
                 Plot.Render(gl.ClientSize.Width, gl.ClientSize.Height);
                 gl.SwapBuffers();
                 LastRenderError = null;
@@ -169,6 +159,44 @@ namespace Plot3D.WinForms
             {
                 LastRenderError = ex;
                 System.Diagnostics.Trace.WriteLine("Plot3D: frame failed: " + ex);
+            }
+        }
+
+        /// <summary>Makes the context current and gives the plot a backend of this context.</summary>
+        private void MakeCurrentWithBackend()
+        {
+            gl.MakeCurrent();
+            // The backend's GL objects belong to the context it was created in. WinForms recreates a control's
+            // handle (and GLControl its context) in several situations, such as moving it to another parent;
+            // a backend from an older context draws nothing, so start a new one (it re-uploads everything).
+            if (Plot.RenderManager.Backend != null && !ReferenceEquals(backendContext, gl.Context))
+            {
+                Plot.RenderManager.Backend = null;   // its context is gone: nothing to delete
+                capture = null;
+            }
+            if (Plot.RenderManager.Backend == null)
+            {
+                Plot.RenderManager.Backend = new P3.Rendering.OpenGL.OpenGlBackend(GetGlProcAddress);   // loaded on the first frame
+                backendContext = gl.Context;
+            }
+        }
+
+        private P3.Rendering.OpenGL.GlFrameCapture capture;
+
+        /// <summary>
+        /// Renders the plot offscreen at <paramref name="width"/> × <paramref name="height"/> (any size, independent
+        /// of the control) and returns RGBA bytes, first row at the top: frames for videos, large screenshots. The
+        /// control must have been shown (its OpenGL context must exist).
+        /// </summary>
+        public byte[] CaptureFrame(int width, int height)
+        {
+            if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+            if (!gl.IsHandleCreated) throw new InvalidOperationException("The control has no OpenGL context yet: show it first.");
+            using (KeepCurrentContext.Capture())
+            {
+                MakeCurrentWithBackend();
+                if (capture == null) capture = new P3.Rendering.OpenGL.GlFrameCapture(8);
+                return capture.Render(Plot, width, height);
             }
         }
 
@@ -185,12 +213,14 @@ namespace Plot3D.WinForms
             {
                 if (gl.Context != null && TryMakeCurrent())
                 {
+                    try { capture?.Dispose(); } catch (Exception) { }
                     try { Plot.Dispose(); }
                     catch (Exception ex) { System.Diagnostics.Trace.WriteLine("Plot3D: releasing GPU resources failed: " + ex); }
                 }
             }
             Plot.RenderManager.Backend = null;
             backendContext = null;
+            capture = null;
         }
 
         private bool TryMakeCurrent()

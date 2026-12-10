@@ -45,6 +45,7 @@
   <ItemGroup>
     <Compile Include="FontAtlas.cs" />
     <Compile Include="Gl.cs" />
+    <Compile Include="GlFrameCapture.cs" />
     <Compile Include="GlFramebuffer.cs" />
     <Compile Include="GlLabelRenderer.cs" />
     <Compile Include="GlMesh.cs" />

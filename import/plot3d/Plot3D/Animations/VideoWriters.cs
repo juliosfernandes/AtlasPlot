@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+
+namespace Plot3D.Animations
+{
+    /// <summary>
+    /// Writes frames (RGBA, 8 bits per channel, rows top to bottom) to an animation file. Create one with
+    /// <see cref="Create"/>, call <see cref="AddFrame"/> for each frame and dispose it to finish the file.
+    /// </summary>
+    public abstract class VideoWriter : IDisposable
+    {
+        protected VideoWriter(int width, int height, double fps)
+        {
+            if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+            if (!(fps > 0)) throw new ArgumentOutOfRangeException(nameof(fps));
+            Width = width;
+            Height = height;
+            FrameRate = fps;
+        }
+
+        public int Width { get; }
+        public int Height { get; }
+        public double FrameRate { get; }
+
+        /// <summary>Adds one frame: <c>Width × Height × 4</c> bytes, RGBA, first row at the top.</summary>
+        public abstract void AddFrame(byte[] rgba);
+
+        public abstract void Dispose();
+
+        /// <summary>
+        /// A writer for <paramref name="path"/> chosen by its extension: .gif is written here (no dependencies);
+        /// .mp4, .mov, .webm and .mkv go through ffmpeg (<paramref name="ffmpegPath"/>, or "ffmpeg" on the PATH).
+        /// Video sizes are rounded down to even numbers, which H.264 requires.
+        /// </summary>
+        public static VideoWriter Create(string path, int width, int height, double fps, string ffmpegPath = null)
+        {
+            string ext = Path.GetExtension(path ?? string.Empty).ToLowerInvariant();
+            if (ext == ".gif") return new GifWriter(path, width, height, fps);
+            return new FfmpegWriter(path, width & ~1, height & ~1, fps, ffmpegPath);
+        }
+
+        /// <summary>The size actually written for a requested size and file (even numbers for videos).</summary>
+        public static void FrameSize(string path, ref int width, ref int height)
+        {
+            if (Path.GetExtension(path ?? string.Empty).ToLowerInvariant() == ".gif") return;
+            width &= ~1;
+            height &= ~1;
+        }
+    }
+
+    /// <summary>
+    /// Video through ffmpeg (H.264 in .mp4/.mov/.mkv, VP9 in .webm): frames are piped to ffmpeg as raw RGBA, so
+    /// nothing is kept in memory. Needs ffmpeg installed.
+    /// </summary>
+    public sealed class FfmpegWriter : VideoWriter
+    {
+        private readonly Process process;
+        private readonly Stream input;
+        private readonly System.Text.StringBuilder errors = new System.Text.StringBuilder();
+
+        public FfmpegWriter(string path, int width, int height, double fps, string ffmpegPath = null, int quality = 18)
+            : base(width, height, fps)
+        {
+            bool webm = Path.GetExtension(path).ToLowerInvariant() == ".webm";
+            string codec = webm ? "-c:v libvpx-vp9 -b:v 0 -crf 32" : "-c:v libx264 -preset medium -crf " + quality + " -pix_fmt yuv420p -movflags +faststart";
+            string args = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "-y -loglevel error -f rawvideo -pix_fmt rgba -s {0}x{1} -r {2} -i - {3} \"{4}\"", width, height, fps, codec, path);
+            var info = new ProcessStartInfo(string.IsNullOrEmpty(ffmpegPath) ? "ffmpeg" : ffmpegPath, args)
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            try
+            {
+                process = Process.Start(info);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Could not start ffmpeg (install it, or give its path). " + ex.Message, ex);
+            }
+            process.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (errors) errors.AppendLine(e.Data); };
+            process.BeginErrorReadLine();
+            input = process.StandardInput.BaseStream;
+        }
+
+        public override void AddFrame(byte[] rgba)
+        {
+            if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
+            try
+            {
+                input.Write(rgba, 0, Width * Height * 4);
+            }
+            catch (IOException ex)
+            {
+                throw new InvalidOperationException("ffmpeg stopped: " + errors, ex);
+            }
+        }
+
+        public override void Dispose()
+        {
+            try { input.Dispose(); } catch (IOException) { }
+            process.WaitForExit();
+            int code = process.ExitCode;
+            process.Dispose();
+            if (code != 0) throw new InvalidOperationException("ffmpeg failed (exit code " + code + "): " + errors);
+        }
+    }
+
+    /// <summary>
+    /// Animated GIF written without dependencies: a fixed 252-color palette with ordered (Bayer) dithering, which
+    /// keeps smooth colormaps free of banding and is fast. GIFs are limited to 256 colors and get large; prefer a
+    /// video for long or detailed animations.
+    /// </summary>
+    public sealed class GifWriter : VideoWriter
+    {
+        private readonly Stream stream;
+        private readonly int delayCs;
+        private double delayError;
+        private readonly byte[] indices;
+
+        private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+        public GifWriter(string path, int width, int height, double fps, bool loop = true)
+            : base(width, height, fps)
+        {
+            stream = File.Create(path);
+            delayCs = (int)Math.Round(100 / fps);
+            indices = new byte[width * height];
+
+            Write("GIF89a");
+            WriteShort(width);
+            WriteShort(height);
+            stream.WriteByte(0xF7);   // global color table, 8 bits, 256 entries
+            stream.WriteByte(0);
+            stream.WriteByte(0);
+            for (int i = 0; i < 256; i++)
+            {
+                // 6 reds × 7 greens × 6 blues = 252 colors; the rest black
+                if (i < 252)
+                {
+                    stream.WriteByte((byte)(i / 42 * 255 / 5));
+                    stream.WriteByte((byte)(i / 6 % 7 * 255 / 6));
+                    stream.WriteByte((byte)(i % 6 * 255 / 5));
+                }
+                else { stream.WriteByte(0); stream.WriteByte(0); stream.WriteByte(0); }
+            }
+            if (loop)
+            {
+                stream.WriteByte(0x21); stream.WriteByte(0xFF); stream.WriteByte(11);
+                Write("NETSCAPE2.0");
+                stream.WriteByte(3); stream.WriteByte(1); WriteShort(0); stream.WriteByte(0);
+            }
+        }
+
+        public override void AddFrame(byte[] rgba)
+        {
+            if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    int i = (y * Width + x) * 4;
+                    float d = (Bayer4[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f - 0.5f;
+                    int r = Quantize(rgba[i], 5, d), g = Quantize(rgba[i + 1], 6, d), b = Quantize(rgba[i + 2], 5, d);
+                    indices[y * Width + x] = (byte)(r * 42 + g * 6 + b);
+                }
+
+            // frame delays in hundredths of a second, carrying the rounding error (30 fps: 3, 3, 4, 3, 3, 4...)
+            double exact = 100 / FrameRate + delayError;
+            int delay = Math.Max(2, (int)Math.Round(exact));
+            delayError = exact - delay;
+
+            stream.WriteByte(0x21); stream.WriteByte(0xF9); stream.WriteByte(4);
+            stream.WriteByte(0x04);   // dispose: leave in place
+            WriteShort(delay);
+            stream.WriteByte(0); stream.WriteByte(0);
+
+            stream.WriteByte(0x2C);
+            WriteShort(0); WriteShort(0); WriteShort(Width); WriteShort(Height);
+            stream.WriteByte(0);
+            Lzw.Encode(stream, indices, 8);
+        }
+
+        private static int Quantize(byte value, int levels, float dither)
+        {
+            float v = value / 255f * levels + dither;
+            int q = (int)Math.Round(v);
+            return q < 0 ? 0 : q > levels ? levels : q;
+        }
+
+        public override void Dispose()
+        {
+            stream.WriteByte(0x3B);
+            stream.Dispose();
+        }
+
+        private void Write(string s) { foreach (char c in s) stream.WriteByte((byte)c); }
+
+        private void WriteShort(int v) { stream.WriteByte((byte)(v & 0xFF)); stream.WriteByte((byte)(v >> 8 & 0xFF)); }
+
+        /// <summary>GIF's variable-length LZW, in sub-blocks of up to 255 bytes.</summary>
+        private static class Lzw
+        {
+            public static void Encode(Stream output, byte[] pixels, int colorBits)
+            {
+                output.WriteByte((byte)colorBits);
+                int clear = 1 << colorBits, end = clear + 1;
+                var dict = new Dictionary<int, int>(4096);
+                int codeSize = colorBits + 1, next = end + 1;
+                var block = new byte[255];
+                int blockLength = 0, bitBuffer = 0, bitCount = 0;
+
+                Action<int> emit = code =>
+                {
+                    bitBuffer |= code << bitCount;
+                    bitCount += codeSize;
+                    while (bitCount >= 8)
+                    {
+                        block[blockLength++] = (byte)(bitBuffer & 0xFF);
+                        bitBuffer >>= 8;
+                        bitCount -= 8;
+                        if (blockLength == 255) { output.WriteByte(255); output.Write(block, 0, 255); blockLength = 0; }
+                    }
+                };
+
+                emit(clear);
+                int prefix = pixels.Length > 0 ? pixels[0] : 0;
+                for (int i = 1; i < pixels.Length; i++)
+                {
+                    int c = pixels[i];
+                    int key = prefix << 8 | c;
+                    int code;
+                    if (dict.TryGetValue(key, out code)) { prefix = code; continue; }
+                    emit(prefix);
+                    if (next < 4096)
+                    {
+                        dict[key] = next++;
+                        if (next > 1 << codeSize && codeSize < 12) codeSize++;
+                    }
+                    else
+                    {
+                        emit(clear);
+                        dict.Clear();
+                        codeSize = colorBits + 1;
+                        next = end + 1;
+                    }
+                    prefix = c;
+                }
+                emit(prefix);
+                emit(end);
+                if (bitCount > 0) { block[blockLength++] = (byte)(bitBuffer & 0xFF); }
+                if (blockLength > 0) { output.WriteByte((byte)blockLength); output.Write(block, 0, blockLength); }
+                output.WriteByte(0);
+            }
+        }
+    }
+}
