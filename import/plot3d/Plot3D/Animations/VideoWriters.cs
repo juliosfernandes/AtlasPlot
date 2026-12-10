@@ -127,7 +127,7 @@ namespace Plot3D.Animations
         public GifWriter(string path, int width, int height, double fps, bool loop = true)
             : base(width, height, fps)
         {
-            stream = File.Create(path);
+            stream = new BufferedStream(File.Create(path), 1 << 16);
             delayCs = (int)Math.Round(100 / fps);
             indices = new byte[width * height];
 
@@ -160,13 +160,15 @@ namespace Plot3D.Animations
         {
             if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
             for (int y = 0; y < Height; y++)
+            {
+                int row = y * Width;
                 for (int x = 0; x < Width; x++)
                 {
-                    int i = (y * Width + x) * 4;
-                    float d = (Bayer4[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f - 0.5f;
-                    int r = Quantize(rgba[i], 5, d), g = Quantize(rgba[i + 1], 6, d), b = Quantize(rgba[i + 2], 5, d);
-                    indices[y * Width + x] = (byte)(r * 42 + g * 6 + b);
+                    int i = (row + x) * 4;
+                    int t = Bayer4[(y & 3) * 4 + (x & 3)] << 8;   // dither level × 256
+                    indices[row + x] = (byte)(RedIndex[t + rgba[i]] + GreenIndex[t + rgba[i + 1]] + BlueIndex[t + rgba[i + 2]]);
                 }
+            }
 
             // frame delays in hundredths of a second, carrying the rounding error (30 fps: 3, 3, 4, 3, 3, 4...)
             double exact = 100 / FrameRate + delayError;
@@ -184,11 +186,20 @@ namespace Plot3D.Animations
             Lzw.Encode(stream, indices, 8);
         }
 
-        private static int Quantize(byte value, int levels, float dither)
+        // palette index parts for each of the 16 dither levels and each channel value (6 × 7 × 6 palette)
+        private static readonly int[] RedIndex = Table(5, 42), GreenIndex = Table(6, 6), BlueIndex = Table(5, 1);
+
+        private static int[] Table(int levels, int weight)
         {
-            float v = value / 255f * levels + dither;
-            int q = (int)Math.Round(v);
-            return q < 0 ? 0 : q > levels ? levels : q;
+            var table = new int[16 * 256];
+            for (int t = 0; t < 16; t++)
+                for (int v = 0; v < 256; v++)
+                {
+                    float d = (t + 0.5f) / 16f - 0.5f;
+                    int q = (int)Math.Round(v / 255f * levels + d);
+                    table[t * 256 + v] = (q < 0 ? 0 : q > levels ? levels : q) * weight;
+                }
+            return table;
         }
 
         public override void Dispose()
@@ -204,11 +215,22 @@ namespace Plot3D.Animations
         /// <summary>GIF's variable-length LZW, in sub-blocks of up to 255 bytes.</summary>
         private static class Lzw
         {
+            // code for (prefix code << 8 | next byte), -1 when absent; only touched entries are reset on a clear
+            [ThreadStatic] private static int[] table;
+            [ThreadStatic] private static int[] touched;
+
             public static void Encode(Stream output, byte[] pixels, int colorBits)
             {
+                if (table == null)
+                {
+                    table = new int[4096 << 8];
+                    for (int i = 0; i < table.Length; i++) table[i] = -1;
+                    touched = new int[4096];
+                }
+                int touchedCount = 0;
+
                 output.WriteByte((byte)colorBits);
                 int clear = 1 << colorBits, end = clear + 1;
-                var dict = new Dictionary<int, int>(4096);
                 int codeSize = colorBits + 1, next = end + 1;
                 var block = new byte[255];
                 int blockLength = 0, bitBuffer = 0, bitCount = 0;
@@ -232,18 +254,20 @@ namespace Plot3D.Animations
                 {
                     int c = pixels[i];
                     int key = prefix << 8 | c;
-                    int code;
-                    if (dict.TryGetValue(key, out code)) { prefix = code; continue; }
+                    int code = table[key];
+                    if (code >= 0) { prefix = code; continue; }
                     emit(prefix);
                     if (next < 4096)
                     {
-                        dict[key] = next++;
+                        table[key] = next++;
+                        touched[touchedCount++] = key;
                         if (next > 1 << codeSize && codeSize < 12) codeSize++;
                     }
                     else
                     {
                         emit(clear);
-                        dict.Clear();
+                        for (int k = 0; k < touchedCount; k++) table[touched[k]] = -1;
+                        touchedCount = 0;
                         codeSize = colorBits + 1;
                         next = end + 1;
                     }
@@ -254,6 +278,7 @@ namespace Plot3D.Animations
                 if (bitCount > 0) { block[blockLength++] = (byte)(bitBuffer & 0xFF); }
                 if (blockLength > 0) { output.WriteByte((byte)blockLength); output.Write(block, 0, blockLength); }
                 output.WriteByte(0);
+                for (int k = 0; k < touchedCount; k++) table[touched[k]] = -1;   // ready for the next frame
             }
         }
     }

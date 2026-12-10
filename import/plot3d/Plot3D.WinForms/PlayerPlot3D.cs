@@ -23,7 +23,7 @@ namespace Plot3D.WinForms
         // export in progress
         private VideoWriter writer;
         private int exportFrame, exportFrames, exportWidth, exportHeight;
-        private double exportFps, resumeTime;
+        private double exportFps, exportSpeed, resumeTime;
         private string exportPath;
         private bool resumePlaying;
 
@@ -71,6 +71,20 @@ namespace Plot3D.WinForms
         /// <summary>Size of exported frames; 0 uses the control's size.</summary>
         [DefaultValue(0)]
         public int ExportHeight { get; set; }
+
+        /// <summary>
+        /// Exports at the speed selected in the player (default true): at 4x, a 20 s animation becomes a 5 s file
+        /// with a quarter of the frames. False: always real time.
+        /// </summary>
+        [DefaultValue(true)]
+        public bool ExportAtPlaybackSpeed { get; set; } = true;
+
+        /// <summary>
+        /// Frames per second of GIF exports (default 15). GIFs grow with every frame and their delays are counted in
+        /// hundredths of a second, so 10-15 fps is the usual choice; videos use the player's FrameRate.
+        /// </summary>
+        [DefaultValue(15.0)]
+        public double GifFrameRate { get; set; } = 15;
 
         /// <summary>True while an export runs.</summary>
         [Browsable(false)]
@@ -154,8 +168,9 @@ namespace Plot3D.WinForms
         /// <summary>
         /// Exports the whole animation to <paramref name="path"/> (.gif here; .mp4/.mov/.webm need ffmpeg). Frames are
         /// rendered offscreen at <see cref="ExportWidth"/> × <see cref="ExportHeight"/> (the control's size by
-        /// default) and <paramref name="fps"/> (the player's FrameRate by default), without the control bar. The
-        /// export runs in steps on the UI thread, with progress on the bar; <see cref="ExportCompleted"/> reports the end.
+        /// default) and <paramref name="fps"/> (<see cref="GifFrameRate"/> for GIFs, the player's FrameRate for videos,
+        /// by default), at the player's speed (<see cref="ExportAtPlaybackSpeed"/>), without the control bar. The export
+        /// runs in steps on the UI thread, with progress on the bar; <see cref="ExportCompleted"/> reports the end.
         /// </summary>
         public void Export(string path, double fps = 0)
         {
@@ -164,8 +179,11 @@ namespace Plot3D.WinForms
             exportWidth = ExportWidth > 0 ? ExportWidth : plotControl.ClientSize.Width;
             exportHeight = ExportHeight > 0 ? ExportHeight : plotControl.ClientSize.Height;
             VideoWriter.FrameSize(path, ref exportWidth, ref exportHeight);
-            exportFps = fps > 0 ? fps : Player.FrameRate;
-            exportFrames = Math.Max(1, (int)Math.Ceiling(Player.Duration * exportFps) + 1);
+            bool gif = System.IO.Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase);
+            exportFps = fps > 0 ? fps : gif ? GifFrameRate : Player.FrameRate;
+            exportSpeed = ExportAtPlaybackSpeed ? Player.Speed : 1;
+            // the file lasts Duration / speed; each frame advances the animation by speed / fps
+            exportFrames = Math.Max(1, (int)Math.Ceiling(Player.Duration / exportSpeed * exportFps) + 1);
             exportFrame = 0;
             exportPath = path;
             resumePlaying = Player.IsPlaying;
@@ -191,7 +209,7 @@ namespace Plot3D.WinForms
             {
                 while (exportFrame < exportFrames && watch.ElapsedMilliseconds < 40)
                 {
-                    Player.ApplyAt(exportFrame / exportFps);
+                    Player.ApplyAt(ExportTime(exportFrame));
                     Overlay.IsVisible = false;
                     byte[] rgba;
                     try { rgba = plotControl.CaptureFrame(exportWidth, exportHeight); }
@@ -210,9 +228,15 @@ namespace Plot3D.WinForms
             else
             {
                 Overlay.Status = string.Format("Exporting… {0}%", 100 * exportFrame / exportFrames);
-                Player.ApplyAt(exportFrame / exportFps);   // show where the export is
+                Player.ApplyAt(ExportTime(exportFrame));   // show where the export is
                 plotControl.Refresh();
             }
+        }
+
+        /// <summary>Animation time of an exported frame (the last frame lands exactly on the end).</summary>
+        private double ExportTime(int frame)
+        {
+            return Math.Min(Player.Duration, frame * exportSpeed / exportFps);
         }
 
         private void FinishExport(Exception error)
