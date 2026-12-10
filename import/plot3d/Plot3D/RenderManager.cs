@@ -59,6 +59,7 @@ namespace Plot3D
                 new RenderLegends(),
                 new RenderPlottablesLast(),
                 new RenderOrientationGizmo(),
+                new RenderOverlays(),
             };
         }
 

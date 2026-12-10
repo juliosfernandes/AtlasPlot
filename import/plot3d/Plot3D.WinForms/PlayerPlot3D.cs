@@ -100,8 +100,7 @@ namespace Plot3D.WinForms
 
             lock (plot.Sync)
             {
-                plot.PlottableList.Remove(Overlay);
-                plot.PlottableList.Add(Overlay);   // drawn last; added directly so the axes keep their limits
+                if (!plot.Overlays.Contains(Overlay)) plot.Overlays.Add(Overlay);   // over everything, apart from the data
             }
             var responses = plotControl.UserInputProcessor.UserActionResponses;
             responses.Remove(input);

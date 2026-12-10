@@ -136,6 +136,14 @@ namespace Plot3D
                 Padding r = reserves.RequiredPadding;
                 p = new Padding(p.Left + r.Left, p.Right + r.Right, p.Top + r.Top, p.Bottom + r.Bottom);
             }
+            foreach (var overlay in plot.Overlays)
+            {
+                var reserves = overlay as IReservesPlotArea;
+                var visible = overlay as IPlottable3D;
+                if (reserves == null || visible != null && !visible.IsVisible) continue;
+                Padding r = reserves.RequiredPadding;
+                p = new Padding(p.Left + r.Left, p.Right + r.Right, p.Top + r.Top, p.Bottom + r.Bottom);
+            }
             return p;
         }
 

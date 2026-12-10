@@ -285,4 +285,17 @@ namespace Plot3D.RenderActions
             }
         }
     }
+
+    /// <summary>Draws <see cref="Plot.Overlays"/>, the screen layer over everything (title, player bar, HUD).</summary>
+    public class RenderOverlays : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var overlay in rp.Plot.Overlays.ToArray())
+            {
+                var plottable = overlay as IPlottable3D;
+                if (plottable == null || plottable.IsVisible) overlay.RenderLast(rp);
+            }
+        }
+    }
 }

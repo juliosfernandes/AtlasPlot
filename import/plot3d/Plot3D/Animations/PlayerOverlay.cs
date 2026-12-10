@@ -26,7 +26,8 @@ namespace Plot3D.Animations
     /// back/forward, loop, time, speed, export and fullscreen. It is a plottable drawn last in screen pixels, so it
     /// works in every backend and needs no window controls over the OpenGL surface. While playing it hides after
     /// <see cref="AutoHideSeconds"/> without mouse movement; while paused it stays. <see cref="PlayerInputResponse"/>
-    /// turns clicks and keys into player commands. Hide it (IsVisible = false) while exporting frames.
+    /// turns clicks and keys into player commands. Hide it (IsVisible = false) while exporting frames. Add it to
+    /// <see cref="Plot.Overlays"/>, the screen layer drawn over everything.
     /// </summary>
     public class PlayerOverlay : IPlottable3D, IRenderLast
     {

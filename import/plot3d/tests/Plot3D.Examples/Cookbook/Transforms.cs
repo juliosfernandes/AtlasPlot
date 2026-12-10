@@ -59,7 +59,7 @@ namespace Plot3D.Examples.Recipes
         {
             Plot3D.Animations.Animation animation = Plot3D.Examples.SampleAnimations.AircraftFlight(plot);
             var player = new Plot3D.Animations.AnimationPlayer(plot, animation);
-            plot.PlottableList.Add(new Plot3D.Animations.PlayerOverlay(player));   // drawn last, over the scene
+            plot.Overlays.Add(new Plot3D.Animations.PlayerOverlay(player));   // screen layer over the scene
             player.Seek(9);   // paused at 0:09: the bar stays visible
 
             // WinForms: playerPlot3D.Load(animation) instead (it adds the overlay, the input and the clock)

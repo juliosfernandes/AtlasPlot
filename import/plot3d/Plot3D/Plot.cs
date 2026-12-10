@@ -25,7 +25,17 @@ namespace Plot3D
         /// <summary>Lock held during rendering. Take it when changing data from another thread.</summary>
         public object Sync { get; } = new object();
 
+        /// <summary>Your plottables: the data, legend entries, hit tests and autoscale come from here.</summary>
         public List<IPlottable3D> PlottableList { get; } = new List<IPlottable3D>();
+
+        /// <summary>
+        /// Screen layer drawn over everything, after the plottables and the orientation gizmo: the title, a video
+        /// player's control bar, your own HUD elements. Items draw in pixels with <see cref="IRenderLast.RenderLast"/>
+        /// and may reserve room with <see cref="IReservesPlotArea"/>. Kept apart from <see cref="PlottableList"/>, so
+        /// clearing or filtering the data never removes them, and they take no part in the legend, hit tests or
+        /// autoscale.
+        /// </summary>
+        public List<IRenderLast> Overlays { get; } = new List<IRenderLast>();
         public PlottableAdder Add { get; private set; }
         public AxisManager3D Axes { get; private set; }
         public Camera Camera { get; private set; }
@@ -122,9 +132,10 @@ namespace Plot3D
         /// <summary>Title centered above the plot (like ScottPlot's <c>plot.Title()</c>). Calling it again updates the text.</summary>
         public Plottables.Annotation Title(string text, float fontSize = 15f)
         {
-            if (titleAnnotation == null || !PlottableList.Contains(titleAnnotation))
+            if (titleAnnotation == null || !Overlays.Contains(titleAnnotation))
             {
-                titleAnnotation = Add.Annotation(text, Alignment.UpperCenter);
+                titleAnnotation = new Plottables.Annotation(text, Alignment.UpperCenter);
+                lock (Sync) Overlays.Add(titleAnnotation);   // a screen overlay: clearing the plottables keeps it
                 titleAnnotation.BackgroundColor = Colors.Transparent;
                 titleAnnotation.BorderStyle.IsVisible = false;
                 titleAnnotation.ReservesSpace = true;   // a taller title pushes the axes down instead of covering them

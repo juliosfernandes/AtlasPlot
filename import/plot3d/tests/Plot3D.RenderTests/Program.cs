@@ -1114,7 +1114,7 @@ namespace Plot3D.RenderTests
             Check(name, "frame steps at 30 fps", Math.Abs(player.Time - 2.1) < 1e-9);
 
             var overlay = new Plot3D.Animations.PlayerOverlay(player);
-            plot.PlottableList.Add(overlay);
+            plot.Overlays.Add(overlay);
             control.UserInputProcessor.UserActionResponses.Insert(0, new Plot3D.Animations.PlayerInputResponse(overlay));
             player.Seek(4);
             control.Refresh();
@@ -1143,6 +1143,8 @@ namespace Plot3D.RenderTests
             using (var writer = new Plot3D.Animations.GifWriter(gif, 32, 24, 10))
                 for (int f = 0; f < 3; f++) writer.AddFrame(Enumerable.Repeat((byte)(80 * f), 32 * 24 * 4).ToArray());
             byte[] bytes = System.IO.File.ReadAllBytes(gif);
+            plot.PlottableList.Clear();
+            Check(name, "clearing the plottables keeps the overlays", plot.Overlays.Contains(overlay));
             Check(name, "GIF file is complete", bytes.Length > 800 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) == "GIF89a" && bytes[bytes.Length - 1] == 0x3B);
         }
 
