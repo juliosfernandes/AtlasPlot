@@ -45,8 +45,10 @@ namespace Plot3D
                 double sz = 2.0 * box.Z / SafeSpan(RangeOf(ZAxis));
                 if (Scene != null && Scene.EqualScale)
                 {
-                    double s = Math.Min(sx, Math.Min(sy, sz));
-                    sx = sy = sz = s;
+                    // one scale for all axes, times the stretch of each, and the largest that fits the box
+                    Vector3 k = Scene.AxisScale;
+                    double s = Math.Min(sx / k.X, Math.Min(sy / k.Y, sz / k.Z));
+                    sx = s * k.X; sy = s * k.Y; sz = s * k.Z;
                 }
                 return new Vector3((float)sx, (float)sy, (float)sz);
             }

@@ -41,31 +41,86 @@ namespace Plot3D.Plottables
         /// <summary>From the body frame (the data) to clip space: <see cref="Transform"/> then the axes. Use it to draw this plottable's meshes.</summary>
         protected Matrix4x4 ModelToClip
         {
-            get { return transform.IsIdentity ? Axes.DataToClip : transform.Matrix * Axes.DataToClip; }
+            get
+            {
+                Matrix4x4 model;
+                return TryGetModelMatrix(out model) ? model * Axes.DataToClip : Axes.DataToClip;
+            }
         }
 
-        /// <summary>Rotation of <see cref="Transform"/> for lit meshes (<see cref="DrawStyle.NormalMatrix"/>).</summary>
+        /// <summary>
+        /// Keeps this plottable's true proportions when the axes are stretched by
+        /// <see cref="AxisManager3D.AxisScale"/> (vertical exaggeration): the stretch is undone around the placed
+        /// <see cref="Transform3D.Pivot"/>, so a body on an exaggerated trajectory is not deformed, whatever its
+        /// rotation. Off by default.
+        /// </summary>
+        public bool IgnoreAxisScale { get; set; }
+
+        /// <summary>
+        /// From the body frame to data units: <see cref="Transform"/>, then the undoing of the axis stretch with
+        /// <see cref="IgnoreAxisScale"/>. False when both leave the data as it is.
+        /// </summary>
+        protected bool TryGetModelMatrix(out Matrix4x4 model)
+        {
+            Vector3 k = IgnoreAxisScale && Axes.Scene != null && Axes.Scene.EqualScale ? Axes.Scene.AxisScale : Vector3.One;
+            bool stretched = k != Vector3.One;
+            if (transform.IsIdentity && !stretched)
+            {
+                model = Matrix4x4.Identity;
+                return false;
+            }
+
+            model = transform.Matrix;
+            if (stretched)
+            {
+                Vector3 p = Vector3.Transform(new Vector3((float)transform.Pivot.X, (float)transform.Pivot.Y, (float)transform.Pivot.Z), model);
+                model *= Matrix4x4.CreateTranslation(-p) * Matrix4x4.CreateScale(1f / k.X, 1f / k.Y, 1f / k.Z) * Matrix4x4.CreateTranslation(p);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Normal matrix of the model transform for lit meshes (<see cref="DrawStyle.NormalMatrix"/>): the inverse
+        /// transpose of its 3×3 part, so normals stay perpendicular to faces stretched by a non-uniform scale.
+        /// </summary>
         protected Matrix4x4 NormalMatrix
         {
             get
             {
-                if (transform.IsIdentity) return Matrix4x4.Identity;
-                Matrix4x4 m = transform.Matrix;
-                m.M41 = 0; m.M42 = 0; m.M43 = 0;   // the scale is uniform: normalizing the normal removes it
-                return m;
+                Matrix4x4 m;
+                if (!TryGetModelMatrix(out m)) return Matrix4x4.Identity;
+                m.M41 = 0; m.M42 = 0; m.M43 = 0;
+                Matrix4x4 inverse;
+                if (!Matrix4x4.Invert(m, out inverse)) return Matrix4x4.Identity;
+                return Matrix4x4.Transpose(inverse);
             }
         }
 
         /// <summary>Converts a point of the data (body frame) to data units on the axes.</summary>
         protected Coordinates3D ToAxes(Coordinates3D bodyPoint)
         {
-            return transform.Apply(bodyPoint);
+            Matrix4x4 m;
+            if (!TryGetModelMatrix(out m)) return bodyPoint;
+            Vector3 p = Vector3.Transform(new Vector3((float)bodyPoint.X, (float)bodyPoint.Y, (float)bodyPoint.Z), m);
+            return new Coordinates3D(p.X, p.Y, p.Z);
         }
 
         /// <summary>Limits of body-frame limits once placed by <see cref="Transform"/>. Return it from <see cref="GetAxisLimits"/>.</summary>
         protected AxisLimits3D ToAxes(AxisLimits3D bodyLimits)
         {
-            return transform.Apply(bodyLimits);
+            Matrix4x4 m;
+            if (!bodyLimits.IsReal || !TryGetModelMatrix(out m)) return bodyLimits;
+            var result = AxisLimits3D.NoLimits;
+            for (int c = 0; c < 8; c++)
+            {
+                var corner = new Vector3(
+                    (float)((c & 1) == 0 ? bodyLimits.XMin : bodyLimits.XMax),
+                    (float)((c & 2) == 0 ? bodyLimits.YMin : bodyLimits.YMax),
+                    (float)((c & 4) == 0 ? bodyLimits.ZMin : bodyLimits.ZMax));
+                Vector3 p = Vector3.Transform(corner, m);
+                result = result.Expand(p.X, p.Y, p.Z);
+            }
+            return result;
         }
 
         /// <summary>Text shown in the legend. No legend item is produced when empty.</summary>

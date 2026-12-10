@@ -194,6 +194,7 @@ namespace Plot3D.Plottables
         {
             inner.Axes = Axes;
             inner.Transform = Transform;   // shared: moving this plottable moves what it shows
+            inner.IgnoreAxisScale = IgnoreAxisScale;
             inner.IsVisible = IsVisible;
             inner.Occlusion = Occlusion;
             inner.LegendText = LegendText;

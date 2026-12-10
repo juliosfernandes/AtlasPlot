@@ -10,15 +10,16 @@ namespace Plot3D
     public sealed class SceneTransform
     {
         public SceneTransform(PixelSize size, CameraState camera, Matrix4x4 view, Matrix4x4 projection,
-                              Vector3 boxAspect, bool equalScale)
-            : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale)
+                              Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
+            : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale, axisScale)
         {
             Camera = camera;
         }
 
         public SceneTransform(PixelSize size, Matrix4x4 view, Matrix4x4 projection, Vector3 eye, Vector3 target,
-                              Vector3 boxAspect, bool equalScale)
+                              Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
         {
+            AxisScale = axisScale ?? Vector3.One;
             Size = size;
             View = view;
             Projection = projection;
@@ -65,8 +66,11 @@ namespace Plot3D
         /// <summary>Half-extents of the world box that every axes maps its data into.</summary>
         public Vector3 BoxAspect { get; private set; }
 
-        /// <summary>If true, axes use the same data→world scale on X, Y and Z.</summary>
+        /// <summary>If true, axes use the same data→world scale on X, Y and Z (times <see cref="AxisScale"/>).</summary>
         public bool EqualScale { get; private set; }
+
+        /// <summary>Stretch of each axis with <see cref="EqualScale"/> (see AxisManager3D.AxisScale).</summary>
+        public Vector3 AxisScale { get; private set; }
 
         /// <summary>Projects a point given in the space that <paramref name="toClip"/> starts from.</summary>
         public bool Project(Matrix4x4 toClip, double x, double y, double z, out Pixel pixel)

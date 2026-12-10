@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -80,8 +81,27 @@ namespace Plot3D
         /// <summary>If true, adding or removing plottables unsets the ranges so the next render auto-scales.</summary>
         public bool AutoScaleOnChange { get; set; } = true;
 
-        /// <summary>If true, one data unit has the same world length on all axes.</summary>
+        /// <summary>If true, one data unit has the same world length on all axes (times <see cref="AxisScale"/>).</summary>
         public bool EqualScale { get; set; }
+
+        private Vector3 axisScale = Vector3.One;
+
+        /// <summary>
+        /// With <see cref="EqualScale"/>, stretches each axis by this factor: (1, 1, 2) makes one unit of Z twice as
+        /// long as one unit of X or Y (vertical exaggeration). (1, 1, 1), the default, is true proportions. Plottables
+        /// with <see cref="Plottables.Plottable3DBase.IgnoreAxisScale"/> keep their true shape anyway. Ignored without
+        /// EqualScale, where each axis fills the box on its own.
+        /// </summary>
+        public Vector3 AxisScale
+        {
+            get { return axisScale; }
+            set
+            {
+                if (!(value.X > 0 && value.Y > 0 && value.Z > 0) || float.IsInfinity(value.X + value.Y + value.Z))
+                    throw new ArgumentOutOfRangeException(nameof(value), "AxisScale factors must be positive and finite.");
+                axisScale = value;
+            }
+        }
 
         /// <summary>Half-extents of the axis box in world units. (1, 1, 1) is a cube.</summary>
         public Vector3 BoxAspect { get; set; } = new Vector3(1f, 1f, 1f);
@@ -170,8 +190,9 @@ namespace Plot3D
             if (!EqualScale) return BoxAspect;
             AxisLimits3D l = GetLimits();
             if (!l.IsReal) return BoxAspect;
-            double s = System.Math.Min(2 * BoxAspect.X / l.XSpan, System.Math.Min(2 * BoxAspect.Y / l.YSpan, 2 * BoxAspect.Z / l.ZSpan));
-            return new Vector3((float)(s * l.XSpan / 2), (float)(s * l.YSpan / 2), (float)(s * l.ZSpan / 2));
+            Vector3 k = axisScale;
+            double s = System.Math.Min(2 * BoxAspect.X / (l.XSpan * k.X), System.Math.Min(2 * BoxAspect.Y / (l.YSpan * k.Y), 2 * BoxAspect.Z / (l.ZSpan * k.Z)));
+            return new Vector3((float)(s * k.X * l.XSpan / 2), (float)(s * k.Y * l.YSpan / 2), (float)(s * k.Z * l.ZSpan / 2));
         }
 
         /// <summary>Panels drawn by the RenderPanels action, with the primary axes.</summary>

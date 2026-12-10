@@ -6,7 +6,7 @@ namespace Plot3D
     /// <summary>
     /// Rigid placement of a plottable: where it is and how it is turned, without touching its data. The data stays in
     /// its own coordinates (the body frame); each point is drawn at
-    /// <c>Pivot + Translation + Rotation · Scale · (point − Pivot)</c>, then through <see cref="Parent"/> if there is one.
+    /// <c>Pivot + Translation + Rotation · (Scale ⊙ (point − Pivot))</c>, then through <see cref="Parent"/> if there is one.
     /// Changing a transform costs nothing per vertex: GPU backends only receive a new matrix, so large meshes can be
     /// moved and rotated every frame.
     /// </summary>
@@ -17,7 +17,7 @@ namespace Plot3D
     public class Transform3D
     {
         private Transform3D parent;
-        private float scale = 1f;
+        private Vector3 scale = Vector3.One;
 
         /// <summary>Displacement of the whole body, in the parent's coordinates (data units without a parent).</summary>
         public Coordinates3D Translation { get; set; }
@@ -31,13 +31,17 @@ namespace Plot3D
         /// </summary>
         public Coordinates3D Pivot { get; set; }
 
-        /// <summary>Uniform scale around the <see cref="Pivot"/>.</summary>
-        public float Scale
+        /// <summary>
+        /// Scale around the <see cref="Pivot"/> along each axis of the body frame, applied before the rotation:
+        /// <c>new Vector3(1, 1, 2)</c> stretches the body along its own Z, <c>new Vector3(0.5f)</c> halves it.
+        /// </summary>
+        public Vector3 Scale
         {
             get { return scale; }
             set
             {
-                if (!(value > 0) || float.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value), "Scale must be positive and finite.");
+                if (!(value.X > 0 && value.Y > 0 && value.Z > 0) || float.IsInfinity(value.X + value.Y + value.Z))
+                    throw new ArgumentOutOfRangeException(nameof(value), "Scale factors must be positive and finite.");
                 scale = value;
             }
         }
@@ -64,7 +68,7 @@ namespace Plot3D
             {
                 for (var t = this; t != null; t = t.parent)
                 {
-                    bool moved = t.Rotation != Quaternion.Identity || t.scale != 1f
+                    bool moved = t.Rotation != Quaternion.Identity || t.scale != Vector3.One
                         || t.Translation.X != 0 || t.Translation.Y != 0 || t.Translation.Z != 0;
                     if (moved) return false;
                 }
@@ -92,7 +96,7 @@ namespace Plot3D
             get
             {
                 Matrix4x4 m = Matrix4x4.CreateTranslation(-(float)Pivot.X, -(float)Pivot.Y, -(float)Pivot.Z);
-                if (scale != 1f) m *= Matrix4x4.CreateScale(scale);
+                if (scale != Vector3.One) m *= Matrix4x4.CreateScale(scale);
                 if (Rotation != Quaternion.Identity) m *= Matrix4x4.CreateFromQuaternion(Quaternion.Normalize(Rotation));
                 m *= Matrix4x4.CreateTranslation((float)(Pivot.X + Translation.X), (float)(Pivot.Y + Translation.Y), (float)(Pivot.Z + Translation.Z));
                 return m;
@@ -177,7 +181,7 @@ namespace Plot3D
             Translation = new Coordinates3D();
             Pivot = new Coordinates3D();
             Rotation = Quaternion.Identity;
-            scale = 1f;
+            scale = Vector3.One;
         }
     }
 }
