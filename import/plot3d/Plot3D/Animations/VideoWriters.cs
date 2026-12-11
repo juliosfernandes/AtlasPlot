@@ -5,6 +5,22 @@ using System.IO;
 
 namespace Plot3D.Animations
 {
+    /// <summary>Which encoder writes MP4 files (see <see cref="VideoWriter.Create"/>).</summary>
+    public enum VideoEncoder
+    {
+        /// <summary>
+        /// ffmpeg when its path is given; otherwise Windows Media Foundation on Windows (built in, nothing to
+        /// install), and ffmpeg from the PATH elsewhere or when Media Foundation cannot start.
+        /// </summary>
+        Auto,
+
+        /// <summary>Windows Media Foundation (MP4 only, Windows only).</summary>
+        MediaFoundation,
+
+        /// <summary>ffmpeg (MP4, MOV, MKV, WebM; must be installed).</summary>
+        Ffmpeg,
+    }
+
     /// <summary>
     /// Writes frames (RGBA, 8 bits per channel, rows top to bottom) to an animation file. Create one with
     /// <see cref="Create"/>, call <see cref="AddFrame"/> for each frame and dispose it to finish the file.
@@ -31,13 +47,34 @@ namespace Plot3D.Animations
 
         /// <summary>
         /// A writer for <paramref name="path"/> chosen by its extension: .gif is written here (no dependencies);
-        /// .mp4, .mov, .webm and .mkv go through ffmpeg (<paramref name="ffmpegPath"/>, or "ffmpeg" on the PATH).
-        /// Video sizes are rounded down to even numbers, which H.264 requires.
+        /// .mp4 uses <paramref name="encoder"/> (by default Windows Media Foundation on Windows, so no ffmpeg is
+        /// needed there); .mov, .webm and .mkv go through ffmpeg (<paramref name="ffmpegPath"/>, or "ffmpeg" on the
+        /// PATH). Video sizes are rounded down to even numbers, which H.264 requires.
         /// </summary>
-        public static VideoWriter Create(string path, int width, int height, double fps, string ffmpegPath = null)
+        public static VideoWriter Create(string path, int width, int height, double fps, string ffmpegPath = null,
+            VideoEncoder encoder = VideoEncoder.Auto)
         {
             string ext = Path.GetExtension(path ?? string.Empty).ToLowerInvariant();
             if (ext == ".gif") return new GifWriter(path, width, height, fps);
+
+            bool mp4 = ext == ".mp4";
+            if (encoder == VideoEncoder.MediaFoundation)
+            {
+                if (!mp4) throw new NotSupportedException("Media Foundation writes .mp4 files; use ffmpeg for " + ext + ".");
+                return new MediaFoundationWriter(path, width, height, fps);
+            }
+            if (encoder == VideoEncoder.Auto && mp4 && string.IsNullOrEmpty(ffmpegPath) && MediaFoundationWriter.IsAvailable)
+            {
+                try
+                {
+                    return new MediaFoundationWriter(path, width, height, fps);
+                }
+                catch (Exception mf)
+                {
+                    try { return new FfmpegWriter(path, width & ~1, height & ~1, fps, ffmpegPath); }
+                    catch (Exception ff) { throw new InvalidOperationException("No video encoder could start. Media Foundation: " + mf.Message + " ffmpeg: " + ff.Message, mf); }
+                }
+            }
             return new FfmpegWriter(path, width & ~1, height & ~1, fps, ffmpegPath);
         }
 

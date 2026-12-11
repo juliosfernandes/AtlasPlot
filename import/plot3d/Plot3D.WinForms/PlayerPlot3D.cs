@@ -60,9 +60,19 @@ namespace Plot3D.WinForms
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public PlayerOverlay Overlay { get; private set; }
 
-        /// <summary>Path of ffmpeg for MP4/MOV exports; null uses "ffmpeg" from the PATH.</summary>
+        /// <summary>
+        /// Path of ffmpeg. MP4 does not need it on Windows (Media Foundation is used, see <see cref="VideoEncoder"/>);
+        /// MOV does. Null uses "ffmpeg" from the PATH.
+        /// </summary>
         [DefaultValue(null)]
         public string FfmpegPath { get; set; }
+
+        /// <summary>
+        /// Encoder for MP4 exports. Auto (default): Windows Media Foundation, built into Windows, unless
+        /// <see cref="FfmpegPath"/> is set; ffmpeg if Media Foundation cannot start.
+        /// </summary>
+        [DefaultValue(VideoEncoder.Auto)]
+        public VideoEncoder VideoEncoder { get; set; } = VideoEncoder.Auto;
 
         /// <summary>Size of exported frames; 0 uses the control's size.</summary>
         [DefaultValue(0)]
@@ -166,7 +176,8 @@ namespace Plot3D.WinForms
         }
 
         /// <summary>
-        /// Exports the whole animation to <paramref name="path"/> (.gif here; .mp4/.mov/.webm need ffmpeg). Frames are
+        /// Exports the whole animation to <paramref name="path"/> (.gif and, on Windows, .mp4 need nothing installed;
+        /// .mov/.webm need ffmpeg). Frames are
         /// rendered offscreen at <see cref="ExportWidth"/> × <see cref="ExportHeight"/> (the control's size by
         /// default) and <paramref name="fps"/> (<see cref="GifFrameRate"/> for GIFs, the player's FrameRate for videos,
         /// by default), at the player's speed (<see cref="ExportAtPlaybackSpeed"/>), without the control bar. The export
@@ -191,7 +202,7 @@ namespace Plot3D.WinForms
             Player.Pause();
             try
             {
-                writer = VideoWriter.Create(path, exportWidth, exportHeight, exportFps, FfmpegPath);
+                writer = VideoWriter.Create(path, exportWidth, exportHeight, exportFps, FfmpegPath, VideoEncoder);
             }
             catch (Exception ex)
             {

@@ -45,6 +45,7 @@
   <ItemGroup>
     <Compile Include="Animations\Animation.cs" />
     <Compile Include="Animations\AnimationPlayer.cs" />
+    <Compile Include="Animations\MediaFoundationWriter.cs" />
     <Compile Include="Animations\PlayerInputResponse.cs" />
     <Compile Include="Animations\PlayerOverlay.cs" />
     <Compile Include="Animations\VideoWriters.cs" />

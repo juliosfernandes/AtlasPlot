@@ -54,6 +54,7 @@ namespace Plot3D.RenderTests
             TranslucentColorsAreTransparent();
             TransformPlacesTheData();
             PlayerPlaysAndTakesInput();
+            MediaFoundationWritesMp4();
             CookbookFigures(outDir);
             BuiltInTextMetricsCheck();
             Headless(outDir);
@@ -1146,6 +1147,38 @@ namespace Plot3D.RenderTests
             plot.PlottableList.Clear();
             Check(name, "clearing the plottables keeps the overlays", plot.Overlays.Contains(overlay));
             Check(name, "GIF file is complete", bytes.Length > 800 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) == "GIF89a" && bytes[bytes.Length - 1] == 0x3B);
+        }
+
+        /// <summary>On Windows, an MP4 written by Media Foundation (no ffmpeg) is a real H.264 file.</summary>
+        private static void MediaFoundationWritesMp4()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return;
+            if (!Plot3D.Animations.MediaFoundationWriter.IsAvailable)
+            {
+                Console.WriteLine("  media foundation: not available on this machine, skipped");
+                return;
+            }
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plot3d-test.mp4");
+            const int w = 160, h = 120;
+            using (var writer = Plot3D.Animations.VideoWriter.Create(path, w, h, 30))
+            {
+                Check("media foundation", "Auto picks Media Foundation for .mp4 on Windows", writer is Plot3D.Animations.MediaFoundationWriter);
+                var frame = new byte[w * h * 4];
+                for (int f = 0; f < 30; f++)
+                {
+                    for (int i = 0; i < frame.Length; i += 4)
+                    {
+                        int x = i / 4 % w;
+                        frame[i] = (byte)(x * 255 / w); frame[i + 1] = (byte)(f * 8); frame[i + 2] = 128; frame[i + 3] = 255;
+                    }
+                    writer.AddFrame(frame);
+                }
+            }
+            byte[] bytes = System.IO.File.ReadAllBytes(path);
+            string text = System.Text.Encoding.ASCII.GetString(bytes);
+            bool ok = bytes.Length > 2000 && text.Substring(4, 4) == "ftyp" && text.Contains("avc1") && text.Contains("mdat");
+            Console.WriteLine("  media foundation: wrote " + bytes.Length + " bytes, H.264 MP4: " + ok);
+            Check("media foundation", "the MP4 has an ftyp box, H.264 (avc1) video and media data", ok);
         }
 
         /// <summary>A scatter that shows what Plottable3DBase computes for its transform.</summary>
