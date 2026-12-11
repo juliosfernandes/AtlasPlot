@@ -19,6 +19,12 @@ namespace Plot3D.Animations
         Speed,
         Export,
         Fullscreen,
+
+        /// <summary>The gear that opens the settings menu.</summary>
+        Settings,
+
+        /// <summary>Inside the open settings menu.</summary>
+        Menu,
     }
 
     /// <summary>
@@ -62,6 +68,24 @@ namespace Plot3D.Animations
         /// <summary>Shows the export button (it raises <see cref="ExportRequested"/>).</summary>
         public bool ShowExport { get; set; } = true;
 
+        /// <summary>Shows the speed button (hide it when the speed is in the settings menu).</summary>
+        public bool ShowSpeed { get; set; } = true;
+
+        /// <summary>Shows the loop button (hide it when loop is in the settings menu).</summary>
+        public bool ShowLoop { get; set; } = true;
+
+        /// <summary>
+        /// Shows the gear button that opens <see cref="SettingsMenu"/>, like YouTube's settings (default false).
+        /// </summary>
+        public bool ShowSettings { get; set; }
+
+        /// <summary>
+        /// Rows of the settings menu: <see cref="MenuAction"/> (button), <see cref="MenuToggle"/> (on/off),
+        /// <see cref="MenuChoice"/> (options on a page of their own), <see cref="MenuSubmenu"/> (a page of rows) and
+        /// <see cref="MenuSeparator"/>. <see cref="PlayerMenuItems"/> has ready-made speed, loop and export rows.
+        /// </summary>
+        public List<PlayerMenuItem> SettingsMenu { get; } = new List<PlayerMenuItem>();
+
         /// <summary>Shows the fullscreen button (it raises <see cref="FullscreenRequested"/>).</summary>
         public bool ShowFullscreen { get; set; } = true;
 
@@ -94,7 +118,7 @@ namespace Plot3D.Animations
             get
             {
                 if (!IsVisible) return false;
-                if (!Player.IsPlaying || IsScrubbing || Status != null) return true;
+                if (!Player.IsPlaying || IsScrubbing || Status != null || IsMenuOpen) return true;
                 return MouseInside && (DateTime.UtcNow - lastActivity).TotalSeconds < AutoHideSeconds;
             }
         }
@@ -140,21 +164,25 @@ namespace Plot3D.Animations
             float x = 8;
             foreach (var e in new[] { PlayerElement.Play, PlayerElement.Back, PlayerElement.Forward, PlayerElement.Loop })
             {
+                if (e == PlayerElement.Loop && !ShowLoop) continue;
                 yield return new KeyValuePair<PlayerElement, float>(e, x);
                 x += ButtonSize;
             }
             float r = lastSize.Width - 8 - ButtonSize;
             if (ShowFullscreen) { yield return new KeyValuePair<PlayerElement, float>(PlayerElement.Fullscreen, r); r -= ButtonSize; }
+            if (ShowSettings) { yield return new KeyValuePair<PlayerElement, float>(PlayerElement.Settings, r); r -= ButtonSize; }
             if (ShowExport) { yield return new KeyValuePair<PlayerElement, float>(PlayerElement.Export, r); r -= ButtonSize; }
-            yield return new KeyValuePair<PlayerElement, float>(PlayerElement.Speed, r - 8);
+            if (ShowSpeed) yield return new KeyValuePair<PlayerElement, float>(PlayerElement.Speed, r - 8);
         }
 
-        private float TimeTextX { get { return 8 + 4 * ButtonSize + 8; } }
+        private float TimeTextX { get { return 8 + (ShowLoop ? 4 : 3) * ButtonSize + 8; } }
 
         /// <summary>The element at a pixel (as of the last frame drawn).</summary>
         public PlayerElement ElementAt(Pixel p)
         {
             if (lastSize.Width <= 0 || p.Y < 0 || p.X < 0 || p.X > lastSize.Width || p.Y > lastSize.Height) return PlayerElement.None;
+            if (IsMenuOpen && menuPanel.Width > 0 && p.X >= menuPanel.Left && p.X <= menuPanel.Right && p.Y >= menuPanel.Top && p.Y <= menuPanel.Bottom)
+                return PlayerElement.Menu;
             if (!IsBarShown || p.Y < lastSize.Height - BarHeight - 8) return PlayerElement.Scene;
             if (Math.Abs(p.Y - ProgressY) <= 7 && p.X >= ProgressLeft - 4 && p.X <= ProgressRight + 4) return PlayerElement.Progress;
             if (Math.Abs(p.Y - RowY) <= ButtonSize / 2)
@@ -211,6 +239,9 @@ namespace Plot3D.Animations
             AnimationMarker marker = Status == null ? Player.Animation.MarkerAt(Player.Time) : null;
             if (marker != null && marker.Label.Length > 0) text += "  •  " + marker.Label;
             rp.DrawText(text, new Pixel(TimeTextX, RowY), 13, Colors.White, Alignment.MiddleLeft);
+
+            if (IsMenuOpen) DrawMenu(rp, px);
+            else menuPanel = new PixelRect();
         }
 
         private void DrawProgress(RenderPack rp, Matrix4x4 px)
@@ -289,6 +320,24 @@ namespace Plot3D.Animations
                     Triangle(rp, px, cx - 6, cy - 1, cx + 6, cy - 1, cx, cy + 6, c);
                     Fill(rp, px, cx - 8, cy + 8, cx + 8, cy + 10, c);
                     break;
+                case PlayerElement.Settings:
+                {
+                    // gear: a ring with eight teeth (turned a little while the menu is open)
+                    double turn = IsMenuOpen ? Math.PI / 8 : 0;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        double a = turn + k * Math.PI / 4, da = 0.22;
+                        float r0 = 6.5f, r1 = 10f;
+                        float ax = cx + (float)(r0 * Math.Cos(a - da)), ay = cy + (float)(r0 * Math.Sin(a - da));
+                        float bx = cx + (float)(r1 * Math.Cos(a - da * 0.7)), by = cy + (float)(r1 * Math.Sin(a - da * 0.7));
+                        float qx = cx + (float)(r1 * Math.Cos(a + da * 0.7)), qy = cy + (float)(r1 * Math.Sin(a + da * 0.7));
+                        float dx = cx + (float)(r0 * Math.Cos(a + da)), dy = cy + (float)(r0 * Math.Sin(a + da));
+                        Triangle(rp, px, ax, ay, bx, by, qx, qy, c);
+                        Triangle(rp, px, ax, ay, qx, qy, dx, dy, c);
+                    }
+                    Ring(rp, px, cx, cy, 3.2f, 7.2f, c);
+                    break;
+                }
                 case PlayerElement.Fullscreen:
                 {
                     var style = new LineStyle { Color = c, Width = 2.5f };
@@ -355,6 +404,22 @@ namespace Plot3D.Animations
             rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
         }
 
+        private static void Ring(RenderPack rp, Matrix4x4 px, float cx, float cy, float r0, float r1, Color color)
+        {
+            const int n = 24;
+            for (int i = 0; i < n; i++)
+            {
+                double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+                float x00 = cx + (float)(r0 * Math.Cos(a0)), y00 = cy + (float)(r0 * Math.Sin(a0));
+                float x01 = cx + (float)(r0 * Math.Cos(a1)), y01 = cy + (float)(r0 * Math.Sin(a1));
+                float x10 = cx + (float)(r1 * Math.Cos(a0)), y10 = cy + (float)(r1 * Math.Sin(a0));
+                float x11 = cx + (float)(r1 * Math.Cos(a1)), y11 = cy + (float)(r1 * Math.Sin(a1));
+                rp.Primitives.Vertex(x00, y00, 0); rp.Primitives.Vertex(x10, y10, 0); rp.Primitives.Vertex(x11, y11, 0);
+                rp.Primitives.Vertex(x00, y00, 0); rp.Primitives.Vertex(x11, y11, 0); rp.Primitives.Vertex(x01, y01, 0);
+            }
+            rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
+        }
+
         private static void Arc(RenderPack rp, Matrix4x4 px, float cx, float cy, float r, double fromDeg, double toDeg, LineStyle style)
         {
             const int n = 10;
@@ -368,6 +433,309 @@ namespace Plot3D.Animations
 
         #endregion
 
+        #region Settings menu
+
+        /// <summary>One page of the menu: the root, a submenu or the options of a choice.</summary>
+        private sealed class MenuPage
+        {
+            public string Title;                 // null for the root page
+            public List<PlayerMenuItem> Items;   // rows of a submenu or the root
+            public MenuChoice Choice;            // set for the options page of a choice
+        }
+
+        /// <summary>A clickable row as drawn on the last frame.</summary>
+        private struct MenuRow
+        {
+            public PixelRect Rect;
+            public int Index;        // item or option index; -1 for the back header
+            public bool Enabled;
+        }
+
+        private readonly List<MenuPage> pages = new List<MenuPage>();
+        private readonly List<MenuRow> rows = new List<MenuRow>();
+        private PixelRect menuPanel;
+        private float menuScroll;
+
+        private const float MenuRowHeight = 36, MenuSeparatorHeight = 9, MenuFont = 14, MenuPad = 16;
+
+        /// <summary>True while the settings menu is open.</summary>
+        public bool IsMenuOpen { get { return pages.Count > 0; } }
+
+        /// <summary>Row under the mouse (index into the visible rows), or -1.</summary>
+        internal int MenuHover { get; set; } = -1;
+
+        /// <summary>Opens the settings menu on its first page.</summary>
+        public void OpenSettings()
+        {
+            pages.Clear();
+            pages.Add(new MenuPage { Items = SettingsMenu });
+            menuScroll = 0;
+            MenuHover = -1;
+        }
+
+        /// <summary>Closes the settings menu.</summary>
+        public void CloseSettings()
+        {
+            pages.Clear();
+            MenuHover = -1;
+        }
+
+        /// <summary>Goes back one page; closes the menu on the first page.</summary>
+        internal void MenuBack()
+        {
+            if (pages.Count > 0) pages.RemoveAt(pages.Count - 1);
+            menuScroll = 0;
+            MenuHover = -1;
+        }
+
+        /// <summary>
+        /// Where <paramref name="item"/> is drawn in the open menu (last frame), for automation and tests. False if the
+        /// menu is closed or the item is not on the current page.
+        /// </summary>
+        public bool TryGetMenuItemBounds(PlayerMenuItem item, out PixelRect bounds)
+        {
+            bounds = new PixelRect();
+            if (!IsMenuOpen || pages[pages.Count - 1].Items == null) return false;
+            List<PlayerMenuItem> items = pages[pages.Count - 1].Items;
+            foreach (MenuRow row in rows)
+                if (row.Index >= 0 && row.Index < items.Count && ReferenceEquals(items[row.Index], item)) { bounds = row.Rect; return true; }
+            return false;
+        }
+
+        /// <summary>Where option <paramref name="index"/> is drawn while a choice's page is open (last frame).</summary>
+        public bool TryGetMenuOptionBounds(int index, out PixelRect bounds)
+        {
+            bounds = new PixelRect();
+            if (!IsMenuOpen || pages[pages.Count - 1].Choice == null) return false;
+            foreach (MenuRow row in rows)
+                if (row.Index == index) { bounds = row.Rect; return true; }
+            return false;
+        }
+
+        /// <summary>Index into the drawn rows at a pixel, or -1.</summary>
+        internal int MenuRowAt(Pixel p)
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                PixelRect r = rows[i].Rect;
+                if (p.X >= r.Left && p.X <= r.Right && p.Y >= r.Top && p.Y < r.Bottom) return i;
+            }
+            return -1;
+        }
+
+        internal int MenuRowCount { get { return rows.Count; } }
+
+        /// <summary>Scrolls a menu taller than the screen (positive: down).</summary>
+        internal void MenuScroll(float pixels)
+        {
+            menuScroll = Math.Max(0, menuScroll + pixels);   // clamped when drawing
+        }
+
+        /// <summary>Clicks a drawn row. Returns true if the menu should close.</summary>
+        internal bool ActivateRow(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= rows.Count || !IsMenuOpen) return false;
+            MenuRow row = rows[rowIndex];
+            if (!row.Enabled) return false;
+            MenuPage page = pages[pages.Count - 1];
+            if (row.Index < 0) { MenuBack(); return false; }
+
+            if (page.Choice != null)
+            {
+                page.Choice.SelectedIndex = row.Index;
+                MenuBack();   // back to the page with the choice, like YouTube
+                return false;
+            }
+
+            PlayerMenuItem item = page.Items[row.Index];
+            var action = item as MenuAction;
+            if (action != null)
+            {
+                if (action.CloseMenu) CloseSettings();
+                action.Click();
+                return action.CloseMenu;
+            }
+            var toggle = item as MenuToggle;
+            if (toggle != null) { toggle.Value = !toggle.Value; return false; }
+            var choice = item as MenuChoice;
+            if (choice != null)
+            {
+                pages.Add(new MenuPage { Title = choice.Text, Choice = choice });
+                menuScroll = 0;
+                MenuHover = -1;
+                return false;
+            }
+            var submenu = item as MenuSubmenu;
+            if (submenu != null)
+            {
+                pages.Add(new MenuPage { Title = submenu.Text, Items = submenu.Items });
+                menuScroll = 0;
+                MenuHover = -1;
+            }
+            return false;
+        }
+
+        private void DrawMenu(RenderPack rp, Matrix4x4 px)
+        {
+            MenuPage page = pages[pages.Count - 1];
+            rows.Clear();
+
+            // what the page shows: (label, value, kind) per row
+            var labels = new List<string>();
+            var values = new List<string>();
+            var enabled = new List<bool>();
+            var indices = new List<int>();
+            var kinds = new List<PlayerMenuItem>();
+            var checks = new List<bool>();
+            if (page.Choice != null)
+            {
+                int selected = page.Choice.SelectedIndex;
+                for (int i = 0; i < page.Choice.Options.Count; i++)
+                {
+                    labels.Add(page.Choice.Options[i]); values.Add(null); enabled.Add(page.Choice.IsEnabled);
+                    indices.Add(i); kinds.Add(null); checks.Add(i == selected);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < page.Items.Count; i++)
+                {
+                    PlayerMenuItem item = page.Items[i];
+                    if (!item.IsVisible) continue;
+                    labels.Add(item.Text); values.Add(item.ValueText); enabled.Add(item.IsEnabled && !(item is MenuSeparator));
+                    indices.Add(i); kinds.Add(item); checks.Add(false);
+                }
+            }
+
+            // size: the widest row, within the screen
+            float width = 220;
+            bool header = page.Title != null;
+            if (header) width = Math.Max(width, rp.Graphics.MeasureText(page.Title, MenuFont).Width + 2 * MenuPad + 24);
+            for (int i = 0; i < labels.Count; i++)
+            {
+                float w = rp.Graphics.MeasureText(labels[i], MenuFont).Width + 2 * MenuPad + 30;
+                if (values[i] != null) w += rp.Graphics.MeasureText(values[i], MenuFont).Width + 24;
+                if (kinds[i] is MenuToggle) w += 44;
+                width = Math.Max(width, w);
+            }
+            width = Math.Min(width, rp.Size.Width - 16);
+
+            float content = (header ? MenuRowHeight + MenuSeparatorHeight : 0) + 12;
+            for (int i = 0; i < labels.Count; i++) content += kinds[i] is MenuSeparator ? MenuSeparatorHeight : MenuRowHeight;
+            float bottom = ProgressY - 14;
+            float maxHeight = Math.Max(MenuRowHeight * 2, bottom - 8);
+            float height = Math.Min(content, maxHeight);
+            menuScroll = Math.Max(0, Math.Min(menuScroll, content - height));
+
+            // anchored above the gear, like YouTube
+            float gearRight = lastSize.Width - 8;
+            foreach (var b in Buttons()) if (b.Key == PlayerElement.Settings) gearRight = b.Value + ButtonSize;
+            float right = Math.Min(rp.Size.Width - 8, gearRight + 8);
+            float left = Math.Max(8, right - width);
+            float top = bottom - height;
+            menuPanel = new PixelRect(left, top, right, bottom);
+
+            Fill(rp, px, left, top, right, bottom, new Color(28, 28, 28, 235));
+
+            float y = top + 6 - menuScroll;
+            if (header)
+            {
+                AddRow(rp, px, new PixelRect(left, y, right, y + MenuRowHeight), -1, true, top, bottom);
+                if (Visible(y, top, bottom))
+                {
+                    Chevron(rp, px, left + MenuPad + 4, y + MenuRowHeight / 2, -1, Colors.White);
+                    rp.DrawText(page.Title, new Pixel(left + MenuPad + 18, y + MenuRowHeight / 2), MenuFont, Colors.White, Alignment.MiddleLeft);
+                }
+                y += MenuRowHeight;
+                if (Visible(y, top, bottom)) Fill(rp, px, left, y + 4, right, y + 5, new Color(255, 255, 255, 50));
+                y += MenuSeparatorHeight;
+            }
+
+            for (int i = 0; i < labels.Count; i++)
+            {
+                PlayerMenuItem kind = kinds[i];
+                if (kind is MenuSeparator)
+                {
+                    if (Visible(y, top, bottom)) Fill(rp, px, left + 8, y + 4, right - 8, y + 5, new Color(255, 255, 255, 50));
+                    y += MenuSeparatorHeight;
+                    continue;
+                }
+
+                AddRow(rp, px, new PixelRect(left, y, right, y + MenuRowHeight), indices[i], enabled[i], top, bottom);
+                if (Visible(y, top, bottom))
+                {
+                    var c = enabled[i] ? Colors.White : new Color(255, 255, 255, 90);
+                    float cy = y + MenuRowHeight / 2;
+                    float textLeft = left + MenuPad;
+                    if (page.Choice != null)
+                    {
+                        if (checks[i]) Check(rp, px, left + MenuPad + 5, cy, c);
+                        textLeft += 22;
+                    }
+                    rp.DrawText(labels[i], new Pixel(textLeft, cy), MenuFont, c, Alignment.MiddleLeft);
+
+                    float valueRight = right - MenuPad;
+                    var toggle = kind as MenuToggle;
+                    if (toggle != null) Switch(rp, px, valueRight - 32, cy, toggle.Value, enabled[i]);
+                    else
+                    {
+                        if (kind != null && kind.OpensPage)
+                        {
+                            Chevron(rp, px, valueRight - 3, cy, 1, c);
+                            valueRight -= 16;
+                        }
+                        if (values[i] != null)
+                            rp.DrawText(values[i], new Pixel(valueRight, cy), MenuFont, enabled[i] ? new Color(255, 255, 255, 190) : c, Alignment.MiddleRight);
+                    }
+                }
+                y += MenuRowHeight;
+            }
+
+            // scroll hints
+            if (menuScroll > 0) Fill(rp, px, left, top, right, top + 2, new Color(255, 255, 255, 80));
+            if (menuScroll < content - height - 0.5f) Fill(rp, px, left, bottom - 2, right, bottom, new Color(255, 255, 255, 80));
+        }
+
+        private static bool Visible(float y, float top, float bottom)
+        {
+            return y >= top - 0.5f && y + MenuRowHeight <= bottom + 0.5f;
+        }
+
+        private void AddRow(RenderPack rp, Matrix4x4 px, PixelRect rect, int index, bool enabled, float top, float bottom)
+        {
+            if (!Visible(rect.Top, top, bottom)) return;
+            if (rows.Count == MenuHover && enabled) Fill(rp, px, rect.Left, rect.Top, rect.Right, rect.Bottom, new Color(255, 255, 255, 32));
+            rows.Add(new MenuRow { Rect = rect, Index = index, Enabled = enabled });
+        }
+
+        private void Switch(RenderPack rp, Matrix4x4 px, float x, float cy, bool on, bool enabled)
+        {
+            byte a = enabled ? (byte)255 : (byte)110;
+            Color track = on ? new Color(AccentColor.R, AccentColor.G, AccentColor.B, a) : new Color(110, 110, 110, a);
+            Fill(rp, px, x + 6, cy - 6, x + 26, cy + 6, track);
+            Circle(rp, px, x + 6, cy, 6, track);
+            Circle(rp, px, x + 26, cy, 6, track);
+            Circle(rp, px, on ? x + 26 : x + 6, cy, 8, new Color(255, 255, 255, a));
+        }
+
+        private static void Chevron(RenderPack rp, Matrix4x4 px, float x, float cy, int direction, Color color)
+        {
+            var style = new LineStyle { Color = color, Width = 2f };
+            rp.Primitives.Line(x - 3 * direction, cy - 5, 0, x + 2 * direction, cy, 0);
+            rp.Primitives.Line(x + 2 * direction, cy, 0, x - 3 * direction, cy + 5, 0);
+            rp.Primitives.DrawLines(rp, px, style, DepthMode.Disabled);
+        }
+
+        private static void Check(RenderPack rp, Matrix4x4 px, float x, float cy, Color color)
+        {
+            var style = new LineStyle { Color = color, Width = 2.2f };
+            rp.Primitives.Line(x - 5, cy, 0, x - 1, cy + 4, 0);
+            rp.Primitives.Line(x - 1, cy + 4, 0, x + 6, cy - 5, 0);
+            rp.Primitives.DrawLines(rp, px, style, DepthMode.Disabled);
+        }
+
+        #endregion
+
         /// <summary>"1:05" or "1:02:03".</summary>
         public static string FormatTime(double seconds)
         {
@@ -376,7 +744,7 @@ namespace Plot3D.Animations
             return s >= 3600 ? string.Format("{0}:{1:00}:{2:00}", s / 3600, s / 60 % 60, s % 60) : string.Format("{0}:{1:00}", s / 60, s % 60);
         }
 
-        private static string FormatSpeed(double speed)
+        internal static string FormatSpeed(double speed)
         {
             return (Math.Abs(speed - Math.Round(speed)) < 1e-9 ? ((int)Math.Round(speed)).ToString() : speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)) + "x";
         }

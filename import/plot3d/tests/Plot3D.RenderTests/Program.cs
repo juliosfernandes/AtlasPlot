@@ -1146,6 +1146,37 @@ namespace Plot3D.RenderTests
             byte[] bytes = System.IO.File.ReadAllBytes(gif);
             plot.PlottableList.Clear();
             Check(name, "clearing the plottables keeps the overlays", plot.Overlays.Contains(overlay));
+
+            // settings menu: gear opens it, a switch flips, a choice opens its page, a disabled button does nothing
+            bool flag = true;
+            int picked = 0, clicked = 0;
+            overlay.ShowSettings = true;
+            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuToggle("Flag", () => flag, v => flag = v));
+            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuChoice("Pick", new[] { "a", "b", "c" }, 0, i => picked = i));
+            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuAction("Off", () => clicked++) { IsEnabled = false });
+            control.Refresh();
+            Action<Pixel> click = p =>
+            {
+                control.UserInputProcessor.ProcessMouseMove(p);
+                control.UserInputProcessor.ProcessMouseDown(p, left);
+                control.UserInputProcessor.ProcessMouseUp(p, left);
+                control.Refresh();
+            };
+            click(new Pixel(738, 582));   // gear: left of the fullscreen button
+            PixelRect row;
+            bool opened = overlay.IsMenuOpen && overlay.TryGetMenuItemBounds(overlay.SettingsMenu[0], out row);
+            overlay.TryGetMenuItemBounds(overlay.SettingsMenu[0], out row);
+            click(row.Center);
+            overlay.TryGetMenuItemBounds(overlay.SettingsMenu[1], out row);
+            click(row.Center);
+            overlay.TryGetMenuOptionBounds(2, out row);
+            click(row.Center);
+            overlay.TryGetMenuItemBounds(overlay.SettingsMenu[2], out row);
+            click(row.Center);
+            Check(name, "settings menu: opens, switches, picks an option, ignores a disabled row",
+                opened && !flag && picked == 2 && clicked == 0 && overlay.IsMenuOpen);
+            click(new Pixel(300, 200));
+            Check(name, "a click outside closes the menu without playing", !overlay.IsMenuOpen && !player.IsPlaying);
             Check(name, "GIF file is complete", bytes.Length > 800 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) == "GIF89a" && bytes[bytes.Length - 1] == 0x3B);
         }
 

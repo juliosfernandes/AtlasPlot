@@ -21,6 +21,8 @@ namespace Plot3D.Animations
         private Pixel sceneDown;
         private DateTime sceneDownTime, lastSceneClick = DateTime.MinValue;
         private bool sceneDownValid;
+        private int pressedRow = -1;        // menu row pressed (activated on release)
+        private bool menuSwallow;           // a click outside the open menu: closes it, nothing else
 
         public PlayerInputResponse(PlayerOverlay overlay)
         {
@@ -56,8 +58,24 @@ namespace Plot3D.Animations
             }
 
             var button = userAction as IMouseButtonAction;
+            if (button != null && Overlay.IsMenuOpen && button.Button != StandardMouseButtons.Left && button.IsPressed
+                && Overlay.ElementAt(button.Pixel) != PlayerElement.Menu)
+            {
+                Overlay.CloseSettings();   // any click outside closes the menu; rotate and pan still start
+                return ResponseInfo.Refresh;
+            }
             if (button != null && button.Button == StandardMouseButtons.Left)
                 return button.IsPressed ? OnDown(button.Pixel) : OnUp(button.Pixel);
+
+            if (Overlay.IsMenuOpen && (userAction is MouseWheelUp || userAction is MouseWheelDown))
+            {
+                Pixel wp = userAction is MouseWheelUp ? ((MouseWheelUp)userAction).Pixel : ((MouseWheelDown)userAction).Pixel;
+                if (Overlay.ElementAt(wp) == PlayerElement.Menu)
+                {
+                    Overlay.MenuScroll(userAction is MouseWheelUp ? -36 : 36);
+                    return ResponseInfo.RefreshHandled;
+                }
+            }
 
             var key = userAction as KeyDown;
             if (key != null) return OnKey(key.Key);
@@ -77,7 +95,17 @@ namespace Plot3D.Animations
                 Player.Seek(Overlay.TimeAt(p.X));
                 return ResponseInfo.RefreshPrimary;
             }
-            if (pressed != PlayerElement.None) return ResponseInfo.RefreshPrimary;
+            if (pressed != PlayerElement.None || pressedRow >= 0 || menuSwallow) return ResponseInfo.RefreshPrimary;
+
+            if (Overlay.IsMenuOpen && Overlay.ElementAt(p) == PlayerElement.Menu)
+            {
+                int row = Overlay.MenuRowAt(p);
+                bool changedRow = row != Overlay.MenuHover;
+                Overlay.MenuHover = row;
+                Overlay.Hover = PlayerElement.Menu;
+                return changedRow ? ResponseInfo.RefreshHandled : new ResponseInfo { Handled = true };
+            }
+            if (Overlay.IsMenuOpen && Overlay.MenuHover >= 0) Overlay.MenuHover = -1;
 
             PlayerElement before = Overlay.Hover;
             Overlay.Hover = Overlay.ElementAt(p);
@@ -93,6 +121,20 @@ namespace Plot3D.Animations
         {
             Overlay.NoteActivity();
             PlayerElement element = Overlay.ElementAt(p);
+            if (Overlay.IsMenuOpen)
+            {
+                if (element == PlayerElement.Menu)
+                {
+                    pressedRow = Overlay.MenuRowAt(p);
+                    return ResponseInfo.RefreshPrimary;
+                }
+                if (element != PlayerElement.Settings)
+                {
+                    Overlay.CloseSettings();   // a click outside closes the menu and does nothing else
+                    menuSwallow = true;
+                    return ResponseInfo.RefreshPrimary;
+                }
+            }
             if (element == PlayerElement.Scene || element == PlayerElement.None && !Overlay.IsBarShown)
             {
                 sceneDown = p;
@@ -117,6 +159,23 @@ namespace Plot3D.Animations
 
         private ResponseInfo OnUp(Pixel p)
         {
+            if (menuSwallow)
+            {
+                menuSwallow = false;
+                return ResponseInfo.Refresh;
+            }
+            if (pressedRow >= 0)
+            {
+                int row = pressedRow;
+                pressedRow = -1;
+                if (Overlay.MenuRowAt(p) == row)
+                {
+                    Overlay.ActivateRow(row);
+                    Overlay.MenuHover = Overlay.IsMenuOpen ? Overlay.MenuRowAt(p) : -1;
+                }
+                return ResponseInfo.Refresh;
+            }
+
             if (Overlay.IsScrubbing)
             {
                 Overlay.IsScrubbing = false;
@@ -155,6 +214,22 @@ namespace Plot3D.Animations
         private ResponseInfo OnKey(Key key)
         {
             Overlay.NoteActivity();
+            if (Overlay.IsMenuOpen)
+            {
+                int count = Overlay.MenuRowCount;
+                switch (key.Name)
+                {
+                    case "Escape":
+                    case "Left": Overlay.MenuBack(); break;
+                    case "Up": Overlay.MenuHover = count == 0 ? -1 : (Overlay.MenuHover <= 0 ? count - 1 : Overlay.MenuHover - 1); break;
+                    case "Down": Overlay.MenuHover = count == 0 ? -1 : (Overlay.MenuHover + 1) % count; break;
+                    case "Return":
+                    case "Enter":
+                    case "Space":
+                    case "Right": Overlay.ActivateRow(Overlay.MenuHover); break;
+                }
+                return ResponseInfo.RefreshHandled;   // the menu has the keyboard while open
+            }
             switch (key.Name)
             {
                 case "Space":
@@ -200,6 +275,9 @@ namespace Plot3D.Animations
                     break;
                 }
                 case PlayerElement.Export: Overlay.RaiseExport(); break;
+                case PlayerElement.Settings:
+                    if (Overlay.IsMenuOpen) Overlay.CloseSettings(); else Overlay.OpenSettings();
+                    break;
                 case PlayerElement.Fullscreen: Overlay.RaiseFullscreen(); break;
             }
         }
@@ -220,6 +298,8 @@ namespace Plot3D.Animations
         {
             pressed = PlayerElement.None;
             sceneDownValid = false;
+            pressedRow = -1;
+            menuSwallow = false;
             if (Overlay.IsScrubbing)
             {
                 Overlay.IsScrubbing = false;
