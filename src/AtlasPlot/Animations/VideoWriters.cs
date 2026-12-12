@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>Which encoder writes MP4 files (see <see cref="VideoWriter.Create"/>).</summary>
     public enum VideoEncoder

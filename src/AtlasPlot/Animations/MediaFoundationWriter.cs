@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>
     /// MP4 (H.264) video through Windows Media Foundation, the encoder built into Windows 7 and later: nothing to

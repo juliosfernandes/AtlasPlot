@@ -4,8 +4,11 @@ using System.Linq;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Skia;
+using SkiaSharp;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>Parts of the player's control bar (see <see cref="PlayerOverlay.ElementAt"/>).</summary>
     public enum PlayerElement
@@ -39,40 +42,59 @@ namespace AtlasPlot.Plot3D.Animations
     }
 
     /// <summary>
-    /// A video-player control bar drawn over the scene, like YouTube's: progress bar with markers, play/pause,
-    /// back/forward, loop, time, speed, export and fullscreen. It is a plottable drawn last in screen pixels, so it
-    /// works in every backend and needs no window controls over the OpenGL surface. While playing it hides after
-    /// <see cref="AutoHideSeconds"/> without mouse movement; while paused it stays. <see cref="PlayerInputResponse"/>
-    /// turns clicks and keys into player commands. Hide it (IsVisible = false) while exporting frames. Add it to
-    /// <see cref="Plot.Overlays"/>, the screen layer drawn over everything.
+    /// A video-player control bar over the whole figure, like YouTube's: progress bar with markers, play/pause,
+    /// back/forward, loop, time, speed, export and fullscreen. It is a figure element: add it with
+    /// <c>figure.Add(new PlayerOverlay(player))</c>. It takes the mouse and the player keys itself (space or K plays
+    /// and pauses, J and L jump, the arrows step, Home and End go to the ends) and lets everything else through to the
+    /// axes. While playing it hides after <see cref="AutoHideSeconds"/> without mouse movement; while paused it stays.
+    /// <see cref="AnimationPlayer.Export"/> hides it while drawing the video's frames.
     /// </summary>
-    public class PlayerOverlay : IPlottable3D, IRenderLast
+    public class PlayerOverlay : FigureElement, ISkiaRenderable, IInputElement
     {
         private DateTime lastActivity = DateTime.MinValue;
         private DateTime flashStart = DateTime.MinValue;
         private bool flashPlay;
         private bool lastDrawnVisible;
         private PixelSize lastSize;
+        private readonly PlayerInput input;
 
-        /// <summary>A control bar for <paramref name="player"/>.</summary>
+        /// <summary>A control bar for <paramref name="player"/>, over the axes area of the figure.</summary>
         public PlayerOverlay(AnimationPlayer player)
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
+            Placement = FigureRect.Full;
+            input = new PlayerInput(this);
         }
 
         /// <summary>The player the bar controls.</summary>
         public AnimationPlayer Player { get; }
 
         /// <inheritdoc/>
-        public bool IsVisible { get; set; } = true;
+        protected override int DefaultZOrder { get { return 900; } }
+
+        /// <summary>A left click on the scene plays or pauses (default true; false leaves the click to the axes).</summary>
+        public bool ClickToTogglePlay { get; set; } = true;
+
+        /// <summary>Seconds moved by J and L (default 10).</summary>
+        public double LongStep { get; set; } = 10;
+
+        /// <summary>Seconds moved by the arrow keys and the back/forward buttons (default 5).</summary>
+        public double ShortStep { get; set; } = 5;
+
         /// <inheritdoc/>
-        public IAxes3D Axes { get; set; } = new PlotAxes3D();
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            canvas.Save();
+            canvas.Translate(rect.Left, rect.Top);
+            RenderBar(new OverlayPainter(canvas, new PixelSize((int)Math.Round(rect.Width), (int)Math.Round(rect.Height))));
+            canvas.Restore();
+        }
+
         /// <inheritdoc/>
-        public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
-        /// <inheritdoc/>
-        public AxisLimits3D GetAxisLimits() { return AxisLimits3D.NoLimits; }
-        /// <inheritdoc/>
-        public void Render(RenderPack rp) { }
+        public InputResult Execute(UserInputProcessor processor, IUserAction action)
+        {
+            return input.Execute(UserAction.Offset(action, -LastRect.Left, -LastRect.Top), processor.Keys);
+        }
 
         /// <summary>Seconds without mouse movement before the bar hides while playing (default 2.5).</summary>
         public double AutoHideSeconds { get; set; } = 2.5;
@@ -227,15 +249,14 @@ namespace AtlasPlot.Plot3D.Animations
 
         #region Drawing
 
-        /// <inheritdoc/>
-        public void RenderLast(RenderPack rp)
+        private void RenderBar(OverlayPainter rp)
         {
             lastSize = rp.Size;
             bool shown = IsBarShown;
             lastDrawnVisible = shown;
             if (!IsVisible) return;
 
-            var px = PrimitiveRenderer.PixelProjection(rp.Size);
+            var px = Matrix4x4.Identity;
             DrawFlash(rp, px);
             if (!shown) return;
 
@@ -263,7 +284,7 @@ namespace AtlasPlot.Plot3D.Animations
             else menuPanel = new PixelRect();
         }
 
-        private void DrawProgress(RenderPack rp, Matrix4x4 px)
+        private void DrawProgress(OverlayPainter rp, Matrix4x4 px)
         {
             bool active = Hover == PlayerElement.Progress || IsScrubbing;
             float y = ProgressY, half = active ? 2.5f : 1.5f;
@@ -292,12 +313,12 @@ namespace AtlasPlot.Plot3D.Animations
                 if (near != null && near.Label.Length > 0) tip = near.Label + "\n" + tip;
                 float tx = Math.Max(30, Math.Min(rp.Size.Width - 30, HoverX));
                 PixelSize size = rp.Graphics.MeasureText(tip, 12);
-                Plottables.TextBox.Draw(rp, tip, new Pixel(tx, y - 16), Alignment.LowerCenter, size, 12,
+                rp.TextBox(tip, new Pixel(tx, y - 16), Alignment.LowerCenter, size, 12,
                     Colors.White, new Color(20, 20, 20, 220), null, 5);
             }
         }
 
-        private void DrawButton(RenderPack rp, Matrix4x4 px, PlayerElement element, float left)
+        private void DrawButton(OverlayPainter rp, Matrix4x4 px, PlayerElement element, float left)
         {
             float cx = left + ButtonSize / 2, cy = RowY;
             bool hover = Hover == element;
@@ -379,7 +400,7 @@ namespace AtlasPlot.Plot3D.Animations
             return age < 0.6 ? 1 - age / 0.6 : 0;
         }
 
-        private void DrawFlash(RenderPack rp, Matrix4x4 px)
+        private void DrawFlash(OverlayPainter rp, Matrix4x4 px)
         {
             double a = FlashAlpha();
             if (a <= 0) return;
@@ -397,20 +418,20 @@ namespace AtlasPlot.Plot3D.Animations
             }
         }
 
-        private static void Fill(RenderPack rp, Matrix4x4 px, float x0, float y0, float x1, float y1, Color color)
+        private static void Fill(OverlayPainter rp, Matrix4x4 px, float x0, float y0, float x1, float y1, Color color)
         {
             if (x1 <= x0 || y1 <= y0) return;
             rp.Primitives.Rect(x0, y0, x1, y1);
             rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
         }
 
-        private static void Triangle(RenderPack rp, Matrix4x4 px, float ax, float ay, float bx, float by, float cx, float cy, Color color)
+        private static void Triangle(OverlayPainter rp, Matrix4x4 px, float ax, float ay, float bx, float by, float cx, float cy, Color color)
         {
             rp.Primitives.Vertex(ax, ay, 0); rp.Primitives.Vertex(bx, by, 0); rp.Primitives.Vertex(cx, cy, 0);
             rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
         }
 
-        private static void Circle(RenderPack rp, Matrix4x4 px, float cx, float cy, float r, Color color)
+        private static void Circle(OverlayPainter rp, Matrix4x4 px, float cx, float cy, float r, Color color)
         {
             const int n = 24;
             for (int i = 0; i < n; i++)
@@ -423,7 +444,7 @@ namespace AtlasPlot.Plot3D.Animations
             rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
         }
 
-        private static void Ring(RenderPack rp, Matrix4x4 px, float cx, float cy, float r0, float r1, Color color)
+        private static void Ring(OverlayPainter rp, Matrix4x4 px, float cx, float cy, float r0, float r1, Color color)
         {
             const int n = 24;
             for (int i = 0; i < n; i++)
@@ -439,7 +460,7 @@ namespace AtlasPlot.Plot3D.Animations
             rp.Primitives.DrawTriangles(rp, px, color, DepthMode.Disabled);
         }
 
-        private static void Arc(RenderPack rp, Matrix4x4 px, float cx, float cy, float r, double fromDeg, double toDeg, LineStyle style)
+        private static void Arc(OverlayPainter rp, Matrix4x4 px, float cx, float cy, float r, double fromDeg, double toDeg, LineStyle style)
         {
             const int n = 10;
             for (int i = 0; i < n; i++)
@@ -594,7 +615,7 @@ namespace AtlasPlot.Plot3D.Animations
             return false;
         }
 
-        private void DrawMenu(RenderPack rp, Matrix4x4 px)
+        private void DrawMenu(OverlayPainter rp, Matrix4x4 px)
         {
             MenuPage page = pages[pages.Count - 1];
             rows.Clear();
@@ -720,14 +741,14 @@ namespace AtlasPlot.Plot3D.Animations
             return y >= top - 0.5f && y + MenuRowHeight <= bottom + 0.5f;
         }
 
-        private void AddRow(RenderPack rp, Matrix4x4 px, PixelRect rect, int index, bool enabled, float top, float bottom)
+        private void AddRow(OverlayPainter rp, Matrix4x4 px, PixelRect rect, int index, bool enabled, float top, float bottom)
         {
             if (!Visible(rect.Top, top, bottom)) return;
             if (rows.Count == MenuHover && enabled) Fill(rp, px, rect.Left, rect.Top, rect.Right, rect.Bottom, new Color(255, 255, 255, 32));
             rows.Add(new MenuRow { Rect = rect, Index = index, Enabled = enabled });
         }
 
-        private void Switch(RenderPack rp, Matrix4x4 px, float x, float cy, bool on, bool enabled)
+        private void Switch(OverlayPainter rp, Matrix4x4 px, float x, float cy, bool on, bool enabled)
         {
             byte a = enabled ? (byte)255 : (byte)110;
             Color track = on ? new Color(AccentColor.R, AccentColor.G, AccentColor.B, a) : new Color(110, 110, 110, a);
@@ -737,7 +758,7 @@ namespace AtlasPlot.Plot3D.Animations
             Circle(rp, px, on ? x + 26 : x + 6, cy, 8, new Color(255, 255, 255, a));
         }
 
-        private static void Chevron(RenderPack rp, Matrix4x4 px, float x, float cy, int direction, Color color)
+        private static void Chevron(OverlayPainter rp, Matrix4x4 px, float x, float cy, int direction, Color color)
         {
             var style = new LineStyle { Color = color, Width = 2f };
             rp.Primitives.Line(x - 3 * direction, cy - 5, 0, x + 2 * direction, cy, 0);
@@ -745,7 +766,7 @@ namespace AtlasPlot.Plot3D.Animations
             rp.Primitives.DrawLines(rp, px, style, DepthMode.Disabled);
         }
 
-        private static void Check(RenderPack rp, Matrix4x4 px, float x, float cy, Color color)
+        private static void Check(OverlayPainter rp, Matrix4x4 px, float x, float cy, Color color)
         {
             var style = new LineStyle { Color = color, Width = 2.2f };
             rp.Primitives.Line(x - 5, cy, 0, x - 1, cy + 4, 0);

@@ -146,6 +146,17 @@ namespace AtlasPlot
             return null;
         }
 
+        /// <summary>
+        /// The elements under <paramref name="pixel"/> that take the mouse, topmost first, in the last <see cref="Layout"/>.
+        /// </summary>
+        public IReadOnlyList<FigureElement> ElementsAt(Pixel pixel)
+        {
+            var found = new List<FigureElement>();
+            for (int i = lastLayout.Count - 1; i >= 0; i--)
+                if (lastLayout[i].Element.IsHitTestVisible && lastLayout[i].Rect.Contains(pixel)) found.Add(lastLayout[i].Element);
+            return found;
+        }
+
         /// <summary>The topmost visible axes under <paramref name="pixel"/> in the last <see cref="Layout"/>, or null.</summary>
         public Axes AxesAt(Pixel pixel)
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Plot3D.Plottables;
@@ -59,42 +60,39 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Axes.SetLimits(-7, 7, -1.5, 12.5, -0.5, 4.5);
         }
 
-        [Recipe("Animation player", "Animation keyframes for the aircraft and the camera, played by AnimationPlayer with a YouTube-like control bar (PlayerOverlay). In WinForms, PlayerPlot3D does all of this: plays, scrubs, exports GIF/MP4 and goes fullscreen; pan, rotate and zoom keep working while it plays.")]
+        [Recipe("Animation player", "Animation keyframes for the aircraft and the camera, played by AnimationPlayer on the figure with a YouTube-like control bar (PlayerOverlay, a figure element). Pan, rotate and zoom keep working while it plays.")]
         public static void Player(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            Plot3D.Animations.Animation animation = SampleAnimations.AircraftFlight(plot);
-            var player = new Plot3D.Animations.AnimationPlayer(plot, animation);
-            plot.Overlays.Add(new Plot3D.Animations.PlayerOverlay(player));   // screen layer over the scene
+            Axes3D axes = figure.AddAxes3D();
+            Animations.Animation animation = SampleAnimations.AircraftFlight(axes);
+            var player = new Animations.AnimationPlayer(figure, animation);
+            figure.Add(new Animations.PlayerOverlay(player));   // over the whole figure
             player.Seek(9);   // paused at 0:09: the bar stays visible
-
-            // WinForms: playerPlot3D.Load(animation) instead (it adds the overlay, the input and the clock)
         }
 
         [Recipe("Player settings menu", "ShowSettings adds a gear to the control bar; SettingsMenu lists its rows: choices (pages of options, like a combo box), on/off switches, buttons, submenus and separators, each of which can be disabled or hidden. Here speed and loop moved from the bar into the menu.")]
         public static void PlayerMenu(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            Plot3D.Animations.Animation animation = SampleAnimations.AircraftFlight(plot);
-            var player = new Plot3D.Animations.AnimationPlayer(plot, animation);
-            var overlay = new Plot3D.Animations.PlayerOverlay(player)
+            Axes3D axes = figure.AddAxes3D();
+            Animations.Animation animation = SampleAnimations.AircraftFlight(axes);
+            var player = new Animations.AnimationPlayer(figure, animation);
+            var overlay = new Animations.PlayerOverlay(player)
             {
                 ShowSettings = true,   // the gear
                 ShowSpeed = false,     // speed and loop are in the menu instead
                 ShowLoop = false,
             };
-            AtlasPlot.Plot3D.Plottables.Scatter3D path = null;
-            foreach (var p in plot.PlottableList) if (p is AtlasPlot.Plot3D.Plottables.Scatter3D) { path = (AtlasPlot.Plot3D.Plottables.Scatter3D)p; break; }
+            AtlasPlot.Plot3D.Plottables.Scatter3D path = axes.Plot.GetPlottables<AtlasPlot.Plot3D.Plottables.Scatter3D>().First();
 
-            overlay.SettingsMenu.Add(Plot3D.Animations.PlayerMenuItems.Speed(overlay, new double[] { 0.5, 1, 2, 4, 8, 16 }));
-            overlay.SettingsMenu.Add(Plot3D.Animations.PlayerMenuItems.Loop(player));
-            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuToggle("Show trajectory", () => path.IsVisible, v => path.IsVisible = v));
-            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuChoice("Camera", new[] { "Animation", "Free" }, 0, i => { }));
-            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuSeparator());
-            overlay.SettingsMenu.Add(Plot3D.Animations.PlayerMenuItems.Export(overlay, "Export video…"));
-            overlay.SettingsMenu.Add(new Plot3D.Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
+            overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Speed(overlay, new double[] { 0.5, 1, 2, 4, 8, 16 }));
+            overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Loop(player));
+            overlay.SettingsMenu.Add(new Animations.MenuToggle("Show trajectory", () => path.IsVisible, v => path.IsVisible = v));
+            overlay.SettingsMenu.Add(new Animations.MenuChoice("Camera", new[] { "Animation", "Free" }, 0, i => { }));
+            overlay.SettingsMenu.Add(new Animations.MenuSeparator());
+            overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Export(overlay, "Export video…"));
+            overlay.SettingsMenu.Add(new Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
 
-            plot.Overlays.Add(overlay);
+            figure.Add(overlay);
             player.Seek(9);
             overlay.OpenSettings();   // shown open for the picture; normally the gear opens it
         }

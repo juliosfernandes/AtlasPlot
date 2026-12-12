@@ -87,6 +87,7 @@
     <Compile Include="Cookbook3D\TextLegendCustomCfd.cs" />
     <Compile Include="Cookbook3D\Transforms.cs" />
     <Compile Include="Cookbook3D\TriSurfacesAndScatter.cs" />
+    <Compile Include="Cookbook\Animations.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
     <Compile Include="Cookbook\HitTests.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
