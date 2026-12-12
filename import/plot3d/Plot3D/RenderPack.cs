@@ -1,0 +1,61 @@
+using System.Diagnostics;
+using Plot3D.Rendering;
+
+namespace Plot3D
+{
+    /// <summary>
+    /// Everything a render action, panel, grid or plottable needs for the current frame (like ScottPlot's
+    /// RenderPack). Drawing goes through <see cref="Graphics"/>, so the same renderables work with any
+    /// backend (OpenGL on screen, SVG/Skia for export). <see cref="Camera"/>, <see cref="Scene"/> and
+    /// <see cref="AxesLayout"/> are filled in by the CalculateScene action.
+    /// </summary>
+    public sealed class RenderPack
+    {
+        internal RenderPack(Plot plot, PixelSize size, IRenderBackend graphics, PrimitiveRenderer primitives)
+        {
+            Plot = plot;
+            Size = size;
+            Graphics = graphics;
+            Primitives = primitives;
+            Stopwatch = Stopwatch.StartNew();
+        }
+
+        public Plot Plot { get; private set; }
+        public PixelSize Size { get; private set; }
+
+        /// <summary>The drawing engine of this frame (the counterpart of ScottPlot's SKCanvas).</summary>
+        public IRenderBackend Graphics { get; private set; }
+
+        /// <summary>Small per-frame lines and triangles built on the fly and sent to <see cref="Graphics"/>.</summary>
+        public PrimitiveRenderer Primitives { get; private set; }
+
+        public Stopwatch Stopwatch { get; private set; }
+
+        /// <summary>
+        /// Camera of this frame: position, orientation and projection. Use it to choose what to draw
+        /// depending on the viewpoint (null before CalculateScene runs).
+        /// </summary>
+        public CameraState Camera { get; set; }
+
+        /// <summary>Matrices and viewport of this frame (null before CalculateScene runs).</summary>
+        public SceneTransform Scene { get; set; }
+
+        /// <summary>
+        /// Back faces / front edges of the primary axes box for this camera, computed once per frame
+        /// (null before CalculateScene runs or while the primary axes have no limits).
+        /// </summary>
+        public AxesLayout AxesLayout { get; set; }
+
+        /// <summary>
+        /// Rectangle (pixels) the axis box is fitted into: the canvas minus <c>plot.Axes.GetEffectivePadding()</c>.
+        /// Panels drawn beside the axes (colorbars) align to it.
+        /// </summary>
+        public PixelRect PlotArea { get; set; }
+
+        /// <summary>Shortcut for <see cref="IRenderBackend.DrawText"/>.</summary>
+        public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
+            Graphics.DrawText(text, anchor, fontSizePx, color, alignment);
+        }
+    }
+}

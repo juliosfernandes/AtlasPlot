@@ -1,0 +1,32 @@
+<!--
+  The cookbook recipes (same sources as Plot3D.Examples.csproj) as a netstandard2.0 library. Not part of Plot3D.sln.
+-->
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj.std\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Plot3D.Examples</AssemblyName>
+    <RootNamespace>Plot3D.Examples</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin.std\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the old project's build folders -->
+    <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Plot3D\Plot3D.Standard.csproj" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

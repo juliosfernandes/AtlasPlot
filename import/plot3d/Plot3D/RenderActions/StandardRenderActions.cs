@@ -1,0 +1,301 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
+// Render actions named after their ScottPlot 5 counterparts where one exists.
+namespace Plot3D.RenderActions
+{
+    /// <summary>Clears the canvas with the figure background color.</summary>
+    public class ClearCanvas : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            rp.Graphics.Clear(rp.Plot.FigureBackgroundColor);
+        }
+    }
+
+    /// <summary>Gives plottables with null axes the plot's default axes.</summary>
+    public class ReplaceNullAxesWithDefaults : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            rp.Plot.Axes.AssignDefaultAxes();
+        }
+    }
+
+    /// <summary>Auto-scales axes whose range was never set (first frame, or after plottables changed).</summary>
+    public class AutoScaleUnsetAxes : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            if (rp.Plot.Axes.HasUnsetAxes)
+                rp.Plot.Axes.AutoScaleUnset();
+        }
+    }
+
+    /// <summary>Lets <see cref="IManagesAxisLimits"/> plottables update the limits.</summary>
+    public class ExecutePlottableAxisManagers : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var p in rp.Plot.PlottableList)
+            {
+                var manager = p as IManagesAxisLimits;
+                if (p.IsVisible && manager != null) manager.UpdateAxisLimits(rp.Plot);
+            }
+        }
+    }
+
+    public class ApplyAxisRules : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var rule in rp.Plot.Axes.Rules) rule.Apply(rp);
+        }
+    }
+
+    /// <summary>
+    /// Builds the frame's <see cref="SceneTransform"/> from the camera (the 3D counterpart of ScottPlot's
+    /// CalculateLayout) and assigns it to the primary axes and to every plottable's axes.
+    /// </summary>
+    public partial class CalculateScene : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            Camera cam = rp.Plot.Camera;
+            var axes = rp.Plot.Axes;
+
+            rp.Camera = new CameraState(cam);
+            Padding padding = axes.GetEffectivePadding();
+            rp.PlotArea = new PixelRect(
+                System.Math.Min(padding.Left, rp.Size.Width * 0.4f),
+                System.Math.Min(padding.Top, rp.Size.Height * 0.4f),
+                rp.Size.Width - System.Math.Min(padding.Right, rp.Size.Width * 0.4f),
+                rp.Size.Height - System.Math.Min(padding.Bottom, rp.Size.Height * 0.4f));
+            rp.Scene = ComputeScene(rp.Plot, rp.Size);
+
+            rp.Plot.AssignScene(rp.Scene);
+
+            rp.AxesLayout = axes.Primary.GetLimits().IsReal ? AxesLayout.Compute(axes.Primary) : null;
+        }
+    }
+
+    /// <summary>
+    /// Uploads geometry of <see cref="IPreparable"/> plottables whose data changed. While only the camera
+    /// moves, nothing is uploaded and every plottable is drawn from its existing GPU buffers.
+    /// </summary>
+    public class PrepareGpuResources : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var p in rp.Plot.PlottableList)
+            {
+                var preparable = p as IPreparable;
+                if (p.IsVisible && preparable != null && !preparable.IsPrepared) preparable.Prepare(rp);
+            }
+        }
+    }
+
+    public partial class CalculateScene
+    {
+        /// <summary>
+        /// Scene (view and projection, stretch included) the next frame of <paramref name="size"/> pixels would use
+        /// for the plot's current camera. Interactions use it to map pixels exactly, without rendering.
+        /// </summary>
+        public static SceneTransform ComputeScene(Plot plot, PixelSize size)
+        {
+            Camera cam = plot.Camera;
+            var axes = plot.Axes;
+            Matrix4x4 projection = cam.GetProjectionMatrix(size.AspectRatio);
+            if (axes.FillMode == AxesFillMode.StretchToFill)
+                projection = projection * StretchToFill(cam, axes, size, projection);
+            else
+                projection = projection * FitIntoPlotArea(axes, size);
+            var scene = new SceneTransform(size, new CameraState(cam), cam.GetViewMatrix(), projection, axes.BoxAspect, axes.EqualScale, axes.AxisScale);
+            scene.LightDirection = plot.Lighting.GetDirection(cam);
+            return scene;
+        }
+
+        /// <summary>
+        /// 2D clip-space transform that maps the projected axis box (camera at the origin, i.e. without pan) onto the
+        /// plot area, scaling X and Y independently (MATLAB's stretch-to-fill), then applies the camera zoom around the
+        /// plot-area center. Appended to the projection, so everything that projects (rendering, labels, hit tests)
+        /// sees the same stretched view.
+        /// </summary>
+        /// <summary>
+        /// Cube mode: uniformly scales and centers the whole view into the plot area (canvas minus the effective
+        /// padding), so nothing drawn in the scene overlaps a colorbar or other reserved margins.
+        /// </summary>
+        public static Matrix4x4 FitIntoPlotArea(AxisManager3D axes, PixelSize size)
+        {
+            Padding pad = axes.GetEffectivePadding();
+            float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
+            float left = System.Math.Min(pad.Left, w * 0.4f), right = w - System.Math.Min(pad.Right, w * 0.4f);
+            float top = System.Math.Min(pad.Top, h * 0.4f), bottom = h - System.Math.Min(pad.Bottom, h * 0.4f);
+            float ax0 = 2 * left / w - 1, ax1 = 2 * right / w - 1;
+            float ay0 = 1 - 2 * bottom / h, ay1 = 1 - 2 * top / h;
+            float s = System.Math.Min((ax1 - ax0) / 2, (ay1 - ay0) / 2);
+            return MathUtil.ClipScaleTranslate(s, s, (ax0 + ax1) / 2, (ay0 + ay1) / 2);
+        }
+
+        public static Matrix4x4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4x4 projection)
+        {
+            Vector3 half = axes.GetWorldHalfExtents();
+            Matrix4x4 viewAtOrigin = MathUtil.LookAt(cam.Eye - cam.Target, Vector3.Zero, Vector3.UnitZ);
+            Matrix4x4 toClip = viewAtOrigin * projection;
+
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector4(
+                    (i & 1) == 0 ? -half.X : half.X,
+                    (i & 2) == 0 ? -half.Y : half.Y,
+                    (i & 4) == 0 ? -half.Z : half.Z, 1f);
+                Vector4 clip = MathUtil.Transform(corner, toClip);
+                if (clip.W <= 1e-6f) continue;
+                minX = System.Math.Min(minX, clip.X / clip.W); maxX = System.Math.Max(maxX, clip.X / clip.W);
+                minY = System.Math.Min(minY, clip.Y / clip.W); maxY = System.Math.Max(maxY, clip.Y / clip.W);
+            }
+            if (!(maxX > minX) || !(maxY > minY)) return Matrix4x4.Identity;
+
+            Padding pad = axes.GetEffectivePadding();
+            float w = System.Math.Max(size.Width, 1), h = System.Math.Max(size.Height, 1);
+            float left = System.Math.Min(pad.Left, w * 0.4f), right = w - System.Math.Min(pad.Right, w * 0.4f);
+            float top = System.Math.Min(pad.Top, h * 0.4f), bottom = h - System.Math.Min(pad.Bottom, h * 0.4f);
+
+            // plot area in normalized device coordinates (y up)
+            float ax0 = 2 * left / w - 1, ax1 = 2 * right / w - 1;
+            float ay0 = 1 - 2 * bottom / h, ay1 = 1 - 2 * top / h;
+
+            float sx = (ax1 - ax0) / (maxX - minX), sy = (ay1 - ay0) / (maxY - minY);
+            float tx = ax0 - sx * minX, ty = ay0 - sy * minY;
+            if (axes.EqualScale)
+            {
+                // the projection is already aspect-correct, so equal clip-space factors keep one pixel scale on both
+                // screen directions: fit the largest undistorted image, centered in the plot area
+                float s = System.Math.Min(sx, sy);
+                sx = s; sy = s;
+                tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2;
+                ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2;
+            }
+            else
+            {
+                // limit the distortion: on a tall or wide area (phones) stretching each screen direction to fill it
+                // made the box very thin or very flat; beyond MaxStretch the image keeps its proportions, centered
+                float m = System.Math.Max(1f, axes.MaxStretch);
+                if (sx > sy * m) { sx = sy * m; tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2; }
+                else if (sy > sx * m) { sy = sx * m; ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2; }
+            }
+            float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+
+            // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
+            return MathUtil.ClipScaleTranslate(k * sx, k * sy, k * (tx - cx) + cx, k * (ty - cy) + cy);
+        }
+    }
+
+    public class RegenerateTicks : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var axis in rp.Plot.Axes.GetAllAxes()) axis.RegenerateTicks();
+        }
+    }
+
+    public class RenderGridsBelowPlottables : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var grid in rp.Plot.Axes.Grids)
+                if (grid.IsVisible && grid.IsBeneathPlottables) grid.Render(rp);
+        }
+    }
+
+    public class RenderGridsAbovePlottables : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var grid in rp.Plot.Axes.Grids)
+                if (grid.IsVisible && !grid.IsBeneathPlottables) grid.Render(rp);
+        }
+    }
+
+    /// <summary>
+    /// Renders visible plottables: opaque ones in list order, then transparent ones back-to-front
+    /// (transparent plottables draw with <see cref="Rendering.DepthMode.ReadOnly"/>).
+    /// </summary>
+    public class RenderPlottables : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            var transparent = new List<IPlottable3D>();
+
+            foreach (var p in rp.Plot.PlottableList)
+            {
+                if (!p.IsVisible) continue;
+                p.Axes.Scene = rp.Scene; // as ScottPlot assigns Axes.DataRect before Render
+                var t = p as ITransparent;
+                if (t != null && t.IsTransparent) transparent.Add(p);
+                else p.Render(rp);
+            }
+
+            if (transparent.Count == 0) return;
+
+            foreach (var p in transparent.OrderByDescending(p => DistanceToEye(rp, p)))
+                p.Render(rp);
+        }
+
+        private static float DistanceToEye(RenderPack rp, IPlottable3D p)
+        {
+            AxisLimits3D limits = p.GetAxisLimits();
+            if (!limits.IsReal) return 0f;
+            Vector3 center = p.Axes.GetWorldPosition(limits.CenterCoordinates);
+            return rp.Camera.DistanceTo(center);
+        }
+    }
+
+    /// <summary>Axis lines, tick labels and titles (axes are panels, drawn here, never as plottables).</summary>
+    public class RenderPanels : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            if (rp.AxesLayout == null) return;
+
+            foreach (var panel in rp.Plot.Axes.GetPanels())
+                if (panel.IsVisible) panel.Render(rp, rp.Plot.Axes.Primary, rp.AxesLayout);
+        }
+    }
+
+    public class RenderLegends : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            rp.Plot.Legend.Render(rp);
+        }
+    }
+
+    /// <summary>Calls <see cref="IRenderLast.RenderLast"/> on plottables (they should draw with DepthMode.Disabled).</summary>
+    public class RenderPlottablesLast : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var p in rp.Plot.PlottableList)
+            {
+                var last = p as IRenderLast;
+                if (p.IsVisible && last != null) last.RenderLast(rp);
+            }
+        }
+    }
+
+    /// <summary>Draws <see cref="Plot.Overlays"/>, the screen layer over everything (title, player bar, HUD).</summary>
+    public class RenderOverlays : IRenderAction
+    {
+        public void Render(RenderPack rp)
+        {
+            foreach (var overlay in rp.Plot.Overlays.ToArray())
+            {
+                var plottable = overlay as IPlottable3D;
+                if (plottable == null || plottable.IsVisible) overlay.RenderLast(rp);
+            }
+        }
+    }
+}
