@@ -1,5 +1,5 @@
 // Stand-ins for SkiaSharp 3 APIs that ScottPlot uses, so its sources compile against SkiaSharp 2.88
-// (the SkiaSharp version of AtlasPlot.Skia). Compiled only into the SkiaSharp 2.88 build of tools/scottplot.
+// (the SkiaSharp version of AtlasPlot). Compiled only into the SkiaSharp 2.88 build of tools/scottplot.
 // The types are public because ScottPlot exposes Paint.SKSamplingOptions.
 // Image sampling maps onto SKPaint.FilterQuality, which is what SkiaSharp 2.88 offers.
 

@@ -1,7 +1,7 @@
 name: scottplot
 
 # Builds the ScottPlot 5 core for .NET Framework 4.6.1 (ScottPlot is C# 12; VS2017 only compiles C# 7.3) against
-# SkiaSharp 2.88.9, the version AtlasPlot.Skia uses, tests the binaries from a C# 7.3 / net461 program on x64 and x86
+# SkiaSharp 2.88.9, the version AtlasPlot uses, tests the binaries from a C# 7.3 / net461 program on x64 and x86
 # and commits them to libs/ScottPlot. Run it by hand (Actions > scottplot > Run workflow) to move to another ScottPlot
 # version, or change tools/scottplot.
 

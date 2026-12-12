@@ -14,7 +14,7 @@ namespace AtlasPlot.Skia
 
     /// <summary>
     /// An axes that draws itself on a Skia canvas: the screen, a PNG or an SVG file all go through this one method,
-    /// so every export matches the screen. Axes defined outside AtlasPlot.Skia (such as <see cref="Axes3D"/>) are drawn
+    /// so every export matches the screen. Axes that do not implement it (such as <see cref="Axes3D"/>, whose engine is renderer-neutral) are drawn
     /// by renderers registered with <see cref="SkiaBackend.RegisterRenderer{T}"/> instead.
     /// </summary>
     public interface ISkiaRenderable

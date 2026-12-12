@@ -8,7 +8,6 @@ os.chdir(ROOT)
 
 GUIDS = {
     'AtlasPlot': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E01}',
-    'AtlasPlot.Skia': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E02}',
     'AtlasPlot.OpenGL': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E03}',
     'AtlasPlot.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}',
     'AtlasPlot.Demo': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E05}',
@@ -42,8 +41,8 @@ SKIA = '\n'.join([
 ])
 
 # The netstandard2.0 SkiaSharp.dll looks for libSkiaSharp.dll next to the executable, not in the x86\ / x64\
-# folders the NativeAssets targets use for .NET Framework. AtlasPlot.Skia copies the native libraries into
-# x86\, x64\ and arm64\ itself (these items flow to every project that references AtlasPlot.Skia) and
+# folders the NativeAssets targets use for .NET Framework. AtlasPlot copies the native libraries into
+# x86\, x64\ and arm64\ itself (these items flow to every project that references AtlasPlot) and
 # NativeSkia.cs loads the right one before SkiaSharp's first call.
 SKIA_NATIVE = '  <ItemGroup>\n' + ''.join(
     f'    <None Include="..\\..\\packages\\SkiaSharp.NativeAssets.Win32.2.88.9\\runtimes\\win-{a}\\native\\libSkiaSharp.dll">\n'
@@ -171,29 +170,24 @@ def packages(folder, *entries):
 core_sys = ['System', 'System.Core', 'System.Drawing', 'System.Numerics', 'System.Xml', 'System.Xml.Linq']
 neutral_sys = ['System', 'System.Core', 'System.Numerics', 'System.Xml', 'System.Xml.Linq']
 
-# the core is platform-neutral: no System.Drawing, no SkiaSharp, no OpenGL (it also builds as netstandard2.0)
-csproj('AtlasPlot', 'src/AtlasPlot', 'Library', '', neutral_sys, [])
-packages('src/AtlasPlot')
+# the core: figures, axes, 2D (ScottPlot) and 3D plotting, the Skia renderer; no System.Drawing, no OpenGL
+csproj('AtlasPlot', 'src/AtlasPlot', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys, [],
+       items=SKIA_NATIVE + '\n' + SCOTTPLOT_NATIVE, netstandard=True)
+packages('src/AtlasPlot', PK_SKIA)
 
-csproj('AtlasPlot.Skia', 'src/AtlasPlot.Skia', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys,
-       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], items=SKIA_NATIVE + '\n' + SCOTTPLOT_NATIVE, netstandard=True)
-packages('src/AtlasPlot.Skia', PK_SKIA)
-
-csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', '', neutral_sys,
-       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')])
-packages('src/AtlasPlot.OpenGL')
+csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', SKIA, neutral_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
+packages('src/AtlasPlot.OpenGL', PK_SKIA)
 
 csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
-        ('AtlasPlot.Skia', '..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+        ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj')], netstandard=True)
 packages('src/AtlasPlot.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
         ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')],
        netstandard=True)
@@ -201,25 +195,21 @@ packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # the cookbook recipes (the code of the documentation) and the program that renders their figures
 csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys,
-       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/tests/AtlasPlot.Cookbook', PK_SKIA)
 
 csproj('AtlasPlot.RenderTests', 'src/tests/AtlasPlot.RenderTests', 'Exe', SKIA + '\n' + SCOTTPLOT, core_sys,
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
         ('AtlasPlot.Cookbook', '..\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj')], netstandard=True)
 packages('src/tests/AtlasPlot.RenderTests', PK_SKIA)
 
 # complete example programs, shown in the documentation
 csproj('AtlasPlot.Examples.Headless', 'src/examples/AtlasPlot.Examples.Headless', 'Exe', SKIA + '\n' + SCOTTPLOT, core_sys,
-       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.Headless', PK_SKIA)
 
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
-                ('AtlasPlot.Skia', 'AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),

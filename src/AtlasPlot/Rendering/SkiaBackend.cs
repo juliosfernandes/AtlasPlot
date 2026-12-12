@@ -36,7 +36,7 @@ namespace AtlasPlot.Skia
 
         /// <summary>
         /// Teaches the backend to draw axes of type <typeparamref name="T"/> (and types derived from it) that do not
-        /// implement <see cref="ISkiaRenderable"/> themselves: axes defined in the platform-neutral core, or your own.
+        /// implement <see cref="ISkiaRenderable"/> themselves, such as your own axes types.
         /// </summary>
         public static void RegisterRenderer<T>(Action<T, SKCanvas, PixelRect, SkiaRenderOptions> render) where T : Axes
         {

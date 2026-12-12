@@ -4,7 +4,7 @@
 
 - Everything in the repository is in English: code, comments, docs, commit messages.
 - The libraries target .NET Framework 4.6.1 with C# 7.3, so that Visual Studio 2017 (Express included) builds them.
-  The core (`AtlasPlot`) stays platform-neutral: no System.Drawing, SkiaSharp or OpenGL.
+  The core (`AtlasPlot`) holds 2D and 3D plotting and the Skia renderer; it uses no System.Drawing and no OpenGL.
 - After adding or removing a `.cs` file, run `python tools/gen_csproj.py` (the old-style projects list every file).
 
 ## Documentation

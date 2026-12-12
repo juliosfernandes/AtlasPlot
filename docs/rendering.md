@@ -4,7 +4,7 @@
 
 *Planned.* A figure is drawn by a backend:
 
-- **Skia** (`AtlasPlot.Skia`): every axes, to the screen or to PNG, PDF and SVG files. 2D axes are always drawn with Skia.
+- **Skia** (in `AtlasPlot`): every axes, to the screen or to PNG, PDF and SVG files. 2D axes are always drawn with Skia.
 - **OpenGL** (`AtlasPlot.OpenGL`): 3D axes on the GPU, with 2D axes composited over them as textures.
 
 ## Image files
