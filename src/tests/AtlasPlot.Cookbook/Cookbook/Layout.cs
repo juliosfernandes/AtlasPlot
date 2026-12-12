@@ -68,6 +68,32 @@ namespace AtlasPlot.Cookbook.Pages
             inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
         }
 
+        [Recipe("Shared X axes", "Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]
+        public static void SharedX(Figure figure)
+        {
+            Axes2D[,] axes = figure.Subplots2D(2, 1, shareX: true);
+
+            double[] xs1 = SampleData.Linspace(0, 6, 61);
+            double[] xs2 = SampleData.Linspace(2, 10, 81);
+            axes[0, 0].Plot.Add.Scatter(xs1, SampleData.Sin(61)).MarkerSize = 0;
+            axes[1, 0].Plot.Add.Scatter(xs2, SampleData.Sin(81, amplitude: 3)).MarkerSize = 0;
+            axes[0, 0].Plot.Title("x from 0 to 6");
+            axes[1, 0].Plot.Title("x from 2 to 10, same X limits");
+        }
+
+        [Recipe("Shared 3D view", "ShareView links the view direction of 3D axes: the second axes turns to the first one's view, and rotating any of them turns all.")]
+        public static void SharedView(Figure figure)
+        {
+            GridSpec grid = figure.Grid(1, 2);
+            Axes3D left = figure.AddAxes3D(grid[0, 0]);
+            Axes3D right = figure.AddAxes3D(grid[0, 1]);
+            left.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+            right.Plot.Add.Function(SampleData.Sinc, -10, 10, -10, 10, 40, 40);
+
+            left.ShareView(right);
+            left.Rotate(-60, 25);   // turns both
+        }
+
         [Recipe("Axes anywhere, in z-order", "A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZOrder decides which axes is drawn on top.")]
         public static void FreeRectangles(Figure figure)
         {

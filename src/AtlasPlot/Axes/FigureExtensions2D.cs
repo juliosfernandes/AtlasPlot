@@ -41,5 +41,20 @@ namespace AtlasPlot
         {
             return figure.Subplots(rows, columns, () => new Axes2D());
         }
+
+        /// <summary>
+        /// Creates a grid of 2D axes whose X limits (<paramref name="shareX"/>) and/or Y limits (<paramref name="shareY"/>)
+        /// are shared by all of them, like matplotlib's <c>plt.subplots(rows, columns, sharex=True)</c>.
+        /// </summary>
+        public static Axes2D[,] Subplots2D(this Figure figure, int rows, int columns, bool shareX, bool shareY = false)
+        {
+            Axes2D[,] axes = figure.Subplots2D(rows, columns);
+            foreach (Axes2D a in axes)
+            {
+                if (shareX && a != axes[0, 0]) axes[0, 0].ShareX(a);
+                if (shareY && a != axes[0, 0]) axes[0, 0].ShareY(a);
+            }
+            return axes;
+        }
     }
 }
