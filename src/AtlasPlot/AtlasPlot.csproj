@@ -221,6 +221,7 @@
     <Compile Include="Primitives\LabelStyle.cs" />
     <Compile Include="Primitives\MathUtil.cs" />
     <Compile Include="Primitives\Pixel.cs" />
+    <Compile Include="Primitives\ScottPlotConversions.cs" />
     <Compile Include="Primitives\Styles.cs" />
     <Compile Include="Primitives\Vector3d.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
