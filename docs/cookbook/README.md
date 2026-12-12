@@ -2,7 +2,7 @@
 
 # Cookbook
 
-129 recipes in 24 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+130 recipes in 24 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -55,6 +55,7 @@
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle"><img src="../images/cookbook/interaction-zoom-rectangle.png" width="250" alt="Zoom rectangle"><br><sub>Zoom rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoomed-in"><img src="../images/cookbook/interaction-zoomed-in.png" width="250" alt="Zoomed to the rectangle"><br><sub>Zoomed to the rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-reset-rectangle"><img src="../images/cookbook/interaction-reset-rectangle.png" width="250" alt="Reset rectangle"><br><sub>Reset rectangle</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-selection-rectangle"><img src="../images/cookbook/interaction-selection-rectangle.png" width="250" alt="Selection rectangle"><br><sub>Selection rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle3-d"><img src="../images/cookbook/interaction-zoom-rectangle3-d.png" width="250" alt="Zoom to a rectangle in 3D"><br><sub>Zoom to a rectangle in 3D</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-cancel-action"><img src="../images/cookbook/interaction-cancel-action.png" width="250" alt="Cancel an action"><br><sub>Cancel an action</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-replace-default-action"><img src="../images/cookbook/interaction-replace-default-action.png" width="250" alt="Replace what an intent does"><br><sub>Replace what an intent does</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-after-action"><img src="../images/cookbook/interaction-after-action.png" width="250" alt="React after an action"><br><sub>React after an action</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-button-in-figure"><img src="../images/cookbook/interaction-button-in-figure.png" width="250" alt="A button in the figure"><br><sub>A button in the figure</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="interaction.md#interaction-new-intent"><img src="../images/cookbook/interaction-new-intent.png" width="250" alt="A new intent: a button in the axes"><br><sub>A new intent: a button in the axes</sub></a></td></tr>
 </table>
 
 ## [Selection and highlight](selection.md)
