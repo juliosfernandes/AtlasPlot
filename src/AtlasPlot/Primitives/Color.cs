@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 
-namespace Plot3D
+namespace AtlasPlot
 {
     /// <summary>
     /// RGBA color (8 bits per channel). Independent of System.Drawing and OpenTK.

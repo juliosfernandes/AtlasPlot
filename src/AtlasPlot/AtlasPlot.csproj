@@ -43,7 +43,13 @@
     <Reference Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Axes\Axes.cs" />
+    <Compile Include="Capabilities\AxesCapabilities.cs" />
     <Compile Include="Figure.cs" />
+    <Compile Include="Layout\GridSpec.cs" />
+    <Compile Include="Layout\Placement.cs" />
+    <Compile Include="Primitives\Color.cs" />
+    <Compile Include="Primitives\Pixel.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

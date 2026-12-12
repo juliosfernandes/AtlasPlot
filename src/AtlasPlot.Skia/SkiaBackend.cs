@@ -7,7 +7,6 @@ namespace AtlasPlot.Skia
     /// SkiaSharp backend: renders figures to any Skia canvas. The same drawing code produces the screen image, PNG
     /// files (raster) and SVG files (vector), so an exported SVG always matches what the figure shows.
     /// </summary>
-    /// <remarks>Skeleton: draws the background and the figure title until the figure model is in place.</remarks>
     public static class SkiaBackend
     {
         /// <summary>The version of the SkiaSharp assembly in use.</summary>
@@ -25,15 +24,43 @@ namespace AtlasPlot.Skia
             NativeSkia.EnsureLoaded();
         }
 
-        /// <summary>Draws a figure on a canvas, in a <paramref name="width"/> × <paramref name="height"/> pixel area.</summary>
+        /// <summary>
+        /// Draws a figure on a canvas, in a <paramref name="width"/> × <paramref name="height"/> pixel area: the
+        /// background, the title, then every visible axes in z-order, each clipped to its rectangle.
+        /// </summary>
         public static void Render(Figure figure, SKCanvas canvas, int width, int height)
         {
-            canvas.Clear(SKColors.White);
+            NativeSkia.EnsureLoaded();
+            Color bg = figure.Background;
+            using (var paint = new SKPaint { Color = new SKColor(bg.R, bg.G, bg.B, bg.A), Style = SKPaintStyle.Fill })
+                canvas.DrawRect(SKRect.Create(width, height), paint);
+
             if (!string.IsNullOrEmpty(figure.Title))
             {
-                using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, TextSize = 24, TextAlign = SKTextAlign.Center })
-                    canvas.DrawText(figure.Title, width / 2f, 40, paint);
+                using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, TextSize = 22, TextAlign = SKTextAlign.Center })
+                    canvas.DrawText(figure.Title, width / 2f, figure.Padding + figure.TitleHeight / 2 + 8, paint);
             }
+
+            foreach (AxesLayout item in figure.Layout(width, height))
+            {
+                PixelRect r = item.Rect;
+                if (r.Width < 1 || r.Height < 1) continue;
+                canvas.Save();
+                canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
+                var renderable = item.Axes as ISkiaRenderable;
+                if (renderable != null) renderable.Render(canvas, r);
+                else DrawPlaceholder(canvas, item.Axes, r);
+                canvas.Restore();
+            }
+        }
+
+        // an axes this backend cannot draw: a frame with its name, so the layout stays visible
+        private static void DrawPlaceholder(SKCanvas canvas, Axes axes, PixelRect r)
+        {
+            using (var frame = new SKPaint { IsAntialias = true, Color = new SKColor(160, 160, 160), Style = SKPaintStyle.Stroke, StrokeWidth = 1 })
+                canvas.DrawRect(new SKRect(r.Left + 0.5f, r.Top + 0.5f, r.Right - 0.5f, r.Bottom - 0.5f), frame);
+            using (var text = new SKPaint { IsAntialias = true, Color = new SKColor(120, 120, 120), TextSize = 13, TextAlign = SKTextAlign.Center })
+                canvas.DrawText(axes.GetType().Name, r.Center.X, r.Center.Y, text);
         }
 
         /// <summary>Saves a figure as a PNG image of <paramref name="width"/> × <paramref name="height"/> pixels.</summary>
