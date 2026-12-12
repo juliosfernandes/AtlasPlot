@@ -72,13 +72,13 @@ namespace AtlasPlot.Cookbook.Examples2D
         public bool BeginDrag(HitTestResult hit)
         {
             grabbed = (Handle)hit.Tag;
-            dragFrom = Axes.GetCoordinates(new ScottPlot.Pixel(hit.Pixel.X, hit.Pixel.Y));
+            dragFrom = Axes.GetCoordinates(hit.Pixel);
             return true;
         }
 
         public void DragTo(Pixel pixel)
         {
-            ScottPlot.Coordinates c = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            ScottPlot.Coordinates c = Axes.GetCoordinates(pixel);
             switch (grabbed)
             {
                 case Handle.Body:

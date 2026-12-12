@@ -7,7 +7,7 @@ namespace AtlasPlot
     /// <summary>
     /// RGBA color (8 bits per channel). Independent of System.Drawing and OpenTK.
     /// </summary>
-    public struct Color : IEquatable<Color>
+    public partial struct Color : IEquatable<Color>
     {
         public readonly byte R;
         public readonly byte G;

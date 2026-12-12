@@ -26,6 +26,20 @@ coordinate system of its own.
 Every axes derives from `Axes`: `Placement`, `ZOrder`, `IsVisible` and `CoordinateSystem` work the same for all of them.
 See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([3D: Quickstart](cookbook/3d-quickstart.md) and the pages after it).
 
+## ScottPlot and AtlasPlot names
+
+Some basic types exist in both libraries: `Color`, `Pixel`, `PixelRect`, `Alignment`, `LineStyle`, `MarkerShape` and
+a few more. `Color`, `Pixel` and `PixelRect` convert on their own between the two, so an AtlasPlot color can be given
+to a ScottPlot plottable and a ScottPlot pixel to an AtlasPlot method. When a file uses both namespaces, say which
+one a name means with an alias:
+
+```csharp
+using AtlasPlot;
+using ScottPlot;
+using Color = AtlasPlot.Color;
+using Colors = AtlasPlot.Colors;
+```
+
 | matplotlib | AtlasPlot |
 |---|---|
 | `add_subplot(projection='polar')` | 2D axes, polar coordinate system |
