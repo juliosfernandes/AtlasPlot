@@ -105,13 +105,13 @@ namespace AtlasPlot.Plottables
             draggingAll = DragMode == DragMode.Plottable;
             draggingSet = DragMode == DragMode.Selection && selected.Contains(index) ? new List<int>(selected).ToArray() : null;
             DraggedIndex = draggingAll || draggingSet != null ? -1 : index;
-            dragFrom = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            dragFrom = Axes.GetCoordinates(pixel);
             return true;
         }
 
         public void DragTo(Pixel pixel)
         {
-            ScottPlot.Coordinates to = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            ScottPlot.Coordinates to = Axes.GetCoordinates(pixel);
             if (draggingAll)
             {
                 double dx = to.X - dragFrom.X, dy = to.Y - dragFrom.Y;

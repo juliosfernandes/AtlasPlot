@@ -160,7 +160,7 @@ namespace AtlasPlot
         public void Zoom(double factor, Pixel center)
         {
             EnsureLaidOut();
-            Plot.Axes.Zoom(new ScottPlot.Pixel(center.X, center.Y), factor, factor);
+            Plot.Axes.Zoom(center, factor, factor);
             PushLimits();
         }
 
@@ -197,7 +197,7 @@ namespace AtlasPlot
         public ScottPlot.Coordinates GetCoordinates(Pixel pixel)
         {
             EnsureLaidOut();
-            return Plot.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            return Plot.GetCoordinates(pixel);
         }
 
         /// <summary>Distance, in pixels, within which a click or the mouse reaches a point.</summary>

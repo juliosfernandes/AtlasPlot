@@ -3,7 +3,7 @@ using System;
 namespace AtlasPlot
 {
     /// <summary>A position in control (screen) space, in pixels. Origin at the top-left corner, Y grows downward.</summary>
-    public struct Pixel
+    public partial struct Pixel
     {
         public readonly float X;
         public readonly float Y;
@@ -32,7 +32,7 @@ namespace AtlasPlot
     }
 
     /// <summary>Axis-aligned rectangle in pixels (origin top-left).</summary>
-    public struct PixelRect
+    public partial struct PixelRect
     {
         public readonly float Left, Top, Right, Bottom;
 
