@@ -2,7 +2,9 @@
 
 # Figures
 
-A `Figure` is what a control displays or an image file holds. It owns:
+A `Figure` is what a control displays or an image file holds. Everything in it is a `FigureElement`: axes, overlays
+(such as the rectangle of a mouse drag) and widgets (such as a `Button`). Every element has a `Placement`, a
+`ZOrder` and a visibility, and can take the mouse (`IInputElement`). The figure owns:
 
 - its **axes**, any number of them, each with a rectangle in the figure and a z-order ([Layout](layout.md));
 - the **theme** shared by every axes ([Colors & themes](colors-and-themes.md));
@@ -16,7 +18,7 @@ Axes2D left = figure.AddAxes2D(figure.Grid(1, 2)[0, 0]);
 Axes2D right = figure.AddAxes2D(figure.Grid(1, 2)[0, 1]);
 ```
 
-- `figure.Add(axes, placement)` adds any axes; `Remove` takes one out (with the insets that sit in it).
+- `figure.Add(element, placement)` adds any element (`figure.Elements` lists them all, `figure.Axes` the axes); `Remove` takes one out (with the insets that sit in it).
 - `figure.Layout(width, height)` returns every visible axes with its pixel rectangle, back to front;
   `figure.AxesAt(pixel, width, height)` finds the topmost axes under a point.
 - `Title`, `Background` and `Padding` style the figure itself.

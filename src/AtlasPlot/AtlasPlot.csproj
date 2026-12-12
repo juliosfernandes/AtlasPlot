@@ -114,6 +114,7 @@
     <Compile Include="Colormaps\Viridis.cs" />
     <Compile Include="Expressions\AlgebraicParser.cs" />
     <Compile Include="Figure.cs" />
+    <Compile Include="FigureElement.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
     <Compile Include="Interactivity\Responses\MouseResponses.cs" />
@@ -234,6 +235,7 @@
     <Compile Include="Skia\Plot3D\SkiaPlotExtensions.cs" />
     <Compile Include="Skia\SkiaBackend.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
+    <Compile Include="Widgets\Button.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

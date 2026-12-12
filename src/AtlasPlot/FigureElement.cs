@@ -1,0 +1,50 @@
+namespace AtlasPlot
+{
+    /// <summary>
+    /// Anything that lives in a <see cref="Figure"/>: axes, overlays (such as the rectangle of a mouse drag), and
+    /// widgets (such as buttons). Every element has a place (<see cref="Placement"/>), a drawing order
+    /// (<see cref="ZOrder"/>) and a visibility, and can take part in mouse input.
+    /// </summary>
+    public abstract class FigureElement
+    {
+        private int? zOrder;
+
+        /// <summary>The figure this element belongs to, or null before it is added to one.</summary>
+        public Figure Figure { get; internal set; }
+
+        /// <summary>Where the element sits: a grid cell, a rectangle of the figure, an inset of another element, or fixed pixels.</summary>
+        public Placement Placement { get; set; } = FigureRect.Full;
+
+        /// <summary>
+        /// Drawing order: an element with a higher z-order is drawn over the ones below and gets the mouse first. Unless
+        /// set, an inset is one above the element it sits in, and other elements use <see cref="DefaultZOrder"/>.
+        /// </summary>
+        public int ZOrder
+        {
+            get
+            {
+                if (zOrder.HasValue) return zOrder.Value;
+                var inset = Placement as InsetRect;
+                return inset != null && inset.Parent != null && inset.Parent != this ? inset.Parent.ZOrder + 1 : DefaultZOrder;
+            }
+            set { zOrder = value; }
+        }
+
+        /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for widgets and overlays.</summary>
+        protected virtual int DefaultZOrder { get { return 0; } }
+
+        /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
+        public bool IsVisible { get; set; } = true;
+
+        /// <summary>False for elements the mouse goes through (overlays), so the element under them gets the input.</summary>
+        public virtual bool IsHitTestVisible { get { return true; } }
+
+        /// <summary>The rectangle the element occupied at the last layout of its figure, in figure pixels.</summary>
+        public PixelRect LastRect { get; internal set; }
+
+        public override string ToString()
+        {
+            return GetType().Name + " (z " + ZOrder + ")";
+        }
+    }
+}

@@ -152,12 +152,12 @@ namespace AtlasPlot.Interactivity.Responses
             overlay.Fill = style.Fill;
             overlay.Line = style.Line;
             overlay.LineWidth = style.LineWidth;
-            if (!input.Figure.Overlays.Contains(overlay)) input.Figure.Overlays.Add(overlay);
+            if (overlay.Figure != input.Figure) input.Figure.Add(overlay, overlay.Placement);
         }
 
         protected override bool OnDragEnd(UserInputProcessor input, Pixel pixel)
         {
-            input.Figure.Overlays.Remove(overlay);
+            input.Figure.Remove(overlay);
             bool forward = pixel.X >= Start.X;
             FigureIntent intent = selecting
                 ? (forward ? FigureIntent.SelectRegion : FigureIntent.DeselectRegion)
@@ -172,7 +172,7 @@ namespace AtlasPlot.Interactivity.Responses
         public override void Reset(UserInputProcessor input)
         {
             base.Reset(input);
-            input.Figure.Overlays.Remove(overlay);
+            input.Figure.Remove(overlay);
         }
 
         private static PixelRect RectangleBetween(Pixel a, Pixel b)

@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AtlasPlot.Overlays;
 
 namespace AtlasPlot
 {
     /// <summary>
     /// A figure: what a control displays or an image file holds, after matplotlib's Figure. It holds any number of
-    /// <see cref="Axes"/> (2D, 3D, polar, ...), each placed in a grid cell, a rectangle of the figure or an inset of
-    /// another axes, and drawn in z-order.
+    /// <see cref="FigureElement"/>s: axes (2D, 3D, polar, ...), overlays and widgets, each placed in a grid cell, a
+    /// rectangle of the figure or an inset of another element, and drawn in z-order.
     /// </summary>
     public class Figure
     {
-        private readonly List<Axes> axes = new List<Axes>();
+        private readonly List<FigureElement> elements = new List<FigureElement>();
 
         /// <summary>Title drawn at the top of the figure, over all its axes. Empty: no title and no space for it.</summary>
         public string Title { get; set; } = "";
@@ -26,50 +25,51 @@ namespace AtlasPlot
         /// <summary>Height of the title band, in pixels, when there is a title.</summary>
         public float TitleHeight { get; set; } = 40;
 
-        /// <summary>
-        /// Things drawn over every axes, in figure pixels: the rectangle of a mouse drag, a player's control bar,
-        /// your own heads-up display. They take no part in layout or input.
-        /// </summary>
-        public List<IFigureOverlay> Overlays { get; } = new List<IFigureOverlay>();
+        /// <summary>Every element of the figure (axes, overlays, widgets), in the order they were added.</summary>
+        public IReadOnlyList<FigureElement> Elements { get { return elements; } }
 
         /// <summary>The axes of this figure, in the order they were added.</summary>
-        public IReadOnlyList<Axes> Axes { get { return axes; } }
+        public IReadOnlyList<Axes> Axes { get { return elements.OfType<Axes>().ToList(); } }
 
-        /// <summary>Adds an axes that fills the figure.</summary>
-        public T Add<T>(T axes) where T : Axes
+        /// <summary>Adds an element at its own <see cref="FigureElement.Placement"/> (by default, the whole figure).</summary>
+        public T Add<T>(T element) where T : FigureElement
         {
-            return Add(axes, axes.Placement ?? FigureRect.Full);
+            if (element == null) throw new ArgumentNullException(nameof(element));
+            return Add(element, element.Placement ?? FigureRect.Full);
         }
 
-        /// <summary>Adds an axes at the given place: a grid cell, a <see cref="FigureRect"/> or an <see cref="InsetRect"/>.</summary>
-        public T Add<T>(T axes, Placement placement) where T : Axes
+        /// <summary>
+        /// Adds an element at the given place: a grid cell, a <see cref="FigureRect"/>, an <see cref="InsetRect"/> or a
+        /// <see cref="PixelPlacement"/>.
+        /// </summary>
+        public T Add<T>(T element, Placement placement) where T : FigureElement
         {
-            if (axes == null) throw new ArgumentNullException(nameof(axes));
+            if (element == null) throw new ArgumentNullException(nameof(element));
             if (placement == null) throw new ArgumentNullException(nameof(placement));
-            if (axes.Figure != null && axes.Figure != this) throw new InvalidOperationException("this axes already belongs to another figure");
+            if (element.Figure != null && element.Figure != this) throw new InvalidOperationException("this element already belongs to another figure");
             var inset = placement as InsetRect;
             if (inset != null && inset.Parent.Figure != this) throw new InvalidOperationException("an inset's parent must be in the same figure");
-            axes.Placement = placement;
-            axes.Figure = this;
-            if (!this.axes.Contains(axes)) this.axes.Add(axes);
-            return axes;
+            element.Placement = placement;
+            element.Figure = this;
+            if (!elements.Contains(element)) elements.Add(element);
+            return element;
         }
 
-        /// <summary>Removes an axes, and the insets that sit in it.</summary>
-        public bool Remove(Axes axes)
+        /// <summary>Removes an element, and the insets that sit in it.</summary>
+        public bool Remove(FigureElement element)
         {
-            if (!this.axes.Remove(axes)) return false;
-            axes.Figure = null;
-            foreach (Axes child in this.axes.Where(a => a.Placement is InsetRect && ((InsetRect)a.Placement).Parent == axes).ToList())
+            if (element == null || !elements.Remove(element)) return false;
+            element.Figure = null;
+            foreach (FigureElement child in elements.Where(e => e.Placement is InsetRect && ((InsetRect)e.Placement).Parent == element).ToList())
                 Remove(child);
             return true;
         }
 
-        /// <summary>Removes every axes.</summary>
+        /// <summary>Removes every element.</summary>
         public void Clear()
         {
-            foreach (Axes a in axes) a.Figure = null;
-            axes.Clear();
+            foreach (FigureElement e in elements) e.Figure = null;
+            elements.Clear();
         }
 
         /// <summary>A grid of <paramref name="rows"/> × <paramref name="columns"/> cells to place axes in (matplotlib's GridSpec).</summary>
@@ -100,60 +100,72 @@ namespace AtlasPlot
         }
 
         /// <summary>
-        /// Places every visible axes in a figure of the given size. Returns them back to front (z-order, then the
-        /// order they were added), each with its rectangle, and stores the rectangle in <see cref="AtlasPlot.Axes.LastRect"/>.
+        /// Places every visible element in a figure of the given size. Returns them back to front (z-order, then the
+        /// order they were added), each with its rectangle, and stores the rectangle in <see cref="FigureElement.LastRect"/>.
         /// </summary>
-        public IReadOnlyList<AxesLayout> Layout(float width, float height)
+        public IReadOnlyList<ElementLayout> Layout(float width, float height)
         {
             PixelRect area = AxesArea(width, height);
-            var rects = new Dictionary<Axes, PixelRect>();
-            Func<Axes, PixelRect> rectOf = null;
-            var resolving = new HashSet<Axes>();
-            rectOf = a =>
+            var rects = new Dictionary<FigureElement, PixelRect>();
+            var resolving = new HashSet<FigureElement>();
+            Func<FigureElement, PixelRect> rectOf = null;
+            rectOf = e =>
             {
                 PixelRect rect;
-                if (rects.TryGetValue(a, out rect)) return rect;
-                if (!resolving.Add(a)) throw new InvalidOperationException("insets form a loop: " + a);
-                rect = a.Placement.Resolve(area, rectOf);
-                resolving.Remove(a);
-                rects[a] = rect;
+                if (rects.TryGetValue(e, out rect)) return rect;
+                if (!resolving.Add(e)) throw new InvalidOperationException("insets form a loop: " + e);
+                rect = e.Placement.Resolve(area, rectOf);
+                resolving.Remove(e);
+                rects[e] = rect;
                 return rect;
             };
 
-            var result = new List<AxesLayout>();
-            for (int i = 0; i < axes.Count; i++)
+            var result = new List<ElementLayout>();
+            for (int i = 0; i < elements.Count; i++)
             {
-                Axes a = axes[i];
-                PixelRect rect = rectOf(a);
-                a.LastRect = rect;
-                if (a.IsVisible) result.Add(new AxesLayout(a, rect, i));
+                FigureElement e = elements[i];
+                PixelRect rect = rectOf(e);
+                e.LastRect = rect;
+                if (e.IsVisible) result.Add(new ElementLayout(e, rect, i));
             }
-            result.Sort((x, y) => x.Axes.ZOrder != y.Axes.ZOrder ? x.Axes.ZOrder.CompareTo(y.Axes.ZOrder) : x.Index.CompareTo(y.Index));
+            result.Sort((x, y) => x.Element.ZOrder != y.Element.ZOrder ? x.Element.ZOrder.CompareTo(y.Element.ZOrder) : x.Index.CompareTo(y.Index));
             return result;
+        }
+
+        /// <summary>The topmost visible element under <paramref name="pixel"/> that takes the mouse, or null.</summary>
+        public FigureElement ElementAt(Pixel pixel, float width, float height)
+        {
+            IReadOnlyList<ElementLayout> layout = Layout(width, height);
+            for (int i = layout.Count - 1; i >= 0; i--)
+                if (layout[i].Element.IsHitTestVisible && layout[i].Rect.Contains(pixel)) return layout[i].Element;
+            return null;
         }
 
         /// <summary>The topmost visible axes under <paramref name="pixel"/> in a figure of the given size, or null.</summary>
         public Axes AxesAt(Pixel pixel, float width, float height)
         {
-            IReadOnlyList<AxesLayout> layout = Layout(width, height);
+            IReadOnlyList<ElementLayout> layout = Layout(width, height);
             for (int i = layout.Count - 1; i >= 0; i--)
-                if (layout[i].Rect.Contains(pixel)) return layout[i].Axes;
+            {
+                var axes = layout[i].Element as Axes;
+                if (axes != null && layout[i].Rect.Contains(pixel)) return axes;
+            }
             return null;
         }
     }
 
-    /// <summary>An axes and the rectangle it occupies in a figure, as <see cref="Figure.Layout"/> returns them.</summary>
-    public sealed class AxesLayout
+    /// <summary>An element and the rectangle it occupies in a figure, as <see cref="Figure.Layout"/> returns them.</summary>
+    public sealed class ElementLayout
     {
-        internal AxesLayout(Axes axes, PixelRect rect, int index)
+        internal ElementLayout(FigureElement element, PixelRect rect, int index)
         {
-            Axes = axes; Rect = rect; Index = index;
+            Element = element; Rect = rect; Index = index;
         }
 
-        public Axes Axes { get; private set; }
+        public FigureElement Element { get; private set; }
         public PixelRect Rect { get; private set; }
 
-        /// <summary>The position of the axes in <see cref="Figure.Axes"/>.</summary>
+        /// <summary>The position of the element in <see cref="Figure.Elements"/>.</summary>
         public int Index { get; private set; }
     }
 }

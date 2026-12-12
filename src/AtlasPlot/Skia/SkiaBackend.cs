@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using AtlasPlot.Overlays;
 using SkiaSharp;
 
 namespace AtlasPlot.Skia
@@ -12,8 +11,8 @@ namespace AtlasPlot.Skia
     /// </summary>
     public static class SkiaBackend
     {
-        private static readonly Dictionary<Type, Action<Axes, SKCanvas, PixelRect, SkiaRenderOptions>> renderers =
-            new Dictionary<Type, Action<Axes, SKCanvas, PixelRect, SkiaRenderOptions>>();
+        private static readonly Dictionary<Type, Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions>> renderers =
+            new Dictionary<Type, Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions>>();
 
         static SkiaBackend()
         {
@@ -36,22 +35,22 @@ namespace AtlasPlot.Skia
         }
 
         /// <summary>
-        /// Teaches the backend to draw axes of type <typeparamref name="T"/> (and types derived from it) that do not
-        /// implement <see cref="ISkiaRenderable"/> themselves, such as your own axes types.
+        /// Teaches the backend to draw figure elements of type <typeparamref name="T"/> (and types derived from it) that
+        /// do not implement <see cref="ISkiaRenderable"/> themselves, such as your own axes or widget types.
         /// </summary>
-        public static void RegisterRenderer<T>(Action<T, SKCanvas, PixelRect, SkiaRenderOptions> render) where T : Axes
+        public static void RegisterRenderer<T>(Action<T, SKCanvas, PixelRect, SkiaRenderOptions> render) where T : FigureElement
         {
             if (render == null) throw new ArgumentNullException(nameof(render));
             lock (renderers) renderers[typeof(T)] = (a, c, r, o) => render((T)a, c, r, o);
         }
 
-        private static Action<Axes, SKCanvas, PixelRect, SkiaRenderOptions> FindRenderer(Type type)
+        private static Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> FindRenderer(Type type)
         {
             lock (renderers)
             {
                 for (Type t = type; t != null && t != typeof(object); t = t.BaseType)
                 {
-                    Action<Axes, SKCanvas, PixelRect, SkiaRenderOptions> render;
+                    Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
                     if (renderers.TryGetValue(t, out render)) return render;
                 }
             }
@@ -60,7 +59,8 @@ namespace AtlasPlot.Skia
 
         /// <summary>
         /// Draws a figure on a canvas, in a <paramref name="width"/> × <paramref name="height"/> pixel area: the
-        /// background, the title, then every visible axes in z-order, each clipped to its rectangle.
+        /// background, the title, then every visible element (axes, widgets, overlays) in z-order, each clipped to its
+        /// rectangle.
         /// </summary>
         public static void Render(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options = null)
         {
@@ -76,44 +76,23 @@ namespace AtlasPlot.Skia
                     canvas.DrawText(figure.Title, width / 2f, figure.Padding + figure.TitleHeight / 2 + 8, paint);
             }
 
-            foreach (AxesLayout item in figure.Layout(width, height))
+            foreach (ElementLayout item in figure.Layout(width, height))
             {
                 PixelRect r = item.Rect;
                 if (r.Width < 1 || r.Height < 1) continue;
                 canvas.Save();
                 canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
-                var renderable = item.Axes as ISkiaRenderable;
-                Action<Axes, SKCanvas, PixelRect, SkiaRenderOptions> render;
+                var renderable = item.Element as ISkiaRenderable;
+                Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
                 if (renderable != null) renderable.Render(canvas, r, options);
-                else if ((render = FindRenderer(item.Axes.GetType())) != null) render(item.Axes, canvas, r, options);
-                else DrawPlaceholder(canvas, item.Axes, r);
+                else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
+                else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r);
                 canvas.Restore();
             }
-
-            foreach (IFigureOverlay overlay in figure.Overlays.ToArray())
-            {
-                if (overlay == null || !overlay.IsVisible) continue;
-                var own = overlay as ISkiaOverlay;
-                if (own != null) own.Render(canvas, width, height, options);
-                var rect = overlay as RectangleOverlay;
-                if (rect != null) DrawRectangle(canvas, rect);
-            }
         }
-
-        private static void DrawRectangle(SKCanvas canvas, RectangleOverlay o)
-        {
-            var r = new SKRect(o.Rect.Left, o.Rect.Top, o.Rect.Right, o.Rect.Bottom);
-            using (var fill = new SKPaint { Color = ToSk(o.Fill), Style = SKPaintStyle.Fill, IsAntialias = true })
-                canvas.DrawRect(r, fill);
-            if (o.LineWidth > 0)
-                using (var line = new SKPaint { Color = ToSk(o.Line), Style = SKPaintStyle.Stroke, StrokeWidth = o.LineWidth, IsAntialias = true })
-                    canvas.DrawRect(r, line);
-        }
-
-        private static SKColor ToSk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
 
         // an axes this backend cannot draw: a frame with its name, so the layout stays visible
-        private static void DrawPlaceholder(SKCanvas canvas, Axes axes, PixelRect r)
+        private static void DrawPlaceholder(SKCanvas canvas, FigureElement axes, PixelRect r)
         {
             using (var frame = new SKPaint { IsAntialias = true, Color = new SKColor(160, 160, 160), Style = SKPaintStyle.Stroke, StrokeWidth = 1 })
                 canvas.DrawRect(new SKRect(r.Left + 0.5f, r.Top + 0.5f, r.Right - 0.5f, r.Bottom - 0.5f), frame);

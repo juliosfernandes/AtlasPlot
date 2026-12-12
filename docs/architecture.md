@@ -20,8 +20,10 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 
 | Folder | Namespace | Contents |
 |---|---|---|
-| `Figure.cs`, `Layout/` | `AtlasPlot` | the figure, grids, placements, insets |
+| `Figure.cs`, `FigureElement.cs`, `Layout/` | `AtlasPlot` | the figure, the base of everything in it, grids, placements, insets |
 | `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
+| `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
+| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures |
 | `Capabilities/` | `AtlasPlot` | what a view can do: pan, zoom, zoom to rectangle, rotate, autoscale |
 | `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |

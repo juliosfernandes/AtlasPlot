@@ -7,7 +7,8 @@
   System.Drawing and no OpenGL (OpenGL is `AtlasPlot.OpenGL`), and also builds as netstandard2.0
   (`AtlasPlot.Standard.csproj`, without the 2D axes until the netstandard ScottPlot question is settled).
 - Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
-  `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Skia/`); `Plot3D/` keeps only
+  `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Widgets/`,
+  `Interactivity/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only
   what is specific to the 3D engine. A namespace follows its folder.
 - ScottPlot is used only as the prebuilt binaries in `libs/ScottPlot` (net461, SkiaSharp 2.88.9). Never add its
   sources; rebuild with the `scottplot` workflow.

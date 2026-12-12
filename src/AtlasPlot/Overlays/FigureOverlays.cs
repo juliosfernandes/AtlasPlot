@@ -1,23 +1,20 @@
+using AtlasPlot.Skia;
+using SkiaSharp;
+
 namespace AtlasPlot.Overlays
 {
     /// <summary>
-    /// Something drawn over every axes of a figure, in figure pixels: the rectangle of a mouse drag, and later the
-    /// control bar of an animation player or your own heads-up display. Overlays are kept in
-    /// <see cref="Figure.Overlays"/> and take no part in layout or input.
+    /// A filled, outlined rectangle drawn over the figure, like the one that follows the mouse while dragging a zoom
+    /// rectangle. Overlays sit above axes and widgets, and the mouse goes through them.
     /// </summary>
-    public interface IFigureOverlay
+    public class RectangleOverlay : FigureElement, ISkiaRenderable
     {
-        /// <summary>Hidden overlays are not drawn.</summary>
-        bool IsVisible { get; }
-    }
-
-    /// <summary>A filled, outlined rectangle over the figure, like the one drawn while dragging a zoom rectangle.</summary>
-    public class RectangleOverlay : IFigureOverlay
-    {
-        public bool IsVisible { get; set; } = true;
-
         /// <summary>The rectangle, in figure pixels.</summary>
-        public PixelRect Rect { get; set; }
+        public PixelRect Rect
+        {
+            get { var p = Placement as PixelPlacement; return p != null ? p.Rect : LastRect; }
+            set { Placement = new PixelPlacement(value); }
+        }
 
         /// <summary>Fill color (use a translucent color to see the content through it).</summary>
         public Color Fill { get; set; } = Color.FromRgb(0, 160, 0, 50);
@@ -27,6 +24,22 @@ namespace AtlasPlot.Overlays
 
         /// <summary>Outline width in pixels (0: no outline).</summary>
         public float LineWidth { get; set; } = 1;
+
+        protected override int DefaultZOrder { get { return 1000; } }
+
+        public override bool IsHitTestVisible { get { return false; } }
+
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            var r = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            using (var fill = new SKPaint { Color = new SKColor(Fill.R, Fill.G, Fill.B, Fill.A), Style = SKPaintStyle.Fill, IsAntialias = true })
+                canvas.DrawRect(r, fill);
+            if (LineWidth <= 0) return;
+            // inset by half the line width, so the outline is not clipped at the rectangle's edge
+            float h = LineWidth / 2;
+            using (var line = new SKPaint { Color = new SKColor(Line.R, Line.G, Line.B, Line.A), Style = SKPaintStyle.Stroke, StrokeWidth = LineWidth, IsAntialias = true })
+                canvas.DrawRect(new SKRect(r.Left + h, r.Top + h, r.Right - h, r.Bottom - h), line);
+        }
     }
 
     /// <summary>How a rectangle drawn with the mouse looks: its fill and outline.</summary>
