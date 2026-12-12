@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [An empty figure](#quickstart-empty-figure)
 - [One 2D axes](#quickstart-one-axes)
+- [Save to a file](#quickstart-save-to-file)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -44,6 +45,27 @@ axes.Plot.Add.Scatter(xs, ys);
 axes.Plot.Title("A sine wave");
 axes.Plot.XLabel("time (s)");
 axes.Plot.YLabel("signal");
+```
+
+<a id="quickstart-save-to-file"></a>
+
+## Save to a file
+
+A figure saves itself as PNG or JPEG (raster) and as SVG or PDF (vector), at the size you give. The image here is the PNG.
+
+<img src="../images/cookbook/quickstart-save-to-file.png" alt="Save to a file">
+
+<sub>[PNG](../images/cookbook/quickstart-save-to-file.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SaveToFile`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100));
+
+string folder = System.IO.Path.GetTempPath();
+figure.SavePng(System.IO.Path.Combine(folder, "figure.png"), 640, 480);
+figure.SaveJpeg(System.IO.Path.Combine(folder, "figure.jpg"), 640, 480, quality: 90);
+figure.SaveSvg(System.IO.Path.Combine(folder, "figure.svg"), 640, 480);
+figure.SavePdf(System.IO.Path.Combine(folder, "figure.pdf"), 640, 480);
 ```
 
 ---

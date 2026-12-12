@@ -16,7 +16,6 @@ A complete program: it builds a figure and saves it as a PNG, with no window.
 // A complete program: build a figure with one 2D axes and save it as PNG and SVG images, with no window.
 // Shown in docs/getting-started.md (tools/make_docs.py copies this file there).
 using AtlasPlot;
-using AtlasPlot.Skia;
 
 namespace AtlasPlot.Examples.Headless
 {

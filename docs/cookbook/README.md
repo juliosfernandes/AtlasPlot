@@ -2,7 +2,7 @@
 
 # Cookbook
 
-131 recipes in 24 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+132 recipes in 24 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -24,7 +24,7 @@
 - [3D: Legend and colorbar](3d-legend-colorbar.md) — A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.
 - [3D: Colormaps and palettes](3d-colors.md) — The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.
 - [3D: Custom plottables](3d-custom.md) — How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.
-- [3D: Mouse and keyboard](3d-interaction.md) — The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's Plot3DInputProcessor; try them in the demos.
+- [3D: Mouse and keyboard](3d-interaction.md) — The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.
 - [3D: CFD and geometry](3d-cfd.md) — Geometry with preserved scale (EqualScale + Cube), without axes, colored by a scalar field.
 - [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
@@ -32,7 +32,7 @@
 ## [Quickstart](quickstart.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="quickstart.md#quickstart-empty-figure"><img src="../images/cookbook/quickstart-empty-figure.png" width="250" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-one-axes"><img src="../images/cookbook/quickstart-one-axes.png" width="250" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="quickstart.md#quickstart-empty-figure"><img src="../images/cookbook/quickstart-empty-figure.png" width="250" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-one-axes"><img src="../images/cookbook/quickstart-one-axes.png" width="250" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-save-to-file"><img src="../images/cookbook/quickstart-save-to-file.png" width="250" alt="Save to a file"><br><sub>Save to a file</sub></a></td></tr>
 </table>
 
 ## [Layout](layout.md)
