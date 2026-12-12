@@ -39,7 +39,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-135 recipes in 24 categories. Click a figure to see its code.
+137 recipes in 25 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -87,6 +87,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-plottable-parts"><img src="docs/images/cookbook/hit-tests-plottable-parts.png" width="200" alt="Drag the parts of a plottable"><br><sub>Drag the parts of a plottable</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-context-menu-for-item"><img src="docs/images/cookbook/hit-tests-context-menu-for-item.png" width="200" alt="A context menu for the item under the mouse"><br><sub>A context menu for the item under the mouse</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-click-hit"><img src="docs/images/cookbook/hit-tests-click-hit.png" width="200" alt="What a click hit, in 2D and 3D"><br><sub>What a click hit, in 2D and 3D</sub></a></td></tr>
+</table>
+
+**[Animations](docs/cookbook/animations.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-whole-figure"><img src="docs/images/cookbook/animations-whole-figure.png" width="200" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-export-video"><img src="docs/images/cookbook/animations-export-video.png" width="200" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**

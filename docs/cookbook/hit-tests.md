@@ -88,4 +88,4 @@ Simulate.Click(input, axes3D.GetPixel(new Coordinates3D(xs[5], ys[5], zs[5])));
 
 ---
 
-← [Dragging](dragging.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Dragging](dragging.md) · [Cookbook index](README.md) · [Animations](animations.md) →
