@@ -194,6 +194,12 @@ namespace AtlasPlot
             return new Pixel(local.X + LastRect.Left, local.Y + LastRect.Top);
         }
 
+        /// <summary>Adds a 3D plottable and returns it (the same as <c>Plot.Add.Plottable</c>).</summary>
+        public T Add<T>(T plottable) where T : Plot3D.IPlottable3D
+        {
+            return Plot.Add.Plottable(plottable);
+        }
+
         /// <summary>Shows the axes from a preset direction.</summary>
         public void SetView(ViewPreset preset)
         {

@@ -122,6 +122,9 @@ namespace AtlasPlot.Interactivity.Responses
 
         public MouseButton Button { get; set; }
 
+        /// <summary>A key that must be held (default: none).</summary>
+        public Key RequiredKey { get; set; }
+
         /// <summary>A key that must not be held (default for the left button: Ctrl, which selects instead).</summary>
         public Key ForbiddenKey { get; set; }
 
@@ -132,7 +135,8 @@ namespace AtlasPlot.Interactivity.Responses
             {
                 if (button.IsPressed)
                 {
-                    pressed = ForbiddenKey == null || !input.Keys.IsPressed(ForbiddenKey);
+                    pressed = (RequiredKey == null || input.Keys.IsPressed(RequiredKey))
+                        && (ForbiddenKey == null || !input.Keys.IsPressed(ForbiddenKey));
                     dragging = false;
                     start = button.Pixel;
                     target = input.AxesAt(button.Pixel);
@@ -216,8 +220,8 @@ namespace AtlasPlot.Interactivity.Responses
             bool forward = pixel.X >= Start.X;
             RectangleStyle style = selecting ? (forward ? SelectStyle : DeselectStyle) : (forward ? ZoomStyle : ResetStyle);
             overlay.Rect = Clip(RectangleBetween(Start, pixel));
-            overlay.Fill = style.Fill;
-            overlay.Line = style.Line;
+            overlay.FillColor = style.FillColor;
+            overlay.LineColor = style.LineColor;
             overlay.LineWidth = style.LineWidth;
             if (overlay.Figure != input.Figure) input.Figure.Add(overlay, overlay.Placement);
         }

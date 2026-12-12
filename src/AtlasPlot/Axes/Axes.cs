@@ -11,12 +11,6 @@ namespace AtlasPlot
 
         /// <summary>(x, y, z) in space.</summary>
         Cartesian3D,
-
-        /// <summary>(r, θ, z) in space.</summary>
-        Cylindrical,
-
-        /// <summary>(r, θ, φ) in space.</summary>
-        Spherical,
     }
 
     /// <summary>Which plottables a hit test considers.</summary>

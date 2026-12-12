@@ -16,7 +16,7 @@ namespace AtlasPlot.Plot3D
         public Alignment Alignment { get; set; } = Alignment.UpperRight;
         public float FontSize { get; set; } = 12f;
         public Color FontColor { get; set; } = new Color(30, 30, 30);
-        public Color BackgroundColor { get; set; } = new Color(255, 255, 255, 230);
+        public Color FillColor { get; set; } = new Color(255, 255, 255, 230);
         public LineStyle OutlineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 120) };
         public float Margin { get; set; } = 10f;
         public float Padding { get; set; } = 8f;
@@ -63,7 +63,7 @@ namespace AtlasPlot.Plot3D
             var mvp = PrimitiveRenderer.PixelProjection(rp.Size);
 
             prim.Rect(left, top, left + width, top + height);
-            prim.DrawTriangles(rp, mvp, BackgroundColor, DepthMode.Disabled);
+            prim.DrawTriangles(rp, mvp, FillColor, DepthMode.Disabled);
 
             prim.Line(left, top, 0, left + width, top, 0);
             prim.Line(left + width, top, 0, left + width, top + height, 0);

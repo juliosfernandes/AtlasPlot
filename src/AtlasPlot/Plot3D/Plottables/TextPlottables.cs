@@ -36,7 +36,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
         public float FontSize { get; set; } = 14f;
         public Color FontColor { get; set; } = new Color(30, 30, 30);
-        public Color BackgroundColor { get; set; } = new Color(255, 255, 255, 220);
+        public Color FillColor { get; set; } = new Color(255, 255, 255, 220);
         public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 100), Width = 1f };
         public float Padding { get; set; } = 5f;
 
@@ -77,7 +77,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (string.IsNullOrEmpty(Text)) return;
             Pixel anchor = Position ?? CanvasAnchor(rp.Size);
             PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
-            TextBox.Draw(rp, Text, anchor, Alignment, size, FontSize, FontColor, BackgroundColor, BorderStyle, Padding);
+            TextBox.Draw(rp, Text, anchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, Padding);
         }
 
         private Pixel CanvasAnchor(PixelSize canvas)
@@ -132,7 +132,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public Pixel Offset { get; set; } = new Pixel(6, -6);
 
         /// <summary>Background box (only when drawn on top). Transparent = none.</summary>
-        public Color BackgroundColor { get; set; } = Colors.Transparent;
+        public Color FillColor { get; set; } = Colors.Transparent;
         public LineStyle BorderStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 100) };
 
         /// <summary>Marker at the anchor point (screen pixels).</summary>
@@ -172,10 +172,10 @@ namespace AtlasPlot.Plot3D.Plottables
             }
 
             Pixel textAnchor = anchor + Offset;
-            if (depth == DepthMode.Disabled && (BackgroundColor.A > 0 || BorderStyle.CanBeRendered))
+            if (depth == DepthMode.Disabled && (FillColor.A > 0 || BorderStyle.CanBeRendered))
             {
                 PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
-                TextBox.Draw(rp, Text, textAnchor, Alignment, size, FontSize, FontColor, BackgroundColor, BorderStyle, 3f);
+                TextBox.Draw(rp, Text, textAnchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, 3f);
                 return;
             }
 

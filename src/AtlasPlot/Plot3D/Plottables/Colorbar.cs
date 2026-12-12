@@ -113,7 +113,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 float y = bottom - (float)range.Normalize(tick.Position) * height;
                 rp.Primitives.Line(x1 - TickLength, y, 0, x1, y, 0);
                 if (TickLabelStyle.IsVisible)
-                    rp.DrawText(tick.Label, new Pixel(x1 + TickLabelPadding, y), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, Alignment.MiddleLeft);
+                    rp.DrawText(tick.Label, new Pixel(x1 + TickLabelPadding, y), TickLabelStyle.FontSize, TickLabelStyle.FontColor, Alignment.MiddleLeft);
             }
 
             // border
@@ -124,7 +124,7 @@ namespace AtlasPlot.Plot3D.Plottables
             rp.Primitives.DrawLines(rp, pixelSpace, BorderStyle, DepthMode.Disabled);
 
             if (Label.IsVisible && !string.IsNullOrEmpty(Label.Text))
-                rp.DrawText(Label.Text, new Pixel((x0 + x1) / 2, top - 6), Label.FontSize, Label.ForeColor, Alignment.LowerCenter);
+                rp.DrawText(Label.Text, new Pixel((x0 + x1) / 2, top - 6), Label.FontSize, Label.FontColor, Alignment.LowerCenter);
         }
     }
 }

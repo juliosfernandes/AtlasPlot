@@ -13,7 +13,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int i = 0; i < degrees.Length; i++)
                 radii[i] = Math.Cos(3 * degrees[i] * Math.PI / 180);
 
-            AxesPolar axes = figure.AddPolar();
+            AxesPolar axes = figure.AddAxesPolar();
             axes.AddLine(radii, degrees);
         }
 
@@ -31,7 +31,7 @@ namespace AtlasPlot.Cookbook.Pages
             cartesian.Plot.XLabel("angle (degrees)");
             cartesian.Plot.YLabel("radius");
 
-            AxesPolar polar = figure.AddPolar(grid[0, 1]);
+            AxesPolar polar = figure.AddAxesPolar(grid[0, 1]);
             polar.SetRadius(3, circles: 3);
             polar.AddLine(radii, degrees);
         }

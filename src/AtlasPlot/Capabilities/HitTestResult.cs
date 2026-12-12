@@ -29,18 +29,18 @@ namespace AtlasPlot
     /// </summary>
     public sealed class HitTestResult
     {
-        public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distancePx)
-            : this(plottable, index, coordinates, distancePx, 0.0, HitElementKind.Point)
+        public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distance)
+            : this(plottable, index, coordinates, distance, 0.0, HitElementKind.Point)
         {
         }
 
-        public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distancePx,
+        public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distance,
                              double depth, HitElementKind kind)
         {
             Plottable = plottable;
             Index = index;
             Coordinates = coordinates;
-            DistancePx = distancePx;
+            Distance = distance;
             Depth = depth;
             Kind = kind;
             Pixel = new Pixel(float.NaN, float.NaN);
@@ -56,7 +56,7 @@ namespace AtlasPlot
         public Coordinates3D Coordinates { get; private set; }
 
         /// <summary>Distance in pixels between the cursor and the element (0 when the pixel is inside a face).</summary>
-        public float DistancePx { get; private set; }
+        public float Distance { get; private set; }
 
         /// <summary>Normalized device depth of the hit (smaller = closer to the camera; 0 in 2D). Breaks ties between hits.</summary>
         public double Depth { get; private set; }
@@ -79,7 +79,7 @@ namespace AtlasPlot
         public bool IsBetterThan(HitTestResult other)
         {
             if (other == null) return true;
-            if (Math.Abs(DistancePx - other.DistancePx) > 1e-3f) return DistancePx < other.DistancePx;
+            if (Math.Abs(Distance - other.Distance) > 1e-3f) return Distance < other.Distance;
             return Depth < other.Depth;
         }
 

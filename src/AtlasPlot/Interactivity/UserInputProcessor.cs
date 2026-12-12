@@ -40,7 +40,7 @@ namespace AtlasPlot.Interactivity
     /// </summary>
     public interface IInputElement
     {
-        InputResult HandleInput(UserInputProcessor input, IUserAction action);
+        InputResult Execute(UserInputProcessor input, IUserAction action);
     }
 
     /// <summary>
@@ -156,7 +156,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>The topmost visible axes under <paramref name="pixel"/>, or null.</summary>
         public Axes AxesAt(Pixel pixel)
         {
-            return Figure.AxesAt(pixel, Width, Height);
+            return Figure.AxesAt(pixel);
         }
 
         /// <summary>Step 1: a mouse or keyboard action from the control. Returns true if the figure must be redrawn.</summary>
@@ -171,7 +171,7 @@ namespace AtlasPlot.Interactivity
             // an element that holds the mouse (a pressed button) gets everything until it lets go
             if (captured != null)
             {
-                InputResult own = captured.HandleInput(this, action);
+                InputResult own = captured.Execute(this, action);
                 if (!own.IsPrimary) captured = null;
                 return own.NeedsRedraw;
             }
@@ -179,10 +179,10 @@ namespace AtlasPlot.Interactivity
             // an element that takes input itself (a widget) gets the actions over it before any gesture
             if (primary == null && mouse != null)
             {
-                var element = Figure.ElementAt(mouse.Pixel, Width, Height) as IInputElement;
+                var element = Figure.ElementAt(mouse.Pixel) as IInputElement;
                 if (element != null)
                 {
-                    InputResult own = element.HandleInput(this, action);
+                    InputResult own = element.Execute(this, action);
                     if (own.IsPrimary) captured = element;
                     if (own.IsPrimary || own.Handled) return own.NeedsRedraw;
                 }

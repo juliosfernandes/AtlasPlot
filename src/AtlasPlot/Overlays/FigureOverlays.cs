@@ -17,10 +17,10 @@ namespace AtlasPlot.Overlays
         }
 
         /// <summary>Fill color (use a translucent color to see the content through it).</summary>
-        public Color Fill { get; set; } = Color.FromRgb(0, 160, 0, 50);
+        public Color FillColor { get; set; } = Color.FromRgb(0, 160, 0, 50);
 
         /// <summary>Outline color.</summary>
-        public Color Line { get; set; } = Color.FromRgb(0, 140, 0, 200);
+        public Color LineColor { get; set; } = Color.FromRgb(0, 140, 0, 200);
 
         /// <summary>Outline width in pixels (0: no outline).</summary>
         public float LineWidth { get; set; } = 1;
@@ -32,12 +32,12 @@ namespace AtlasPlot.Overlays
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             var r = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
-            using (var fill = new SKPaint { Color = new SKColor(Fill.R, Fill.G, Fill.B, Fill.A), Style = SKPaintStyle.Fill, IsAntialias = true })
+            using (var fill = new SKPaint { Color = new SKColor(FillColor.R, FillColor.G, FillColor.B, FillColor.A), Style = SKPaintStyle.Fill, IsAntialias = true })
                 canvas.DrawRect(r, fill);
             if (LineWidth <= 0) return;
             // inset by half the line width, so the outline is not clipped at the rectangle's edge
             float h = LineWidth / 2;
-            using (var line = new SKPaint { Color = new SKColor(Line.R, Line.G, Line.B, Line.A), Style = SKPaintStyle.Stroke, StrokeWidth = LineWidth, IsAntialias = true })
+            using (var line = new SKPaint { Color = new SKColor(LineColor.R, LineColor.G, LineColor.B, LineColor.A), Style = SKPaintStyle.Stroke, StrokeWidth = LineWidth, IsAntialias = true })
                 canvas.DrawRect(new SKRect(r.Left + h, r.Top + h, r.Right - h, r.Bottom - h), line);
         }
     }
@@ -47,11 +47,11 @@ namespace AtlasPlot.Overlays
     {
         public RectangleStyle(Color fill, Color line, float lineWidth = 1)
         {
-            Fill = fill; Line = line; LineWidth = lineWidth;
+            FillColor = fill; LineColor = line; LineWidth = lineWidth;
         }
 
-        public Color Fill { get; set; }
-        public Color Line { get; set; }
+        public Color FillColor { get; set; }
+        public Color LineColor { get; set; }
         public float LineWidth { get; set; }
 
         /// <summary>Translucent green: zoom to the rectangle (dragged left to right).</summary>

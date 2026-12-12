@@ -381,9 +381,9 @@ namespace AtlasPlot.Plot3D.Plottables
             list.Add((float)c.X); list.Add((float)c.Y); list.Add((float)c.Z);
         }
 
-        public override void Select(HitTestResult hit, bool additive)
+        public override void Select(HitTestResult hit, bool add)
         {
-            base.Select(hit, additive);
+            base.Select(hit, add);
             selectionGeometryDirty = true;
         }
 
@@ -393,7 +393,7 @@ namespace AtlasPlot.Plot3D.Plottables
             selectionGeometryDirty = true;
         }
 
-        /// <summary>Nearest quad under the pixel (front-most), or null. <paramref name="tolerancePx"/> is not used for faces.</summary>
+        /// <summary>Nearest quad under the pixel (front-most), or null. <paramref name="tolerance"/> is not used for faces.</summary>
         /// <summary>Element hover: the quad under the cursor, outlined and lightly filled (front-most quad only).</summary>
         protected override void RenderElementHighlight(RenderPack rp, HitTestResult hit)
         {
@@ -425,7 +425,7 @@ namespace AtlasPlot.Plot3D.Plottables
             });
         }
 
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             return HitTestAllFaces(pixel).FirstOrDefault();
         }

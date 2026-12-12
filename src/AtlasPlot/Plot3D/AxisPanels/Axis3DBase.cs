@@ -123,7 +123,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                     if (!tick.IsMajor || string.IsNullOrEmpty(tick.Label)) continue;
                     Pixel p;
                     if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
-                    rp.DrawText(tick.Label, p + dir * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, alignment);
+                    rp.DrawText(tick.Label, p + dir * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.FontColor, alignment);
                     PixelSize size = rp.Graphics.MeasureText(tick.Label, TickLabelStyle.FontSize);
                     labelExtent = Math.Max(labelExtent, Math.Abs(size.Width * dir.X) + Math.Abs(size.Height * dir.Y));
                 }
@@ -139,11 +139,11 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 float s = Label.FontSize, cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
                 Pixel center = mid + dir * (distance + s * 0.6f);
                 var frame = new TextFrame(center, new Pixel(s * cos, -s * sin), new Pixel(s * sin, s * cos), -1);
-                rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.ForeColor, Alignment.MiddleCenter, DepthMode.Disabled);
+                rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.FontColor, Alignment.MiddleCenter, DepthMode.Disabled);
             }
             else
             {
-                rp.DrawText(Label.Text, mid + dir * distance, Label.FontSize, Label.ForeColor, alignment);
+                rp.DrawText(Label.Text, mid + dir * distance, Label.FontSize, Label.FontColor, alignment);
             }
         }
 
