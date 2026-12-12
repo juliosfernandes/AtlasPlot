@@ -88,11 +88,13 @@
     <Compile Include="Cookbook3D\Transforms.cs" />
     <Compile Include="Cookbook3D\TriSurfacesAndScatter.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
+    <Compile Include="Cookbook\HitTests.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
     <Compile Include="Cookbook\Selection.cs" />
+    <Compile Include="Examples2D\HandleRectangle.cs" />
     <Compile Include="Examples3D\Bubble3D.cs" />
     <Compile Include="Examples3D\Quiver3D.cs" />
     <Compile Include="Examples3D\SampleAnimations.cs" />

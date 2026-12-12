@@ -91,6 +91,12 @@ namespace AtlasPlot.Interactivity
         /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
         public DragPhase Phase { get; set; }
 
+        /// <summary>
+        /// What is under <see cref="Pixel"/>, for SelectItem, Hover, ContextMenu and the Begin of DragItem (null:
+        /// nothing). Filled in before <see cref="UserInputProcessor.ActionStarting"/>; a handler can replace it.
+        /// </summary>
+        public HitTestResult Hit { get; set; }
+
         /// <summary>For <see cref="FigureIntent.DragItem"/>: where the drag started, in figure pixels.</summary>
         public Pixel Start { get; set; }
 

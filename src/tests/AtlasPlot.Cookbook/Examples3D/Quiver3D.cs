@@ -23,10 +23,10 @@ namespace AtlasPlot.Cookbook
     /// Plottable3DBase does the bookkeeping (visibility, axes, legend text, geometry caching, selection and hover
     /// drawing). A subclass only says what its data limits are, how to build its geometry (in data units, once per
     /// data change) and how to draw it (every frame, through <c>rp.Graphics</c>, so it works with OpenGL, SVG, Skia
-    /// and PDF). Implementing <see cref="IHitTestable3D"/>/<see cref="ISelectable3D"/> adds hover and click selection.
+    /// and PDF). Implementing <see cref="IHitTestable"/>/<see cref="ISelectable"/> adds hover and click selection.
     /// </para>
     /// </summary>
-    public class Quiver3D : Plottable3DBase, IHitTestable3D, ISelectable3D, IHasColorAxis
+    public class Quiver3D : Plottable3DBase, IHitTestable, ISelectable, IHasColorAxis
     {
         private readonly MeshData arrows = new MeshData();
         private Coordinates3D[] origins;

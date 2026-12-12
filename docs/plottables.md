@@ -17,13 +17,22 @@ make your own plottable selectable, implement the interfaces you need.
 
 | Capability | The plottable | Used by |
 |---|---|---|
-| `IHitTestable` | says which item is under a pixel | click selection and highlight |
+| `IHitTestable` | says what of it is under a pixel: a `HitTestResult` | everything below |
 | `ISelectable` | keeps its selected items and draws them; raises `SelectionChanged` | left click (Ctrl adds) |
 | `ISelectableRegion` | selects or deselects the items inside a rectangle | Ctrl + left drag: → selects, ← deselects |
 | `IHighlightable` | draws the item under the mouse highlighted | moving the mouse |
 | `IDraggable` | moves one of its items, or all of it, with the mouse | left drag that starts on it |
 
 Pixels are the plottable's drawing pixels: figure pixels in 2D, the axes' viewport pixels in 3D.
+
+## Hit tests
+
+A hit test returns a `HitTestResult`, the same in 2D and 3D: the plottable, the item (`Index`, `Kind`), the
+distance in pixels, the data coordinates, the mouse pixel and a `Tag` for anything only the plottable understands,
+such as which handle of a shape was hit. The axes picks the nearest hit (the topmost on a tie) among the plottables
+that can take the action and hands that same result to `Select`, `BeginDrag` and `Highlight`, so the plottable never
+tests twice. Your code sees it too: `e.Hit` in the interaction events and `menu.Hit` in the context menu, and
+`axes.HitTest(pixel)` asks directly. Recipes: [Hit tests](cookbook/hit-tests.md).
 
 Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); the 3D
 plottables are hit-testable, selectable and highlight under the mouse, and `Scatter3D` also selects regions.

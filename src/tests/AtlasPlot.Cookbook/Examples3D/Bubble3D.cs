@@ -17,7 +17,7 @@ namespace AtlasPlot.Cookbook
     /// axes' data scale, so it is round on screen whatever the axis ranges (normals get the inverse scaling).
     /// </para>
     /// </summary>
-    public class Bubble3D : Plottable3DBase, IHitTestable3D, ISelectable3D, IHasColorAxis
+    public class Bubble3D : Plottable3DBase, IHitTestable, ISelectable, IHasColorAxis
     {
         private readonly MeshData mesh = new MeshData();
         private Coordinates3D[] centers;

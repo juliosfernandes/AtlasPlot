@@ -9,7 +9,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// <see cref="MarkerStyle"/> with shortcut properties, plus optional coloring by Z through a colormap.
     /// </summary>
     public class Scatter3D : Plottable3DBase,
-        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable3D, ISelectable3D, ITransparent, ISelectableRegion
+        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, ISelectableRegion
     {
         private readonly MeshData mesh = new MeshData();
         private IColormap colormap;
