@@ -23,6 +23,43 @@ namespace AtlasPlot
             // ScottPlot clears the whole canvas before drawing when its background is transparent; in a figure that
             // would erase the axes drawn before this one
             Plot.RenderManager.ClearCanvasBeforeEachRender = false;
+            ApplyDefaultStyle(Plot);
+        }
+
+        private const float MajorTickLength = 6, MinorTickLength = 3;
+
+        /// <summary>
+        /// AtlasPlot's look for 2D axes: tick marks inside the data area (major and minor), a light gray major grid
+        /// and a very light minor grid with ten divisions per major step.
+        /// </summary>
+        private static void ApplyDefaultStyle(ScottPlot.Plot plot)
+        {
+            plot.Grid.MajorLineColor = ScottPlot.Color.FromHex("#D4D4D4");
+            plot.Grid.MajorLineWidth = 1;
+            plot.Grid.MinorLineColor = ScottPlot.Color.FromHex("#EFEFEF");
+            plot.Grid.MinorLineWidth = 1;
+
+            foreach (ScottPlot.IAxis axis in new ScottPlot.IAxis[] { plot.Axes.Bottom, plot.Axes.Left })
+            {
+                var numeric = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
+                if (numeric != null) numeric.MinorTickGenerator = new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
+
+                // a negative length draws the tick marks inward, into the data area
+                axis.MajorTickStyle.Length = -MajorTickLength;
+                axis.MinorTickStyle.Length = -MinorTickLength;
+            }
+
+            // ScottPlot places tick labels past the tick's end: with inward ticks, move them back outside the frame
+            plot.Axes.Bottom.TickLabelStyle.OffsetY = MajorTickLength + 2;
+            plot.Axes.Left.TickLabelStyle.OffsetX = -MajorTickLength;
+            // the bottom axis measures its height with the (now negative) tick length: give the axis label that room back
+            var bottom = plot.Axes.Bottom as ScottPlot.AxisPanels.AxisBase;
+            if (bottom != null)
+            {
+                ScottPlot.PixelPadding padding = bottom.PaddingBetweenTickAndAxisLabels;
+                padding.Top += 2 * MajorTickLength + 2;
+                bottom.PaddingBetweenTickAndAxisLabels = padding;
+            }
         }
 
         /// <summary>The ScottPlot plot that holds this axes' content: add plottables, set labels and limits on it.</summary>
