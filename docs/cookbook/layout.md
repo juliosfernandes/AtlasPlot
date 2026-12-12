@@ -10,6 +10,8 @@ Recipes on this page:
 - [Cells that span rows or columns](#layout-spans)
 - [An inset](#layout-inset)
 - [3D and 2D in one figure](#layout-mixed3-d2-d)
+- [Shared X axes](#layout-shared-x)
+- [Shared 3D view](#layout-shared-view)
 - [Axes anywhere, in z-order](#layout-free-rectangles)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -109,6 +111,48 @@ profile.Plot.Title("cut at y = 0");
 
 Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
 inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
+```
+
+<a id="layout-shared-x"></a>
+
+## Shared X axes
+
+Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.
+
+<img src="../images/cookbook/layout-shared-x.png" alt="Shared X axes">
+
+<sub>[PNG](../images/cookbook/layout-shared-x.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedX`</sub>
+
+```cs
+Axes2D[,] axes = figure.Subplots2D(2, 1, shareX: true);
+
+double[] xs1 = SampleData.Linspace(0, 6, 61);
+double[] xs2 = SampleData.Linspace(2, 10, 81);
+axes[0, 0].Plot.Add.Scatter(xs1, SampleData.Sin(61)).MarkerSize = 0;
+axes[1, 0].Plot.Add.Scatter(xs2, SampleData.Sin(81, amplitude: 3)).MarkerSize = 0;
+axes[0, 0].Plot.Title("x from 0 to 6");
+axes[1, 0].Plot.Title("x from 2 to 10, same X limits");
+```
+
+<a id="layout-shared-view"></a>
+
+## Shared 3D view
+
+ShareView links the view direction of 3D axes: the second axes turns to the first one's view, and rotating any of them turns all.
+
+<img src="../images/cookbook/layout-shared-view.png" alt="Shared 3D view">
+
+<sub>[PNG](../images/cookbook/layout-shared-view.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedView`</sub>
+
+```cs
+GridSpec grid = figure.Grid(1, 2);
+Axes3D left = figure.AddAxes3D(grid[0, 0]);
+Axes3D right = figure.AddAxes3D(grid[0, 1]);
+left.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+right.Plot.Add.Function(SampleData.Sinc, -10, 10, -10, 10, 40, 40);
+
+left.ShareView(right);
+left.Rotate(-60, 25);   // turns both
 ```
 
 <a id="layout-free-rectangles"></a>

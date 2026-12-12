@@ -39,7 +39,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-102 recipes in 20 categories. Click a figure to see its code.
+104 recipes in 20 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -51,7 +51,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-subplots"><img src="docs/images/cookbook/layout-subplots.png" width="200" alt="A grid of subplots"><br><sub>A grid of subplots</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-spans"><img src="docs/images/cookbook/layout-spans.png" width="200" alt="Cells that span rows or columns"><br><sub>Cells that span rows or columns</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-inset"><img src="docs/images/cookbook/layout-inset.png" width="200" alt="An inset"><br><sub>An inset</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-mixed3-d2-d"><img src="docs/images/cookbook/layout-mixed3-d2-d.png" width="200" alt="3D and 2D in one figure"><br><sub>3D and 2D in one figure</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-free-rectangles"><img src="docs/images/cookbook/layout-free-rectangles.png" width="200" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-shared-x"><img src="docs/images/cookbook/layout-shared-x.png" width="200" alt="Shared X axes"><br><sub>Shared X axes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-shared-view"><img src="docs/images/cookbook/layout-shared-view.png" width="200" alt="Shared 3D view"><br><sub>Shared 3D view</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-free-rectangles"><img src="docs/images/cookbook/layout-free-rectangles.png" width="200" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
 </table>
 
 **[Polar axes](docs/cookbook/polar.md)**
