@@ -18,11 +18,13 @@ jobs:
       - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
       # the VS2017 solution (old-style projects, net461, C# 7.3), as Visual Studio 2017 builds it
       - run: msbuild src/AtlasPlot.sln /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
-      - name: Native Skia libraries in the demo output
+      - name: Native Skia and HarfBuzz libraries in the demo output
         shell: pwsh
         run: |
           foreach ($arch in 'x86', 'x64', 'arm64') {
-            if (-not (Test-Path "src/tests/AtlasPlot.Demo/bin/Release/$arch/libSkiaSharp.dll")) { throw "missing $arch/libSkiaSharp.dll" }
+            foreach ($lib in 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll') {
+              if (-not (Test-Path "src/tests/AtlasPlot.Demo/bin/Release/$arch/$lib")) { throw "missing $arch/$lib" }
+            }
           }
       - name: Run the demo headless (loads every assembly, renders a PNG with Skia)
         shell: pwsh
@@ -30,6 +32,7 @@ jobs:
           $p = Start-Process src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -ArgumentList "$PWD\demo.png" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "demo exited with $($p.ExitCode)" }
           if (-not (Test-Path demo.png)) { throw "demo.png was not written" }
+          if (-not (Test-Path demo.scottplot.png)) { throw "demo.scottplot.png (libs/ScottPlot) was not written" }
           Write-Host "demo.png: $((Get-Item demo.png).Length) bytes"
       - name: Render every cookbook recipe
         run: src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output

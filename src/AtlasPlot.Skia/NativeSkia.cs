@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace AtlasPlot.Skia
 {
     /// <summary>
-    /// Makes libSkiaSharp.dll loadable on .NET Framework. A .NET Framework 4.6.1 project uses SkiaSharp's
+    /// Makes libSkiaSharp.dll and libHarfBuzzSharp.dll loadable on .NET Framework. A .NET Framework 4.6.1 project uses SkiaSharp's
     /// netstandard2.0 assembly, which only looks for the native library next to the executable, while the native
     /// libraries are copied into x86\, x64\ and arm64\ folders. Loading the one that matches the process from its
     /// folder first means SkiaSharp finds it already loaded. Does nothing where the library is found the usual way
@@ -32,8 +32,12 @@ namespace AtlasPlot.Skia
                 string cpu = Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "";
                 string arch = cpu.Equals("ARM64", StringComparison.OrdinalIgnoreCase) ? "arm64"
                     : Environment.Is64BitProcess ? "x64" : "x86";
-                string path = Path.Combine(Path.Combine(baseDir, arch), "libSkiaSharp.dll");
-                if (File.Exists(path)) LoadLibrary(path);
+                // libHarfBuzzSharp.dll: the text shaper ScottPlot uses (libs/ScottPlot), same folder layout
+                foreach (string name in new[] { "libSkiaSharp.dll", "libHarfBuzzSharp.dll" })
+                {
+                    string path = Path.Combine(Path.Combine(baseDir, arch), name);
+                    if (File.Exists(path)) LoadLibrary(path);
+                }
             }
             catch (Exception)
             {

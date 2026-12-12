@@ -55,6 +55,18 @@
       <HintPath>$(MSBuildExtensionsPath)\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\netstandard.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="ScottPlot">
+      <HintPath>..\..\libs\ScottPlot\ScottPlot.dll</HintPath>
+    </Reference>
+    <Reference Include="SkiaSharp.HarfBuzz">
+      <HintPath>..\..\libs\ScottPlot\SkiaSharp.HarfBuzz.dll</HintPath>
+    </Reference>
+    <Reference Include="HarfBuzzSharp">
+      <HintPath>..\..\libs\ScottPlot\HarfBuzzSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ValueTuple">
+      <HintPath>..\..\libs\ScottPlot\System.ValueTuple.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -83,6 +95,23 @@
     </None>
     <None Include="..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-arm64\native\libSkiaSharp.dll">
       <Link>arm64\libSkiaSharp.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\libs\ScottPlot\x86\libHarfBuzzSharp.dll">
+      <Link>x86\libHarfBuzzSharp.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+    <None Include="..\..\libs\ScottPlot\x64\libHarfBuzzSharp.dll">
+      <Link>x64\libHarfBuzzSharp.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+    <None Include="..\..\libs\ScottPlot\arm64\libHarfBuzzSharp.dll">
+      <Link>arm64\libHarfBuzzSharp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>

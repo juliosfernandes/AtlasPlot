@@ -1,0 +1,62 @@
+name: scottplot
+
+# Builds the ScottPlot 5 core for .NET Framework 4.6.1 (ScottPlot is C# 12; VS2017 only compiles C# 7.3) against
+# SkiaSharp 2.88.9, the version AtlasPlot.Skia uses, tests the binaries from a C# 7.3 / net461 program on x64 and x86
+# and commits them to libs/ScottPlot. Run it by hand (Actions > scottplot > Run workflow) to move to another ScottPlot
+# version, or change tools/scottplot.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scottplot:
+        description: ScottPlot tag
+        default: "5.1.59"
+  push:
+    branches: [main]
+    paths:
+      - tools/scottplot/**
+      - .github/workflows/scottplot.yml
+
+env:
+  SCOTTPLOT_TAG: ${{ github.event.inputs.scottplot || '5.1.59' }}
+  SKIASHARP: "2.88.9"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # commits libs/ScottPlot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build ScottPlot ${{ env.SCOTTPLOT_TAG }} for net461 (SkiaSharp ${{ env.SKIASHARP }})
+        shell: pwsh
+        run: ./tools/scottplot/build.ps1 -ScottPlotTag $env:SCOTTPLOT_TAG -SkiaSharpVersion $env:SKIASHARP -Output out/ScottPlot
+      - name: Smoke test (net461, C# 7.3), x64 and x86
+        shell: pwsh
+        run: |
+          $lib = (Resolve-Path out/ScottPlot).Path
+          foreach ($arch in "x64", "x86") {
+            dotnet build tools/scottplot/smoke/ScottPlotSmoke.csproj -c Release -o "smoke-$arch" "-p:PlatformTarget=$arch" "-p:LibDir=$lib" "-p:BaseIntermediateOutputPath=$PWD/smoke-obj-$arch/" -v:minimal -clp:NoSummary
+            if ($LASTEXITCODE) { throw "smoke build failed ($arch)" }
+            New-Item -ItemType Directory -Force out/smoke | Out-Null
+            & "smoke-$arch/ScottPlotSmoke.exe" "out/smoke/smoke-$arch.png"
+            if ($LASTEXITCODE) { throw "smoke test failed ($arch)" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scottplot-net461
+          path: out
+      - name: Commit libs/ScottPlot
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          rm -rf libs/ScottPlot && mkdir -p libs && cp -r out/ScottPlot libs/ScottPlot
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add libs/ScottPlot
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "libs/ScottPlot: ScottPlot ${SCOTTPLOT_TAG} for net461 (SkiaSharp ${SKIASHARP})"
+          git push -q origin HEAD:main

@@ -15,6 +15,13 @@
 | `tests/AtlasPlot.Demo` | demo application | |
 | `examples/*` | complete example programs shown in the docs | |
 
+## ScottPlot
+
+2D axes are built on [ScottPlot](https://scottplot.net) 5. ScottPlot is written in C# 12, which Visual Studio 2017
+cannot compile, so `libs/ScottPlot` holds binaries compiled for .NET Framework 4.6.1 against SkiaSharp 2.88.9, the
+SkiaSharp of `AtlasPlot.Skia`: one SkiaSharp for 2D and 3D in the same application. The `scottplot` workflow builds
+them from unchanged upstream sources (`tools/scottplot`), tests them from a C# 7.3 program and commits them.
+
 ## How the documentation is built
 
 - Recipes are C# methods in `src/tests/AtlasPlot.Cookbook/Cookbook`; `AtlasPlot.RenderTests` renders each one to a PNG.

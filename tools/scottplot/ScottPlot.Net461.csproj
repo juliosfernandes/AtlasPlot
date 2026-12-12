@@ -1,0 +1,41 @@
+<!--
+  Builds the ScottPlot 5 core (upstream sources, unchanged) as a .NET Framework 4.6.1 library.
+  ScottPlot is written in C# 12, which VS2017 cannot compile, so this project is built with the dotnet SDK
+  (tools/scottplot/build.ps1 or the scottplot workflow) and AtlasPlot references the binaries in libs/ScottPlot.
+  ScottPlotSrc: the folder src/ScottPlot5/ScottPlot5 of a ScottPlot checkout.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net461</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>ScottPlot</AssemblyName>
+    <RootNamespace>ScottPlot</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);NU1701;CS1591;CS1587;CS1573;CS1572;CS1570;CS1574;CS1584;CS8981;CS0436</NoWarn>
+    <ScottPlotVersion Condition="'$(ScottPlotVersion)' == ''">5.0.0</ScottPlotVersion>
+    <Version>$(ScottPlotVersion)</Version>
+    <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.0</SkiaSharpVersion>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(ScottPlotSrc)/**/*.cs" Exclude="$(ScottPlotSrc)/bin/**;$(ScottPlotSrc)/obj/**" />
+  </ItemGroup>
+
+  <!-- SkiaSharp 2.88 lacks a few SkiaSharp 3 APIs that ScottPlot uses: small stand-ins -->
+  <ItemGroup Condition="$(SkiaSharpVersion.StartsWith('2.'))">
+    <Compile Include="compat/SkiaSharp288.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="$(SkiaSharpVersion)" />
+    <PackageReference Include="System.ValueTuple" Version="4.5.0" />
+  </ItemGroup>
+</Project>
