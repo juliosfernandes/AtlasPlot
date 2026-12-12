@@ -1,0 +1,201 @@
+import os, glob
+# Regenerates the old-style (VS2017) .csproj and packages.config files: every *.cs under each project folder is compiled.
+# Also regenerates src/AtlasPlot.sln. Usage: python tools/gen_csproj.py
+# Run it after adding or removing .cs files (VS2017 lists every file in an old-style project).
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+GUIDS = {
+    'AtlasPlot': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E01}',
+    'AtlasPlot.Skia': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E02}',
+    'AtlasPlot.OpenGL': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E03}',
+    'AtlasPlot.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}',
+    'AtlasPlot.Demo': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E05}',
+}
+
+def ref(name, version, path):
+    return (f'    <Reference Include="{name}">\n'
+            f'      <HintPath>..\\..\\packages\\{path}</HintPath>\n'
+            f'    </Reference>')
+
+OPENTK = ref('OpenTK', '3.3.3', 'OpenTK.3.3.3\\lib\\net20\\OpenTK.dll')
+GLCONTROL = ref('OpenTK.GLControl', '3.3.3', 'OpenTK.GLControl.3.3.3\\lib\\net20\\OpenTK.GLControl.dll')
+SKIA = '\n'.join([
+    # SkiaSharp 2.88 ships lib\net462 at the lowest for .NET Framework, so a net461 project uses its netstandard2.0 build
+    ref('SkiaSharp', '2.88.9', 'SkiaSharp.2.88.9\\lib\\netstandard2.0\\SkiaSharp.dll'),
+    ref('System.Memory', '4.5.5', 'System.Memory.4.5.5\\lib\\net461\\System.Memory.dll'),
+    ref('System.Buffers', '4.5.1', 'System.Buffers.4.5.1\\lib\\net461\\System.Buffers.dll'),
+    ref('System.Numerics.Vectors', '4.5.0', 'System.Numerics.Vectors.4.5.0\\lib\\net46\\System.Numerics.Vectors.dll'),
+    ref('System.Runtime.CompilerServices.Unsafe', '4.5.3', 'System.Runtime.CompilerServices.Unsafe.4.5.3\\lib\\net461\\System.Runtime.CompilerServices.Unsafe.dll'),
+    # A netstandard2.0 assembly needs netstandard.dll: the .NET Framework facade (type forwards to mscorlib) that
+    # MSBuild ships since VS2017 15.3, referenced explicitly because the implicit facade expansion is not reliable
+    # across VS2017 installs; that expansion is turned off (DependsOnNETStandard=false) so newer MSBuild does not
+    # add a second reference. At run time netstandard.dll comes from .NET Framework 4.7.1 and later.
+    '    <Reference Include="netstandard">\n'
+    '      <HintPath>$(MSBuildExtensionsPath)\\Microsoft\\Microsoft.NET.Build.Extensions\\net461\\lib\\netstandard.dll</HintPath>\n'
+    '      <Private>False</Private>\n'
+    '    </Reference>',
+])
+
+# The netstandard2.0 SkiaSharp.dll looks for libSkiaSharp.dll next to the executable, not in the x86\ / x64\
+# folders the NativeAssets targets use for .NET Framework. AtlasPlot.Skia copies the native libraries into
+# x86\, x64\ and arm64\ itself (these items flow to every project that references AtlasPlot.Skia) and
+# NativeSkia.cs loads the right one before SkiaSharp's first call.
+SKIA_NATIVE = '  <ItemGroup>\n' + ''.join(
+    f'    <None Include="..\\..\\packages\\SkiaSharp.NativeAssets.Win32.2.88.9\\runtimes\\win-{a}\\native\\libSkiaSharp.dll">\n'
+    f'      <Link>{a}\\libSkiaSharp.dll</Link>\n'
+    '      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>\n'
+    '      <Visible>false</Visible>\n'
+    '    </None>\n'
+    for a in ['x86', 'x64', 'arm64']) + '  </ItemGroup>'
+
+PK_OPENTK = '  <package id="OpenTK" version="3.3.3" targetFramework="net461" />'
+PK_GLCONTROL = '  <package id="OpenTK.GLControl" version="3.3.3" targetFramework="net461" />'
+PK_SKIA = '\n'.join([
+    '  <package id="SkiaSharp" version="2.88.9" targetFramework="net461" />',
+    '  <package id="SkiaSharp.NativeAssets.Win32" version="2.88.9" targetFramework="net461" />',
+    '  <package id="System.Buffers" version="4.5.1" targetFramework="net461" />',
+    '  <package id="System.Memory" version="4.5.5" targetFramework="net461" />',
+    '  <package id="System.Numerics.Vectors" version="4.5.0" targetFramework="net461" />',
+    '  <package id="System.Runtime.CompilerServices.Unsafe" version="4.5.3" targetFramework="net461" />',
+])
+
+
+def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False):
+    files = sorted(os.path.relpath(p, folder).replace('/', '\\')
+                   for p in glob.glob(folder + '/**/*.cs', recursive=True))
+    compile_items = '\n'.join(f'    <Compile Include="{f}" />' for f in files)
+    sys_items = '\n'.join(f'    <Reference Include="{r}" />' for r in sysrefs)
+    proj_items = '\n'.join(
+        f'    <ProjectReference Include="{path}">\n      <Project>{GUIDS[n]}</Project>\n      <Name>{n}</Name>\n    </ProjectReference>'
+        for n, path in projrefs)
+    extra = '    <DependsOnNETStandard>false</DependsOnNETStandard>\n' if netstandard else ''
+    if output in ('WinExe', 'Exe'):
+        extra += (f'    <StartupObject>{name}.Program</StartupObject>\n'
+                 '    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>\n')
+    text = f'''<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{GUIDS[name]}</ProjectGuid>
+    <OutputType>{output}</OutputType>
+    <RootNamespace>{name}</RootNamespace>
+    <AssemblyName>{name}</AssemblyName>
+    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>true</Deterministic>
+{extra}  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\\Debug\\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\\Release\\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+{refs}
+{sys_items}
+  </ItemGroup>
+  <ItemGroup>
+{compile_items}
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+  </ItemGroup>
+'''
+    resources = sorted(os.path.relpath(p, folder).replace('/', '\\') for p in glob.glob(folder + '/*.bin') + glob.glob(folder + '/*.ttf'))
+    if resources:
+        text += '  <ItemGroup>\n' + ''.join(
+            f'    <EmbeddedResource Include="{r}">\n      <LogicalName>{name}.{r}</LogicalName>\n    </EmbeddedResource>\n'
+            for r in resources) + '  </ItemGroup>\n'
+    if items:
+        text += items + '\n'
+    if projrefs:
+        text += f'  <ItemGroup>\n{proj_items}\n  </ItemGroup>\n'
+    text += '  <Import Project="$(MSBuildToolsPath)\\Microsoft.CSharp.targets" />\n'
+    if imports:
+        text += imports + '\n'
+    text += '</Project>\n'
+    # the NuGet packages folder sits next to the solution (src/AtlasPlot.sln)
+    pkg = os.path.relpath('src/packages', folder).replace('/', '\\') + '\\'
+    text = text.replace('..\\..\\packages\\', pkg)
+    open(f'{folder}/{name}.csproj', 'w').write(text)
+
+
+def packages(folder, *entries):
+    body = '\n'.join(entries)
+    open(f'{folder}/packages.config', 'w').write(
+        f'<?xml version="1.0" encoding="utf-8"?>\n<packages>\n{body}\n</packages>\n')
+
+
+
+core_sys = ['System', 'System.Core', 'System.Drawing', 'System.Numerics', 'System.Xml', 'System.Xml.Linq']
+neutral_sys = ['System', 'System.Core', 'System.Numerics', 'System.Xml', 'System.Xml.Linq']
+
+# the core is platform-neutral: no System.Drawing, no SkiaSharp, no OpenGL (it also builds as netstandard2.0)
+csproj('AtlasPlot', 'src/AtlasPlot', 'Library', '', neutral_sys, [])
+packages('src/AtlasPlot')
+
+csproj('AtlasPlot.Skia', 'src/AtlasPlot.Skia', 'Library', SKIA, core_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], items=SKIA_NATIVE, netstandard=True)
+packages('src/AtlasPlot.Skia', PK_SKIA)
+
+csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', '', neutral_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')])
+packages('src/AtlasPlot.OpenGL')
+
+csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
+       core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.Skia', '..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+packages('src/AtlasPlot.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
+csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
+       core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')],
+       netstandard=True)
+packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
+# the solution (VS2017 format)
+SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
+                ('AtlasPlot.Skia', 'AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
+                ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+                ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
+                ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj')]
+CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
+sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
+       'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']
+for n, p in SLN_PROJECTS:
+    sln += [f'Project("{CS}") = "{n}", "{p}", "{GUIDS[n]}"', 'EndProject']
+sln += ['Global', '\tGlobalSection(SolutionConfigurationPlatforms) = preSolution',
+        '\t\tDebug|Any CPU = Debug|Any CPU', '\t\tRelease|Any CPU = Release|Any CPU', '\tEndGlobalSection',
+        '\tGlobalSection(ProjectConfigurationPlatforms) = postSolution']
+for n, _ in SLN_PROJECTS:
+    for c in ('Debug', 'Release'):
+        sln += [f'\t\t{GUIDS[n]}.{c}|Any CPU.ActiveCfg = {c}|Any CPU', f'\t\t{GUIDS[n]}.{c}|Any CPU.Build.0 = {c}|Any CPU']
+sln += ['\tEndGlobalSection', '\tGlobalSection(SolutionProperties) = preSolution', '\t\tHideSolutionNode = FALSE',
+        '\tEndGlobalSection', 'EndGlobal', '']
+open('src/AtlasPlot.sln', 'w', newline='\r\n').write('\n'.join(sln))
+print('ok')

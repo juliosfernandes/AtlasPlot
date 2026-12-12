@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - run: nuget restore src/AtlasPlot.sln
+      # the hosted runner has no .NET Framework 4.6.1 targeting pack; use the official reference assemblies package
+      - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
+      # the VS2017 solution (old-style projects, net461, C# 7.3), as Visual Studio 2017 builds it
+      - run: msbuild src/AtlasPlot.sln /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+      - name: Native Skia libraries in the demo output
+        shell: pwsh
+        run: |
+          foreach ($arch in 'x86', 'x64', 'arm64') {
+            if (-not (Test-Path "src/tests/AtlasPlot.Demo/bin/Release/$arch/libSkiaSharp.dll")) { throw "missing $arch/libSkiaSharp.dll" }
+          }
+      - name: Run the demo headless (loads every assembly, renders a PNG with Skia)
+        shell: pwsh
+        run: |
+          $p = Start-Process src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -ArgumentList "$PWD\demo.png" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "demo exited with $($p.ExitCode)" }
+          if (-not (Test-Path demo.png)) { throw "demo.png was not written" }
+          Write-Host "demo.png: $((Get-Item demo.png).Length) bytes"
+      # the platform-neutral libraries also build as netstandard2.0 with the dotnet SDK
+      - name: Build the netstandard2.0 libraries
+        run: |
+          dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
+          dotnet build src/AtlasPlot.Skia/AtlasPlot.Skia.Standard.csproj -c Release -v:minimal
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the netstandard2.0 libraries
+        run: |
+          dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
+          dotnet build src/AtlasPlot.Skia/AtlasPlot.Skia.Standard.csproj -c Release -v:minimal
