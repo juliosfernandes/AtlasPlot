@@ -53,6 +53,22 @@ SKIA_NATIVE = '  <ItemGroup>\n' + ''.join(
     '    </None>\n'
     for a in ['x86', 'x64', 'arm64']) + '  </ItemGroup>'
 
+# ScottPlot 5 compiled for net461 against SkiaSharp 2.88.9 (libs/ScottPlot, built by tools/scottplot and the scottplot
+# workflow). SkiaSharp itself comes from the NuGet package above (the same 2.88.9 assembly).
+def libref(name):
+    return (f'    <Reference Include="{name}">\n'
+            f'      <HintPath>..\\..\\libs\\ScottPlot\\{name}.dll</HintPath>\n'
+            f'    </Reference>')
+
+SCOTTPLOT = '\n'.join(libref(n) for n in ['ScottPlot', 'SkiaSharp.HarfBuzz', 'HarfBuzzSharp', 'System.ValueTuple'])
+SCOTTPLOT_NATIVE = '  <ItemGroup>\n' + ''.join(
+    f'    <None Include="..\\..\\libs\\ScottPlot\\{a}\\libHarfBuzzSharp.dll">\n'
+    f'      <Link>{a}\\libHarfBuzzSharp.dll</Link>\n'
+    '      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>\n'
+    '      <Visible>false</Visible>\n'
+    '    </None>\n'
+    for a in ['x86', 'x64', 'arm64']) + '  </ItemGroup>'
+
 PK_OPENTK = '  <package id="OpenTK" version="3.3.3" targetFramework="net461" />'
 PK_GLCONTROL = '  <package id="OpenTK.GLControl" version="3.3.3" targetFramework="net461" />'
 PK_SKIA = '\n'.join([
@@ -140,6 +156,8 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     # the NuGet packages folder sits next to the solution (src/AtlasPlot.sln)
     pkg = os.path.relpath('src/packages', folder).replace('/', '\\') + '\\'
     text = text.replace('..\\..\\packages\\', pkg)
+    libs = os.path.relpath('libs', folder).replace('/', '\\') + '\\'
+    text = text.replace('..\\..\\libs\\', libs)
     open(f'{folder}/{name}.csproj', 'w').write(text)
 
 
@@ -157,8 +175,8 @@ neutral_sys = ['System', 'System.Core', 'System.Numerics', 'System.Xml', 'System
 csproj('AtlasPlot', 'src/AtlasPlot', 'Library', '', neutral_sys, [])
 packages('src/AtlasPlot')
 
-csproj('AtlasPlot.Skia', 'src/AtlasPlot.Skia', 'Library', SKIA, core_sys,
-       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], items=SKIA_NATIVE, netstandard=True)
+csproj('AtlasPlot.Skia', 'src/AtlasPlot.Skia', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], items=SKIA_NATIVE + '\n' + SCOTTPLOT_NATIVE, netstandard=True)
 packages('src/AtlasPlot.Skia', PK_SKIA)
 
 csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', '', neutral_sys,
@@ -172,7 +190,7 @@ csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' 
         ('AtlasPlot.Skia', '..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
 packages('src/AtlasPlot.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
-csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
+csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),

@@ -16,6 +16,15 @@ namespace AtlasPlot.Skia
             get { return typeof(SKCanvas).Assembly.GetName().Version.ToString(); }
         }
 
+        /// <summary>
+        /// Loads the native Skia and HarfBuzz libraries that match the process (x86\, x64\ or arm64\ next to the
+        /// executable) on .NET Framework. AtlasPlot calls it itself; call it before using SkiaSharp or ScottPlot directly.
+        /// </summary>
+        public static void EnsureNativeLibraries()
+        {
+            NativeSkia.EnsureLoaded();
+        }
+
         /// <summary>Draws a figure on a canvas, in a <paramref name="width"/> × <paramref name="height"/> pixel area.</summary>
         public static void Render(Figure figure, SKCanvas canvas, int width, int height)
         {

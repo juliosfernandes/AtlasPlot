@@ -17,6 +17,13 @@ namespace AtlasPlot.Demo
             {
                 var figure = new Figure { Title = "AtlasPlot" };
                 Skia.SkiaBackend.SavePng(figure, args[0], 640, 480);
+
+                // libs/ScottPlot loads and draws (the 2D axes will be built on it)
+                Skia.SkiaBackend.EnsureNativeLibraries();
+                var plot = new ScottPlot.Plot();
+                plot.Add.Signal(ScottPlot.Generate.Sin(51));
+                plot.Title("ScottPlot " + typeof(ScottPlot.Plot).Assembly.GetName().Version);
+                plot.SavePng(System.IO.Path.ChangeExtension(args[0], ".scottplot.png"), 640, 480);
                 Console.WriteLine("SkiaSharp " + Skia.SkiaBackend.SkiaSharpVersion + ", OpenGL profiles: "
                     + string.Join(", ", OpenGL.OpenGLBackend.Profiles) + ", wrote " + args[0]);
                 return 0;

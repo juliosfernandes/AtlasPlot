@@ -57,6 +57,10 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 - **dotnet SDK:** the platform-neutral libraries also build as netstandard2.0:
   `dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj`.
 
+`libs/ScottPlot` holds ScottPlot 5 compiled for .NET Framework 4.6.1 against SkiaSharp 2.88.9 (ScottPlot is written
+in C# 12, which Visual Studio 2017 cannot compile). The `scottplot` workflow rebuilds it from unchanged upstream
+sources; see `libs/ScottPlot/README.md`.
+
 The old-style project files list every source file. After adding or removing a `.cs` file, run
 `python tools/gen_csproj.py` to regenerate them and the solution.
 
