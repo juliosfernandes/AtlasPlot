@@ -24,6 +24,18 @@ namespace AtlasPlot
             return figure.Add(new Axes2D(), new InsetRect(parent, x, y, width, height));
         }
 
+        /// <summary>Adds a polar axes that fills the figure.</summary>
+        public static AxesPolar AddPolar(this Figure figure)
+        {
+            return figure.Add(new AxesPolar(), FigureRect.Full);
+        }
+
+        /// <summary>Adds a polar axes at the given place (a grid cell, a <see cref="FigureRect"/> or an <see cref="InsetRect"/>).</summary>
+        public static AxesPolar AddPolar(this Figure figure, Placement placement)
+        {
+            return figure.Add(new AxesPolar(), placement);
+        }
+
         /// <summary>Creates a grid of 2D axes (matplotlib's <c>plt.subplots(rows, columns)</c>), returned as [row, column].</summary>
         public static Axes2D[,] Subplots2D(this Figure figure, int rows, int columns)
         {

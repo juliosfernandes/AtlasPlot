@@ -19,12 +19,12 @@ coordinate system of its own.
 | Axes | Coordinate system | Status |
 |---|---|---|
 | `Axes2D` | Cartesian 2D, drawn by [ScottPlot](https://scottplot.net) 5: build its content on `axes.Plot` | available |
-| polar 2D | polar | planned |
+| `AxesPolar` | polar, drawn by ScottPlot's polar axis: `AddLine(radii, degrees)`, `ToCoordinates(...)` | available |
 | `Axes3D` | Cartesian 3D, from Plot3D | planned |
 | cylindrical, spherical | 3D transformations | planned |
 
 Every axes derives from `Axes`: `Placement`, `ZOrder`, `IsVisible` and `CoordinateSystem` work the same for all of them.
-See the [Quickstart](cookbook/quickstart.md) recipes.
+See the [Quickstart](cookbook/quickstart.md) and [Polar axes](cookbook/polar.md) recipes.
 
 | matplotlib | AtlasPlot |
 |---|---|
