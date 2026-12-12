@@ -77,7 +77,10 @@
   <ItemGroup>
     <Compile Include="Axes\Axes2D.cs" />
     <Compile Include="Axes\AxesPolar.cs" />
-    <Compile Include="Axes\FigureExtensions2D.cs" />
+    <Compile Include="Axes\FigureExtensions.cs" />
+    <Compile Include="Plot3D\Axes3DRenderer.cs" />
+    <Compile Include="Plot3D\SkiaBackend3D.cs" />
+    <Compile Include="Plot3D\SkiaPlotExtensions.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Rendering\ISkiaRenderable.cs" />
     <Compile Include="Rendering\NativeSkia.cs" />
@@ -85,6 +88,11 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="LiberationSans-Regular.ttf">
+      <LogicalName>AtlasPlot.Skia.LiberationSans-Regular.ttf</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\packages\SkiaSharp.NativeAssets.Win32.2.88.9\runtimes\win-x86\native\libSkiaSharp.dll">
