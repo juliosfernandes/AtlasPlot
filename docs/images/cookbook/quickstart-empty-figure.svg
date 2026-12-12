@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480">
+	<rect fill="white" width="640" height="480"/>
+	<text font-size="24" font-family="Segoe UI" x="245.88477, 267.43555, 279.04883, 285.62305, 293.13477, 298.94727, 307.29102, 317.47461, 325.60742, 332.18164, 339.69336, 345.50586, 359.63867, 373.2207, 381.56445, " y="40, ">
+			My first figure
+	</text>
+</svg>
