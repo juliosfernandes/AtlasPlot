@@ -30,8 +30,8 @@ namespace AtlasPlot.Examples.Headless
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(new double[] { 1, 4, 9, 16, 25, 36 });
 
-            SkiaBackend.SavePng(figure, "hello.png", 640, 480);   // raster
-            SkiaBackend.SaveSvg(figure, "hello.svg", 640, 480);   // vector
+            figure.SavePng("hello.png", 640, 480);   // raster
+            figure.SaveSvg("hello.svg", 640, 480);   // vector
         }
     }
 }

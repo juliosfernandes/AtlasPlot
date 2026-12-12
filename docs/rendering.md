@@ -2,7 +2,7 @@
 
 # Rendering & export
 
-*Planned.* A figure is drawn by a backend:
+A figure is drawn by a backend:
 
 - **Skia** (in `AtlasPlot`): every axes, to the screen or to PNG, PDF and SVG files. 2D axes are always drawn with Skia.
 - **OpenGL** (`AtlasPlot.OpenGL`): 3D axes on the GPU, with 2D axes composited over them as textures.
@@ -11,9 +11,14 @@
 
 | Format | Call | Kind |
 |---|---|---|
-| PNG | `SkiaBackend.SavePng(figure, path, width, height)` | raster |
-| SVG | `SkiaBackend.SaveSvg(figure, path, width, height)`, or `ToSvg(...)` for the text | vector |
-| PDF | *planned* | vector |
+| PNG | `figure.SavePng(path, width, height)` | raster |
+| JPEG | `figure.SaveJpeg(path, width, height, quality)` | raster |
+| SVG | `figure.SaveSvg(path, width, height)`, or `figure.ToSvg(width, height)` for the text | vector |
+| PDF | `figure.SavePdf(path, width, height)` | vector |
+
+`figure.GetImage(width, height)` returns the image itself (a SkiaSharp `SKImage`). Raster images are drawn at twice
+the size and scaled down, for smooth 3D surfaces. Exporting is always done on the figure: a single axes is a figure
+with one axes.
 
 SVG export goes through the same Skia drawing code as the screen, through Skia's SVG canvas, so the file matches the
 figure: lines, markers and text stay vector shapes, and images inside the figure (heatmaps, textures) are embedded.
@@ -26,4 +31,4 @@ a figure.
 ## Controls
 
 Controls: `FigureControl` for Windows Forms; Avalonia and Blazor later. Without a window, render with
-`SkiaBackend.SavePng(figure, path, width, height)` ([Getting started](getting-started.md)).
+`figure.SavePng(path, width, height)` ([Getting started](getting-started.md)).

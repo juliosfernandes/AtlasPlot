@@ -32,4 +32,4 @@ figure can mix them.
 |---|---|
 | `Figure` | `Figure` |
 | `fig.add_subplot(...)`, `plt.subplots(2, 2)` | creating axes in a figure ([Layout](layout.md)) |
-| `fig.savefig("a.png")`, `fig.savefig("a.svg")` | `SkiaBackend.SavePng`, `SkiaBackend.SaveSvg` ([Rendering & export](rendering.md)) |
+| `fig.savefig("a.png")`, `fig.savefig("a.svg")` | `figure.SavePng`, `figure.SaveSvg`, `figure.SavePdf` ([Rendering & export](rendering.md)) |

@@ -27,5 +27,18 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.XLabel("time (s)");
             axes.Plot.YLabel("signal");
         }
+
+        [Recipe("Save to a file", "A figure saves itself as PNG or JPEG (raster) and as SVG or PDF (vector), at the size you give. The image here is the PNG.")]
+        public static void SaveToFile(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(100));
+
+            string folder = System.IO.Path.GetTempPath();
+            figure.SavePng(System.IO.Path.Combine(folder, "figure.png"), 640, 480);
+            figure.SaveJpeg(System.IO.Path.Combine(folder, "figure.jpg"), 640, 480, quality: 90);
+            figure.SaveSvg(System.IO.Path.Combine(folder, "figure.svg"), 640, 480);
+            figure.SavePdf(System.IO.Path.Combine(folder, "figure.pdf"), 640, 480);
+        }
     }
 }

@@ -25,8 +25,8 @@ namespace AtlasPlot.RenderTests
                 {
                     Figure figure = recipe.CreateFigure();
                     string path = Path.Combine(output, recipe.Slug + ".png");
-                    SkiaBackend.SavePng(figure, path, Width, Height);
-                    if (recipe.Svg) SkiaBackend.SaveSvg(figure, Path.ChangeExtension(path, ".svg"), Width, Height);
+                    figure.SavePng(path, Width, Height);
+                    if (recipe.Svg) figure.SaveSvg(Path.ChangeExtension(path, ".svg"), Width, Height);
                     Console.WriteLine("ok    " + recipe.Slug);
                 }
                 catch (Exception ex)
