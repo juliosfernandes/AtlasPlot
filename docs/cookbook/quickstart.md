@@ -18,7 +18,7 @@ A figure is what a control shows or an image file holds. This one has no axes ye
 
 <img src="../images/cookbook/quickstart-empty-figure.png" alt="An empty figure">
 
-<sub>[PNG](../images/cookbook/quickstart-empty-figure.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.EmptyFigure`</sub>
+<sub>[PNG](../images/cookbook/quickstart-empty-figure.png) · [SVG](../images/cookbook/quickstart-empty-figure.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.EmptyFigure`</sub>
 
 ```cs
 figure.Title = "My first figure";
