@@ -13,6 +13,7 @@ Recipes on this page:
 - [ScottPlot plottables are not selectable](#selection-only-capable-plottables)
 - [Select points in 3D with a rectangle](#selection-select-region3-d)
 - [Highlight in 3D](#selection-hover3-d)
+- [Delete the selected points](#selection-delete-selected)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -167,6 +168,30 @@ axes.Plot.Add.ScatterPoints(xs, ys, zs);
 
 var input = new UserInputProcessor(figure);
 input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
+```
+
+<a id="selection-delete-selected"></a>
+
+## Delete the selected points
+
+The Delete key performs the Delete intent, whose default action does nothing: the application says what it deletes. Here ActionStarting removes the selected points.
+
+<img src="../images/cookbook/selection-delete-selected.png" alt="Delete the selected points">
+
+<sub>[PNG](../images/cookbook/selection-delete-selected.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.DeleteSelected`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
+
+var input = new UserInputProcessor(figure);
+input.ActionStarting += (sender, e) =>
+{
+    if (e.Intent == FigureIntent.Delete) e.Changed = points.RemoveSelected() > 0;
+};
+
+Simulate.Drag(input, new Pixel(250, 150), new Pixel(420, 320), StandardKeys.Control);   // select
+Simulate.Key(input, StandardKeys.Delete, new Pixel(320, 240));                          // delete
 ```
 
 ---

@@ -9,6 +9,8 @@ Recipes on this page:
 - [Drag a point](#dragging-drag-point)
 - [Drag the whole plottable](#dragging-drag-plottable)
 - [Constrain a drag](#dragging-vertical-only)
+- [Drag the selection, Ctrl: vertical, Alt: horizontal](#dragging-constrain-with-keys)
+- [Drag a ScottPlot object](#dragging-drag-scott-plot-line)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -84,6 +86,63 @@ Pixel from = axes.GetPixel(points.Xs[3], points.Ys[3]);
 input.Process(new LeftMouseDown(from));
 input.Process(new MouseMove(new Pixel(from.X + 200, from.Y - 100)));
 input.Process(new LeftMouseUp(new Pixel(from.X + 200, from.Y - 100)));
+```
+
+<a id="dragging-constrain-with-keys"></a>
+
+## Drag the selection, Ctrl: vertical, Alt: horizontal
+
+DragMode.Selection moves the selected points together. The drag gesture ignores Ctrl by default (Ctrl + drag selects); here it is allowed, and ActionStarting keeps the move vertical while Ctrl is held and horizontal while Alt is held.
+
+<img src="../images/cookbook/dragging-constrain-with-keys.png" alt="Drag the selection, Ctrl: vertical, Alt: horizontal">
+
+<sub>[PNG](../images/cookbook/dragging-constrain-with-keys.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.ConstrainWithKeys`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]));
+points.DragMode = DragMode.Selection;
+
+var input = new UserInputProcessor(figure);
+input.Responses.OfType<MouseDragItem>().First().ForbiddenKey = null;   // Ctrl + drag on a point drags it
+input.ActionStarting += (sender, e) =>
+{
+    if (e.Intent != FigureIntent.DragItem || e.Phase != DragPhase.Move) return;
+    if (input.Keys.IsPressed(StandardKeys.Control)) e.Pixel = new Pixel(e.Start.X, e.Pixel.Y);
+    else if (input.Keys.IsPressed(StandardKeys.Alt)) e.Pixel = new Pixel(e.Pixel.X, e.Start.Y);
+};
+
+Simulate.Drag(input, axes.GetPixel(2.5, 0.5), axes.GetPixel(6.5, -0.5), StandardKeys.Control);  // select 3 to 6
+Simulate.Drag(input, axes.GetPixel(4, 0), axes.GetPixel(7, 0.6), StandardKeys.Control);         // up only
+```
+
+<a id="dragging-drag-scott-plot-line"></a>
+
+## Drag a ScottPlot object
+
+ScottPlot plottables have no AtlasPlot capabilities, but any action can be replaced. Here the DragItem default action is wrapped: a drag that starts on the vertical line moves it, any other drag does what it did before.
+
+<img src="../images/cookbook/dragging-drag-scott-plot-line.png" alt="Drag a ScottPlot object">
+
+<sub>[PNG](../images/cookbook/dragging-drag-scott-plot-line.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragScottPlotLine`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
+var line = axes.Plot.Add.VerticalLine(30);
+
+var input = new UserInputProcessor(figure);
+Action<FigureActionEventArgs> defaultDrag = input.DefaultActions[FigureIntent.DragItem];
+bool onLine = false;
+input.DefaultActions[FigureIntent.DragItem] = e =>
+{
+    if (e.Phase == DragPhase.Begin) onLine = Math.Abs(axes.GetPixel(line.X, 0).X - e.Pixel.X) < 6;
+    if (!onLine) { defaultDrag(e); return; }
+    if (e.Phase == DragPhase.Move) line.X = axes.GetCoordinates(e.Pixel).X;
+    e.Changed = true;
+};
+
+Simulate.Drag(input, axes.GetPixel(30, 0), axes.GetPixel(70, 0));
 ```
 
 ---
