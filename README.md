@@ -39,7 +39,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-113 recipes in 21 categories. Click a figure to see its code.
+119 recipes in 22 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -66,6 +66,13 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <tr><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-zoom-rectangle"><img src="docs/images/cookbook/interaction-zoom-rectangle.png" width="200" alt="Zoom rectangle"><br><sub>Zoom rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-zoomed-in"><img src="docs/images/cookbook/interaction-zoomed-in.png" width="200" alt="Zoomed to the rectangle"><br><sub>Zoomed to the rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-reset-rectangle"><img src="docs/images/cookbook/interaction-reset-rectangle.png" width="200" alt="Reset rectangle"><br><sub>Reset rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-selection-rectangle"><img src="docs/images/cookbook/interaction-selection-rectangle.png" width="200" alt="Selection rectangle"><br><sub>Selection rectangle</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-zoom-rectangle3-d"><img src="docs/images/cookbook/interaction-zoom-rectangle3-d.png" width="200" alt="Zoom to a rectangle in 3D"><br><sub>Zoom to a rectangle in 3D</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-cancel-action"><img src="docs/images/cookbook/interaction-cancel-action.png" width="200" alt="Cancel an action"><br><sub>Cancel an action</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-replace-default-action"><img src="docs/images/cookbook/interaction-replace-default-action.png" width="200" alt="Replace what an intent does"><br><sub>Replace what an intent does</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-after-action"><img src="docs/images/cookbook/interaction-after-action.png" width="200" alt="React after an action"><br><sub>React after an action</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/interaction.md#interaction-button-in-figure"><img src="docs/images/cookbook/interaction-button-in-figure.png" width="200" alt="A button in the figure"><br><sub>A button in the figure</sub></a></td></tr>
+</table>
+
+**[Selection and highlight](docs/cookbook/selection.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-select-region"><img src="docs/images/cookbook/selection-select-region.png" width="200" alt="Select points with a rectangle"><br><sub>Select points with a rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-deselect-region"><img src="docs/images/cookbook/selection-deselect-region.png" width="200" alt="Deselect with a rectangle"><br><sub>Deselect with a rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-click-select"><img src="docs/images/cookbook/selection-click-select.png" width="200" alt="Click to select a point"><br><sub>Click to select a point</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-hover"><img src="docs/images/cookbook/selection-hover.png" width="200" alt="Highlight under the mouse"><br><sub>Highlight under the mouse</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-only-capable-plottables"><img src="docs/images/cookbook/selection-only-capable-plottables.png" width="200" alt="ScottPlot plottables are not selectable"><br><sub>ScottPlot plottables are not selectable</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/selection.md#selection-select-region3-d"><img src="docs/images/cookbook/selection-select-region3-d.png" width="200" alt="Select points in 3D with a rectangle"><br><sub>Select points in 3D with a rectangle</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**
