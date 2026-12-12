@@ -2,7 +2,7 @@
 
 # 3D: Mouse and keyboard
 
-The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's UserInputProcessor; try them in the demos.
+The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's Plot3DInputProcessor; try them in the demos.
 
 Recipes on this page:
 
@@ -32,7 +32,7 @@ var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
 surface.ShowEdges = true;
 plot.Axes.ApplyStyle(AxesStyle.Matlab);
 
-// In an app: run the lambda's body on controlPlot.UserInputProcessor (or AvaPlot3D / Plot3DView's)
+// In an app: run the lambda's body on controlPlot.Plot3DInputProcessor (or AvaPlot3D / Plot3DView's)
 RecipeInteractions.Configure(plot, input =>
 {
     var responses = input.UserActionResponses;
@@ -123,7 +123,7 @@ var probe = new XYProbe(plot, surface, f);  // adds its (hidden) lines and label
 plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);   // after adding everything: fixed limits, never rescaled
 probe.MoveTo(plot, 0.6, -1.2, true);        // initial position (for this figure); the mouse moves it
 
-// In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, probe);
+// In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, probe);
 RecipeInteractions.Add(plot, probe);
 ```
 
@@ -164,7 +164,7 @@ surface.ColormapRange = new CoordinateRange(-8, 8);  // colors do not shift whil
 plot.Axes.SetLimitsZ(-10, 10);                       // fixed limits: the view does not rescale mid-drag
 plot.Add.Colorbar(surface, "z");
 
-// In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, new DragVertexZ(surface));
+// In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragVertexZ(surface));
 RecipeInteractions.Add(plot, new DragVertexZ(surface));
 ```
 
@@ -189,7 +189,7 @@ sphere.ShowEdges = false;
 plot.Axes.SetLimits(-4, 4, -4, 4, 0, 3);
 plot.Axes.EqualScale = true;                       // a cube looks like a cube
 
-// In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, new DragObjects(cube, pyramid, new[] { sphere }));
+// In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragObjects(cube, pyramid, new[] { sphere }));
 RecipeInteractions.Add(plot, new DragObjects(cube, pyramid, new[] { sphere }));
 ```
 
