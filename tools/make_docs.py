@@ -3,7 +3,7 @@ Generates the cookbook pages of the documentation from the recipe source code.
 
     python tools/make_docs.py [render-output-dir]
 
-- Reads every [CookbookCategory]/[Recipe] in src/tests/AtlasPlot.Cookbook/Cookbook/*.cs and copies each recipe
+- Reads every [CookbookCategory]/[Recipe] in src/tests/AtlasPlot.Cookbook/Cookbook*/*.cs and copies each recipe
   body verbatim into docs/cookbook/<category>.md, next to its figure.
 - Copies the figures rendered by the render tests (render-output/cookbook/*.png|svg, produced by
   src/tests/AtlasPlot.RenderTests) to docs/images/cookbook/.
@@ -24,7 +24,7 @@ import sys
 import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = os.path.join(ROOT, 'src', 'tests', 'AtlasPlot.Cookbook', 'Cookbook')
+SOURCES = [os.path.join(ROOT, 'src', 'tests', 'AtlasPlot.Cookbook', d) for d in ('Cookbook', 'Cookbook3D')]
 DOCS = os.path.join(ROOT, 'docs')
 COOKBOOK = os.path.join(DOCS, 'cookbook')
 IMAGES = os.path.join(DOCS, 'images', 'cookbook')
@@ -102,7 +102,7 @@ def body_after(text, start):
 
 def parse():
     categories = []
-    for path in sorted(glob.glob(os.path.join(SOURCES, '*.cs'))):
+    for path in sorted(p for d in SOURCES for p in glob.glob(os.path.join(d, '*.cs'))):
         text = open(path, encoding='utf-8').read()
         matches = list(CATEGORY.finditer(text))
         for k, m in enumerate(matches):
