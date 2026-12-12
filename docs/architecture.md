@@ -24,7 +24,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
-| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure, the only one), intents, gestures, `Axes3DResponse` for 3D gestures |
+| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
 | `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |

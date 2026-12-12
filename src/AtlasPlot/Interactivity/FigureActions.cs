@@ -18,10 +18,12 @@ namespace AtlasPlot.Interactivity
         /// When set, the processor hit-tests the target axes at the action's pixel before the handlers run and puts the
         /// result in <see cref="FigureActionEventArgs.Hit"/>, considering the plottables that take this purpose.
         /// </param>
-        public FigureIntent(string name, HitTestPurpose? hitPurpose = null)
+        public FigureIntent(string name, HitTestPurpose? hitPurpose = null, DragKind drag = DragKind.Continuous, FigureIntent reverse = null)
         {
             Name = name;
             HitPurpose = hitPurpose;
+            Drag = drag;
+            Reverse = reverse;
         }
 
         public string Name { get; private set; }
@@ -29,24 +31,36 @@ namespace AtlasPlot.Interactivity
         /// <summary>Which plottables the automatic hit test considers, or null for no hit test.</summary>
         public HitTestPurpose? HitPurpose { get; private set; }
 
+        /// <summary>What happens when this intent is bound to a drag gesture (<see cref="DragKind"/>).</summary>
+        public DragKind Drag { get; private set; }
+
+        /// <summary>
+        /// For a <see cref="DragKind.Rectangle"/> intent: the intent performed when the rectangle is drawn from right to
+        /// left (null: the same intent both ways). ZoomToRectangle's is AutoScale, SelectRegion's is DeselectRegion.
+        /// </summary>
+        public FigureIntent Reverse { get; private set; }
+
         public override string ToString() { return Name; }
 
         /// <summary>Move the view by <see cref="FigureActionEventArgs.Delta"/> pixels (default: middle drag).</summary>
         public static readonly FigureIntent Pan = new FigureIntent("Pan");
         /// <summary>Zoom by <see cref="FigureActionEventArgs.Factor"/> around <see cref="FigureActionEventArgs.Pixel"/> (default: wheel).</summary>
         public static readonly FigureIntent Zoom = new FigureIntent("Zoom");
-        /// <summary>Rotate a 3D view by <see cref="FigureActionEventArgs.Delta"/> degrees (default: right drag).</summary>
+        /// <summary>
+        /// Rotate a 3D view as the mouse moves <see cref="FigureActionEventArgs.Delta"/> pixels, at
+        /// <see cref="UserInputProcessor.RotationDegreesPerPixel"/> (default: right drag).
+        /// </summary>
         public static readonly FigureIntent Rotate = new FigureIntent("Rotate");
-        /// <summary>Zoom so that <see cref="FigureActionEventArgs.Rectangle"/> fills the view (default: left drag, left to right).</summary>
-        public static readonly FigureIntent ZoomToRectangle = new FigureIntent("ZoomToRectangle");
         /// <summary>Fit the view to the content (default: left drag right to left, middle click, the A key).</summary>
         public static readonly FigureIntent AutoScale = new FigureIntent("AutoScale");
-        /// <summary>Select the item under <see cref="FigureActionEventArgs.Pixel"/> (default: left click; Ctrl adds).</summary>
+        /// <summary>Zoom so that <see cref="FigureActionEventArgs.Rectangle"/> fills the view (default: left drag, left to right; right to left autoscales).</summary>
+        public static readonly FigureIntent ZoomToRectangle = new FigureIntent("ZoomToRectangle", null, DragKind.Rectangle, AutoScale);
+        /// <summary>Select the item under <see cref="FigureActionEventArgs.Pixel"/> (default: left click; Ctrl + left click adds).</summary>
         public static readonly FigureIntent SelectItem = new FigureIntent("SelectItem", HitTestPurpose.Select);
-        /// <summary>Select the items inside <see cref="FigureActionEventArgs.Rectangle"/> (default: Ctrl + left drag, left to right).</summary>
-        public static readonly FigureIntent SelectRegion = new FigureIntent("SelectRegion");
         /// <summary>Deselect the items inside <see cref="FigureActionEventArgs.Rectangle"/> (default: Ctrl + left drag, right to left).</summary>
-        public static readonly FigureIntent DeselectRegion = new FigureIntent("DeselectRegion");
+        public static readonly FigureIntent DeselectRegion = new FigureIntent("DeselectRegion", null, DragKind.Rectangle);
+        /// <summary>Select the items inside <see cref="FigureActionEventArgs.Rectangle"/> (default: Ctrl + left drag, left to right; right to left deselects).</summary>
+        public static readonly FigureIntent SelectRegion = new FigureIntent("SelectRegion", null, DragKind.Rectangle, DeselectRegion);
         /// <summary>Open the context menu at <see cref="FigureActionEventArgs.Pixel"/> (default: right click).</summary>
         public static readonly FigureIntent ContextMenu = new FigureIntent("ContextMenu", HitTestPurpose.Any);
         /// <summary>Highlight the item under <see cref="FigureActionEventArgs.Pixel"/> (default: moving the mouse with no button held).</summary>
@@ -57,7 +71,7 @@ namespace AtlasPlot.Interactivity
         /// rectangle), Move as the mouse moves (change <see cref="FigureActionEventArgs.Pixel"/> to constrain it),
         /// End on release.
         /// </summary>
-        public static readonly FigureIntent DragItem = new FigureIntent("DragItem", HitTestPurpose.Drag);
+        public static readonly FigureIntent DragItem = new FigureIntent("DragItem", HitTestPurpose.Drag, DragKind.Item);
         /// <summary>
         /// Delete (default: the Delete key). The default action does nothing: the application decides what deleting
         /// means, in <see cref="UserInputProcessor.ActionStarting"/> or by replacing the default action.
@@ -74,8 +88,24 @@ namespace AtlasPlot.Interactivity
         public static readonly FigureIntent SetView = new FigureIntent("SetView");
     }
 
-    /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
-    public enum DragPhase { Begin, Move, End }
+    /// <summary>What a drag gesture does with the intent bound to it.</summary>
+    public enum DragKind
+    {
+        /// <summary>The intent is performed as the mouse moves, with <see cref="FigureActionEventArgs.Delta"/> (Pan, Rotate).</summary>
+        Continuous,
+
+        /// <summary>A rectangle is drawn while dragging; the intent (or its <see cref="FigureIntent.Reverse"/>) is performed on release.</summary>
+        Rectangle,
+
+        /// <summary>The drag moves the item under the mouse where it starts; with nothing there, the next binding of the gesture gets the drag.</summary>
+        Item,
+    }
+
+    /// <summary>
+    /// The stage of a drag: Begin where it starts, Move as the mouse moves, End on release. An action performed
+    /// outside a drag is a Move.
+    /// </summary>
+    public enum DragPhase { Move, Begin, End }
 
     /// <summary>
     /// One action about to happen or just done. Handlers of <see cref="UserInputProcessor.ActionStarting"/> may
@@ -100,7 +130,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>The mouse position, in figure pixels.</summary>
         public Pixel Pixel { get; set; }
 
-        /// <summary>A movement: pixels for <see cref="FigureIntent.Pan"/>, degrees (azimuth, elevation) for <see cref="FigureIntent.Rotate"/>.</summary>
+        /// <summary>The mouse movement since the previous Move of a drag, in pixels.</summary>
         public Pixel Delta { get; set; }
 
         /// <summary>Zoom factor: above 1 zooms in, below 1 zooms out.</summary>
@@ -112,8 +142,11 @@ namespace AtlasPlot.Interactivity
         /// <summary>For selections: add to the current selection instead of replacing it (Ctrl held).</summary>
         public bool AddToSelection { get; set; }
 
-        /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
+        /// <summary>The stage of a drag (Begin, Move, End); Move for an action outside a drag.</summary>
         public DragPhase Phase { get; set; }
+
+        /// <summary>The modifier keys held when the gesture began.</summary>
+        public Modifiers Modifiers { get; set; }
 
         /// <summary>
         /// What is under <see cref="Pixel"/>, for SelectItem, Hover, ContextMenu and the Begin of DragItem (null:
@@ -124,7 +157,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>For <see cref="FigureIntent.SetView"/>: the direction to show.</summary>
         public ViewPreset View { get; set; }
 
-        /// <summary>For <see cref="FigureIntent.DragItem"/>: where the drag started, in figure pixels.</summary>
+        /// <summary>For a drag: where it started, in figure pixels.</summary>
         public Pixel Start { get; set; }
 
         /// <summary>

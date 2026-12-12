@@ -48,7 +48,7 @@ namespace AtlasPlot.Widgets
         public InputResult Execute(UserInputProcessor input, IUserAction action)
         {
             var button = action as IMouseButtonAction;
-            if (button != null && button.Button == StandardMouseButtons.Left && IsEnabled)
+            if (button != null && button.Button == MouseButton.Left && IsEnabled)
             {
                 if (button.IsPressed)
                 {

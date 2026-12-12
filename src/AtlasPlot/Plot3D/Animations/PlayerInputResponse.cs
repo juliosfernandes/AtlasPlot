@@ -59,13 +59,13 @@ namespace AtlasPlot.Plot3D.Animations
             }
 
             var button = userAction as IMouseButtonAction;
-            if (button != null && Overlay.IsMenuOpen && button.Button != StandardMouseButtons.Left && button.IsPressed
+            if (button != null && Overlay.IsMenuOpen && button.Button != MouseButton.Left && button.IsPressed
                 && Overlay.ElementAt(button.Pixel) != PlayerElement.Menu)
             {
                 Overlay.CloseSettings();   // any click outside closes the menu; rotate and pan still start
                 return InputResult.Redraw;
             }
-            if (button != null && button.Button == StandardMouseButtons.Left)
+            if (button != null && button.Button == MouseButton.Left)
                 return button.IsPressed ? OnDown(button.Pixel) : OnUp(button.Pixel);
 
             if (Overlay.IsMenuOpen && (userAction is MouseWheelUp || userAction is MouseWheelDown))
