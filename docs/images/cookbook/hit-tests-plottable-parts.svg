@@ -127,7 +127,7 @@
 		<g clip-path="url(#cl_2d)">
 			<rect fill="#1F77B4" fill-opacity="0.23529412" x="230.84238" y="116.25412" width="234.98434" height="261.18707"/>
 			<rect fill="none" stroke="#1F77B4" stroke-width="1.5" stroke-miterlimit="4" x="230.84238" y="116.25412" width="234.98434" height="261.18707"/>
-			<rect fill="white" x="226.34238" y="372.94119" width="9" height="9"/>
+			<rect fill="#FFBE00" x="226.34238" y="372.94119" width="9" height="9"/>
 			<rect fill="none" stroke="#1F77B4" stroke-width="1.5" stroke-miterlimit="4" x="226.34238" y="372.94119" width="9" height="9"/>
 			<rect fill="white" x="461.32672" y="372.94119" width="9" height="9"/>
 			<rect fill="none" stroke="#1F77B4" stroke-width="1.5" stroke-miterlimit="4" x="461.32672" y="372.94119" width="9" height="9"/>
@@ -399,12 +399,5 @@
 		<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M48.3379 27.6371L48.3379 27.6371"/>
 		<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M48.3379 452.039L48.3379 23"/>
 		<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M617 452.039L617 23"/>
-	</g>
-	<clipPath id="cl_2e">
-		<rect x="230.84238" y="237.51953" width="26.109406" height="139.92166"/>
-	</clipPath>
-	<g clip-path="url(#cl_2e)">
-		<rect fill="#DC0000" fill-opacity="0.15686275" x="230.84238" y="237.51953" width="26.109406" height="139.92166"/>
-		<rect fill="none" stroke="#C80000" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0.78431374" x="231.34238" y="238.01953" width="25.109406" height="138.92166"/>
 	</g>
 </svg>
