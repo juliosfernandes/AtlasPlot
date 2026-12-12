@@ -20,7 +20,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## Rotate with the left button
 
-Put a MouseDragRotate on the left button first in line: left drag rotates (it takes the drag before the zoom rectangle), and the right button is free.
+Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.
 
 <img src="../images/cookbook/3d-interaction-left-button-rotates.png" alt="Rotate with the left button">
 
@@ -32,8 +32,8 @@ var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
 surface.ShowEdges = true;
 
 var input = new UserInputProcessor(figure);
-input.Responses.RemoveAll(r => r is MouseDragRotate);
-input.Responses.Insert(0, new MouseDragRotate(StandardMouseButtons.Left));
+input.Bindings.Unbind(FigureIntent.Rotate);                                  // the right drag no longer rotates
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // before the zoom rectangle
 Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
 ```
 
@@ -69,7 +69,7 @@ Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], 
 
 ## Lock the rotation
 
-For a map seen from above, remove MouseDragRotate and pan with the left button: pan and zoom still work, and the view never tilts.
+For a map seen from above, unbind Rotate and bind Pan to the left drag: pan and zoom still work, and the view never tilts.
 
 <img src="../images/cookbook/3d-interaction-lock-rotation.png" alt="Lock the rotation">
 
@@ -83,8 +83,8 @@ axes.Plot.Add.Colorbar(surface, "z");
 axes.SetView(ViewPreset.XY);
 
 var input = new UserInputProcessor(figure);
-input.Responses.RemoveAll(r => r is MouseDragRotate);
-input.Responses.Insert(0, new MouseDragPan(StandardMouseButtons.Left));
+input.Bindings.Unbind(FigureIntent.Rotate);
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Pan);
 ```
 
 <a id="3d-interaction-xyprobe"></a>
