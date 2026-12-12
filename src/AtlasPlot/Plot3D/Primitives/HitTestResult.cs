@@ -15,7 +15,7 @@ namespace AtlasPlot.Plot3D
         Face,
     }
 
-    /// <summary>Result of a successful hit test against an <see cref="IHitTestable"/>.</summary>
+    /// <summary>Result of a successful hit test against an <see cref="IHitTestable3D"/>.</summary>
     public sealed class HitTestResult
     {
         public HitTestResult(IPlottable3D plottable, int index, Coordinates3D coordinates, float distancePx)

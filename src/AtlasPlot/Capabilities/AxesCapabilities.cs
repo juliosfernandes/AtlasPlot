@@ -51,6 +51,13 @@ namespace AtlasPlot
         void SelectRegion(PixelRect rectangle, bool deselect);
     }
 
+    /// <summary>The axes highlights the item under the mouse (its plottables that are <see cref="IHighlightable"/>).</summary>
+    public interface IHoverable
+    {
+        /// <summary>Highlights what is under <paramref name="pixel"/> (or nothing, outside the axes). Returns true if something changed.</summary>
+        bool HoverAt(Pixel pixel);
+    }
+
     /// <summary>The view can fit its content.</summary>
     public interface IAutoScalable
     {

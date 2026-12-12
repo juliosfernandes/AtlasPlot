@@ -5,7 +5,8 @@ namespace AtlasPlot
     /// <c>axes.Plot.Add.Surface(...)</c>, its camera, axes, lighting and legend. Backends draw it in its rectangle of
     /// the figure: Skia (screen, PNG, SVG) and OpenGL.
     /// </summary>
-    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable, IItemSelectable
+    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable, IItemSelectable,
+        IRegionSelectable, IHoverable
     {
         public Axes3D()
         {
@@ -98,13 +99,47 @@ namespace AtlasPlot
 
         public void SelectAt(Pixel pixel, bool add)
         {
-            if (Plot.LastRender == null) return;   // nothing drawn yet: nothing to hit
+            if (!EnsureScene()) return;
             Plot.SelectAt(ToLocal(pixel), add);
+        }
+
+        // hit tests need the scene of a frame: compute one (without drawing) if none has been drawn at this size yet
+        private bool EnsureScene()
+        {
+            int w = (int)System.Math.Round(LastRect.Width), h = (int)System.Math.Round(LastRect.Height);
+            if (w < 1 || h < 1) return Plot.LastRender != null;
+            if (Plot.LastRender != null && Plot.LastRender.Size.Width == w && Plot.LastRender.Size.Height == h) return true;
+            Plot.Render(new Skia.Plot3D.SkiaBackend3D(), w, h);
+            if (AutoZoomOnRender)
+            {
+                Plot.AutoZoom();
+                Plot.Render(new Skia.Plot3D.SkiaBackend3D(), w, h);
+            }
+            return true;
         }
 
         public void ClearSelection()
         {
             Plot.ClearSelection();
+        }
+
+        /// <summary>Passes the rectangle to every plottable that can select a region (<see cref="ISelectableRegion"/>).</summary>
+        public void SelectRegion(PixelRect rectangle, bool deselect)
+        {
+            if (!EnsureScene()) return;
+            var local = new PixelRect(rectangle.Left - LastRect.Left, rectangle.Top - LastRect.Top, rectangle.Right - LastRect.Left, rectangle.Bottom - LastRect.Top);
+            foreach (object p in Plot.PlottableList)
+            {
+                var region = p as ISelectableRegion;
+                if (region != null) region.SelectRegion(local, deselect);
+            }
+        }
+
+        public bool HoverAt(Pixel pixel)
+        {
+            if (float.IsNaN(pixel.X)) return Plot.ClearHover();
+            if (!EnsureScene()) return false;
+            return Plot.HoverAt(ToLocal(pixel));
         }
 
         // the 3D plot works in pixels of its own viewport

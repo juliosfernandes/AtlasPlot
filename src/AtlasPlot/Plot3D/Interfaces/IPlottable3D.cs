@@ -4,7 +4,7 @@ namespace AtlasPlot.Plot3D
 {
     /// <summary>
     /// A data series drawn inside the axes (like ScottPlot's IPlottable). Optional capabilities are
-    /// expressed by additional interfaces: <see cref="IHitTestable"/>, <see cref="ISelectable"/>,
+    /// expressed by additional interfaces: <see cref="IHitTestable3D"/>, <see cref="ISelectable3D"/>,
     /// <see cref="ITransparent"/>, <see cref="IRenderLast"/>, <see cref="IGpuResource"/>.
     /// </summary>
     public interface IPlottable3D : IRenderable3D

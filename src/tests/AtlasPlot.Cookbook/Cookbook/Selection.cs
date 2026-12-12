@@ -1,0 +1,96 @@
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Plottables;
+
+namespace AtlasPlot.Cookbook.Pages
+{
+    [CookbookCategory(5, "selection", "Selection and highlight", "Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.")]
+    public static class Selection
+    {
+        [Recipe("Select points with a rectangle", "Ctrl + left drag from left to right selects the points inside the rectangle. Scatter2D rings the selected points and raises SelectionChanged.", Svg = true)]
+        public static void SelectRegion(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
+            points.SelectionChanged += (sender, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(new Pixel(250, 150)));
+            input.Process(new MouseMove(new Pixel(420, 320)));
+            input.Process(new LeftMouseUp(new Pixel(420, 320)));
+        }
+
+        [Recipe("Deselect with a rectangle", "Ctrl + left drag from right to left deselects the points inside the rectangle (gray while dragging).")]
+        public static void DeselectRegion(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(new Pixel(150, 100)));   // select a large region...
+            input.Process(new MouseMove(new Pixel(500, 380)));
+            input.Process(new LeftMouseUp(new Pixel(500, 380)));
+            input.Process(new LeftMouseDown(new Pixel(380, 300)));   // ...then deselect a part of it
+            input.Process(new MouseMove(new Pixel(260, 180)));
+            input.Process(new LeftMouseUp(new Pixel(260, 180)));
+        }
+
+        [Recipe("Click to select a point", "A left click selects the point under the mouse; Ctrl + click adds another (or removes one already selected). A click on nothing clears the selection.")]
+        public static void ClickSelect(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(0, 10, 21);
+            Scatter2D points = axes.Add(new Scatter2D(xs, SampleData.Sin(21, amplitude: 2)));
+            points.LineWidth = 1;
+
+            var input = new UserInputProcessor(figure);
+            Pixel first = axes.GetPixel(points.Xs[5], points.Ys[5]);
+            Pixel second = axes.GetPixel(points.Xs[14], points.Ys[14]);
+            input.Process(new LeftMouseDown(first));
+            input.Process(new LeftMouseUp(first));
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(second));
+            input.Process(new LeftMouseUp(second));
+        }
+
+        [Recipe("Highlight under the mouse", "Moving the mouse highlights the point under it (the Hover intent): Scatter2D draws it larger, in HighlightColor.")]
+        public static void Hover(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(0, 10, 21);
+            Scatter2D points = axes.Add(new Scatter2D(xs, SampleData.Sin(21, amplitude: 2)));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
+        }
+
+        [Recipe("ScottPlot plottables are not selectable", "Any ScottPlot plottable can go in an Axes2D, but only plottables with the selection capabilities react: the rectangle selects the Scatter2D points (blue) and leaves the ScottPlot scatter (orange) alone.")]
+        public static void OnlyCapablePlottables(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200));
+            axes.Add(new Scatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200)));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(new Pixel(200, 120)));
+            input.Process(new MouseMove(new Pixel(450, 360)));
+            input.Process(new LeftMouseUp(new Pixel(450, 360)));
+        }
+
+        [Recipe("Select points in 3D with a rectangle", "The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle.")]
+        public static void SelectRegion3D(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            var cloud = axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 400), SampleData.RandomNormal(2, 400), SampleData.RandomNormal(3, 400));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(new Pixel(260, 170)));
+            input.Process(new MouseMove(new Pixel(390, 300)));
+            input.Process(new LeftMouseUp(new Pixel(390, 300)));
+        }
+    }
+}
