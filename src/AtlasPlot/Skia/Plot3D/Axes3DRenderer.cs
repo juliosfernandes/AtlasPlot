@@ -11,13 +11,13 @@ namespace AtlasPlot.Skia.Plot3D
             if (width < 1 || height < 1) return;
 
             var backend = new SkiaBackend3D { VectorOutput = options.Vector };
-            axes.Plot.Render(backend, width, height);
+            axes.Plot.RenderScreen(backend, width, height);
             if (axes.AutoZoomOnRender)
             {
-                // the camera fit needs the size of the last frame: fit, then draw again
+                // the camera fit needs the size of the last frame (the figure is what is on screen, so LastRender follows it): fit, then draw again
                 axes.Plot.AutoZoom();
                 backend = new SkiaBackend3D { VectorOutput = options.Vector };
-                axes.Plot.Render(backend, width, height);
+                axes.Plot.RenderScreen(backend, width, height);
             }
 
             canvas.Save();
