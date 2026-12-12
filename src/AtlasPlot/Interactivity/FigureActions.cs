@@ -42,6 +42,12 @@ namespace AtlasPlot.Interactivity
         /// End on release.
         /// </summary>
         DragItem,
+
+        /// <summary>
+        /// Delete (default: the Delete key). The default action does nothing: the application decides what deleting
+        /// means, in <see cref="UserInputProcessor.ActionStarting"/> or by replacing the default action.
+        /// </summary>
+        Delete,
     }
 
     /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>

@@ -129,6 +129,7 @@ namespace AtlasPlot.Interactivity
                 new MouseDragRectangle(StandardMouseButtons.Left),
                 new MouseClick(StandardMouseButtons.Left, FigureIntent.SelectItem),
                 new KeyPress(StandardKeys.Character('A'), FigureIntent.AutoScale),
+                new KeyPress(StandardKeys.Delete, FigureIntent.Delete),
                 new MouseHover(),
             };
         }

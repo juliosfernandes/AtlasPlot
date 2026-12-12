@@ -18,6 +18,7 @@ capability the axes lacks (rotating a 2D axes) does nothing.
 | `ContextMenu` | right click | the `ContextMenuRequested` event |
 | `Hover` | moving the mouse | `IHoverable` |
 | `DragItem` | left drag that starts on a draggable item (Begin, Move, End) | `IItemDraggable` |
+| `Delete` | the Delete key | none: the application decides what it deletes |
 
 In 3D, zooming to a rectangle centers the view on it and fits its larger side to the view. The rectangles are drawn
 while dragging, as figure overlays; their look is set by `RectangleStyle` on the `MouseDragRectangle` response.
@@ -37,3 +38,17 @@ Every action goes through five steps, and each can be changed:
 5. **After**: `input.ActionCompleted` reports what was done.
 
 Recipes: [Mouse and keyboard](cookbook/interaction.md).
+
+## Interactions with any plottable
+
+Capabilities are one way for a plottable to react to the mouse, not the only one. Any plottable, ScottPlot's
+included, can be changed by an interaction the application adds:
+
+- **Intercept an intent**: `ActionStarting` sees every action before it runs. Act on any object and set `Cancel` to
+  skip the default.
+- **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and register one that handles its
+  own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/dragging.md)).
+- **Add a gesture**: implement `IFigureResponse` and insert it in `input.Responses`. It receives every mouse and
+  keyboard action, finds the axes with `input.AxesAt(pixel)`, and converts pixels with `Axes2D.GetCoordinates` and
+  `GetPixel`.
+
