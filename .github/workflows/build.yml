@@ -38,7 +38,7 @@ jobs:
         run: |
           Push-Location src/examples/AtlasPlot.Examples.Headless/bin/Release
           ./AtlasPlot.Examples.Headless.exe
-          if (-not (Test-Path hello.png)) { throw "hello.png was not written" }
+          if (-not (Test-Path hello.png) -or -not (Test-Path hello.svg)) { throw "hello.png or hello.svg was not written" }
           Pop-Location
       - name: Regenerate the documentation
         run: python tools/make_docs.py render-output

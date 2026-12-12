@@ -39,6 +39,9 @@ namespace AtlasPlot.Cookbook
 
         public string Title { get; private set; }
         public string Description { get; private set; }
+
+        /// <summary>Also export the figure as SVG for the docs (a link next to the PNG).</summary>
+        public bool Svg { get; set; }
     }
 
     /// <summary>One recipe, ready to run.</summary>
@@ -50,6 +53,7 @@ namespace AtlasPlot.Cookbook
             MethodName = method.Name;
             Title = attribute.Title;
             Description = attribute.Description;
+            Svg = attribute.Svg;
             Build = (Action<Figure>)Delegate.CreateDelegate(typeof(Action<Figure>), method);
             Slug = category.Slug + "-" + Regex.Replace(method.Name, "(?<=[a-z0-9])([A-Z])", "-$1").ToLowerInvariant();
         }
@@ -61,6 +65,7 @@ namespace AtlasPlot.Cookbook
         public string Slug { get; private set; }
         public string Title { get; private set; }
         public string Description { get; private set; }
+        public bool Svg { get; private set; }
         public Action<Figure> Build { get; private set; }
 
         /// <summary>A new figure with the recipe applied, as the documentation shows it.</summary>
