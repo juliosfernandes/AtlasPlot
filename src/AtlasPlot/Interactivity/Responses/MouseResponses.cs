@@ -295,7 +295,9 @@ namespace AtlasPlot.Interactivity.Responses
                 Pixel = button.Pixel,
                 AddToSelection = AddKey != null && input.Keys.IsPressed(AddKey),
             });
-            return new InputResult { Refresh = changed, Handled = true };
+            // a click that changed nothing goes on to the next response: an application's click intent placed first
+            // only takes the clicks it uses, and the others still select
+            return new InputResult { Refresh = changed, Handled = changed };
         }
 
         public void Reset(UserInputProcessor input) { pressed = false; }

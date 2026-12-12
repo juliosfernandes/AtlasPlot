@@ -1,5 +1,6 @@
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Widgets;
 
 namespace AtlasPlot.Cookbook.Pages
@@ -137,6 +138,30 @@ namespace AtlasPlot.Cookbook.Pages
             var input = new UserInputProcessor(figure);
             input.Process(new LeftMouseDown(new Pixel(570, 33)));   // on the button
             input.Process(new LeftMouseUp(new Pixel(570, 33)));
+        }
+
+        [Recipe("A new intent: a button in the axes", "An application can add intents. Here PressButton is mapped to the left click, before selection: its action hit-tests a rectangle drawn with ScottPlot and counts the clicks on it. A click elsewhere changes nothing, so it goes on to the next response and selects as usual.")]
+        public static void NewIntent(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Rectangle(2, 6, 2, 4);
+            var label = axes.Plot.Add.Text("clicked 0 times", 4, 3);
+            label.LabelAlignment = ScottPlot.Alignment.MiddleCenter;
+            axes.Plot.Axes.SetLimits(0, 8, 0, 6);
+
+            var pressButton = new FigureIntent("PressButton");
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, pressButton));
+            int clicks = 0;
+            input.DefaultActions[pressButton] = e =>
+            {
+                ScottPlot.Coordinates c = axes.GetCoordinates(e.Pixel);
+                if (e.Target != axes || c.X < 2 || c.X > 6 || c.Y < 2 || c.Y > 4) return;   // not on the button
+                label.LabelText = "clicked " + (++clicks) + " times";
+                e.Changed = true;
+            };
+
+            for (int i = 0; i < 3; i++) Simulate.Click(input, axes.GetPixel(4, 3));
         }
     }
 }

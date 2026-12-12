@@ -255,14 +255,9 @@ namespace AtlasPlot.Interactivity
         // runs a capability of the target; an axes without it ignores the intent
         private static bool NeedsHit(FigureActionEventArgs e, out HitTestPurpose purpose)
         {
-            switch (e.Intent)
-            {
-                case FigureIntent.SelectItem: purpose = HitTestPurpose.Select; return true;
-                case FigureIntent.Hover: purpose = HitTestPurpose.Highlight; return true;
-                case FigureIntent.ContextMenu: purpose = HitTestPurpose.Any; return true;
-                case FigureIntent.DragItem: purpose = HitTestPurpose.Drag; return e.Phase == DragPhase.Begin;
-                default: purpose = HitTestPurpose.Any; return false;
-            }
+            purpose = e.Intent.HitPurpose ?? HitTestPurpose.Any;
+            if (e.Intent.HitPurpose == null) return false;
+            return e.Intent != FigureIntent.DragItem || e.Phase == DragPhase.Begin;   // a drag tests where it starts
         }
 
         private static void DragItem(FigureActionEventArgs e)

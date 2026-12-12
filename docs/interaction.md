@@ -48,6 +48,11 @@ included, can be changed by an interaction the application adds:
   skip the default.
 - **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and register one that handles its
   own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/dragging.md)).
+- **Add an intent**: `new FigureIntent("Name")` (optionally with a `HitTestPurpose`, to get `e.Hit` filled in),
+  register its action in `input.DefaultActions` and map a gesture to it, such as
+  `input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, myIntent))`. A click whose action changes
+  nothing goes on to the next response, so the built-in selection still gets the other clicks (recipe:
+  [A new intent: a button in the axes](cookbook/interaction.md)).
 - **Add a gesture**: implement `IFigureResponse` and insert it in `input.Responses`. It receives every mouse and
   keyboard action, finds the axes with `input.AxesAt(pixel)`, and converts pixels with `Axes2D.GetCoordinates` and
   `GetPixel`.
