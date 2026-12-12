@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
-    <Compile Remove="Axes\Axes2D.cs;Axes\AxesPolar.cs;Axes\FigureExtensions2D.cs" />
+    <Compile Remove="Axes\Axes2D.cs;Axes\AxesPolar.cs;Axes\FigureExtensions2D.cs;Plottables\Scatter2D.cs" />
   </ItemGroup>
 
   <ItemGroup>
