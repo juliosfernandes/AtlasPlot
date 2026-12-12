@@ -56,6 +56,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Category 20 palette (20 colors, the same as ScottPlot 5).</summary>
     public class Category20 : HexPalette
     {
+        /// <summary>Creates the Category 20 palette.</summary>
         public Category20() : base("Category 20", "A set of 20 unique colors used in many data visualization libraries such as Matplotlib, Vega, and Tableau", Hex) { }
 
         private static readonly string[] Hex =

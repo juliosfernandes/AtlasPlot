@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Oxy colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Oxy : TableColormap
     {
+        /// <summary>Creates the Oxy colormap.</summary>
         public Oxy() : base("Oxy", Table) { }
 
         private static readonly int[] Table =

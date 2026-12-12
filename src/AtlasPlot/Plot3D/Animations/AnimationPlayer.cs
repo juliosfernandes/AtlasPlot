@@ -20,14 +20,17 @@ namespace AtlasPlot.Plot3D.Animations
         private float referenceDistance;
         private bool applied;
 
+        /// <summary>A player of <paramref name="animation"/> on <paramref name="plot"/>, paused at the start.</summary>
         public AnimationPlayer(Plot plot, Animation animation)
         {
             Plot = plot ?? throw new ArgumentNullException(nameof(plot));
             Animation = animation ?? throw new ArgumentNullException(nameof(animation));
         }
 
+        /// <summary>The plot the animation changes.</summary>
         public Plot Plot { get; }
 
+        /// <summary>The animation played.</summary>
         public Animation Animation { get; private set; }
 
         /// <summary>Current time in seconds.</summary>
@@ -36,6 +39,7 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>Length of the animation in seconds.</summary>
         public double Duration { get { return Animation.EffectiveDuration; } }
 
+        /// <summary>True while playing.</summary>
         public bool IsPlaying { get; private set; }
 
         /// <summary>Starts again from the beginning at the end (default false: stops at the end).</summary>
@@ -73,6 +77,7 @@ namespace AtlasPlot.Plot3D.Animations
             Seek(0);
         }
 
+        /// <summary>Plays from the current time.</summary>
         public void Play()
         {
             if (IsPlaying) return;
@@ -82,6 +87,7 @@ namespace AtlasPlot.Plot3D.Animations
             PlayStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Pauses at the current time.</summary>
         public void Pause()
         {
             if (!IsPlaying) return;
@@ -91,6 +97,7 @@ namespace AtlasPlot.Plot3D.Animations
             PlayStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Plays if paused, pauses if playing.</summary>
         public void TogglePlay()
         {
             if (IsPlaying) Pause(); else Play();

@@ -29,11 +29,13 @@ namespace AtlasPlot
     /// </summary>
     public sealed class HitTestResult
     {
+        /// <summary>A hit on item <paramref name="index"/> of <paramref name="plottable"/>, at <paramref name="coordinates"/>, <paramref name="distance"/> pixels from the mouse.</summary>
         public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distance)
             : this(plottable, index, coordinates, distance, 0.0, HitElementKind.Point)
         {
         }
 
+        /// <summary>A hit with a depth (3D: smaller is closer to the camera) and a kind of item.</summary>
         public HitTestResult(object plottable, int index, Coordinates3D coordinates, float distance,
                              double depth, HitElementKind kind)
         {
@@ -61,6 +63,7 @@ namespace AtlasPlot
         /// <summary>Normalized device depth of the hit (smaller = closer to the camera; 0 in 2D). Breaks ties between hits.</summary>
         public double Depth { get; private set; }
 
+        /// <summary>What kind of item was hit: a point, a vertex, a face, a line or a part.</summary>
         public HitElementKind Kind { get; private set; }
 
         /// <summary>
@@ -83,6 +86,7 @@ namespace AtlasPlot
             return Depth < other.Depth;
         }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return (Plottable == null ? "?" : Plottable.GetType().Name) + " " + Kind + " #" + Index + " " + Coordinates;

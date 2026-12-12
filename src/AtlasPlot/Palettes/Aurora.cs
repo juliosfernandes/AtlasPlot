@@ -8,6 +8,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Aurora palette (5 colors, the same as ScottPlot 5).</summary>
     public class Aurora : HexPalette
     {
+        /// <summary>Creates the Aurora palette.</summary>
         public Aurora() : base("Aurora", "From the Nord collection of palettes: https://github.com/arcticicestudio/nord", Hex) { }
 
         private static readonly string[] Hex =

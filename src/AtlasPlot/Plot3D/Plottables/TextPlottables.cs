@@ -12,17 +12,23 @@ namespace AtlasPlot.Plot3D.Plottables
     /// </summary>
     public class Annotation : IPlottable3D, IRenderLast, IReservesPlotArea
     {
+        /// <summary>A text box showing <paramref name="text"/> at a corner or edge of the plot.</summary>
         public Annotation(string text, Alignment alignment = Alignment.UpperLeft)
         {
             Text = text;
             Alignment = alignment;
         }
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
+        /// <inheritdoc/>
         public IAxes3D Axes { get; set; } = new PlotAxes3D();
+        /// <inheritdoc/>
         public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
+        /// <inheritdoc/>
         public AxisLimits3D GetAxisLimits() { return AxisLimits3D.NoLimits; }
 
+        /// <summary>The text.</summary>
         public string Text { get; set; }
 
         /// <summary>Where on the canvas the text is anchored (and how it is aligned to that point).</summary>
@@ -34,10 +40,15 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Distance in pixels from the canvas edges when anchored to them.</summary>
         public float Margin { get; set; } = 10f;
 
+        /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 14f;
+        /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255, 220);
+        /// <summary>Style of the border.</summary>
         public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 100), Width = 1f };
+        /// <summary>Space between the border and the text, in pixels.</summary>
         public float Padding { get; set; } = 5f;
 
         /// <summary>
@@ -70,8 +81,10 @@ namespace AtlasPlot.Plot3D.Plottables
             }
         }
 
+        /// <inheritdoc/>
         public void Render(RenderPack rp) { }
 
+        /// <inheritdoc/>
         public void RenderLast(RenderPack rp)
         {
             if (string.IsNullOrEmpty(Text)) return;
@@ -107,25 +120,35 @@ namespace AtlasPlot.Plot3D.Plottables
     {
         private readonly MeshData point = new MeshData();
 
+        /// <summary>A text showing <paramref name="text"/> at <paramref name="location"/>, facing the screen.</summary>
         public Text3D(string text, Coordinates3D location)
         {
             Text = text;
             Location = location;
         }
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
+        /// <inheritdoc/>
         public IAxes3D Axes { get; set; } = new PlotAxes3D();
+        /// <inheritdoc/>
         public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
 
+        /// <inheritdoc/>
         public AxisLimits3D GetAxisLimits()
         {
             return AxisLimits3D.NoLimits.Expand(Location.X, Location.Y, Location.Z);
         }
 
+        /// <summary>The text.</summary>
         public string Text { get; set; }
+        /// <summary>Where the text is, in data units.</summary>
         public Coordinates3D Location { get; set; }
+        /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 14f;
+        /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>Which point of the text is at <see cref="Location"/>.</summary>
         public Alignment Alignment { get; set; } = Alignment.LowerLeft;
 
         /// <summary>Offset in pixels from the projected location (x right, y down).</summary>
@@ -133,6 +156,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
         /// <summary>Background box (only when drawn on top). Transparent = none.</summary>
         public Color FillColor { get; set; } = Colors.Transparent;
+        /// <summary>Style of the border (hidden by default).</summary>
         public LineStyle BorderStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 100) };
 
         /// <summary>Marker at the anchor point (screen pixels).</summary>
@@ -141,11 +165,13 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>If true the text and its marker are hidden by nearer geometry; otherwise they are drawn on top.</summary>
         public bool IsOccludable { get; set; }
 
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (IsOccludable) Draw(rp, DepthMode.ReadOnly);
         }
 
+        /// <inheritdoc/>
         public void RenderLast(RenderPack rp)
         {
             if (!IsOccludable) Draw(rp, DepthMode.Disabled);
@@ -190,6 +216,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// </summary>
     public class PlaneText3D : IPlottable3D
     {
+        /// <summary>A text lying on the plane through <paramref name="origin"/> spanned by <paramref name="right"/> and <paramref name="up"/>, <paramref name="height"/> data units tall.</summary>
         public PlaneText3D(string text, Coordinates3D origin, Vector3d right, Vector3d up, double height)
         {
             Text = text;
@@ -199,11 +226,16 @@ namespace AtlasPlot.Plot3D.Plottables
             Height = height;
         }
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
+        /// <inheritdoc/>
         public IAxes3D Axes { get; set; } = new PlotAxes3D();
+        /// <inheritdoc/>
         public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
 
+        /// <summary>The text.</summary>
         public string Text { get; set; }
+        /// <summary>Where the text starts, in data units.</summary>
         public Coordinates3D Origin { get; set; }
 
         /// <summary>Reading direction (data space; only the direction matters).</summary>
@@ -215,12 +247,15 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Em height in data units along <see cref="Up"/>.</summary>
         public double Height { get; set; }
 
+        /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>Which point of the text is at <see cref="Origin"/>.</summary>
         public Alignment Alignment { get; set; } = Alignment.LowerLeft;
 
         /// <summary>If false, the text is drawn on top of everything instead of being occluded.</summary>
         public bool IsOccludable { get; set; } = true;
 
+        /// <inheritdoc/>
         public AxisLimits3D GetAxisLimits()
         {
             Vector3d up = Up.LengthSquared > 0 ? Up.Normalized() * Height : Vector3d.Zero;
@@ -229,6 +264,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 .Expand(Origin.X + up.X, Origin.Y + up.Y, Origin.Z + up.Z);
         }
 
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (string.IsNullOrEmpty(Text) || Axes == null || Axes.Scene == null) return;

@@ -11,8 +11,10 @@ namespace AtlasPlot.Plot3D.Rendering
         private long hash;
         private bool started;
 
+        /// <summary>The hash of everything added so far.</summary>
         public long Value { get { return started ? hash : Offset; } }
 
+        /// <summary>The key with <paramref name="value"/> added.</summary>
         public GeometryKey Add(long value)
         {
             if (!started) { hash = Offset; started = true; }
@@ -27,10 +29,13 @@ namespace AtlasPlot.Plot3D.Rendering
             return this;
         }
 
+        /// <summary>The key with <paramref name="value"/> added.</summary>
         public GeometryKey Add(double value) { return Add(BitConverter.DoubleToInt64Bits(value)); }
 
+        /// <summary>The key with <paramref name="value"/> added.</summary>
         public GeometryKey Add(bool value) { return Add(value ? 1L : 0L); }
 
+        /// <summary>The key with the positions and labels of <paramref name="ticks"/> added.</summary>
         public GeometryKey Add(Tick[] ticks)
         {
             var k = Add((long)ticks.Length);
@@ -48,13 +53,16 @@ namespace AtlasPlot.Plot3D.Rendering
         private long key;
         private bool valid;
 
+        /// <summary>The cached mesh.</summary>
         public MeshData Mesh { get; } = new MeshData();
 
         /// <summary>Number of times the geometry was (re)built; useful to check that caching works.</summary>
         public int BuildCount { get; private set; }
 
+        /// <summary>True if the mesh was built for <paramref name="geometryKey"/>.</summary>
         public bool IsValidFor(long geometryKey) { return valid && key == geometryKey; }
 
+        /// <summary>Stores <paramref name="positions"/> as the mesh for <paramref name="geometryKey"/>.</summary>
         public void Update(long geometryKey, float[] positions)
         {
             Mesh.Set(positions);
@@ -63,6 +71,7 @@ namespace AtlasPlot.Plot3D.Rendering
             BuildCount++;
         }
 
+        /// <summary>Forgets the mesh; it is built again on the next use.</summary>
         public void Release()
         {
             Mesh.Release();

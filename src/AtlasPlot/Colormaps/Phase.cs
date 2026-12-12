@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Phase colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Phase : TableColormap
     {
+        /// <summary>Creates the Phase colormap.</summary>
         public Phase() : base("Phase", Table) { }
 
         private static readonly int[] Table =

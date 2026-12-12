@@ -10,8 +10,11 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IAxes3D
     {
+        /// <summary>The X axis.</summary>
         IAxis3D XAxis { get; set; }
+        /// <summary>The Y axis.</summary>
         IAxis3D YAxis { get; set; }
+        /// <summary>The Z axis.</summary>
         IAxis3D ZAxis { get; set; }
 
         /// <summary>Camera and viewport of the frame being rendered (or of the last one, between frames).</summary>
@@ -29,8 +32,10 @@ namespace AtlasPlot.Plot3D
         /// <summary>Factor that converts data-space normals to world space (1 / <see cref="DataScale"/>).</summary>
         Vector3 NormalScale { get; }
 
+        /// <summary>The limits of the three axes.</summary>
         AxisLimits3D GetLimits();
 
+        /// <summary>Where <paramref name="coordinates"/> are in the normalized scene the camera looks at.</summary>
         Vector3 GetWorldPosition(Coordinates3D coordinates);
 
         /// <summary>Projects data coordinates to a pixel. False if the point is behind the camera.</summary>

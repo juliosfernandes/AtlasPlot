@@ -11,30 +11,38 @@ namespace AtlasPlot.Plot3D.Rendering
     /// </summary>
     public interface IRenderBackend : IDisposable
     {
+        /// <summary>The backend's name, for messages.</summary>
         string Name { get; }
 
         /// <summary>True for backends that keep compiled geometry between frames (GPU), false for one-shot exporters.</summary>
         bool IsInteractive { get; }
 
+        /// <summary>Starts a frame of <paramref name="size"/> pixels.</summary>
         void BeginFrame(PixelSize size);
 
+        /// <summary>Fills the frame with <paramref name="background"/>.</summary>
         void Clear(Color background);
 
+        /// <summary>Ends the frame.</summary>
         void EndFrame();
 
         /// <summary>Restricts drawing to a rectangle given in pixels (origin top-left).</summary>
         void SetViewport(int x, int y, int width, int height);
 
+        /// <summary>Draws on the whole frame again (after drawing in a sub-viewport).</summary>
         void ResetViewport();
 
+        /// <summary>Draws a mesh.</summary>
         /// <param name="mesh">Geometry in the space that <paramref name="toClip"/> starts from (usually data units).</param>
         /// <param name="kind">How vertices/indices are assembled.</param>
         /// <param name="toClip">Row-vector matrix (System.Numerics convention, v * M) to clip space, e.g. <c>Axes.DataToClip</c>.</param>
+        /// <param name="style">Color, widths, lighting and depth mode.</param>
         void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style);
 
         /// <summary>Screen-space text, always on top. <paramref name="anchor"/> is in pixels (origin top-left).</summary>
         void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment);
 
+        /// <summary>The size of <paramref name="text"/> at <paramref name="fontSizePx"/>, in pixels.</summary>
         PixelSize MeasureText(string text, float fontSizePx);
 
         /// <summary>
@@ -52,11 +60,16 @@ namespace AtlasPlot.Plot3D.Rendering
     /// </summary>
     public struct TextFrame
     {
+        /// <summary>Where the text's em box starts, in pixels.</summary>
         public Pixel Origin;
+        /// <summary>One em to the right, as a pixel offset.</summary>
         public Pixel EmRight;
+        /// <summary>One em down, as a pixel offset.</summary>
         public Pixel EmDown;
+        /// <summary>NDC depth of the text, for ordering with the scene.</summary>
         public double Depth;
 
+        /// <summary>A frame for text from an origin, the em vectors and a depth.</summary>
         public TextFrame(Pixel origin, Pixel emRight, Pixel emDown, double depth)
         {
             Origin = origin; EmRight = emRight; EmDown = emDown; Depth = depth;
@@ -68,6 +81,7 @@ namespace AtlasPlot.Plot3D.Rendering
             return new TextFrame(origin, new Pixel(fontSizePx, 0), new Pixel(0, fontSizePx), depth);
         }
 
+        /// <summary>The pixel of the point (<paramref name="emX"/>, <paramref name="emY"/>) in em units.</summary>
         public Pixel Map(float emX, float emY)
         {
             return new Pixel(Origin.X + EmRight.X * emX + EmDown.X * emY, Origin.Y + EmRight.Y * emX + EmDown.Y * emY);

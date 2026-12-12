@@ -6,6 +6,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Pastel wheel palette (12 colors, the same as ScottPlot 5).</summary>
     public class PastelWheel : HexPalette
     {
+        /// <summary>Creates the Pastel wheel palette.</summary>
         public PastelWheel() : base("Pastel wheel", "A 12-color palette by Arthurits created by lightening the color wheel", Hex) { }
 
         private static readonly string[] Hex =

@@ -42,6 +42,7 @@ namespace AtlasPlot
         /// <summary>The rectangle the element occupied at the last layout of its figure, in figure pixels.</summary>
         public PixelRect LastRect { get; internal set; }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return GetType().Name + " (z " + ZOrder + ")";

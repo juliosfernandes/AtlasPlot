@@ -6,6 +6,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Light spectrum palette (9 colors, the same as ScottPlot 5).</summary>
     public class LightSpectrum : HexPalette
     {
+        /// <summary>Creates the Light spectrum palette.</summary>
         public LightSpectrum() : base("Light spectrum", "A 9-color palette by Arthurits created by lightening the colors in the visible spectrum", Hex) { }
 
         private static readonly string[] Hex =

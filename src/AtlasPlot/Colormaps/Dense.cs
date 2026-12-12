@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Dense colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Dense : TableColormap
     {
+        /// <summary>Creates the Dense colormap.</summary>
         public Dense() : base("Dense", Table) { }
 
         private static readonly int[] Table =

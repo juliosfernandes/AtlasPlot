@@ -11,6 +11,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Plasma colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Plasma : TableColormap
     {
+        /// <summary>Creates the Plasma colormap.</summary>
         public Plasma() : base("Plasma", Table) { }
 
         private static readonly int[] Table =

@@ -8,6 +8,7 @@ namespace AtlasPlot
     /// </summary>
     public sealed class GridSpec
     {
+        /// <summary>A grid of <paramref name="rows"/> × <paramref name="columns"/> cells over the whole axes area.</summary>
         public GridSpec(int rows, int columns)
         {
             if (rows < 1 || columns < 1) throw new ArgumentOutOfRangeException(nameof(rows), "a grid has at least one row and one column");
@@ -15,7 +16,9 @@ namespace AtlasPlot
             Columns = columns;
         }
 
+        /// <summary>Number of rows.</summary>
         public int Rows { get; private set; }
+        /// <summary>Number of columns.</summary>
         public int Columns { get; private set; }
 
         /// <summary>Space between neighbouring cells, in pixels.</summary>

@@ -32,7 +32,9 @@ next to it.
 4. **Never paste code into a page by hand.** Recipes are copied by `tools/make_docs.py`; complete programs go in
    `src/examples` and into a page with `<!-- include: path -->` ... `<!-- /include -->`.
 5. **Guides explain, recipes show.** A guide links to the recipes for each idea instead of repeating their code.
-6. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit.
+6. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit. The
+   libraries do not build otherwise: a missing comment, a parameter without its `param` tag or a broken `cref` is an
+   error. An override or an interface implementation can take its comment from there with `<inheritdoc/>`.
 7. **Everything renders to SVG.** A plottable or decoration draws only through the Skia canvas it is given (no
    GPU-only path, no raster shortcuts for shapes), so SVG export keeps working. Mark recipes whose SVG is worth
    linking with `Svg = true`.

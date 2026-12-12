@@ -17,13 +17,17 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData markerMesh = new MeshData();
         private int markerEvery = 1;
 
+        /// <summary>The surface zs[i, j] over (xs[i], ys[j]).</summary>
         public Surface3D(double[] xs, double[] ys, double[,] zs)
         {
             SetData(xs, ys, zs);
         }
 
+        /// <summary>The X values of the grid.</summary>
         public double[] Xs { get; private set; }
+        /// <summary>The Y values of the grid.</summary>
         public double[] Ys { get; private set; }
+        /// <summary>The heights: Zs[i, j] at (Xs[i], Ys[j]).</summary>
         public double[,] Zs { get; private set; }
 
         private IColormap colormap = global::AtlasPlot.Colormap.Default;
@@ -51,6 +55,7 @@ namespace AtlasPlot.Plot3D.Plottables
             set { colormapRange = value; Invalidate(); }
         }
 
+        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
         public float Opacity { get; set; } = 1f;
         /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
         public float Ambient { get; set; } = 0.35f;
@@ -61,11 +66,13 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Edges of the grid cells (the quads, without their diagonals). Width in screen pixels.</summary>
         public LineStyle EdgeLineStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 70), Width = 1f };
 
+        /// <summary>Shows the grid lines on the surface.</summary>
         public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
 
         /// <summary>Same as <see cref="ShowEdges"/>.</summary>
         public bool ShowWireframe { get { return ShowEdges; } set { ShowEdges = value; } }
 
+        /// <summary>Color of the grid lines.</summary>
         public Color WireframeColor { get { return EdgeLineStyle.Color; } set { EdgeLineStyle.Color = value; } }
 
         private bool translucentColors;
@@ -91,8 +98,11 @@ namespace AtlasPlot.Plot3D.Plottables
         /// </summary>
         public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
 
+        /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        /// <inheritdoc/>
         public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        /// <summary>Marker shape at the nodes (a shortcut to <see cref="MarkerStyle"/>).</summary>
         public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
         /// <summary>If true (default) markers take the colormap color of their node; otherwise <see cref="MarkerColor"/>.</summary>
@@ -113,6 +123,7 @@ namespace AtlasPlot.Plot3D.Plottables
             MarkerStyle.IsVisible = true;
         }
 
+        /// <summary>Replaces the grid (the arrays are used, not copied).</summary>
         public void SetData(double[] xs, double[] ys, double[,] zs)
         {
             if (xs == null || ys == null || zs == null) throw new ArgumentNullException();
@@ -126,6 +137,7 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
 
+        /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
             if (ColormapRange.HasValue) return ColormapRange.Value;
@@ -134,6 +146,7 @@ namespace AtlasPlot.Plot3D.Plottables
             return range;
         }
 
+        /// <inheritdoc/>
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
@@ -143,12 +156,14 @@ namespace AtlasPlot.Plot3D.Plottables
             return ToAxes(limits);   // the data is in the body frame
         }
 
+        /// <inheritdoc/>
         protected override Coordinates3D GetElementCoordinates(int index)
         {
             int i = index / Ys.Length, j = index % Ys.Length;
             return new Coordinates3D(Xs[i], Ys[j], Zs[i, j]);
         }
 
+        /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
         {
             return new LegendItem { LabelText = LegendText, FillColor = SolidColor ?? Colormap.GetColor(0.5) };
@@ -156,6 +171,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
+        /// <inheritdoc/>
         protected override void BuildGeometry()
         {
             translucentColors = false;
@@ -242,6 +258,7 @@ namespace AtlasPlot.Plot3D.Plottables
             wireMesh.Set(positions, null, null, lines.ToArray());
         }
 
+        /// <inheritdoc/>
         public override void Render(RenderPack rp)
         {
             Prepare(rp); // no-op unless the data changed
@@ -289,6 +306,7 @@ namespace AtlasPlot.Plot3D.Plottables
             RenderInteractionOverlays(rp);
         }
 
+        /// <inheritdoc/>
         protected override HitElementKind ElementKind { get { return HitElementKind.Vertex; } }
 
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
@@ -300,11 +318,13 @@ namespace AtlasPlot.Plot3D.Plottables
             });
         }
 
+        /// <inheritdoc/>
         public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             return HitTestElements(pixel, tolerance, Xs.Length * Ys.Length);
         }
 
+        /// <inheritdoc/>
         public override void ReleaseGpuResources()
         {
             base.ReleaseGpuResources();

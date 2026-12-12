@@ -21,6 +21,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// <summary>A named instant of an animation, shown as a mark on the player's progress bar (like a chapter).</summary>
     public sealed class AnimationMarker
     {
+        /// <summary>A marker at <paramref name="time"/> seconds, named <paramref name="label"/>.</summary>
         public AnimationMarker(double time, string label)
         {
             Time = time;
@@ -30,12 +31,14 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>Seconds from the start.</summary>
         public double Time { get; }
 
+        /// <summary>The name shown for the marker.</summary>
         public string Label { get; }
     }
 
     /// <summary>Orientation and zoom of the camera at a keyframe.</summary>
     public struct CameraPose
     {
+        /// <summary>A pose: azimuth and elevation in degrees, and a zoom factor (1: the fitted view).</summary>
         public CameraPose(double azimuth, double elevation, double zoom = 1)
         {
             Azimuth = azimuth;
@@ -56,6 +59,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// <summary>Placement of a <see cref="Transform3D"/> at a keyframe.</summary>
     public struct TransformPose
     {
+        /// <summary>A pose: translation, rotation and scale (null: 1 on every axis).</summary>
         public TransformPose(Coordinates3D translation, Quaternion rotation, Vector3? scale = null)
         {
             Translation = translation;
@@ -69,14 +73,18 @@ namespace AtlasPlot.Plot3D.Animations
             return new TransformPose(translation, Transform3D.FromEuler(roll, pitch, yaw), scale);
         }
 
+        /// <summary>Translation, in data units.</summary>
         public Coordinates3D Translation { get; }
+        /// <summary>Rotation.</summary>
         public Quaternion Rotation { get; }
+        /// <summary>Scale on each axis.</summary>
         public Vector3 Scale { get; }
     }
 
     /// <summary>One value of a track at one instant.</summary>
     public struct Keyframe<T>
     {
+        /// <summary>A keyframe: <paramref name="value"/> at <paramref name="time"/> seconds, reached with <paramref name="easing"/>.</summary>
         public Keyframe(double time, T value, Easing easing)
         {
             Time = time;
@@ -84,7 +92,9 @@ namespace AtlasPlot.Plot3D.Animations
             Easing = easing;
         }
 
+        /// <summary>Seconds from the start.</summary>
         public double Time { get; }
+        /// <summary>The value at that time.</summary>
         public T Value { get; }
 
         /// <summary>How the track leaves this keyframe towards the next.</summary>
@@ -111,12 +121,14 @@ namespace AtlasPlot.Plot3D.Animations
         private readonly Func<T, T, double, T> interpolate;
         private readonly Action<Plot, T> setter;
 
+        /// <summary>A track that blends values with <paramref name="interpolate"/> and applies them with <paramref name="setter"/>.</summary>
         public KeyframeTrack(Func<T, T, double, T> interpolate, Action<Plot, T> setter)
         {
             this.interpolate = interpolate ?? throw new ArgumentNullException(nameof(interpolate));
             this.setter = setter;
         }
 
+        /// <summary>The keyframes, in time order.</summary>
         public IReadOnlyList<Keyframe<T>> Keys { get { return keys; } }
 
         /// <summary>Adds a keyframe (keyframes may be added in any order).</summary>
@@ -129,6 +141,7 @@ namespace AtlasPlot.Plot3D.Animations
             return this;
         }
 
+        /// <inheritdoc/>
         public override double EndTime { get { return keys.Count == 0 ? 0 : keys[keys.Count - 1].Time; } }
 
         /// <summary>The value at <paramref name="time"/>.</summary>
@@ -152,6 +165,7 @@ namespace AtlasPlot.Plot3D.Animations
             return keys[keys.Count - 1].Value;
         }
 
+        /// <inheritdoc/>
         public override void Apply(Plot plot, double time)
         {
             if (keys.Count > 0 && setter != null) setter(plot, Evaluate(time));

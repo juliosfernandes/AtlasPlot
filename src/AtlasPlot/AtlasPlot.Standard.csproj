@@ -16,6 +16,8 @@
     <LangVersion>7.3</LangVersion>
     <AssemblyName>AtlasPlot</AssemblyName>
     <RootNamespace>AtlasPlot</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>CS1591;CS1573;CS1574;CS1734;CS0419</WarningsAsErrors>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <OutputPath>bin.std\$(Configuration)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

@@ -11,10 +11,12 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public class PlotAxes3D : IAxes3D
     {
+        /// <summary>Axes whose X, Y and Z axes are set later (a plottable added to a plot gets the default ones).</summary>
         public PlotAxes3D()
         {
         }
 
+        /// <summary>Axes made of the given X, Y and Z axes.</summary>
         public PlotAxes3D(IAxis3D xAxis, IAxis3D yAxis, IAxis3D zAxis)
         {
             XAxis = xAxis;
@@ -22,12 +24,17 @@ namespace AtlasPlot.Plot3D
             ZAxis = zAxis;
         }
 
+        /// <inheritdoc/>
         public IAxis3D XAxis { get; set; }
+        /// <inheritdoc/>
         public IAxis3D YAxis { get; set; }
+        /// <inheritdoc/>
         public IAxis3D ZAxis { get; set; }
 
+        /// <inheritdoc/>
         public SceneTransform Scene { get; set; }
 
+        /// <inheritdoc/>
         public AxisLimits3D GetLimits()
         {
             return new AxisLimits3D(RangeOf(XAxis), RangeOf(YAxis), RangeOf(ZAxis));
@@ -35,6 +42,7 @@ namespace AtlasPlot.Plot3D
 
         private static CoordinateRange RangeOf(IAxis3D axis) { return axis != null ? axis.Range : CoordinateRange.NotSet; }
 
+        /// <inheritdoc/>
         public Vector3 DataScale
         {
             get
@@ -54,6 +62,7 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <inheritdoc/>
         public Vector3 NormalScale
         {
             get
@@ -63,6 +72,7 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <inheritdoc/>
         public Matrix4x4 DataToWorld
         {
             get
@@ -73,6 +83,7 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <inheritdoc/>
         public Matrix4x4 DataToClip
         {
             get
@@ -82,12 +93,14 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <inheritdoc/>
         public Vector3 GetWorldPosition(Coordinates3D c)
         {
             Vector4 v = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), DataToWorld);
             return new Vector3(v.X, v.Y, v.Z);
         }
 
+        /// <inheritdoc/>
         public bool TryGetPixel(Coordinates3D c, out Pixel pixel)
         {
             if (Scene == null)

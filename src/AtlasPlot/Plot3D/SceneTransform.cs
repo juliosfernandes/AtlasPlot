@@ -9,6 +9,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public sealed class SceneTransform
     {
+        /// <summary>The projection of a frame of <paramref name="size"/> with the given camera and matrices.</summary>
         public SceneTransform(PixelSize size, CameraState camera, Matrix4x4 view, Matrix4x4 projection,
                               Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
             : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale, axisScale)
@@ -16,6 +17,7 @@ namespace AtlasPlot.Plot3D
             Camera = camera;
         }
 
+        /// <summary>The projection of a frame with an explicit eye and target (no camera).</summary>
         public SceneTransform(PixelSize size, Matrix4x4 view, Matrix4x4 projection, Vector3 eye, Vector3 target,
                               Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
         {
@@ -38,16 +40,21 @@ namespace AtlasPlot.Plot3D
             LightDirection = light.LengthSquared() > 0 ? Vector3.Normalize(light) : toEye;
         }
 
+        /// <summary>The frame size, in pixels.</summary>
         public PixelSize Size { get; private set; }
 
         /// <summary>Camera snapshot this scene was built from (may be null for scenes built from raw matrices).</summary>
         public CameraState Camera { get; private set; }
+        /// <summary>The view matrix.</summary>
         public Matrix4x4 View { get; private set; }
+        /// <summary>The projection matrix.</summary>
         public Matrix4x4 Projection { get; private set; }
+        /// <summary>View × projection.</summary>
         public Matrix4x4 ViewProjection { get; private set; }
 
         /// <summary>Eye position in world coordinates.</summary>
         public Vector3 Eye { get; private set; }
+        /// <summary>The point the camera looks at.</summary>
         public Vector3 Target { get; private set; }
 
         /// <summary>Direction towards the light in world coordinates (headlight).</summary>
@@ -87,6 +94,7 @@ namespace AtlasPlot.Plot3D
             return true;
         }
 
+        /// <summary>The pixel of a point of the normalized scene; false if it is behind the camera.</summary>
         public bool TryGetPixelFromWorld(Vector3 world, out Pixel pixel)
         {
             return Project(ViewProjection, world.X, world.Y, world.Z, out pixel);

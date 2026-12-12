@@ -14,6 +14,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData mesh = new MeshData();
         private IColormap colormap;
 
+        /// <summary>Points at (xs[i], ys[i], zs[i]); the arrays are used, not copied.</summary>
         public Scatter3D(double[] xs, double[] ys, double[] zs)
         {
             LineStyle = new LineStyle { Width = 1.5f, Color = Colors.Blue };
@@ -21,18 +22,29 @@ namespace AtlasPlot.Plot3D.Plottables
             SetData(xs, ys, zs);
         }
 
+        /// <summary>The X values.</summary>
         public double[] Xs { get; private set; }
+        /// <summary>The Y values.</summary>
         public double[] Ys { get; private set; }
+        /// <summary>The Z values.</summary>
         public double[] Zs { get; private set; }
+        /// <summary>Number of points.</summary>
         public int Count { get { return Xs.Length; } }
 
+        /// <inheritdoc/>
         public LineStyle LineStyle { get; private set; }
+        /// <inheritdoc/>
         public MarkerStyle MarkerStyle { get; private set; }
 
+        /// <inheritdoc/>
         public float LineWidth { get { return LineStyle.Width; } set { LineStyle.Width = value; } }
+        /// <inheritdoc/>
         public Color LineColor { get { return LineStyle.Color; } set { LineStyle.Color = value; } }
+        /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        /// <inheritdoc/>
         public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; Invalidate(); } }
+        /// <summary>Marker shape (a shortcut to <see cref="MarkerStyle"/>).</summary>
         public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
         /// <summary>Sets line and marker color.</summary>
@@ -49,8 +61,10 @@ namespace AtlasPlot.Plot3D.Plottables
             set { colormap = value; Invalidate(); }
         }
 
+        /// <inheritdoc/>
         public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.Color.A < 255; } }
 
+        /// <summary>Replaces the points (the arrays are used, not copied).</summary>
         public void SetData(double[] xs, double[] ys, double[] zs)
         {
             if (xs == null || ys == null || zs == null) throw new ArgumentNullException();
@@ -61,6 +75,7 @@ namespace AtlasPlot.Plot3D.Plottables
             Invalidate();
         }
 
+        /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
             var range = CoordinateRange.NotSet;
@@ -68,6 +83,7 @@ namespace AtlasPlot.Plot3D.Plottables
             return range;
         }
 
+        /// <inheritdoc/>
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
@@ -75,11 +91,13 @@ namespace AtlasPlot.Plot3D.Plottables
             return ToAxes(limits);   // the data is in the body frame
         }
 
+        /// <inheritdoc/>
         protected override Coordinates3D GetElementCoordinates(int index)
         {
             return new Coordinates3D(Xs[index], Ys[index], Zs[index]);
         }
 
+        /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
         {
             return new LegendItem
@@ -92,6 +110,7 @@ namespace AtlasPlot.Plot3D.Plottables
             };
         }
 
+        /// <inheritdoc/>
         protected override void BuildGeometry()
         {
             int n = Xs.Length;
@@ -119,6 +138,7 @@ namespace AtlasPlot.Plot3D.Plottables
             mesh.Set(positions, colors);
         }
 
+        /// <inheritdoc/>
         public override void Render(RenderPack rp)
         {
             if (Xs.Length == 0) return;
@@ -175,11 +195,13 @@ namespace AtlasPlot.Plot3D.Plottables
             SelectElementsInRegion(region, deselect, Xs.Length);
         }
 
+        /// <inheritdoc/>
         public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             return HitTestElements(pixel, tolerance, Xs.Length);
         }
 
+        /// <inheritdoc/>
         public override void ReleaseGpuResources()
         {
             base.ReleaseGpuResources();

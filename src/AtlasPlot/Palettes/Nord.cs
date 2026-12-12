@@ -9,6 +9,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Nord palette (7 colors, the same as ScottPlot 5).</summary>
     public class Nord : HexPalette
     {
+        /// <summary>Creates the Nord palette.</summary>
         public Nord() : base("Nord", "From the Nord ConEmu color scheme: https://github.com/arcticicestudio/nord-conemu", Hex) { }
 
         private static readonly string[] Hex =

@@ -10,6 +10,7 @@ namespace AtlasPlot.Colormaps
     {
         private readonly Color[] colors;
 
+        /// <summary>A colormap named <paramref name="name"/> interpolating the colors in <paramref name="rgb"/> (0xRRGGBB), first to last.</summary>
         protected TableColormap(string name, int[] rgb)
         {
             if (rgb == null || rgb.Length < 2) throw new ArgumentException("At least two colors are required");
@@ -19,8 +20,10 @@ namespace AtlasPlot.Colormaps
                 colors[i] = new Color((byte)(rgb[i] >> 16), (byte)(rgb[i] >> 8), (byte)rgb[i]);
         }
 
+        /// <inheritdoc/>
         public string Name { get; private set; }
 
+        /// <inheritdoc/>
         public Color GetColor(double fraction)
         {
             return Custom.Sample(colors, fraction);
@@ -44,8 +47,10 @@ namespace AtlasPlot.Colormaps
             Name = name;
         }
 
+        /// <inheritdoc/>
         public string Name { get; private set; }
 
+        /// <inheritdoc/>
         public Color GetColor(double fraction)
         {
             if (smooth) return Sample(colors, fraction);
@@ -68,14 +73,17 @@ namespace AtlasPlot.Colormaps
     {
         private readonly IColormap colormap;
 
+        /// <summary>The colors of <paramref name="colormap"/> in reverse order.</summary>
         public Reversed(IColormap colormap)
         {
             if (colormap == null) throw new ArgumentNullException("colormap");
             this.colormap = colormap;
         }
 
+        /// <inheritdoc/>
         public string Name { get { return colormap.Name + " (reversed)"; } }
 
+        /// <inheritdoc/>
         public Color GetColor(double fraction)
         {
             return double.IsNaN(fraction) ? Colors.Transparent : colormap.GetColor(1 - fraction);
@@ -85,8 +93,10 @@ namespace AtlasPlot.Colormaps
     /// <summary>Black to white.</summary>
     public class Grayscale : IColormap
     {
+        /// <inheritdoc/>
         public string Name { get { return "Grayscale"; } }
 
+        /// <inheritdoc/>
         public Color GetColor(double fraction)
         {
             if (double.IsNaN(fraction)) return Colors.Transparent;
@@ -98,8 +108,10 @@ namespace AtlasPlot.Colormaps
     /// <summary>White to black.</summary>
     public class GrayscaleReversed : IColormap
     {
+        /// <inheritdoc/>
         public string Name { get { return "Grayscale Reversed"; } }
 
+        /// <inheritdoc/>
         public Color GetColor(double fraction)
         {
             if (double.IsNaN(fraction)) return Colors.Transparent;
@@ -111,6 +123,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>A softer rainbow (ScottPlot's default colormap): blue, cyan, green, yellow, orange, red.</summary>
     public class MellowRainbow : TableColormap
     {
+        /// <summary>Creates the Mellow Rainbow colormap.</summary>
         public MellowRainbow() : base("Mellow Rainbow", new[] { 0x466BE3, 0x29BBEC, 0x30F199, 0xEDD03A, 0xFB8023, 0xD23104 }) { }
     }
 }

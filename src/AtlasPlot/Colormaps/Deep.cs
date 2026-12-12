@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Deep colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Deep : TableColormap
     {
+        /// <summary>Creates the Deep colormap.</summary>
         public Deep() : base("Deep", Table) { }
 
         private static readonly int[] Table =

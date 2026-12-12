@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Thermal colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Thermal : TableColormap
     {
+        /// <summary>Creates the Thermal colormap.</summary>
         public Thermal() : base("Thermal", Table) { }
 
         private static readonly int[] Table =

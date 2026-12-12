@@ -16,9 +16,13 @@ namespace AtlasPlot.Interactivity
         /// <summary>The action is used up: later responses in the list do not see it.</summary>
         public bool Handled;
 
+        /// <summary>Nothing to do: the next response gets the action.</summary>
         public static readonly InputResult None = new InputResult();
+        /// <summary>The figure changed; the next response still gets the action.</summary>
         public static readonly InputResult Redraw = new InputResult { NeedsRedraw = true };
+        /// <summary>The response holds the mouse: it gets every action until it returns something else.</summary>
         public static readonly InputResult Primary = new InputResult { NeedsRedraw = true, IsPrimary = true, Handled = true };
+        /// <summary>The figure changed and the action is used up.</summary>
         public static readonly InputResult Done = new InputResult { NeedsRedraw = true, Handled = true };
     }
 
@@ -29,6 +33,7 @@ namespace AtlasPlot.Interactivity
     /// </summary>
     public interface IFigureResponse
     {
+        /// <summary>Handles <paramref name="action"/>: performs intents with <paramref name="input"/>, or acts directly.</summary>
         InputResult Execute(UserInputProcessor input, IUserAction action);
 
         /// <summary>Forgets a gesture in progress.</summary>
@@ -41,6 +46,7 @@ namespace AtlasPlot.Interactivity
     /// </summary>
     public interface IInputElement
     {
+        /// <summary>Handles <paramref name="action"/>, which happened over the element or while it holds the mouse.</summary>
         InputResult Execute(UserInputProcessor input, IUserAction action);
     }
 
@@ -64,6 +70,7 @@ namespace AtlasPlot.Interactivity
         private IFigureResponse primary;
         private IInputElement captured;
 
+        /// <summary>The processor of <paramref name="figure"/>, with the default bindings and actions.</summary>
         public UserInputProcessor(Figure figure)
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
@@ -76,6 +83,7 @@ namespace AtlasPlot.Interactivity
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
         }
 
+        /// <summary>The figure this processor works on.</summary>
         public Figure Figure { get; private set; }
 
         /// <summary>Width of the figure on screen, in pixels: the control sets it (<see cref="SetSize"/>).</summary>
@@ -91,6 +99,7 @@ namespace AtlasPlot.Interactivity
             Height = height;
         }
 
+        /// <summary>False to ignore every action (the figure does not react to the mouse or keyboard).</summary>
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>The keys held down (Ctrl, Shift, ...), updated from the keyboard actions.</summary>
@@ -352,6 +361,7 @@ namespace AtlasPlot.Interactivity
     /// <summary>A context menu about to open: its items, which the control shows.</summary>
     public class ContextMenuEventArgs : EventArgs
     {
+        /// <summary>A menu for a right click at <paramref name="pixel"/> over <paramref name="target"/> (null: no axes).</summary>
         public ContextMenuEventArgs(Pixel pixel, Axes target)
         {
             Pixel = pixel;
@@ -359,6 +369,7 @@ namespace AtlasPlot.Interactivity
             Items = new List<FigureMenuItem>();
         }
 
+        /// <summary>Where the menu opens, in figure pixels.</summary>
         public Pixel Pixel { get; private set; }
 
         /// <summary>The axes under the mouse, or null.</summary>
@@ -374,14 +385,18 @@ namespace AtlasPlot.Interactivity
     /// <summary>One item of a figure's context menu.</summary>
     public class FigureMenuItem
     {
+        /// <summary>A menu item showing <paramref name="text"/> that runs <paramref name="onClick"/>.</summary>
         public FigureMenuItem(string text, Action onClick)
         {
             Text = text;
             OnClick = onClick;
         }
 
+        /// <summary>The text shown.</summary>
         public string Text { get; set; }
+        /// <summary>What the item does when chosen.</summary>
         public Action OnClick { get; set; }
+        /// <summary>False to show the item grayed out.</summary>
         public bool IsEnabled { get; set; } = true;
     }
 }

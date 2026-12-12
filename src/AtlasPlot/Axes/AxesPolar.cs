@@ -9,6 +9,7 @@ namespace AtlasPlot
     /// </summary>
     public class AxesPolar : Axes2D
     {
+        /// <summary>An empty polar axes; set its size with <see cref="SetRadius"/> and add lines with <see cref="AddLine"/>.</summary>
         public AxesPolar()
         {
             PolarAxis = Plot.Add.PolarAxis();
@@ -18,6 +19,7 @@ namespace AtlasPlot
         /// <summary>The ScottPlot polar axis: its circles, spokes, rotation and direction.</summary>
         public ScottPlot.Plottables.PolarAxis PolarAxis { get; private set; }
 
+        /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Polar; } }
 
         /// <summary>Sets the outer circle to <paramref name="radius"/>, with <paramref name="circles"/> circles and <paramref name="spokes"/> spokes.</summary>

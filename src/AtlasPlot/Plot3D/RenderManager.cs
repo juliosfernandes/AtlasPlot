@@ -21,6 +21,7 @@ namespace AtlasPlot.Plot3D
             RenderActions = DefaultRenderActions();
         }
 
+        /// <summary>The steps of a render, in order; insert or replace steps to change how the plot is drawn.</summary>
         public List<IRenderAction> RenderActions { get; private set; }
 
         /// <summary>
@@ -30,8 +31,11 @@ namespace AtlasPlot.Plot3D
         /// </summary>
         public IRenderBackend Backend { get; set; }
 
+        /// <summary>False to skip rendering (while changing many things at once).</summary>
         public bool EnableRendering { get; set; } = true;
+        /// <summary>How many frames have been rendered.</summary>
         public int RenderCount { get; private set; }
+        /// <summary>How long the last frame took.</summary>
         public TimeSpan LastRenderDuration { get; private set; }
 
         /// <summary>Raised after the RenderPack is created, before the first action runs.</summary>
@@ -40,6 +44,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Raised after the last action runs.</summary>
         public event EventHandler<RenderPack> RenderFinished;
 
+        /// <summary>The default render steps.</summary>
         public static List<IRenderAction> DefaultRenderActions()
         {
             return new List<IRenderAction>

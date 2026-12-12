@@ -20,7 +20,9 @@ namespace AtlasPlot.Plot3D
             Stopwatch = Stopwatch.StartNew();
         }
 
+        /// <summary>The plot being rendered.</summary>
         public Plot Plot { get; private set; }
+        /// <summary>The frame size, in pixels.</summary>
         public PixelSize Size { get; private set; }
 
         /// <summary>The drawing engine of this frame (the counterpart of ScottPlot's SKCanvas).</summary>
@@ -29,6 +31,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Small per-frame lines and triangles built on the fly and sent to <see cref="Graphics"/>.</summary>
         public PrimitiveRenderer Primitives { get; private set; }
 
+        /// <summary>Times the render, from its start.</summary>
         public Stopwatch Stopwatch { get; private set; }
 
         /// <summary>

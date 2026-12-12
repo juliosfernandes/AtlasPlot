@@ -25,11 +25,13 @@ namespace AtlasPlot.Plot3D.Animations
         private int pressedRow = -1;        // menu row pressed (activated on release)
         private bool menuSwallow;           // a click outside the open menu: closes it, nothing else
 
+        /// <summary>The mouse and keyboard of <paramref name="overlay"/>, on <paramref name="axes"/>.</summary>
         public PlayerInputResponse(Axes3D axes, PlayerOverlay overlay) : base(axes)
         {
             Overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
         }
 
+        /// <summary>The player overlay this response controls.</summary>
         public PlayerOverlay Overlay { get; }
 
         private AnimationPlayer Player { get { return Overlay.Player; } }
@@ -43,6 +45,7 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>Seconds moved by the arrow keys and the back/forward buttons (default 5).</summary>
         public double ShortStep { get; set; } = 5;
 
+        /// <inheritdoc/>
         protected override InputResult Execute(Plot plot, IUserAction userAction, KeyboardState keys)
         {
             if (!Overlay.IsVisible) return InputResult.None;
@@ -295,6 +298,7 @@ namespace AtlasPlot.Plot3D.Animations
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
+        /// <inheritdoc/>
         protected override void Reset(Plot plot)
         {
             pressed = PlayerElement.None;

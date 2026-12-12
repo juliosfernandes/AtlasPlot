@@ -8,6 +8,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Dark palette (8 colors, the same as ScottPlot 5).</summary>
     public class Dark : HexPalette
     {
+        /// <summary>Creates the Dark palette.</summary>
         public Dark() : base("Dark", "A qualitative 8-color palette generated using colorbrewer2.org", Hex) { }
 
         private static readonly string[] Hex =

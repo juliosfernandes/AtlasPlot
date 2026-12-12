@@ -7,7 +7,9 @@ namespace AtlasPlot.Plot3D.TickGenerators
     /// <summary>"Nice numbers" ticks: steps of 1, 2 or 5 times a power of ten.</summary>
     public class NumericAutomatic : ITickGenerator
     {
+        /// <inheritdoc/>
         public Tick[] Ticks { get; set; } = new Tick[0];
+        /// <inheritdoc/>
         public int TargetTickCount { get; set; } = 6;
 
         /// <summary>
@@ -19,11 +21,13 @@ namespace AtlasPlot.Plot3D.TickGenerators
         /// <summary>Converts a tick position to its label. Defaults to invariant "G6".</summary>
         public Func<double, string> LabelFormatter { get; set; } = DefaultLabelFormatter;
 
+        /// <summary>Formats a tick value: few digits, no trailing zeros.</summary>
         public static string DefaultLabelFormatter(double value)
         {
             return value.ToString("G6", CultureInfo.InvariantCulture);
         }
 
+        /// <inheritdoc/>
         public void Regenerate(CoordinateRange range)
         {
             Tick[] major = Generate(range, TargetTickCount, LabelFormatter);
@@ -55,6 +59,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
             return ticks.ToArray();
         }
 
+        /// <summary>About <paramref name="targetCount"/> major ticks at nice steps over <paramref name="range"/>.</summary>
         public static Tick[] Generate(CoordinateRange range, int targetCount, Func<double, string> formatter)
         {
             double min = range.Min, max = range.Max;
@@ -76,6 +81,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
             return ticks.ToArray();
         }
 
+        /// <summary>The nice step (1, 2 or 5 × 10^n) nearest above <paramref name="rawStep"/>.</summary>
         public static double NiceStep(double rawStep)
         {
             double magnitude = Math.Pow(10, Math.Floor(Math.Log10(rawStep)));

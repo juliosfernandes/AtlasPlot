@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Amp colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Amp : TableColormap
     {
+        /// <summary>Creates the Amp colormap.</summary>
         public Amp() : base("Amp", Table) { }
 
         private static readonly int[] Table =

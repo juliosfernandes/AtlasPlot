@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Rain colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Rain : TableColormap
     {
+        /// <summary>Creates the Rain colormap.</summary>
         public Rain() : base("Rain", Table) { }
 
         private static readonly int[] Table =

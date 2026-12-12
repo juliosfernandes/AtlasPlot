@@ -39,6 +39,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Jet colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Jet : TableColormap
     {
+        /// <summary>Creates the Jet colormap.</summary>
         public Jet() : base("Jet", Table) { }
 
         private static readonly int[] Table =

@@ -9,6 +9,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Xgfs 25 palette (25 colors, the same as ScottPlot 5).</summary>
     public class Tsitsulin : HexPalette
     {
+        /// <summary>Creates the Xgfs 25 palette.</summary>
         public Tsitsulin() : base("Xgfs 25", "A 25-color palette by Arthurits adapted from Tsitsulin's 12-color xgfs palette: http://tsitsul.in/blog/coloropt", Hex) { }
 
         private static readonly string[] Hex =

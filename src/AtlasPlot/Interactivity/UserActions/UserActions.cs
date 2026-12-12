@@ -2,8 +2,10 @@ using System;
 
 namespace AtlasPlot.Interactivity.UserActions
 {
+    /// <summary>Base of the mouse button actions.</summary>
     public abstract class MouseButtonActionBase : IMouseButtonAction
     {
+        /// <summary>A button action at <paramref name="pixel"/>.</summary>
         protected MouseButtonActionBase(Pixel pixel, MouseButton button, bool isPressed)
         {
             Pixel = pixel;
@@ -12,65 +14,128 @@ namespace AtlasPlot.Interactivity.UserActions
             DateTime = DateTime.Now;
         }
 
+        /// <inheritdoc/>
         public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
         public MouseButton Button { get; private set; }
+        /// <inheritdoc/>
         public bool IsPressed { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return Button + (IsPressed ? " mouse down" : " mouse up") + " " + Pixel; } }
     }
 
-    public class LeftMouseDown : MouseButtonActionBase { public LeftMouseDown(Pixel pixel) : base(pixel, MouseButton.Left, true) { } }
-    public class LeftMouseUp : MouseButtonActionBase { public LeftMouseUp(Pixel pixel) : base(pixel, MouseButton.Left, false) { } }
-    public class RightMouseDown : MouseButtonActionBase { public RightMouseDown(Pixel pixel) : base(pixel, MouseButton.Right, true) { } }
-    public class RightMouseUp : MouseButtonActionBase { public RightMouseUp(Pixel pixel) : base(pixel, MouseButton.Right, false) { } }
-    public class MiddleMouseDown : MouseButtonActionBase { public MiddleMouseDown(Pixel pixel) : base(pixel, MouseButton.Middle, true) { } }
-    public class MiddleMouseUp : MouseButtonActionBase { public MiddleMouseUp(Pixel pixel) : base(pixel, MouseButton.Middle, false) { } }
+    /// <summary>The left button pressed.</summary>
+    public class LeftMouseDown : MouseButtonActionBase
+    {
+        /// <summary>The left button pressed at <paramref name="pixel"/> (figure pixels).</summary>
+        public LeftMouseDown(Pixel pixel) : base(pixel, MouseButton.Left, true) { }
+    }
+    /// <summary>The left button released.</summary>
+    public class LeftMouseUp : MouseButtonActionBase
+    {
+        /// <summary>The left button released at <paramref name="pixel"/> (figure pixels).</summary>
+        public LeftMouseUp(Pixel pixel) : base(pixel, MouseButton.Left, false) { }
+    }
+    /// <summary>The right button pressed.</summary>
+    public class RightMouseDown : MouseButtonActionBase
+    {
+        /// <summary>The right button pressed at <paramref name="pixel"/> (figure pixels).</summary>
+        public RightMouseDown(Pixel pixel) : base(pixel, MouseButton.Right, true) { }
+    }
+    /// <summary>The right button released.</summary>
+    public class RightMouseUp : MouseButtonActionBase
+    {
+        /// <summary>The right button released at <paramref name="pixel"/> (figure pixels).</summary>
+        public RightMouseUp(Pixel pixel) : base(pixel, MouseButton.Right, false) { }
+    }
+    /// <summary>The middle button pressed.</summary>
+    public class MiddleMouseDown : MouseButtonActionBase
+    {
+        /// <summary>The middle button pressed at <paramref name="pixel"/> (figure pixels).</summary>
+        public MiddleMouseDown(Pixel pixel) : base(pixel, MouseButton.Middle, true) { }
+    }
+    /// <summary>The middle button released.</summary>
+    public class MiddleMouseUp : MouseButtonActionBase
+    {
+        /// <summary>The middle button released at <paramref name="pixel"/> (figure pixels).</summary>
+        public MiddleMouseUp(Pixel pixel) : base(pixel, MouseButton.Middle, false) { }
+    }
 
+    /// <summary>The mouse moved.</summary>
     public class MouseMove : IMouseAction
     {
+        /// <summary>The mouse moved to <paramref name="pixel"/> (figure pixels).</summary>
         public MouseMove(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "mouse move " + Pixel; } }
     }
 
     /// <summary>The cursor left the control.</summary>
     public class MouseLeave : IUserAction
     {
+        /// <summary>The cursor left the control.</summary>
         public MouseLeave() { DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "mouse leave"; } }
     }
 
+    /// <summary>The wheel turned up (away from the user).</summary>
     public class MouseWheelUp : IMouseAction
     {
+        /// <summary>The wheel turned up with the mouse at <paramref name="pixel"/>.</summary>
         public MouseWheelUp(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "mouse wheel up " + Pixel; } }
     }
 
+    /// <summary>The wheel turned down (toward the user).</summary>
     public class MouseWheelDown : IMouseAction
     {
+        /// <summary>The wheel turned down with the mouse at <paramref name="pixel"/>.</summary>
         public MouseWheelDown(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "mouse wheel down " + Pixel; } }
     }
 
+    /// <summary>A key pressed.</summary>
     public class KeyDown : IKeyboardAction
     {
+        /// <summary><paramref name="key"/> pressed.</summary>
         public KeyDown(Key key) { Key = key; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public Key Key { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "key down " + Key; } }
     }
 
+    /// <summary>A key released.</summary>
     public class KeyUp : IKeyboardAction
     {
+        /// <summary><paramref name="key"/> released.</summary>
         public KeyUp(Key key) { Key = key; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
         public Key Key { get; private set; }
+        /// <inheritdoc/>
         public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
         public string Description { get { return "key up " + Key; } }
     }
 

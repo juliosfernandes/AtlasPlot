@@ -9,6 +9,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Colorblind Friendly palette (8 colors, the same as ScottPlot 5).</summary>
     public class ColorblindFriendly : HexPalette
     {
+        /// <summary>Creates the Colorblind Friendly palette.</summary>
         public ColorblindFriendly() : base("Colorblind Friendly", "A set of 8 colorblind-friendly colors from Bang Wong's Nature Methods paper https://www.nature.com/articles/nmeth.1618.pdf", Hex) { }
 
         private static readonly string[] Hex =

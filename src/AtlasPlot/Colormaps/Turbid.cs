@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Turbid colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Turbid : TableColormap
     {
+        /// <summary>Creates the Turbid colormap.</summary>
         public Turbid() : base("Turbid", Table) { }
 
         private static readonly int[] Table =

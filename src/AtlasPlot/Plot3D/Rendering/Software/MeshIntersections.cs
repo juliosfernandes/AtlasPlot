@@ -6,21 +6,36 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// <summary>Cost and effect of resolving intersections in the last frame of a software backend.</summary>
     public sealed class IntersectionStats
     {
-        public int Triangles;             // scene triangles considered
-        public int BuiltMeshes;           // hierarchies (re)built this frame (data changed)
-        public int ComputedPairs;         // mesh pairs searched this frame (others came from the cache)
-        public long TestedTrianglePairs;  // exact triangle–triangle tests
-        public int Crossings;             // crossing triangle pairs
-        public int SplitTriangles;        // triangles split
-        public int EmittedPieces;         // triangles emitted in their place
-        public double SearchMilliseconds; // hierarchies + search (0 when everything was cached)
-        public double TotalMilliseconds;  // search + splitting + projection of all scene triangles
-        public int OrderPairs;            // screen-overlapping triangle pairs of different meshes tested
-        public int OrderConstraints;      // front/back relations found
-        public int OrderUndecided;        // overlapping pairs no plane test could order
-        public int OrderCycles;           // cycles broken by depth
-        public double OrderMilliseconds;  // view-dependent ordering (every frame)
+        /// <summary>Scene triangles considered.</summary>
+        public int Triangles;
+        /// <summary>Hierarchies (re)built this frame (data changed).</summary>
+        public int BuiltMeshes;
+        /// <summary>Mesh pairs searched this frame (others came from the cache).</summary>
+        public int ComputedPairs;
+        /// <summary>Exact triangle–triangle tests.</summary>
+        public long TestedTrianglePairs;
+        /// <summary>Crossing triangle pairs.</summary>
+        public int Crossings;
+        /// <summary>Triangles split.</summary>
+        public int SplitTriangles;
+        /// <summary>Triangles emitted in their place.</summary>
+        public int EmittedPieces;
+        /// <summary>Hierarchies + search (0 when everything was cached).</summary>
+        public double SearchMilliseconds;
+        /// <summary>Search + splitting + projection of all scene triangles.</summary>
+        public double TotalMilliseconds;
+        /// <summary>Screen-overlapping triangle pairs of different meshes tested.</summary>
+        public int OrderPairs;
+        /// <summary>Front/back relations found.</summary>
+        public int OrderConstraints;
+        /// <summary>Overlapping pairs no plane test could order.</summary>
+        public int OrderUndecided;
+        /// <summary>Cycles broken by depth.</summary>
+        public int OrderCycles;
+        /// <summary>View-dependent ordering (every frame).</summary>
+        public double OrderMilliseconds;
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return string.Format("{0} triangles, {1} meshes built, {2} pairs searched, {3} tests, {4} crossings, {5} split -> {6} pieces, search {7:0.0} ms, split+project {8:0.0} ms; order: {9} pairs, {10} constraints, {11} cycles, {13} undecided, {12:0.0} ms",
@@ -46,12 +61,15 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         public readonly MeshData Mesh;
         public readonly int Version;
         public readonly Vector3d[] Positions;
-        public readonly int[] Indices;      // 3 per triangle (only non-degenerate, finite triangles)
-        public readonly int[] SourceIndex;  // first element index of the triangle in the mesh
+        /// <summary>3 per triangle (only non-degenerate, finite triangles).</summary>
+        public readonly int[] Indices;
+        /// <summary>First element index of the triangle in the mesh.</summary>
+        public readonly int[] SourceIndex;
         public readonly int Count;
         public readonly Plane3[] Planes;
         public readonly Vector3d[] TriMin, TriMax;
-        public readonly double Scale;       // size of the mesh, for tolerances
+        /// <summary>Size of the mesh, for tolerances.</summary>
+        public readonly double Scale;
 
         // BVH: node arrays; leaves reference [Start, Start+Length) of Order
         private readonly List<Vector3d> nodeMin = new List<Vector3d>(), nodeMax = new List<Vector3d>();

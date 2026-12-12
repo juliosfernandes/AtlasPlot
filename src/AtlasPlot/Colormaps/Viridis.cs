@@ -11,6 +11,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Viridis colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Viridis : TableColormap
     {
+        /// <summary>Creates the Viridis colormap.</summary>
         public Viridis() : base("Viridis", Table) { }
 
         private static readonly int[] Table =

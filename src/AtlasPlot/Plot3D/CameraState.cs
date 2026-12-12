@@ -10,6 +10,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public sealed class CameraState
     {
+        /// <summary>A copy of <paramref name="camera"/>'s current state.</summary>
         public CameraState(Camera camera)
         {
             Position = camera.Eye;
@@ -26,6 +27,7 @@ namespace AtlasPlot.Plot3D
 
         /// <summary>Eye position (world).</summary>
         public Vector3 Position { get; private set; }
+        /// <summary>The point the camera looks at.</summary>
         public Vector3 Target { get; private set; }
 
         /// <summary>Unit vector from the eye towards the target.</summary>
@@ -37,10 +39,15 @@ namespace AtlasPlot.Plot3D
         /// <summary>Screen-up direction (world).</summary>
         public Vector3 Up { get; private set; }
 
+        /// <summary>Azimuth, in degrees.</summary>
         public float Azimuth { get; private set; }
+        /// <summary>Elevation, in degrees.</summary>
         public float Elevation { get; private set; }
+        /// <summary>Distance from the eye to the target.</summary>
         public float Distance { get; private set; }
+        /// <summary>Vertical field of view of the perspective projection, in degrees.</summary>
         public float FieldOfView { get; private set; }
+        /// <summary>True for an orthographic projection.</summary>
         public bool Orthographic { get; private set; }
 
         /// <summary>Distance from the eye to a world point (for back-to-front sorting).</summary>

@@ -5,16 +5,19 @@ namespace AtlasPlot.Plot3D
     /// <summary>Fits axes to the data and pads them by a fraction of their span (like ScottPlot's FractionalAutoScaler).</summary>
     public class FractionalAutoScaler3D : IAutoScaler
     {
+        /// <summary>An auto-scaler adding <paramref name="margin"/> (a fraction of the data span) on each side.</summary>
         public FractionalAutoScaler3D(double margin = 0.05)
         {
             Margin = margin;
         }
 
+        /// <summary>Margin on each side, as a fraction of the data span.</summary>
         public double Margin { get; set; }
 
         /// <summary>Range given to axes that no visible plottable uses.</summary>
         public CoordinateRange EmptyRange { get; set; } = new CoordinateRange(-1, 1);
 
+        /// <inheritdoc/>
         public void AutoScale(IEnumerable<IPlottable3D> plottables, IEnumerable<IAxis3D> axes, bool onlyUnset)
         {
             var ranges = new Dictionary<IAxis3D, CoordinateRange>();

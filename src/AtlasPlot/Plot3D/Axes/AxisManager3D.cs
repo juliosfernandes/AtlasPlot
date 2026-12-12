@@ -23,8 +23,10 @@ namespace AtlasPlot.Plot3D
     /// <summary>Space in pixels between the canvas edges and the plot area (room for tick labels, titles...).</summary>
     public struct Padding
     {
+        /// <summary>Space on each side, in pixels.</summary>
         public float Left, Right, Top, Bottom;
 
+        /// <summary>Space of <paramref name="left"/>, <paramref name="right"/>, <paramref name="top"/> and <paramref name="bottom"/> pixels.</summary>
         public Padding(float left, float right, float top, float bottom)
         {
             Left = left; Right = right; Top = top; Bottom = bottom;
@@ -64,18 +66,23 @@ namespace AtlasPlot.Plot3D
 
         /// <summary>Default axes. Plottables whose axes are null get these (ReplaceNullAxesWithDefaults action).</summary>
         public IAxis3D XAxis { get; private set; }
+        /// <summary>The default Y axis.</summary>
         public IAxis3D YAxis { get; private set; }
+        /// <summary>The default Z axis.</summary>
         public IAxis3D ZAxis { get; private set; }
 
         /// <summary>The default axes as an <see cref="IAxes3D"/>; panels and the default grid are drawn with it.</summary>
         public IAxes3D Primary { get; private set; }
 
+        /// <summary>The box, panes and grid lines drawn by default.</summary>
         public DefaultGrid3D DefaultGrid { get; private set; }
+        /// <summary>Every grid drawn, the default one first.</summary>
         public List<IGrid3D> Grids { get; private set; }
 
         /// <summary>Applied before each render by the ApplyAxisRules action.</summary>
         public List<IAxisRule> Rules { get; private set; }
 
+        /// <summary>How the axes fit the data (default: 5 % margin on each side).</summary>
         public IAutoScaler AutoScaler { get; set; }
 
         /// <summary>If true, adding or removing plottables unsets the ranges so the next render auto-scales.</summary>
@@ -211,6 +218,7 @@ namespace AtlasPlot.Plot3D
             yield return ZAxis;
         }
 
+        /// <summary>Sets the labels of the X, Y and Z axes.</summary>
         public void SetLabels(string x, string y, string z)
         {
             XAxis.Label.Text = x;
@@ -220,8 +228,10 @@ namespace AtlasPlot.Plot3D
 
         #region Limits
 
+        /// <summary>The limits of the default axes.</summary>
         public AxisLimits3D GetLimits() { return Primary.GetLimits(); }
 
+        /// <summary>Sets the limits of the default axes.</summary>
         public void SetLimits(AxisLimits3D limits)
         {
             XAxis.Range = limits.XRange;
@@ -229,13 +239,17 @@ namespace AtlasPlot.Plot3D
             ZAxis.Range = limits.ZRange;
         }
 
+        /// <summary>Sets the limits of the default axes.</summary>
         public void SetLimits(double xMin, double xMax, double yMin, double yMax, double zMin, double zMax)
         {
             SetLimits(new AxisLimits3D(xMin, xMax, yMin, yMax, zMin, zMax));
         }
 
+        /// <summary>Sets the range of the X axis.</summary>
         public void SetLimitsX(double min, double max) { XAxis.Range = new CoordinateRange(min, max); }
+        /// <summary>Sets the range of the Y axis.</summary>
         public void SetLimitsY(double min, double max) { YAxis.Range = new CoordinateRange(min, max); }
+        /// <summary>Sets the range of the Z axis.</summary>
         public void SetLimitsZ(double min, double max) { ZAxis.Range = new CoordinateRange(min, max); }
 
         /// <summary>Every axis referenced by the defaults or by any plottable.</summary>
@@ -258,6 +272,7 @@ namespace AtlasPlot.Plot3D
             foreach (var axis in GetAllAxes()) axis.Range = CoordinateRange.NotSet;
         }
 
+        /// <summary>True if some axis has no range yet (the next render fits it).</summary>
         public bool HasUnsetAxes { get { return GetAllAxes().Any(a => !a.Range.IsReal); } }
 
         /// <summary>Fits every axis to the visible plottables that use it.</summary>
@@ -267,7 +282,6 @@ namespace AtlasPlot.Plot3D
             AutoScaler.AutoScale(plot.PlottableList, GetAllAxes(), false);
         }
 
-        /// <summary>Fits only the axes whose range has not been set.</summary>
         /// <summary>Gives plottables without axes the default X/Y/Z axes.</summary>
         public void AssignDefaultAxes()
         {
@@ -280,6 +294,7 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <summary>Fits only the axes whose range has not been set.</summary>
         public void AutoScaleUnset()
         {
             AssignDefaultAxes();

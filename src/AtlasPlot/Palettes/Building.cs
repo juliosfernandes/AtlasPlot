@@ -7,6 +7,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Building palette (5 colors, the same as ScottPlot 5).</summary>
     public class Building : HexPalette
     {
+        /// <summary>Creates the Building palette.</summary>
         public Building() : base("Building", "", Hex) { }
 
         private static readonly string[] Hex =

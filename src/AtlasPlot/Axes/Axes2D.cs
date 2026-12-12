@@ -15,6 +15,7 @@ namespace AtlasPlot
     /// </remarks>
     public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable
     {
+        /// <summary>An empty 2D axes, in the AtlasPlot style; build its content on <see cref="Plot"/>.</summary>
         public Axes2D()
         {
             NativeSkia.EnsureLoaded();   // ScottPlot touches SkiaSharp (fonts) as soon as a plot is created
@@ -68,6 +69,7 @@ namespace AtlasPlot
         /// <summary>The ScottPlot plot that holds this axes' content: add plottables, set labels and limits on it.</summary>
         public ScottPlot.Plot Plot { get; private set; }
 
+        /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian2D; } }
 
         /// <summary>The axes whose X limits this one shares (null if none): see <see cref="ShareX"/>.</summary>
@@ -126,6 +128,7 @@ namespace AtlasPlot
             if (SharedY != null) CopyLimits(SharedY, this, false, Plot.Axes.Left.Min, Plot.Axes.Left.Max);
         }
 
+        /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             if (SharedX != null && !SharedX.Initialized) InitializeLink(SharedX, true);
@@ -149,6 +152,7 @@ namespace AtlasPlot
                 Render(canvas, LastRect, new SkiaRenderOptions());
         }
 
+        /// <inheritdoc/>
         public void Pan(float dx, float dy)
         {
             EnsureLaidOut();
@@ -157,6 +161,7 @@ namespace AtlasPlot
             PushLimits();
         }
 
+        /// <inheritdoc/>
         public void Zoom(double factor, Pixel center)
         {
             EnsureLaidOut();
@@ -164,6 +169,7 @@ namespace AtlasPlot
             PushLimits();
         }
 
+        /// <inheritdoc/>
         public void ZoomTo(PixelRect rectangle)
         {
             EnsureLaidOut();
@@ -220,6 +226,7 @@ namespace AtlasPlot
             }
         }
 
+        /// <inheritdoc/>
         public override HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)
         {
             if (float.IsNaN(pixel.X) || !LastRect.Contains(pixel)) return null;
@@ -235,6 +242,7 @@ namespace AtlasPlot
             return best;
         }
 
+        /// <inheritdoc/>
         public override void Select(HitTestResult hit, bool add)
         {
             var target = hit == null ? null : hit.Plottable as ISelectable;
@@ -242,11 +250,13 @@ namespace AtlasPlot
             if (target != null) target.Select(hit, add);
         }
 
+        /// <inheritdoc/>
         public override void ClearSelection()
         {
             foreach (ISelectable s in Capable<ISelectable>()) s.ClearSelection();
         }
 
+        /// <inheritdoc/>
         public override void SelectRegion(PixelRect rectangle, bool deselect)
         {
             EnsureLaidOut();
@@ -255,6 +265,7 @@ namespace AtlasPlot
 
         private IDraggable dragged;
 
+        /// <inheritdoc/>
         public override bool BeginDrag(HitTestResult hit)
         {
             dragged = null;
@@ -264,17 +275,20 @@ namespace AtlasPlot
             return true;
         }
 
+        /// <inheritdoc/>
         public override void DragTo(Pixel pixel)
         {
             if (dragged != null) dragged.DragTo(pixel);
         }
 
+        /// <inheritdoc/>
         public override void EndDrag()
         {
             if (dragged != null) dragged.EndDrag();
             dragged = null;
         }
 
+        /// <inheritdoc/>
         public override bool Hover(HitTestResult hit)
         {
             bool changed = false;
@@ -293,6 +307,7 @@ namespace AtlasPlot
             return a.Plottable == b.Plottable && a.Index == b.Index && a.Kind == b.Kind && Equals(a.Tag, b.Tag);
         }
 
+        /// <inheritdoc/>
         public void AutoScale()
         {
             Plot.Axes.AutoScale();

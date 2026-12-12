@@ -7,6 +7,7 @@ namespace AtlasPlot.Plot3D
     /// <summary>Which edges of the axis box are outlined (MATLAB Box/BoxStyle).</summary>
     public enum BoxStyle
     {
+        /// <summary>No outline.</summary>
         None,
 
         /// <summary>Outline of the three back planes (MATLAB 'back', the default).</summary>
@@ -33,6 +34,7 @@ namespace AtlasPlot.Plot3D.Grids
         private readonly CachedGeometry backEdges = new CachedGeometry();
         private readonly CachedGeometry frontEdges = new CachedGeometry();
 
+        /// <summary>A grid at the ticks of <paramref name="axes"/>.</summary>
         public DefaultGrid3D(IAxes3D axes)
         {
             Axes = axes;
@@ -41,21 +43,28 @@ namespace AtlasPlot.Plot3D.Grids
         /// <summary>Axes whose ticks and limits define the grid.</summary>
         public IAxes3D Axes { get; set; }
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
+        /// <inheritdoc/>
         public bool IsBeneathPlottables { get; set; } = true;
 
         /// <summary>Filled back planes (matplotlib look). MATLAB style turns them off.</summary>
         public bool ShowPanes { get; set; } = true;
+        /// <summary>Color of the back panes.</summary>
         public Color PaneFillColor { get; set; } = new Color(242, 242, 242);
 
         /// <summary>Major grid per axis (MATLAB XGrid, YGrid, ZGrid): lines perpendicular to the axis at its major ticks.</summary>
         public bool XMajor { get; set; } = true;
+        /// <summary>Major grid lines at the Y ticks.</summary>
         public bool YMajor { get; set; } = true;
+        /// <summary>Major grid lines at the Z ticks.</summary>
         public bool ZMajor { get; set; } = true;
 
         /// <summary>Minor grid per axis (MATLAB XMinorGrid...), at the minor ticks.</summary>
         public bool XMinor { get; set; }
+        /// <summary>Minor grid lines along Y.</summary>
         public bool YMinor { get; set; }
+        /// <summary>Minor grid lines along Z.</summary>
         public bool ZMinor { get; set; }
 
         /// <summary>Major grid lines (MATLAB: solid, alpha 0.15, width 0.5).</summary>
@@ -64,7 +73,9 @@ namespace AtlasPlot.Plot3D.Grids
         /// <summary>Minor grid lines (MATLAB: dotted, alpha 0.25, width 0.5).</summary>
         public LineStyle MinorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 55), Pattern = LinePattern.Dotted };
 
+        /// <summary>Which edges of the box are outlined.</summary>
         public BoxStyle BoxStyle { get; set; } = BoxStyle.Back;
+        /// <summary>Style of the box outline.</summary>
         public LineStyle BoxLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 140) };
 
         /// <summary>Same as <see cref="BoxLineStyle"/>.</summary>
@@ -72,11 +83,13 @@ namespace AtlasPlot.Plot3D.Grids
 
         /// <summary>Shortcut for the per-axis flags.</summary>
         public void SetMajor(bool visible) { XMajor = YMajor = ZMajor = visible; }
+        /// <summary>Shows or hides the minor grid lines of every axis.</summary>
         public void SetMinor(bool visible) { XMinor = YMinor = ZMinor = visible; }
 
         /// <summary>Times the grid geometry was rebuilt (stays constant while only the camera moves within an octant).</summary>
         public int GeometryBuildCount { get { return majorLines.BuildCount; } }
 
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (!IsVisible || Axes == null || Axes.Scene == null) return;
@@ -213,6 +226,7 @@ namespace AtlasPlot.Plot3D.Grids
             }
         }
 
+        /// <inheritdoc/>
         public void ReleaseGpuResources()
         {
             panes.Release();

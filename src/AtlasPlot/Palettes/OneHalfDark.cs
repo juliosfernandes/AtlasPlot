@@ -7,6 +7,7 @@ namespace AtlasPlot.Palettes
     /// <summary>One Half (Dark) palette (7 colors, the same as ScottPlot 5).</summary>
     public class OneHalfDark : HexPalette
     {
+        /// <summary>Creates the One Half (Dark) palette.</summary>
         public OneHalfDark() : base("One Half (Dark)", "A Sublime color scheme by Son A. Pham: https://github.com/sonph/onehalf", Hex) { }
 
         private static readonly string[] Hex =

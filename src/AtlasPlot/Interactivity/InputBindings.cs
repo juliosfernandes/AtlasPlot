@@ -8,6 +8,7 @@ namespace AtlasPlot.Interactivity
     /// <summary>One entry of <see cref="InputBindings"/>: a gesture, the intent it performs and an optional setup.</summary>
     public sealed class GestureBinding
     {
+        /// <summary>A binding of <paramref name="gesture"/> to <paramref name="intent"/>; <paramref name="setup"/> may be null.</summary>
         public GestureBinding(Gesture gesture, FigureIntent intent, Action<FigureActionEventArgs> setup)
         {
             if (gesture == null) throw new ArgumentNullException(nameof(gesture));
@@ -17,8 +18,10 @@ namespace AtlasPlot.Interactivity
             Setup = setup;
         }
 
+        /// <summary>The gesture.</summary>
         public Gesture Gesture { get; private set; }
 
+        /// <summary>The intent the gesture performs.</summary>
         public FigureIntent Intent { get; private set; }
 
         /// <summary>Sets values of the action before it is performed (such as AddToSelection or View), or null.</summary>
@@ -46,6 +49,8 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>Makes <paramref name="gesture"/> perform <paramref name="intent"/>, after the gesture's other bindings.</summary>
+        /// <param name="gesture">The gesture.</param>
+        /// <param name="intent">The intent it performs.</param>
         /// <param name="setup">Sets values of the action before it runs, such as <c>e =&gt; e.AddToSelection = true</c>.</param>
         public GestureBinding Bind(Gesture gesture, FigureIntent intent, Action<FigureActionEventArgs> setup = null)
         {
@@ -128,6 +133,7 @@ namespace AtlasPlot.Interactivity
             Bind(Gesture.KeyPress('3'), FigureIntent.SetView, e => e.View = ViewPreset.YZ);
         }
 
+        /// <inheritdoc/>
         public IEnumerator<GestureBinding> GetEnumerator() { return bindings.GetEnumerator(); }
 
         IEnumerator IEnumerable.GetEnumerator() { return GetEnumerator(); }

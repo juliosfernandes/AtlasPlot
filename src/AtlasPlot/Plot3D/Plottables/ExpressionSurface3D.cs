@@ -16,6 +16,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private double xMin, xMax, yMin, yMax;
         private int resolution;
 
+        /// <summary>The surface z = <paramref name="expression"/> (in x and y) on a <paramref name="resolution"/> × <paramref name="resolution"/> grid.</summary>
         public ExpressionSurface3D(string expression, double xMin, double xMax, double yMin, double yMax, int resolution = 80)
             : base(new[] { 0.0, 1.0 }, new[] { 0.0, 1.0 }, new double[2, 2])
         {
@@ -59,9 +60,13 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Message of the last expression that failed to compile (null after a success).</summary>
         public string LastError { get; private set; }
 
+        /// <summary>Lower X of the sampled region (setting it samples again).</summary>
         public double XMin { get { return xMin; } set { xMin = value; Resample(); } }
+        /// <summary>Upper X of the sampled region (setting it samples again).</summary>
         public double XMax { get { return xMax; } set { xMax = value; Resample(); } }
+        /// <summary>Lower Y of the sampled region (setting it samples again).</summary>
         public double YMin { get { return yMin; } set { yMin = value; Resample(); } }
+        /// <summary>Upper Y of the sampled region (setting it samples again).</summary>
         public double YMax { get { return yMax; } set { yMax = value; Resample(); } }
 
         /// <summary>Samples along each axis (2 to 400).</summary>

@@ -18,10 +18,13 @@ namespace AtlasPlot.Plot3D.Plottables
         private bool selectionDirty = true;
         private bool geometryDirty = true;
 
+        /// <summary>The indices of the selected elements.</summary>
         protected readonly HashSet<int> Selected = new HashSet<int>();
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
 
+        /// <inheritdoc/>
         public IAxes3D Axes { get; set; } = new PlotAxes3D();
 
         private Transform3D transform = new Transform3D();
@@ -126,6 +129,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Text shown in the legend. No legend item is produced when empty.</summary>
         public string LegendText { get; set; }
 
+        /// <inheritdoc/>
         public virtual IEnumerable<LegendItem> LegendItems
         {
             get
@@ -135,6 +139,7 @@ namespace AtlasPlot.Plot3D.Plottables
             }
         }
 
+        /// <summary>The legend entry; override to show the plottable's own look.</summary>
         protected virtual LegendItem CreateLegendItem()
         {
             return new LegendItem { LabelText = LegendText };
@@ -154,8 +159,10 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
         public bool IsHighlightEnabled { get; set; } = true;
 
+        /// <summary>What a hover highlights: the element under the mouse or the whole plottable.</summary>
         public HighlightTarget HighlightTarget { get; set; } = HighlightTarget.Element;
 
+        /// <summary>Color of the highlight.</summary>
         public Color HighlightColor { get; set; } = new Color(255, 190, 0);
 
         /// <summary>Diameter (screen pixels) of the marker drawn over a highlighted point or vertex.</summary>
@@ -207,11 +214,14 @@ namespace AtlasPlot.Plot3D.Plottables
 
         #endregion
 
+        /// <inheritdoc/>
         public abstract AxisLimits3D GetAxisLimits();
+        /// <inheritdoc/>
         public abstract void Render(RenderPack rp);
 
         #region Geometry (IPreparable)
 
+        /// <inheritdoc/>
         public bool IsPrepared { get { return !geometryDirty; } }
 
         /// <summary>Rebuilds the geometry if it changed since the last build.</summary>
@@ -245,6 +255,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Indices of the selected elements.</summary>
         public IReadOnlyCollection<int> SelectedIndices { get { return Selected; } }
 
+        /// <summary>True if some element is selected.</summary>
         public bool IsSelected { get { return Selected.Count > 0; } }
 
         /// <summary>Raised when the selection of this plottable changes.</summary>
@@ -257,6 +268,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        /// <summary>Selects the element <paramref name="hit"/> found; <paramref name="add"/> toggles it and keeps the others.</summary>
         public virtual void Select(HitTestResult hit, bool add)
         {
             if (hit == null || hit.Plottable != (object)this) return;
@@ -267,6 +279,7 @@ namespace AtlasPlot.Plot3D.Plottables
             OnSelectionChanged();
         }
 
+        /// <summary>Deselects every element.</summary>
         public virtual void ClearSelection()
         {
             bool had = Selected.Count > 0;

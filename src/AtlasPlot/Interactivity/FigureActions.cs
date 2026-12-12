@@ -18,6 +18,8 @@ namespace AtlasPlot.Interactivity
         /// When set, the processor hit-tests the target axes at the action's pixel before the handlers run and puts the
         /// result in <see cref="FigureActionEventArgs.Hit"/>, considering the plottables that take this purpose.
         /// </param>
+        /// <param name="drag">What a drag bound to this intent does (default: continuous, like Pan).</param>
+        /// <param name="reverse">For a rectangle intent: the intent of a rectangle drawn right to left (null: this one).</param>
         public FigureIntent(string name, HitTestPurpose? hitPurpose = null, DragKind drag = DragKind.Continuous, FigureIntent reverse = null)
         {
             Name = name;
@@ -26,6 +28,7 @@ namespace AtlasPlot.Interactivity
             Reverse = reverse;
         }
 
+        /// <summary>The intent's name, for messages and debugging.</summary>
         public string Name { get; private set; }
 
         /// <summary>Which plottables the automatic hit test considers, or null for no hit test.</summary>
@@ -40,6 +43,7 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public FigureIntent Reverse { get; private set; }
 
+        /// <inheritdoc/>
         public override string ToString() { return Name; }
 
         /// <summary>Move the view by <see cref="FigureActionEventArgs.Delta"/> pixels (default: middle drag).</summary>
@@ -105,7 +109,17 @@ namespace AtlasPlot.Interactivity
     /// The stage of a drag: Begin where it starts, Move as the mouse moves, End on release. An action performed
     /// outside a drag is a Move.
     /// </summary>
-    public enum DragPhase { Move, Begin, End }
+    public enum DragPhase
+    {
+        /// <summary>The mouse moved during the drag (and any action outside a drag).</summary>
+        Move,
+
+        /// <summary>The drag starts, at <see cref="FigureActionEventArgs.Start"/>.</summary>
+        Begin,
+
+        /// <summary>The button was released.</summary>
+        End,
+    }
 
     /// <summary>
     /// One action about to happen or just done. Handlers of <see cref="UserInputProcessor.ActionStarting"/> may
@@ -114,6 +128,7 @@ namespace AtlasPlot.Interactivity
     /// </summary>
     public class FigureActionEventArgs : EventArgs
     {
+        /// <summary>An action of <paramref name="intent"/> on <paramref name="target"/> (null: no axes), with a zoom factor of 1.</summary>
         public FigureActionEventArgs(FigureIntent intent, Axes target)
         {
             Intent = intent;
@@ -169,6 +184,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>Set by the default action: true if it changed something (the figure must be redrawn).</summary>
         public bool Changed { get; set; }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return Intent + (Target != null ? " on " + Target : "");

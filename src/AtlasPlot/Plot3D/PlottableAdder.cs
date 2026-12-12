@@ -41,12 +41,14 @@ namespace AtlasPlot.Plot3D
             return plottable;
         }
 
+        /// <summary>Adds a 3D scatter of points and lines through them; <paramref name="color"/> null takes the palette's next color.</summary>
         public Scatter3D Scatter(double[] xs, double[] ys, double[] zs, Color? color = null)
         {
             var scatter = new Scatter3D(xs, ys, zs) { Color = color ?? GetNextColor() };
             return Plottable(scatter);
         }
 
+        /// <summary>Adds a 3D scatter of <paramref name="points"/>, with a line through them.</summary>
         public Scatter3D Scatter(Coordinates3D[] points, Color? color = null)
         {
             var xs = new double[points.Length];
@@ -176,6 +178,7 @@ namespace AtlasPlot.Plot3D
             return Plottable(new ExpressionSurface3D(expression, xMin, xMax, yMin, yMax, resolution));
         }
 
+        /// <summary>Adds the surface z = <paramref name="f"/>(x, y) sampled on an <paramref name="nx"/> × <paramref name="ny"/> grid.</summary>
         public Surface3D Function(Func<double, double, double> f, double xMin, double xMax, double yMin, double yMax,
                                   int nx = 60, int ny = 60)
         {

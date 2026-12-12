@@ -43,11 +43,13 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             return new Pixel[0];
         }
 
+        /// <summary>True for the circle shapes.</summary>
         public static bool IsCircle(MarkerShape shape)
         {
             return shape == MarkerShape.FilledCircle || shape == MarkerShape.OpenCircle;
         }
 
+        /// <summary>True for the shapes made of segments (Cross, Eks).</summary>
         public static bool IsSegments(MarkerShape shape)
         {
             return shape == MarkerShape.Cross || shape == MarkerShape.Eks;

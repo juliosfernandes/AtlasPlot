@@ -11,16 +11,23 @@ namespace AtlasPlot.Plot3D
     {
         private AxesLayout3D() { }
 
+        /// <summary>The axis limits the layout was computed for.</summary>
         public AxisLimits3D Limits { get; private set; }
 
+        /// <summary>X of the back YZ pane (the side of the box farthest from the camera).</summary>
         public double BackX { get; private set; }
+        /// <summary>Y of the back XZ pane.</summary>
         public double BackY { get; private set; }
+        /// <summary>Z of the back XY pane (the floor seen from above, the top seen from below).</summary>
         public double BackZ { get; private set; }
+        /// <summary>X of the front edges, which carry the Y labels.</summary>
         public double FrontX { get; private set; }
+        /// <summary>Y of the front edges, which carry the X labels.</summary>
         public double FrontY { get; private set; }
 
         /// <summary>X, Y of the vertical edge that carries the Z labels.</summary>
         public double ZEdgeX { get; private set; }
+        /// <summary>Y of the vertical edge that carries the Z labels.</summary>
         public double ZEdgeY { get; private set; }
 
         /// <summary>Camera is on the +X side of the box center (so the X back pane is at XMin).</summary>

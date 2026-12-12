@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Ice colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Ice : TableColormap
     {
+        /// <summary>Creates the Ice colormap.</summary>
         public Ice() : base("Ice", Table) { }
 
         private static readonly int[] Table =

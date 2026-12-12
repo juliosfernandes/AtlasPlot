@@ -6,6 +6,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface ITransparent
     {
+        /// <summary>True if the plottable is drawn translucent (it is then drawn after the opaque ones).</summary>
         bool IsTransparent { get; }
     }
 }

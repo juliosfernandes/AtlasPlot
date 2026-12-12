@@ -1,6 +1,17 @@
 namespace AtlasPlot.Plot3D
 {
-    public enum AxisDimension { X, Y, Z }
+    /// <summary>Which of the three axes.</summary>
+    public enum AxisDimension
+    {
+        /// <summary>The X axis.</summary>
+        X,
+
+        /// <summary>The Y axis.</summary>
+        Y,
+
+        /// <summary>The Z axis.</summary>
+        Z,
+    }
 
     /// <summary>Where tick marks point relative to the axis box (MATLAB TickDir).</summary>
     public enum TickDirection
@@ -24,19 +35,24 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IAxis3D : IPanel3D
     {
+        /// <summary>Which axis this is.</summary>
         AxisDimension Dimension { get; }
 
         /// <summary>Visible range in data units. <see cref="CoordinateRange.NotSet"/> until auto-scaled or set.</summary>
         CoordinateRange Range { get; set; }
 
+        /// <summary>Lower limit, in data units.</summary>
         double Min { get; set; }
+        /// <summary>Upper limit, in data units.</summary>
         double Max { get; set; }
 
         /// <summary>Axis title.</summary>
         LabelStyle Label { get; }
 
+        /// <summary>Style of the tick labels.</summary>
         LabelStyle TickLabelStyle { get; }
 
+        /// <summary>Where the ticks go and what they say.</summary>
         ITickGenerator TickGenerator { get; set; }
 
         /// <summary>Style of the axis line along the box edge (also used by the tick marks).</summary>

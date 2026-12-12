@@ -25,10 +25,13 @@ namespace AtlasPlot.Overlays
         /// <summary>Outline width in pixels (0: no outline).</summary>
         public float LineWidth { get; set; } = 1;
 
+        /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 1000; } }
 
+        /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }
 
+        /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             var r = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
@@ -45,13 +48,17 @@ namespace AtlasPlot.Overlays
     /// <summary>How a rectangle drawn with the mouse looks: its fill and outline.</summary>
     public sealed class RectangleStyle
     {
+        /// <summary>A style with <paramref name="fill"/> inside and a <paramref name="line"/> border <paramref name="lineWidth"/> pixels wide.</summary>
         public RectangleStyle(Color fill, Color line, float lineWidth = 1)
         {
             FillColor = fill; LineColor = line; LineWidth = lineWidth;
         }
 
+        /// <summary>Color inside the rectangle (use a translucent color).</summary>
         public Color FillColor { get; set; }
+        /// <summary>Color of the border.</summary>
         public Color LineColor { get; set; }
+        /// <summary>Width of the border, in pixels (0: no border).</summary>
         public float LineWidth { get; set; }
 
         /// <summary>Translucent green: zoom to the rectangle (dragged left to right).</summary>

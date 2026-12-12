@@ -48,11 +48,13 @@ namespace AtlasPlot
                 .ToArray();
         }
 
+        /// <summary>A palette of <paramref name="colors"/>.</summary>
         public static IPalette FromColors(Color[] colors)
         {
             return new Palettes.Custom(colors);
         }
 
+        /// <summary>A palette of colors given as "#RRGGBB" strings.</summary>
         public static IPalette FromColors(string[] hexColors)
         {
             return new Palettes.Custom(hexColors.Select(Color.FromHex).ToArray());

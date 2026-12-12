@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Balance colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Balance : TableColormap
     {
+        /// <summary>Creates the Balance colormap.</summary>
         public Balance() : base("Balance", Table) { }
 
         private static readonly int[] Table =

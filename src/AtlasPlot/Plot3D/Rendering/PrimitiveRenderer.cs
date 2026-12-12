@@ -13,15 +13,19 @@ namespace AtlasPlot.Plot3D.Rendering
         private readonly List<float> buffer = new List<float>();
         private readonly MeshData scratch = new MeshData();
 
+        /// <summary>Removes every vertex.</summary>
         public void Clear() { buffer.Clear(); }
 
+        /// <summary>Number of vertices.</summary>
         public int VertexCount { get { return buffer.Count / 3; } }
 
+        /// <summary>Adds a vertex.</summary>
         public void Vertex(double x, double y, double z)
         {
             buffer.Add((float)x); buffer.Add((float)y); buffer.Add((float)z);
         }
 
+        /// <summary>Adds a segment.</summary>
         public void Line(double x0, double y0, double z0, double x1, double y1, double z1)
         {
             Vertex(x0, y0, z0); Vertex(x1, y1, z1);
@@ -55,12 +59,14 @@ namespace AtlasPlot.Plot3D.Rendering
             return v;
         }
 
+        /// <summary>Draws the vertices as segments (pairs) with <paramref name="style"/>.</summary>
         public void DrawLines(RenderPack rp, Matrix4x4 toClip, LineStyle style, DepthMode depth = DepthMode.Normal)
         {
             if (style == null || !style.CanBeRendered) { Clear(); return; }
             Draw(rp, PrimitiveKind.Lines, toClip, new DrawStyle { Color = style.Color, LineWidth = style.Width, Depth = depth });
         }
 
+        /// <summary>Draws the vertices as triangles of <paramref name="color"/>; <paramref name="pushBack"/> draws them slightly behind lines at the same depth.</summary>
         public void DrawTriangles(RenderPack rp, Matrix4x4 toClip, Color color, DepthMode depth = DepthMode.Normal, bool pushBack = false)
         {
             Draw(rp, PrimitiveKind.Triangles, toClip, new DrawStyle { Color = color, Depth = depth, PushBack = pushBack });

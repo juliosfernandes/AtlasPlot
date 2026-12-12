@@ -11,6 +11,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// </summary>
     public abstract class PlayerMenuItem
     {
+        /// <summary>An item showing <paramref name="text"/>.</summary>
         protected PlayerMenuItem(string text)
         {
             Text = text ?? string.Empty;
@@ -37,6 +38,7 @@ namespace AtlasPlot.Plot3D.Animations
     {
         private readonly Action onClick;
 
+        /// <summary>An item showing <paramref name="text"/> that runs <paramref name="onClick"/>.</summary>
         public MenuAction(string text, Action onClick) : base(text)
         {
             this.onClick = onClick ?? throw new ArgumentNullException(nameof(onClick));
@@ -54,6 +56,8 @@ namespace AtlasPlot.Plot3D.Animations
         private readonly Func<bool> getValue;
         private readonly Action<bool> setValue;
 
+        /// <summary>An on/off item.</summary>
+        /// <param name="text">The text shown.</param>
         /// <param name="getValue">Reads the current state (called when drawing).</param>
         /// <param name="setValue">Applies a new state.</param>
         public MenuToggle(string text, Func<bool> getValue, Action<bool> setValue) : base(text)
@@ -62,6 +66,7 @@ namespace AtlasPlot.Plot3D.Animations
             this.setValue = setValue ?? throw new ArgumentNullException(nameof(setValue));
         }
 
+        /// <summary>The state: reading calls the getter, setting calls the setter.</summary>
         public bool Value
         {
             get { return getValue(); }
@@ -78,6 +83,8 @@ namespace AtlasPlot.Plot3D.Animations
         private readonly Func<int> getIndex;
         private readonly Action<int> setIndex;
 
+        /// <summary>An item that picks one of several options.</summary>
+        /// <param name="text">The text shown.</param>
         /// <param name="options">Labels of the options.</param>
         /// <param name="getIndex">Reads the index of the current option (called when drawing).</param>
         /// <param name="setIndex">Applies the chosen option.</param>
@@ -105,8 +112,10 @@ namespace AtlasPlot.Plot3D.Animations
             setIndex = i => { ownIndex = i; onChange?.Invoke(i); };
         }
 
+        /// <summary>The options shown.</summary>
         public List<string> Options { get; }
 
+        /// <summary>The index of the chosen option.</summary>
         public int SelectedIndex
         {
             get { return getIndex(); }
@@ -128,11 +137,13 @@ namespace AtlasPlot.Plot3D.Animations
     /// <summary>A row that opens a page with more items.</summary>
     public class MenuSubmenu : PlayerMenuItem
     {
+        /// <summary>A submenu showing <paramref name="text"/> that opens <paramref name="items"/>.</summary>
         public MenuSubmenu(string text, IEnumerable<PlayerMenuItem> items = null) : base(text)
         {
             Items = items != null ? items.ToList() : new List<PlayerMenuItem>();
         }
 
+        /// <summary>The items of the submenu.</summary>
         public List<PlayerMenuItem> Items { get; }
 
         /// <summary>Optional text on the right of the row (a summary of the page).</summary>
@@ -146,6 +157,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// <summary>A thin line between groups of rows.</summary>
     public class MenuSeparator : PlayerMenuItem
     {
+        /// <summary>A line between groups of items.</summary>
         public MenuSeparator() : base(string.Empty)
         {
         }

@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Algae colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Algae : TableColormap
     {
+        /// <summary>Creates the Algae colormap.</summary>
         public Algae() : base("Algae", Table) { }
 
         private static readonly int[] Table =

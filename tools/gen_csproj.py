@@ -80,6 +80,11 @@ PK_SKIA = '\n'.join([
 ])
 
 
+# Libraries whose every public member must have an XML comment: a missing or broken comment fails the build.
+DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms')
+DOC_ERRORS = 'CS1591;CS1573;CS1574;CS1734;CS0419'
+
+
 def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False):
     files = sorted(os.path.relpath(p, folder).replace('/', '\\')
                    for p in glob.glob(folder + '/**/*.cs', recursive=True))
@@ -92,6 +97,10 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     if output in ('WinExe', 'Exe'):
         extra += (f'    <StartupObject>{name}.Program</StartupObject>\n'
                  '    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>\n')
+    if name in DOCUMENTED:
+        extra += f'    <WarningsAsErrors>{DOC_ERRORS}</WarningsAsErrors>\n'
+    doc_debug = f'    <DocumentationFile>bin\\Debug\\{name}.xml</DocumentationFile>\n' if name in DOCUMENTED else ''
+    doc_release = f'    <DocumentationFile>bin\\Release\\{name}.xml</DocumentationFile>\n' if name in DOCUMENTED else ''
     text = f'''<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props')" />
@@ -112,7 +121,7 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
     <OutputPath>bin\\Debug\\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
+{doc_debug}    <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -122,7 +131,7 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
     <OutputPath>bin\\Release\\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
+{doc_release}    <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
     <PlatformTarget>AnyCPU</PlatformTarget>

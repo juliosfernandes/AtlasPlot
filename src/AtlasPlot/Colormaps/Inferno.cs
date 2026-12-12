@@ -11,6 +11,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Inferno colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Inferno : TableColormap
     {
+        /// <summary>Creates the Inferno colormap.</summary>
         public Inferno() : base("Inferno", Table) { }
 
         private static readonly int[] Table =

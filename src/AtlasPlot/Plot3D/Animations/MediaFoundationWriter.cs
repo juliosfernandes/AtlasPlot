@@ -16,6 +16,11 @@ namespace AtlasPlot.Plot3D.Animations
         private long frameIndex;
         private bool finished;
 
+        /// <summary>Writes an MP4 (H.264) video with Windows Media Foundation.</summary>
+        /// <param name="path">The file to write.</param>
+        /// <param name="width">Frame width, in pixels.</param>
+        /// <param name="height">Frame height, in pixels.</param>
+        /// <param name="fps">Frames per second.</param>
         /// <param name="bitrate">Bits per second; 0 picks one from the size and frame rate (about 0.15 bit per pixel per frame).</param>
         public MediaFoundationWriter(string path, int width, int height, double fps, int bitrate = 0)
             : base(width & ~1, height & ~1, fps)
@@ -100,6 +105,7 @@ namespace AtlasPlot.Plot3D.Animations
 
         private static bool IsWindows { get { return Environment.OSVersion.Platform == PlatformID.Win32NT; } }
 
+        /// <inheritdoc/>
         public override void AddFrame(byte[] rgba)
         {
             if (finished) throw new ObjectDisposedException(nameof(MediaFoundationWriter));
@@ -143,6 +149,7 @@ namespace AtlasPlot.Plot3D.Animations
             }
         }
 
+        /// <inheritdoc/>
         public override void Dispose()
         {
             if (finished) return;

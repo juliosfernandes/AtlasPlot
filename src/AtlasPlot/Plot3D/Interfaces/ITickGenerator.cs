@@ -6,8 +6,10 @@ namespace AtlasPlot.Plot3D
         /// <summary>Ticks from the last call to <see cref="Regenerate"/>.</summary>
         Tick[] Ticks { get; set; }
 
+        /// <summary>About how many major ticks to make.</summary>
         int TargetTickCount { get; set; }
 
+        /// <summary>Makes the ticks for <paramref name="range"/>.</summary>
         void Regenerate(CoordinateRange range);
     }
 }

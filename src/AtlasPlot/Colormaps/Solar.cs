@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Solar colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Solar : TableColormap
     {
+        /// <summary>Creates the Solar colormap.</summary>
         public Solar() : base("Solar", Table) { }
 
         private static readonly int[] Table =

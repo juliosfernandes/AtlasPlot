@@ -7,6 +7,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IRenderable3D
     {
+        /// <summary>Draws with the backend and scene in <paramref name="rp"/>.</summary>
         void Render(RenderPack rp);
     }
 }

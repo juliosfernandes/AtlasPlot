@@ -24,16 +24,22 @@ namespace AtlasPlot
         /// <summary>The whole axes area of the figure.</summary>
         public static readonly FigureRect Full = new FigureRect(0, 0, 1, 1);
 
+        /// <summary>A rectangle in fractions of the axes area: (0, 0) is the top left, (1, 1) the bottom right.</summary>
         public FigureRect(double x, double y, double width, double height)
         {
             X = x; Y = y; Width = width; Height = height;
         }
 
+        /// <summary>Left edge, as a fraction of the axes area's width.</summary>
         public double X { get; private set; }
+        /// <summary>Top edge, as a fraction of the axes area's height.</summary>
         public double Y { get; private set; }
+        /// <summary>Width, as a fraction of the axes area's width.</summary>
         public double Width { get; private set; }
+        /// <summary>Height, as a fraction of the axes area's height.</summary>
         public double Height { get; private set; }
 
+        /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return area.Fraction(X, Y, Width, Height);
@@ -46,6 +52,7 @@ namespace AtlasPlot
     /// </summary>
     public sealed class InsetRect : Placement
     {
+        /// <summary>A rectangle in fractions of <paramref name="parent"/>'s rectangle: (0, 0) is its top left, (1, 1) its bottom right.</summary>
         public InsetRect(FigureElement parent, double x, double y, double width, double height)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
@@ -54,11 +61,16 @@ namespace AtlasPlot
 
         /// <summary>The element (usually an axes) the inset sits in.</summary>
         public FigureElement Parent { get; private set; }
+        /// <summary>Left edge, as a fraction of the parent's width.</summary>
         public double X { get; private set; }
+        /// <summary>Top edge, as a fraction of the parent's height.</summary>
         public double Y { get; private set; }
+        /// <summary>Width, as a fraction of the parent's width.</summary>
         public double Width { get; private set; }
+        /// <summary>Height, as a fraction of the parent's height.</summary>
         public double Height { get; private set; }
 
+        /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return rectOf(Parent).Fraction(X, Y, Width, Height);
@@ -68,13 +80,16 @@ namespace AtlasPlot
     /// <summary>A fixed rectangle in figure pixels, such as the rectangle of a mouse drag.</summary>
     public sealed class PixelPlacement : Placement
     {
+        /// <summary>A fixed rectangle in figure pixels.</summary>
         public PixelPlacement(PixelRect rect)
         {
             Rect = rect;
         }
 
+        /// <summary>The rectangle, in figure pixels.</summary>
         public PixelRect Rect { get; private set; }
 
+        /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return Rect;
@@ -94,12 +109,18 @@ namespace AtlasPlot
             Grid = grid; Row = row; Column = column; RowSpan = rowSpan; ColumnSpan = columnSpan;
         }
 
+        /// <summary>The grid the cell belongs to.</summary>
         public GridSpec Grid { get; private set; }
+        /// <summary>The first row, from 0.</summary>
         public int Row { get; private set; }
+        /// <summary>The first column, from 0.</summary>
         public int Column { get; private set; }
+        /// <summary>How many rows the cell spans.</summary>
         public int RowSpan { get; private set; }
+        /// <summary>How many columns the cell spans.</summary>
         public int ColumnSpan { get; private set; }
 
+        /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return Grid.CellRect(area, Row, Column, RowSpan, ColumnSpan);

@@ -16,10 +16,13 @@ namespace AtlasPlot.Skia.Plot3D
     /// </summary>
     public sealed class SkiaBackend3D : SoftwareBackendBase
     {
+        /// <inheritdoc/>
         public override string Name { get { return "Skia"; } }
 
+        /// <summary>Font of 3D text (axis labels, annotations); the embedded Liberation Sans when it is not installed.</summary>
         public string FontFamily { get; set; } = "Segoe UI";
 
+        /// <summary>Smooths the edges of lines, text and translucent triangles.</summary>
         public bool Antialias { get; set; } = true;
 
         /// <summary>
@@ -30,12 +33,15 @@ namespace AtlasPlot.Skia.Plot3D
 
         /// <summary>
         /// Vector targets (PDF): Skia's PDF backend does not support per-vertex colors (DrawVertices), so smooth
-        /// triangles are drawn as linear-gradient pieces instead, like the SVG backend. Set by <c>SavePdf</c>.
+        /// triangles are drawn as linear-gradient pieces instead. Set for SVG and PDF export.
         /// </summary>
         public bool VectorOutput { get; set; }
 
+        /// <summary>For vector output: largest color error, as a fraction of 255, before a smooth triangle is split.</summary>
         public float MaxGradientError { get; set; } = 4f / 255f;
+        /// <summary>For vector output: how many times a smooth triangle may be split.</summary>
         public int MaxSubdivisionDepth { get; set; } = 4;
+        /// <summary>For vector output: smallest triangle side, in pixels, that is still split.</summary>
         public float MinSubdivisionSizePx { get; set; } = 16f;
 
         static SkiaBackend3D() { NativeSkia.EnsureLoaded(); }   // before SkiaSharp's first native call (.NET Framework)
@@ -86,6 +92,7 @@ namespace AtlasPlot.Skia.Plot3D
             }
         }
 
+        /// <inheritdoc/>
         protected override PixelSize MeasureLine(string text, float fontSizePx)
         {
             if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);

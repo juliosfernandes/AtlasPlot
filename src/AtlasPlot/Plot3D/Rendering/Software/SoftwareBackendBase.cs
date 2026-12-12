@@ -4,12 +4,28 @@ using System.Numerics;
 
 namespace AtlasPlot.Plot3D.Rendering.Software
 {
-    public enum Primitive2DKind { Triangle, Line, Point, Text }
+    /// <summary>What a 2D primitive is.</summary>
+    public enum Primitive2DKind
+    {
+        /// <summary>A filled triangle.</summary>
+        Triangle,
+
+        /// <summary>A line segment.</summary>
+        Line,
+
+        /// <summary>A marker.</summary>
+        Point,
+
+        /// <summary>A text.</summary>
+        Text,
+    }
 
     /// <summary>A projected, shaded primitive in pixel space, ready to be painted by a 2D engine.</summary>
     public sealed class Primitive2D
     {
+        /// <summary>What the primitive is.</summary>
         public Primitive2DKind Kind;
+        /// <summary>The corners (a line uses P0 and P1, a point P0), in pixels.</summary>
         public Pixel P0, P1, P2;
 
         /// <summary>Final RGBA (0..1) after lighting and opacity (flat color: average of the vertices).</summary>
@@ -30,12 +46,16 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         /// <summary>Marker stroke width in screen pixels (open shapes, cross, eks).</summary>
         public float StrokeWidth;
 
+        /// <summary>The text of a text primitive.</summary>
         public string Text;
+        /// <summary>Text size, in pixels.</summary>
         public float FontSize;
+        /// <summary>Which point of the text is at P0.</summary>
         public Alignment Alignment;
 
         /// <summary>Text drawn in an affine frame (<see cref="TextFrame"/>) instead of upright at <see cref="P0"/>.</summary>
         public bool InFrame;
+        /// <summary>For text drawn in a frame (labels on planes): the frame.</summary>
         public TextFrame Frame;
 
         /// <summary>Normalized device depth (larger = farther). Only meaningful in layer 0.</summary>
@@ -55,6 +75,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         /// <summary>-1 = background (call order), 0 = depth-sorted scene, 1 = overlay (call order), 2 = text (call order).</summary>
         public int Layer;
+        /// <summary>Call order, to keep it within a layer.</summary>
         public long Order;
     }
 
@@ -69,9 +90,12 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         private int vpX, vpY, vpW, vpH;
         private long order;
 
+        /// <inheritdoc/>
         public abstract string Name { get; }
+        /// <inheritdoc/>
         public bool IsInteractive { get { return false; } }
 
+        /// <summary>The frame size, in pixels.</summary>
         public PixelSize CanvasSize { get; private set; }
 
         /// <summary>
@@ -82,6 +106,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         /// <summary>Triangles whose vertex colors differ by less than this (per channel, 0..1) are drawn flat.</summary>
         public float SmoothThreshold { get; set; } = 1.5f / 255f;
+        /// <summary>The color the frame was cleared with.</summary>
         public Color Background { get; private set; } = Colors.White;
 
         /// <summary>
@@ -93,6 +118,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         /// <summary>Minimum absolute depth bias for <see cref="DrawStyle.PushBack"/> geometry.</summary>
         public double PushBackMinimum { get; set; } = 1e-5;
 
+        /// <inheritdoc/>
         public virtual void BeginFrame(PixelSize size)
         {
             CanvasSize = size;
@@ -104,24 +130,29 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             ResetViewport();
         }
 
+        /// <inheritdoc/>
         public virtual void Clear(Color background)
         {
             Background = background;
             items.Clear();
         }
 
+        /// <inheritdoc/>
         public virtual void EndFrame() { }
 
+        /// <inheritdoc/>
         public void SetViewport(int x, int y, int width, int height)
         {
             vpX = x; vpY = y; vpW = width; vpH = height;
         }
 
+        /// <inheritdoc/>
         public void ResetViewport()
         {
             SetViewport(0, 0, CanvasSize.Width, CanvasSize.Height);
         }
 
+        /// <inheritdoc/>
         public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (mesh == null || mesh.IsEmpty) return;
@@ -420,6 +451,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         #endregion
 
+        /// <inheritdoc/>
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(anchor.X) || float.IsNaN(anchor.Y)) return;
@@ -441,6 +473,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             });
         }
 
+        /// <inheritdoc/>
         public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
             if (string.IsNullOrEmpty(text) || float.IsNaN(frame.Origin.X) || float.IsNaN(frame.Origin.Y)) return;
@@ -553,6 +586,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             public override int GetHashCode() { unchecked { return ((x0 * 397 ^ y0) * 397 ^ x1) * 397 ^ y1; } }
         }
 
+        /// <summary>Number of primitives of the frame.</summary>
         public int PrimitiveCount { get { FlushPending(); return items.Count; } }
 
         private void Add(Primitive2D p)
@@ -570,6 +604,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         private static Vector4 VertexColor(MeshData mesh, int v) { return mesh.HasColors ? mesh.GetColor(v) : Vector4.One; }
         private static Vector3 VertexNormal(MeshData mesh, int v) { return mesh.HasNormals ? mesh.GetNormal(v) : Vector3.UnitZ; }
 
+        /// <inheritdoc/>
         public virtual void Dispose() { items.Clear(); }
     }
 }

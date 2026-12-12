@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Diff colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Diff : TableColormap
     {
+        /// <summary>Creates the Diff colormap.</summary>
         public Diff() : base("Diff", Table) { }
 
         private static readonly int[] Table =
