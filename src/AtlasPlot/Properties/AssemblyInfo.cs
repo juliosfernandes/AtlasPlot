@@ -1,0 +1,10 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+[assembly: AssemblyTitle("AtlasPlot")]
+[assembly: AssemblyDescription("Figures with any number of axes (2D, 3D, polar, ...): the platform-neutral core")]
+[assembly: AssemblyProduct("AtlasPlot")]
+[assembly: AssemblyCopyright("Copyright © 2026")]
+[assembly: ComVisible(false)]
+[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
