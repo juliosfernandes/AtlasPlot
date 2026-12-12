@@ -2,11 +2,28 @@
 
 # Cookbook
 
-8 recipes in 3 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+101 recipes in 20 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
 - [Polar axes](polar.md) — Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.
+- [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
+- [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
+- [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
+- [3D: Triangle meshes](3d-trisurface.md) — TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles.
+- [3D: Points and lines](3d-scatter.md) — Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.
+- [3D: Points: grid, Delaunay or line](3d-auto.md) — AutoPlot3D takes plain (x, y, z) points and decides how to draw them: a grid surface, a Delaunay surface or a line. Kind says which, Reason says why.
+- [3D: Axes, ticks and grids](3d-axes.md) — MATLAB and matplotlib styles, tick direction and length, minor ticks, major and minor grids, box, limits, equal scale, and hidden axes.
+- [3D: Camera and views](3d-camera.md) — Preset views, octants, orthographic (default) or perspective projection, fill the window or a cubic box.
+- [3D: Lighting](3d-lighting.md) — One directional light (plot.Lighting) attached to the camera or fixed in the scene, per-surface ambient light, and unlit surfaces.
+- [3D: Text](3d-text.md) — A title, annotations in screen coordinates, labels pinned to 3D points, and text lying on planes.
+- [3D: Legend and colorbar](3d-legend-colorbar.md) — A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.
+- [3D: Colormaps and palettes](3d-colors.md) — The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.
+- [3D: Custom plottables](3d-custom.md) — How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.
+- [3D: Mouse and keyboard](3d-interaction.md) — The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's UserInputProcessor; try them in the demos.
+- [3D: CFD and geometry](3d-cfd.md) — Geometry with preserved scale (EqualScale + Cube), without axes, colored by a scalar field.
+- [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
+- [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
 
 ## [Quickstart](quickstart.md)
 
@@ -25,4 +42,125 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="../images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="../images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td></tr>
+</table>
+
+## [3D: Quickstart](3d-quickstart.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-quickstart.md#3d-quickstart-surface-from-function"><img src="../images/cookbook/3d-quickstart-surface-from-function.png" width="250" alt="Surface from a function"><br><sub>Surface from a function</sub></a></td><td align="center" valign="top"><a href="3d-quickstart.md#3d-quickstart-line"><img src="../images/cookbook/3d-quickstart-line.png" width="250" alt="3D line"><br><sub>3D line</sub></a></td><td align="center" valign="top"><a href="3d-quickstart.md#3d-quickstart-point-cloud"><img src="../images/cookbook/3d-quickstart-point-cloud.png" width="250" alt="Point cloud"><br><sub>Point cloud</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-quickstart.md#3d-quickstart-combined"><img src="../images/cookbook/3d-quickstart-combined.png" width="250" alt="Several plottables, labels and a legend"><br><sub>Several plottables, labels and a legend</sub></a></td></tr>
+</table>
+
+## [3D: Surfaces z = f(x, y)](3d-surfaces.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-colormap"><img src="../images/cookbook/3d-surfaces-colormap.png" width="250" alt="Colormap"><br><sub>Colormap</sub></a></td><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-jet-with-edges"><img src="../images/cookbook/3d-surfaces-jet-with-edges.png" width="250" alt="Jet with edges"><br><sub>Jet with edges</sub></a></td><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-solid-color"><img src="../images/cookbook/3d-surfaces-solid-color.png" width="250" alt="Solid color"><br><sub>Solid color</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-explicit-grid"><img src="../images/cookbook/3d-surfaces-explicit-grid.png" width="250" alt="Explicit grid"><br><sub>Explicit grid</sub></a></td><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-markers"><img src="../images/cookbook/3d-surfaces-markers.png" width="250" alt="Markers on the nodes"><br><sub>Markers on the nodes</sub></a></td><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-transparency"><img src="../images/cookbook/3d-surfaces-transparency.png" width="250" alt="Transparency"><br><sub>Transparency</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-colormap-range"><img src="../images/cookbook/3d-surfaces-colormap-range.png" width="250" alt="Fixed colormap range"><br><sub>Fixed colormap range</sub></a></td><td align="center" valign="top"><a href="3d-surfaces.md#3d-surfaces-holes"><img src="../images/cookbook/3d-surfaces-holes.png" width="250" alt="Holes with NaN"><br><sub>Holes with NaN</sub></a></td></tr>
+</table>
+
+## [3D: Parametric surfaces](3d-parametric.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-sphere"><img src="../images/cookbook/3d-parametric-sphere.png" width="250" alt="Sphere"><br><sub>Sphere</sub></a></td><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-torus"><img src="../images/cookbook/3d-parametric-torus.png" width="250" alt="Torus"><br><sub>Torus</sub></a></td><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-mobius"><img src="../images/cookbook/3d-parametric-mobius.png" width="250" alt="Möbius strip"><br><sub>Möbius strip</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-color-values"><img src="../images/cookbook/3d-parametric-color-values.png" width="250" alt="Color by a scalar"><br><sub>Color by a scalar</sub></a></td><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-teapot"><img src="../images/cookbook/3d-parametric-teapot.png" width="250" alt="Utah teapot"><br><sub>Utah teapot</sub></a></td><td align="center" valign="top"><a href="3d-parametric.md#3d-parametric-vase"><img src="../images/cookbook/3d-parametric-vase.png" width="250" alt="Vase (surface of revolution with Shapes.Revolve)"><br><sub>Vase (surface of revolution with Shapes.Revolve)</sub></a></td></tr>
+</table>
+
+## [3D: Triangle meshes](3d-trisurface.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-trisurface.md#3d-trisurface-scattered-measurements"><img src="../images/cookbook/3d-trisurface-scattered-measurements.png" width="250" alt="Scattered measurements + Delaunay"><br><sub>Scattered measurements + Delaunay</sub></a></td><td align="center" valign="top"><a href="3d-trisurface.md#3d-trisurface-explicit-triangles"><img src="../images/cookbook/3d-trisurface-explicit-triangles.png" width="250" alt="Explicit triangles"><br><sub>Explicit triangles</sub></a></td></tr>
+</table>
+
+## [3D: Points and lines](3d-scatter.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-marker-shapes"><img src="../images/cookbook/3d-scatter-marker-shapes.png" width="250" alt="Marker shapes"><br><sub>Marker shapes</sub></a></td><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-lorenz"><img src="../images/cookbook/3d-scatter-lorenz.png" width="250" alt="Line colored by time: the Lorenz attractor"><br><sub>Line colored by time: the Lorenz attractor</sub></a></td><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-two-clusters"><img src="../images/cookbook/3d-scatter-two-clusters.png" width="250" alt="Two clouds with a legend"><br><sub>Two clouds with a legend</sub></a></td></tr>
+</table>
+
+## [3D: Points: grid, Delaunay or line](3d-auto.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-auto.md#3d-auto-grid"><img src="../images/cookbook/3d-auto-grid.png" width="250" alt="Points that form a grid"><br><sub>Points that form a grid</sub></a></td><td align="center" valign="top"><a href="3d-auto.md#3d-auto-scattered"><img src="../images/cookbook/3d-auto-scattered.png" width="250" alt="Scattered measurements"><br><sub>Scattered measurements</sub></a></td><td align="center" valign="top"><a href="3d-auto.md#3d-auto-incomplete-grid"><img src="../images/cookbook/3d-auto-incomplete-grid.png" width="250" alt="A grid with missing points"><br><sub>A grid with missing points</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-auto.md#3d-auto-trajectory"><img src="../images/cookbook/3d-auto-trajectory.png" width="250" alt="A trajectory"><br><sub>A trajectory</sub></a></td></tr>
+</table>
+
+## [3D: Axes, ticks and grids](3d-axes.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-axes.md#3d-axes-matlab-style"><img src="../images/cookbook/3d-axes-matlab-style.png" width="250" alt="MATLAB style"><br><sub>MATLAB style</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-matplotlib-style"><img src="../images/cookbook/3d-axes-matplotlib-style.png" width="250" alt="matplotlib style"><br><sub>matplotlib style</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-minor-ticks-and-grid"><img src="../images/cookbook/3d-axes-minor-ticks-and-grid.png" width="250" alt="Minor ticks and minor grid"><br><sub>Minor ticks and minor grid</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-axes.md#3d-axes-ticks-in-dashed-grid"><img src="../images/cookbook/3d-axes-ticks-in-dashed-grid.png" width="250" alt="Long inward ticks, dashed grid"><br><sub>Long inward ticks, dashed grid</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-full-box"><img src="../images/cookbook/3d-axes-full-box.png" width="250" alt="Full box, ticks on both sides"><br><sub>Full box, ticks on both sides</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-selective-grid"><img src="../images/cookbook/3d-axes-selective-grid.png" width="250" alt="Grid on some axes only"><br><sub>Grid on some axes only</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-axes.md#3d-axes-limits-and-labels"><img src="../images/cookbook/3d-axes-limits-and-labels.png" width="250" alt="Limits and labels"><br><sub>Limits and labels</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-equal-scale"><img src="../images/cookbook/3d-axes-equal-scale.png" width="250" alt="Equal scale"><br><sub>Equal scale</sub></a></td><td align="center" valign="top"><a href="3d-axes.md#3d-axes-frameless"><img src="../images/cookbook/3d-axes-frameless.png" width="250" alt="No axes"><br><sub>No axes</sub></a></td></tr>
+</table>
+
+## [3D: Camera and views](3d-camera.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-camera.md#3d-camera-top-view"><img src="../images/cookbook/3d-camera-top-view.png" width="250" alt="Top view (XY)"><br><sub>Top view (XY)</sub></a></td><td align="center" valign="top"><a href="3d-camera.md#3d-camera-side-view"><img src="../images/cookbook/3d-camera-side-view.png" width="250" alt="Side view (XZ)"><br><sub>Side view (XZ)</sub></a></td><td align="center" valign="top"><a href="3d-camera.md#3d-camera-from-below"><img src="../images/cookbook/3d-camera-from-below.png" width="250" alt="Octant (azimuth and elevation)"><br><sub>Octant (azimuth and elevation)</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-camera.md#3d-camera-perspective"><img src="../images/cookbook/3d-camera-perspective.png" width="250" alt="Perspective"><br><sub>Perspective</sub></a></td><td align="center" valign="top"><a href="3d-camera.md#3d-camera-snap-rotation"><img src="../images/cookbook/3d-camera-snap-rotation.png" width="250" alt="Snap the rotation to 15° steps"><br><sub>Snap the rotation to 15° steps</sub></a></td><td align="center" valign="top"><a href="3d-camera.md#3d-camera-cube-box"><img src="../images/cookbook/3d-camera-cube-box.png" width="250" alt="Cubic box"><br><sub>Cubic box</sub></a></td></tr>
+</table>
+
+## [3D: Lighting](3d-lighting.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-default"><img src="../images/cookbook/3d-lighting-default.png" width="250" alt="Default light (camlight right)"><br><sub>Default light (camlight right)</sub></a></td><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-headlight"><img src="../images/cookbook/3d-lighting-headlight.png" width="250" alt="Headlight"><br><sub>Headlight</sub></a></td><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-grazing"><img src="../images/cookbook/3d-lighting-grazing.png" width="250" alt="Grazing light"><br><sub>Grazing light</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-fixed-in-scene"><img src="../images/cookbook/3d-lighting-fixed-in-scene.png" width="250" alt="Light fixed in the scene"><br><sub>Light fixed in the scene</sub></a></td><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-ambient"><img src="../images/cookbook/3d-lighting-ambient.png" width="250" alt="Ambient light"><br><sub>Ambient light</sub></a></td><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-unlit"><img src="../images/cookbook/3d-lighting-unlit.png" width="250" alt="Unlit"><br><sub>Unlit</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-lighting.md#3d-lighting-colormap-lit-vs-unlit"><img src="../images/cookbook/3d-lighting-colormap-lit-vs-unlit.png" width="250" alt="Colormap with and without light"><br><sub>Colormap with and without light</sub></a></td></tr>
+</table>
+
+## [3D: Text](3d-text.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-text.md#3d-text-annotations"><img src="../images/cookbook/3d-text-annotations.png" width="250" alt="Title and corner annotations"><br><sub>Title and corner annotations</sub></a></td><td align="center" valign="top"><a href="3d-text.md#3d-text-point-labels"><img src="../images/cookbook/3d-text-point-labels.png" width="250" alt="Labels on 3D points"><br><sub>Labels on 3D points</sub></a></td><td align="center" valign="top"><a href="3d-text.md#3d-text-plane-text"><img src="../images/cookbook/3d-text-plane-text.png" width="250" alt="Text on 3D planes"><br><sub>Text on 3D planes</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-text.md#3d-text-multi-line"><img src="../images/cookbook/3d-text-multi-line.png" width="250" alt="Multi-line text"><br><sub>Multi-line text</sub></a></td></tr>
+</table>
+
+## [3D: Legend and colorbar](3d-legend-colorbar.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-legend-colorbar.md#3d-legend-colorbar-legend"><img src="../images/cookbook/3d-legend-colorbar-legend.png" width="250" alt="Legend"><br><sub>Legend</sub></a></td><td align="center" valign="top"><a href="3d-legend-colorbar.md#3d-legend-colorbar-colorbar"><img src="../images/cookbook/3d-legend-colorbar-colorbar.png" width="250" alt="Colorbar with a title"><br><sub>Colorbar with a title</sub></a></td><td align="center" valign="top"><a href="3d-legend-colorbar.md#3d-legend-colorbar-colorbar-for-line"><img src="../images/cookbook/3d-legend-colorbar-colorbar-for-line.png" width="250" alt="Colorbar for a line"><br><sub>Colorbar for a line</sub></a></td></tr>
+</table>
+
+## [3D: Colormaps and palettes](3d-colors.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-colors.md#3d-colors-sequential"><img src="../images/cookbook/3d-colors-sequential.png" width="250" alt="Sequential colormaps"><br><sub>Sequential colormaps</sub></a></td><td align="center" valign="top"><a href="3d-colors.md#3d-colors-diverging-and-others"><img src="../images/cookbook/3d-colors-diverging-and-others.png" width="250" alt="Diverging, cyclic and rainbow colormaps"><br><sub>Diverging, cyclic and rainbow colormaps</sub></a></td><td align="center" valign="top"><a href="3d-colors.md#3d-colors-diverging"><img src="../images/cookbook/3d-colors-diverging.png" width="250" alt="Diverging colormap with a centered range"><br><sub>Diverging colormap with a centered range</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-colors.md#3d-colors-reversed-colormap"><img src="../images/cookbook/3d-colors-reversed-colormap.png" width="250" alt="Reversed colormap"><br><sub>Reversed colormap</sub></a></td><td align="center" valign="top"><a href="3d-colors.md#3d-colors-custom-stepped"><img src="../images/cookbook/3d-colors-custom-stepped.png" width="250" alt="Custom colormap with hard steps"><br><sub>Custom colormap with hard steps</sub></a></td><td align="center" valign="top"><a href="3d-colors.md#3d-colors-all-palettes"><img src="../images/cookbook/3d-colors-all-palettes.png" width="250" alt="Palettes"><br><sub>Palettes</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-colors.md#3d-colors-using-apalette"><img src="../images/cookbook/3d-colors-using-apalette.png" width="250" alt="Choosing the palette of new plottables"><br><sub>Choosing the palette of new plottables</sub></a></td></tr>
+</table>
+
+## [3D: Custom plottables](3d-custom.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-vortex-quiver"><img src="../images/cookbook/3d-custom-vortex-quiver.png" width="250" alt="Quiver3D: velocity field of a vortex"><br><sub>Quiver3D: velocity field of a vortex</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-pixels"><img src="../images/cookbook/3d-custom-biot-savart-pixels.png" width="250" alt="Biot–Savart vortex: arrows in pixels"><br><sub>Biot–Savart vortex: arrows in pixels</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-data"><img src="../images/cookbook/3d-custom-biot-savart-data.png" width="250" alt="Biot–Savart vortex: arrows in model units"><br><sub>Biot–Savart vortex: arrows in model units</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-bubbles"><img src="../images/cookbook/3d-custom-bubbles.png" width="250" alt="5D bubbles: x, y, z, color and size"><br><sub>5D bubbles: x, y, z, color and size</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-pixels-by-magnitude"><img src="../images/cookbook/3d-custom-biot-savart-pixels-by-magnitude.png" width="250" alt="Biot–Savart vortex: pixels proportional to |u|"><br><sub>Biot–Savart vortex: pixels proportional to |u|</sub></a></td></tr>
+</table>
+
+## [3D: Mouse and keyboard](3d-interaction.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-left-button-rotates"><img src="../images/cookbook/3d-interaction-left-button-rotates.png" width="250" alt="Rotate with the left button"><br><sub>Rotate with the left button</sub></a></td><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-click-to-select"><img src="../images/cookbook/3d-interaction-click-to-select.png" width="250" alt="Click to select"><br><sub>Click to select</sub></a></td><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-lock-rotation"><img src="../images/cookbook/3d-interaction-lock-rotation.png" width="250" alt="Lock the rotation"><br><sub>Lock the rotation</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-xyprobe"><img src="../images/cookbook/3d-interaction-xyprobe.png" width="250" alt="Probe the surface from the XY plane"><br><sub>Probe the surface from the XY plane</sub></a></td><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-click-to-mark"><img src="../images/cookbook/3d-interaction-click-to-mark.png" width="250" alt="Your own response: click to mark a point"><br><sub>Your own response: click to mark a point</sub></a></td><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-vertex-z"><img src="../images/cookbook/3d-interaction-vertex-z.png" width="250" alt="Drag a vertex up and down"><br><sub>Drag a vertex up and down</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-move-objects"><img src="../images/cookbook/3d-interaction-move-objects.png" width="250" alt="Move objects"><br><sub>Move objects</sub></a></td></tr>
+</table>
+
+## [3D: CFD and geometry](3d-cfd.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-wing-pressure"><img src="../images/cookbook/3d-cfd-wing-pressure.png" width="250" alt="NACA 0012 wing with Cp"><br><sub>NACA 0012 wing with Cp</sub></a></td><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-panel-body"><img src="../images/cookbook/3d-cfd-panel-body.png" width="250" alt="Body with a panel mesh"><br><sub>Body with a panel mesh</sub></a></td><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-transparent-layers"><img src="../images/cookbook/3d-cfd-transparent-layers.png" width="250" alt="Transparent layers"><br><sub>Transparent layers</sub></a></td></tr>
+</table>
+
+## [3D: Moving and rotating](3d-transform.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-roll-pitch-yaw"><img src="../images/cookbook/3d-transform-roll-pitch-yaw.png" width="250" alt="Roll, pitch and yaw"><br><sub>Roll, pitch and yaw</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-parts"><img src="../images/cookbook/3d-transform-parts.png" width="250" alt="Parts that move with the body"><br><sub>Parts that move with the body</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-trajectory"><img src="../images/cookbook/3d-transform-trajectory.png" width="250" alt="Poses along a trajectory"><br><sub>Poses along a trajectory</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-exaggerated-height"><img src="../images/cookbook/3d-transform-exaggerated-height.png" width="250" alt="Exaggerated height, true-shaped aircraft"><br><sub>Exaggerated height, true-shaped aircraft</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player"><img src="../images/cookbook/3d-transform-player.png" width="250" alt="Animation player"><br><sub>Animation player</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player-menu"><img src="../images/cookbook/3d-transform-player-menu.png" width="250" alt="Player settings menu"><br><sub>Player settings menu</sub></a></td></tr>
+</table>
+
+## [3D: Typed functions](3d-expression.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-sombrero"><img src="../images/cookbook/3d-expression-sombrero.png" width="250" alt="Sombrero"><br><sub>Sombrero</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-interference"><img src="../images/cookbook/3d-expression-interference.png" width="250" alt="Two-source interference"><br><sub>Two-source interference</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-spiral"><img src="../images/cookbook/3d-expression-spiral.png" width="250" alt="Three-armed spiral"><br><sub>Three-armed spiral</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-ackley"><img src="../images/cookbook/3d-expression-ackley.png" width="250" alt="Ackley function"><br><sub>Ackley function</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-rastrigin"><img src="../images/cookbook/3d-expression-rastrigin.png" width="250" alt="Rastrigin function"><br><sub>Rastrigin function</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-himmelblau"><img src="../images/cookbook/3d-expression-himmelblau.png" width="250" alt="Himmelblau function"><br><sub>Himmelblau function</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-monkey-saddle"><img src="../images/cookbook/3d-expression-monkey-saddle.png" width="250" alt="Monkey saddle"><br><sub>Monkey saddle</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-rose"><img src="../images/cookbook/3d-expression-rose.png" width="250" alt="Polar rose"><br><sub>Polar rose</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-dunes"><img src="../images/cookbook/3d-expression-dunes.png" width="250" alt="Dunes (creases with abs)"><br><sub>Dunes (creases with abs)</sub></a></td></tr>
 </table>
