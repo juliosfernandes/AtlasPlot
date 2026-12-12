@@ -22,6 +22,9 @@
 
   <ItemGroup>
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+    <!-- 2D axes need ScottPlot, which libs/ScottPlot has for net461 only: which ScottPlot the netstandard build
+         uses (NuGet with SkiaSharp 3, or an own build with SkiaSharp 2.88) is still open -->
+    <Compile Remove="Axes2D.cs;FigureExtensions2D.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 using System;
 
-namespace Plot3D
+namespace AtlasPlot
 {
     /// <summary>A position in control (screen) space, in pixels. Origin at the top-left corner, Y grows downward.</summary>
     public struct Pixel
@@ -44,6 +44,33 @@ namespace Plot3D
         public float Width { get { return Right - Left; } }
         public float Height { get { return Bottom - Top; } }
         public Pixel Center { get { return new Pixel((Left + Right) / 2, (Top + Bottom) / 2); } }
+
+        /// <summary>A rectangle from its top-left corner and its size.</summary>
+        public static PixelRect FromSize(float left, float top, float width, float height)
+        {
+            return new PixelRect(left, top, left + width, top + height);
+        }
+
+        /// <summary>True if the pixel is inside the rectangle (edges included).</summary>
+        public bool Contains(Pixel pixel)
+        {
+            return pixel.X >= Left && pixel.X <= Right && pixel.Y >= Top && pixel.Y <= Bottom;
+        }
+
+        /// <summary>The rectangle shrunk by <paramref name="amount"/> pixels on every side (never below zero size).</summary>
+        public PixelRect Contract(float amount)
+        {
+            float l = Left + amount, t = Top + amount, r = Right - amount, b = Bottom - amount;
+            if (r < l) l = r = (Left + Right) / 2;
+            if (b < t) t = b = (Top + Bottom) / 2;
+            return new PixelRect(l, t, r, b);
+        }
+
+        /// <summary>The part of this rectangle given by fractions of its width and height (0 to 1, from the top-left).</summary>
+        public PixelRect Fraction(double x, double y, double width, double height)
+        {
+            return FromSize((float)(Left + x * Width), (float)(Top + y * Height), (float)(width * Width), (float)(height * Height));
+        }
 
         public override string ToString() { return string.Format("[{0:0}, {1:0}] - [{2:0}, {3:0}]", Left, Top, Right, Bottom); }
     }

@@ -1,0 +1,92 @@
+using System;
+
+namespace AtlasPlot
+{
+    /// <summary>
+    /// Where an axes sits in its figure. The figure resolves it to a pixel rectangle at every layout, so axes follow
+    /// the figure when it is resized.
+    /// </summary>
+    public abstract class Placement
+    {
+        /// <summary>
+        /// The rectangle of the axes, in figure pixels, given the area left for axes in the figure
+        /// (<paramref name="area"/>) and the rectangles of the axes already placed (<paramref name="rectOf"/>).
+        /// </summary>
+        public abstract PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf);
+    }
+
+    /// <summary>
+    /// A rectangle given as fractions of the figure's axes area (0 to 1, from its top-left corner), like matplotlib's
+    /// <c>fig.add_axes([left, bottom, width, height])</c> but measured from the top.
+    /// </summary>
+    public sealed class FigureRect : Placement
+    {
+        /// <summary>The whole axes area of the figure.</summary>
+        public static readonly FigureRect Full = new FigureRect(0, 0, 1, 1);
+
+        public FigureRect(double x, double y, double width, double height)
+        {
+            X = x; Y = y; Width = width; Height = height;
+        }
+
+        public double X { get; private set; }
+        public double Y { get; private set; }
+        public double Width { get; private set; }
+        public double Height { get; private set; }
+
+        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        {
+            return area.Fraction(X, Y, Width, Height);
+        }
+    }
+
+    /// <summary>
+    /// A rectangle inside another axes, as fractions of that axes' rectangle (0 to 1, from its top-left corner), like
+    /// matplotlib's <c>ax.inset_axes(...)</c>. The inset follows its parent and is drawn over it (one z-order higher).
+    /// </summary>
+    public sealed class InsetRect : Placement
+    {
+        public InsetRect(Axes parent, double x, double y, double width, double height)
+        {
+            if (parent == null) throw new ArgumentNullException(nameof(parent));
+            Parent = parent; X = x; Y = y; Width = width; Height = height;
+        }
+
+        /// <summary>The axes the inset sits in.</summary>
+        public Axes Parent { get; private set; }
+        public double X { get; private set; }
+        public double Y { get; private set; }
+        public double Width { get; private set; }
+        public double Height { get; private set; }
+
+        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        {
+            return rectOf(Parent).Fraction(X, Y, Width, Height);
+        }
+    }
+
+    /// <summary>One cell of a <see cref="GridSpec"/>, possibly spanning several rows and columns.</summary>
+    public sealed class GridCell : Placement
+    {
+        internal GridCell(GridSpec grid, int row, int column, int rowSpan, int columnSpan)
+        {
+            if (row < 0 || column < 0 || rowSpan < 1 || columnSpan < 1
+                || row + rowSpan > grid.Rows || column + columnSpan > grid.Columns)
+                throw new ArgumentOutOfRangeException(nameof(row), string.Format(
+                    "cell ({0}, {1}) spanning {2} x {3} does not fit in a {4} x {5} grid",
+                    row, column, rowSpan, columnSpan, grid.Rows, grid.Columns));
+            Grid = grid; Row = row; Column = column; RowSpan = rowSpan; ColumnSpan = columnSpan;
+        }
+
+        public GridSpec Grid { get; private set; }
+        public int Row { get; private set; }
+        public int Column { get; private set; }
+        public int RowSpan { get; private set; }
+        public int ColumnSpan { get; private set; }
+
+        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        {
+            return Grid.CellRect(area, Row, Column, RowSpan, ColumnSpan);
+        }
+    }
+}

@@ -200,18 +200,19 @@ csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + G
 packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # the cookbook recipes (the code of the documentation) and the program that renders their figures
-csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', '', neutral_sys,
-       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')])
-packages('src/tests/AtlasPlot.Cookbook')
+csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', SKIA + '\n' + SCOTTPLOT, core_sys,
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+packages('src/tests/AtlasPlot.Cookbook', PK_SKIA)
 
-csproj('AtlasPlot.RenderTests', 'src/tests/AtlasPlot.RenderTests', 'Exe', SKIA, core_sys,
+csproj('AtlasPlot.RenderTests', 'src/tests/AtlasPlot.RenderTests', 'Exe', SKIA + '\n' + SCOTTPLOT, core_sys,
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
         ('AtlasPlot.Cookbook', '..\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj')], netstandard=True)
 packages('src/tests/AtlasPlot.RenderTests', PK_SKIA)
 
 # complete example programs, shown in the documentation
-csproj('AtlasPlot.Examples.Headless', 'src/examples/AtlasPlot.Examples.Headless', 'Exe', SKIA, core_sys,
+csproj('AtlasPlot.Examples.Headless', 'src/examples/AtlasPlot.Examples.Headless', 'Exe', SKIA + '\n' + SCOTTPLOT, core_sys,
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.Headless', PK_SKIA)
