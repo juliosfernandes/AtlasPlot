@@ -15,7 +15,7 @@ namespace AtlasPlot.WinForms
         public FigureControl()
         {
             DoubleBuffered = true;
-            BackColor = Color.White;
+            BackColor = System.Drawing.Color.White;
         }
 
         protected override void OnPaint(PaintEventArgs e)
