@@ -31,14 +31,7 @@ See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) an
 Some basic types exist in both libraries: `Color`, `Pixel`, `PixelRect`, `Alignment`, `LineStyle`, `MarkerShape` and
 a few more. `Color`, `Pixel` and `PixelRect` convert on their own between the two, so an AtlasPlot color can be given
 to a ScottPlot plottable and a ScottPlot pixel to an AtlasPlot method. When a file uses both namespaces, say which
-one a name means with an alias:
-
-```csharp
-using AtlasPlot;
-using ScottPlot;
-using Color = AtlasPlot.Color;
-using Colors = AtlasPlot.Colors;
-```
+one a name means with an alias, such as `using Color = AtlasPlot.Color;`.
 
 | matplotlib | AtlasPlot |
 |---|---|

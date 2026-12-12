@@ -19,12 +19,12 @@ namespace AtlasPlot.Interactivity.UserActions
         public string Description { get { return Button + (IsPressed ? " mouse down" : " mouse up") + " " + Pixel; } }
     }
 
-    public class LeftMouseDown : MouseButtonActionBase { public LeftMouseDown(Pixel pixel) : base(pixel, StandardMouseButtons.Left, true) { } }
-    public class LeftMouseUp : MouseButtonActionBase { public LeftMouseUp(Pixel pixel) : base(pixel, StandardMouseButtons.Left, false) { } }
-    public class RightMouseDown : MouseButtonActionBase { public RightMouseDown(Pixel pixel) : base(pixel, StandardMouseButtons.Right, true) { } }
-    public class RightMouseUp : MouseButtonActionBase { public RightMouseUp(Pixel pixel) : base(pixel, StandardMouseButtons.Right, false) { } }
-    public class MiddleMouseDown : MouseButtonActionBase { public MiddleMouseDown(Pixel pixel) : base(pixel, StandardMouseButtons.Middle, true) { } }
-    public class MiddleMouseUp : MouseButtonActionBase { public MiddleMouseUp(Pixel pixel) : base(pixel, StandardMouseButtons.Middle, false) { } }
+    public class LeftMouseDown : MouseButtonActionBase { public LeftMouseDown(Pixel pixel) : base(pixel, MouseButton.Left, true) { } }
+    public class LeftMouseUp : MouseButtonActionBase { public LeftMouseUp(Pixel pixel) : base(pixel, MouseButton.Left, false) { } }
+    public class RightMouseDown : MouseButtonActionBase { public RightMouseDown(Pixel pixel) : base(pixel, MouseButton.Right, true) { } }
+    public class RightMouseUp : MouseButtonActionBase { public RightMouseUp(Pixel pixel) : base(pixel, MouseButton.Right, false) { } }
+    public class MiddleMouseDown : MouseButtonActionBase { public MiddleMouseDown(Pixel pixel) : base(pixel, MouseButton.Middle, true) { } }
+    public class MiddleMouseUp : MouseButtonActionBase { public MiddleMouseUp(Pixel pixel) : base(pixel, MouseButton.Middle, false) { } }
 
     public class MouseMove : IMouseAction
     {

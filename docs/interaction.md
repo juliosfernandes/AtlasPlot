@@ -3,63 +3,81 @@
 # Interaction
 
 One `UserInputProcessor` per figure (namespace `AtlasPlot.Interactivity`) turns mouse and keyboard actions into
-*intents* for the topmost axes under the mouse. The gestures are the same in every figure, 2D or 3D; a gesture whose
-capability the axes lacks (rotating a 2D axes) does nothing.
+*intents* for the topmost axes under the mouse. Which gesture performs which intent is a table, `input.Bindings`,
+that you can change entirely; what each intent does is another, `input.DefaultActions`. Both start with the same
+defaults in every figure, 2D or 3D.
 
-| Intent | Default gesture | What does it |
+## The default bindings
+
+| Gesture | Intent | What it does |
 |---|---|---|
-| `Pan` | middle drag | `IPannable` |
-| `Zoom` | wheel, at the cursor | `IZoomable` |
-| `Rotate` | right drag (3D) | `IRotatable` |
-| `ZoomToRectangle` | left drag, left to right (green rectangle) | `IZoomToRectangle` |
-| `AutoScale` | left drag right to left (red rectangle), middle click, the A key | `IAutoScalable` |
-| `SelectRegion` / `DeselectRegion` | Ctrl + left drag, left to right (blue) / right to left (gray) | `axes.SelectRegion`, passed to `ISelectableRegion` plottables |
-| `SelectItem` | left click (Ctrl adds) | `axes.Select`, passed to the `ISelectable` plottable hit |
-| `ContextMenu` | right click | the `ContextMenuRequested` event |
-| `Hover` | moving the mouse | `axes.Hover`, passed to `IHighlightable` plottables |
-| `DragItem` | left drag that starts on a draggable item (Begin, Move, End) | `axes.BeginDrag`, `DragTo`, `EndDrag`, passed to the `IDraggable` plottable hit |
-| `Delete` | the Delete key | nothing: the application decides what it deletes |
-| `ClearSelection` | Escape | `axes.ClearSelection` on every axes |
-| `SetView` | the keys 0 (isometric), 1 (XY), 2 (XZ), 3 (YZ), over a 3D axes | `Axes3D.SetView` |
+| left drag | `DragItem`, else `ZoomToRectangle` | drags the item under the mouse; elsewhere draws a rectangle: left to right zooms to it (green), right to left autoscales (red) |
+| Ctrl + left drag | `SelectRegion` | left to right selects what is inside (blue), right to left deselects (gray) |
+| left click, Ctrl + left click | `SelectItem` | selects the item under the mouse; with Ctrl, adds it |
+| right drag | `Rotate` | rotates a 3D axes |
+| right click | `ContextMenu` | raises `ContextMenuRequested` with the menu items |
+| middle drag | `Pan` | moves the view |
+| middle click | `AutoScale` | fits the view to the content |
+| wheel | `Zoom` | zooms at the cursor |
+| moving the mouse | `Hover` | highlights the item under the mouse |
+| A, Delete, Escape | `AutoScale`, `Delete`, `ClearSelection` | Delete does nothing until the application says what it deletes |
+| 0, 1, 2, 3 | `SetView` | shows a 3D axes isometric, from Z (XY), from Y (XZ), from X (YZ) |
 
-Moving the view (pan, zoom, rotate, autoscale) uses the axes' capabilities: an axes without one ignores the
-intent, as a 2D axes ignores Rotate. Selection, hover and dragging are methods of every axes, which passes them on to
-its plottables.
+Moving the view (pan, zoom, rotate, autoscale) uses the axes' capabilities: an axes without one ignores the intent,
+as a 2D axes ignores Rotate. Selection, hover and dragging are methods of every axes, which passes them on to its
+plottables ([Plottables](plottables.md#capabilities)). In 3D, zooming to a rectangle centers the view on it and fits
+its larger side to the view. The recipe [The gestures and their intents](cookbook/interaction.md) prints the table.
 
-In 3D, zooming to a rectangle centers the view on it and fits its larger side to the view. The rectangles are drawn
-while dragging, as figure overlays; their look is set by `RectangleStyle` on the `MouseDragRectangle` response.
-A left drag that starts on a draggable item moves it instead of drawing a rectangle; the axes pass hover, selection
-and dragging on to the plottables that can take them ([Plottables](plottables.md#capabilities)).
+## Changing the gestures
+
+A gesture is a click, double click, drag, wheel, key or mouse move, with the modifier keys that must be held
+(`Gesture.Drag(MouseButton.Left, Modifiers.Shift)`, `Gesture.KeyPress('R')`, `Gesture.Wheel(Modifiers.Control)`).
+Modifiers match exactly: a left drag with Ctrl held is not a left drag.
+
+- `input.Bindings.Bind(gesture, intent)` adds a binding after the gesture's others; `BindFirst` puts it before them.
+- `Unbind(gesture)`, `Unbind(intent)` and `Unbind(gesture, intent)` remove bindings; `Clear()` removes them all,
+  `RestoreDefaults()` brings the defaults back.
+- `Bind(gesture, intent, setup)` sets values of the action, as the defaults do for Ctrl + left click
+  (`e => e.AddToSelection = true`) and the view keys (`e => e.View = ViewPreset.XY`).
+- `input.Bindings.GesturesFor(intent)` says which gestures perform an intent, for menus and help.
+
+A gesture can have several bindings, tried in order. A click, double click, key or wheel goes on to the next binding
+while an intent changes nothing, so an intent of yours bound first takes only what it uses (a click on your button)
+and leaves the rest to the defaults (selection). A drag goes to the first intent that takes it.
+
+What a drag does depends on its intent's `DragKind`:
+
+| `DragKind` | Like | The intent is performed |
+|---|---|---|
+| `Continuous` | `Pan`, `Rotate` | at the start (`Phase` Begin), as the mouse moves (Move, with `Delta`) and on release (End) |
+| `Rectangle` | `ZoomToRectangle`, `SelectRegion` | on release, with the `Rectangle`; drawn right to left, its `Reverse` intent instead |
+| `Item` | `DragItem` | Begin, Move, End; it takes the drag only when its Begin changed something (an item was grabbed) |
+
+The rectangle of each rectangle intent has its look in `input.RectangleStyles`. `WheelZoomFactor`,
+`RotationDegreesPerPixel`, `DragThreshold` and `DoubleClickMilliseconds` tune the gestures.
+
+Recipes: [Mouse and keyboard](cookbook/interaction.md), [3D: Mouse and keyboard](cookbook/3d-interaction.md).
 
 ## Changing what an action does
 
-Every action goes through five steps, and each can be changed:
+Every action goes through these steps, and each can be changed:
 
 1. **Gesture**: the control passes mouse and keyboard actions to `input.Process(...)`.
-2. **Intent map**: `input.Responses`, the gestures, tried in order. Remove, replace or insert responses to change
-   which gesture does what.
+2. **Bindings**: `input.Bindings` turns the gesture into an intent. Your own `IFigureResponse` gestures, in
+   `input.Responses`, see every action first.
 3. **Before**: `input.ActionStarting` can set `Cancel`, change `Target`, change `Intent` or its values.
-4. **Default action**: `input.DefaultActions[intent]` does it through the target's capability. Replace an entry to
-   change what an intent does.
+4. **Action**: `input.DefaultActions[intent]` does it. Replace an entry to change what an intent does.
 5. **After**: `input.ActionCompleted` reports what was done.
 
-Recipes: [Mouse and keyboard](cookbook/interaction.md).
+## Intents and gestures of your own
 
-## Interactions with any plottable
-
-Capabilities are one way for a plottable to react to the mouse, not the only one. Any plottable, ScottPlot's
-included, can be changed by an interaction the application adds:
-
-- **Intercept an intent**: `ActionStarting` sees every action before it runs. Act on any object and set `Cancel` to
-  skip the default.
+- **Add an intent**: `new FigureIntent("Name")`, with a `HitTestPurpose` to get `e.Hit` filled in and a `DragKind`
+  for a drag; give it an action in `input.DefaultActions` and bind gestures to it (recipes:
+  [A new intent: a button in the axes](cookbook/interaction.md), [A drag intent of your own](cookbook/interaction.md)).
+- **Intercept an intent**: `ActionStarting` sees every action before it runs. Act on any object, ScottPlot's
+  plottables included, and set `Cancel` to skip the default; a cancelled click is used up.
 - **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and register one that handles its
   own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/dragging.md)).
-- **Add an intent**: `new FigureIntent("Name")` (optionally with a `HitTestPurpose`, to get `e.Hit` filled in),
-  register its action in `input.DefaultActions` and map a gesture to it, such as
-  `input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, myIntent))`. A click whose action changes
-  nothing goes on to the next response, so the built-in selection still gets the other clicks (recipe:
-  [A new intent: a button in the axes](cookbook/interaction.md)).
-- **Add a gesture**: implement `IFigureResponse` and insert it in `input.Responses`. It receives every mouse and
-  keyboard action, finds the axes with `input.AxesAt(pixel)`, and converts pixels with `Axes2D.GetCoordinates` and
-  `GetPixel`.
-
+- **Add a gesture the table cannot express**: implement `IFigureResponse` and add it to `input.Responses`; for a 3D
+  axes, derive from `Axes3DResponse`, which works in the axes' viewport pixels (recipes:
+  [3D: Mouse and keyboard](cookbook/3d-interaction.md)).

@@ -13,7 +13,7 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.")]
     public static class MouseAndKeyboard
     {
-        [Recipe("Rotate with the left button", "Put a MouseDragRotate on the left button first in line: left drag rotates (it takes the drag before the zoom rectangle), and the right button is free.")]
+        [Recipe("Rotate with the left button", "Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.")]
         public static void LeftButtonRotates(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -21,8 +21,8 @@ namespace AtlasPlot.Cookbook.Pages
             surface.ShowEdges = true;
 
             var input = new UserInputProcessor(figure);
-            input.Responses.RemoveAll(r => r is MouseDragRotate);
-            input.Responses.Insert(0, new MouseDragRotate(StandardMouseButtons.Left));
+            input.Bindings.Unbind(FigureIntent.Rotate);                                  // the right drag no longer rotates
+            input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // before the zoom rectangle
             Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
         }
 
@@ -46,7 +46,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], cloud.Zs[0])));
         }
 
-        [Recipe("Lock the rotation", "For a map seen from above, remove MouseDragRotate and pan with the left button: pan and zoom still work, and the view never tilts.")]
+        [Recipe("Lock the rotation", "For a map seen from above, unbind Rotate and bind Pan to the left drag: pan and zoom still work, and the view never tilts.")]
         public static void LockRotation(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -56,8 +56,8 @@ namespace AtlasPlot.Cookbook.Pages
             axes.SetView(ViewPreset.XY);
 
             var input = new UserInputProcessor(figure);
-            input.Responses.RemoveAll(r => r is MouseDragRotate);
-            input.Responses.Insert(0, new MouseDragPan(StandardMouseButtons.Left));
+            input.Bindings.Unbind(FigureIntent.Rotate);
+            input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Pan);
         }
 
         [Recipe("Probe the surface from the XY plane", "Over the XY panel, a cross follows the mouse on that plane, a dashed line rises to the surface and the cross is projected onto the surface as two profiles. Over the surface, the same lines start from the point under the cursor (projected down to the plane) and a box shows its coordinates. Elsewhere, nothing is drawn.")]
@@ -264,7 +264,7 @@ namespace AtlasPlot.Cookbook.Pages
         protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
-            if (button == null || button.Button != StandardMouseButtons.Left) return InputResult.None;
+            if (button == null || button.Button != MouseButton.Left) return InputResult.None;
             if (button.IsPressed) { pressed = true; down = button.Pixel; return InputResult.None; }
             if (!pressed) return InputResult.None;
             pressed = false;
@@ -297,7 +297,7 @@ namespace AtlasPlot.Cookbook.Pages
         protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
-            if (button != null && button.Button == StandardMouseButtons.Left)
+            if (button != null && button.Button == MouseButton.Left)
             {
                 if (button.IsPressed)
                 {
@@ -344,7 +344,7 @@ namespace AtlasPlot.Cookbook.Pages
         protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
-            if (button != null && button.Button == StandardMouseButtons.Left)
+            if (button != null && button.Button == MouseButton.Left)
             {
                 if (button.IsPressed)
                 {
@@ -363,7 +363,7 @@ namespace AtlasPlot.Cookbook.Pages
             if (dragged == null || mouse == null) return InputResult.None;
 
             Coordinates3D moved;
-            if (keys.IsPressed(StandardKeys.Shift))
+            if (keys.IsPressed(Key.Shift))
             {
                 double z = ScreenMath.SolveAlongZ(plot, v => new Coordinates3D(grab.X, grab.Y, v), grab.Z, mouse.Pixel);
                 moved = new Coordinates3D(grab.X, grab.Y, z);

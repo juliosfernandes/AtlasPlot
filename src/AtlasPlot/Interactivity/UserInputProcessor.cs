@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using AtlasPlot.Interactivity.Responses;
+using AtlasPlot.Overlays;
 
 namespace AtlasPlot.Interactivity
 {
@@ -23,7 +23,8 @@ namespace AtlasPlot.Interactivity
     }
 
     /// <summary>
-    /// A gesture: turns mouse and keyboard actions into intents (<see cref="UserInputProcessor.Perform"/>).
+    /// A gesture of your own that <see cref="InputBindings"/> cannot express: it sees mouse and keyboard actions
+    /// before the bindings and turns them into intents (<see cref="UserInputProcessor.Perform"/>) or acts directly.
     /// Responses keep state between actions, such as where a drag began.
     /// </summary>
     public interface IFigureResponse
@@ -44,20 +45,22 @@ namespace AtlasPlot.Interactivity
     }
 
     /// <summary>
-    /// Mouse and keyboard input for a whole figure: one processor per figure, which sends every action to the
-    /// topmost axes under the mouse that can respond. Each action goes through five steps, and each can be changed:
+    /// Mouse and keyboard input for a whole figure: one processor per figure. Each action goes through these steps,
+    /// and each can be changed:
     /// <list type="number">
     /// <item><b>Gesture</b>: a control passes mouse and keyboard actions to <see cref="Process"/>.</item>
-    /// <item><b>Intent map</b>: the <see cref="Responses"/> turn gestures into intents (pan, zoom, rotate, ...).
-    /// Replace or reorder them to change which gesture does what.</item>
-    /// <item><b>Before</b>: <see cref="ActionStarting"/> can cancel the action, change its target or its intent.</item>
-    /// <item><b>Default action</b>: <see cref="DefaultActions"/> does it through the target's capabilities
-    /// (<see cref="IPannable"/>, <see cref="IZoomable"/>, ...). Replace an entry to change what an intent does.</item>
+    /// <item><b>Bindings</b>: <see cref="Bindings"/> says which gesture (click, drag, wheel, key, with or without
+    /// Ctrl, Shift, Alt) performs which intent. Rebind gestures, or bind your own intents. Gestures the table
+    /// cannot express go in <see cref="Responses"/>, which see every action first.</item>
+    /// <item><b>Before</b>: <see cref="ActionStarting"/> can cancel the action, change its target, its intent or its values.</item>
+    /// <item><b>Action</b>: <see cref="DefaultActions"/> does it (pan, zoom, select...). Replace an entry to change
+    /// what an intent does, or add one for your own intent.</item>
     /// <item><b>After</b>: <see cref="ActionCompleted"/> reports what was done.</item>
     /// </list>
     /// </summary>
     public class UserInputProcessor
     {
+        private readonly GestureEngine gestures;
         private IFigureResponse primary;
         private IInputElement captured;
 
@@ -65,8 +68,11 @@ namespace AtlasPlot.Interactivity
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
             Figure = figure;
-            Responses = DefaultResponses();
+            Bindings = new InputBindings();
+            Responses = new List<IFigureResponse>();
             DefaultActions = CreateDefaultActions();
+            RectangleStyles = CreateRectangleStyles();
+            gestures = new GestureEngine(this);
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
         }
 
@@ -93,8 +99,29 @@ namespace AtlasPlot.Interactivity
         /// <summary>The last mouse position, in figure pixels.</summary>
         public Pixel LastMousePixel { get; private set; }
 
-        /// <summary>The intent map: gestures, tried in order. Insert yours at the front to take precedence.</summary>
+        /// <summary>Which gesture performs which intent. Starts with the AtlasPlot defaults.</summary>
+        public InputBindings Bindings { get; private set; }
+
+        /// <summary>
+        /// Gestures of your own, tried in order before <see cref="Bindings"/> (empty by default). A response that
+        /// handles an action, or holds the mouse during a drag, keeps it from the bindings.
+        /// </summary>
         public List<IFigureResponse> Responses { get; private set; }
+
+        /// <summary>The look of the rectangle drawn for each rectangle intent (others use <see cref="RectangleStyle.Select"/>).</summary>
+        public Dictionary<FigureIntent, RectangleStyle> RectangleStyles { get; private set; }
+
+        /// <summary>Zoom factor of one wheel notch (default 1.15).</summary>
+        public double WheelZoomFactor { get; set; } = 1.15;
+
+        /// <summary>Degrees a 3D view turns per pixel of mouse movement (default 0.4).</summary>
+        public double RotationDegreesPerPixel { get; set; } = 0.4;
+
+        /// <summary>Pixels the mouse must move, button held, before a press becomes a drag (default 4).</summary>
+        public float DragThreshold { get; set; } = 4;
+
+        /// <summary>Longest time between the two clicks of a double click (default 400 ms).</summary>
+        public double DoubleClickMilliseconds { get; set; } = 400;
 
         /// <summary>What each intent does by default. Replace an entry to change it for this figure.</summary>
         public Dictionary<FigureIntent, Action<FigureActionEventArgs>> DefaultActions { get; private set; }
@@ -111,36 +138,13 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public event EventHandler<ContextMenuEventArgs> ContextMenuRequested;
 
-        /// <summary>
-        /// The AtlasPlot gestures: middle drag pans, middle click autoscales, wheel zooms, right drag rotates (3D),
-        /// right click opens the context menu, left drag draws a rectangle (left to right zooms, right to left resets;
-        /// with Ctrl it selects or deselects), left click selects an item (Ctrl adds), A autoscales.
-        /// </summary>
-        public static List<IFigureResponse> DefaultResponses()
-        {
-            return new List<IFigureResponse>
-            {
-                new MouseDragPan(StandardMouseButtons.Middle),
-                new MouseClick(StandardMouseButtons.Middle, FigureIntent.AutoScale),
-                new MouseWheelZoom(),
-                new MouseDragRotate(StandardMouseButtons.Right),
-                new MouseClick(StandardMouseButtons.Right, FigureIntent.ContextMenu),
-                new MouseDragItem(StandardMouseButtons.Left) { ForbiddenKey = StandardKeys.Control },
-                new MouseDragRectangle(StandardMouseButtons.Left),
-                new MouseClick(StandardMouseButtons.Left, FigureIntent.SelectItem),
-                new KeyPress(StandardKeys.Character('A'), FigureIntent.AutoScale),
-                new KeyPress(StandardKeys.Delete, FigureIntent.Delete),
-                new KeyPress(StandardKeys.Escape, FigureIntent.ClearSelection),
-                new KeyViewPresets(),
-                new MouseHover(),
-            };
-        }
-
-        /// <summary>Back to the default gestures and default actions.</summary>
+        /// <summary>Back to the default bindings, actions and rectangle styles; your responses are removed.</summary>
         public void RestoreDefaults()
         {
-            Responses = DefaultResponses();
+            Bindings.RestoreDefaults();
+            Responses.Clear();
             DefaultActions = CreateDefaultActions();
+            RectangleStyles = CreateRectangleStyles();
             Reset();
         }
 
@@ -151,6 +155,7 @@ namespace AtlasPlot.Interactivity
             captured = null;
             Keys.Reset();
             foreach (IFigureResponse r in Responses) r.Reset(this);
+            gestures.Reset();
         }
 
         /// <summary>The topmost visible axes under <paramref name="pixel"/>, or null.</summary>
@@ -195,6 +200,9 @@ namespace AtlasPlot.Interactivity
                 return result.NeedsRedraw;
             }
 
+            // a drag of the bindings gets everything until the release
+            if (gestures.IsDragging) return gestures.Execute(action);
+
             bool refresh = false;
             foreach (IFigureResponse response in Responses.ToArray())
             {
@@ -205,11 +213,12 @@ namespace AtlasPlot.Interactivity
                     primary = response;
                     // the others forget the press they saw: they will not see the release
                     foreach (IFigureResponse other in Responses) if (other != response) other.Reset(this);
-                    break;
+                    gestures.Reset();
+                    return refresh;
                 }
-                if (result.Handled) break;
+                if (result.Handled) return refresh;
             }
-            return refresh;
+            return gestures.Execute(action) | refresh;
         }
 
         /// <summary>
@@ -240,9 +249,9 @@ namespace AtlasPlot.Interactivity
         {
             return new Dictionary<FigureIntent, Action<FigureActionEventArgs>>
             {
-                { FigureIntent.Pan, e => Apply<IPannable>(e, a => a.Pan(e.Delta.X, e.Delta.Y)) },
+                { FigureIntent.Pan, e => { if (e.Phase == DragPhase.Move) Apply<IPannable>(e, a => a.Pan(e.Delta.X, e.Delta.Y)); } },
                 { FigureIntent.Zoom, e => Apply<IZoomable>(e, a => a.Zoom(e.Factor, e.Pixel)) },
-                { FigureIntent.Rotate, e => Apply<IRotatable>(e, a => a.Rotate(e.Delta.X, e.Delta.Y)) },
+                { FigureIntent.Rotate, e => { if (e.Phase == DragPhase.Move) Apply<IRotatable>(e, a => a.Rotate(-e.Delta.X * RotationDegreesPerPixel, e.Delta.Y * RotationDegreesPerPixel)); } },
                 { FigureIntent.ZoomToRectangle, e => Apply<IZoomToRectangle>(e, a => a.ZoomTo(e.Rectangle)) },
                 { FigureIntent.AutoScale, AutoScale },
                 { FigureIntent.SelectItem, e => OnTarget(e, a => a.Select(e.Hit, e.AddToSelection)) },
@@ -256,7 +265,17 @@ namespace AtlasPlot.Interactivity
             };
         }
 
-        // runs a capability of the target; an axes without it ignores the intent
+        private static Dictionary<FigureIntent, RectangleStyle> CreateRectangleStyles()
+        {
+            return new Dictionary<FigureIntent, RectangleStyle>
+            {
+                { FigureIntent.ZoomToRectangle, RectangleStyle.Zoom },
+                { FigureIntent.AutoScale, RectangleStyle.Reset },
+                { FigureIntent.SelectRegion, RectangleStyle.Select },
+                { FigureIntent.DeselectRegion, RectangleStyle.Deselect },
+            };
+        }
+
         private void ClearAllSelections(FigureActionEventArgs e)
         {
             foreach (Axes axes in Figure.Axes) axes.ClearSelection();
