@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace AtlasPlot.Plot3D.Interactivity
+namespace AtlasPlot.Interactivity
 {
     /// <summary>A mouse button, identified by name (like ScottPlot's MouseButton).</summary>
     public sealed class MouseButton

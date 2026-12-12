@@ -6,7 +6,7 @@ namespace AtlasPlot.Plot3D
     public interface IPlotControl3D
     {
         Plot Plot { get; }
-        UserInputProcessor UserInputProcessor { get; }
+        Plot3DInputProcessor Plot3DInputProcessor { get; }
 
         /// <summary>Requests a redraw (asynchronously is fine).</summary>
         void Refresh();

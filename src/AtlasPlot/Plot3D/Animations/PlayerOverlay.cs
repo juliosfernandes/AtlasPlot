@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Plot3D.Animations
 {

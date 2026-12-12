@@ -5,7 +5,7 @@ namespace AtlasPlot
     /// <c>axes.Plot.Add.Surface(...)</c>, its camera, axes, lighting and legend. Backends draw it in its rectangle of
     /// the figure: Skia (screen, PNG, SVG) and OpenGL.
     /// </summary>
-    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IAutoScalable
+    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable, IItemSelectable
     {
         public Axes3D()
         {
@@ -48,8 +48,17 @@ namespace AtlasPlot
             }
         }
 
+        // before the first frame the camera has not been fitted yet: fit it, so that a view change starts from it
+        private void EnsureFitted()
+        {
+            if (!AutoZoomOnRender) return;
+            Plot.AutoZoom();
+            AutoZoomOnRender = false;
+        }
+
         public void Rotate(double azimuth, double elevation)
         {
+            EnsureFitted();
             Plot.Camera.Orbit((float)azimuth, (float)elevation);
             AutoZoomOnRender = false;
             PushView();
@@ -57,15 +66,54 @@ namespace AtlasPlot
 
         public void Pan(float dx, float dy)
         {
-            Plot.Camera.Pan(dx, dy, (int)System.Math.Max(1, LastRect.Height));
+            EnsureFitted();
+            Plot.Camera.Pan(dx, dy, ViewHeight);
             AutoZoomOnRender = false;
         }
 
+        /// <summary>Zooms in (<paramref name="factor"/> &gt; 1) or out, keeping the content under <paramref name="center"/> fixed.</summary>
         public void Zoom(double factor, Pixel center)
         {
-            if (factor > 0) Plot.Camera.Zoom((float)(1 / factor));
+            if (factor <= 0) return;
+            EnsureFitted();
+            Plot.Camera.Zoom((float)(1 / factor));
+            // the content scales around the middle of the view: move it back so the point under the cursor stays put
+            Pixel mid = LastRect.Center;
+            float k = (float)(1 - factor);
+            Plot.Camera.Pan((center.X - mid.X) * k, (center.Y - mid.Y) * k, ViewHeight);
             AutoZoomOnRender = false;
         }
+
+        /// <summary>Centers the view on <paramref name="rectangle"/> and zooms until its larger side fills the view.</summary>
+        public void ZoomTo(PixelRect rectangle)
+        {
+            if (rectangle.Width < 1 || rectangle.Height < 1) return;
+            EnsureFitted();
+            Pixel mid = LastRect.Center, target = rectangle.Center;
+            Plot.Camera.Pan(mid.X - target.X, mid.Y - target.Y, ViewHeight);
+            double factor = System.Math.Min(LastRect.Width / rectangle.Width, LastRect.Height / rectangle.Height);
+            Plot.Camera.Zoom((float)(1 / factor));
+            AutoZoomOnRender = false;
+        }
+
+        public void SelectAt(Pixel pixel, bool add)
+        {
+            if (Plot.LastRender == null) return;   // nothing drawn yet: nothing to hit
+            Plot.SelectAt(ToLocal(pixel), add);
+        }
+
+        public void ClearSelection()
+        {
+            Plot.ClearSelection();
+        }
+
+        // the 3D plot works in pixels of its own viewport
+        private Pixel ToLocal(Pixel figurePixel)
+        {
+            return new Pixel(figurePixel.X - LastRect.Left, figurePixel.Y - LastRect.Top);
+        }
+
+        private int ViewHeight { get { return (int)System.Math.Max(1, LastRect.Height); } }
 
         /// <summary>Fits the axis limits to the data and the camera to the axes.</summary>
         public void AutoScale()

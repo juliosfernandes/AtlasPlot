@@ -1,12 +1,13 @@
 using System;
 using AtlasPlot.Plot3D.Interactivity;
-using AtlasPlot.Plot3D.Interactivity.UserActions;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Plot3D.Animations
 {
     /// <summary>
     /// Mouse and keyboard for a <see cref="PlayerOverlay"/>. Put it first in
-    /// <see cref="UserInputProcessor.UserActionResponses"/>: it takes what happens on the control bar and the player
+    /// <see cref="Plot3DInputProcessor.UserActionResponses"/>: it takes what happens on the control bar and the player
     /// keys, and lets everything else through to pan, rotate and zoom.
     /// <list type="bullet">
     /// <item>Bar: click or drag the progress bar to scrub; buttons as shown.</item>

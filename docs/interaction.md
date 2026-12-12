@@ -2,30 +2,34 @@
 
 # Interaction
 
-*Planned.* The same gestures in every figure, 2D or 3D. A gesture that needs a capability the axes lacks (rotating a 2D
-axes) does nothing.
+One `UserInputProcessor` per figure (namespace `AtlasPlot.Interactivity`) turns mouse and keyboard actions into
+*intents* for the topmost axes under the mouse. The gestures are the same in every figure, 2D or 3D; a gesture whose
+capability the axes lacks (rotating a 2D axes) does nothing.
 
-| Intent | Gesture |
-|---|---|
-| Pan | middle drag |
-| Zoom | wheel, at the cursor |
-| Rotate (3D) | right drag |
-| Zoom to rectangle / reset | left drag: left to right zooms to the rectangle (green), right to left resets the scale (red) |
-| Select / deselect in a rectangle | Ctrl + left drag: left to right selects, right to left deselects |
-| Select an item | left click |
-| Autoscale | middle click, or the A key |
-| Context menu | right click |
+| Intent | Default gesture | Capability it uses |
+|---|---|---|
+| `Pan` | middle drag | `IPannable` |
+| `Zoom` | wheel, at the cursor | `IZoomable` |
+| `Rotate` | right drag (3D) | `IRotatable` |
+| `ZoomToRectangle` | left drag, left to right (green rectangle) | `IZoomToRectangle` |
+| `AutoScale` | left drag right to left (red rectangle), middle click, the A key | `IAutoScalable` |
+| `SelectRegion` / `DeselectRegion` | Ctrl + left drag, left to right (blue) / right to left (gray) | `IRegionSelectable` |
+| `SelectItem` | left click (Ctrl adds) | `IItemSelectable` |
+| `ContextMenu` | right click | the `ContextMenuRequested` event |
 
-In 3D, zooming to a rectangle centers the view on the rectangle and fits its larger side to the view. The rectangles
-are drawn while dragging, in styles you can change.
+In 3D, zooming to a rectangle centers the view on it and fits its larger side to the view. The rectangles are drawn
+while dragging, as figure overlays; their look is set by `RectangleStyle` on the `MouseDragRectangle` response.
 
 ## Changing what an action does
 
-Every action goes through the same steps, and you can step in at each one:
+Every action goes through five steps, and each can be changed:
 
-1. **Gesture**: mouse or keyboard input.
-2. **Intent map**: gesture → intent. Remap here to change the gesture.
-3. **Before event** (for example `RegionSelecting`): see the intent, the target and the rectangle; cancel, change the
-   target or change the intent.
-4. **Default action**: the capability runs. Replace the response to change the action.
-5. **After event** (for example `RegionSelected`): learn the result.
+1. **Gesture**: the control passes mouse and keyboard actions to `input.Process(...)`.
+2. **Intent map**: `input.Responses`, the gestures, tried in order. Remove, replace or insert responses to change
+   which gesture does what.
+3. **Before**: `input.ActionStarting` can set `Cancel`, change `Target`, change `Intent` or its values.
+4. **Default action**: `input.DefaultActions[intent]` does it through the target's capability. Replace an entry to
+   change what an intent does.
+5. **After**: `input.ActionCompleted` reports what was done.
+
+Recipes: [Mouse and keyboard](cookbook/interaction.md).

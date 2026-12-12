@@ -1,5 +1,6 @@
 using System;
-using AtlasPlot.Plot3D.Interactivity.UserActions;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Plot3D.Interactivity.UserActionResponses
 {
