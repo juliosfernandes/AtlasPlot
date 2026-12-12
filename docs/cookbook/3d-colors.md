@@ -138,7 +138,7 @@ plot.Add.Palette sets the colors new plottables get in turn; Palette.Default cha
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-plot.Add.Palette = new Plot3D.Palettes.Dark();
+plot.Add.Palette = new AtlasPlot.Palettes.Dark();
 for (int k = 0; k < 7; k++)
 {
     int n = 200;
