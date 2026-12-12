@@ -14,6 +14,7 @@ Recipes on this page:
 - [Cancel an action](#interaction-cancel-action)
 - [Replace what an intent does](#interaction-replace-default-action)
 - [React after an action](#interaction-after-action)
+- [A button in the figure](#interaction-button-in-figure)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -190,6 +191,33 @@ input.ActionCompleted += (sender, e) =>
 input.Process(new LeftMouseDown(new Pixel(150, 150)));
 input.Process(new MouseMove(new Pixel(400, 300)));
 input.Process(new LeftMouseUp(new Pixel(400, 300)));
+```
+
+<a id="interaction-button-in-figure"></a>
+
+## A button in the figure
+
+Everything in a figure is a FigureElement: axes, overlays and widgets. A Button is placed like an axes, drawn over it, and gets the clicks over it before any gesture.
+
+<img src="../images/cookbook/interaction-button-in-figure.png" alt="A button in the figure">
+
+<sub>[PNG](../images/cookbook/interaction-button-in-figure.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ButtonInFigure`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Axes.SetLimits(40, 90, 0, 4);   // zoomed in
+
+var reset = figure.Add(new Button("Reset view"), new FigureRect(0.8, 0.02, 0.17, 0.07));
+reset.Click += (sender, e) =>
+{
+    axes.AutoScale();
+    axes.Plot.Title("the button reset the view");
+};
+
+var input = new UserInputProcessor(figure);
+input.Process(new LeftMouseDown(new Pixel(570, 33)));   // on the button
+input.Process(new LeftMouseUp(new Pixel(570, 33)));
 ```
 
 ---
