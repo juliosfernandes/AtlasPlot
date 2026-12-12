@@ -1,0 +1,35 @@
+<!--
+  Roadmap phase 0 spike: the same sources as Plot3D.csproj (old-style, net461, for VS2017 Express), built as an
+  SDK-style netstandard2.0 library by `dotnet build` (CI and the new platforms). Not part of Plot3D.sln.
+  Intermediate files go to obj.std so both projects can live in this folder.
+-->
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj.std\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Plot3D</AssemblyName>
+    <RootNamespace>Plot3D</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin.std\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the old project's build folders -->
+    <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <!-- Vector3/Vector4/Matrix4x4: part of netstandard2.1, a package for netstandard2.0 (in-box on net461) -->
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

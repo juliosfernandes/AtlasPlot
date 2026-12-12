@@ -1,0 +1,400 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
+namespace Plot3D.Rendering.OpenGL
+{
+    /// <summary>
+    /// Interactive GPU backend (OpenGL 3.3 core). Each <see cref="MeshData"/> is compiled once into a VAO/VBO
+    /// and re-uploaded only when its <see cref="MeshData.Version"/> changes, so camera moves cost only a
+    /// uniform update per draw. All methods must be called with the GL context current.
+    /// </summary>
+    public sealed class OpenGlBackend : IRenderBackend
+    {
+        private readonly Dictionary<MeshData, GlMesh> meshes = new Dictionary<MeshData, GlMesh>();
+        private readonly GlLabelRenderer labels = new GlLabelRenderer();
+        private ShaderProgram meshShader;
+        private ShaderProgram textShader;
+        private ShaderProgram strokeShader;
+        private readonly Dictionary<MeshData, GlStrokeMesh> lineQuads = new Dictionary<MeshData, GlStrokeMesh>();
+        private readonly Dictionary<MeshData, GlStrokeMesh> pointQuads = new Dictionary<MeshData, GlStrokeMesh>();
+        private PixelSize size;
+        private int viewportWidth, viewportHeight;
+        private long frame;
+
+        private readonly Func<string, IntPtr> getProcAddress;
+
+        /// <summary>
+        /// Backend for a context created by the host. <paramref name="getProcAddress"/> returns OpenGL function
+        /// pointers of that context (wglGetProcAddress + opengl32 fallback, glXGetProcAddress, eglGetProcAddress...);
+        /// functions are loaded on the first frame, with the context current. Null: <see cref="GL.Load"/> was already
+        /// called by the host.
+        /// </summary>
+        /// <param name="getProcAddress">See above.</param>
+        /// <param name="profile">Desktop GL 3.3 core (default) or OpenGL ES 3.0 / WebGL2.</param>
+        public OpenGlBackend(Func<string, IntPtr> getProcAddress = null, GlProfile profile = GlProfile.Core33)
+        {
+            this.getProcAddress = getProcAddress;
+            Profile = profile;
+        }
+
+        /// <summary>Shading language and feature set (fixed at construction).</summary>
+        public GlProfile Profile { get; private set; }
+
+        /// <summary>
+        /// The shader sources the backend compiles for a profile, by file-like name ("mesh.vert", "text.frag"...):
+        /// for validation with external tools (CI runs glslangValidator on both profiles) and debugging.
+        /// </summary>
+        public static IDictionary<string, string> GetShaderSources(GlProfile profile)
+        {
+            return new Dictionary<string, string>
+            {
+                { "mesh.vert", GlShaders.For(profile, GlShaders.MeshVertex) },
+                { "mesh.frag", GlShaders.For(profile, GlShaders.MeshFragment) },
+                { "stroke.vert", GlShaders.For(profile, GlShaders.StrokeVertex) },
+                { "stroke.frag", GlShaders.For(profile, GlShaders.StrokeFragment) },
+                { "text.vert", GlShaders.For(profile, GlShaders.TextVertex) },
+                { "text.frag", GlShaders.For(profile, GlShaders.TextFragment) },
+            };
+        }
+
+        public string Name { get { return "OpenGL"; } }
+        public bool IsInteractive { get { return true; } }
+
+        /// <summary>Meshes not drawn for this many frames are freed (they are re-uploaded if drawn again).</summary>
+        public int EvictAfterFrames { get; set; } = 600;
+
+        /// <summary>Number of meshes currently held on the GPU.</summary>
+        public int CachedMeshCount { get { return meshes.Count + lineQuads.Count + pointQuads.Count; } }
+
+        /// <summary>Number of uploads since creation; stays constant while only the camera moves.</summary>
+        public int UploadCount { get; private set; }
+
+        /// <summary>
+        /// Re-sorts the triangles of transparent meshes (<see cref="DepthMode.ReadOnly"/>) back-to-front every frame,
+        /// so a translucent surface blends correctly with itself. Only an index buffer is uploaded per frame.
+        /// </summary>
+        public bool SortTransparentTriangles { get; set; } = true;
+
+        /// <summary>Meshes with more triangles than this are drawn unsorted (sorting cost grows as n·log n).</summary>
+        public int MaxSortedTriangles { get; set; } = 500000;
+
+        /// <summary>
+        /// How far a fill drawn under edges or markers is pushed back, in pixels of its own depth slope (the factor of
+        /// glPolygonOffset). Edges are drawn as screen-space quads half their width plus one pixel wide on each side of
+        /// the true edge; on a slanted face the surface beside the edge is nearer than the quad, so a small offset
+        /// hides part of the line. The default covers lines up to about 6 px wide.
+        /// </summary>
+        public float PushBackFactor { get; set; } = 4f;
+
+        /// <summary>Smooths lines when the context has no multisampling (MSAA already anti-aliases lines).</summary>
+        public bool SmoothLines { get; set; } = true;
+
+        /// <summary>
+        /// Draws lines and markers as screen-space quads (any width, round caps, markers clipped per pixel instead
+        /// of vanishing when their center leaves the view). False: GL_LINES / point sprites, as before.
+        /// </summary>
+        public bool ScreenSpaceStrokes { get; set; } = true;
+
+        public void BeginFrame(PixelSize canvasSize)
+        {
+            size = canvasSize;
+            frame++;
+            EvictStaleMeshes();
+
+            if (!GL.IsLoaded)
+            {
+                if (getProcAddress == null)
+                    throw new InvalidOperationException("OpenGL functions are not loaded: pass getProcAddress to OpenGlBackend or call GL.Load first.");
+                GL.Load(getProcAddress);
+            }
+
+            if (meshShader == null)
+            {
+                meshShader = new ShaderProgram("Mesh", GlShaders.For(Profile, GlShaders.MeshVertex), GlShaders.For(Profile, GlShaders.MeshFragment));
+                textShader = new ShaderProgram("Text", GlShaders.For(Profile, GlShaders.TextVertex), GlShaders.For(Profile, GlShaders.TextFragment));
+                strokeShader = new ShaderProgram("Stroke", GlShaders.For(Profile, GlShaders.StrokeVertex), GlShaders.For(Profile, GlShaders.StrokeFragment));
+            }
+
+            ResetViewport();
+            GL.Enable(EnableCap.DepthTest);
+            GL.DepthFunc(DepthFunction.Lequal);
+            GL.DepthMask(true);
+            GL.Enable(EnableCap.Blend);
+            // colors blend with alpha; the alpha channel accumulates coverage (a + d(1 - a)), so a transparent layer
+            // over an opaque pixel leaves it opaque. With SrcAlpha for alpha too, read-back pixels (exports, tests)
+            // came out partly transparent and looked washed out once composited on white
+            GL.BlendFuncSeparate(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+            GL.Disable(EnableCap.CullFace);
+            // desktop-only switches (on ES they are always on, or do not exist and would raise GL errors)
+            bool desktop = Profile == GlProfile.Core33;
+            if (desktop)
+            {
+                GL.Enable(EnableCap.ProgramPointSize);
+                GL.Enable(EnableCap.Multisample);
+            }
+            if (SmoothLines && desktop)
+            {
+                GL.Enable(EnableCap.LineSmooth);
+                GL.Hint(HintTarget.LineSmoothHint, HintMode.Nicest);
+            }
+            else
+            {
+                GL.Disable(EnableCap.LineSmooth);
+            }
+        }
+
+        public void Clear(Color background)
+        {
+            Vector4 bg = background.ToVector4();
+            GL.ClearColor(bg.X, bg.Y, bg.Z, bg.W);
+            GL.DepthMask(true);
+            GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        }
+
+        public void EndFrame()
+        {
+            GL.BindVertexArray(0);
+            GL.UseProgram(0);
+        }
+
+        public void SetViewport(int x, int y, int width, int height)
+        {
+            // GL viewports start at the bottom-left corner
+            GL.Viewport(x, size.Height - y - height, width, height);
+            viewportWidth = width;
+            viewportHeight = height;
+        }
+
+        public void ResetViewport()
+        {
+            GL.Viewport(0, 0, size.Width, size.Height);
+            viewportWidth = size.Width;
+            viewportHeight = size.Height;
+        }
+
+        public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
+        {
+            if (mesh == null || mesh.IsEmpty) return;
+            if (ScreenSpaceStrokes && kind != PrimitiveKind.Triangles)
+            {
+                DrawStrokes(mesh, kind, toClip, style);
+                return;
+            }
+            GlMesh gl = GetCompiled(mesh);
+            if (!gl.HasColors && !style.Color.HasValue) return; // nothing to color it with
+
+            ApplyDepth(style.Depth);
+            if (style.PushBack)
+            {
+                GL.Enable(EnableCap.PolygonOffsetFill);
+                GL.PolygonOffset(PushBackFactor, PushBackFactor);
+            }
+
+            var s = meshShader;
+            s.Use();
+            s.Set("uMvp", toClip);
+            s.Set("uPointSize", style.PointSize);
+            s.Set("uNormalMatrix", style.NormalMatrix);
+            s.Set("uNormalScale", style.NormalScale);
+            s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
+            s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
+            bool points = kind == PrimitiveKind.Points;
+            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
+            s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
+            s.Set("uLit", style.Lit && gl.HasNormals ? 1 : 0);
+            s.Set("uLightDir", style.LightDirection);
+            s.Set("uViewDir", style.ViewDirection);
+            s.Set("uAmbient", style.Ambient);
+            s.Set("uOpacity", style.Opacity);
+
+            if (kind == PrimitiveKind.Lines || kind == PrimitiveKind.LineStrip) GL.LineWidth(style.LineWidth);
+            if (kind == PrimitiveKind.Triangles && style.Depth == DepthMode.ReadOnly && SortTransparentTriangles
+                && mesh.ElementCount / 3 <= MaxSortedTriangles)
+                gl.DrawWithIndices(PrimitiveType.Triangles, SortBackToFront(mesh, toClip));
+            else
+                gl.Draw(ToGl(kind));
+            GL.LineWidth(1f);
+
+            GL.Disable(EnableCap.PolygonOffsetFill);
+            ApplyDepth(DepthMode.Normal);
+        }
+
+        private void DrawStrokes(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
+        {
+            bool points = kind == PrimitiveKind.Points;
+            var cache = points ? pointQuads : lineQuads;
+            GlStrokeMesh quads;
+            if (!cache.TryGetValue(mesh, out quads)) { quads = new GlStrokeMesh(); cache[mesh] = quads; }
+            if (quads.UploadedVersion != mesh.Version) { quads.Upload(mesh, kind); UploadCount++; }
+            quads.LastUsedFrame = frame;
+            if (!quads.HasColors && !style.Color.HasValue) return;
+
+            ApplyDepth(style.Depth);
+            var s = strokeShader;
+            s.Use();
+            s.Set("uMvp", toClip);
+            s.Set("uViewport", new Vector2(Math.Max(1, viewportWidth), Math.Max(1, viewportHeight)));
+            s.Set("uMode", points ? 1 : 0);
+            s.Set("uWidth", Math.Max(0.1f, style.LineWidth));
+            s.Set("uPointSize", style.PointSize);
+            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
+            s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
+            s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
+            s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
+            s.Set("uOpacity", style.Opacity);
+            if (style.Depth == DepthMode.Normal)
+            {
+                s.Set("uPass", 1);
+                quads.Draw();
+                GL.DepthMask(false);
+                s.Set("uPass", 2);
+                quads.Draw();
+            }
+            else
+            {
+                s.Set("uPass", 0);
+                quads.Draw();
+            }
+            ApplyDepth(DepthMode.Normal);
+        }
+
+        public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
+            GL.Disable(EnableCap.DepthTest);
+            TextLayout.DrawLines(text, anchor, fontSizePx, alignment, labels.Measure,
+                (line, lineAnchor, lineAlignment) => labels.DrawText(textShader, size, line, lineAnchor, fontSizePx, color, lineAlignment));
+            GL.Enable(EnableCap.DepthTest);
+        }
+
+        public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
+        {
+            if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
+            else GL.Enable(EnableCap.DepthTest);
+            GL.DepthMask(false); // text never hides what is drawn after it
+            TextLayout.DrawLines(text, frame, alignment, labels.Measure,
+                (line, lineFrame, lineAlignment) => labels.DrawTextInFrame(textShader, size, line, lineFrame, color, lineAlignment));
+            GL.Enable(EnableCap.DepthTest);
+            GL.DepthMask(true);
+        }
+
+        public PixelSize MeasureText(string text, float fontSizePx)
+        {
+            return TextLayout.Measure(text, fontSizePx, labels.Measure);
+        }
+
+        private GlMesh GetCompiled(MeshData mesh)
+        {
+            GlMesh gl;
+            if (!meshes.TryGetValue(mesh, out gl))
+            {
+                gl = new GlMesh();
+                meshes[mesh] = gl;
+            }
+            if (gl.UploadedVersion != mesh.Version)
+            {
+                gl.Upload(mesh);
+                UploadCount++;
+            }
+            gl.LastUsedFrame = frame;
+            return gl;
+        }
+
+        /// <summary>Triangle indices ordered from farthest to nearest for the given transform.</summary>
+        private static uint[] SortBackToFront(MeshData mesh, Matrix4x4 toClip)
+        {
+            int n = mesh.VertexCount;
+            var depth = new float[n];
+            for (int v = 0; v < n; v++)
+            {
+                Vector4 clip = MathUtil.Transform(new Vector4(mesh.GetPosition(v), 1f), toClip);
+                depth[v] = clip.W > 1e-6f ? clip.Z / clip.W : float.MaxValue;
+            }
+
+            int triangles = mesh.ElementCount / 3;
+            var keys = new float[triangles];
+            var order = new int[triangles];
+            for (int t = 0; t < triangles; t++)
+            {
+                int a = mesh.GetIndex(t * 3), b = mesh.GetIndex(t * 3 + 1), c = mesh.GetIndex(t * 3 + 2);
+                keys[t] = -(depth[a] + depth[b] + depth[c]); // negative: descending depth = far first
+                order[t] = t;
+            }
+            Array.Sort(keys, order);
+
+            var sorted = new uint[triangles * 3];
+            for (int t = 0; t < triangles; t++)
+            {
+                int src = order[t] * 3;
+                sorted[t * 3] = (uint)mesh.GetIndex(src);
+                sorted[t * 3 + 1] = (uint)mesh.GetIndex(src + 1);
+                sorted[t * 3 + 2] = (uint)mesh.GetIndex(src + 2);
+            }
+            return sorted;
+        }
+
+        private void EvictStaleMeshes()
+        {
+            var stale = meshes
+                .Where(kv => kv.Key.IsReleased || frame - kv.Value.LastUsedFrame > EvictAfterFrames)
+                .Select(kv => kv.Key)
+                .ToList();
+            foreach (var key in stale)
+            {
+                meshes[key].Dispose();
+                meshes.Remove(key);
+            }
+            foreach (var cache in new[] { lineQuads, pointQuads })
+            {
+                var old = cache.Where(kv => kv.Key.IsReleased || frame - kv.Value.LastUsedFrame > EvictAfterFrames).Select(kv => kv.Key).ToList();
+                foreach (var key in old) { cache[key].Dispose(); cache.Remove(key); }
+            }
+        }
+
+        private static void ApplyDepth(DepthMode mode)
+        {
+            switch (mode)
+            {
+                case DepthMode.Disabled:
+                    GL.Disable(EnableCap.DepthTest);
+                    GL.DepthMask(false);
+                    break;
+                case DepthMode.ReadOnly:
+                    GL.Enable(EnableCap.DepthTest);
+                    GL.DepthMask(false);
+                    break;
+                default:
+                    GL.Enable(EnableCap.DepthTest);
+                    GL.DepthMask(true);
+                    break;
+            }
+        }
+
+        private static PrimitiveType ToGl(PrimitiveKind kind)
+        {
+            switch (kind)
+            {
+                case PrimitiveKind.Points: return PrimitiveType.Points;
+                case PrimitiveKind.Lines: return PrimitiveType.Lines;
+                case PrimitiveKind.LineStrip: return PrimitiveType.LineStrip;
+                default: return PrimitiveType.Triangles;
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var m in meshes.Values) m.Dispose();
+            meshes.Clear();
+            foreach (var m in lineQuads.Values.Concat(pointQuads.Values)) m.Dispose();
+            lineQuads.Clear();
+            pointQuads.Clear();
+            if (strokeShader != null) strokeShader.Dispose();
+            strokeShader = null;
+            labels.Dispose();
+            if (meshShader != null) meshShader.Dispose();
+            if (textShader != null) textShader.Dispose();
+            meshShader = textShader = null;
+        }
+    }
+}

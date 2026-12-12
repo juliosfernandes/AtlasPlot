@@ -1,0 +1,35 @@
+<!--
+  The same sources as Plot3D.Skia.csproj (net461, VS2017 Express) as a netstandard2.0 library for dotnet
+  builds (Linux/.NET 8, servers, Avalonia). Not part of Plot3D.sln.
+-->
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj.std\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Plot3D.Skia</AssemblyName>
+    <RootNamespace>Plot3D.Skia</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin.std\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the old project's build folders -->
+    <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Plot3D\Plot3D.Standard.csproj" />
+    <EmbeddedResource Include="LiberationSans-Regular.ttf" LogicalName="Plot3D.Skia.LiberationSans-Regular.ttf" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>
