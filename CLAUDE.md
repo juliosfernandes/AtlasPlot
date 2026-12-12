@@ -9,7 +9,9 @@
 - Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
   `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Widgets/`,
   `Interactivity/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only
-  what is specific to the 3D engine. A namespace follows its folder.
+  what is specific to the 3D engine. The types every user touches (figure, layout, axes, capabilities, primitives,
+  hit tests, `figure.Save…`) are in the `AtlasPlot` namespace; every other folder has its own namespace (see the
+  table in docs/architecture.md).
 - ScottPlot is used only as the prebuilt binaries in `libs/ScottPlot` (net461, SkiaSharp 2.88.9). Never add its
   sources; rebuild with the `scottplot` workflow.
 - **Every new feature comes with a cookbook recipe** showing how to use it (`src/tests/AtlasPlot.Cookbook/Cookbook`,

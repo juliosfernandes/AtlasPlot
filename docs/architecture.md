@@ -22,14 +22,15 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 |---|---|---|
 | `Figure.cs`, `FigureElement.cs`, `Layout/` | `AtlasPlot` | the figure, the base of everything in it, grids, placements, insets |
 | `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
+| `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
-| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures |
-| `Capabilities/` | `AtlasPlot` | what a view can do: pan, zoom, zoom to rectangle, rotate, autoscale |
+| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure, the only one), intents, gestures, `Axes3DResponse` for 3D gestures |
+| `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
 | `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
 | `Colormaps/`, `Palettes/` | `AtlasPlot.Colormaps`, `AtlasPlot.Palettes` | the color sets, shared by 2D and 3D |
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
-| `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`): figures to the screen, PNG and SVG; `Skia/Plot3D` paints 3D scenes |
+| `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |
 | `Plot3D/` | `AtlasPlot.Plot3D…` | the 3D engine behind `Axes3D`: plot, camera, plottables, scene rendering |
 
 ## ScottPlot
