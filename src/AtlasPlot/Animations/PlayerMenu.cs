@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>
     /// An entry of the player's settings menu (the gear on the control bar, see

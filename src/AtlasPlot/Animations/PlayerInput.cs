@@ -1,21 +1,12 @@
 using System;
-using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
-    /// <summary>
-    /// Mouse and keyboard for a <see cref="PlayerOverlay"/>. Put it first in
-    /// <see cref="UserInputProcessor.Responses"/>: it takes what happens on the control bar and the player
-    /// keys, and lets everything else through to pan, rotate and zoom.
-    /// <list type="bullet">
-    /// <item>Bar: click or drag the progress bar to scrub; buttons as shown.</item>
-    /// <item>Scene: a left click plays or pauses (<see cref="ClickToTogglePlay"/>); a double click returns the camera to the animation's view.</item>
-    /// <item>Keys: Space or K play/pause, J/L ±10 s, Left/Right ±5 s, comma/period one frame, Home/End, 0–9 jump to 0–90%, F fullscreen, Escape leaves fullscreen.</item>
-    /// </list>
-    /// </summary>
-    public class PlayerInputResponse : Axes3DResponse
+    // The mouse and keys of a PlayerOverlay, in the overlay's pixels: clicks and drags on the bar become player
+    // commands, a click on the scene plays or pauses, the player keys move in time; everything else goes through.
+    internal sealed class PlayerInput
     {
         private bool wasPlayingBeforeScrub;
         private PlayerElement pressed = PlayerElement.None;
@@ -25,28 +16,23 @@ namespace AtlasPlot.Plot3D.Animations
         private int pressedRow = -1;        // menu row pressed (activated on release)
         private bool menuSwallow;           // a click outside the open menu: closes it, nothing else
 
-        /// <summary>The mouse and keyboard of <paramref name="overlay"/>, on <paramref name="axes"/>.</summary>
-        public PlayerInputResponse(Axes3D axes, PlayerOverlay overlay) : base(axes)
+
+        public PlayerInput(PlayerOverlay overlay)
         {
-            Overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
+            Overlay = overlay;
         }
 
-        /// <summary>The player overlay this response controls.</summary>
         public PlayerOverlay Overlay { get; }
 
         private AnimationPlayer Player { get { return Overlay.Player; } }
 
-        /// <summary>A left click on the scene plays or pauses, like a video (default true).</summary>
-        public bool ClickToTogglePlay { get; set; } = true;
+        private bool ClickToTogglePlay { get { return Overlay.ClickToTogglePlay; } }
 
-        /// <summary>Seconds moved by J and L (default 10).</summary>
-        public double LongStep { get; set; } = 10;
+        private double LongStep { get { return Overlay.LongStep; } }
 
-        /// <summary>Seconds moved by the arrow keys and the back/forward buttons (default 5).</summary>
-        public double ShortStep { get; set; } = 5;
+        private double ShortStep { get { return Overlay.ShortStep; } }
 
-        /// <inheritdoc/>
-        protected override InputResult Execute(Plot plot, IUserAction userAction, KeyboardState keys)
+        public InputResult Execute(IUserAction userAction, KeyboardState keys)
         {
             if (!Overlay.IsVisible) return InputResult.None;
 
@@ -298,8 +284,7 @@ namespace AtlasPlot.Plot3D.Animations
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        /// <inheritdoc/>
-        protected override void Reset(Plot plot)
+        public void Reset()
         {
             pressed = PlayerElement.None;
             sceneDownValid = false;

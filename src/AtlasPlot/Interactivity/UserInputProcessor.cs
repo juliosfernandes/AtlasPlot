@@ -41,8 +41,10 @@ namespace AtlasPlot.Interactivity
     }
 
     /// <summary>
-    /// A figure element that takes mouse input itself, such as a button: it gets the actions over it before any
-    /// gesture, and every action while it holds the mouse (<see cref="InputResult.IsPrimary"/>).
+    /// A figure element that takes input itself, such as a button or a player bar: it gets the mouse actions over it
+    /// and the keys pressed while the mouse is over it, before any gesture, and every action while it holds the mouse
+    /// (<see cref="InputResult.IsPrimary"/>). <see cref="UserActions.MouseLeave"/> reaches every such element. An
+    /// action it neither handles nor holds goes on to the elements below and then to the gestures.
     /// </summary>
     public interface IInputElement
     {
@@ -190,15 +192,24 @@ namespace AtlasPlot.Interactivity
                 return own.NeedsRedraw;
             }
 
-            // an element that takes input itself (a widget) gets the actions over it before any gesture
-            if (primary == null && mouse != null)
+            // elements that take input themselves (widgets, a player bar) get the actions over them before any gesture:
+            // the mouse where it is, the keys where the mouse is, the mouse leaving the control everywhere
+            bool redraw = false;
+            if (primary == null && !gestures.IsDragging)
             {
-                var element = Figure.ElementAt(mouse.Pixel) as IInputElement;
-                if (element != null)
+                IEnumerable<FigureElement> elements =
+                    mouse != null ? Figure.ElementsAt(mouse.Pixel)
+                    : action is IKeyboardAction ? Figure.ElementsAt(LastMousePixel)
+                    : action is UserActions.MouseLeave ? (IEnumerable<FigureElement>)Figure.Elements
+                    : new FigureElement[0];
+                foreach (FigureElement e in elements)
                 {
+                    var element = e as IInputElement;
+                    if (element == null) continue;
                     InputResult own = element.Execute(this, action);
+                    redraw |= own.NeedsRedraw;
                     if (own.IsPrimary) captured = element;
-                    if (own.IsPrimary || own.Handled) return own.NeedsRedraw;
+                    if (own.IsPrimary || own.Handled) return redraw;
                 }
             }
 
@@ -227,7 +238,7 @@ namespace AtlasPlot.Interactivity
                 }
                 if (result.Handled) return refresh;
             }
-            return gestures.Execute(action) | refresh;
+            return gestures.Execute(action) | refresh | redraw;
         }
 
         /// <summary>

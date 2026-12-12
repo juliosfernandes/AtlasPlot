@@ -8,7 +8,7 @@
   (`AtlasPlot.Standard.csproj`, without the 2D axes until the netstandard ScottPlot question is settled).
 - Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
   `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Widgets/`,
-  `Interactivity/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only
+  `Interactivity/`, `Animations/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only
   what is specific to the 3D engine. The types every user touches (figure, layout, axes, capabilities, primitives,
   hit tests, `figure.Save…`) are in the `AtlasPlot` namespace; every other folder has its own namespace (see the
   table in docs/architecture.md).

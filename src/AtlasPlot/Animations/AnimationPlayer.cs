@@ -1,13 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
+using AtlasPlot.Plot3D;
+using SkiaSharp;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>
-    /// Plays an <see cref="Animation"/> on a plot: a clock (real time × <see cref="Speed"/>), play, pause, seek,
-    /// loop and frame steps. The host calls <see cref="Update"/> regularly (a ~16 ms timer) and redraws when it
-    /// returns true. The camera is the animation's camera plus the user's own rotation and zoom, so the scene can be
-    /// turned while it plays; <see cref="ResetCameraOffset"/> returns to the animation's view.
+    /// Plays an <see cref="Animation"/> on a figure: a clock (real time × <see cref="Speed"/>), play, pause, seek,
+    /// loop and frame steps. The host calls <see cref="Update"/> regularly (a ~16 ms timer) and redraws the figure
+    /// when it returns true. Each animated 3D camera is the animation's camera plus the user's own rotation and zoom,
+    /// so the scene can be turned while it plays; <see cref="ResetCameraOffset"/> returns to the animation's views.
+    /// <see cref="Export"/> writes the whole figure as a video.
     /// </summary>
     public class AnimationPlayer
     {
@@ -15,20 +20,25 @@ namespace AtlasPlot.Plot3D.Animations
         private double anchor;        // animation time when the clock was (re)started
         private double time;
         private double speed = 1;
-        private bool hasBase;
-        private float baseAzimuth, baseElevation, baseDistance;
-        private float referenceDistance;
+        private readonly Dictionary<Axes3D, CameraBase> bases = new Dictionary<Axes3D, CameraBase>();
         private bool applied;
 
-        /// <summary>A player of <paramref name="animation"/> on <paramref name="plot"/>, paused at the start.</summary>
-        public AnimationPlayer(Plot plot, Animation animation)
+        // the camera an animation set last, to find what the user changed since
+        private sealed class CameraBase
         {
-            Plot = plot ?? throw new ArgumentNullException(nameof(plot));
+            public bool HasBase;
+            public float Azimuth, Elevation, Distance, ReferenceDistance;
+        }
+
+        /// <summary>A player of <paramref name="animation"/> on <paramref name="figure"/>, paused at the start.</summary>
+        public AnimationPlayer(Figure figure, Animation animation)
+        {
+            Figure = figure ?? throw new ArgumentNullException(nameof(figure));
             Animation = animation ?? throw new ArgumentNullException(nameof(animation));
         }
 
-        /// <summary>The plot the animation changes.</summary>
-        public Plot Plot { get; }
+        /// <summary>The figure the animation changes.</summary>
+        public Figure Figure { get; }
 
         /// <summary>The animation played.</summary>
         public Animation Animation { get; private set; }
@@ -71,7 +81,7 @@ namespace AtlasPlot.Plot3D.Animations
         public void Load(Animation animation)
         {
             Animation = animation ?? throw new ArgumentNullException(nameof(animation));
-            hasBase = false;
+            bases.Clear();
             applied = false;
             Pause();
             Seek(0);
@@ -127,7 +137,7 @@ namespace AtlasPlot.Plot3D.Animations
 
         /// <summary>
         /// Advances the clock and applies the animation if playing (or if nothing was applied yet). Returns true when
-        /// the plot changed and must be redrawn.
+        /// the figure changed and must be redrawn.
         /// </summary>
         public bool Update()
         {
@@ -163,7 +173,7 @@ namespace AtlasPlot.Plot3D.Animations
             return true;
         }
 
-        /// <summary>Sets the plot as it is at the current time.</summary>
+        /// <summary>Sets the figure as it is at the current time.</summary>
         public void Apply()
         {
             ApplyAt(time);
@@ -172,52 +182,98 @@ namespace AtlasPlot.Plot3D.Animations
         }
 
         /// <summary>
-        /// Sets the plot as it is at <paramref name="seconds"/> without moving the player (exports use it): tracks and
-        /// frame code, and the animation's camera plus the user's offset.
+        /// Sets the figure as it is at <paramref name="seconds"/> without moving the player (exports use it): tracks
+        /// and frame code, and each animated camera plus the user's offset.
         /// </summary>
         public void ApplyAt(double seconds)
         {
-            lock (Plot.Sync)
+            foreach (KeyValuePair<Axes3D, KeyframeTrack<CameraPose>> camera in Animation.Cameras)
+                ApplyCamera(camera.Key, camera.Value, seconds);
+            Animation.ApplyContent(seconds);
+        }
+
+        /// <summary>Drops the user's rotation and zoom: every animated camera goes back to the animation's view.</summary>
+        public void ResetCameraOffset()
+        {
+            foreach (KeyValuePair<Axes3D, CameraBase> entry in bases)
             {
-                ApplyCamera(seconds);
-                Animation.ApplyContent(Plot, seconds);
+                if (!entry.Value.HasBase) continue;
+                Camera camera = entry.Key.Plot.Camera;
+                camera.Azimuth = entry.Value.Azimuth;
+                camera.Elevation = entry.Value.Elevation;
+                camera.Distance = entry.Value.Distance;
             }
         }
 
-        /// <summary>Drops the user's rotation and zoom: the camera goes back to the animation's view.</summary>
-        public void ResetCameraOffset()
+        /// <summary>
+        /// Writes the whole figure as a video of <paramref name="width"/> × <paramref name="height"/> pixels at
+        /// <see cref="FrameRate"/>: MP4 (H.264) or GIF, by the file extension (see <see cref="VideoWriter.Create"/>).
+        /// Player bars in the figure are hidden while the frames are drawn. <paramref name="progress"/> gets the
+        /// fraction done (0 to 1). The player's time is left as it was.
+        /// </summary>
+        public void Export(string path, int width, int height, Action<double> progress = null)
         {
-            if (!hasBase) return;
-            Camera camera = Plot.Camera;
-            camera.Azimuth = baseAzimuth;
-            camera.Elevation = baseElevation;
-            camera.Distance = baseDistance;
+            VideoWriter.FrameSize(path, ref width, ref height);
+            List<PlayerOverlay> bars = Figure.Elements.OfType<PlayerOverlay>().Where(o => o.IsVisible).ToList();
+            foreach (PlayerOverlay bar in bars) bar.IsVisible = false;
+            try
+            {
+                double fps = Math.Max(1, FrameRate);
+                int frames = Math.Max(1, (int)Math.Ceiling(Duration * fps) + 1);
+                var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+                var rgba = new byte[width * height * 4];
+                using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
+                {
+                    for (int i = 0; i < frames; i++)
+                    {
+                        ApplyAt(Math.Min(Duration, i / fps));
+                        using (SKImage image = Figure.GetImage(width, height))
+                        {
+                            var handle = System.Runtime.InteropServices.GCHandle.Alloc(rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
+                            try { image.ReadPixels(info, handle.AddrOfPinnedObject(), width * 4, 0, 0); }
+                            finally { handle.Free(); }
+                        }
+                        writer.AddFrame(rgba);
+                        if (progress != null) progress((i + 1.0) / frames);
+                    }
+                }
+            }
+            finally
+            {
+                foreach (PlayerOverlay bar in bars) bar.IsVisible = true;
+                ApplyAt(time);
+            }
         }
 
-        private void ApplyCamera(double seconds)
+        private void ApplyCamera(Axes3D axes, KeyframeTrack<CameraPose> track, double seconds)
         {
-            if (!Animation.HasCamera) return;
-            Camera camera = Plot.Camera;
-            if (referenceDistance <= 0) referenceDistance = camera.Distance;
+            if (track.Keys.Count == 0) return;
+            CameraBase b;
+            if (!bases.TryGetValue(axes, out b)) bases[axes] = b = new CameraBase();
+            Camera camera = axes.Plot.Camera;
+            if (b.ReferenceDistance <= 0) b.ReferenceDistance = camera.Distance;
 
             // what the user changed since the last frame we set
             float offAzimuth = 0, offElevation = 0, zoomRatio = 1;
-            if (hasBase)
+            if (b.HasBase)
             {
-                offAzimuth = camera.Azimuth - baseAzimuth;
-                offElevation = camera.Elevation - baseElevation;
-                zoomRatio = baseDistance > 0 ? camera.Distance / baseDistance : 1;
+                offAzimuth = camera.Azimuth - b.Azimuth;
+                offElevation = camera.Elevation - b.Elevation;
+                zoomRatio = b.Distance > 0 ? camera.Distance / b.Distance : 1;
             }
 
-            CameraPose pose = Animation.Camera.Evaluate(seconds);
-            baseAzimuth = (float)pose.Azimuth;
-            baseElevation = (float)pose.Elevation;
-            baseDistance = referenceDistance / (float)Math.Max(1e-3, pose.Zoom);
-            hasBase = true;
+            CameraPose pose = track.Evaluate(seconds);
+            b.Azimuth = (float)pose.Azimuth;
+            b.Elevation = (float)pose.Elevation;
+            b.Distance = b.ReferenceDistance / (float)Math.Max(1e-3, pose.Zoom);
+            b.HasBase = true;
 
-            camera.Azimuth = baseAzimuth + offAzimuth;
-            camera.Elevation = baseElevation + offElevation;
-            camera.Distance = baseDistance * zoomRatio;
+            lock (axes.Plot.Sync)
+            {
+                camera.Azimuth = b.Azimuth + offAzimuth;
+                camera.Elevation = b.Elevation + offElevation;
+                camera.Distance = b.Distance * zoomRatio;
+            }
         }
 
         private double ClockTime()

@@ -28,6 +28,16 @@ screen uses OpenGL.
 *Planned:* exporting a single axes (`SaveSvg(axes, ...)`), cropped to its rectangle, for papers that need one panel of
 a figure.
 
+## Animations and video
+
+An `Animation` (namespace `AtlasPlot.Animations`) is a timeline for the whole figure: the camera of any 3D axes
+(`animation.Camera(axes3D)`), the limits of 2D axes (`animation.Limits(axes2D)`), transforms of 3D bodies, any value
+(`animation.Value(setter)`) and code per frame (`OnFrame`). `AnimationPlayer(figure, animation)` plays it: play,
+pause, seek, loop, speed; the host calls `Update()` on a timer and redraws when it returns true. `PlayerOverlay` is
+its control bar, a figure element over all the axes that takes the mouse and the player keys itself.
+`player.Export(path, width, height)` writes the whole figure as an MP4 or a GIF, without the bar.
+Recipes: [Animations](cookbook/animations.md).
+
 ## Controls
 
 Controls: `FigureControl` for Windows Forms; Avalonia and Blazor later. Without a window, render with

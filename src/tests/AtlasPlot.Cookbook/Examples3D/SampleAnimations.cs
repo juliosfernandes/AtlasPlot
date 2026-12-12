@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Plot3D.Animations;
+using AtlasPlot.Animations;
 using AtlasPlot.Cookbook.Pages;
 using AtlasPlot.Plot3D;
 
@@ -11,11 +11,12 @@ namespace AtlasPlot.Cookbook
     public static class SampleAnimations
     {
         /// <summary>
-        /// An aircraft flying a climbing left turn: the scene is added to <paramref name="plot"/> and the returned
-        /// animation moves the aircraft (Transform keyframes) and orbits the camera.
+        /// An aircraft flying a climbing left turn: the scene is added to <paramref name="axes"/> and the returned
+        /// animation moves the aircraft (Transform keyframes) and orbits the axes' camera.
         /// </summary>
-        public static Animation AircraftFlight(Plot plot)
+        public static Animation AircraftFlight(Axes3D axes)
         {
+            Plot plot = axes.Plot;
             const double radius = 6, climb = 0.8, duration = 20, turn = 1.5 * Math.PI;
 
             var xs = new List<double>();
@@ -49,7 +50,7 @@ namespace AtlasPlot.Cookbook
                     bank, -gamma, a * 180 / Math.PI, new Vector3(0.9f)), Easing.Linear);
             }
 
-            animation.Camera
+            animation.Camera(axes)
                 .Add(0, new CameraPose(-60, 25))
                 .Add(8, new CameraPose(-35, 32))
                 .Add(20, new CameraPose(40, 20));

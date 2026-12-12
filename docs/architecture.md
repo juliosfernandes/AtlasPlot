@@ -22,6 +22,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 |---|---|---|
 | `Figure.cs`, `FigureElement.cs`, `Layout/` | `AtlasPlot` | the figure, the base of everything in it, grids, placements, insets |
 | `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
+| `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
 | `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures |

@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AtlasPlot.Plot3D;
 
-namespace AtlasPlot.Plot3D.Animations
+namespace AtlasPlot.Animations
 {
     /// <summary>How a keyframe track moves from one keyframe to the next.</summary>
     public enum Easing
@@ -107,8 +108,8 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>Last instant the track defines (seconds).</summary>
         public abstract double EndTime { get; }
 
-        /// <summary>Sets the plot as it is at <paramref name="time"/>.</summary>
-        public abstract void Apply(Plot plot, double time);
+        /// <summary>Sets what the track animates as it is at <paramref name="time"/>.</summary>
+        public abstract void Apply(double time);
     }
 
     /// <summary>
@@ -119,10 +120,13 @@ namespace AtlasPlot.Plot3D.Animations
     {
         private readonly List<Keyframe<T>> keys = new List<Keyframe<T>>();
         private readonly Func<T, T, double, T> interpolate;
-        private readonly Action<Plot, T> setter;
+        private readonly Action<T> setter;
 
-        /// <summary>A track that blends values with <paramref name="interpolate"/> and applies them with <paramref name="setter"/>.</summary>
-        public KeyframeTrack(Func<T, T, double, T> interpolate, Action<Plot, T> setter)
+        /// <summary>
+        /// A track that blends values with <paramref name="interpolate"/> and applies them with <paramref name="setter"/>
+        /// (null: the track only holds values, read with <see cref="Evaluate"/>).
+        /// </summary>
+        public KeyframeTrack(Func<T, T, double, T> interpolate, Action<T> setter)
         {
             this.interpolate = interpolate ?? throw new ArgumentNullException(nameof(interpolate));
             this.setter = setter;
@@ -131,7 +135,10 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>The keyframes, in time order.</summary>
         public IReadOnlyList<Keyframe<T>> Keys { get { return keys; } }
 
-        /// <summary>Adds a keyframe (keyframes may be added in any order).</summary>
+        /// <inheritdoc/>
+        public override double EndTime { get { return keys.Count == 0 ? 0 : keys[keys.Count - 1].Time; } }
+
+        /// <summary>Adds a keyframe (keyframes may be added in any order) and returns the track, to chain calls.</summary>
         public KeyframeTrack<T> Add(double time, T value, Easing easing = Easing.EaseInOut)
         {
             if (double.IsNaN(time) || double.IsInfinity(time) || time < 0) throw new ArgumentOutOfRangeException(nameof(time));
@@ -140,9 +147,6 @@ namespace AtlasPlot.Plot3D.Animations
             if (i < 0) keys.Add(key); else keys.Insert(i, key);
             return this;
         }
-
-        /// <inheritdoc/>
-        public override double EndTime { get { return keys.Count == 0 ? 0 : keys[keys.Count - 1].Time; } }
 
         /// <summary>The value at <paramref name="time"/>.</summary>
         public T Evaluate(double time)
@@ -166,31 +170,22 @@ namespace AtlasPlot.Plot3D.Animations
         }
 
         /// <inheritdoc/>
-        public override void Apply(Plot plot, double time)
+        public override void Apply(double time)
         {
-            if (keys.Count > 0 && setter != null) setter(plot, Evaluate(time));
+            if (keys.Count > 0 && setter != null) setter(Evaluate(time));
         }
     }
 
     /// <summary>
-    /// A timeline that sets the plot at any instant: camera, transforms of bodies, any value through a setter, and
-    /// free code per frame. Everything is a function of time, so a player can jump anywhere (seek, loop, scrub) and an
-    /// exporter can render exact frames at a fixed rate. Play it with <see cref="AnimationPlayer"/>.
+    /// A timeline for a whole figure: the camera of any 3D axes, the limits of 2D axes, transforms of bodies, any value
+    /// through a setter, and free code per frame. Everything is a function of time, so a player can jump anywhere
+    /// (seek, loop, scrub) and an export can render exact frames at a fixed rate. Play it with
+    /// <see cref="AnimationPlayer"/>.
     /// </summary>
-    /// <example>
-    /// <code>
-    /// var animation = new Animation();
-    /// animation.Camera.Add(0, new CameraPose(-60, 30)).Add(10, new CameraPose(300, 20, 1.5));
-    /// animation.Transform(aircraft.Transform)
-    ///     .Add(0, TransformPose.FromEuler(new Coordinates3D(0, 0, 0), 0, 0, 0))
-    ///     .Add(10, TransformPose.FromEuler(new Coordinates3D(5, 5, 2), -30, -10, 90));
-    /// animation.Marker(4, "Turn");
-    /// </code>
-    /// </example>
     public class Animation
     {
-        private KeyframeTrack<CameraPose> camera;
-        private readonly List<Action<Plot, double>> frameActions = new List<Action<Plot, double>>();
+        private readonly Dictionary<Axes3D, KeyframeTrack<CameraPose>> cameras = new Dictionary<Axes3D, KeyframeTrack<CameraPose>>();
+        private readonly List<Action<double>> frameActions = new List<Action<double>>();
 
         /// <summary>Length in seconds. Zero (the default) uses the last keyframe or marker.</summary>
         public double Duration { get; set; }
@@ -203,36 +198,39 @@ namespace AtlasPlot.Plot3D.Animations
                 if (Duration > 0) return Duration;
                 double end = 0;
                 foreach (var t in Tracks) end = Math.Max(end, t.EndTime);
-                if (camera != null) end = Math.Max(end, camera.EndTime);
+                foreach (var t in cameras.Values) end = Math.Max(end, t.EndTime);
                 foreach (var m in Markers) end = Math.Max(end, m.Time);
                 return end;
             }
         }
 
-        /// <summary>Tracks applied in order at every frame (transforms, values).</summary>
+        /// <summary>Tracks applied in order at every frame (transforms, limits, values).</summary>
         public List<AnimationTrack> Tracks { get; } = new List<AnimationTrack>();
 
         /// <summary>Named instants, shown on the progress bar.</summary>
         public List<AnimationMarker> Markers { get; } = new List<AnimationMarker>();
 
         /// <summary>
-        /// Camera keyframes. The player adds the user's own rotation and zoom on top, so the scene can be turned while
-        /// it plays. Created on first use; an animation without camera keyframes leaves the camera to the user.
+        /// The camera keyframes of <paramref name="axes"/>, created on first use. The player adds the user's own
+        /// rotation and zoom on top, so the scene can be turned while it plays; a 3D axes without camera keyframes
+        /// is left to the user.
         /// </summary>
-        public KeyframeTrack<CameraPose> Camera
+        public KeyframeTrack<CameraPose> Camera(Axes3D axes)
         {
-            get
+            if (axes == null) throw new ArgumentNullException(nameof(axes));
+            KeyframeTrack<CameraPose> track;
+            if (!cameras.TryGetValue(axes, out track))
             {
-                if (camera == null)
-                    camera = new KeyframeTrack<CameraPose>((a, b, f) => new CameraPose(
-                        Lerp(a.Azimuth, b.Azimuth, f), Lerp(a.Elevation, b.Elevation, f),
-                        Math.Exp(Lerp(Math.Log(a.Zoom), Math.Log(b.Zoom), f))), null);
-                return camera;
+                track = new KeyframeTrack<CameraPose>((a, b, f) => new CameraPose(
+                    Lerp(a.Azimuth, b.Azimuth, f), Lerp(a.Elevation, b.Elevation, f),
+                    Math.Exp(Lerp(Math.Log(a.Zoom), Math.Log(b.Zoom), f))), null);
+                cameras[axes] = track;
             }
+            return track;
         }
 
-        /// <summary>True when <see cref="Camera"/> has keyframes.</summary>
-        public bool HasCamera { get { return camera != null && camera.Keys.Count > 0; } }
+        /// <summary>The 3D axes with camera keyframes, and their tracks.</summary>
+        public IReadOnlyDictionary<Axes3D, KeyframeTrack<CameraPose>> Cameras { get { return cameras; } }
 
         /// <summary>Keyframes for a transform (translation and scale interpolated, rotation by slerp).</summary>
         public KeyframeTrack<TransformPose> Transform(Transform3D transform)
@@ -243,7 +241,7 @@ namespace AtlasPlot.Plot3D.Animations
                     new Coordinates3D(Lerp(a.Translation.X, b.Translation.X, f), Lerp(a.Translation.Y, b.Translation.Y, f), Lerp(a.Translation.Z, b.Translation.Z, f)),
                     Transform3D.Interpolate(a.Rotation, b.Rotation, f),
                     Vector3.Lerp(a.Scale, b.Scale, (float)f)),
-                (plot, pose) =>
+                pose =>
                 {
                     transform.Translation = pose.Translation;
                     transform.Rotation = pose.Rotation;
@@ -254,7 +252,7 @@ namespace AtlasPlot.Plot3D.Animations
         }
 
         /// <summary>Keyframes for any number (an opacity, a time step of your data...), applied with <paramref name="setter"/>.</summary>
-        public KeyframeTrack<double> Value(Action<Plot, double> setter)
+        public KeyframeTrack<double> Value(Action<double> setter)
         {
             if (setter == null) throw new ArgumentNullException(nameof(setter));
             var track = new KeyframeTrack<double>(Lerp, setter);
@@ -263,7 +261,7 @@ namespace AtlasPlot.Plot3D.Animations
         }
 
         /// <summary>Code run at every frame with the time in seconds, after the tracks (to change data, for example).</summary>
-        public Animation OnFrame(Action<Plot, double> action)
+        public Animation OnFrame(Action<double> action)
         {
             if (action == null) throw new ArgumentNullException(nameof(action));
             frameActions.Add(action);
@@ -279,16 +277,16 @@ namespace AtlasPlot.Plot3D.Animations
         }
 
         /// <summary>
-        /// Sets tracks and frame code for <paramref name="time"/>. The camera is not set here: the player and the
-        /// exporter combine it with the user's offset (see <see cref="AnimationPlayer"/>).
+        /// Sets tracks and frame code for <paramref name="time"/>. Cameras are not set here: the player and the export
+        /// combine them with the user's offset (see <see cref="AnimationPlayer"/>).
         /// </summary>
-        public void ApplyContent(Plot plot, double time)
+        public void ApplyContent(double time)
         {
-            foreach (var track in Tracks) track.Apply(plot, time);
-            foreach (var action in frameActions) action(plot, time);
+            foreach (var track in Tracks) track.Apply(time);
+            foreach (var action in frameActions) action(time);
         }
 
-        private static double Lerp(double a, double b, double f) { return a + (b - a) * f; }
+        internal static double Lerp(double a, double b, double f) { return a + (b - a) * f; }
 
         /// <summary>The marker at or before <paramref name="time"/>, or null.</summary>
         public AnimationMarker MarkerAt(double time)

@@ -77,6 +77,15 @@
     <Reference Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Animations\Animation.cs" />
+    <Compile Include="Animations\Animation2D.cs" />
+    <Compile Include="Animations\AnimationPlayer.cs" />
+    <Compile Include="Animations\MediaFoundationWriter.cs" />
+    <Compile Include="Animations\OverlayPainter.cs" />
+    <Compile Include="Animations\PlayerInput.cs" />
+    <Compile Include="Animations\PlayerMenu.cs" />
+    <Compile Include="Animations\PlayerOverlay.cs" />
+    <Compile Include="Animations\VideoWriters.cs" />
     <Compile Include="Axes\Axes.cs" />
     <Compile Include="Axes\Axes2D.cs" />
     <Compile Include="Axes\Axes3D.cs" />
@@ -159,13 +168,6 @@
     <Compile Include="Palettes\SnowStorm.cs" />
     <Compile Include="Palettes\SummerSplash.cs" />
     <Compile Include="Palettes\Tsitsulin.cs" />
-    <Compile Include="Plot3D\Animations\Animation.cs" />
-    <Compile Include="Plot3D\Animations\AnimationPlayer.cs" />
-    <Compile Include="Plot3D\Animations\MediaFoundationWriter.cs" />
-    <Compile Include="Plot3D\Animations\PlayerInputResponse.cs" />
-    <Compile Include="Plot3D\Animations\PlayerMenu.cs" />
-    <Compile Include="Plot3D\Animations\PlayerOverlay.cs" />
-    <Compile Include="Plot3D\Animations\VideoWriters.cs" />
     <Compile Include="Plot3D\Axes\AxesLayout3D.cs" />
     <Compile Include="Plot3D\Axes\AxisManager3D.cs" />
     <Compile Include="Plot3D\Axes\FractionalAutoScaler3D.cs" />
