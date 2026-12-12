@@ -10,9 +10,9 @@ namespace AtlasPlot
     {
         /// <summary>
         /// The rectangle of the axes, in figure pixels, given the area left for axes in the figure
-        /// (<paramref name="area"/>) and the rectangles of the axes already placed (<paramref name="rectOf"/>).
+        /// (<paramref name="area"/>) and the rectangles of the other elements (<paramref name="rectOf"/>).
         /// </summary>
-        public abstract PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf);
+        public abstract PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf);
     }
 
     /// <summary>
@@ -34,34 +34,50 @@ namespace AtlasPlot
         public double Width { get; private set; }
         public double Height { get; private set; }
 
-        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return area.Fraction(X, Y, Width, Height);
         }
     }
 
     /// <summary>
-    /// A rectangle inside another axes, as fractions of that axes' rectangle (0 to 1, from its top-left corner), like
+    /// A rectangle inside another element (usually an axes), as fractions of its rectangle (0 to 1, from its top-left corner), like
     /// matplotlib's <c>ax.inset_axes(...)</c>. The inset follows its parent and is drawn over it (one z-order higher).
     /// </summary>
     public sealed class InsetRect : Placement
     {
-        public InsetRect(Axes parent, double x, double y, double width, double height)
+        public InsetRect(FigureElement parent, double x, double y, double width, double height)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             Parent = parent; X = x; Y = y; Width = width; Height = height;
         }
 
-        /// <summary>The axes the inset sits in.</summary>
-        public Axes Parent { get; private set; }
+        /// <summary>The element (usually an axes) the inset sits in.</summary>
+        public FigureElement Parent { get; private set; }
         public double X { get; private set; }
         public double Y { get; private set; }
         public double Width { get; private set; }
         public double Height { get; private set; }
 
-        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return rectOf(Parent).Fraction(X, Y, Width, Height);
+        }
+    }
+
+    /// <summary>A fixed rectangle in figure pixels, such as the rectangle of a mouse drag.</summary>
+    public sealed class PixelPlacement : Placement
+    {
+        public PixelPlacement(PixelRect rect)
+        {
+            Rect = rect;
+        }
+
+        public PixelRect Rect { get; private set; }
+
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
+        {
+            return Rect;
         }
     }
 
@@ -84,7 +100,7 @@ namespace AtlasPlot
         public int RowSpan { get; private set; }
         public int ColumnSpan { get; private set; }
 
-        public override PixelRect Resolve(PixelRect area, Func<Axes, PixelRect> rectOf)
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return Grid.CellRect(area, Row, Column, RowSpan, ColumnSpan);
         }

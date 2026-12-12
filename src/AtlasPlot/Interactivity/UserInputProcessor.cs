@@ -35,6 +35,15 @@ namespace AtlasPlot.Interactivity
     }
 
     /// <summary>
+    /// A figure element that takes mouse input itself, such as a button: it gets the actions over it before any
+    /// gesture, and every action while it holds the mouse (<see cref="InputResult.IsPrimary"/>).
+    /// </summary>
+    public interface IInputElement
+    {
+        InputResult HandleInput(UserInputProcessor input, IUserAction action);
+    }
+
+    /// <summary>
     /// Mouse and keyboard input for a whole figure: one processor per figure, which sends every action to the
     /// topmost axes under the mouse that can respond. Each action goes through five steps, and each can be changed:
     /// <list type="number">
@@ -50,6 +59,7 @@ namespace AtlasPlot.Interactivity
     public class UserInputProcessor
     {
         private IFigureResponse primary;
+        private IInputElement captured;
 
         public UserInputProcessor(Figure figure)
         {
@@ -132,6 +142,7 @@ namespace AtlasPlot.Interactivity
         public void Reset()
         {
             primary = null;
+            captured = null;
             Keys.Reset();
             foreach (IFigureResponse r in Responses) r.Reset(this);
         }
@@ -150,6 +161,26 @@ namespace AtlasPlot.Interactivity
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it
+
+            // an element that holds the mouse (a pressed button) gets everything until it lets go
+            if (captured != null)
+            {
+                InputResult own = captured.HandleInput(this, action);
+                if (!own.IsPrimary) captured = null;
+                return own.Refresh;
+            }
+
+            // an element that takes input itself (a widget) gets the actions over it before any gesture
+            if (primary == null && mouse != null)
+            {
+                var element = Figure.ElementAt(mouse.Pixel, Width, Height) as IInputElement;
+                if (element != null)
+                {
+                    InputResult own = element.HandleInput(this, action);
+                    if (own.IsPrimary) captured = element;
+                    if (own.IsPrimary || own.Handled) return own.Refresh;
+                }
+            }
 
             if (primary != null)
             {
