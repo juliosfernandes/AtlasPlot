@@ -111,4 +111,4 @@ plot.Legend.IsVisible = true;
 
 ---
 
-← [Mouse and keyboard](interaction.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →
+← [Selection and highlight](selection.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →

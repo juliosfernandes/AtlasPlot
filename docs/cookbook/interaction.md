@@ -222,4 +222,4 @@ input.Process(new LeftMouseUp(new Pixel(570, 33)));
 
 ---
 
-← [Polar axes](polar.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Polar axes](polar.md) · [Cookbook index](README.md) · [Selection and highlight](selection.md) →
