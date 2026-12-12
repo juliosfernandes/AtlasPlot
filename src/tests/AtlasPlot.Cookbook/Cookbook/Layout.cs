@@ -49,6 +49,25 @@ namespace AtlasPlot.Cookbook.Pages
             inset.Plot.Axes.SetLimits(100, 150, 1.5, 3.2);
         }
 
+        [Recipe("3D and 2D in one figure", "Axes of any kind share a figure: a 3D surface next to a 2D cut through it, and a 2D inset drawn over the 3D view.", Svg = true)]
+        public static void Mixed3D2D(Figure figure)
+        {
+            GridSpec grid = figure.Grid(1, 2);
+            Axes3D surface = figure.AddAxes3D(grid[0, 0]);
+            surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+            double[] xs = SampleData.Linspace(-3, 3, 121);
+            double[] cut = new double[xs.Length];
+            for (int i = 0; i < xs.Length; i++) cut[i] = SampleData.Peaks(xs[i], 0);
+
+            Axes2D profile = figure.AddAxes2D(grid[0, 1]);
+            profile.Plot.Add.Scatter(xs, cut).MarkerSize = 0;
+            profile.Plot.Title("cut at y = 0");
+
+            Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
+            inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
+        }
+
         [Recipe("Axes anywhere, in z-order", "A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZOrder decides which axes is drawn on top.")]
         public static void FreeRectangles(Figure figure)
         {

@@ -20,11 +20,11 @@ coordinate system of its own.
 |---|---|---|
 | `Axes2D` | Cartesian 2D, drawn by [ScottPlot](https://scottplot.net) 5: build its content on `axes.Plot` | available |
 | `AxesPolar` | polar, drawn by ScottPlot's polar axis: `AddLine(radii, degrees)`, `ToCoordinates(...)` | available |
-| `Axes3D` | Cartesian 3D, from Plot3D | planned |
+| `Axes3D` | Cartesian 3D, the Plot3D engine: build its content on `axes.Plot` (`axes.Plot.Add.Surface(...)`) | available |
 | cylindrical, spherical | 3D transformations | planned |
 
 Every axes derives from `Axes`: `Placement`, `ZOrder`, `IsVisible` and `CoordinateSystem` work the same for all of them.
-See the [Quickstart](cookbook/quickstart.md) and [Polar axes](cookbook/polar.md) recipes.
+See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([3D: Quickstart](cookbook/3d-quickstart.md) and the pages after it).
 
 | matplotlib | AtlasPlot |
 |---|---|
