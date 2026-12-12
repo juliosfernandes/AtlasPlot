@@ -3,8 +3,9 @@
 - Everything in the repository is in English: code, comments, docs, commit messages.
 - The libraries must build in Visual Studio 2017 Express: .NET Framework 4.6.1, C# 7.3, old-style projects.
   After adding or removing a `.cs` file, run `python tools/gen_csproj.py`.
-- The core project `AtlasPlot` stays platform-neutral (no System.Drawing, SkiaSharp or OpenGL) and also builds as
-  netstandard2.0 (`AtlasPlot.Standard.csproj`).
+- The core project `AtlasPlot` holds figures, axes, 2D (ScottPlot) and 3D plotting and the Skia renderer. It uses no
+  System.Drawing and no OpenGL (OpenGL is `AtlasPlot.OpenGL`), and also builds as netstandard2.0
+  (`AtlasPlot.Standard.csproj`, without the 2D axes until the netstandard ScottPlot question is settled).
 - ScottPlot is used only as the prebuilt binaries in `libs/ScottPlot` (net461, SkiaSharp 2.88.9). Never add its
   sources; rebuild with the `scottplot` workflow.
 - **Every new feature comes with a cookbook recipe** showing how to use it (`src/tests/AtlasPlot.Cookbook/Cookbook`,

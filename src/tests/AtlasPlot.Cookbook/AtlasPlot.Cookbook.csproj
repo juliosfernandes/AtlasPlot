@@ -106,10 +106,6 @@
       <Project>{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E01}</Project>
       <Name>AtlasPlot</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\AtlasPlot.Skia\AtlasPlot.Skia.csproj">
-      <Project>{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E02}</Project>
-      <Name>AtlasPlot.Skia</Name>
-    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

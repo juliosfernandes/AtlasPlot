@@ -62,11 +62,10 @@ jobs:
           if git diff --cached --quiet; then echo "docs up to date"; exit 0; fi
           git commit -q -m "docs: regenerate from the cookbook recipes"
           git push -q origin HEAD:main
-      # the platform-neutral libraries also build as netstandard2.0 with the dotnet SDK
-      - name: Build the netstandard2.0 libraries
+      # the core also builds as netstandard2.0 with the dotnet SDK (2D axes left out: see AtlasPlot.Standard.csproj)
+      - name: Build the netstandard2.0 core
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
-          dotnet build src/AtlasPlot.Skia/AtlasPlot.Skia.Standard.csproj -c Release -v:minimal
 
   linux:
     runs-on: ubuntu-24.04
@@ -75,7 +74,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Build the netstandard2.0 libraries
+      - name: Build the netstandard2.0 core
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
-          dotnet build src/AtlasPlot.Skia/AtlasPlot.Skia.Standard.csproj -c Release -v:minimal

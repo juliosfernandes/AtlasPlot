@@ -6,8 +6,7 @@
 
 | Project | Contents | Depends on |
 |---|---|---|
-| `AtlasPlot` | figures, axes, layout, input, capabilities, colors | nothing (net461 and netstandard2.0, C# 7.3) |
-| `AtlasPlot.Skia` | Skia rendering, 2D axes (ScottPlot), composition of axes | SkiaSharp |
+| `AtlasPlot` | figures, axes, layout, input, capabilities, colors; 2D axes (ScottPlot) and 3D axes (the Plot3D engine); the Skia renderer that draws them in z-order to the screen, PNG and SVG | SkiaSharp, ScottPlot (`libs/`); net461 and netstandard2.0, C# 7.3 |
 | `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes | |
 | `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
@@ -19,7 +18,7 @@
 
 2D axes are built on [ScottPlot](https://scottplot.net) 5. ScottPlot is written in C# 12, which Visual Studio 2017
 cannot compile, so `libs/ScottPlot` holds binaries compiled for .NET Framework 4.6.1 against SkiaSharp 2.88.9, the
-SkiaSharp of `AtlasPlot.Skia`: one SkiaSharp for 2D and 3D in the same application. The `scottplot` workflow builds
+SkiaSharp of `AtlasPlot`: one SkiaSharp for 2D and 3D in the same application. The `scottplot` workflow builds
 them from unchanged upstream sources (`tools/scottplot`), tests them from a C# 7.3 program and commits them.
 
 ## How the documentation is built

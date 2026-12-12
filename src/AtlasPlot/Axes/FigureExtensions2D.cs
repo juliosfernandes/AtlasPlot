@@ -1,7 +1,7 @@
 namespace AtlasPlot
 {
-    /// <summary>Ways to add 2D, polar and 3D axes to a figure (in namespace AtlasPlot, so <c>using AtlasPlot;</c> is enough).</summary>
-    public static class FigureExtensions
+    /// <summary>Ways to add 2D and polar axes to a figure (in namespace AtlasPlot, so <c>using AtlasPlot;</c> is enough).</summary>
+    public static class FigureExtensions2D
     {
         /// <summary>Adds a 2D axes that fills the figure.</summary>
         public static Axes2D AddAxes2D(this Figure figure)
@@ -34,18 +34,6 @@ namespace AtlasPlot
         public static AxesPolar AddPolar(this Figure figure, Placement placement)
         {
             return figure.Add(new AxesPolar(), placement);
-        }
-
-        /// <summary>Adds a 3D axes that fills the figure.</summary>
-        public static Axes3D AddAxes3D(this Figure figure)
-        {
-            return figure.Add(new Axes3D(), FigureRect.Full);
-        }
-
-        /// <summary>Adds a 3D axes at the given place (a grid cell, a <see cref="FigureRect"/> or an <see cref="InsetRect"/>).</summary>
-        public static Axes3D AddAxes3D(this Figure figure, Placement placement)
-        {
-            return figure.Add(new Axes3D(), placement);
         }
 
         /// <summary>Creates a grid of 2D axes (matplotlib's <c>plt.subplots(rows, columns)</c>), returned as [row, column].</summary>

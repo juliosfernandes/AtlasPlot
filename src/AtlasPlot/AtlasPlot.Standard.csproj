@@ -1,6 +1,8 @@
 <!--
   The same sources as AtlasPlot.csproj (old-style, net461, for VS2017 Express), built as an SDK-style
   netstandard2.0 library by `dotnet build` (CI, Linux, .NET 8, Avalonia, Blazor). Not part of AtlasPlot.sln.
+  2D axes need ScottPlot, which libs/ScottPlot has for net461 only: which ScottPlot this build uses (NuGet with
+  SkiaSharp 3, or an own build with SkiaSharp 2.88) is still open, so the 2D axes are left out of it for now.
   Intermediate files go to obj.std so both projects can live in this folder.
 -->
 <Project>
@@ -22,11 +24,14 @@
 
   <ItemGroup>
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+    <Compile Remove="Axes\Axes2D.cs;Axes\AxesPolar.cs;Axes\FigureExtensions2D.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Vector3/Vector4/Matrix4x4: part of netstandard2.1, a package for netstandard2.0 (in-box on net461) -->
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <EmbeddedResource Include="LiberationSans-Regular.ttf" LogicalName="AtlasPlot.LiberationSans-Regular.ttf" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
