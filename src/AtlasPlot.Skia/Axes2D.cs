@@ -26,11 +26,11 @@ namespace AtlasPlot
             ApplyDefaultStyle(Plot);
         }
 
-        private const float MajorTickLength = 6, MinorTickLength = 3;
+        private const float MajorTickLength = 6;
 
         /// <summary>
-        /// AtlasPlot's look for 2D axes: tick marks inside the data area (major and minor), a light gray major grid
-        /// and a very light minor grid with ten divisions per major step.
+        /// AtlasPlot's look for 2D axes: major tick marks inside the data area, no minor tick marks, a light gray
+        /// major grid and a very light minor grid with ten divisions per major step.
         /// </summary>
         private static void ApplyDefaultStyle(ScottPlot.Plot plot)
         {
@@ -46,7 +46,9 @@ namespace AtlasPlot
 
                 // a negative length draws the tick marks inward, into the data area
                 axis.MajorTickStyle.Length = -MajorTickLength;
-                axis.MinorTickStyle.Length = -MinorTickLength;
+                // no minor tick marks: the minor positions only place the minor grid lines
+                axis.MinorTickStyle.Length = 0;
+                axis.MinorTickStyle.Color = ScottPlot.Colors.Transparent;
             }
 
             // ScottPlot places tick labels past the tick's end: with inward ticks, move them back outside the frame
