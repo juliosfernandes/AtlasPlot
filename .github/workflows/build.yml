@@ -18,6 +18,12 @@ jobs:
       - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
       # the VS2017 solution (old-style projects, net461, C# 7.3), as Visual Studio 2017 builds it
       - run: msbuild src/AtlasPlot.sln /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+      - name: XML documentation of the libraries
+        shell: pwsh
+        run: |
+          foreach ($lib in 'AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms') {
+            if (-not (Test-Path "src/$lib/bin/Release/$lib.xml")) { throw "missing $lib.xml" }
+          }
       - name: Native Skia and HarfBuzz libraries in the demo output
         shell: pwsh
         run: |
