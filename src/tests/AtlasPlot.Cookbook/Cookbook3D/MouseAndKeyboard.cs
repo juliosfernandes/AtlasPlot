@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Plot3D.Interactivity;
-using AtlasPlot.Plot3D.Interactivity.UserActionResponses;
+using System.Linq;
+using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
@@ -10,128 +10,113 @@ using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's Plot3DInputProcessor; try them in the demos.")]
+    [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.")]
     public static class MouseAndKeyboard
     {
-        [Recipe("Rotate with the left button", "Remap the defaults (right drag rotates, middle drag pans) to left drag rotates, right drag zooms and double-click autoscales, as in ScottPlot and MATLAB.")]
+        [Recipe("Rotate with the left button", "Put a MouseDragRotate on the left button first in line: left drag rotates (it takes the drag before the zoom rectangle), and the right button is free.")]
         public static void LeftButtonRotates(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
+            Axes3D axes = figure.AddAxes3D();
+            var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
             surface.ShowEdges = true;
-            plot.Axes.ApplyStyle(AxesStyle.Matlab);
 
-            // In an app: run the lambda's body on controlPlot.Plot3DInputProcessor (or AvaPlot3D / Plot3DView's)
-            RecipeInteractions.Configure(plot, input =>
-            {
-                var responses = input.UserActionResponses;
-                responses.RemoveAll(r => r is MouseDragRotate);
-                responses.Add(new MouseDragRotate(StandardMouseButtons.Left));
-                responses.Add(new MouseDragZoom(StandardMouseButtons.Right));
-                responses.Add(new DoubleClickAutoScale(StandardMouseButtons.Left));
-            });
+            var input = new UserInputProcessor(figure);
+            input.Responses.RemoveAll(r => r is MouseDragRotate);
+            input.Responses.Insert(0, new MouseDragRotate(StandardMouseButtons.Left));
+            Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
         }
 
-        [Recipe("Click to select", "SingleClickSelect puts selection on the left button (Ctrl adds to it, Esc clears it); hover highlights what a click would pick.")]
+        [Recipe("Click to select", "The left click selects in 3D as in 2D (Ctrl adds, Escape clears); the point under the mouse is highlighted.")]
         public static void ClickToSelect(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
+            Axes3D axes = figure.AddAxes3D();
             var rand = new Random(3);
+            Scatter3D cloud = null;
             for (int k = 0; k < 3; k++)
             {
-                int n = 40;
-                var xs = new double[n];
-                var ys = new double[n];
-                var zs = new double[n];
-                for (int i = 0; i < n; i++)
-                {
-                    xs[i] = 2 * k + rand.NextDouble();
-                    ys[i] = rand.NextDouble() * 3;
-                    zs[i] = rand.NextDouble() * 2;
-                }
-                var cloud = plot.Add.ScatterPoints(xs, ys, zs);
+                double[] xs = new double[40], ys = new double[40], zs = new double[40];
+                for (int i = 0; i < 40; i++) { xs[i] = 2 * k + rand.NextDouble(); ys[i] = rand.NextDouble() * 3; zs[i] = rand.NextDouble() * 2; }
+                cloud = axes.Plot.Add.ScatterPoints(xs, ys, zs);
                 cloud.MarkerSize = 9;
-                cloud.IsHighlightEnabled = true;
                 cloud.LegendText = "group " + (k + 1);
             }
-            plot.Legend.IsVisible = true;
+            axes.Plot.Legend.IsVisible = true;
 
-            RecipeInteractions.Configure(plot, input =>
-                input.UserActionResponses.Add(new SingleClickSelect(StandardMouseButtons.Left)));
+            var input = new UserInputProcessor(figure);
+            Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], cloud.Zs[0])));
         }
 
-        [Recipe("Lock the rotation", "For a map seen from above, remove MouseDragRotate: pan and zoom still work, and the view never tilts.")]
+        [Recipe("Lock the rotation", "For a map seen from above, remove MouseDragRotate and pan with the left button: pan and zoom still work, and the view never tilts.")]
         public static void LockRotation(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 80, 80);
+            Axes3D axes = figure.AddAxes3D();
+            var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 80, 80);
             surface.IsLit = false;
-            plot.Add.Colorbar(surface, "z");
-            plot.SetView(ViewPreset.XY);
+            axes.Plot.Add.Colorbar(surface, "z");
+            axes.SetView(ViewPreset.XY);
 
-            RecipeInteractions.Configure(plot, input =>
-            {
-                input.UserActionResponses.RemoveAll(r => r is MouseDragRotate);
-                input.UserActionResponses.Add(new MouseDragPan(StandardMouseButtons.Left));   // pan with either button
-            });
+            var input = new UserInputProcessor(figure);
+            input.Responses.RemoveAll(r => r is MouseDragRotate);
+            input.Responses.Insert(0, new MouseDragPan(StandardMouseButtons.Left));
         }
 
         [Recipe("Probe the surface from the XY plane", "Over the XY panel, a cross follows the mouse on that plane, a dashed line rises to the surface and the cross is projected onto the surface as two profiles. Over the surface, the same lines start from the point under the cursor (projected down to the plane) and a box shows its coordinates. Elsewhere, nothing is drawn.")]
         public static void XYProbe(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
+            Axes3D axes = figure.AddAxes3D();
             Func<double, double, double> f = SampleData.Peaks;
-            var surface = plot.Add.Function(f, -3, 3, -3, 3, 49, 49);
-            surface.Opacity = 0.75f;                    // the vertical line and the cross show through the surface
+            var surface = axes.Plot.Add.Function(f, -3, 3, -3, 3, 49, 49);
+            surface.Opacity = 0.75f;                          // the vertical line and the cross show through the surface
 
-            var probe = new XYProbe(plot, surface, f);  // adds its (hidden) lines and label to the plot
-            plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);   // after adding everything: fixed limits, never rescaled
-            probe.MoveTo(plot, 0.6, -1.2, true);        // initial position (for this figure); the mouse moves it
+            var probe = new XYProbe(axes, surface, f);        // adds its (hidden) lines and label to the plot
+            axes.Plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);    // after adding everything: fixed limits, never rescaled
+            probe.MoveTo(axes.Plot, 0.6, -1.2, true);         // initial position (for this figure); the mouse moves it
 
-            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, probe);
-            RecipeInteractions.Add(plot, probe);
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, probe);
         }
 
-        [Recipe("Your own response: click to mark a point", "A response is one class with Execute: here a left click on the surface adds a marker and its coordinates at the nearest node.")]
+        [Recipe("Your own response: click to mark a point", "An Axes3DResponse is one class with Execute, in the axes' viewport pixels: here a left click on the surface adds a marker and its coordinates at the nearest node.")]
         public static void ClickToMark(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 31, 31);
-            plot.Add.Annotation("Left-click the surface to mark points", Alignment.UpperLeft);
+            Axes3D axes = figure.AddAxes3D();
+            var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 31, 31);
+            axes.Plot.Add.Annotation("Left-click the surface to mark points", Alignment.UpperLeft);
 
-            RecipeInteractions.Add(plot, new ClickToMarkPoint(surface));
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, new ClickToMarkPoint(axes, surface));
+            Simulate.Click(input, axes.GetPixel(new Coordinates3D(0, 1.6, SampleData.Peaks(0, 1.6))));
         }
 
         [Recipe("Drag a vertex up and down", "Press on a node with the left button and drag: its z follows the mouse, so the vertex stays under the cursor (along the screen direction of the Z axis). The right button still rotates.")]
         public static void VertexZ(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 21, 21);
+            Axes3D axes = figure.AddAxes3D();
+            var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 21, 21);
             surface.ShowMarkers(MarkerShape.FilledCircle, 5);    // show the nodes you can grab
-            surface.IsHighlightEnabled = true;                   // ring on the node under the mouse
             surface.ColormapRange = new CoordinateRange(-8, 8);  // colors do not shift while editing
-            plot.Axes.SetLimitsZ(-10, 10);                       // fixed limits: the view does not rescale mid-drag
-            plot.Add.Colorbar(surface, "z");
+            axes.Plot.Axes.SetLimitsZ(-10, 10);                  // fixed limits: the view does not rescale mid-drag
+            axes.Plot.Add.Colorbar(surface, "z");
 
-            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragVertexZ(surface));
-            RecipeInteractions.Add(plot, new DragVertexZ(surface));
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, new DragVertexZ(axes, surface));
         }
 
         [Recipe("Move objects", "Press on the cube, the pyramid or the sphere with the left button and drag it across the floor: the point you grabbed stays under the cursor. Hold Shift to lift or lower it instead.")]
         public static void MoveObjects(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
+            Axes3D axes = figure.AddAxes3D();
+            Plot plot = axes.Plot;
             var cube = Shapes3D.Box(plot, new Coordinates3D(-2.2, -1.5, 0), new Coordinates3D(-0.8, -0.1, 1.4), new Color(31, 119, 180));
             var pyramid = Shapes3D.Pyramid(plot, new Coordinates3D(1.6, -1.2, 0), 1.6, 1.8, new Color(255, 127, 14));
             var sphere = plot.Add.Sphere(new Coordinates3D(0.2, 1.8, 0.9), 0.9, 32, 20);
             sphere.SolidColor = new Color(44, 160, 44);
             sphere.ShowEdges = false;
-
             plot.Axes.SetLimits(-4, 4, -4, 4, 0, 3);
             plot.Axes.EqualScale = true;                       // a cube looks like a cube
 
-            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragObjects(cube, pyramid, new[] { sphere }));
-            RecipeInteractions.Add(plot, new DragObjects(cube, pyramid, new[] { sphere }));
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, new DragObjects(axes, cube, pyramid, new[] { sphere }));
         }
     }
 
@@ -142,7 +127,7 @@ namespace AtlasPlot.Cookbook.Pages
     /// point under the cursor is projected down to the panel and a box in the corner shows its coordinates. Hidden
     /// over other plottables, outside the panel, and when the mouse leaves the control.
     /// </summary>
-    public class XYProbe : IUserActionResponse
+    public class XYProbe : Axes3DResponse
     {
         private const int N = 200;   // samples per profile
         private readonly Surface3D surface;
@@ -151,8 +136,9 @@ namespace AtlasPlot.Cookbook.Pages
         private readonly Scatter3D[] lines;
         private readonly Annotation label;
 
-        public XYProbe(Plot plot, Surface3D surface, Func<double, double, double> f)
+        public XYProbe(Axes3D axes, Surface3D surface, Func<double, double, double> f) : base(axes)
         {
+            Plot plot = axes.Plot;
             this.surface = surface;
             this.f = f;
             crossX = Line(plot, 2, Colors.Black);
@@ -176,17 +162,17 @@ namespace AtlasPlot.Cookbook.Pages
             return s;
         }
 
-        public ResponseInfo Execute(Plot plot, IUserAction action, KeyboardState keys)
+        protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             if (action is MouseLeave) return Hide();
             var move = action as MouseMove;
-            if (move == null) return ResponseInfo.NoActionRequired;   // buttons, wheel and keys are for others
+            if (move == null) return InputResult.None;   // buttons, wheel and keys are for others
 
             // The probe's own lines always pass under the cursor: hide them before hit testing (hidden plottables
             // are skipped), then show them again only where the probe applies.
             bool wasVisible = label.IsVisible || crossX.IsVisible;
             SetVisible(false, false);
-            ResponseInfo nothing = wasVisible ? ResponseInfo.Refresh : ResponseInfo.NoActionRequired;
+            InputResult nothing = wasVisible ? InputResult.Redraw : InputResult.None;
             CoordinateRange xr = plot.Axes.XAxis.Range, yr = plot.Axes.YAxis.Range;
 
             // Surface3D hit tests its nodes, so the tolerance must cover the on-screen spacing of the grid
@@ -201,7 +187,7 @@ namespace AtlasPlot.Cookbook.Pages
                 if (ScreenMath.FrontPointOnGrid(plot, surface.Xs, surface.Ys, f, move.Pixel, out sx, out sy))
                 {
                     MoveTo(plot, sx, sy, true);
-                    return ResponseInfo.Refresh;
+                    return InputResult.Redraw;
                 }
                 // a node was near, but the cursor is off the surface: treat it as empty space
             }
@@ -213,7 +199,7 @@ namespace AtlasPlot.Cookbook.Pages
                 || px < xr.Min || px > xr.Max || py < yr.Min || py > yr.Max)
                 return nothing;                                          // outside the XY panel
             MoveTo(plot, px, py, false);
-            return ResponseInfo.Refresh;
+            return InputResult.Redraw;
         }
 
         /// <summary>Shows the probe at (x, y); with <paramref name="onSurface"/>, also the coordinates box.</summary>
@@ -237,11 +223,11 @@ namespace AtlasPlot.Cookbook.Pages
             SetVisible(true, onSurface);
         }
 
-        private ResponseInfo Hide()
+        private InputResult Hide()
         {
-            if (!label.IsVisible && !crossX.IsVisible) return ResponseInfo.NoActionRequired;
+            if (!label.IsVisible && !crossX.IsVisible) return InputResult.None;
             SetVisible(false, false);
-            return ResponseInfo.Refresh;
+            return InputResult.Redraw;
         }
 
         private void SetVisible(bool lineVisible, bool labelVisible)
@@ -264,52 +250,51 @@ namespace AtlasPlot.Cookbook.Pages
             s.Zs[i] = z;
         }
 
-        public void ResetState(Plot plot) { }
-    }
+            }
 
     /// <summary>A left click (press and release without moving) on the surface adds a marker and a coordinate label.</summary>
-    public class ClickToMarkPoint : IUserActionResponse
+    public class ClickToMarkPoint : Axes3DResponse
     {
         private readonly IPlottable3D target;
         private Pixel down;
         private bool pressed;
 
-        public ClickToMarkPoint(IPlottable3D target) { this.target = target; }
+        public ClickToMarkPoint(Axes3D axes, IPlottable3D target) : base(axes) { this.target = target; }
 
-        public ResponseInfo Execute(Plot plot, IUserAction action, KeyboardState keys)
+        protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
-            if (button == null || button.Button != StandardMouseButtons.Left) return ResponseInfo.NoActionRequired;
-            if (button.IsPressed) { pressed = true; down = button.Pixel; return ResponseInfo.NoActionRequired; }
-            if (!pressed) return ResponseInfo.NoActionRequired;
+            if (button == null || button.Button != StandardMouseButtons.Left) return InputResult.None;
+            if (button.IsPressed) { pressed = true; down = button.Pixel; return InputResult.None; }
+            if (!pressed) return InputResult.None;
             pressed = false;
-            if (Math.Abs(button.Pixel.X - down.X) > 3 || Math.Abs(button.Pixel.Y - down.Y) > 3) return ResponseInfo.NoActionRequired;
+            if (Math.Abs(button.Pixel.X - down.X) > 3 || Math.Abs(button.Pixel.Y - down.Y) > 3) return InputResult.None;
 
             HitTestResult hit = plot.HitTest(button.Pixel, 8);
-            if (hit == null || hit.Plottable != target) return ResponseInfo.NoActionRequired;
+            if (hit == null || hit.Plottable != target) return InputResult.None;
             Coordinates3D p = hit.Coordinates;
             var marker = plot.Add.ScatterPoints(new[] { p.X }, new[] { p.Y }, new[] { p.Z }, Colors.Red);
             marker.MarkerSize = 10;
             plot.Add.Text(string.Format("({0:0.00}, {1:0.00}, {2:0.00})", p.X, p.Y, p.Z), p.X, p.Y, p.Z);
-            return ResponseInfo.Refresh;
+            return InputResult.Redraw;
         }
 
-        public void ResetState(Plot plot) { pressed = false; }
+        protected override void Reset(Plot plot) { pressed = false; }
     }
 
     /// <summary>
     /// Drags the z of the <see cref="Surface3D"/> node under the mouse. The node keeps the screen position the cursor
     /// had relative to it when pressed, measured along the screen direction of the Z axis.
     /// </summary>
-    public class DragVertexZ : IUserActionResponse
+    public class DragVertexZ : Axes3DResponse
     {
         private readonly Surface3D surface;
         private int i = -1, j;
         private Pixel grabOffset;
 
-        public DragVertexZ(Surface3D surface) { this.surface = surface; }
+        public DragVertexZ(Axes3D axes, Surface3D surface) : base(axes) { this.surface = surface; }
 
-        public ResponseInfo Execute(Plot plot, IUserAction action, KeyboardState keys)
+        protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == StandardMouseButtons.Left)
@@ -317,28 +302,28 @@ namespace AtlasPlot.Cookbook.Pages
                 if (button.IsPressed)
                 {
                     HitTestResult hit = plot.HitTest(button.Pixel, 10);
-                    if (hit == null || hit.Plottable != surface) return ResponseInfo.NoActionRequired;  // not ours: let others respond
+                    if (hit == null || hit.Plottable != surface) return InputResult.None;  // not ours: let others respond
                     i = hit.Index / surface.Ys.Length;
                     j = hit.Index % surface.Ys.Length;
                     Pixel node;
                     plot.TryGetPixel(Node(surface.Zs[i, j]), out node);
                     grabOffset = new Pixel(button.Pixel.X - node.X, button.Pixel.Y - node.Y);
-                    return ResponseInfo.RefreshPrimary;   // primary: every action goes to us until the button is released
+                    return InputResult.Primary;   // primary: every action goes to us until the button is released
                 }
-                if (i < 0) return ResponseInfo.NoActionRequired;
+                if (i < 0) return InputResult.None;
                 i = -1;
-                return ResponseInfo.Refresh;              // not primary any more: the other responses work again
+                return InputResult.Redraw;              // not primary any more: the other responses work again
             }
 
             var mouse = action as IMouseAction;
-            if (i < 0 || mouse == null) return ResponseInfo.NoActionRequired;
+            if (i < 0 || mouse == null) return InputResult.None;
             var target = new Pixel(mouse.Pixel.X - grabOffset.X, mouse.Pixel.Y - grabOffset.Y);
             surface.Zs[i, j] = ScreenMath.SolveAlongZ(plot, Node, surface.Zs[i, j], target);
             surface.Invalidate();
-            return ResponseInfo.RefreshPrimary;
+            return InputResult.Primary;
         }
 
-        public void ResetState(Plot plot) { i = -1; }
+        protected override void Reset(Plot plot) { i = -1; }
 
         private Coordinates3D Node(double z) { return new Coordinates3D(surface.Xs[i], surface.Ys[j], z); }
     }
@@ -348,15 +333,15 @@ namespace AtlasPlot.Cookbook.Pages
     /// The grabbed point slides on the horizontal plane through it and stays under the cursor; with Shift it moves
     /// along Z.
     /// </summary>
-    public class DragObjects : IUserActionResponse
+    public class DragObjects : Axes3DResponse
     {
         private readonly List<ParametricSurface3D[]> objects = new List<ParametricSurface3D[]>();
         private ParametricSurface3D[] dragged;
         private Coordinates3D grab;   // the grabbed point, moved along with the object
 
-        public DragObjects(params ParametricSurface3D[][] objects) { this.objects.AddRange(objects); }
+        public DragObjects(Axes3D axes, params ParametricSurface3D[][] objects) : base(axes) { this.objects.AddRange(objects); }
 
-        public ResponseInfo Execute(Plot plot, IUserAction action, KeyboardState keys)
+        protected override InputResult Execute(Plot plot, IUserAction action, KeyboardState keys)
         {
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == StandardMouseButtons.Left)
@@ -365,17 +350,17 @@ namespace AtlasPlot.Cookbook.Pages
                 {
                     HitTestResult hit = plot.HitTest(button.Pixel, 4);
                     dragged = hit == null ? null : objects.Find(o => Array.IndexOf(o, hit.Plottable) >= 0);
-                    if (dragged == null) return ResponseInfo.NoActionRequired;
+                    if (dragged == null) return InputResult.None;
                     grab = hit.Coordinates;              // the point on the face under the cursor
-                    return ResponseInfo.RefreshPrimary;
+                    return InputResult.Primary;
                 }
-                if (dragged == null) return ResponseInfo.NoActionRequired;
+                if (dragged == null) return InputResult.None;
                 dragged = null;
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
 
             var mouse = action as IMouseAction;
-            if (dragged == null || mouse == null) return ResponseInfo.NoActionRequired;
+            if (dragged == null || mouse == null) return InputResult.None;
 
             Coordinates3D moved;
             if (keys.IsPressed(StandardKeys.Shift))
@@ -384,7 +369,7 @@ namespace AtlasPlot.Cookbook.Pages
                 moved = new Coordinates3D(grab.X, grab.Y, z);
             }
             else if (!ScreenMath.SolveOnHorizontalPlane(plot, grab, mouse.Pixel, out moved))
-                return ResponseInfo.RefreshPrimary;      // looking along the plane: no well-defined position
+                return InputResult.Primary;      // looking along the plane: no well-defined position
 
             double dx = moved.X - grab.X, dy = moved.Y - grab.Y, dz = moved.Z - grab.Z;
             foreach (ParametricSurface3D face in dragged)
@@ -399,10 +384,10 @@ namespace AtlasPlot.Cookbook.Pages
                 face.Invalidate();
             }
             grab = moved;
-            return ResponseInfo.RefreshPrimary;
+            return InputResult.Primary;
         }
 
-        public void ResetState(Plot plot) { dragged = null; }
+        protected override void Reset(Plot plot) { dragged = null; }
     }
 
     /// <summary>Screen-space solvers built on <see cref="Plot.TryGetPixel"/> (exact for orthographic views).</summary>
@@ -595,40 +580,4 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    /// <summary>
-    /// Mouse responses a recipe wants installed. A recipe only receives a <see cref="Plot"/>, while responses belong to
-    /// the control, so the demos call <see cref="Apply"/> after creating a recipe's plot.
-    /// </summary>
-    public static class RecipeInteractions
-    {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<IUserActionResponse>> Table =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<IUserActionResponse>>();
-
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<Plot3DInputProcessor>>> Setups =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<Plot3DInputProcessor>>>();
-
-        /// <summary>Puts a response first in line (it sees every action before the defaults).</summary>
-        public static void Add(Plot plot, IUserActionResponse response)
-        {
-            Table.GetOrCreateValue(plot).Add(response);
-        }
-
-        /// <summary>Any change to the control's responses, applied after the defaults are restored.</summary>
-        public static void Configure(Plot plot, Action<Plot3DInputProcessor> setup)
-        {
-            Setups.GetOrCreateValue(plot).Add(setup);
-        }
-
-        /// <summary>Restores the default responses, then puts the plot's own responses first.</summary>
-        public static void Apply(Plot plot, Plot3DInputProcessor input)
-        {
-            input.RestoreDefaults();
-            List<Action<Plot3DInputProcessor>> setups;
-            if (Setups.TryGetValue(plot, out setups))
-                foreach (Action<Plot3DInputProcessor> setup in setups) setup(input);
-            List<IUserActionResponse> responses;
-            if (!Table.TryGetValue(plot, out responses)) return;
-            for (int k = responses.Count - 1; k >= 0; k--) input.UserActionResponses.Insert(0, responses[k]);
-        }
-    }
 }

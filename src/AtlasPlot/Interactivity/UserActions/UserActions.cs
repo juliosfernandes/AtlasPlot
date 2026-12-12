@@ -73,4 +73,29 @@ namespace AtlasPlot.Interactivity.UserActions
         public DateTime DateTime { get; private set; }
         public string Description { get { return "key up " + Key; } }
     }
+
+    /// <summary>Helpers for user actions.</summary>
+    public static class UserAction
+    {
+        /// <summary>
+        /// The same action with its pixel moved by (<paramref name="dx"/>, <paramref name="dy"/>), for a response that
+        /// works in another pixel space (a 3D axes' viewport, for example). Actions without a pixel are returned as they are.
+        /// </summary>
+        public static IUserAction Offset(IUserAction action, float dx, float dy)
+        {
+            var mouse = action as IMouseAction;
+            if (mouse == null) return action;
+            var p = new Pixel(mouse.Pixel.X + dx, mouse.Pixel.Y + dy);
+            if (action is LeftMouseDown) return new LeftMouseDown(p);
+            if (action is LeftMouseUp) return new LeftMouseUp(p);
+            if (action is RightMouseDown) return new RightMouseDown(p);
+            if (action is RightMouseUp) return new RightMouseUp(p);
+            if (action is MiddleMouseDown) return new MiddleMouseDown(p);
+            if (action is MiddleMouseUp) return new MiddleMouseUp(p);
+            if (action is MouseMove) return new MouseMove(p);
+            if (action is MouseWheelUp) return new MouseWheelUp(p);
+            if (action is MouseWheelDown) return new MouseWheelDown(p);
+            return action;
+        }
+    }
 }

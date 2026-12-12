@@ -13,8 +13,7 @@ namespace AtlasPlot
     /// The figure area of the ScottPlot plot (around the data, where tick labels and titles go) is transparent, so the
     /// figure background shows through; the data area is white, so an inset hides what is under it.
     /// </remarks>
-    public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable,
-        IItemSelectable, IRegionSelectable, IHoverable, IItemDraggable
+    public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable
     {
         public Axes2D()
         {
@@ -236,19 +235,19 @@ namespace AtlasPlot
             return best;
         }
 
-        public void Select(HitTestResult hit, bool add)
+        public override void Select(HitTestResult hit, bool add)
         {
             var target = hit == null ? null : hit.Plottable as ISelectable;
             if (!add) foreach (ISelectable s in Capable<ISelectable>()) if (s != target) s.ClearSelection();
             if (target != null) target.Select(hit, add);
         }
 
-        public void ClearSelection()
+        public override void ClearSelection()
         {
             foreach (ISelectable s in Capable<ISelectable>()) s.ClearSelection();
         }
 
-        public void SelectRegion(PixelRect rectangle, bool deselect)
+        public override void SelectRegion(PixelRect rectangle, bool deselect)
         {
             EnsureLaidOut();
             foreach (ISelectableRegion s in Capable<ISelectableRegion>()) s.SelectRegion(rectangle, deselect);
@@ -256,7 +255,7 @@ namespace AtlasPlot
 
         private IDraggable dragged;
 
-        public bool BeginDrag(HitTestResult hit)
+        public override bool BeginDrag(HitTestResult hit)
         {
             dragged = null;
             var d = hit == null ? null : hit.Plottable as IDraggable;
@@ -265,18 +264,18 @@ namespace AtlasPlot
             return true;
         }
 
-        public void DragTo(Pixel pixel)
+        public override void DragTo(Pixel pixel)
         {
             if (dragged != null) dragged.DragTo(pixel);
         }
 
-        public void EndDrag()
+        public override void EndDrag()
         {
             if (dragged != null) dragged.EndDrag();
             dragged = null;
         }
 
-        public bool Hover(HitTestResult hit)
+        public override bool Hover(HitTestResult hit)
         {
             bool changed = false;
             foreach (IHighlightable h in Capable<IHighlightable>())

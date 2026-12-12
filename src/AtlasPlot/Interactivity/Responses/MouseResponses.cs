@@ -52,7 +52,7 @@ namespace AtlasPlot.Interactivity.Responses
                 if (!dragging) return InputResult.None;
                 dragging = false;
                 bool changed = OnDragEnd(input, button.Pixel);
-                return new InputResult { Refresh = true, Handled = true, IsPrimary = false };
+                return new InputResult { NeedsRedraw = true, Handled = true, IsPrimary = false };
             }
 
             var move = action as IMouseAction;
@@ -298,7 +298,7 @@ namespace AtlasPlot.Interactivity.Responses
             bool changed = input.Perform(args);
             // a click that changed nothing goes on to the next response, so an application's click intent placed first
             // only takes the clicks it uses; a cancelled click is used up: nothing after it sees it
-            return new InputResult { Refresh = changed, Handled = changed || args.Cancel };
+            return new InputResult { NeedsRedraw = changed, Handled = changed || args.Cancel };
         }
 
         public void Reset(UserInputProcessor input) { pressed = false; }
@@ -320,7 +320,7 @@ namespace AtlasPlot.Interactivity.Responses
                 Pixel = pixel,
                 Factor = up ? ZoomFactor : 1 / ZoomFactor,
             });
-            return new InputResult { Refresh = changed, Handled = true };
+            return new InputResult { NeedsRedraw = changed, Handled = true };
         }
 
         public void Reset(UserInputProcessor input) { }
@@ -334,7 +334,7 @@ namespace AtlasPlot.Interactivity.Responses
             var move = action as UserActions.MouseMove;
             if (move == null) return InputResult.None;
             bool changed = input.Perform(new FigureActionEventArgs(FigureIntent.Hover, input.AxesAt(move.Pixel)) { Pixel = move.Pixel });
-            return new InputResult { Refresh = changed };
+            return new InputResult { NeedsRedraw = changed };
         }
 
         public void Reset(UserInputProcessor input) { }
@@ -357,7 +357,32 @@ namespace AtlasPlot.Interactivity.Responses
             var key = action as UserActions.KeyDown;
             if (key == null || !Key.Equals(key.Key)) return InputResult.None;
             bool changed = input.Perform(new FigureActionEventArgs(Intent, input.AxesAt(input.LastMousePixel)) { Pixel = input.LastMousePixel });
-            return new InputResult { Refresh = changed, Handled = true };
+            return new InputResult { NeedsRedraw = changed, Handled = true };
+        }
+
+        public void Reset(UserInputProcessor input) { }
+    }
+
+    /// <summary>Keys that show a 3D axes from a preset direction (the <see cref="FigureIntent.SetView"/> intent).</summary>
+    public class KeyViewPresets : IFigureResponse
+    {
+        /// <summary>The key for each direction (default: 0 isometric, 1 XY, 2 XZ, 3 YZ).</summary>
+        public System.Collections.Generic.Dictionary<Key, ViewPreset> Keys { get; } = new System.Collections.Generic.Dictionary<Key, ViewPreset>
+        {
+            { StandardKeys.Character('0'), ViewPreset.Isometric },
+            { StandardKeys.Character('1'), ViewPreset.XY },
+            { StandardKeys.Character('2'), ViewPreset.XZ },
+            { StandardKeys.Character('3'), ViewPreset.YZ },
+        };
+
+        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            var key = action as UserActions.KeyDown;
+            ViewPreset view;
+            if (key == null || !Keys.TryGetValue(key.Key, out view)) return InputResult.None;
+            var args = new FigureActionEventArgs(FigureIntent.SetView, input.AxesAt(input.LastMousePixel)) { Pixel = input.LastMousePixel, View = view };
+            bool changed = input.Perform(args);
+            return new InputResult { NeedsRedraw = changed, Handled = changed || args.Cancel };
         }
 
         public void Reset(UserInputProcessor input) { }

@@ -6,8 +6,7 @@ namespace AtlasPlot
     /// <c>axes.Plot.Add.Surface(...)</c>, its camera, axes, lighting and legend. Backends draw it in its rectangle of
     /// the figure: Skia (screen, PNG, SVG) and OpenGL.
     /// </summary>
-    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable, IItemSelectable,
-        IRegionSelectable, IHoverable
+    public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable
     {
         public Axes3D()
         {
@@ -147,13 +146,13 @@ namespace AtlasPlot
             return Plot.HitTest(ToLocal(pixel), HitTolerance, filter);   // the hit's pixels are viewport pixels
         }
 
-        public void Select(HitTestResult hit, bool add)
+        public override void Select(HitTestResult hit, bool add)
         {
             Plot.Select(hit, add);
         }
 
         // hit tests need the scene of a frame: compute one (without drawing) if none has been drawn at this size yet
-        private bool EnsureScene()
+        internal bool EnsureScene()
         {
             int w = (int)System.Math.Round(LastRect.Width), h = (int)System.Math.Round(LastRect.Height);
             if (w < 1 || h < 1) return Plot.LastRender != null;
@@ -167,13 +166,13 @@ namespace AtlasPlot
             return true;
         }
 
-        public void ClearSelection()
+        public override void ClearSelection()
         {
             Plot.ClearSelection();
         }
 
         /// <summary>Passes the rectangle to every plottable that can select a region (<see cref="ISelectableRegion"/>).</summary>
-        public void SelectRegion(PixelRect rectangle, bool deselect)
+        public override void SelectRegion(PixelRect rectangle, bool deselect)
         {
             if (!EnsureScene()) return;
             var local = new PixelRect(rectangle.Left - LastRect.Left, rectangle.Top - LastRect.Top, rectangle.Right - LastRect.Left, rectangle.Bottom - LastRect.Top);
@@ -195,7 +194,13 @@ namespace AtlasPlot
             return new Pixel(local.X + LastRect.Left, local.Y + LastRect.Top);
         }
 
-        public bool Hover(HitTestResult hit)
+        /// <summary>Shows the axes from a preset direction.</summary>
+        public void SetView(ViewPreset preset)
+        {
+            Plot.SetView(preset);
+        }
+
+        public override bool Hover(HitTestResult hit)
         {
             bool changed = Plot.Hover(hit);
             foreach (object p in Plot.PlottableList)

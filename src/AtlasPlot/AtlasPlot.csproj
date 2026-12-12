@@ -119,6 +119,7 @@
     <Compile Include="FigureElement.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
+    <Compile Include="Interactivity\Responses\Axes3DResponse.cs" />
     <Compile Include="Interactivity\Responses\MouseResponses.cs" />
     <Compile Include="Interactivity\UserActionInterfaces.cs" />
     <Compile Include="Interactivity\UserActions\UserActions.cs" />
@@ -168,14 +169,9 @@
     <Compile Include="Plot3D\Camera.cs" />
     <Compile Include="Plot3D\CameraState.cs" />
     <Compile Include="Plot3D\Grids\DefaultGrid3D.cs" />
-    <Compile Include="Plot3D\Interactivity\Interfaces.cs" />
-    <Compile Include="Plot3D\Interactivity\Plot3DInputProcessor.cs" />
-    <Compile Include="Plot3D\Interactivity\UserActionResponses\ClickAndKeyResponses.cs" />
-    <Compile Include="Plot3D\Interactivity\UserActionResponses\MouseDragResponses.cs" />
     <Compile Include="Plot3D\Interfaces\IAxes3D.cs" />
     <Compile Include="Plot3D\Interfaces\IAxis3D.cs" />
     <Compile Include="Plot3D\Interfaces\IGpuResource.cs" />
-    <Compile Include="Plot3D\Interfaces\IPlotControl3D.cs" />
     <Compile Include="Plot3D\Interfaces\IPlottable3D.cs" />
     <Compile Include="Plot3D\Interfaces\IRenderAction.cs" />
     <Compile Include="Plot3D\Interfaces\IRenderable3D.cs" />

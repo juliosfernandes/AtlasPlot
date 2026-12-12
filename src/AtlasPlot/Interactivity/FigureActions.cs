@@ -63,6 +63,15 @@ namespace AtlasPlot.Interactivity
         /// means, in <see cref="UserInputProcessor.ActionStarting"/> or by replacing the default action.
         /// </summary>
         public static readonly FigureIntent Delete = new FigureIntent("Delete");
+
+        /// <summary>Deselect everything in every axes of the figure (default: Escape).</summary>
+        public static readonly FigureIntent ClearSelection = new FigureIntent("ClearSelection");
+
+        /// <summary>
+        /// Show a 3D axes from a preset direction, <see cref="FigureActionEventArgs.View"/> (default: the keys 0
+        /// isometric, 1 XY, 2 XZ, 3 YZ, over the axes).
+        /// </summary>
+        public static readonly FigureIntent SetView = new FigureIntent("SetView");
     }
 
     /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
@@ -111,6 +120,9 @@ namespace AtlasPlot.Interactivity
         /// nothing). Filled in before <see cref="UserInputProcessor.ActionStarting"/>; a handler can replace it.
         /// </summary>
         public HitTestResult Hit { get; set; }
+
+        /// <summary>For <see cref="FigureIntent.SetView"/>: the direction to show.</summary>
+        public ViewPreset View { get; set; }
 
         /// <summary>For <see cref="FigureIntent.DragItem"/>: where the drag started, in figure pixels.</summary>
         public Pixel Start { get; set; }
