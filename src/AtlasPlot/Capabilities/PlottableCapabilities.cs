@@ -47,4 +47,24 @@ namespace AtlasPlot
         /// <summary>The highlighted item, or -1 for none. Setting it redraws the plottable that way.</summary>
         int HighlightedIndex { get; set; }
     }
+
+    /// <summary>
+    /// A plottable that can be dragged with the mouse: one of its items, or the whole plottable, as it decides.
+    /// The axes calls <see cref="BeginDrag"/> where the drag starts, <see cref="DragTo"/> as the mouse moves and
+    /// <see cref="EndDrag"/> on release.
+    /// </summary>
+    public interface IDraggable
+    {
+        /// <summary>
+        /// Grabs what is under <paramref name="pixel"/> (within <paramref name="tolerance"/> pixels). Returns false if
+        /// there is nothing to drag there, and the gesture goes on to the next plottable or the zoom rectangle.
+        /// </summary>
+        bool BeginDrag(Pixel pixel, float tolerance);
+
+        /// <summary>Moves what was grabbed so that it follows the mouse, now at <paramref name="pixel"/>.</summary>
+        void DragTo(Pixel pixel);
+
+        /// <summary>The button was released.</summary>
+        void EndDrag();
+    }
 }

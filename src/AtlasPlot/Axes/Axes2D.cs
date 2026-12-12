@@ -14,7 +14,7 @@ namespace AtlasPlot
     /// figure background shows through; the data area is white, so an inset hides what is under it.
     /// </remarks>
     public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable,
-        IItemSelectable, IRegionSelectable, IHoverable
+        IItemSelectable, IRegionSelectable, IHoverable, IItemDraggable
     {
         public Axes2D()
         {
@@ -227,6 +227,28 @@ namespace AtlasPlot
         {
             EnsureLaidOut();
             foreach (ISelectableRegion s in Capable<ISelectableRegion>()) s.SelectRegion(rectangle, deselect);
+        }
+
+        private IDraggable dragged;
+
+        public bool BeginDrag(Pixel pixel)
+        {
+            EnsureLaidOut();
+            dragged = null;
+            foreach (IDraggable d in Capable<IDraggable>())
+                if (d.BeginDrag(pixel, HitTolerance)) { dragged = d; return true; }
+            return false;
+        }
+
+        public void DragTo(Pixel pixel)
+        {
+            if (dragged != null) dragged.DragTo(pixel);
+        }
+
+        public void EndDrag()
+        {
+            if (dragged != null) dragged.EndDrag();
+            dragged = null;
         }
 
         public bool HoverAt(Pixel pixel)

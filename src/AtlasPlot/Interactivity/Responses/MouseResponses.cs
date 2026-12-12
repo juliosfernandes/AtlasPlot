@@ -105,6 +105,73 @@ namespace AtlasPlot.Interactivity.Responses
         }
     }
 
+    /// <summary>
+    /// Drag a plottable or one of its items (default: left button, without Ctrl). When the drag does not start on
+    /// something draggable it lets the action go on, so the same button still draws the zoom rectangle.
+    /// </summary>
+    public class MouseDragItem : IFigureResponse
+    {
+        private bool pressed, dragging;
+        private Pixel start;
+        private Axes target;
+
+        public MouseDragItem(MouseButton button)
+        {
+            Button = button;
+        }
+
+        public MouseButton Button { get; set; }
+
+        /// <summary>A key that must not be held (default for the left button: Ctrl, which selects instead).</summary>
+        public Key ForbiddenKey { get; set; }
+
+        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            var button = action as IMouseButtonAction;
+            if (button != null && button.Button == Button)
+            {
+                if (button.IsPressed)
+                {
+                    pressed = ForbiddenKey == null || !input.Keys.IsPressed(ForbiddenKey);
+                    dragging = false;
+                    start = button.Pixel;
+                    target = input.AxesAt(button.Pixel);
+                    return InputResult.None;
+                }
+                if (!dragging) { pressed = false; return InputResult.None; }
+                pressed = dragging = false;
+                input.Perform(Args(DragPhase.End, button.Pixel));
+                return InputResult.Done;
+            }
+
+            if (pressed && action is UserActions.MouseMove)
+            {
+                Pixel p = ((IMouseAction)action).Pixel;
+                if (!dragging)
+                {
+                    if (Math.Abs(p.X - start.X) < MouseDragBase.DragThreshold && Math.Abs(p.Y - start.Y) < MouseDragBase.DragThreshold)
+                        return InputResult.None;
+                    pressed = false;   // decided once per press: drag an item, or leave it to the next gesture
+                    if (target == null || !input.Perform(Args(DragPhase.Begin, start))) return InputResult.None;
+                    pressed = dragging = true;
+                }
+                input.Perform(Args(DragPhase.Move, p));
+                return InputResult.Primary;
+            }
+            return InputResult.None;
+        }
+
+        private FigureActionEventArgs Args(DragPhase phase, Pixel pixel)
+        {
+            return new FigureActionEventArgs(FigureIntent.DragItem, target) { Phase = phase, Pixel = pixel, Start = start };
+        }
+
+        public void Reset(UserInputProcessor input)
+        {
+            pressed = dragging = false;
+        }
+    }
+
     /// <summary>Drag to rotate the 3D axes under the mouse (default: right button).</summary>
     public class MouseDragRotate : MouseDragBase
     {
