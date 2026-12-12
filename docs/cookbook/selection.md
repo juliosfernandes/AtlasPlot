@@ -171,4 +171,4 @@ input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7])
 
 ---
 
-← [Mouse and keyboard](interaction.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Mouse and keyboard](interaction.md) · [Cookbook index](README.md) · [Dragging](dragging.md) →
