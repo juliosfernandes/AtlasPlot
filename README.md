@@ -39,7 +39,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-126 recipes in 23 categories. Click a figure to see its code.
+129 recipes in 24 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -80,6 +80,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/dragging.md#dragging-drag-point"><img src="docs/images/cookbook/dragging-drag-point.png" width="200" alt="Drag a point"><br><sub>Drag a point</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/dragging.md#dragging-drag-plottable"><img src="docs/images/cookbook/dragging-drag-plottable.png" width="200" alt="Drag the whole plottable"><br><sub>Drag the whole plottable</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/dragging.md#dragging-vertical-only"><img src="docs/images/cookbook/dragging-vertical-only.png" width="200" alt="Constrain a drag"><br><sub>Constrain a drag</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/dragging.md#dragging-constrain-with-keys"><img src="docs/images/cookbook/dragging-constrain-with-keys.png" width="200" alt="Drag the selection, Ctrl: vertical, Alt: horizontal"><br><sub>Drag the selection, Ctrl: vertical, Alt: horizontal</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/dragging.md#dragging-drag-scott-plot-line"><img src="docs/images/cookbook/dragging-drag-scott-plot-line.png" width="200" alt="Drag a ScottPlot object"><br><sub>Drag a ScottPlot object</sub></a></td></tr>
+</table>
+
+**[Hit tests](docs/cookbook/hit-tests.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-plottable-parts"><img src="docs/images/cookbook/hit-tests-plottable-parts.png" width="200" alt="Drag the parts of a plottable"><br><sub>Drag the parts of a plottable</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-context-menu-for-item"><img src="docs/images/cookbook/hit-tests-context-menu-for-item.png" width="200" alt="A context menu for the item under the mouse"><br><sub>A context menu for the item under the mouse</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/hit-tests.md#hit-tests-click-hit"><img src="docs/images/cookbook/hit-tests-click-hit.png" width="200" alt="What a click hit, in 2D and 3D"><br><sub>What a click hit, in 2D and 3D</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**

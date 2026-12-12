@@ -2,7 +2,7 @@
 
 # Cookbook
 
-126 recipes in 23 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+129 recipes in 24 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -10,6 +10,7 @@
 - [Mouse and keyboard](interaction.md) — One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.
 - [Selection and highlight](selection.md) — Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.
 - [Dragging](dragging.md) — Plottables that implement IDraggable can be moved with a left drag that starts on them; elsewhere the left drag still zooms. Each plottable decides what a drag moves; Scatter2D moves a point or all of its points, as DragMode says.
+- [Hit tests](hit-tests.md) — A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag where the plottable keeps anything else, such as which part was hit. It is the same in 2D and 3D, reaches the plottable when it is selected, dragged or highlighted, and reaches your code in the interaction events (e.Hit, menu.Hit).
 - [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
 - [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
 - [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
@@ -69,6 +70,12 @@
 <table>
 <tr><td align="center" valign="top"><a href="dragging.md#dragging-drag-point"><img src="../images/cookbook/dragging-drag-point.png" width="250" alt="Drag a point"><br><sub>Drag a point</sub></a></td><td align="center" valign="top"><a href="dragging.md#dragging-drag-plottable"><img src="../images/cookbook/dragging-drag-plottable.png" width="250" alt="Drag the whole plottable"><br><sub>Drag the whole plottable</sub></a></td><td align="center" valign="top"><a href="dragging.md#dragging-vertical-only"><img src="../images/cookbook/dragging-vertical-only.png" width="250" alt="Constrain a drag"><br><sub>Constrain a drag</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="dragging.md#dragging-constrain-with-keys"><img src="../images/cookbook/dragging-constrain-with-keys.png" width="250" alt="Drag the selection, Ctrl: vertical, Alt: horizontal"><br><sub>Drag the selection, Ctrl: vertical, Alt: horizontal</sub></a></td><td align="center" valign="top"><a href="dragging.md#dragging-drag-scott-plot-line"><img src="../images/cookbook/dragging-drag-scott-plot-line.png" width="250" alt="Drag a ScottPlot object"><br><sub>Drag a ScottPlot object</sub></a></td></tr>
+</table>
+
+## [Hit tests](hit-tests.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="hit-tests.md#hit-tests-plottable-parts"><img src="../images/cookbook/hit-tests-plottable-parts.png" width="250" alt="Drag the parts of a plottable"><br><sub>Drag the parts of a plottable</sub></a></td><td align="center" valign="top"><a href="hit-tests.md#hit-tests-context-menu-for-item"><img src="../images/cookbook/hit-tests-context-menu-for-item.png" width="250" alt="A context menu for the item under the mouse"><br><sub>A context menu for the item under the mouse</sub></a></td><td align="center" valign="top"><a href="hit-tests.md#hit-tests-click-hit"><img src="../images/cookbook/hit-tests-click-hit.png" width="250" alt="What a click hit, in 2D and 3D"><br><sub>What a click hit, in 2D and 3D</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
