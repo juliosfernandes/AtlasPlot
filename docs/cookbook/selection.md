@@ -23,7 +23,7 @@ Ctrl + left drag from left to right selects the points inside the rectangle. Sca
 
 <img src="../images/cookbook/selection-select-region.png" alt="Select points with a rectangle">
 
-<sub>[PNG](../images/cookbook/selection-select-region.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion`</sub>
+<sub>[PNG](../images/cookbook/selection-select-region.png) · [SVG](../images/cookbook/selection-select-region.svg) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
