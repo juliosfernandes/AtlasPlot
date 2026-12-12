@@ -30,6 +30,19 @@ namespace AtlasPlot.Cookbook
             if (key != null) input.Process(new KeyUp(key));
         }
 
+        /// <summary>A right click at <paramref name="pixel"/> (the context menu).</summary>
+        public static void RightClick(UserInputProcessor input, Pixel pixel)
+        {
+            input.Process(new RightMouseDown(pixel));
+            input.Process(new RightMouseUp(pixel));
+        }
+
+        /// <summary>Moves the mouse to <paramref name="pixel"/> with no button held (hover).</summary>
+        public static void Move(UserInputProcessor input, Pixel pixel)
+        {
+            input.Process(new MouseMove(pixel));
+        }
+
         /// <summary>Presses and releases <paramref name="key"/> with the mouse at <paramref name="pixel"/>.</summary>
         public static void Key(UserInputProcessor input, Key key, Pixel pixel)
         {

@@ -10,7 +10,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable3D, ISelectable3D, ITransparent, IOccluder
+    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData wireMesh = new MeshData();

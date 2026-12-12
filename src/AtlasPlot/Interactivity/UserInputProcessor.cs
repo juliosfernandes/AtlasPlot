@@ -211,6 +211,11 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public bool Perform(FigureActionEventArgs action)
         {
+            // what is under the mouse, for the intents that act on an item: before the handlers, so they can see it
+            HitTestPurpose purpose;
+            if (action.Hit == null && action.Target != null && NeedsHit(action, out purpose))
+                action.Hit = action.Target.HitTest(action.Pixel, purpose);
+
             EventHandler<FigureActionEventArgs> starting = ActionStarting;
             if (starting != null) starting(this, action);
             if (action.Cancel) return false;
@@ -232,7 +237,7 @@ namespace AtlasPlot.Interactivity
                 { FigureIntent.Rotate, e => Apply<IRotatable>(e, a => a.Rotate(e.Delta.X, e.Delta.Y)) },
                 { FigureIntent.ZoomToRectangle, e => Apply<IZoomToRectangle>(e, a => a.ZoomTo(e.Rectangle)) },
                 { FigureIntent.AutoScale, AutoScale },
-                { FigureIntent.SelectItem, e => Apply<IItemSelectable>(e, a => a.SelectAt(e.Pixel, e.AddToSelection)) },
+                { FigureIntent.SelectItem, e => Apply<IItemSelectable>(e, a => a.Select(e.Hit, e.AddToSelection)) },
                 { FigureIntent.SelectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, false)) },
                 { FigureIntent.DeselectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, true)) },
                 { FigureIntent.ContextMenu, OpenContextMenu },
@@ -242,11 +247,23 @@ namespace AtlasPlot.Interactivity
         }
 
         // runs a capability of the target; an axes without it ignores the intent
+        private static bool NeedsHit(FigureActionEventArgs e, out HitTestPurpose purpose)
+        {
+            switch (e.Intent)
+            {
+                case FigureIntent.SelectItem: purpose = HitTestPurpose.Select; return true;
+                case FigureIntent.Hover: purpose = HitTestPurpose.Highlight; return true;
+                case FigureIntent.ContextMenu: purpose = HitTestPurpose.Any; return true;
+                case FigureIntent.DragItem: purpose = HitTestPurpose.Drag; return e.Phase == DragPhase.Begin;
+                default: purpose = HitTestPurpose.Any; return false;
+            }
+        }
+
         private static void DragItem(FigureActionEventArgs e)
         {
             var axes = e.Target as IItemDraggable;
             if (axes == null) return;
-            if (e.Phase == DragPhase.Begin) e.Changed = axes.BeginDrag(e.Pixel);
+            if (e.Phase == DragPhase.Begin) e.Changed = axes.BeginDrag(e.Hit);
             else if (e.Phase == DragPhase.Move) { axes.DragTo(e.Pixel); e.Changed = true; }
             else { axes.EndDrag(); e.Changed = true; }
         }
@@ -280,16 +297,16 @@ namespace AtlasPlot.Interactivity
             if (hovered != null && hovered != e.Target)
             {
                 var left = hovered as IHoverable;
-                if (left != null && left.HoverAt(new Pixel(float.NaN, float.NaN))) e.Changed = true;
+                if (left != null && left.Hover(null)) e.Changed = true;
             }
             hovered = e.Target;
             var over = e.Target as IHoverable;
-            if (over != null && over.HoverAt(e.Pixel)) e.Changed = true;
+            if (over != null && over.Hover(e.Hit)) e.Changed = true;
         }
 
         private void OpenContextMenu(FigureActionEventArgs e)
         {
-            var menu = new ContextMenuEventArgs(e.Pixel, e.Target);
+            var menu = new ContextMenuEventArgs(e.Pixel, e.Target) { Hit = e.Hit };
             menu.Items.Add(new FigureMenuItem("Autoscale", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
             menu.Items.Add(new FigureMenuItem("Autoscale all axes", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
             EventHandler<ContextMenuEventArgs> handler = ContextMenuRequested;
@@ -311,6 +328,9 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>The axes under the mouse, or null.</summary>
         public Axes Target { get; private set; }
+
+        /// <summary>What is under the mouse (a plottable's item or part), or null: add items for it.</summary>
+        public HitTestResult Hit { get; set; }
 
         /// <summary>The menu items; add yours, remove or reorder the built-in ones.</summary>
         public List<FigureMenuItem> Items { get; private set; }

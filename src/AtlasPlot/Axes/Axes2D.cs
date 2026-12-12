@@ -210,19 +210,37 @@ namespace AtlasPlot
             return Plot.GetPlottables().Reverse().OfType<T>().Where(p => ((ScottPlot.IPlottable)p).IsVisible);
         }
 
-        public void SelectAt(Pixel pixel, bool add)
+        private static bool Takes(object plottable, HitTestPurpose purpose)
         {
-            EnsureLaidOut();
-            foreach (ISelectable s in Capable<ISelectable>())
+            switch (purpose)
             {
-                var hit = s as IHitTestable;
-                int index = hit != null ? hit.HitTest(pixel, HitTolerance) : -1;
-                if (index < 0) continue;
-                if (!add) foreach (ISelectable other in Capable<ISelectable>()) if (other != s) other.ClearSelection();
-                s.Select(index, add);
-                return;
+                case HitTestPurpose.Select: return plottable is ISelectable;
+                case HitTestPurpose.Drag: return plottable is IDraggable;
+                case HitTestPurpose.Highlight: return plottable is IHighlightable;
+                default: return true;
             }
-            if (!add) ClearSelection();   // a click on nothing clears the selection
+        }
+
+        public override HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)
+        {
+            if (float.IsNaN(pixel.X) || !LastRect.Contains(pixel)) return null;
+            EnsureLaidOut();
+            HitTestResult best = null;
+            foreach (IHitTestable p in Capable<IHitTestable>())
+            {
+                if (!Takes(p, purpose)) continue;
+                HitTestResult hit = p.HitTest(pixel, HitTolerance);
+                if (hit != null && hit.IsBetterThan(best)) best = hit;   // nearest; on a tie the topmost, seen first
+            }
+            if (best != null) best.Pixel = pixel;
+            return best;
+        }
+
+        public void Select(HitTestResult hit, bool add)
+        {
+            var target = hit == null ? null : hit.Plottable as ISelectable;
+            if (!add) foreach (ISelectable s in Capable<ISelectable>()) if (s != target) s.ClearSelection();
+            if (target != null) target.Select(hit, add);
         }
 
         public void ClearSelection()
@@ -238,13 +256,13 @@ namespace AtlasPlot
 
         private IDraggable dragged;
 
-        public bool BeginDrag(Pixel pixel)
+        public bool BeginDrag(HitTestResult hit)
         {
-            EnsureLaidOut();
             dragged = null;
-            foreach (IDraggable d in Capable<IDraggable>())
-                if (d.BeginDrag(pixel, HitTolerance)) { dragged = d; return true; }
-            return false;
+            var d = hit == null ? null : hit.Plottable as IDraggable;
+            if (d == null || !d.BeginDrag(hit)) return false;
+            dragged = d;
+            return true;
         }
 
         public void DragTo(Pixel pixel)
@@ -258,17 +276,22 @@ namespace AtlasPlot
             dragged = null;
         }
 
-        public bool HoverAt(Pixel pixel)
+        public bool Hover(HitTestResult hit)
         {
-            bool changed = false, taken = false;
+            bool changed = false;
             foreach (IHighlightable h in Capable<IHighlightable>())
             {
-                var hit = h as IHitTestable;
-                int index = !taken && hit != null && !float.IsNaN(pixel.X) ? hit.HitTest(pixel, HitTolerance) : -1;
-                if (index >= 0) taken = true;   // only the topmost plottable under the mouse is highlighted
-                if (h.HighlightedIndex != index) { h.HighlightedIndex = index; changed = true; }
+                HitTestResult mine = hit != null && hit.Plottable == h ? hit : null;
+                if (!SameItem(h.Highlight, mine)) changed = true;
+                h.Highlight = mine;
             }
             return changed;
+        }
+
+        private static bool SameItem(HitTestResult a, HitTestResult b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            return a.Plottable == b.Plottable && a.Index == b.Index && a.Kind == b.Kind && Equals(a.Tag, b.Tag);
         }
 
         public void AutoScale()

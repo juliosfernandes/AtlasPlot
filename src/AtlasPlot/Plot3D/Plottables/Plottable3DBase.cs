@@ -149,7 +149,7 @@ namespace AtlasPlot.Plot3D.Plottables
         #region Hover highlight
 
         // Not an interface contract: the hover state lives in Plot.CurrentHover (filled by the MouseMoveHover
-        // response from IHitTestable3D hits). These are just the built-in plottables' own options for drawing it.
+        // response from IHitTestable hits). These are just the built-in plottables' own options for drawing it.
 
         /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
         public bool IsHighlightEnabled { get; set; } = true;
@@ -240,26 +240,39 @@ namespace AtlasPlot.Plot3D.Plottables
 
         #endregion
 
-        #region Selection (ISelectable3D support for subclasses)
+        #region Selection (ISelectable support for subclasses)
 
         /// <summary>Indices of the selected elements.</summary>
         public IReadOnlyCollection<int> SelectedIndices { get { return Selected; } }
 
         public bool IsSelected { get { return Selected.Count > 0; } }
 
+        /// <summary>Raised when the selection of this plottable changes.</summary>
+        public event EventHandler SelectionChanged;
+
+        /// <summary>Raises <see cref="SelectionChanged"/>.</summary>
+        protected void OnSelectionChanged()
+        {
+            EventHandler handler = SelectionChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
         public virtual void Select(HitTestResult hit, bool additive)
         {
-            if (hit == null) return;
+            if (hit == null || hit.Plottable != (object)this) return;
             if (!additive) Selected.Clear();
             if (additive && Selected.Contains(hit.Index)) Selected.Remove(hit.Index);
             else Selected.Add(hit.Index);
             selectionDirty = true;
+            OnSelectionChanged();
         }
 
         public virtual void ClearSelection()
         {
+            bool had = Selected.Count > 0;
             Selected.Clear();
             selectionDirty = true;
+            if (had) OnSelectionChanged();
         }
 
         /// <summary>
@@ -271,15 +284,17 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             if (Axes == null || Axes.Scene == null) return;
             var toClip = ModelToClip;
+            bool changed = false;
             for (int i = 0; i < count; i++)
             {
                 Coordinates3D c = GetElementCoordinates(i);
                 if (!c.AreReal) continue;
                 Pixel p;
                 if (!Axes.Scene.Project(toClip, c.X, c.Y, c.Z, out p) || !region.Contains(p)) continue;
-                if (deselect) Selected.Remove(i); else Selected.Add(i);
+                changed |= deselect ? Selected.Remove(i) : Selected.Add(i);
             }
             selectionDirty = true;
+            if (changed) OnSelectionChanged();
         }
 
         /// <summary>Data-space position of element <paramref name="index"/>, used to draw the selection highlight.</summary>

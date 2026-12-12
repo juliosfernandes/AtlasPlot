@@ -1,3 +1,4 @@
+using System;
 namespace AtlasPlot
 {
     /// <summary>
@@ -127,10 +128,28 @@ namespace AtlasPlot
             AutoZoomOnRender = false;
         }
 
-        public void SelectAt(Pixel pixel, bool add)
+        /// <summary>Distance, in pixels, within which a click or the mouse reaches an item.</summary>
+        public float HitTolerance { get; set; } = 8;
+
+        public override HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)
         {
-            if (!EnsureScene()) return;
-            Plot.SelectAt(ToLocal(pixel), add);
+            if (float.IsNaN(pixel.X) || !LastRect.Contains(pixel) || !EnsureScene()) return null;
+            Func<Plot3D.IPlottable3D, bool> filter;
+            switch (purpose)
+            {
+                case HitTestPurpose.Select: filter = p => p is ISelectable; break;
+                case HitTestPurpose.Drag: filter = p => p is IDraggable; break;
+                case HitTestPurpose.Highlight:
+                    filter = p => p is IHighlightable || (p is Plot3D.Plottables.Plottable3DBase && ((Plot3D.Plottables.Plottable3DBase)p).IsHighlightEnabled);
+                    break;
+                default: filter = null; break;
+            }
+            return Plot.HitTest(ToLocal(pixel), HitTolerance, filter);   // the hit's pixels are viewport pixels
+        }
+
+        public void Select(HitTestResult hit, bool add)
+        {
+            Plot.Select(hit, add);
         }
 
         // hit tests need the scene of a frame: compute one (without drawing) if none has been drawn at this size yet
@@ -176,11 +195,17 @@ namespace AtlasPlot
             return new Pixel(local.X + LastRect.Left, local.Y + LastRect.Top);
         }
 
-        public bool HoverAt(Pixel pixel)
+        public bool Hover(HitTestResult hit)
         {
-            if (float.IsNaN(pixel.X)) return Plot.ClearHover();
-            if (!EnsureScene()) return false;
-            return Plot.HoverAt(ToLocal(pixel));
+            bool changed = Plot.Hover(hit);
+            foreach (object p in Plot.PlottableList)
+            {
+                var h = p as IHighlightable;   // user 3D plottables that draw their own highlight
+                if (h == null) continue;
+                HitTestResult mine = hit != null && hit.Plottable == p ? hit : null;
+                if (h.Highlight != mine) { h.Highlight = mine; changed = true; }
+            }
+            return changed;
         }
 
         // the 3D plot works in pixels of its own viewport

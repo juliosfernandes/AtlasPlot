@@ -25,7 +25,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// through <see cref="Surface"/>, <see cref="TriSurface"/> or <see cref="Line"/>, and note that hit tests report
     /// it (not this wrapper) as <see cref="HitTestResult.Plottable"/>.
     /// </summary>
-    public class AutoPlot3D : Plottable3DBase, IHitTestable3D, IOccluder, ITransparent, IHasColorAxis
+    public class AutoPlot3D : Plottable3DBase, IHitTestable, IOccluder, ITransparent, IHasColorAxis
     {
         private double[] xs, ys, zs;
         private Plottable3DBase inner;
@@ -148,7 +148,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             EnsureInner();
             Sync();
-            var hit = inner as IHitTestable3D;
+            var hit = inner as IHitTestable;
             return hit != null ? hit.HitTest(pixel, tolerancePx) : null;
         }
 

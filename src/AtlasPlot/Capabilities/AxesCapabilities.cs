@@ -35,10 +35,10 @@ namespace AtlasPlot
     public interface IItemSelectable
     {
         /// <summary>
-        /// Selects the item under <paramref name="pixel"/>; <paramref name="add"/> keeps the current selection (Ctrl),
-        /// otherwise it is replaced. A click on nothing clears the selection unless <paramref name="add"/>.
+        /// Selects what <paramref name="hit"/> found; <paramref name="add"/> keeps the current selection (Ctrl),
+        /// otherwise it is replaced. A null hit (a click on nothing) clears the selection unless <paramref name="add"/>.
         /// </summary>
-        void SelectAt(Pixel pixel, bool add);
+        void Select(HitTestResult hit, bool add);
 
         /// <summary>Deselects everything.</summary>
         void ClearSelection();
@@ -54,8 +54,8 @@ namespace AtlasPlot
     /// <summary>The axes highlights the item under the mouse (its plottables that are <see cref="IHighlightable"/>).</summary>
     public interface IHoverable
     {
-        /// <summary>Highlights what is under <paramref name="pixel"/> (or nothing, outside the axes). Returns true if something changed.</summary>
-        bool HoverAt(Pixel pixel);
+        /// <summary>Highlights what <paramref name="hit"/> found, or nothing when it is null. Returns true if something changed.</summary>
+        bool Hover(HitTestResult hit);
     }
 
     /// <summary>The view can fit its content.</summary>
@@ -68,8 +68,8 @@ namespace AtlasPlot
     /// <summary>An axes whose plottables can be dragged (it passes the drag to an <see cref="IDraggable"/> plottable).</summary>
     public interface IItemDraggable
     {
-        /// <summary>Starts dragging what is under <paramref name="pixel"/>; false if nothing there can be dragged.</summary>
-        bool BeginDrag(Pixel pixel);
+        /// <summary>Starts dragging what <paramref name="hit"/> found; false if it cannot be dragged (or the hit is null).</summary>
+        bool BeginDrag(HitTestResult hit);
 
         void DragTo(Pixel pixel);
 

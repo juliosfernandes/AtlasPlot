@@ -82,6 +82,7 @@
     <Compile Include="Axes\FigureExtensions2D.cs" />
     <Compile Include="Axes\FigureExtensions3D.cs" />
     <Compile Include="Capabilities\AxesCapabilities.cs" />
+    <Compile Include="Capabilities\HitTestResult.cs" />
     <Compile Include="Capabilities\PlottableCapabilities.cs" />
     <Compile Include="Colormaps\Algae.cs" />
     <Compile Include="Colormaps\Amp.cs" />
@@ -174,12 +175,10 @@
     <Compile Include="Plot3D\Interfaces\IAxes3D.cs" />
     <Compile Include="Plot3D\Interfaces\IAxis3D.cs" />
     <Compile Include="Plot3D\Interfaces\IGpuResource.cs" />
-    <Compile Include="Plot3D\Interfaces\IHitTestable3D.cs" />
     <Compile Include="Plot3D\Interfaces\IPlotControl3D.cs" />
     <Compile Include="Plot3D\Interfaces\IPlottable3D.cs" />
     <Compile Include="Plot3D\Interfaces\IRenderAction.cs" />
     <Compile Include="Plot3D\Interfaces\IRenderable3D.cs" />
-    <Compile Include="Plot3D\Interfaces\ISelectable3D.cs" />
     <Compile Include="Plot3D\Interfaces\ITickGenerator.cs" />
     <Compile Include="Plot3D\Interfaces\ITransparent.cs" />
     <Compile Include="Plot3D\Interfaces\ScottPlotStyleInterfaces.cs" />
@@ -196,7 +195,7 @@
     <Compile Include="Plot3D\Plottables\Surface3D.cs" />
     <Compile Include="Plot3D\Plottables\TextPlottables.cs" />
     <Compile Include="Plot3D\Plottables\TriSurface3D.cs" />
-    <Compile Include="Plot3D\Primitives\HitTestResult.cs" />
+    <Compile Include="Plot3D\Primitives\HitEventArgs.cs" />
     <Compile Include="Plot3D\Primitives\Transform3D.cs" />
     <Compile Include="Plot3D\RenderActions\RenderOrientationGizmo.cs" />
     <Compile Include="Plot3D\RenderActions\StandardRenderActions.cs" />

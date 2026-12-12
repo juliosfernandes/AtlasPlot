@@ -29,7 +29,7 @@ namespace AtlasPlot.Plottables
     {
         private readonly SortedSet<int> selected = new SortedSet<int>();
         private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
-        private int highlighted = -1;
+        private HitTestResult highlight;
 
         public Scatter2D(double[] xs, double[] ys)
         {
@@ -47,7 +47,7 @@ namespace AtlasPlot.Plottables
             Xs = xs;
             Ys = ys;
             pixels = new Pixel[0];
-            highlighted = -1;
+            highlight = null;
             if (selected.Count > 0) { selected.Clear(); OnSelectionChanged(); }
         }
 
@@ -86,11 +86,12 @@ namespace AtlasPlot.Plottables
         private int[] draggingSet;   // DragMode.Selection: the points moved together
         private ScottPlot.Coordinates dragFrom;
 
-        public bool BeginDrag(Pixel pixel, float tolerance)
+        public bool BeginDrag(HitTestResult hit)
         {
-            if (DragMode == DragMode.None) return false;
-            int index = HitTest(pixel, tolerance);
-            if (index < 0) return false;
+            if (DragMode == DragMode.None || hit == null || hit.Plottable != this) return false;
+            int index = hit.Index;
+            if (index < 0 || index >= Xs.Length) return false;
+            Pixel pixel = float.IsNaN(hit.Pixel.X) ? pixels[index] : hit.Pixel;
             draggingAll = DragMode == DragMode.Plottable;
             draggingSet = DragMode == DragMode.Selection && selected.Contains(index) ? new List<int>(selected).ToArray() : null;
             DraggedIndex = draggingAll || draggingSet != null ? -1 : index;
@@ -197,6 +198,7 @@ namespace AtlasPlot.Plottables
                         canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectedSize / 2, ring);
                     }
 
+            int highlighted = highlight == null ? -1 : highlight.Index;
             if (highlighted >= 0 && highlighted < drawn.Length)
                 using (var fill = Paint(HighlightColor, SKPaintStyle.Fill, 0))
                 using (var edge = Paint(Colors.Black, SKPaintStyle.Stroke, 1))
@@ -214,7 +216,7 @@ namespace AtlasPlot.Plottables
 
         // AtlasPlot capabilities
 
-        public int HitTest(Pixel pixel, float tolerance)
+        public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             int best = -1;
             float bestDistance = tolerance;
@@ -223,15 +225,18 @@ namespace AtlasPlot.Plottables
                 float d = pixels[i].DistanceTo(pixel);
                 if (d <= bestDistance) { bestDistance = d; best = i; }
             }
-            return best;
+            if (best < 0) return null;
+            return new HitTestResult(this, best, new Coordinates3D(Xs[best], Ys[best], 0), bestDistance);
         }
 
         public IReadOnlyCollection<int> SelectedIndices { get { return new List<int>(selected); } }
 
         public event EventHandler SelectionChanged;
 
-        public void Select(int index, bool add)
+        public void Select(HitTestResult hit, bool add)
         {
+            if (hit == null || hit.Plottable != this) return;
+            int index = hit.Index;
             if (index < 0 || index >= Xs.Length) return;
             if (!add) selected.Clear();
             if (add && selected.Contains(index)) selected.Remove(index);   // Ctrl-click toggles
@@ -257,10 +262,10 @@ namespace AtlasPlot.Plottables
             if (changed) OnSelectionChanged();
         }
 
-        public int HighlightedIndex
+        public HitTestResult Highlight
         {
-            get { return highlighted; }
-            set { highlighted = value; }
+            get { return highlight; }
+            set { highlight = value; }
         }
 
         private void OnSelectionChanged()
