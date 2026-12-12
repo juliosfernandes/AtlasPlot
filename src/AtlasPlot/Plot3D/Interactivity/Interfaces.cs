@@ -1,30 +1,8 @@
 using System;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Plot3D.Interactivity
 {
-    /// <summary>A low-level input event coming from a control (like ScottPlot's IUserAction).</summary>
-    public interface IUserAction
-    {
-        string Description { get; }
-        DateTime DateTime { get; }
-    }
-
-    public interface IMouseAction : IUserAction
-    {
-        Pixel Pixel { get; }
-    }
-
-    public interface IMouseButtonAction : IMouseAction
-    {
-        MouseButton Button { get; }
-        bool IsPressed { get; }
-    }
-
-    public interface IKeyboardAction : IUserAction
-    {
-        Key Key { get; }
-    }
-
     /// <summary>
     /// Turns user actions into changes to the plot (like ScottPlot's IUserActionResponse). Responses are
     /// stateful: e.g. a drag remembers where it started.
@@ -45,7 +23,7 @@ namespace AtlasPlot.Plot3D.Interactivity
 
         /// <summary>
         /// The response wants exclusive access to the next actions (e.g. during a drag). While true, the
-        /// <see cref="UserInputProcessor"/> sends actions to this response only.
+        /// <see cref="Plot3DInputProcessor"/> sends actions to this response only.
         /// </summary>
         public bool IsPrimary;
 

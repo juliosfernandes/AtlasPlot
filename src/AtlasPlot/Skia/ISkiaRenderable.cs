@@ -17,6 +17,13 @@ namespace AtlasPlot.Skia
     /// so every export matches the screen. Axes that do not implement it (such as <see cref="Axes3D"/>, whose engine is renderer-neutral) are drawn
     /// by renderers registered with <see cref="SkiaBackend.RegisterRenderer{T}"/> instead.
     /// </summary>
+    /// <summary>A figure overlay that draws itself on the Skia canvas, over every axes.</summary>
+    public interface ISkiaOverlay : AtlasPlot.Overlays.IFigureOverlay
+    {
+        /// <summary>Draws the overlay over a figure of <paramref name="width"/> × <paramref name="height"/> pixels.</summary>
+        void Render(SKCanvas canvas, int width, int height, SkiaRenderOptions options);
+    }
+
     public interface ISkiaRenderable
     {
         /// <summary>Draws the axes inside <paramref name="rect"/> (figure pixels). The canvas is clipped to it.</summary>

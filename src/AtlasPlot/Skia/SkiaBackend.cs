@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using AtlasPlot.Overlays;
 using SkiaSharp;
 
 namespace AtlasPlot.Skia
@@ -88,7 +89,28 @@ namespace AtlasPlot.Skia
                 else DrawPlaceholder(canvas, item.Axes, r);
                 canvas.Restore();
             }
+
+            foreach (IFigureOverlay overlay in figure.Overlays.ToArray())
+            {
+                if (overlay == null || !overlay.IsVisible) continue;
+                var own = overlay as ISkiaOverlay;
+                if (own != null) own.Render(canvas, width, height, options);
+                var rect = overlay as RectangleOverlay;
+                if (rect != null) DrawRectangle(canvas, rect);
+            }
         }
+
+        private static void DrawRectangle(SKCanvas canvas, RectangleOverlay o)
+        {
+            var r = new SKRect(o.Rect.Left, o.Rect.Top, o.Rect.Right, o.Rect.Bottom);
+            using (var fill = new SKPaint { Color = ToSk(o.Fill), Style = SKPaintStyle.Fill, IsAntialias = true })
+                canvas.DrawRect(r, fill);
+            if (o.LineWidth > 0)
+                using (var line = new SKPaint { Color = ToSk(o.Line), Style = SKPaintStyle.Stroke, StrokeWidth = o.LineWidth, IsAntialias = true })
+                    canvas.DrawRect(r, line);
+        }
+
+        private static SKColor ToSk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
 
         // an axes this backend cannot draw: a frame with its name, so the layout stays visible
         private static void DrawPlaceholder(SKCanvas canvas, Axes axes, PixelRect r)

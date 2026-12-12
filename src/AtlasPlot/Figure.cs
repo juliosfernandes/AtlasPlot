@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AtlasPlot.Overlays;
 
 namespace AtlasPlot
 {
@@ -24,6 +25,12 @@ namespace AtlasPlot
 
         /// <summary>Height of the title band, in pixels, when there is a title.</summary>
         public float TitleHeight { get; set; } = 40;
+
+        /// <summary>
+        /// Things drawn over every axes, in figure pixels: the rectangle of a mouse drag, a player's control bar,
+        /// your own heads-up display. They take no part in layout or input.
+        /// </summary>
+        public List<IFigureOverlay> Overlays { get; } = new List<IFigureOverlay>();
 
         /// <summary>The axes of this figure, in the order they were added.</summary>
         public IReadOnlyList<Axes> Axes { get { return axes; } }

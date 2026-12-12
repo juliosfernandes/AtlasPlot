@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Plot3D.Interactivity;
 using AtlasPlot.Plot3D.Interactivity.UserActionResponses;
-using AtlasPlot.Plot3D.Interactivity.UserActions;
+using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's UserInputProcessor; try them in the demos.")]
+    [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's Plot3DInputProcessor; try them in the demos.")]
     public static class MouseAndKeyboard
     {
         [Recipe("Rotate with the left button", "Remap the defaults (right drag rotates, middle drag pans) to left drag rotates, right drag zooms and double-click autoscales, as in ScottPlot and MATLAB.")]
@@ -20,7 +21,7 @@ namespace AtlasPlot.Cookbook.Pages
             surface.ShowEdges = true;
             plot.Axes.ApplyStyle(AxesStyle.Matlab);
 
-            // In an app: run the lambda's body on controlPlot.UserInputProcessor (or AvaPlot3D / Plot3DView's)
+            // In an app: run the lambda's body on controlPlot.Plot3DInputProcessor (or AvaPlot3D / Plot3DView's)
             RecipeInteractions.Configure(plot, input =>
             {
                 var responses = input.UserActionResponses;
@@ -87,7 +88,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);   // after adding everything: fixed limits, never rescaled
             probe.MoveTo(plot, 0.6, -1.2, true);        // initial position (for this figure); the mouse moves it
 
-            // In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, probe);
+            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, probe);
             RecipeInteractions.Add(plot, probe);
         }
 
@@ -112,7 +113,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Axes.SetLimitsZ(-10, 10);                       // fixed limits: the view does not rescale mid-drag
             plot.Add.Colorbar(surface, "z");
 
-            // In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, new DragVertexZ(surface));
+            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragVertexZ(surface));
             RecipeInteractions.Add(plot, new DragVertexZ(surface));
         }
 
@@ -129,7 +130,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Axes.SetLimits(-4, 4, -4, 4, 0, 3);
             plot.Axes.EqualScale = true;                       // a cube looks like a cube
 
-            // In an app: controlPlot.UserInputProcessor.UserActionResponses.Insert(0, new DragObjects(cube, pyramid, new[] { sphere }));
+            // In an app: controlPlot.Plot3DInputProcessor.UserActionResponses.Insert(0, new DragObjects(cube, pyramid, new[] { sphere }));
             RecipeInteractions.Add(plot, new DragObjects(cube, pyramid, new[] { sphere }));
         }
     }
@@ -603,8 +604,8 @@ namespace AtlasPlot.Cookbook.Pages
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<IUserActionResponse>> Table =
             new System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<IUserActionResponse>>();
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<UserInputProcessor>>> Setups =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<UserInputProcessor>>>();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<Plot3DInputProcessor>>> Setups =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Plot, List<Action<Plot3DInputProcessor>>>();
 
         /// <summary>Puts a response first in line (it sees every action before the defaults).</summary>
         public static void Add(Plot plot, IUserActionResponse response)
@@ -613,18 +614,18 @@ namespace AtlasPlot.Cookbook.Pages
         }
 
         /// <summary>Any change to the control's responses, applied after the defaults are restored.</summary>
-        public static void Configure(Plot plot, Action<UserInputProcessor> setup)
+        public static void Configure(Plot plot, Action<Plot3DInputProcessor> setup)
         {
             Setups.GetOrCreateValue(plot).Add(setup);
         }
 
         /// <summary>Restores the default responses, then puts the plot's own responses first.</summary>
-        public static void Apply(Plot plot, UserInputProcessor input)
+        public static void Apply(Plot plot, Plot3DInputProcessor input)
         {
             input.RestoreDefaults();
-            List<Action<UserInputProcessor>> setups;
+            List<Action<Plot3DInputProcessor>> setups;
             if (Setups.TryGetValue(plot, out setups))
-                foreach (Action<UserInputProcessor> setup in setups) setup(input);
+                foreach (Action<Plot3DInputProcessor> setup in setups) setup(input);
             List<IUserActionResponse> responses;
             if (!Table.TryGetValue(plot, out responses)) return;
             for (int k = responses.Count - 1; k >= 0; k--) input.UserActionResponses.Insert(0, responses[k]);

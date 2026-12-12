@@ -1,6 +1,6 @@
 using System;
 
-namespace AtlasPlot.Plot3D.Interactivity.UserActions
+namespace AtlasPlot.Interactivity.UserActions
 {
     public abstract class MouseButtonActionBase : IMouseButtonAction
     {

@@ -1,0 +1,122 @@
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+
+namespace AtlasPlot.Cookbook.Pages
+{
+    // These recipes feed mouse actions to the figure's UserInputProcessor by hand, as a control does, so the docs can
+    // show each step. In an application the control (FigureControl) owns the processor and passes it the real mouse.
+    [CookbookCategory(4, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.")]
+    public static class Interaction
+    {
+        [Recipe("Zoom rectangle", "Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.")]
+        public static void ZoomRectangle(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = new UserInputProcessor(figure);
+            input.SetSize(640, 480);   // the size the figure is drawn at (a control does this)
+            input.Process(new LeftMouseDown(new Pixel(220, 120)));
+            input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
+        }
+
+        [Recipe("Zoomed to the rectangle", "Releasing the button ends the gesture: the rectangle disappears and the axes shows what was inside it.")]
+        public static void ZoomedIn(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new LeftMouseDown(new Pixel(220, 120)));
+            input.Process(new MouseMove(new Pixel(430, 330)));
+            input.Process(new LeftMouseUp(new Pixel(430, 330)));
+        }
+
+        [Recipe("Reset rectangle", "The same drag from right to left draws a red rectangle; releasing it resets the view (autoscale).")]
+        public static void ResetRectangle(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new LeftMouseDown(new Pixel(430, 330)));
+            input.Process(new MouseMove(new Pixel(220, 120)));
+        }
+
+        [Recipe("Selection rectangle", "With Ctrl held the rectangle selects what is inside it (left to right, blue) or deselects it (right to left, gray), in axes whose items support it.")]
+        public static void SelectionRectangle(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new KeyDown(StandardKeys.Control));
+            input.Process(new LeftMouseDown(new Pixel(250, 150)));
+            input.Process(new MouseMove(new Pixel(420, 320)));
+        }
+
+        [Recipe("Zoom to a rectangle in 3D", "In a 3D axes the rectangle zoom centers the view on the rectangle and fits its larger side to the view.")]
+        public static void ZoomRectangle3D(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new LeftMouseDown(new Pixel(280, 100)));
+            input.Process(new MouseMove(new Pixel(420, 230)));
+            input.Process(new LeftMouseUp(new Pixel(420, 230)));
+        }
+
+        [Recipe("Cancel an action", "ActionStarting runs before every action: setting Cancel stops it. Here the right drag that would rotate the 3D view does nothing.")]
+        public static void CancelAction(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+            var input = new UserInputProcessor(figure);
+            input.ActionStarting += (sender, e) =>
+            {
+                if (e.Intent == FigureIntent.Rotate) e.Cancel = true;
+            };
+
+            input.Process(new RightMouseDown(new Pixel(300, 240)));
+            input.Process(new MouseMove(new Pixel(500, 240)));
+            input.Process(new RightMouseUp(new Pixel(500, 240)));
+        }
+
+        [Recipe("Replace what an intent does", "DefaultActions maps each intent to the code that does it. Replacing AutoScale makes the middle click (and the reset rectangle) go to fixed limits instead.")]
+        public static void ReplaceDefaultAction(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = new UserInputProcessor(figure);
+            input.DefaultActions[FigureIntent.AutoScale] = e =>
+            {
+                axes.Plot.Axes.SetLimits(0, 100, -5, 5);
+                e.Changed = true;
+            };
+
+            input.Process(new MiddleMouseDown(new Pixel(320, 240)));
+            input.Process(new MiddleMouseUp(new Pixel(320, 240)));   // a middle click
+        }
+
+        [Recipe("React after an action", "ActionCompleted reports every action that was done: its intent, its axes and its values. Here it writes the zoom rectangle into the title.")]
+        public static void AfterAction(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = new UserInputProcessor(figure);
+            input.ActionCompleted += (sender, e) =>
+            {
+                if (e.Intent == FigureIntent.ZoomToRectangle)
+                    axes.Plot.Title(string.Format("zoomed to a {0:0} x {1:0} px rectangle", e.Rectangle.Width, e.Rectangle.Height));
+            };
+
+            input.Process(new LeftMouseDown(new Pixel(150, 150)));
+            input.Process(new MouseMove(new Pixel(400, 300)));
+            input.Process(new LeftMouseUp(new Pixel(400, 300)));
+        }
+    }
+}

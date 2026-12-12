@@ -134,8 +134,17 @@ namespace AtlasPlot
             canvas.Restore();
         }
 
+        // ScottPlot maps pixels to coordinates with its last render: lay the plot out (without drawing) if it has none
+        private void EnsureLaidOut()
+        {
+            if (Plot.RenderManager.LastRender.Count > 0 || LastRect.Width < 1 || LastRect.Height < 1) return;
+            using (var canvas = new SKNoDrawCanvas((int)LastRect.Right + 1, (int)LastRect.Bottom + 1))
+                Render(canvas, LastRect, new SkiaRenderOptions());
+        }
+
         public void Pan(float dx, float dy)
         {
+            EnsureLaidOut();
             // ScottPlot moves the limits, the opposite way to the content, and its Y axis points up
             Plot.Axes.Pan(new ScottPlot.PixelOffset(-dx, dy));
             PushLimits();
@@ -143,12 +152,14 @@ namespace AtlasPlot
 
         public void Zoom(double factor, Pixel center)
         {
+            EnsureLaidOut();
             Plot.Axes.Zoom(new ScottPlot.Pixel(center.X, center.Y), factor, factor);
             PushLimits();
         }
 
         public void ZoomTo(PixelRect rectangle)
         {
+            EnsureLaidOut();
             ScottPlot.Coordinates a = Plot.GetCoordinates(rectangle.Left, rectangle.Bottom);
             ScottPlot.Coordinates b = Plot.GetCoordinates(rectangle.Right, rectangle.Top);
             Plot.Axes.SetLimits(a.X, b.X, a.Y, b.Y);

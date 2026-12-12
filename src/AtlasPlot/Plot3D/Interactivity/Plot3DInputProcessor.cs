@@ -1,20 +1,21 @@
 using System.Collections.Generic;
 using AtlasPlot.Plot3D.Interactivity.UserActionResponses;
-using AtlasPlot.Plot3D.Interactivity.UserActions;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Plot3D.Interactivity
 {
     /// <summary>
     /// Receives <see cref="IUserAction"/>s from a control and dispatches them to the
-    /// <see cref="UserActionResponses"/> (like ScottPlot's UserInputProcessor). A response that returns
+    /// <see cref="UserActionResponses"/> (like ScottPlot's Plot3DInputProcessor). A response that returns
     /// <see cref="ResponseInfo.IsPrimary"/> receives all following actions until it releases.
     /// </summary>
-    public class UserInputProcessor
+    public class Plot3DInputProcessor
     {
         private readonly IPlotControl3D control;
         private IUserActionResponse primaryResponse;
 
-        public UserInputProcessor(IPlotControl3D control)
+        public Plot3DInputProcessor(IPlotControl3D control)
         {
             this.control = control;
             UserActionResponses = DefaultResponses();

@@ -31,6 +31,26 @@ namespace AtlasPlot
         void Rotate(double azimuth, double elevation);
     }
 
+    /// <summary>The items of the axes (points, curves, surfaces) can be selected with a click.</summary>
+    public interface IItemSelectable
+    {
+        /// <summary>
+        /// Selects the item under <paramref name="pixel"/>; <paramref name="add"/> keeps the current selection (Ctrl),
+        /// otherwise it is replaced. A click on nothing clears the selection unless <paramref name="add"/>.
+        /// </summary>
+        void SelectAt(Pixel pixel, bool add);
+
+        /// <summary>Deselects everything.</summary>
+        void ClearSelection();
+    }
+
+    /// <summary>The items inside a rectangle drawn with the mouse can be selected or deselected.</summary>
+    public interface IRegionSelectable
+    {
+        /// <summary>Selects (or, with <paramref name="deselect"/>, deselects) the items inside <paramref name="rectangle"/>.</summary>
+        void SelectRegion(PixelRect rectangle, bool deselect);
+    }
+
     /// <summary>The view can fit its content.</summary>
     public interface IAutoScalable
     {
