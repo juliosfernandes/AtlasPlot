@@ -1,0 +1,24 @@
+[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · **Axes** · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+
+# Axes
+
+*Planned.* An axes is one coordinate system in a figure, with its own:
+
+- **coordinate system**: Cartesian 2D, polar, Cartesian 3D, and later cylindrical and spherical;
+- **scale** per axis: linear, logarithmic, categories (bar charts), dates;
+- **view**: limits (2D) or a camera (3D);
+- **decorations**: ticks, grid, labels, colorbars;
+- **plottables**.
+
+Coordinate systems are transformations onto two drawing spaces only, a 2D canvas and a 3D scene: polar maps (r, θ) to
+a plane, cylindrical and spherical map to 3D space. A bar chart is a Cartesian 2D axes with a category scale, not a
+coordinate system of its own.
+
+2D axes (Cartesian and polar) are implemented with [ScottPlot](https://scottplot.net) 5; 3D axes come from Plot3D.
+
+| matplotlib | AtlasPlot |
+|---|---|
+| `add_subplot(projection='polar')` | 2D axes, polar coordinate system |
+| `add_subplot(projection='3d')` | 3D axes |
+| `ax.set_xscale('log')` | axis scale |
+| `ax.sharex(other)`, `ax.twinx()` | linked axes ([Layout](layout.md)) |

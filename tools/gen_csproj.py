@@ -12,6 +12,9 @@ GUIDS = {
     'AtlasPlot.OpenGL': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E03}',
     'AtlasPlot.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}',
     'AtlasPlot.Demo': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E05}',
+    'AtlasPlot.Cookbook': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E06}',
+    'AtlasPlot.RenderTests': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E07}',
+    'AtlasPlot.Examples.Headless': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E08}',
 }
 
 def ref(name, version, path):
@@ -178,12 +181,32 @@ csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + G
        netstandard=True)
 packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# the cookbook recipes (the code of the documentation) and the program that renders their figures
+csproj('AtlasPlot.Cookbook', 'src/tests/AtlasPlot.Cookbook', 'Library', '', neutral_sys,
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')])
+packages('src/tests/AtlasPlot.Cookbook')
+
+csproj('AtlasPlot.RenderTests', 'src/tests/AtlasPlot.RenderTests', 'Exe', SKIA, core_sys,
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
+        ('AtlasPlot.Cookbook', '..\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj')], netstandard=True)
+packages('src/tests/AtlasPlot.RenderTests', PK_SKIA)
+
+# complete example programs, shown in the documentation
+csproj('AtlasPlot.Examples.Headless', 'src/examples/AtlasPlot.Examples.Headless', 'Exe', SKIA, core_sys,
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.Skia', '..\\..\\AtlasPlot.Skia\\AtlasPlot.Skia.csproj')], netstandard=True)
+packages('src/examples/AtlasPlot.Examples.Headless', PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Skia', 'AtlasPlot.Skia\\AtlasPlot.Skia.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
-                ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj')]
+                ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
+                ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
+                ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),
+                ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']

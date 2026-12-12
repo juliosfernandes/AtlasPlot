@@ -1,0 +1,46 @@
+[Home](README.md) · **Getting started** · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+
+# Getting started
+
+## Install
+
+AtlasPlot is not on NuGet yet. Clone the repository and open `src/AtlasPlot.sln` in Visual Studio 2017 or later
+(.NET Framework 4.6.1, C# 7.3), or build the netstandard2.0 libraries with the dotnet SDK.
+
+## Your first figure, saved as an image
+
+A complete program: it builds a figure and saves it as a PNG, with no window.
+
+<!-- include: src/examples/AtlasPlot.Examples.Headless/Program.cs -->
+```cs
+// A complete program: build a figure and save it as an image, with no window.
+// Shown in docs/getting-started.md (tools/make_docs.py copies this file there).
+using AtlasPlot;
+using AtlasPlot.Skia;
+
+namespace AtlasPlot.Examples.Headless
+{
+    internal static class Program
+    {
+        private static void Main()
+        {
+            var figure = new Figure();
+            figure.Title = "Hello, AtlasPlot";
+
+            SkiaBackend.SavePng(figure, "hello.png", 640, 480);
+        }
+    }
+}
+```
+<sub>source: [`src/examples/AtlasPlot.Examples.Headless/Program.cs`](../src/examples/AtlasPlot.Examples.Headless/Program.cs)</sub>
+<!-- /include -->
+
+## Your first figure in a window
+
+Add a `FigureControl` (namespace `AtlasPlot.WinForms`) to a form and work with its `Figure`; see
+[`src/tests/AtlasPlot.Demo`](../src/tests/AtlasPlot.Demo/Program.cs).
+
+## Next
+
+- The [Cookbook](cookbook/README.md): one recipe per task, each with its figure.
+- [Figures](figures.md) and [Axes](axes.md): the two concepts everything else builds on.

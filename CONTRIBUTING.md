@@ -1,0 +1,46 @@
+# Contributing
+
+## Code
+
+- Everything in the repository is in English: code, comments, docs, commit messages.
+- The libraries target .NET Framework 4.6.1 with C# 7.3, so that Visual Studio 2017 (Express included) builds them.
+  The core (`AtlasPlot`) stays platform-neutral: no System.Drawing, SkiaSharp or OpenGL.
+- After adding or removing a `.cs` file, run `python tools/gen_csproj.py` (the old-style projects list every file).
+
+## Documentation
+
+The goal: a reader learns the API from short, runnable examples, and every picture in the docs comes from the code
+next to it.
+
+### Where things go
+
+| Kind | Place | Purpose |
+|---|---|---|
+| Getting started | `docs/getting-started.md` | the first figure in a few minutes |
+| Cookbook recipe | `src/tests/AtlasPlot.Cookbook/Cookbook/*.cs` | one task, one figure, one short code block |
+| Guide | `docs/*.md` | one concept explained (figures, axes, layout, ...), linking to recipes |
+| Example program | `src/examples/*` | a complete program (a window, a headless renderer, ...) |
+| API reference | XML comments | every public type and member |
+
+### Rules
+
+1. **Every feature gets a recipe.** A new plottable, option or interaction is not done until a recipe shows it.
+2. **Recipes are short and complete.** The method body is all the reader sees: it must make sense on its own and be
+   copy-pasteable. Take data from `SampleData` rather than generating it inline. Aim for under 15 lines.
+3. **One idea per recipe.** Its title names the task ("Logarithmic axis"), its description says what the reader learns
+   in one or two sentences.
+4. **Never paste code into a page by hand.** Recipes are copied by `tools/make_docs.py`; complete programs go in
+   `src/examples` and into a page with `<!-- include: path -->` ... `<!-- /include -->`.
+5. **Guides explain, recipes show.** A guide links to the recipes for each idea instead of repeating their code.
+6. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit.
+7. **Say how it compares to matplotlib** where a reader would look for it: guides end with a matplotlib → AtlasPlot
+   table.
+
+### Adding a recipe
+
+1. Add a `public static void Name(Figure figure)` method with `[Recipe("Title", "Description")]` to a class marked
+   `[CookbookCategory(order, "slug", "Title", "Description")]` in `src/tests/AtlasPlot.Cookbook/Cookbook`. A new
+   class is a new cookbook page.
+2. Run `python tools/gen_csproj.py` if you added a file.
+3. Push. The CI renders every recipe, regenerates `docs/` and commits it on main. Locally:
+   run `AtlasPlot.RenderTests.exe render-output`, then `python tools/make_docs.py render-output`.

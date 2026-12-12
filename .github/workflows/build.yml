@@ -7,6 +7,8 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write   # commits the regenerated docs on main
     steps:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
@@ -29,6 +31,34 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "demo exited with $($p.ExitCode)" }
           if (-not (Test-Path demo.png)) { throw "demo.png was not written" }
           Write-Host "demo.png: $((Get-Item demo.png).Length) bytes"
+      - name: Render every cookbook recipe
+        run: src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output
+      - name: Run the headless example
+        shell: pwsh
+        run: |
+          Push-Location src/examples/AtlasPlot.Examples.Headless/bin/Release
+          ./AtlasPlot.Examples.Headless.exe
+          if (-not (Test-Path hello.png)) { throw "hello.png was not written" }
+          Pop-Location
+      - name: Regenerate the documentation
+        run: python tools/make_docs.py render-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: |
+            docs
+            render-output
+      # docs/ always shows the code of the last commit on main and the figures it draws
+      - name: Commit the regenerated documentation (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs README.md
+          if git diff --cached --quiet; then echo "docs up to date"; exit 0; fi
+          git commit -q -m "docs: regenerate from the cookbook recipes"
+          git push -q origin HEAD:main
       # the platform-neutral libraries also build as netstandard2.0 with the dotnet SDK
       - name: Build the netstandard2.0 libraries
         run: |
