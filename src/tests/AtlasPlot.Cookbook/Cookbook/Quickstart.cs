@@ -1,4 +1,4 @@
-namespace AtlasPlot.Cookbook.Recipes
+namespace AtlasPlot.Cookbook.Pages
 {
     // How to write a recipe (see CONTRIBUTING.md, "Documentation"):
     // - one class per cookbook page, marked [CookbookCategory(order, slug, title, description)];
