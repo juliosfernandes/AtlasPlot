@@ -92,5 +92,16 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseMove(new Pixel(390, 300)));
             input.Process(new LeftMouseUp(new Pixel(390, 300)));
         }
+
+        [Recipe("Highlight in 3D", "The point of a 3D scatter under the mouse is highlighted the same way as in 2D. Axes3D.GetPixel gives the figure pixel of a data point.")]
+        public static void Hover3D(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            double[] xs = SampleData.RandomNormal(1, 60), ys = SampleData.RandomNormal(2, 60), zs = SampleData.RandomNormal(3, 60);
+            axes.Plot.Add.ScatterPoints(xs, ys, zs);
+
+            var input = new UserInputProcessor(figure);
+            input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
+        }
     }
 }

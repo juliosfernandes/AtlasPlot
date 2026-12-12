@@ -11,6 +11,36 @@ namespace AtlasPlot
         public Axes3D()
         {
             Plot = new Plot3D.Plot();
+            ApplyDefaultStyle();
+        }
+
+        // the same look as Axes2D: white panels, light gray major grid, very light minor grid (10 divisions),
+        // black box, ticks pointing inward, no minor tick marks
+        private void ApplyDefaultStyle()
+        {
+            Plot3D.Grids.DefaultGrid3D grid = Plot.Axes.DefaultGrid;
+            grid.PaneFillColor = Colors.White;
+            grid.MajorLineStyle.Color = new Color(212, 212, 212);
+            grid.MajorLineStyle.Width = 1;
+            grid.MajorLineStyle.Pattern = LinePattern.Solid;
+            grid.MinorLineStyle.Color = new Color(239, 239, 239);
+            grid.MinorLineStyle.Width = 1;
+            grid.MinorLineStyle.Pattern = LinePattern.Solid;
+            grid.SetMinor(true);
+            grid.BoxLineStyle.Color = Colors.Black;
+            grid.BoxLineStyle.Width = 1;
+
+            foreach (Plot3D.IAxis3D axis in new[] { Plot.Axes.XAxis, Plot.Axes.YAxis, Plot.Axes.ZAxis })
+            {
+                var axisBase = axis as Plot3D.AxisPanels.Axis3DBase;
+                if (axisBase != null)
+                {
+                    axisBase.TickDirection = Plot3D.TickDirection.In;
+                    axisBase.ShowMinorTicks = false;
+                }
+                var ticks = axis.TickGenerator as Plot3D.TickGenerators.NumericAutomatic;
+                if (ticks != null) ticks.MinorTickDivisions = 10;
+            }
         }
 
         /// <summary>The 3D plot that holds this axes' content: plottables, camera, axes, lighting, legend.</summary>
@@ -133,6 +163,17 @@ namespace AtlasPlot
                 var region = p as ISelectableRegion;
                 if (region != null) region.SelectRegion(local, deselect);
             }
+        }
+
+        /// <summary>
+        /// The figure pixel where the data point <paramref name="point"/> is drawn (NaN when it is behind the camera).
+        /// </summary>
+        public Pixel GetPixel(Coordinates3D point)
+        {
+            if (!EnsureScene()) return new Pixel(float.NaN, float.NaN);
+            Pixel local;
+            if (!Plot.Axes.Primary.TryGetPixel(point, out local)) return new Pixel(float.NaN, float.NaN);
+            return new Pixel(local.X + LastRect.Left, local.Y + LastRect.Top);
         }
 
         public bool HoverAt(Pixel pixel)

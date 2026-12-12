@@ -140,8 +140,11 @@ namespace AtlasPlot.Plot3D.Plottables
             return new LegendItem { LabelText = LegendText };
         }
 
-        public Color SelectionColor { get; set; } = new Color(255, 69, 0);
-        public float SelectionMarkerSize { get; set; } = 12f;
+        /// <summary>Color of the ring around selected elements (the same as Scatter2D's).</summary>
+        public Color SelectionColor { get; set; } = new Color(255, 130, 0);
+
+        /// <summary>Diameter (screen pixels) of the ring around selected points.</summary>
+        public float SelectionMarkerSize { get; set; } = 11f;
 
         #region Hover highlight
 
@@ -149,14 +152,14 @@ namespace AtlasPlot.Plot3D.Plottables
         // response from IHitTestable3D hits). These are just the built-in plottables' own options for drawing it.
 
         /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
-        public bool IsHighlightEnabled { get; set; }
+        public bool IsHighlightEnabled { get; set; } = true;
 
         public HighlightTarget HighlightTarget { get; set; } = HighlightTarget.Element;
 
         public Color HighlightColor { get; set; } = new Color(255, 190, 0);
 
-        /// <summary>Diameter (screen pixels) of the ring drawn around a highlighted point or vertex.</summary>
-        public float HighlightMarkerSize { get; set; } = 16f;
+        /// <summary>Diameter (screen pixels) of the marker drawn over a highlighted point or vertex.</summary>
+        public float HighlightMarkerSize { get; set; } = 10f;
 
         /// <summary>The hover hit on this plottable in the current frame, or null (also null when highlighting is off).</summary>
         protected HitTestResult GetHover(RenderPack rp)
@@ -183,13 +186,16 @@ namespace AtlasPlot.Plot3D.Plottables
             // hit coordinates are on the axes; element coordinates are in the body frame
             Coordinates3D c = hit.Kind == HitElementKind.Face ? hit.Coordinates : ToAxes(GetElementCoordinates(hit.Index));
             highlightMesh.Set(new[] { (float)c.X, (float)c.Y, (float)c.Z });
+            // filled, with a black edge, as Scatter2D draws it
             rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
             {
-                Color = HighlightColor,
-                PointSize = HighlightMarkerSize,
-                PointShape = MarkerShape.OpenCircle,
-                PointLineWidth = 3f,
+                Color = HighlightColor, PointSize = HighlightMarkerSize, PointShape = MarkerShape.FilledCircle,
                 Depth = DepthMode.Disabled,
+            });
+            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
+            {
+                Color = Colors.Black, PointSize = HighlightMarkerSize, PointShape = MarkerShape.OpenCircle,
+                PointLineWidth = 1f, Depth = DepthMode.Disabled,
             });
         }
 
@@ -300,12 +306,18 @@ namespace AtlasPlot.Plot3D.Plottables
                 selectionDirty = false;
             }
 
-            // white halo, then colored marker
+            // a ring with a white halo, as Scatter2D draws it
             var mvp = ModelToClip;
-            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
-                new DrawStyle { Color = Colors.White, PointSize = SelectionMarkerSize + 4f, Depth = DepthMode.Disabled });
-            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp,
-                new DrawStyle { Color = SelectionColor, PointSize = SelectionMarkerSize, Depth = DepthMode.Disabled });
+            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp, new DrawStyle
+            {
+                Color = Colors.White, PointSize = SelectionMarkerSize, PointShape = MarkerShape.OpenCircle,
+                PointLineWidth = 4f, Depth = DepthMode.Disabled,
+            });
+            rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp, new DrawStyle
+            {
+                Color = SelectionColor, PointSize = SelectionMarkerSize, PointShape = MarkerShape.OpenCircle,
+                PointLineWidth = 2f, Depth = DepthMode.Disabled,
+            });
         }
 
         #endregion
