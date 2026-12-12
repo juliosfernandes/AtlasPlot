@@ -30,6 +30,25 @@ with a higher z-order.
 | `AtlasPlot.OpenGL` | OpenGL backend for 3D axes | |
 | `AtlasPlot.WinForms` | the Windows Forms control | OpenTK.GLControl |
 | `tests/AtlasPlot.Demo` | demo application | |
+| `tests/AtlasPlot.Cookbook` | the cookbook recipes (the code shown in the docs) | |
+| `tests/AtlasPlot.RenderTests` | renders every recipe for the docs | SkiaSharp |
+| `examples/*` | complete example programs shown in the docs | |
+
+## Documentation
+
+Start with the [documentation](docs/README.md): [Getting started](docs/getting-started.md), the
+[Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
+
+<!-- cookbook:begin -->
+1 recipes in 1 categories. Click a figure to see its code.
+
+**[Quickstart](docs/cookbook/quickstart.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-empty-figure"><img src="docs/images/cookbook/quickstart-empty-figure.png" width="200" alt="An empty figure"><br><sub>An empty figure</sub></a></td></tr>
+</table>
+
+<!-- cookbook:end -->
 
 ## Building
 
@@ -41,7 +60,15 @@ with a higher z-order.
 The old-style project files list every source file. After adding or removing a `.cs` file, run
 `python tools/gen_csproj.py` to regenerate them and the solution.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), including the rules for documentation and recipes.
+
 ## Credits
 
 AtlasPlot grows out of [Plot3D](https://github.com/juliosfernandes/Plot3D), and its design follows
 [ScottPlot](https://scottplot.net) 5 and [matplotlib](https://matplotlib.org).
+
+## License
+
+[MIT](LICENSE).
