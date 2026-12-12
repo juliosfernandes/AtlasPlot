@@ -139,11 +139,11 @@ namespace AtlasPlot
             int w = (int)System.Math.Round(LastRect.Width), h = (int)System.Math.Round(LastRect.Height);
             if (w < 1 || h < 1) return Plot.LastRender != null;
             if (Plot.LastRender != null && Plot.LastRender.Size.Width == w && Plot.LastRender.Size.Height == h) return true;
-            Plot.Render(new Skia.Plot3D.SkiaBackend3D(), w, h);
+            Plot.RenderScreen(new Skia.Plot3D.SkiaBackend3D(), w, h);
             if (AutoZoomOnRender)
             {
                 Plot.AutoZoom();
-                Plot.Render(new Skia.Plot3D.SkiaBackend3D(), w, h);
+                Plot.RenderScreen(new Skia.Plot3D.SkiaBackend3D(), w, h);
             }
             return true;
         }
