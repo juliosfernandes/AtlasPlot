@@ -1,5 +1,5 @@
 using System;
-using AtlasPlot.Plot3D.Interactivity;
+using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity;
 
@@ -7,7 +7,7 @@ namespace AtlasPlot.Plot3D.Animations
 {
     /// <summary>
     /// Mouse and keyboard for a <see cref="PlayerOverlay"/>. Put it first in
-    /// <see cref="Plot3DInputProcessor.UserActionResponses"/>: it takes what happens on the control bar and the player
+    /// <see cref="UserInputProcessor.Responses"/>: it takes what happens on the control bar and the player
     /// keys, and lets everything else through to pan, rotate and zoom.
     /// <list type="bullet">
     /// <item>Bar: click or drag the progress bar to scrub; buttons as shown.</item>
@@ -15,7 +15,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// <item>Keys: Space or K play/pause, J/L ±10 s, Left/Right ±5 s, comma/period one frame, Home/End, 0–9 jump to 0–90%, F fullscreen, Escape leaves fullscreen.</item>
     /// </list>
     /// </summary>
-    public class PlayerInputResponse : IUserActionResponse
+    public class PlayerInputResponse : Axes3DResponse
     {
         private bool wasPlayingBeforeScrub;
         private PlayerElement pressed = PlayerElement.None;
@@ -25,7 +25,7 @@ namespace AtlasPlot.Plot3D.Animations
         private int pressedRow = -1;        // menu row pressed (activated on release)
         private bool menuSwallow;           // a click outside the open menu: closes it, nothing else
 
-        public PlayerInputResponse(PlayerOverlay overlay)
+        public PlayerInputResponse(Axes3D axes, PlayerOverlay overlay) : base(axes)
         {
             Overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
         }
@@ -43,9 +43,9 @@ namespace AtlasPlot.Plot3D.Animations
         /// <summary>Seconds moved by the arrow keys and the back/forward buttons (default 5).</summary>
         public double ShortStep { get; set; } = 5;
 
-        public ResponseInfo Execute(Plot plot, IUserAction userAction, KeyboardState keys)
+        protected override InputResult Execute(Plot plot, IUserAction userAction, KeyboardState keys)
         {
-            if (!Overlay.IsVisible) return ResponseInfo.NoActionRequired;
+            if (!Overlay.IsVisible) return InputResult.None;
 
             var move = userAction as MouseMove;
             if (move != null) return OnMove(move.Pixel);
@@ -55,7 +55,7 @@ namespace AtlasPlot.Plot3D.Animations
                 Overlay.MouseInside = false;
                 bool changed = Overlay.Hover != PlayerElement.None;
                 Overlay.Hover = PlayerElement.None;
-                return changed ? ResponseInfo.Refresh : ResponseInfo.NoActionRequired;
+                return changed ? InputResult.Redraw : InputResult.None;
             }
 
             var button = userAction as IMouseButtonAction;
@@ -63,7 +63,7 @@ namespace AtlasPlot.Plot3D.Animations
                 && Overlay.ElementAt(button.Pixel) != PlayerElement.Menu)
             {
                 Overlay.CloseSettings();   // any click outside closes the menu; rotate and pan still start
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
             if (button != null && button.Button == StandardMouseButtons.Left)
                 return button.IsPressed ? OnDown(button.Pixel) : OnUp(button.Pixel);
@@ -74,17 +74,17 @@ namespace AtlasPlot.Plot3D.Animations
                 if (Overlay.ElementAt(wp) == PlayerElement.Menu)
                 {
                     Overlay.MenuScroll(userAction is MouseWheelUp ? -36 : 36);
-                    return ResponseInfo.RefreshHandled;
+                    return InputResult.Done;
                 }
             }
 
             var key = userAction as KeyDown;
             if (key != null) return OnKey(key.Key);
 
-            return ResponseInfo.NoActionRequired;
+            return InputResult.None;
         }
 
-        private ResponseInfo OnMove(Pixel p)
+        private InputResult OnMove(Pixel p)
         {
             Overlay.MouseInside = true;
             bool wasShown = Overlay.IsBarShown;
@@ -94,9 +94,9 @@ namespace AtlasPlot.Plot3D.Animations
             {
                 Overlay.HoverX = p.X;
                 Player.Seek(Overlay.TimeAt(p.X));
-                return ResponseInfo.RefreshPrimary;
+                return InputResult.Primary;
             }
-            if (pressed != PlayerElement.None || pressedRow >= 0 || menuSwallow) return ResponseInfo.RefreshPrimary;
+            if (pressed != PlayerElement.None || pressedRow >= 0 || menuSwallow) return InputResult.Primary;
 
             if (Overlay.IsMenuOpen && Overlay.ElementAt(p) == PlayerElement.Menu)
             {
@@ -104,7 +104,7 @@ namespace AtlasPlot.Plot3D.Animations
                 bool changedRow = row != Overlay.MenuHover;
                 Overlay.MenuHover = row;
                 Overlay.Hover = PlayerElement.Menu;
-                return changedRow ? ResponseInfo.RefreshHandled : new ResponseInfo { Handled = true };
+                return changedRow ? InputResult.Done : new InputResult { Handled = true };
             }
             if (Overlay.IsMenuOpen && Overlay.MenuHover >= 0) Overlay.MenuHover = -1;
 
@@ -114,11 +114,11 @@ namespace AtlasPlot.Plot3D.Animations
             bool onBar = Overlay.Hover != PlayerElement.Scene && Overlay.Hover != PlayerElement.None;
             bool redraw = !wasShown || before != Overlay.Hover || Overlay.Hover == PlayerElement.Progress;
             if (sceneDownValid && Distance(p, sceneDown) > 4) sceneDownValid = false;   // a drag, not a click
-            if (onBar) return redraw ? ResponseInfo.RefreshHandled : new ResponseInfo { Handled = true };
-            return redraw ? ResponseInfo.Refresh : ResponseInfo.NoActionRequired;
+            if (onBar) return redraw ? InputResult.Done : new InputResult { Handled = true };
+            return redraw ? InputResult.Redraw : InputResult.None;
         }
 
-        private ResponseInfo OnDown(Pixel p)
+        private InputResult OnDown(Pixel p)
         {
             Overlay.NoteActivity();
             PlayerElement element = Overlay.ElementAt(p);
@@ -127,13 +127,13 @@ namespace AtlasPlot.Plot3D.Animations
                 if (element == PlayerElement.Menu)
                 {
                     pressedRow = Overlay.MenuRowAt(p);
-                    return ResponseInfo.RefreshPrimary;
+                    return InputResult.Primary;
                 }
                 if (element != PlayerElement.Settings)
                 {
                     Overlay.CloseSettings();   // a click outside closes the menu and does nothing else
                     menuSwallow = true;
-                    return ResponseInfo.RefreshPrimary;
+                    return InputResult.Primary;
                 }
             }
             if (element == PlayerElement.Scene || element == PlayerElement.None && !Overlay.IsBarShown)
@@ -141,7 +141,7 @@ namespace AtlasPlot.Plot3D.Animations
                 sceneDown = p;
                 sceneDownTime = DateTime.UtcNow;
                 sceneDownValid = true;
-                return ResponseInfo.NoActionRequired;   // pan, rotate, selection... still get it
+                return InputResult.None;   // pan, rotate, selection... still get it
             }
 
             if (element == PlayerElement.Progress)
@@ -151,19 +151,19 @@ namespace AtlasPlot.Plot3D.Animations
                 Overlay.IsScrubbing = true;
                 Overlay.HoverX = p.X;
                 Player.Seek(Overlay.TimeAt(p.X));
-                return ResponseInfo.RefreshPrimary;
+                return InputResult.Primary;
             }
 
             pressed = element;
-            return ResponseInfo.RefreshPrimary;   // the bar takes the click: nothing below reacts
+            return InputResult.Primary;   // the bar takes the click: nothing below reacts
         }
 
-        private ResponseInfo OnUp(Pixel p)
+        private InputResult OnUp(Pixel p)
         {
             if (menuSwallow)
             {
                 menuSwallow = false;
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
             if (pressedRow >= 0)
             {
@@ -174,14 +174,14 @@ namespace AtlasPlot.Plot3D.Animations
                     Overlay.ActivateRow(row);
                     Overlay.MenuHover = Overlay.IsMenuOpen ? Overlay.MenuRowAt(p) : -1;
                 }
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
 
             if (Overlay.IsScrubbing)
             {
                 Overlay.IsScrubbing = false;
                 if (wasPlayingBeforeScrub) Player.Play();
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
 
             if (pressed != PlayerElement.None)
@@ -189,7 +189,7 @@ namespace AtlasPlot.Plot3D.Animations
                 PlayerElement element = pressed;
                 pressed = PlayerElement.None;
                 if (Overlay.ElementAt(p) == element) Activate(element);
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
 
             if (sceneDownValid && ClickToTogglePlay && (DateTime.UtcNow - sceneDownTime).TotalSeconds < 0.4)
@@ -202,17 +202,17 @@ namespace AtlasPlot.Plot3D.Animations
                     lastSceneClick = DateTime.MinValue;
                     Toggle();
                     Player.ResetCameraOffset();
-                    return ResponseInfo.Refresh;
+                    return InputResult.Redraw;
                 }
                 lastSceneClick = now;
                 Toggle();
-                return ResponseInfo.Refresh;
+                return InputResult.Redraw;
             }
             sceneDownValid = false;
-            return ResponseInfo.NoActionRequired;
+            return InputResult.None;
         }
 
-        private ResponseInfo OnKey(Key key)
+        private InputResult OnKey(Key key)
         {
             Overlay.NoteActivity();
             if (Overlay.IsMenuOpen)
@@ -229,7 +229,7 @@ namespace AtlasPlot.Plot3D.Animations
                     case "Space":
                     case "Right": Overlay.ActivateRow(Overlay.MenuHover); break;
                 }
-                return ResponseInfo.RefreshHandled;   // the menu has the keyboard while open
+                return InputResult.Done;   // the menu has the keyboard while open
             }
             switch (key.Name)
             {
@@ -245,7 +245,7 @@ namespace AtlasPlot.Plot3D.Animations
                 case "End": Player.Seek(Player.Duration); break;
                 case "F": Overlay.RaiseFullscreen(); break;
                 case "Escape":
-                    if (!Overlay.IsFullscreen) return ResponseInfo.NoActionRequired;
+                    if (!Overlay.IsFullscreen) return InputResult.None;
                     Overlay.RaiseFullscreen();
                     break;
                 default:
@@ -254,9 +254,9 @@ namespace AtlasPlot.Plot3D.Animations
                         Player.Seek(Player.Duration * (key.Name[0] - '0') / 10.0);
                         break;
                     }
-                    return ResponseInfo.NoActionRequired;
+                    return InputResult.None;
             }
-            return ResponseInfo.RefreshHandled;   // the view-preset keys (0-3, F, Home) do not also fire
+            return InputResult.Done;   // the view-preset keys (0-3, F, Home) do not also fire
         }
 
         private void Activate(PlayerElement element)
@@ -295,7 +295,7 @@ namespace AtlasPlot.Plot3D.Animations
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        public void ResetState(Plot plot)
+        protected override void Reset(Plot plot)
         {
             pressed = PlayerElement.None;
             sceneDownValid = false;

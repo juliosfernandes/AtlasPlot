@@ -59,5 +59,49 @@ namespace AtlasPlot
         {
             return null;
         }
+
+        // What the axes does with its plottables when the user selects, hovers or drags. The default does nothing;
+        // each kind of axes passes the action on to the plottables that can take it (ISelectable, ISelectableRegion,
+        // IHighlightable, IDraggable).
+
+        /// <summary>
+        /// Selects what <paramref name="hit"/> found; <paramref name="add"/> keeps the current selection (Ctrl),
+        /// otherwise it is replaced. A null hit (a click on nothing) clears the selection unless <paramref name="add"/>.
+        /// </summary>
+        public virtual void Select(HitTestResult hit, bool add)
+        {
+        }
+
+        /// <summary>Deselects everything in this axes.</summary>
+        public virtual void ClearSelection()
+        {
+        }
+
+        /// <summary>Selects (or, with <paramref name="deselect"/>, deselects) the items inside <paramref name="rectangle"/> (figure pixels).</summary>
+        public virtual void SelectRegion(PixelRect rectangle, bool deselect)
+        {
+        }
+
+        /// <summary>Highlights what <paramref name="hit"/> found, or nothing when it is null. Returns true if something changed.</summary>
+        public virtual bool Hover(HitTestResult hit)
+        {
+            return false;
+        }
+
+        /// <summary>Starts dragging what <paramref name="hit"/> found; false if it cannot be dragged (or the hit is null).</summary>
+        public virtual bool BeginDrag(HitTestResult hit)
+        {
+            return false;
+        }
+
+        /// <summary>Moves what is being dragged so that it follows the mouse, now at <paramref name="pixel"/> (figure pixels).</summary>
+        public virtual void DragTo(Pixel pixel)
+        {
+        }
+
+        /// <summary>Ends the drag.</summary>
+        public virtual void EndDrag()
+        {
+        }
     }
 }

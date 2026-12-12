@@ -8,7 +8,7 @@ namespace AtlasPlot.Interactivity
     public struct InputResult
     {
         /// <summary>The figure changed and must be redrawn.</summary>
-        public bool Refresh;
+        public bool NeedsRedraw;
 
         /// <summary>The response wants every following action until it lets go (during a drag).</summary>
         public bool IsPrimary;
@@ -17,9 +17,9 @@ namespace AtlasPlot.Interactivity
         public bool Handled;
 
         public static readonly InputResult None = new InputResult();
-        public static readonly InputResult Redraw = new InputResult { Refresh = true };
-        public static readonly InputResult Primary = new InputResult { Refresh = true, IsPrimary = true, Handled = true };
-        public static readonly InputResult Done = new InputResult { Refresh = true, Handled = true };
+        public static readonly InputResult Redraw = new InputResult { NeedsRedraw = true };
+        public static readonly InputResult Primary = new InputResult { NeedsRedraw = true, IsPrimary = true, Handled = true };
+        public static readonly InputResult Done = new InputResult { NeedsRedraw = true, Handled = true };
     }
 
     /// <summary>
@@ -130,6 +130,8 @@ namespace AtlasPlot.Interactivity
                 new MouseClick(StandardMouseButtons.Left, FigureIntent.SelectItem),
                 new KeyPress(StandardKeys.Character('A'), FigureIntent.AutoScale),
                 new KeyPress(StandardKeys.Delete, FigureIntent.Delete),
+                new KeyPress(StandardKeys.Escape, FigureIntent.ClearSelection),
+                new KeyViewPresets(),
                 new MouseHover(),
             };
         }
@@ -171,7 +173,7 @@ namespace AtlasPlot.Interactivity
             {
                 InputResult own = captured.HandleInput(this, action);
                 if (!own.IsPrimary) captured = null;
-                return own.Refresh;
+                return own.NeedsRedraw;
             }
 
             // an element that takes input itself (a widget) gets the actions over it before any gesture
@@ -182,7 +184,7 @@ namespace AtlasPlot.Interactivity
                 {
                     InputResult own = element.HandleInput(this, action);
                     if (own.IsPrimary) captured = element;
-                    if (own.IsPrimary || own.Handled) return own.Refresh;
+                    if (own.IsPrimary || own.Handled) return own.NeedsRedraw;
                 }
             }
 
@@ -190,14 +192,14 @@ namespace AtlasPlot.Interactivity
             {
                 InputResult result = primary.Execute(this, action);
                 if (!result.IsPrimary) primary = null;
-                return result.Refresh;
+                return result.NeedsRedraw;
             }
 
             bool refresh = false;
             foreach (IFigureResponse response in Responses.ToArray())
             {
                 InputResult result = response.Execute(this, action);
-                refresh |= result.Refresh;
+                refresh |= result.NeedsRedraw;
                 if (result.IsPrimary)
                 {
                     primary = response;
@@ -243,16 +245,24 @@ namespace AtlasPlot.Interactivity
                 { FigureIntent.Rotate, e => Apply<IRotatable>(e, a => a.Rotate(e.Delta.X, e.Delta.Y)) },
                 { FigureIntent.ZoomToRectangle, e => Apply<IZoomToRectangle>(e, a => a.ZoomTo(e.Rectangle)) },
                 { FigureIntent.AutoScale, AutoScale },
-                { FigureIntent.SelectItem, e => Apply<IItemSelectable>(e, a => a.Select(e.Hit, e.AddToSelection)) },
-                { FigureIntent.SelectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, false)) },
-                { FigureIntent.DeselectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, true)) },
+                { FigureIntent.SelectItem, e => OnTarget(e, a => a.Select(e.Hit, e.AddToSelection)) },
+                { FigureIntent.SelectRegion, e => OnTarget(e, a => a.SelectRegion(e.Rectangle, false)) },
+                { FigureIntent.DeselectRegion, e => OnTarget(e, a => a.SelectRegion(e.Rectangle, true)) },
                 { FigureIntent.ContextMenu, OpenContextMenu },
                 { FigureIntent.Hover, Hover },
                 { FigureIntent.DragItem, DragItem },
+                { FigureIntent.ClearSelection, ClearAllSelections },
+                { FigureIntent.SetView, e => { var axes = e.Target as Axes3D; if (axes != null) { axes.SetView(e.View); e.Changed = true; } } },
             };
         }
 
         // runs a capability of the target; an axes without it ignores the intent
+        private void ClearAllSelections(FigureActionEventArgs e)
+        {
+            foreach (Axes axes in Figure.Axes) axes.ClearSelection();
+            e.Changed = true;
+        }
+
         private static bool NeedsHit(FigureActionEventArgs e, out HitTestPurpose purpose)
         {
             purpose = e.Intent.HitPurpose ?? HitTestPurpose.Any;
@@ -262,11 +272,18 @@ namespace AtlasPlot.Interactivity
 
         private static void DragItem(FigureActionEventArgs e)
         {
-            var axes = e.Target as IItemDraggable;
+            Axes axes = e.Target;
             if (axes == null) return;
             if (e.Phase == DragPhase.Begin) e.Changed = axes.BeginDrag(e.Hit);
             else if (e.Phase == DragPhase.Move) { axes.DragTo(e.Pixel); e.Changed = true; }
             else { axes.EndDrag(); e.Changed = true; }
+        }
+
+        private static void OnTarget(FigureActionEventArgs e, Action<Axes> act)
+        {
+            if (e.Target == null) return;
+            act(e.Target);
+            e.Changed = true;
         }
 
         private static void Apply<T>(FigureActionEventArgs e, Action<T> act) where T : class
@@ -297,12 +314,10 @@ namespace AtlasPlot.Interactivity
         {
             if (hovered != null && hovered != e.Target)
             {
-                var left = hovered as IHoverable;
-                if (left != null && left.Hover(null)) e.Changed = true;
+                if (hovered.Hover(null)) e.Changed = true;
             }
             hovered = e.Target;
-            var over = e.Target as IHoverable;
-            if (over != null && over.Hover(e.Hit)) e.Changed = true;
+            if (e.Target != null && e.Target.Hover(e.Hit)) e.Changed = true;
         }
 
         private void OpenContextMenu(FigureActionEventArgs e)

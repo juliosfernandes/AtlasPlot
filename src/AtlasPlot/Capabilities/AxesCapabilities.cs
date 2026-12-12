@@ -31,32 +31,7 @@ namespace AtlasPlot
         void Rotate(double azimuth, double elevation);
     }
 
-    /// <summary>The items of the axes (points, curves, surfaces) can be selected with a click.</summary>
-    public interface IItemSelectable
-    {
-        /// <summary>
-        /// Selects what <paramref name="hit"/> found; <paramref name="add"/> keeps the current selection (Ctrl),
-        /// otherwise it is replaced. A null hit (a click on nothing) clears the selection unless <paramref name="add"/>.
-        /// </summary>
-        void Select(HitTestResult hit, bool add);
 
-        /// <summary>Deselects everything.</summary>
-        void ClearSelection();
-    }
-
-    /// <summary>The items inside a rectangle drawn with the mouse can be selected or deselected.</summary>
-    public interface IRegionSelectable
-    {
-        /// <summary>Selects (or, with <paramref name="deselect"/>, deselects) the items inside <paramref name="rectangle"/>.</summary>
-        void SelectRegion(PixelRect rectangle, bool deselect);
-    }
-
-    /// <summary>The axes highlights the item under the mouse (its plottables that are <see cref="IHighlightable"/>).</summary>
-    public interface IHoverable
-    {
-        /// <summary>Highlights what <paramref name="hit"/> found, or nothing when it is null. Returns true if something changed.</summary>
-        bool Hover(HitTestResult hit);
-    }
 
     /// <summary>The view can fit its content.</summary>
     public interface IAutoScalable
@@ -65,14 +40,4 @@ namespace AtlasPlot
         void AutoScale();
     }
 
-    /// <summary>An axes whose plottables can be dragged (it passes the drag to an <see cref="IDraggable"/> plottable).</summary>
-    public interface IItemDraggable
-    {
-        /// <summary>Starts dragging what <paramref name="hit"/> found; false if it cannot be dragged (or the hit is null).</summary>
-        bool BeginDrag(HitTestResult hit);
-
-        void DragTo(Pixel pixel);
-
-        void EndDrag();
-    }
 }
