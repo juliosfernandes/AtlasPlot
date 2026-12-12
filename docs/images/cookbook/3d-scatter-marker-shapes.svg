@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480">
 	<rect fill="white" width="640" height="480"/>
-	<clipPath id="cl_34">
+	<clipPath id="cl_3a">
 		<rect x="8" y="8" width="624" height="464"/>
 	</clipPath>
-	<g clip-path="url(#cl_34)">
-		<clipPath id="cl_35">
+	<g clip-path="url(#cl_3a)">
+		<clipPath id="cl_3b">
 			<rect x="8" y="8" width="624" height="464"/>
 		</clipPath>
-		<g clip-path="url(#cl_35)">
+		<g clip-path="url(#cl_3b)">
 			<rect fill="white" transform="translate(8 8)" width="640" height="480"/>
 			<path fill="white" stroke="white" stroke-width="0.5" stroke-miterlimit="4" transform="translate(8 8)" d="M584 394L584 394L584 45L584 394Z"/>
 			<path fill="white" stroke="white" stroke-width="0.5" stroke-miterlimit="4" transform="translate(8 8)" d="M584 394L584 45L584 45L584 394Z"/>
