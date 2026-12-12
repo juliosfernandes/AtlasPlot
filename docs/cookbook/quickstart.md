@@ -7,6 +7,7 @@ The smallest figures: what every AtlasPlot program starts with.
 Recipes on this page:
 
 - [An empty figure](#quickstart-empty-figure)
+- [One 2D axes](#quickstart-one-axes)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -14,7 +15,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## An empty figure
 
-A figure is what a control shows or an image file holds. This one has no axes yet: the next recipes add them.
+A figure is what a control shows or an image file holds. This one has only a title: the next recipes add axes to it.
 
 <img src="../images/cookbook/quickstart-empty-figure.png" alt="An empty figure">
 
@@ -24,6 +25,27 @@ A figure is what a control shows or an image file holds. This one has no axes ye
 figure.Title = "My first figure";
 ```
 
+<a id="quickstart-one-axes"></a>
+
+## One 2D axes
+
+AddAxes2D adds a 2D axes that fills the figure. Its content is built with ScottPlot's API on axes.Plot.
+
+<img src="../images/cookbook/quickstart-one-axes.png" alt="One 2D axes">
+
+<sub>[PNG](../images/cookbook/quickstart-one-axes.png) · [SVG](../images/cookbook/quickstart-one-axes.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.OneAxes`</sub>
+
+```cs
+double[] xs = SampleData.Linspace(0, 10, 51);
+double[] ys = SampleData.Sin(51, amplitude: 2);
+
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Scatter(xs, ys);
+axes.Plot.Title("A sine wave");
+axes.Plot.XLabel("time (s)");
+axes.Plot.YLabel("signal");
+```
+
 ---
 
-[Cookbook index](README.md)
+[Cookbook index](README.md) · [Layout](layout.md) →

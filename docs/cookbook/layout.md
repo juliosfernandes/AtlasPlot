@@ -1,0 +1,109 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Layout
+
+Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
+
+Recipes on this page:
+
+- [A grid of subplots](#layout-subplots)
+- [Cells that span rows or columns](#layout-spans)
+- [An inset](#layout-inset)
+- [Axes anywhere, in z-order](#layout-free-rectangles)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="layout-subplots"></a>
+
+## A grid of subplots
+
+Subplots2D(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].
+
+<img src="../images/cookbook/layout-subplots.png" alt="A grid of subplots">
+
+<sub>[PNG](../images/cookbook/layout-subplots.png) · [SVG](../images/cookbook/layout-subplots.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Subplots`</sub>
+
+```cs
+Axes2D[,] axes = figure.Subplots2D(2, 2);
+
+axes[0, 0].Plot.Add.Signal(SampleData.Sin(100));
+axes[0, 1].Plot.Add.Signal(SampleData.Sin(100, amplitude: 1, phase: 1.5));
+axes[1, 0].Plot.Add.Scatter(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
+axes[1, 1].Plot.Add.Bars(new double[] { 3, 7, 5, 2 });
+
+axes[0, 0].Plot.Title("sin");
+axes[0, 1].Plot.Title("cos");
+axes[1, 0].Plot.Title("random");
+axes[1, 1].Plot.Title("bars");
+```
+
+<a id="layout-spans"></a>
+
+## Cells that span rows or columns
+
+A GridSpec places axes in cells; Cell(row, column, rowSpan, columnSpan) makes one axes cover several of them.
+
+<img src="../images/cookbook/layout-spans.png" alt="Cells that span rows or columns">
+
+<sub>[PNG](../images/cookbook/layout-spans.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Spans`</sub>
+
+```cs
+GridSpec grid = figure.Grid(2, 3);
+
+Axes2D wide = figure.AddAxes2D(grid.Cell(0, 0, 1, 2));
+Axes2D tall = figure.AddAxes2D(grid.Cell(0, 2, 2, 1));
+Axes2D small1 = figure.AddAxes2D(grid[1, 0]);
+Axes2D small2 = figure.AddAxes2D(grid[1, 1]);
+
+wide.Plot.Add.Signal(SampleData.Sin(200));
+tall.Plot.Add.Bars(new double[] { 4, 9, 6 });
+small1.Plot.Add.Signal(SampleData.RandomNormal(3, 50));
+small2.Plot.Add.Signal(SampleData.RandomNormal(4, 50));
+wide.Plot.Title("two columns");
+tall.Plot.Title("two rows");
+```
+
+<a id="layout-inset"></a>
+
+## An inset
+
+AddInset2D places an axes inside another one, as fractions of its rectangle. The inset is drawn over its parent and follows it when the figure is resized.
+
+<img src="../images/cookbook/layout-inset.png" alt="An inset">
+
+<sub>[PNG](../images/cookbook/layout-inset.png) · [SVG](../images/cookbook/layout-inset.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Inset`</sub>
+
+```cs
+Axes2D main = figure.AddAxes2D();
+main.Plot.Add.Signal(SampleData.Sin(500, amplitude: 3));
+main.Plot.Title("Signal with a zoomed inset");
+
+Axes2D inset = figure.AddInset2D(main, 0.55, 0.1, 0.4, 0.35);
+inset.Plot.Add.Signal(SampleData.Sin(500, amplitude: 3));
+inset.Plot.Axes.SetLimits(100, 150, 1.5, 3.2);
+```
+
+<a id="layout-free-rectangles"></a>
+
+## Axes anywhere, in z-order
+
+A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZOrder decides which axes is drawn on top.
+
+<img src="../images/cookbook/layout-free-rectangles.png" alt="Axes anywhere, in z-order">
+
+<sub>[PNG](../images/cookbook/layout-free-rectangles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.FreeRectangles`</sub>
+
+```cs
+Axes2D back = figure.AddAxes2D(new FigureRect(0, 0, 0.7, 0.7));
+Axes2D front = figure.AddAxes2D(new FigureRect(0.35, 0.35, 0.65, 0.65));
+front.ZOrder = 1;
+
+back.Plot.Add.Signal(SampleData.Sin(100));
+front.Plot.Add.Signal(SampleData.RandomNormal(5, 100));
+back.Plot.Title("z-order 0");
+front.Plot.Title("z-order 1, drawn on top");
+```
+
+---
+
+← [Quickstart](quickstart.md) · [Cookbook index](README.md)
