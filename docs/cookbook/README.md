@@ -2,7 +2,7 @@
 
 # Cookbook
 
-119 recipes in 22 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+120 recipes in 22 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -60,6 +60,7 @@
 <table>
 <tr><td align="center" valign="top"><a href="selection.md#selection-select-region"><img src="../images/cookbook/selection-select-region.png" width="250" alt="Select points with a rectangle"><br><sub>Select points with a rectangle</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-deselect-region"><img src="../images/cookbook/selection-deselect-region.png" width="250" alt="Deselect with a rectangle"><br><sub>Deselect with a rectangle</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-click-select"><img src="../images/cookbook/selection-click-select.png" width="250" alt="Click to select a point"><br><sub>Click to select a point</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="selection.md#selection-hover"><img src="../images/cookbook/selection-hover.png" width="250" alt="Highlight under the mouse"><br><sub>Highlight under the mouse</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-only-capable-plottables"><img src="../images/cookbook/selection-only-capable-plottables.png" width="250" alt="ScottPlot plottables are not selectable"><br><sub>ScottPlot plottables are not selectable</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-select-region3-d"><img src="../images/cookbook/selection-select-region3-d.png" width="250" alt="Select points in 3D with a rectangle"><br><sub>Select points in 3D with a rectangle</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="selection.md#selection-hover3-d"><img src="../images/cookbook/selection-hover3-d.png" width="250" alt="Highlight in 3D"><br><sub>Highlight in 3D</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)

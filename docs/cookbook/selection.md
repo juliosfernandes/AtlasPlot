@@ -12,6 +12,7 @@ Recipes on this page:
 - [Highlight under the mouse](#selection-hover)
 - [ScottPlot plottables are not selectable](#selection-only-capable-plottables)
 - [Select points in 3D with a rectangle](#selection-select-region3-d)
+- [Highlight in 3D](#selection-hover3-d)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -147,6 +148,25 @@ input.Process(new KeyDown(StandardKeys.Control));
 input.Process(new LeftMouseDown(new Pixel(260, 170)));
 input.Process(new MouseMove(new Pixel(390, 300)));
 input.Process(new LeftMouseUp(new Pixel(390, 300)));
+```
+
+<a id="selection-hover3-d"></a>
+
+## Highlight in 3D
+
+The point of a 3D scatter under the mouse is highlighted the same way as in 2D. Axes3D.GetPixel gives the figure pixel of a data point.
+
+<img src="../images/cookbook/selection-hover3-d.png" alt="Highlight in 3D">
+
+<sub>[PNG](../images/cookbook/selection-hover3-d.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.Hover3D`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+double[] xs = SampleData.RandomNormal(1, 60), ys = SampleData.RandomNormal(2, 60), zs = SampleData.RandomNormal(3, 60);
+axes.Plot.Add.ScatterPoints(xs, ys, zs);
+
+var input = new UserInputProcessor(figure);
+input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
 ```
 
 ---
