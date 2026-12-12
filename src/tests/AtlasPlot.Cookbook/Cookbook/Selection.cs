@@ -66,11 +66,11 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
         }
 
-        [Recipe("ScottPlot plottables are not selectable", "Any ScottPlot plottable can go in an Axes2D, but only plottables with the selection capabilities react: the rectangle selects the Scatter2D points (blue) and leaves the ScottPlot scatter (orange) alone.")]
+        [Recipe("ScottPlot plottables are not selectable", "Any ScottPlot plottable can go in an Axes2D, but only plottables with the selection capabilities react: the rectangle selects the Scatter2D points (blue) and leaves the ScottPlot scatter (gray) alone.")]
         public static void OnlyCapablePlottables(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200));
+            axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200), ScottPlot.Colors.Gray);
             axes.Add(new Scatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200)));
 
             var input = new UserInputProcessor(figure);

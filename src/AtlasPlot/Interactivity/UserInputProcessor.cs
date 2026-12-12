@@ -67,6 +67,7 @@ namespace AtlasPlot.Interactivity
             Figure = figure;
             Responses = DefaultResponses();
             DefaultActions = CreateDefaultActions();
+            Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
         }
 
         public Figure Figure { get; private set; }

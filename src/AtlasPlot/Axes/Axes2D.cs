@@ -137,9 +137,15 @@ namespace AtlasPlot
         }
 
         // ScottPlot maps pixels to coordinates with its last render: lay the plot out (without drawing) if it has none
+        private static bool Close(float a, float b) { return System.Math.Abs(a - b) < 0.5f; }
+
+        // pixel conversions need a layout at the current rectangle: compute one (without drawing) if the last render was elsewhere
         private void EnsureLaidOut()
         {
-            if (Plot.RenderManager.LastRender.Count > 0 || LastRect.Width < 1 || LastRect.Height < 1) return;
+            if (LastRect.Width < 1 || LastRect.Height < 1) return;
+            var last = Plot.RenderManager.LastRender;
+            if (last.Count > 0 && Close(last.FigureRect.Left, LastRect.Left) && Close(last.FigureRect.Top, LastRect.Top)
+                && Close(last.FigureRect.Right, LastRect.Right) && Close(last.FigureRect.Bottom, LastRect.Bottom)) return;
             using (var canvas = new SKNoDrawCanvas((int)LastRect.Right + 1, (int)LastRect.Bottom + 1))
                 Render(canvas, LastRect, new SkiaRenderOptions());
         }
