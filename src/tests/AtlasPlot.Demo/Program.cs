@@ -16,7 +16,7 @@ namespace AtlasPlot.Demo
             if (args.Length > 0)
             {
                 var figure = new Figure { Title = "AtlasPlot" };
-                Skia.SkiaBackend.SavePng(figure, args[0], 640, 480);
+                figure.SavePng(args[0], 640, 480);
 
                 // libs/ScottPlot loads and draws (the 2D axes will be built on it)
                 Skia.SkiaBackend.EnsureNativeLibraries();

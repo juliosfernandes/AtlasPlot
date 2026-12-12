@@ -163,25 +163,6 @@ namespace AtlasPlot.Plot3D
 
         #endregion
 
-        #region Export
-
-        /// <summary>Renders the plot as SVG (vector) text, like ScottPlot's GetSvgXml.</summary>
-        public string GetSvgXml(int width, int height)
-        {
-            using (var svg = new Rendering.Svg.SvgBackend())
-            {
-                Render(svg, width, height);
-                return svg.GetSvgXml();
-            }
-        }
-
-        public void SaveSvg(string path, int width, int height)
-        {
-            System.IO.File.WriteAllText(path, GetSvgXml(width, height), new System.Text.UTF8Encoding(false));
-        }
-
-        #endregion
-
         #region Plottables
 
         public IEnumerable<IPlottable3D> GetPlottables() { return PlottableList; }
