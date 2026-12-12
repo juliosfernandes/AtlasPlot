@@ -194,6 +194,13 @@ namespace AtlasPlot
             return new Pixel(p.X, p.Y);
         }
 
+        /// <summary>The data coordinates under the figure pixel <paramref name="pixel"/>.</summary>
+        public ScottPlot.Coordinates GetCoordinates(Pixel pixel)
+        {
+            EnsureLaidOut();
+            return Plot.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+        }
+
         /// <summary>Distance, in pixels, within which a click or the mouse reaches a point.</summary>
         public float HitTolerance { get; set; } = 8;
 

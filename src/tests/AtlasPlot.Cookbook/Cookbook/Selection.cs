@@ -103,5 +103,21 @@ namespace AtlasPlot.Cookbook.Pages
             var input = new UserInputProcessor(figure);
             input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
         }
+
+        [Recipe("Delete the selected points", "The Delete key performs the Delete intent, whose default action does nothing: the application says what it deletes. Here ActionStarting removes the selected points.")]
+        public static void DeleteSelected(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
+
+            var input = new UserInputProcessor(figure);
+            input.ActionStarting += (sender, e) =>
+            {
+                if (e.Intent == FigureIntent.Delete) e.Changed = points.RemoveSelected() > 0;
+            };
+
+            Simulate.Drag(input, new Pixel(250, 150), new Pixel(420, 320), StandardKeys.Control);   // select
+            Simulate.Key(input, StandardKeys.Delete, new Pixel(320, 240));                          // delete
+        }
     }
 }

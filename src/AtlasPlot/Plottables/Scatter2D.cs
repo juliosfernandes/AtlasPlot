@@ -15,6 +15,9 @@ namespace AtlasPlot.Plottables
 
         /// <summary>The whole plottable.</summary>
         Plottable,
+
+        /// <summary>The selected items when the drag starts on one of them, otherwise the item under the mouse.</summary>
+        Selection,
     }
 
     /// <summary>
@@ -73,13 +76,14 @@ namespace AtlasPlot.Plottables
         /// </summary>
         public DragMode DragMode { get; set; }
 
-        /// <summary>Raised while the points are dragged (<see cref="DraggedIndex"/> says which one; -1: all of them).</summary>
+        /// <summary>Raised while the points are dragged (<see cref="DraggedIndex"/> says which one; -1: several).</summary>
         public event EventHandler Dragged;
 
         /// <summary>The point being dragged, -1 when the whole plottable is dragged, or when nothing is.</summary>
         public int DraggedIndex { get; private set; } = -1;
 
         private bool draggingAll;
+        private int[] draggingSet;   // DragMode.Selection: the points moved together
         private ScottPlot.Coordinates dragFrom;
 
         public bool BeginDrag(Pixel pixel, float tolerance)
@@ -88,7 +92,8 @@ namespace AtlasPlot.Plottables
             int index = HitTest(pixel, tolerance);
             if (index < 0) return false;
             draggingAll = DragMode == DragMode.Plottable;
-            DraggedIndex = draggingAll ? -1 : index;
+            draggingSet = DragMode == DragMode.Selection && selected.Contains(index) ? new List<int>(selected).ToArray() : null;
+            DraggedIndex = draggingAll || draggingSet != null ? -1 : index;
             dragFrom = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
             return true;
         }
@@ -100,6 +105,12 @@ namespace AtlasPlot.Plottables
             {
                 double dx = to.X - dragFrom.X, dy = to.Y - dragFrom.Y;
                 for (int i = 0; i < Xs.Length; i++) { Xs[i] += dx; Ys[i] += dy; }
+                dragFrom = to;
+            }
+            else if (draggingSet != null)
+            {
+                double dx = to.X - dragFrom.X, dy = to.Y - dragFrom.Y;
+                foreach (int i in draggingSet) { Xs[i] += dx; Ys[i] += dy; }
                 dragFrom = to;
             }
             else if (DraggedIndex >= 0)
@@ -116,6 +127,20 @@ namespace AtlasPlot.Plottables
         {
             DraggedIndex = -1;
             draggingAll = false;
+            draggingSet = null;
+        }
+
+        /// <summary>Removes the selected points (new <see cref="Xs"/> and <see cref="Ys"/> arrays); returns how many.</summary>
+        public int RemoveSelected()
+        {
+            int removed = selected.Count;
+            if (removed == 0) return 0;
+            var xs = new List<double>(Xs.Length - removed);
+            var ys = new List<double>(Xs.Length - removed);
+            for (int i = 0; i < Xs.Length; i++)
+                if (!selected.Contains(i)) { xs.Add(Xs[i]); ys.Add(Ys[i]); }
+            SetData(xs.ToArray(), ys.ToArray());   // clears the selection and raises SelectionChanged
+            return removed;
         }
 
         // ScottPlot.IPlottable

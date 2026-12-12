@@ -26,7 +26,7 @@ next to it.
 
 1. **Every feature gets a recipe.** A new plottable, option or interaction is not done until a recipe shows it.
 2. **Recipes are short and complete.** The method body is all the reader sees: it must make sense on its own and be
-   copy-pasteable. Take data from `SampleData` rather than generating it inline. Aim for under 15 lines.
+   copy-pasteable. Take data from `SampleData` rather than generating it inline, and simulate the mouse and keyboard with `Simulate`. Aim for under 15 lines.
 3. **One idea per recipe.** Its title names the task ("Logarithmic axis"), its description says what the reader learns
    in one or two sentences.
 4. **Never paste code into a page by hand.** Recipes are copied by `tools/make_docs.py`; complete programs go in

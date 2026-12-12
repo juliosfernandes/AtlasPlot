@@ -40,6 +40,7 @@ namespace AtlasPlot.Interactivity
         public static readonly Key Alt = new Key("Alt");
         public static readonly Key Escape = new Key("Escape");
         public static readonly Key Home = new Key("Home");
+        public static readonly Key Delete = new Key("Delete");
         public static readonly Key Unknown = new Key("Unknown");
 
         /// <summary>Key for a letter or digit, e.g. Character('A') or Character('1').</summary>
