@@ -48,12 +48,12 @@ namespace AtlasPlot.Cookbook.Pages
             double[] xs = SampleData.RandomNormal(1, 30), ys = SampleData.RandomNormal(2, 30), zs = SampleData.RandomNormal(3, 30);
             axes3D.Plot.Add.ScatterPoints(xs, ys, zs);
 
+            figure.Title = "Hits:";
             var input = new UserInputProcessor(figure);
             input.ActionStarting += (sender, e) =>
             {
-                if (e.Intent == FigureIntent.SelectItem && e.Hit != null) figure.Title += e.Hit.Kind + " #" + e.Hit.Index + " ";
+                if (e.Intent == FigureIntent.SelectItem && e.Hit != null) figure.Title += string.Format("  {0} #{1}", e.Hit.Kind, e.Hit.Index);
             };
-            figure.Title = "hits: ";
             Simulate.Click(input, axes2D.GetPixel(points.Xs[3], points.Ys[3]));
             Simulate.Click(input, axes3D.GetPixel(new Coordinates3D(xs[5], ys[5], zs[5])));
         }
