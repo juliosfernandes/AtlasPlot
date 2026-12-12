@@ -1,0 +1,197 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Mouse and keyboard
+
+One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.
+
+Recipes on this page:
+
+- [Zoom rectangle](#interaction-zoom-rectangle)
+- [Zoomed to the rectangle](#interaction-zoomed-in)
+- [Reset rectangle](#interaction-reset-rectangle)
+- [Selection rectangle](#interaction-selection-rectangle)
+- [Zoom to a rectangle in 3D](#interaction-zoom-rectangle3-d)
+- [Cancel an action](#interaction-cancel-action)
+- [Replace what an intent does](#interaction-replace-default-action)
+- [React after an action](#interaction-after-action)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="interaction-zoom-rectangle"></a>
+
+## Zoom rectangle
+
+Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.
+
+<img src="../images/cookbook/interaction-zoom-rectangle.png" alt="Zoom rectangle">
+
+<sub>[PNG](../images/cookbook/interaction-zoom-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = new UserInputProcessor(figure);
+input.SetSize(640, 480);   // the size the figure is drawn at (a control does this)
+input.Process(new LeftMouseDown(new Pixel(220, 120)));
+input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
+```
+
+<a id="interaction-zoomed-in"></a>
+
+## Zoomed to the rectangle
+
+Releasing the button ends the gesture: the rectangle disappears and the axes shows what was inside it.
+
+<img src="../images/cookbook/interaction-zoomed-in.png" alt="Zoomed to the rectangle">
+
+<sub>[PNG](../images/cookbook/interaction-zoomed-in.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomedIn`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = new UserInputProcessor(figure);
+input.Process(new LeftMouseDown(new Pixel(220, 120)));
+input.Process(new MouseMove(new Pixel(430, 330)));
+input.Process(new LeftMouseUp(new Pixel(430, 330)));
+```
+
+<a id="interaction-reset-rectangle"></a>
+
+## Reset rectangle
+
+The same drag from right to left draws a red rectangle; releasing it resets the view (autoscale).
+
+<img src="../images/cookbook/interaction-reset-rectangle.png" alt="Reset rectangle">
+
+<sub>[PNG](../images/cookbook/interaction-reset-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ResetRectangle`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = new UserInputProcessor(figure);
+input.Process(new LeftMouseDown(new Pixel(430, 330)));
+input.Process(new MouseMove(new Pixel(220, 120)));
+```
+
+<a id="interaction-selection-rectangle"></a>
+
+## Selection rectangle
+
+With Ctrl held the rectangle selects what is inside it (left to right, blue) or deselects it (right to left, gray), in axes whose items support it.
+
+<img src="../images/cookbook/interaction-selection-rectangle.png" alt="Selection rectangle">
+
+<sub>[PNG](../images/cookbook/interaction-selection-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.SelectionRectangle`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+
+var input = new UserInputProcessor(figure);
+input.Process(new KeyDown(StandardKeys.Control));
+input.Process(new LeftMouseDown(new Pixel(250, 150)));
+input.Process(new MouseMove(new Pixel(420, 320)));
+```
+
+<a id="interaction-zoom-rectangle3-d"></a>
+
+## Zoom to a rectangle in 3D
+
+In a 3D axes the rectangle zoom centers the view on the rectangle and fits its larger side to the view.
+
+<img src="../images/cookbook/interaction-zoom-rectangle3-d.png" alt="Zoom to a rectangle in 3D">
+
+<sub>[PNG](../images/cookbook/interaction-zoom-rectangle3-d.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle3D`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
+
+var input = new UserInputProcessor(figure);
+input.Process(new LeftMouseDown(new Pixel(280, 100)));
+input.Process(new MouseMove(new Pixel(420, 230)));
+input.Process(new LeftMouseUp(new Pixel(420, 230)));
+```
+
+<a id="interaction-cancel-action"></a>
+
+## Cancel an action
+
+ActionStarting runs before every action: setting Cancel stops it. Here the right drag that would rotate the 3D view does nothing.
+
+<img src="../images/cookbook/interaction-cancel-action.png" alt="Cancel an action">
+
+<sub>[PNG](../images/cookbook/interaction-cancel-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.CancelAction`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+var input = new UserInputProcessor(figure);
+input.ActionStarting += (sender, e) =>
+{
+    if (e.Intent == FigureIntent.Rotate) e.Cancel = true;
+};
+
+input.Process(new RightMouseDown(new Pixel(300, 240)));
+input.Process(new MouseMove(new Pixel(500, 240)));
+input.Process(new RightMouseUp(new Pixel(500, 240)));
+```
+
+<a id="interaction-replace-default-action"></a>
+
+## Replace what an intent does
+
+DefaultActions maps each intent to the code that does it. Replacing AutoScale makes the middle click (and the reset rectangle) go to fixed limits instead.
+
+<img src="../images/cookbook/interaction-replace-default-action.png" alt="Replace what an intent does">
+
+<sub>[PNG](../images/cookbook/interaction-replace-default-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ReplaceDefaultAction`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = new UserInputProcessor(figure);
+input.DefaultActions[FigureIntent.AutoScale] = e =>
+{
+    axes.Plot.Axes.SetLimits(0, 100, -5, 5);
+    e.Changed = true;
+};
+
+input.Process(new MiddleMouseDown(new Pixel(320, 240)));
+input.Process(new MiddleMouseUp(new Pixel(320, 240)));   // a middle click
+```
+
+<a id="interaction-after-action"></a>
+
+## React after an action
+
+ActionCompleted reports every action that was done: its intent, its axes and its values. Here it writes the zoom rectangle into the title.
+
+<img src="../images/cookbook/interaction-after-action.png" alt="React after an action">
+
+<sub>[PNG](../images/cookbook/interaction-after-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AfterAction`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = new UserInputProcessor(figure);
+input.ActionCompleted += (sender, e) =>
+{
+    if (e.Intent == FigureIntent.ZoomToRectangle)
+        axes.Plot.Title(string.Format("zoomed to a {0:0} x {1:0} px rectangle", e.Rectangle.Width, e.Rectangle.Height));
+};
+
+input.Process(new LeftMouseDown(new Pixel(150, 150)));
+input.Process(new MouseMove(new Pixel(400, 300)));
+input.Process(new LeftMouseUp(new Pixel(400, 300)));
+```
+
+---
+
+← [Polar axes](polar.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →

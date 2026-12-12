@@ -2,11 +2,12 @@
 
 # Cookbook
 
-104 recipes in 20 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+112 recipes in 21 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
 - [Polar axes](polar.md) — Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.
+- [Mouse and keyboard](interaction.md) — One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.
 - [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
 - [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
 - [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
@@ -20,7 +21,7 @@
 - [3D: Legend and colorbar](3d-legend-colorbar.md) — A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.
 - [3D: Colormaps and palettes](3d-colors.md) — The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.
 - [3D: Custom plottables](3d-custom.md) — How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.
-- [3D: Mouse and keyboard](3d-interaction.md) — The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's UserInputProcessor; try them in the demos.
+- [3D: Mouse and keyboard](3d-interaction.md) — The default mouse bindings are only a starting list: remap buttons, add selection, lock rotation, or write your own responses, such as dragging data. Each recipe shows the code to run on your control's Plot3DInputProcessor; try them in the demos.
 - [3D: CFD and geometry](3d-cfd.md) — Geometry with preserved scale (EqualScale + Cube), without axes, colored by a scalar field.
 - [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
@@ -43,6 +44,14 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="../images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="../images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td></tr>
+</table>
+
+## [Mouse and keyboard](interaction.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle"><img src="../images/cookbook/interaction-zoom-rectangle.png" width="250" alt="Zoom rectangle"><br><sub>Zoom rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoomed-in"><img src="../images/cookbook/interaction-zoomed-in.png" width="250" alt="Zoomed to the rectangle"><br><sub>Zoomed to the rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-reset-rectangle"><img src="../images/cookbook/interaction-reset-rectangle.png" width="250" alt="Reset rectangle"><br><sub>Reset rectangle</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="interaction.md#interaction-selection-rectangle"><img src="../images/cookbook/interaction-selection-rectangle.png" width="250" alt="Selection rectangle"><br><sub>Selection rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle3-d"><img src="../images/cookbook/interaction-zoom-rectangle3-d.png" width="250" alt="Zoom to a rectangle in 3D"><br><sub>Zoom to a rectangle in 3D</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-cancel-action"><img src="../images/cookbook/interaction-cancel-action.png" width="250" alt="Cancel an action"><br><sub>Cancel an action</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="interaction.md#interaction-replace-default-action"><img src="../images/cookbook/interaction-replace-default-action.png" width="250" alt="Replace what an intent does"><br><sub>Replace what an intent does</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-after-action"><img src="../images/cookbook/interaction-after-action.png" width="250" alt="React after an action"><br><sub>React after an action</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
