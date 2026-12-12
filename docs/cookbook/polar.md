@@ -1,0 +1,63 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Polar axes
+
+Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.
+
+Recipes on this page:
+
+- [A polar curve](#polar-rose)
+- [Polar and Cartesian side by side](#polar-side-by-side)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="polar-rose"></a>
+
+## A polar curve
+
+AddLine takes radii and angles in degrees. Here a rose, r = cos(3θ).
+
+<img src="../images/cookbook/polar-rose.png" alt="A polar curve">
+
+<sub>[PNG](../images/cookbook/polar-rose.png) · [SVG](../images/cookbook/polar-rose.svg) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.Rose`</sub>
+
+```cs
+double[] degrees = SampleData.Linspace(0, 180, 361);
+double[] radii = new double[degrees.Length];
+for (int i = 0; i < degrees.Length; i++)
+    radii[i] = Math.Cos(3 * degrees[i] * Math.PI / 180);
+
+AxesPolar axes = figure.AddPolar();
+axes.AddLine(radii, degrees);
+```
+
+<a id="polar-side-by-side"></a>
+
+## Polar and Cartesian side by side
+
+Axes of any coordinate system share a figure: the same signal as a function of angle, in a Cartesian and in a polar axes.
+
+<img src="../images/cookbook/polar-side-by-side.png" alt="Polar and Cartesian side by side">
+
+<sub>[PNG](../images/cookbook/polar-side-by-side.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.SideBySide`</sub>
+
+```cs
+double[] degrees = SampleData.Linspace(0, 360, 361);
+double[] radii = new double[degrees.Length];
+for (int i = 0; i < degrees.Length; i++)
+    radii[i] = 2 + Math.Sin(5 * degrees[i] * Math.PI / 180);
+
+GridSpec grid = figure.Grid(1, 2);
+Axes2D cartesian = figure.AddAxes2D(grid[0, 0]);
+cartesian.Plot.Add.Scatter(degrees, radii).MarkerSize = 0;
+cartesian.Plot.XLabel("angle (degrees)");
+cartesian.Plot.YLabel("radius");
+
+AxesPolar polar = figure.AddPolar(grid[0, 1]);
+polar.SetRadius(3, circles: 3);
+polar.AddLine(radii, degrees);
+```
+
+---
+
+← [Layout](layout.md) · [Cookbook index](README.md)

@@ -40,7 +40,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-6 recipes in 2 categories. Click a figure to see its code.
+8 recipes in 3 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -52,6 +52,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-subplots"><img src="docs/images/cookbook/layout-subplots.png" width="200" alt="A grid of subplots"><br><sub>A grid of subplots</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-spans"><img src="docs/images/cookbook/layout-spans.png" width="200" alt="Cells that span rows or columns"><br><sub>Cells that span rows or columns</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-inset"><img src="docs/images/cookbook/layout-inset.png" width="200" alt="An inset"><br><sub>An inset</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-free-rectangles"><img src="docs/images/cookbook/layout-free-rectangles.png" width="200" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
+</table>
+
+**[Polar axes](docs/cookbook/polar.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-rose"><img src="docs/images/cookbook/polar-rose.png" width="200" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-side-by-side"><img src="docs/images/cookbook/polar-side-by-side.png" width="200" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->
