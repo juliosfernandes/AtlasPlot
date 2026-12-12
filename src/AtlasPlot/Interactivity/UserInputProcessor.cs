@@ -198,7 +198,13 @@ namespace AtlasPlot.Interactivity
             {
                 InputResult result = response.Execute(this, action);
                 refresh |= result.Refresh;
-                if (result.IsPrimary) { primary = response; break; }
+                if (result.IsPrimary)
+                {
+                    primary = response;
+                    // the others forget the press they saw: they will not see the release
+                    foreach (IFigureResponse other in Responses) if (other != response) other.Reset(this);
+                    break;
+                }
                 if (result.Handled) break;
             }
             return refresh;
