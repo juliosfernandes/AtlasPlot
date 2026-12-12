@@ -69,7 +69,7 @@ namespace AtlasPlot
 
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian2D; } }
 
-        public void Render(SKCanvas canvas, PixelRect rect)
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             canvas.Save();
             Plot.Render(canvas, new ScottPlot.PixelRect(rect.Left, rect.Right, rect.Bottom, rect.Top));

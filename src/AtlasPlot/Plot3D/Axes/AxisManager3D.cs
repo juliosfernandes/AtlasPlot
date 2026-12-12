@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AtlasPlot.Plot3D.AxisPanels;
+using AtlasPlot.Plot3D.Grids;
+
+namespace AtlasPlot.Plot3D
+{
+    /// <summary>How the axis box is fitted into the canvas.</summary>
+    public enum AxesFillMode
+    {
+        /// <summary>
+        /// Like MATLAB: after projection the box is stretched independently in X and Y to fill the plot area.
+        /// Zoom and pan act on top of this fit.
+        /// </summary>
+        StretchToFill,
+
+        /// <summary>The box keeps its projected proportions (a cube looks like a cube); zoom controls its size.</summary>
+        Cube,
+    }
+
+    /// <summary>Space in pixels between the canvas edges and the plot area (room for tick labels, titles...).</summary>
+    public struct Padding
+    {
+        public float Left, Right, Top, Bottom;
+
+        public Padding(float left, float right, float top, float bottom)
+        {
+            Left = left; Right = right; Top = top; Bottom = bottom;
+        }
+    }
+
+    /// <summary>Visual presets for the axis box.</summary>
+    public enum AxesStyle
+    {
+        /// <summary>Gray back panes, light grid (matplotlib mplot3d look; the library default).</summary>
+        Matplotlib,
+
+        /// <summary>White background, grid at 15% alpha, back box outline, ticks out, vertical Z title (MATLAB look).</summary>
+        Matlab,
+    }
+
+    /// <summary>
+    /// <c>plot.Axes</c> (like ScottPlot's AxisManager): owns the default X/Y/Z axes, the grids, axis rules
+    /// and the auto-scaler, and offers limit helpers across every axis used by the plottables.
+    /// </summary>
+    public class AxisManager3D
+    {
+        private readonly Plot plot;
+
+        internal AxisManager3D(Plot plot)
+        {
+            this.plot = plot;
+            XAxis = new XAxis3D();
+            YAxis = new YAxis3D();
+            ZAxis = new ZAxis3D();
+            Primary = new PlotAxes3D(XAxis, YAxis, ZAxis);
+            DefaultGrid = new DefaultGrid3D(Primary);
+            Grids = new List<IGrid3D> { DefaultGrid };
+            Rules = new List<IAxisRule>();
+            AutoScaler = new FractionalAutoScaler3D();
+        }
+
+        /// <summary>Default axes. Plottables whose axes are null get these (ReplaceNullAxesWithDefaults action).</summary>
+        public IAxis3D XAxis { get; private set; }
+        public IAxis3D YAxis { get; private set; }
+        public IAxis3D ZAxis { get; private set; }
+
+        /// <summary>The default axes as an <see cref="IAxes3D"/>; panels and the default grid are drawn with it.</summary>
+        public IAxes3D Primary { get; private set; }
+
+        public DefaultGrid3D DefaultGrid { get; private set; }
+        public List<IGrid3D> Grids { get; private set; }
+
+        /// <summary>Applied before each render by the ApplyAxisRules action.</summary>
+        public List<IAxisRule> Rules { get; private set; }
+
+        public IAutoScaler AutoScaler { get; set; }
+
+        /// <summary>If true, adding or removing plottables unsets the ranges so the next render auto-scales.</summary>
+        public bool AutoScaleOnChange { get; set; } = true;
+
+        /// <summary>If true, one data unit has the same world length on all axes (times <see cref="AxisScale"/>).</summary>
+        public bool EqualScale { get; set; }
+
+        private Vector3 axisScale = Vector3.One;
+
+        /// <summary>
+        /// With <see cref="EqualScale"/>, stretches each axis by this factor: (1, 1, 2) makes one unit of Z twice as
+        /// long as one unit of X or Y (vertical exaggeration). (1, 1, 1), the default, is true proportions. Plottables
+        /// with <see cref="Plottables.Plottable3DBase.IgnoreAxisScale"/> keep their true shape anyway. Ignored without
+        /// EqualScale, where each axis fills the box on its own.
+        /// </summary>
+        public Vector3 AxisScale
+        {
+            get { return axisScale; }
+            set
+            {
+                if (!(value.X > 0 && value.Y > 0 && value.Z > 0) || float.IsInfinity(value.X + value.Y + value.Z))
+                    throw new ArgumentOutOfRangeException(nameof(value), "AxisScale factors must be positive and finite.");
+                axisScale = value;
+            }
+        }
+
+        /// <summary>Half-extents of the axis box in world units. (1, 1, 1) is a cube.</summary>
+        public Vector3 BoxAspect { get; set; } = new Vector3(1f, 1f, 1f);
+
+        /// <summary>Radius of the sphere that encloses the world box (used by auto-zoom).</summary>
+        public float BoundingRadius { get { return BoxAspect.Length(); } }
+
+        /// <summary>How the axis box is fitted into the canvas (default: stretch to fill, like MATLAB).</summary>
+        public AxesFillMode FillMode { get; set; } = AxesFillMode.StretchToFill;
+
+        /// <summary>
+        /// In <see cref="AxesFillMode.StretchToFill"/>, the most the box may be stretched more in one screen direction
+        /// than in the other to fill the plot area (1 = never distorted). Keeps the box from turning very thin or very
+        /// flat on tall or wide areas such as phone screens. The default (1.8) is above what the usual 4:3 desktop sizes
+        /// use (up to about 1.7), and cuts the 3.5–4.5 of phones in portrait or landscape.
+        /// </summary>
+        public float MaxStretch { get; set; } = 1.8f;
+
+        /// <summary>Margins around the plot area used by <see cref="AxesFillMode.StretchToFill"/>.</summary>
+        public Padding PlotAreaPadding { get; set; } = new Padding(85, 40, 45, 70);
+
+        /// <summary>
+        /// Plot-area padding plus the room requested by visible plottables drawn beside the axes (e.g. colorbars).
+        /// </summary>
+        public Padding GetEffectivePadding()
+        {
+            Padding p = PlotAreaPadding;
+            foreach (var plottable in plot.PlottableList)
+            {
+                var reserves = plottable as IReservesPlotArea;
+                if (!plottable.IsVisible || reserves == null) continue;
+                Padding r = reserves.RequiredPadding;
+                p = new Padding(p.Left + r.Left, p.Right + r.Right, p.Top + r.Top, p.Bottom + r.Bottom);
+            }
+            foreach (var overlay in plot.Overlays)
+            {
+                var reserves = overlay as IReservesPlotArea;
+                var visible = overlay as IPlottable3D;
+                if (reserves == null || visible != null && !visible.IsVisible) continue;
+                Padding r = reserves.RequiredPadding;
+                p = new Padding(p.Left + r.Left, p.Right + r.Right, p.Top + r.Top, p.Bottom + r.Bottom);
+            }
+            return p;
+        }
+
+        /// <summary>
+        /// Hides (or shows again) every axis panel and grid, and shrinks the plot area padding, so only the
+        /// plottables are drawn (like ScottPlot's <c>Axes.Frameless()</c>). Useful for CFD/geometry views; combine with
+        /// <see cref="EqualScale"/> to keep proportions.
+        /// </summary>
+        public void Frameless(bool hide = true)
+        {
+            foreach (var axis in GetAllAxes()) axis.IsVisible = !hide;
+            foreach (var grid in Grids) grid.IsVisible = !hide;
+            PlotAreaPadding = hide ? new Padding(10, 10, 10, 10) : new Padding(85, 40, 45, 70);
+        }
+
+        /// <summary>Applies a visual preset to the default axes and grid.</summary>
+        public void ApplyStyle(AxesStyle style)
+        {
+            var grid = DefaultGrid;
+            foreach (var axis in new[] { XAxis, YAxis, ZAxis })
+            {
+                axis.TickDirection = TickDirection.Out;
+                axis.TickLength = 0.025f;
+            }
+
+            if (style == AxesStyle.Matlab)
+            {
+                grid.ShowPanes = false;
+                grid.MajorLineStyle.Color = new Color(38, 38, 38, 38);   // [0.15 0.15 0.15], alpha 0.15
+                grid.MajorLineStyle.Width = 0.5f;
+                grid.MinorLineStyle.Color = new Color(26, 26, 26, 64);   // alpha 0.25, dotted
+                grid.MinorLineStyle.Pattern = LinePattern.Dotted;
+                grid.BoxStyle = BoxStyle.Back;
+                grid.BoxLineStyle.Color = new Color(38, 38, 38, 90);
+                foreach (var axis in new[] { XAxis, YAxis, ZAxis })
+                    axis.FrameLineStyle.Color = new Color(38, 38, 38);
+            }
+            else
+            {
+                grid.ShowPanes = true;
+                grid.PaneFillColor = new Color(242, 242, 242);
+                grid.MajorLineStyle.Color = new Color(0, 0, 0, 45);
+                grid.MinorLineStyle.Color = new Color(0, 0, 0, 55);
+                grid.BoxStyle = BoxStyle.Back;
+                grid.BoxLineStyle.Color = new Color(0, 0, 0, 140);
+            }
+        }
+
+        /// <summary>Half-extents in world units of the primary axes box (smaller than <see cref="BoxAspect"/> with EqualScale).</summary>
+        public Vector3 GetWorldHalfExtents()
+        {
+            if (!EqualScale) return BoxAspect;
+            AxisLimits3D l = GetLimits();
+            if (!l.IsReal) return BoxAspect;
+            Vector3 k = axisScale;
+            double s = System.Math.Min(2 * BoxAspect.X / (l.XSpan * k.X), System.Math.Min(2 * BoxAspect.Y / (l.YSpan * k.Y), 2 * BoxAspect.Z / (l.ZSpan * k.Z)));
+            return new Vector3((float)(s * k.X * l.XSpan / 2), (float)(s * k.Y * l.YSpan / 2), (float)(s * k.Z * l.ZSpan / 2));
+        }
+
+        /// <summary>Panels drawn by the RenderPanels action, with the primary axes.</summary>
+        public IEnumerable<IPanel3D> GetPanels()
+        {
+            yield return XAxis;
+            yield return YAxis;
+            yield return ZAxis;
+        }
+
+        public void SetLabels(string x, string y, string z)
+        {
+            XAxis.Label.Text = x;
+            YAxis.Label.Text = y;
+            ZAxis.Label.Text = z;
+        }
+
+        #region Limits
+
+        public AxisLimits3D GetLimits() { return Primary.GetLimits(); }
+
+        public void SetLimits(AxisLimits3D limits)
+        {
+            XAxis.Range = limits.XRange;
+            YAxis.Range = limits.YRange;
+            ZAxis.Range = limits.ZRange;
+        }
+
+        public void SetLimits(double xMin, double xMax, double yMin, double yMax, double zMin, double zMax)
+        {
+            SetLimits(new AxisLimits3D(xMin, xMax, yMin, yMax, zMin, zMax));
+        }
+
+        public void SetLimitsX(double min, double max) { XAxis.Range = new CoordinateRange(min, max); }
+        public void SetLimitsY(double min, double max) { YAxis.Range = new CoordinateRange(min, max); }
+        public void SetLimitsZ(double min, double max) { ZAxis.Range = new CoordinateRange(min, max); }
+
+        /// <summary>Every axis referenced by the defaults or by any plottable.</summary>
+        public IEnumerable<IAxis3D> GetAllAxes()
+        {
+            var axes = new List<IAxis3D> { XAxis, YAxis, ZAxis };
+            foreach (var p in plot.PlottableList)
+            {
+                if (p.Axes == null) continue;
+                axes.Add(p.Axes.XAxis);
+                axes.Add(p.Axes.YAxis);
+                axes.Add(p.Axes.ZAxis);
+            }
+            return axes.Where(a => a != null).Distinct().ToList();
+        }
+
+        /// <summary>Unsets the range of every axis; the next render will auto-scale.</summary>
+        public void InvalidateLimits()
+        {
+            foreach (var axis in GetAllAxes()) axis.Range = CoordinateRange.NotSet;
+        }
+
+        public bool HasUnsetAxes { get { return GetAllAxes().Any(a => !a.Range.IsReal); } }
+
+        /// <summary>Fits every axis to the visible plottables that use it.</summary>
+        public void AutoScale()
+        {
+            AssignDefaultAxes();
+            AutoScaler.AutoScale(plot.PlottableList, GetAllAxes(), false);
+        }
+
+        /// <summary>Fits only the axes whose range has not been set.</summary>
+        /// <summary>Gives plottables without axes the default X/Y/Z axes.</summary>
+        public void AssignDefaultAxes()
+        {
+            foreach (var p in plot.PlottableList)
+            {
+                if (p.Axes == null) p.Axes = new PlotAxes3D();
+                if (p.Axes.XAxis == null) p.Axes.XAxis = XAxis;
+                if (p.Axes.YAxis == null) p.Axes.YAxis = YAxis;
+                if (p.Axes.ZAxis == null) p.Axes.ZAxis = ZAxis;
+            }
+        }
+
+        public void AutoScaleUnset()
+        {
+            AssignDefaultAxes();
+            AutoScaler.AutoScale(plot.PlottableList, GetAllAxes(), true);
+        }
+
+        #endregion
+    }
+}

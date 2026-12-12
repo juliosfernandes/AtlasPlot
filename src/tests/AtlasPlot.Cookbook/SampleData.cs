@@ -44,5 +44,44 @@ namespace AtlasPlot.Cookbook
             }
             return values;
         }
+
+        /// <summary>sin(r) / r with r = √(x² + y²): a central peak with decaying rings.</summary>
+        public static double Sinc(double x, double y)
+        {
+            double r = Math.Sqrt(x * x + y * y);
+            return r < 1e-9 ? 1.0 : Math.Sin(r) / r;
+        }
+
+        /// <summary>Normally distributed random numbers (Box-Muller) drawn from <paramref name="random"/>.</summary>
+        public static double[] RandomNormal(Random random, int count, double mean = 0, double std = 1)
+        {
+            var values = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                double u1 = 1 - random.NextDouble(), u2 = random.NextDouble();
+                values[i] = mean + std * Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
+            }
+            return values;
+        }
+
+        /// <summary>The Lorenz system integrated with classic RK4.</summary>
+        public static void Lorenz(int count, double dt, out double[] xs, out double[] ys, out double[] zs)
+        {
+            const double sigma = 10, rho = 28, beta = 8.0 / 3;
+            xs = new double[count]; ys = new double[count]; zs = new double[count];
+            double x = 1, y = 1, z = 1;
+            Func<double, double, double, double[]> f = (a, b, c) => new[] { sigma * (b - a), a * (rho - c) - b, a * b - beta * c };
+            for (int i = 0; i < count; i++)
+            {
+                var k1 = f(x, y, z);
+                var k2 = f(x + dt / 2 * k1[0], y + dt / 2 * k1[1], z + dt / 2 * k1[2]);
+                var k3 = f(x + dt / 2 * k2[0], y + dt / 2 * k2[1], z + dt / 2 * k2[2]);
+                var k4 = f(x + dt * k3[0], y + dt * k3[1], z + dt * k3[2]);
+                x += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+                y += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+                z += dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+                xs[i] = x; ys[i] = y; zs[i] = z;
+            }
+        }
     }
 }
