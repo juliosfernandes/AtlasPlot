@@ -40,12 +40,18 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-1 recipes in 1 categories. Click a figure to see its code.
+6 recipes in 2 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-empty-figure"><img src="docs/images/cookbook/quickstart-empty-figure.png" width="200" alt="An empty figure"><br><sub>An empty figure</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-empty-figure"><img src="docs/images/cookbook/quickstart-empty-figure.png" width="200" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-one-axes"><img src="docs/images/cookbook/quickstart-one-axes.png" width="200" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td></tr>
+</table>
+
+**[Layout](docs/cookbook/layout.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-subplots"><img src="docs/images/cookbook/layout-subplots.png" width="200" alt="A grid of subplots"><br><sub>A grid of subplots</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-spans"><img src="docs/images/cookbook/layout-spans.png" width="200" alt="Cells that span rows or columns"><br><sub>Cells that span rows or columns</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-inset"><img src="docs/images/cookbook/layout-inset.png" width="200" alt="An inset"><br><sub>An inset</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-free-rectangles"><img src="docs/images/cookbook/layout-free-rectangles.png" width="200" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->
