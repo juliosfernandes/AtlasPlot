@@ -28,7 +28,7 @@ Axes2D[,] axes = figure.Subplots2D(2, 2);
 
 axes[0, 0].Plot.Add.Signal(SampleData.Sin(100));
 axes[0, 1].Plot.Add.Signal(SampleData.Sin(100, amplitude: 1, phase: 1.5));
-axes[1, 0].Plot.Add.Scatter(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
+axes[1, 0].Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
 axes[1, 1].Plot.Add.Bars(new double[] { 3, 7, 5, 2 });
 
 axes[0, 0].Plot.Title("sin");
@@ -97,6 +97,7 @@ A FigureRect puts an axes in any rectangle of the figure, as fractions from its 
 Axes2D back = figure.AddAxes2D(new FigureRect(0, 0, 0.7, 0.7));
 Axes2D front = figure.AddAxes2D(new FigureRect(0.35, 0.35, 0.65, 0.65));
 front.ZOrder = 1;
+front.Plot.FigureBackground.Color = ScottPlot.Colors.White;   // opaque, so it hides what is behind
 
 back.Plot.Add.Signal(SampleData.Sin(100));
 front.Plot.Add.Signal(SampleData.RandomNormal(5, 100));
