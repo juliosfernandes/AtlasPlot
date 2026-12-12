@@ -12,7 +12,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// triangles are given they come from a 2D Delaunay triangulation of the XY positions. Colored by height,
     /// lit with smooth (vertex-averaged) normals, with optional triangle edges and vertex markers.
     /// </summary>
-    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
+    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable3D, ISelectable3D, ITransparent, IOccluder
     {
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();

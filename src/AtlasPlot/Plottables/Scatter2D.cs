@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using SkiaSharp;
+
+namespace AtlasPlot.Plottables
+{
+    /// <summary>
+    /// Points (and, optionally, a line through them) in a 2D axes, with the AtlasPlot capabilities that ScottPlot's own
+    /// plottables do not have: a click selects a point, a rectangle selects or deselects the points inside it, and the
+    /// point under the mouse is highlighted. Add it like any ScottPlot plottable: <c>axes.Add(new Scatter2D(xs, ys))</c>.
+    /// </summary>
+    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, IHighlightable
+    {
+        private readonly SortedSet<int> selected = new SortedSet<int>();
+        private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
+        private int highlighted = -1;
+
+        public Scatter2D(double[] xs, double[] ys)
+        {
+            SetData(xs, ys);
+        }
+
+        public double[] Xs { get; private set; }
+        public double[] Ys { get; private set; }
+        public int Count { get { return Xs.Length; } }
+
+        /// <summary>Replaces the points (the selection is cleared).</summary>
+        public void SetData(double[] xs, double[] ys)
+        {
+            if (xs == null || ys == null || xs.Length != ys.Length) throw new ArgumentException("one y per x");
+            Xs = xs;
+            Ys = ys;
+            pixels = new Pixel[0];
+            highlighted = -1;
+            if (selected.Count > 0) { selected.Clear(); OnSelectionChanged(); }
+        }
+
+        public Color MarkerColor { get; set; } = Color.FromHex("#1F77B4");
+
+        /// <summary>Marker diameter in pixels (0: no markers).</summary>
+        public float MarkerSize { get; set; } = 6;
+
+        public Color LineColor { get; set; } = Color.FromHex("#1F77B4");
+
+        /// <summary>Width of the line through the points, in pixels (0, the default: points only).</summary>
+        public float LineWidth { get; set; }
+
+        /// <summary>Color of the ring around selected points.</summary>
+        public Color SelectedColor { get; set; } = Color.FromRgb(255, 130, 0);
+
+        /// <summary>Diameter of the ring around selected points, in pixels.</summary>
+        public float SelectedSize { get; set; } = 11;
+
+        /// <summary>Color of the point under the mouse.</summary>
+        public Color HighlightColor { get; set; } = Color.FromRgb(255, 190, 0);
+
+        // ScottPlot.IPlottable
+
+        public bool IsVisible { get; set; } = true;
+
+        public ScottPlot.IAxes Axes { get; set; } = new ScottPlot.Axes();
+
+        public IEnumerable<ScottPlot.LegendItem> LegendItems { get { return ScottPlot.LegendItem.None; } }
+
+        public ScottPlot.AxisLimits GetAxisLimits()
+        {
+            double left = double.PositiveInfinity, right = double.NegativeInfinity, bottom = double.PositiveInfinity, top = double.NegativeInfinity;
+            for (int i = 0; i < Xs.Length; i++)
+            {
+                if (double.IsNaN(Xs[i]) || double.IsNaN(Ys[i])) continue;
+                left = Math.Min(left, Xs[i]); right = Math.Max(right, Xs[i]);
+                bottom = Math.Min(bottom, Ys[i]); top = Math.Max(top, Ys[i]);
+            }
+            return left <= right ? new ScottPlot.AxisLimits(left, right, bottom, top) : ScottPlot.AxisLimits.NoLimits;
+        }
+
+        public void Render(ScottPlot.RenderPack rp)
+        {
+            SKCanvas canvas = rp.Canvas;
+            var drawn = new Pixel[Xs.Length];
+            for (int i = 0; i < Xs.Length; i++)
+            {
+                ScottPlot.Pixel p = Axes.GetPixel(new ScottPlot.Coordinates(Xs[i], Ys[i]));
+                drawn[i] = new Pixel(p.X, p.Y);
+            }
+            pixels = drawn;
+
+            if (LineWidth > 0 && drawn.Length > 1)
+                using (var path = new SKPath())
+                using (var line = Paint(LineColor, SKPaintStyle.Stroke, LineWidth))
+                {
+                    path.MoveTo(drawn[0].X, drawn[0].Y);
+                    for (int i = 1; i < drawn.Length; i++) path.LineTo(drawn[i].X, drawn[i].Y);
+                    canvas.DrawPath(path, line);
+                }
+
+            if (MarkerSize > 0)
+                using (var fill = Paint(MarkerColor, SKPaintStyle.Fill, 0))
+                    foreach (Pixel p in drawn) canvas.DrawCircle(p.X, p.Y, MarkerSize / 2, fill);
+
+            if (selected.Count > 0)
+                using (var halo = Paint(Colors.White, SKPaintStyle.Stroke, 4))
+                using (var ring = Paint(SelectedColor, SKPaintStyle.Stroke, 2))
+                    foreach (int i in selected)
+                    {
+                        if (i < 0 || i >= drawn.Length) continue;
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectedSize / 2, halo);
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectedSize / 2, ring);
+                    }
+
+            if (highlighted >= 0 && highlighted < drawn.Length)
+                using (var fill = Paint(HighlightColor, SKPaintStyle.Fill, 0))
+                using (var edge = Paint(Colors.Black, SKPaintStyle.Stroke, 1))
+                {
+                    float r = Math.Max(MarkerSize, 6) / 2 + 2;
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, fill);
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, edge);
+                }
+        }
+
+        private static SKPaint Paint(Color c, SKPaintStyle style, float width)
+        {
+            return new SKPaint { Color = new SKColor(c.R, c.G, c.B, c.A), Style = style, StrokeWidth = width, IsAntialias = true };
+        }
+
+        // AtlasPlot capabilities
+
+        public int HitTest(Pixel pixel, float tolerance)
+        {
+            int best = -1;
+            float bestDistance = tolerance;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float d = pixels[i].DistanceTo(pixel);
+                if (d <= bestDistance) { bestDistance = d; best = i; }
+            }
+            return best;
+        }
+
+        public IReadOnlyCollection<int> SelectedIndices { get { return new List<int>(selected); } }
+
+        public event EventHandler SelectionChanged;
+
+        public void Select(int index, bool add)
+        {
+            if (index < 0 || index >= Xs.Length) return;
+            if (!add) selected.Clear();
+            if (add && selected.Contains(index)) selected.Remove(index);   // Ctrl-click toggles
+            else selected.Add(index);
+            OnSelectionChanged();
+        }
+
+        public void ClearSelection()
+        {
+            if (selected.Count == 0) return;
+            selected.Clear();
+            OnSelectionChanged();
+        }
+
+        public void SelectRegion(PixelRect region, bool deselect)
+        {
+            bool changed = false;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (!region.Contains(pixels[i])) continue;
+                changed |= deselect ? selected.Remove(i) : selected.Add(i);
+            }
+            if (changed) OnSelectionChanged();
+        }
+
+        public int HighlightedIndex
+        {
+            get { return highlighted; }
+            set { highlighted = value; }
+        }
+
+        private void OnSelectionChanged()
+        {
+            EventHandler handler = SelectionChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+    }
+}

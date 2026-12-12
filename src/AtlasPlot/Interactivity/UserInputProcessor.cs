@@ -127,6 +127,7 @@ namespace AtlasPlot.Interactivity
                 new MouseDragRectangle(StandardMouseButtons.Left),
                 new MouseClick(StandardMouseButtons.Left, FigureIntent.SelectItem),
                 new KeyPress(StandardKeys.Character('A'), FigureIntent.AutoScale),
+                new MouseHover(),
             };
         }
 
@@ -232,6 +233,7 @@ namespace AtlasPlot.Interactivity
                 { FigureIntent.SelectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, false)) },
                 { FigureIntent.DeselectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, true)) },
                 { FigureIntent.ContextMenu, OpenContextMenu },
+                { FigureIntent.Hover, Hover },
             };
         }
 
@@ -255,6 +257,21 @@ namespace AtlasPlot.Interactivity
                 s.AutoScale();
                 e.Changed = true;
             }
+        }
+
+        // the axes under the mouse highlights its item there; the axes the mouse just left clears its highlight
+        private Axes hovered;
+
+        private void Hover(FigureActionEventArgs e)
+        {
+            if (hovered != null && hovered != e.Target)
+            {
+                var left = hovered as IHoverable;
+                if (left != null && left.HoverAt(new Pixel(float.NaN, float.NaN))) e.Changed = true;
+            }
+            hovered = e.Target;
+            var over = e.Target as IHoverable;
+            if (over != null && over.HoverAt(e.Pixel)) e.Changed = true;
         }
 
         private void OpenContextMenu(FigureActionEventArgs e)

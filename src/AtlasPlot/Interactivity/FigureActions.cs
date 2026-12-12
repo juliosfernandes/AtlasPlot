@@ -31,6 +31,9 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>Open the context menu at <see cref="FigureActionEventArgs.Pixel"/> (default: right click).</summary>
         ContextMenu,
+
+        /// <summary>Highlight the item under <see cref="FigureActionEventArgs.Pixel"/> (default: moving the mouse with no button held).</summary>
+        Hover,
     }
 
     /// <summary>

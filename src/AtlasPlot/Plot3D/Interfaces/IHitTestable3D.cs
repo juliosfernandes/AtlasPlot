@@ -1,7 +1,7 @@
 namespace AtlasPlot.Plot3D
 {
     /// <summary>Plottables that can tell which of their elements is under a given pixel.</summary>
-    public interface IHitTestable
+    public interface IHitTestable3D
     {
         /// <summary>
         /// Returns the element closest to <paramref name="pixel"/> within <paramref name="tolerancePx"/>,

@@ -256,6 +256,20 @@ namespace AtlasPlot.Interactivity.Responses
         public void Reset(UserInputProcessor input) { }
     }
 
+    /// <summary>Moving the mouse with no button held highlights the item under it (the Hover intent).</summary>
+    public class MouseHover : IFigureResponse
+    {
+        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            var move = action as UserActions.MouseMove;
+            if (move == null) return InputResult.None;
+            bool changed = input.Perform(new FigureActionEventArgs(FigureIntent.Hover, input.AxesAt(move.Pixel)) { Pixel = move.Pixel });
+            return new InputResult { Refresh = changed };
+        }
+
+        public void Reset(UserInputProcessor input) { }
+    }
+
     /// <summary>A key press that performs an intent on the axes under the mouse (or on every axes if none).</summary>
     public class KeyPress : IFigureResponse
     {

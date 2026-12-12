@@ -9,7 +9,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// <see cref="MarkerStyle"/> with shortcut properties, plus optional coloring by Z through a colormap.
     /// </summary>
     public class Scatter3D : Plottable3DBase,
-        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent
+        IHasLine, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable3D, ISelectable3D, ITransparent, ISelectableRegion
     {
         private readonly MeshData mesh = new MeshData();
         private IColormap colormap;
@@ -167,6 +167,12 @@ namespace AtlasPlot.Plot3D.Plottables
                 Color = HighlightColor, PointSize = Math.Max(MarkerSize, 4f) + 4f, PointShape = MarkerShape.FilledCircle, Depth = DepthMode.Disabled,
             });
             RenderElementHighlight(rp, hit);
+        }
+
+        /// <summary>Adds the points inside <paramref name="region"/> (viewport pixels) to the selection, or removes them.</summary>
+        public void SelectRegion(PixelRect region, bool deselect)
+        {
+            SelectElementsInRegion(region, deselect, Xs.Length);
         }
 
         public HitTestResult HitTest(Pixel pixel, float tolerancePx)

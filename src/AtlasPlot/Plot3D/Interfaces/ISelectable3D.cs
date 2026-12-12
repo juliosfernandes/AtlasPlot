@@ -1,7 +1,7 @@
 namespace AtlasPlot.Plot3D
 {
     /// <summary>Plottables whose elements can be selected (and drawn highlighted).</summary>
-    public interface ISelectable
+    public interface ISelectable3D
     {
         bool IsSelected { get; }
 

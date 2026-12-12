@@ -146,7 +146,7 @@ namespace AtlasPlot.Plot3D.Plottables
         #region Hover highlight
 
         // Not an interface contract: the hover state lives in Plot.CurrentHover (filled by the MouseMoveHover
-        // response from IHitTestable hits). These are just the built-in plottables' own options for drawing it.
+        // response from IHitTestable3D hits). These are just the built-in plottables' own options for drawing it.
 
         /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
         public bool IsHighlightEnabled { get; set; }
@@ -234,7 +234,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
         #endregion
 
-        #region Selection (ISelectable support for subclasses)
+        #region Selection (ISelectable3D support for subclasses)
 
         /// <summary>Indices of the selected elements.</summary>
         public IReadOnlyCollection<int> SelectedIndices { get { return Selected; } }
@@ -253,6 +253,26 @@ namespace AtlasPlot.Plot3D.Plottables
         public virtual void ClearSelection()
         {
             Selected.Clear();
+            selectionDirty = true;
+        }
+
+        /// <summary>
+        /// Adds the elements whose projection falls inside <paramref name="region"/> (viewport pixels) to the selection,
+        /// or removes them with <paramref name="deselect"/>. Subclasses that are <see cref="global::AtlasPlot.ISelectableRegion"/>
+        /// call it with their element count.
+        /// </summary>
+        protected void SelectElementsInRegion(PixelRect region, bool deselect, int count)
+        {
+            if (Axes == null || Axes.Scene == null) return;
+            var toClip = ModelToClip;
+            for (int i = 0; i < count; i++)
+            {
+                Coordinates3D c = GetElementCoordinates(i);
+                if (!c.AreReal) continue;
+                Pixel p;
+                if (!Axes.Scene.Project(toClip, c.X, c.Y, c.Z, out p) || !region.Contains(p)) continue;
+                if (deselect) Selected.Remove(i); else Selected.Add(i);
+            }
             selectionDirty = true;
         }
 

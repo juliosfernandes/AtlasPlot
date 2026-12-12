@@ -2,21 +2,28 @@
 
 # Plottables
 
-*Planned.* A plottable is anything drawn in an axes: a line, a scatter, a heatmap, a surface, a mesh, a colorbar.
-Each plottable says which coordinate systems it works in (a scatter works in Cartesian 2D and polar, a surface needs
-3D); adding it to another axes is an error with a clear message.
+A plottable is anything drawn in an axes: a line, a scatter, a heatmap, a surface, a mesh, a colorbar.
+
+- **2D axes** take any ScottPlot plottable (`axes.Plot.Add.Scatter(...)`, `axes.Add(plottable)`), and AtlasPlot's own
+  2D plottables such as `Scatter2D` (namespace `AtlasPlot.Plottables`).
+- **3D axes** take the 3D plottables (`axes.Plot.Add.Surface(...)`, namespace `AtlasPlot.Plot3D.Plottables`).
 
 ## Capabilities
 
-What a plottable can do with the mouse is a set of optional capabilities, the same in 2D and 3D. The controls look
-for them and ignore plottables without them.
+What a plottable can do with the mouse is a set of optional interfaces, the same in 2D and 3D. The axes pass the
+intents to the plottables that implement them and ignore the others; each plottable decides how its selected and
+highlighted items look. ScottPlot's plottables implement none of them: they work as usual but cannot be selected. To
+make your own plottable selectable, implement the interfaces you need.
 
-| Capability | The plottable | Triggered by |
+| Capability | The plottable | Used by |
 |---|---|---|
-| `IHitTestable` | says which item or index is under a pixel | the base of the others |
-| `IHighlightable` | draws the item under the mouse highlighted | mouse move |
-| `ISelectable` | is selected as a whole | left click (Ctrl adds) |
+| `IHitTestable` | says which item is under a pixel | click selection and highlight |
+| `ISelectable` | keeps its selected items and draws them; raises `SelectionChanged` | left click (Ctrl adds) |
 | `ISelectableRegion` | selects or deselects the items inside a rectangle | Ctrl + left drag: → selects, ← deselects |
-| `IDraggable` | moves, or moves one of its points | left drag starting on the item |
-| `IContextMenuProvider` | adds its own items to the context menu | right click on the item |
-| `ITooltipProvider` | gives the tooltip text of the item under the mouse | hovering |
+| `IHighlightable` | draws the item under the mouse highlighted | moving the mouse |
+| `IDraggable` | moves, or moves one of its points | *planned* |
+
+Pixels are the plottable's drawing pixels: figure pixels in 2D, the axes' viewport pixels in 3D.
+
+Built in: `Scatter2D` implements all four; the 3D plottables are hit-testable and selectable, and `Scatter3D` also
+selects regions. Recipes: [Selection and highlight](cookbook/selection.md).

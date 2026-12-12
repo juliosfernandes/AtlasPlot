@@ -52,7 +52,7 @@ namespace AtlasPlot.Plot3D.Interactivity.UserActionResponses
     }
 
     /// <summary>
-    /// Click (press and release without dragging) selects the nearest <see cref="ISelectable"/> element;
+    /// Click (press and release without dragging) selects the nearest <see cref="ISelectable3D"/> element;
     /// holding Control adds to / toggles in the selection. Clicking empty space clears it.
     /// </summary>
     public class SingleClickSelect : IUserActionResponse
@@ -92,7 +92,7 @@ namespace AtlasPlot.Plot3D.Interactivity.UserActionResponses
 
     /// <summary>
     /// Hover: on mouse move (outside drags) calls <see cref="Plot.HoverAt"/>, which hit-tests the
-    /// <see cref="IHitTestable"/> plottables accepted by <see cref="Filter"/> and stores the result in
+    /// <see cref="IHitTestable3D"/> plottables accepted by <see cref="Filter"/> and stores the result in
     /// <see cref="Plot.CurrentHover"/>. A redraw is requested only when the hovered element changes; each plottable
     /// decides in its Render how (or whether) to highlight itself. Pressing a button or leaving the control clears it.
     /// </summary>
@@ -102,7 +102,7 @@ namespace AtlasPlot.Plot3D.Interactivity.UserActionResponses
 
         public float TolerancePx { get; set; } = 8f;
 
-        /// <summary>Which plottables take part in hovering (null = every visible IHitTestable).</summary>
+        /// <summary>Which plottables take part in hovering (null = every visible IHitTestable3D).</summary>
         public Func<IPlottable3D, bool> Filter { get; set; }
 
         /// <summary>Minimum time between hit tests (0 = every mouse move). Raise it for very large meshes.</summary>

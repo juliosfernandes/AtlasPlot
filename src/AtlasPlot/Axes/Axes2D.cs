@@ -1,3 +1,4 @@
+using System.Linq;
 using AtlasPlot.Skia;
 using SkiaSharp;
 
@@ -12,7 +13,8 @@ namespace AtlasPlot
     /// The figure area of the ScottPlot plot (around the data, where tick labels and titles go) is transparent, so the
     /// figure background shows through; the data area is white, so an inset hides what is under it.
     /// </remarks>
-    public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable
+    public class Axes2D : Axes, ISkiaRenderable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable,
+        IItemSelectable, IRegionSelectable, IHoverable
     {
         public Axes2D()
         {
@@ -167,6 +169,73 @@ namespace AtlasPlot
         }
 
         /// <summary>Fits the limits to the data; shared limits fit the data of every axes that shares them.</summary>
+        /// <summary>
+        /// Adds a plottable (any ScottPlot plottable, or an AtlasPlot one such as <see cref="Plottables.Scatter2D"/>)
+        /// and returns it. Plottables that implement the AtlasPlot capabilities (<see cref="ISelectable"/>,
+        /// <see cref="ISelectableRegion"/>, <see cref="IHighlightable"/>) take part in selection and highlighting.
+        /// </summary>
+        public T Add<T>(T plottable) where T : ScottPlot.IPlottable
+        {
+            Plot.Add.Plottable(plottable);
+            return plottable;
+        }
+
+        /// <summary>The figure pixel where the data point (<paramref name="x"/>, <paramref name="y"/>) is drawn.</summary>
+        public Pixel GetPixel(double x, double y)
+        {
+            EnsureLaidOut();
+            ScottPlot.Pixel p = Plot.GetPixel(new ScottPlot.Coordinates(x, y));
+            return new Pixel(p.X, p.Y);
+        }
+
+        /// <summary>Distance, in pixels, within which a click or the mouse reaches a point.</summary>
+        public float HitTolerance { get; set; } = 8;
+
+        // topmost first: the last plottable added is drawn on top, so it gets the mouse first
+        private System.Collections.Generic.IEnumerable<T> Capable<T>() where T : class
+        {
+            return Plot.GetPlottables().Reverse().OfType<T>().Where(p => ((ScottPlot.IPlottable)p).IsVisible);
+        }
+
+        public void SelectAt(Pixel pixel, bool add)
+        {
+            EnsureLaidOut();
+            foreach (ISelectable s in Capable<ISelectable>())
+            {
+                var hit = s as IHitTestable;
+                int index = hit != null ? hit.HitTest(pixel, HitTolerance) : -1;
+                if (index < 0) continue;
+                if (!add) foreach (ISelectable other in Capable<ISelectable>()) if (other != s) other.ClearSelection();
+                s.Select(index, add);
+                return;
+            }
+            if (!add) ClearSelection();   // a click on nothing clears the selection
+        }
+
+        public void ClearSelection()
+        {
+            foreach (ISelectable s in Capable<ISelectable>()) s.ClearSelection();
+        }
+
+        public void SelectRegion(PixelRect rectangle, bool deselect)
+        {
+            EnsureLaidOut();
+            foreach (ISelectableRegion s in Capable<ISelectableRegion>()) s.SelectRegion(rectangle, deselect);
+        }
+
+        public bool HoverAt(Pixel pixel)
+        {
+            bool changed = false, taken = false;
+            foreach (IHighlightable h in Capable<IHighlightable>())
+            {
+                var hit = h as IHitTestable;
+                int index = !taken && hit != null && !float.IsNaN(pixel.X) ? hit.HitTest(pixel, HitTolerance) : -1;
+                if (index >= 0) taken = true;   // only the topmost plottable under the mouse is highlighted
+                if (h.HighlightedIndex != index) { h.HighlightedIndex = index; changed = true; }
+            }
+            return changed;
+        }
+
         public void AutoScale()
         {
             Plot.Axes.AutoScale();

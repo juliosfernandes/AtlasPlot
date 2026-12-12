@@ -117,7 +117,7 @@ namespace AtlasPlot.Plot3D
             }
         }
 
-        /// <summary>Final check for any <see cref="IHitTestable"/> (including user plottables): is the hit hidden?</summary>
+        /// <summary>Final check for any <see cref="IHitTestable3D"/> (including user plottables): is the hit hidden?</summary>
         private bool IsHidden(HitTestResult hit)
         {
             if (!HitTestOcclusion || hit == null || hit.Plottable == null || hit.Plottable.Axes == null || hit.Plottable.Axes.Scene == null) return false;
@@ -238,14 +238,14 @@ namespace AtlasPlot.Plot3D
             return Axes.Primary.TryGetPixel(coordinates, out pixel);
         }
 
-        /// <summary>Topmost <see cref="IHitTestable"/> element within <paramref name="tolerancePx"/> of the pixel.</summary>
+        /// <summary>Topmost <see cref="IHitTestable3D"/> element within <paramref name="tolerancePx"/> of the pixel.</summary>
         public HitTestResult HitTest(Pixel pixel, float tolerancePx = 8f)
         {
             if (LastRender == null) return null;
             HitTestResult best = null;
             foreach (var p in PlottableList)
             {
-                var hitTestable = p as IHitTestable;
+                var hitTestable = p as IHitTestable3D;
                 if (!p.IsVisible || hitTestable == null) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
                 if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit; // closest in pixels, then nearest the camera
@@ -263,7 +263,7 @@ namespace AtlasPlot.Plot3D
             if (!additive) ClearSelectionSilently();
             if (hit != null)
             {
-                var selectable = hit.Plottable as ISelectable;
+                var selectable = hit.Plottable as ISelectable3D;
                 if (selectable != null) selectable.Select(hit, additive);
             }
             RaiseSelectionChanged(hit);
@@ -271,7 +271,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>
-        /// Hover: hit-tests the visible <see cref="IHitTestable"/> plottables accepted by <paramref name="filter"/>
+        /// Hover: hit-tests the visible <see cref="IHitTestable3D"/> plottables accepted by <paramref name="filter"/>
         /// (all when null) and stores the best hit in <see cref="CurrentHover"/>. Returns true if the hovered
         /// element changed (plottable, index or kind), i.e. a redraw is needed.
         /// </summary>
@@ -282,7 +282,7 @@ namespace AtlasPlot.Plot3D
             HitTestResult best = null;
             foreach (var p in PlottableList)
             {
-                var hitTestable = p as IHitTestable;
+                var hitTestable = p as IHitTestable3D;
                 if (!p.IsVisible || hitTestable == null || (filter != null && !filter(p))) continue;
                 var hit = hitTestable.HitTest(pixel, tolerancePx);
                 if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit;
@@ -313,9 +313,9 @@ namespace AtlasPlot.Plot3D
             return a.Plottable == b.Plottable && a.Index == b.Index && a.Kind == b.Kind;
         }
 
-        public IEnumerable<ISelectable> GetSelected()
+        public IEnumerable<ISelectable3D> GetSelected()
         {
-            return PlottableList.OfType<ISelectable>().Where(s => s.IsSelected);
+            return PlottableList.OfType<ISelectable3D>().Where(s => s.IsSelected);
         }
 
         public void ClearSelection()
@@ -326,7 +326,7 @@ namespace AtlasPlot.Plot3D
 
         private void ClearSelectionSilently()
         {
-            foreach (var s in PlottableList.OfType<ISelectable>()) s.ClearSelection();
+            foreach (var s in PlottableList.OfType<ISelectable3D>()) s.ClearSelection();
         }
 
         private void RaiseSelectionChanged(HitTestResult hit)
