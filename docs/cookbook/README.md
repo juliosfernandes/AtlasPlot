@@ -2,7 +2,7 @@
 
 # Cookbook
 
-101 recipes in 20 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+102 recipes in 20 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -35,7 +35,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="layout.md#layout-subplots"><img src="../images/cookbook/layout-subplots.png" width="250" alt="A grid of subplots"><br><sub>A grid of subplots</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-spans"><img src="../images/cookbook/layout-spans.png" width="250" alt="Cells that span rows or columns"><br><sub>Cells that span rows or columns</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-inset"><img src="../images/cookbook/layout-inset.png" width="250" alt="An inset"><br><sub>An inset</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="layout.md#layout-free-rectangles"><img src="../images/cookbook/layout-free-rectangles.png" width="250" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="layout.md#layout-mixed3-d2-d"><img src="../images/cookbook/layout-mixed3-d2-d.png" width="250" alt="3D and 2D in one figure"><br><sub>3D and 2D in one figure</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-free-rectangles"><img src="../images/cookbook/layout-free-rectangles.png" width="250" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
 </table>
 
 ## [Polar axes](polar.md)

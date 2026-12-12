@@ -9,6 +9,7 @@ Recipes on this page:
 - [A grid of subplots](#layout-subplots)
 - [Cells that span rows or columns](#layout-spans)
 - [An inset](#layout-inset)
+- [3D and 2D in one figure](#layout-mixed3-d2-d)
 - [Axes anywhere, in z-order](#layout-free-rectangles)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -81,6 +82,33 @@ main.Plot.Title("Signal with a zoomed inset");
 Axes2D inset = figure.AddInset2D(main, 0.55, 0.1, 0.4, 0.35);
 inset.Plot.Add.Signal(SampleData.Sin(500, amplitude: 3));
 inset.Plot.Axes.SetLimits(100, 150, 1.5, 3.2);
+```
+
+<a id="layout-mixed3-d2-d"></a>
+
+## 3D and 2D in one figure
+
+Axes of any kind share a figure: a 3D surface next to a 2D cut through it, and a 2D inset drawn over the 3D view.
+
+<img src="../images/cookbook/layout-mixed3-d2-d.png" alt="3D and 2D in one figure">
+
+<sub>[PNG](../images/cookbook/layout-mixed3-d2-d.png) · [SVG](../images/cookbook/layout-mixed3-d2-d.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Mixed3D2D`</sub>
+
+```cs
+GridSpec grid = figure.Grid(1, 2);
+Axes3D surface = figure.AddAxes3D(grid[0, 0]);
+surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+double[] xs = SampleData.Linspace(-3, 3, 121);
+double[] cut = new double[xs.Length];
+for (int i = 0; i < xs.Length; i++) cut[i] = SampleData.Peaks(xs[i], 0);
+
+Axes2D profile = figure.AddAxes2D(grid[0, 1]);
+profile.Plot.Add.Scatter(xs, cut).MarkerSize = 0;
+profile.Plot.Title("cut at y = 0");
+
+Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
+inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
 ```
 
 <a id="layout-free-rectangles"></a>
