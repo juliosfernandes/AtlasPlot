@@ -1,3 +1,4 @@
+using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity.Responses;
@@ -162,6 +163,36 @@ namespace AtlasPlot.Cookbook.Pages
             };
 
             for (int i = 0; i < 3; i++) Simulate.Click(input, axes.GetPixel(4, 3));
+        }
+
+        [Recipe("An intent that cancels others", "A click on the lock (a new intent, ToggleLock) locks the view; while it is locked, ActionStarting cancels every intent that would move it. Here the wheel zoom after the click does nothing.")]
+        public static void LockView(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
+            var lockText = axes.Plot.Add.Text("unlocked", 5, 1.6);
+            bool locked = false;
+
+            var toggleLock = new FigureIntent("ToggleLock");
+            var input = new UserInputProcessor(figure);
+            input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, toggleLock));
+            input.DefaultActions[toggleLock] = e =>
+            {
+                if (axes.GetPixel(5, 1.6).DistanceTo(e.Pixel) > 30) return;   // not on the lock
+                locked = !locked;
+                lockText.LabelText = locked ? "locked" : "unlocked";
+                e.Changed = true;
+            };
+            var moves = new[] { FigureIntent.Pan, FigureIntent.Zoom, FigureIntent.ZoomToRectangle, FigureIntent.AutoScale };
+            input.ActionStarting += (sender, e) =>
+            {
+                if (!locked || !moves.Contains(e.Intent)) return;
+                e.Cancel = true;
+                axes.Plot.Title(e.Intent + " cancelled: the view is locked");
+            };
+
+            Simulate.Click(input, axes.GetPixel(5, 1.6));
+            input.Process(new MouseWheelUp(axes.GetPixel(50, 0)));   // cancelled: the view stays as it was
         }
     }
 }

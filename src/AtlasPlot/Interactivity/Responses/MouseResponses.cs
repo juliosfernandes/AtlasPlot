@@ -290,14 +290,15 @@ namespace AtlasPlot.Interactivity.Responses
             pressed = false;
             if (Math.Abs(button.Pixel.X - start.X) >= MouseDragBase.DragThreshold || Math.Abs(button.Pixel.Y - start.Y) >= MouseDragBase.DragThreshold)
                 return InputResult.None;
-            bool changed = input.Perform(new FigureActionEventArgs(Intent, target)
+            var args = new FigureActionEventArgs(Intent, target)
             {
                 Pixel = button.Pixel,
                 AddToSelection = AddKey != null && input.Keys.IsPressed(AddKey),
-            });
-            // a click that changed nothing goes on to the next response: an application's click intent placed first
-            // only takes the clicks it uses, and the others still select
-            return new InputResult { Refresh = changed, Handled = changed };
+            };
+            bool changed = input.Perform(args);
+            // a click that changed nothing goes on to the next response, so an application's click intent placed first
+            // only takes the clicks it uses; a cancelled click is used up: nothing after it sees it
+            return new InputResult { Refresh = changed, Handled = changed || args.Cancel };
         }
 
         public void Reset(UserInputProcessor input) { pressed = false; }
