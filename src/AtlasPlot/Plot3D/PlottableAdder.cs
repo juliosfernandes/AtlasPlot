@@ -20,7 +20,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Colors given to new plottables in turn (lines, markers, solid surfaces). Default: Category10.</summary>
-        public IPalette Palette { get; set; } = global::AtlasPlot.Plot3D.Palette.Default;
+        public IPalette Palette { get; set; } = global::AtlasPlot.Palette.Default;
 
         /// <summary>The next palette color (each call advances to the following one).</summary>
         public Color GetNextColor()

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
 
 namespace AtlasPlot.Plot3D.Plottables
@@ -38,7 +38,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData hoverEdges = new MeshData();
         private int hoverQuad = -1;
         private bool selectionGeometryDirty = true;
-        private IColormap colormap = global::AtlasPlot.Plot3D.Colormap.Default;
+        private IColormap colormap = global::AtlasPlot.Colormap.Default;
         private Color? solidColor;
 
         public ParametricSurface3D(double[,] xs, double[,] ys, double[,] zs)

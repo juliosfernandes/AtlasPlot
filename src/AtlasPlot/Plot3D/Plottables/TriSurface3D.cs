@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
-using AtlasPlot.Plot3D.Triangulation;
+using AtlasPlot.Triangulation;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -17,7 +17,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
-        private IColormap colormap = global::AtlasPlot.Plot3D.Colormap.Default;
+        private IColormap colormap = global::AtlasPlot.Colormap.Default;
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 

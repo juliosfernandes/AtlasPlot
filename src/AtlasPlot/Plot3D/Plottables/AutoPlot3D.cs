@@ -31,7 +31,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private Plottable3DBase inner;
         private bool dirty = true;
         private AutoPlotKind? requested;
-        private IColormap colormap = global::AtlasPlot.Plot3D.Colormap.Default;
+        private IColormap colormap = global::AtlasPlot.Colormap.Default;
         private Color lineColor = Colors.Black;
         private float lineWidth = 2;
 

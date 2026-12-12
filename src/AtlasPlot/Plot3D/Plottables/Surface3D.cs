@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
 
 namespace AtlasPlot.Plot3D.Plottables
@@ -26,7 +26,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public double[] Ys { get; private set; }
         public double[,] Zs { get; private set; }
 
-        private IColormap colormap = global::AtlasPlot.Plot3D.Colormap.Default;
+        private IColormap colormap = global::AtlasPlot.Colormap.Default;
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 
