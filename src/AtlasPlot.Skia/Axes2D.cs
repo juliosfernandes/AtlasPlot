@@ -16,6 +16,7 @@ namespace AtlasPlot
     {
         public Axes2D()
         {
+            NativeSkia.EnsureLoaded();   // ScottPlot touches SkiaSharp (fonts) as soon as a plot is created
             Plot = new ScottPlot.Plot();
             Plot.FigureBackground.Color = ScottPlot.Colors.Transparent;
             Plot.DataBackground.Color = ScottPlot.Colors.White;
