@@ -12,21 +12,32 @@ namespace AtlasPlot.Plot3D
 
         internal Legend(Plot plot) { this.plot = plot; }
 
+        /// <summary>True to show the legend (default false).</summary>
         public bool IsVisible { get; set; }
+        /// <summary>Which corner of the plot it goes in.</summary>
         public Alignment Alignment { get; set; } = Alignment.UpperRight;
+        /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 12f;
+        /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255, 230);
+        /// <summary>Style of the border.</summary>
         public LineStyle OutlineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 120) };
+        /// <summary>Space between the legend and the plot edge, in pixels.</summary>
         public float Margin { get; set; } = 10f;
+        /// <summary>Space between the border and the entries, in pixels.</summary>
         public float Padding { get; set; } = 8f;
+        /// <summary>Size of each entry's color sample, in pixels.</summary>
         public float SwatchSize { get; set; } = 12f;
 
+        /// <summary>The entries of the visible plottables that have legend text.</summary>
         public IEnumerable<LegendItem> GetItems()
         {
             return plot.PlottableList.Where(p => p.IsVisible).SelectMany(p => p.LegendItems).Where(i => i.IsVisible);
         }
 
+        /// <summary>Draws the legend.</summary>
         public void Render(RenderPack rp)
         {
             if (!IsVisible) return;

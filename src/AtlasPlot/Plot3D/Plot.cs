@@ -12,6 +12,7 @@ namespace AtlasPlot.Plot3D
     {
         private readonly List<IGpuResource> pendingRelease = new List<IGpuResource>();
 
+        /// <summary>An empty plot with the default axes, camera, lighting and render actions.</summary>
         public Plot()
         {
             Axes = new AxisManager3D(this);
@@ -36,12 +37,18 @@ namespace AtlasPlot.Plot3D
         /// autoscale.
         /// </summary>
         public List<IRenderLast> Overlays { get; } = new List<IRenderLast>();
+        /// <summary>Adds plottables: <c>plot.Add.Surface(...)</c>, <c>plot.Add.Scatter(...)</c>...</summary>
         public PlottableAdder Add { get; private set; }
+        /// <summary>The axes, their limits, grid and style.</summary>
         public AxisManager3D Axes { get; private set; }
+        /// <summary>The camera: rotation, zoom, projection.</summary>
         public Camera Camera { get; private set; }
+        /// <summary>The legend.</summary>
         public Legend Legend { get; private set; }
+        /// <summary>Renders the plot: render actions, backend, last frame.</summary>
         public RenderManager RenderManager { get; private set; }
 
+        /// <summary>Background of the whole plot.</summary>
         public Color FigureBackgroundColor { get; set; } = Colors.White;
 
         /// <summary>The directional light used by lit plottables (camera-relative by default, like MATLAB's camlight right).</summary>
@@ -50,6 +57,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Scene of the last frame (null before the first render). Used by interactions and hit testing.</summary>
         public SceneTransform LastRender { get; internal set; }
 
+        /// <summary>Raised when the selection changes.</summary>
         public event EventHandler<SelectionChangedEventArgs> SelectionChanged;
 
         /// <summary>Raised when the element under the cursor changes (or the hover is cleared).</summary>
@@ -66,6 +74,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Renders a frame with the on-screen backend. For OpenGL the context must be current.</summary>
         public void Render(int width, int height) { RenderManager.Render(new PixelSize(width, height)); }
 
+        /// <summary>Renders a frame of the given size with the current backend.</summary>
         public void Render(PixelSize size) { RenderManager.Render(size); }
 
         internal void ReleasePendingGpuResources()
@@ -165,8 +174,10 @@ namespace AtlasPlot.Plot3D
 
         #region Plottables
 
+        /// <summary>The plottables, in drawing order.</summary>
         public IEnumerable<IPlottable3D> GetPlottables() { return PlottableList; }
 
+        /// <summary>The plottables of type <typeparamref name="T"/>.</summary>
         public IEnumerable<T> GetPlottables<T>() where T : IPlottable3D { return PlottableList.OfType<T>(); }
 
         internal void OnPlottablesChanged(IPlottable3D plottable)
@@ -189,11 +200,13 @@ namespace AtlasPlot.Plot3D
             OnPlottablesChanged(plottable);
         }
 
+        /// <summary>Removes every plottable of type <typeparamref name="T"/>.</summary>
         public void Remove<T>() where T : IPlottable3D
         {
             foreach (var p in PlottableList.OfType<T>().ToList()) Remove(p);
         }
 
+        /// <summary>Removes every plottable and annotation.</summary>
         public void Clear()
         {
             foreach (var p in PlottableList.ToList()) Remove(p);
@@ -205,6 +218,7 @@ namespace AtlasPlot.Plot3D
             if (PlottableList.Remove(plottable)) PlottableList.Add(plottable);
         }
 
+        /// <summary>Moves <paramref name="plottable"/> to the start of the drawing order (drawn first, under the others).</summary>
         public void MoveToBack(IPlottable3D plottable)
         {
             if (PlottableList.Remove(plottable)) PlottableList.Insert(0, plottable);
@@ -271,11 +285,13 @@ namespace AtlasPlot.Plot3D
             return a.Plottable == b.Plottable && a.Index == b.Index && a.Kind == b.Kind;
         }
 
+        /// <summary>The plottables with selected items.</summary>
         public IEnumerable<ISelectable> GetSelected()
         {
             return PlottableList.OfType<ISelectable>().Where(s => s.SelectedIndices.Count > 0);
         }
 
+        /// <summary>Deselects everything and raises <see cref="SelectionChanged"/>.</summary>
         public void ClearSelection()
         {
             ClearSelectionSilently();
@@ -378,6 +394,7 @@ namespace AtlasPlot.Plot3D
             return true;
         }
 
+        /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
         public void AutoZoom()
         {
             if (Axes.FillMode == AxesFillMode.StretchToFill)
@@ -401,6 +418,7 @@ namespace AtlasPlot.Plot3D
             AutoZoom();
         }
 
+        /// <summary>Shows the plot from a preset direction.</summary>
         public void SetView(ViewPreset preset)
         {
             Camera.SetView(preset);

@@ -9,6 +9,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Summer Splash palette (4 colors, the same as ScottPlot 5).</summary>
     public class SummerSplash : HexPalette
     {
+        /// <summary>Creates the Summer Splash palette.</summary>
         public SummerSplash() : base("Summer Splash", "", Hex) { }
 
         private static readonly string[] Hex =

@@ -9,6 +9,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IPlottable3D : IRenderable3D
     {
+        /// <summary>False to hide the plottable.</summary>
         bool IsVisible { get; set; }
 
         /// <summary>
@@ -17,6 +18,7 @@ namespace AtlasPlot.Plot3D
         /// </summary>
         IAxes3D Axes { get; set; }
 
+        /// <summary>The plottable's legend entries.</summary>
         IEnumerable<LegendItem> LegendItems { get; }
 
         /// <summary>Bounding box of the data, used by auto-scaling. <see cref="AxisLimits3D.NoLimits"/> if empty.</summary>

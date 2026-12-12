@@ -10,15 +10,25 @@ namespace AtlasPlot.Plot3D.Animations
     /// <summary>Parts of the player's control bar (see <see cref="PlayerOverlay.ElementAt"/>).</summary>
     public enum PlayerElement
     {
+        /// <summary>Nothing.</summary>
         None,
+        /// <summary>The scene, above the bar.</summary>
         Scene,
+        /// <summary>The progress bar.</summary>
         Progress,
+        /// <summary>The play / pause button.</summary>
         Play,
+        /// <summary>The step back button.</summary>
         Back,
+        /// <summary>The step forward button.</summary>
         Forward,
+        /// <summary>The loop button.</summary>
         Loop,
+        /// <summary>The speed button.</summary>
         Speed,
+        /// <summary>The export button.</summary>
         Export,
+        /// <summary>The full screen button.</summary>
         Fullscreen,
 
         /// <summary>The gear that opens the settings menu.</summary>
@@ -44,17 +54,24 @@ namespace AtlasPlot.Plot3D.Animations
         private bool lastDrawnVisible;
         private PixelSize lastSize;
 
+        /// <summary>A control bar for <paramref name="player"/>.</summary>
         public PlayerOverlay(AnimationPlayer player)
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
         }
 
+        /// <summary>The player the bar controls.</summary>
         public AnimationPlayer Player { get; }
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
+        /// <inheritdoc/>
         public IAxes3D Axes { get; set; } = new PlotAxes3D();
+        /// <inheritdoc/>
         public IEnumerable<LegendItem> LegendItems { get { return Enumerable.Empty<LegendItem>(); } }
+        /// <inheritdoc/>
         public AxisLimits3D GetAxisLimits() { return AxisLimits3D.NoLimits; }
+        /// <inheritdoc/>
         public void Render(RenderPack rp) { }
 
         /// <summary>Seconds without mouse movement before the bar hides while playing (default 2.5).</summary>
@@ -210,6 +227,7 @@ namespace AtlasPlot.Plot3D.Animations
 
         #region Drawing
 
+        /// <inheritdoc/>
         public void RenderLast(RenderPack rp)
         {
             lastSize = rp.Size;

@@ -40,6 +40,7 @@ namespace AtlasPlot.Interactivity
             Modifiers = modifiers;
         }
 
+        /// <summary>What kind of gesture this is.</summary>
         public GestureKind Kind { get; private set; }
 
         /// <summary>The button of a click, double click or drag; null otherwise.</summary>
@@ -51,26 +52,31 @@ namespace AtlasPlot.Interactivity
         /// <summary>The modifier keys that must be held.</summary>
         public Modifiers Modifiers { get; private set; }
 
+        /// <summary>A click of <paramref name="button"/>, with <paramref name="modifiers"/> held.</summary>
         public static Gesture Click(MouseButton button, Modifiers modifiers = Modifiers.None)
         {
             return new Gesture(GestureKind.Click, button, null, modifiers);
         }
 
+        /// <summary>A double click of <paramref name="button"/>, with <paramref name="modifiers"/> held.</summary>
         public static Gesture DoubleClick(MouseButton button, Modifiers modifiers = Modifiers.None)
         {
             return new Gesture(GestureKind.DoubleClick, button, null, modifiers);
         }
 
+        /// <summary>A drag with <paramref name="button"/> held, with <paramref name="modifiers"/> held.</summary>
         public static Gesture Drag(MouseButton button, Modifiers modifiers = Modifiers.None)
         {
             return new Gesture(GestureKind.Drag, button, null, modifiers);
         }
 
+        /// <summary>The wheel, either way, with <paramref name="modifiers"/> held.</summary>
         public static Gesture Wheel(Modifiers modifiers = Modifiers.None)
         {
             return new Gesture(GestureKind.Wheel, null, null, modifiers);
         }
 
+        /// <summary><paramref name="key"/> pressed, with <paramref name="modifiers"/> held.</summary>
         public static Gesture KeyPress(Key key, Modifiers modifiers = Modifiers.None)
         {
             if (key == null) throw new ArgumentNullException(nameof(key));
@@ -95,13 +101,16 @@ namespace AtlasPlot.Interactivity
             return new Gesture(Kind, Button, Key, modifiers);
         }
 
+        /// <inheritdoc/>
         public bool Equals(Gesture other)
         {
             return other != null && other.Kind == Kind && Equals(other.Button, Button) && Equals(other.Key, Key) && other.Modifiers == Modifiers;
         }
 
+        /// <inheritdoc/>
         public override bool Equals(object obj) { return Equals(obj as Gesture); }
 
+        /// <inheritdoc/>
         public override int GetHashCode()
         {
             int h = (int)Kind * 397 ^ (int)Modifiers;

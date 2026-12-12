@@ -31,6 +31,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Curl colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Curl : TableColormap
     {
+        /// <summary>Creates the Curl colormap.</summary>
         public Curl() : base("Curl", Table) { }
 
         private static readonly int[] Table =

@@ -5,6 +5,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Blues colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Blues : TableColormap
     {
+        /// <summary>Creates the Blues colormap.</summary>
         public Blues() : base("Blues", Table) { }
 
         private static readonly int[] Table =

@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Tempo colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Tempo : TableColormap
     {
+        /// <summary>Creates the Tempo colormap.</summary>
         public Tempo() : base("Tempo", Table) { }
 
         private static readonly int[] Table =

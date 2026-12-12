@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Matter colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Matter : TableColormap
     {
+        /// <summary>Creates the Matter colormap.</summary>
         public Matter() : base("Matter", Table) { }
 
         private static readonly int[] Table =

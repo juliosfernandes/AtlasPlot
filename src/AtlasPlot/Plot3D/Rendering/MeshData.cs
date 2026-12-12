@@ -3,7 +3,21 @@ using System.Numerics;
 
 namespace AtlasPlot.Plot3D.Rendering
 {
-    public enum PrimitiveKind { Points, Lines, LineStrip, Triangles }
+    /// <summary>How the vertices of a mesh are joined.</summary>
+    public enum PrimitiveKind
+    {
+        /// <summary>One point per vertex.</summary>
+        Points,
+
+        /// <summary>One segment per pair of vertices.</summary>
+        Lines,
+
+        /// <summary>A polyline through the vertices in order.</summary>
+        LineStrip,
+
+        /// <summary>One triangle per three vertices.</summary>
+        Triangles,
+    }
 
     /// <summary>How a draw call interacts with depth.</summary>
     public enum DepthMode
@@ -25,6 +39,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// </summary>
     public sealed class MeshData
     {
+        /// <summary>x, y, z of each vertex.</summary>
         public float[] Positions { get; private set; }
 
         /// <summary>RGBA per vertex (0..1), or null to use <see cref="DrawStyle.Color"/>.</summary>
@@ -42,11 +57,16 @@ namespace AtlasPlot.Plot3D.Rendering
         /// <summary>Set by <see cref="Release"/>; backends free their copy at the start of the next frame.</summary>
         public bool IsReleased { get; private set; }
 
+        /// <summary>Number of vertices.</summary>
         public int VertexCount { get { return Positions == null ? 0 : Positions.Length / 3; } }
+        /// <summary>True if there are no vertices.</summary>
         public bool IsEmpty { get { return VertexCount == 0; } }
+        /// <summary>True if each vertex has its own color.</summary>
         public bool HasColors { get { return Colors != null; } }
+        /// <summary>True if each vertex has a normal (lit meshes).</summary>
         public bool HasNormals { get { return Normals != null; } }
 
+        /// <summary>Replaces the mesh: positions (x, y, z), optional colors (r, g, b, a), normals and indices.</summary>
         public void Set(float[] positions, float[] colors = null, float[] normals = null, uint[] indices = null)
         {
             if (positions == null) throw new ArgumentNullException(nameof(positions));
@@ -71,18 +91,22 @@ namespace AtlasPlot.Plot3D.Rendering
         /// <summary>Number of elements addressed by a draw call (indices if present, vertices otherwise).</summary>
         public int ElementCount { get { return Indices != null ? Indices.Length : VertexCount; } }
 
+        /// <summary>The vertex index of element <paramref name="element"/> (itself without indices).</summary>
         public int GetIndex(int element) { return Indices != null ? (int)Indices[element] : element; }
 
+        /// <summary>The position of vertex <paramref name="vertex"/>.</summary>
         public Vector3 GetPosition(int vertex)
         {
             return new Vector3(Positions[vertex * 3], Positions[vertex * 3 + 1], Positions[vertex * 3 + 2]);
         }
 
+        /// <summary>The color of vertex <paramref name="vertex"/>.</summary>
         public Vector4 GetColor(int vertex)
         {
             return new Vector4(Colors[vertex * 4], Colors[vertex * 4 + 1], Colors[vertex * 4 + 2], Colors[vertex * 4 + 3]);
         }
 
+        /// <summary>The normal of vertex <paramref name="vertex"/>.</summary>
         public Vector3 GetNormal(int vertex)
         {
             return new Vector3(Normals[vertex * 3], Normals[vertex * 3 + 1], Normals[vertex * 3 + 2]);
@@ -103,6 +127,7 @@ namespace AtlasPlot.Plot3D.Rendering
 
         /// <summary>Stroke width in pixels for open marker shapes, crosses and eks.</summary>
         public float PointLineWidth { get; set; } = 1.5f;
+        /// <summary>Width of lines, in pixels.</summary>
         public float LineWidth { get; set; } = 1f;
 
         /// <summary>Two-sided diffuse lighting using the mesh normals (see <see cref="ViewDirection"/>).</summary>
@@ -128,11 +153,13 @@ namespace AtlasPlot.Plot3D.Rendering
         /// </summary>
         public Vector3 ViewDirection { get; set; }
 
+        /// <summary>Light on every face whatever its direction, 0 to 1.</summary>
         public float Ambient { get; set; } = 0.35f;
 
         /// <summary>Multiplies the alpha of every color.</summary>
         public float Opacity { get; set; } = 1f;
 
+        /// <summary>How the mesh is depth-tested against the scene.</summary>
         public DepthMode Depth { get; set; } = DepthMode.Normal;
 
         /// <summary>Pushes filled geometry slightly back so lines lying on it win (panes, surface under wireframe).</summary>

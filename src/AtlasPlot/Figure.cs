@@ -166,7 +166,9 @@ namespace AtlasPlot
             Element = element; Rect = rect; Index = index;
         }
 
+        /// <summary>The element.</summary>
         public FigureElement Element { get; private set; }
+        /// <summary>Its rectangle, in figure pixels.</summary>
         public PixelRect Rect { get; private set; }
 
         /// <summary>The position of the element in <see cref="Figure.Elements"/>.</summary>

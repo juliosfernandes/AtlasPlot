@@ -10,6 +10,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// </summary>
     public struct GradientPiece
     {
+        /// <summary>The triangle's corners, in pixels.</summary>
         public Pixel P0, P1, P2;
 
         /// <summary>False: fill with <see cref="Average"/>.</summary>
@@ -20,8 +21,10 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         /// <summary>Stops sorted by offset (one per vertex).</summary>
         public float[] Offsets;
+        /// <summary>The color at each corner.</summary>
         public Vector4[] Colors;
 
+        /// <summary>The average of the corner colors.</summary>
         public Vector4 Average;
     }
 
@@ -32,6 +35,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// </summary>
     public static class LinearGradientTessellator
     {
+        /// <summary>Splits a smooth triangle into pieces each drawable with a linear gradient, within <paramref name="maxError"/>, and passes them to <paramref name="emit"/>.</summary>
         public static void Tessellate(Pixel[] pts, Vector4[] cols, float maxError, int maxDepth, float minSizePx, Action<GradientPiece> emit)
         {
             Tessellate(pts, cols, maxError, maxDepth, minSizePx, emit, 0);

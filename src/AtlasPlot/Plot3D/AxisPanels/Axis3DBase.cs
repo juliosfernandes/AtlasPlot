@@ -15,6 +15,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
     /// </summary>
     public abstract class Axis3DBase : IAxis3D
     {
+        /// <summary>An axis along <paramref name="dimension"/>.</summary>
         protected Axis3DBase(AxisDimension dimension)
         {
             Dimension = dimension;
@@ -25,33 +26,48 @@ namespace AtlasPlot.Plot3D.AxisPanels
             FrameLineStyle = new LineStyle { Color = new Color(38, 38, 38) };
         }
 
+        /// <inheritdoc/>
         public AxisDimension Dimension { get; private set; }
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
 
+        /// <inheritdoc/>
         public CoordinateRange Range { get; set; }
 
+        /// <inheritdoc/>
         public double Min
         {
             get { return Range.Min; }
             set { Range = new CoordinateRange(value, Range.Max); }
         }
 
+        /// <inheritdoc/>
         public double Max
         {
             get { return Range.Max; }
             set { Range = new CoordinateRange(Range.Min, value); }
         }
 
+        /// <inheritdoc/>
         public LabelStyle Label { get; private set; }
+        /// <inheritdoc/>
         public LabelStyle TickLabelStyle { get; private set; }
+        /// <inheritdoc/>
         public ITickGenerator TickGenerator { get; set; }
+        /// <inheritdoc/>
         public LineStyle FrameLineStyle { get; private set; }
 
+        /// <inheritdoc/>
         public TickDirection TickDirection { get; set; } = TickDirection.Out;
+        /// <inheritdoc/>
         public float TickLength { get; set; } = 0.025f;
+        /// <inheritdoc/>
         public bool ShowMinorTicks { get; set; }
+        /// <inheritdoc/>
         public float MinorTickLengthRatio { get; set; } = 0.5f;
+        /// <inheritdoc/>
         public float TickLabelPadding { get; set; } = 4f;
+        /// <inheritdoc/>
         public float LabelPadding { get; set; } = 8f;
 
         /// <summary>Rotation of the axis title in degrees, counter-clockwise on screen (the Z title is vertical, like MATLAB).</summary>
@@ -63,6 +79,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         /// </summary>
         public float MinVisibleFraction { get; set; } = 0.12f;
 
+        /// <inheritdoc/>
         public void RegenerateTicks()
         {
             TickGenerator.Regenerate(Range);
@@ -77,6 +94,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         /// </summary>
         protected abstract IEnumerable<Vector3d> TickDirections(AxesLayout3D layout);
 
+        /// <inheritdoc/>
         public virtual void Render(RenderPack rp, IAxes3D axes, AxesLayout3D layout)
         {
             if (!IsVisible || !Range.IsReal) return;
@@ -212,21 +230,26 @@ namespace AtlasPlot.Plot3D.AxisPanels
             return table[v, h];
         }
 
+        /// <summary>1 if <paramref name="value"/> is at or above <paramref name="center"/>, otherwise -1.</summary>
         protected static double Sign(double value, double center) { return value >= center ? 1.0 : -1.0; }
 
+        /// <inheritdoc/>
         public override string ToString() { return GetType().Name + " " + Range; }
     }
 
     /// <summary>X axis, drawn along the front-bottom edge parallel to X; ticks point along ±Y.</summary>
     public class XAxis3D : Axis3DBase
     {
+        /// <summary>An X axis.</summary>
         public XAxis3D() : base(AxisDimension.X) { }
 
+        /// <inheritdoc/>
         protected override Coordinates3D PointOnEdge(double value, AxesLayout3D l)
         {
             return new Coordinates3D(value, l.FrontY, l.BackZ);
         }
 
+        /// <inheritdoc/>
         protected override IEnumerable<Vector3d> TickDirections(AxesLayout3D l)
         {
             yield return new Vector3d(0, Sign(l.FrontY, l.Limits.YRange.Center), 0);
@@ -236,13 +259,16 @@ namespace AtlasPlot.Plot3D.AxisPanels
     /// <summary>Y axis, drawn along the front-bottom edge parallel to Y; ticks point along ±X.</summary>
     public class YAxis3D : Axis3DBase
     {
+        /// <summary>A Y axis.</summary>
         public YAxis3D() : base(AxisDimension.Y) { }
 
+        /// <inheritdoc/>
         protected override Coordinates3D PointOnEdge(double value, AxesLayout3D l)
         {
             return new Coordinates3D(l.FrontX, value, l.BackZ);
         }
 
+        /// <inheritdoc/>
         protected override IEnumerable<Vector3d> TickDirections(AxesLayout3D l)
         {
             yield return new Vector3d(Sign(l.FrontX, l.Limits.XRange.Center), 0, 0);
@@ -252,13 +278,16 @@ namespace AtlasPlot.Plot3D.AxisPanels
     /// <summary>Z axis, drawn along the vertical side edge furthest left on screen; ticks point along ±X or ±Y.</summary>
     public class ZAxis3D : Axis3DBase
     {
+        /// <summary>A Z axis, with its label turned 90°.</summary>
         public ZAxis3D() : base(AxisDimension.Z) { LabelRotation = 90f; }
 
+        /// <inheritdoc/>
         protected override Coordinates3D PointOnEdge(double value, AxesLayout3D l)
         {
             return new Coordinates3D(l.ZEdgeX, l.ZEdgeY, value);
         }
 
+        /// <inheritdoc/>
         protected override IEnumerable<Vector3d> TickDirections(AxesLayout3D l)
         {
             yield return new Vector3d(Sign(l.ZEdgeX, l.Limits.XRange.Center), 0, 0);

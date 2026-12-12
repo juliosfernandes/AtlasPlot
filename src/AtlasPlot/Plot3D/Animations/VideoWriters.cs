@@ -27,6 +27,7 @@ namespace AtlasPlot.Plot3D.Animations
     /// </summary>
     public abstract class VideoWriter : IDisposable
     {
+        /// <summary>A writer of <paramref name="width"/> × <paramref name="height"/> frames at <paramref name="fps"/> frames per second.</summary>
         protected VideoWriter(int width, int height, double fps)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
@@ -36,13 +37,17 @@ namespace AtlasPlot.Plot3D.Animations
             FrameRate = fps;
         }
 
+        /// <summary>Frame width, in pixels.</summary>
         public int Width { get; }
+        /// <summary>Frame height, in pixels.</summary>
         public int Height { get; }
+        /// <summary>Frames per second.</summary>
         public double FrameRate { get; }
 
         /// <summary>Adds one frame: <c>Width × Height × 4</c> bytes, RGBA, first row at the top.</summary>
         public abstract void AddFrame(byte[] rgba);
 
+        /// <inheritdoc/>
         public abstract void Dispose();
 
         /// <summary>
@@ -97,6 +102,7 @@ namespace AtlasPlot.Plot3D.Animations
         private readonly Stream input;
         private readonly System.Text.StringBuilder errors = new System.Text.StringBuilder();
 
+        /// <summary>Writes a video with ffmpeg (from <paramref name="ffmpegPath"/>, or found on the PATH); <paramref name="quality"/> is the x264 CRF (lower is better).</summary>
         public FfmpegWriter(string path, int width, int height, double fps, string ffmpegPath = null, int quality = 18)
             : base(width, height, fps)
         {
@@ -124,6 +130,7 @@ namespace AtlasPlot.Plot3D.Animations
             input = process.StandardInput.BaseStream;
         }
 
+        /// <inheritdoc/>
         public override void AddFrame(byte[] rgba)
         {
             if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
@@ -137,6 +144,7 @@ namespace AtlasPlot.Plot3D.Animations
             }
         }
 
+        /// <inheritdoc/>
         public override void Dispose()
         {
             try { input.Dispose(); } catch (IOException) { }
@@ -161,6 +169,7 @@ namespace AtlasPlot.Plot3D.Animations
 
         private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
+        /// <summary>Writes an animated GIF; <paramref name="loop"/> repeats it forever.</summary>
         public GifWriter(string path, int width, int height, double fps, bool loop = true)
             : base(width, height, fps)
         {
@@ -193,6 +202,7 @@ namespace AtlasPlot.Plot3D.Animations
             }
         }
 
+        /// <inheritdoc/>
         public override void AddFrame(byte[] rgba)
         {
             if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
@@ -239,6 +249,7 @@ namespace AtlasPlot.Plot3D.Animations
             return table;
         }
 
+        /// <inheritdoc/>
         public override void Dispose()
         {
             stream.WriteByte(0x3B);

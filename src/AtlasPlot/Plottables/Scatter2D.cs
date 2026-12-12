@@ -31,13 +31,17 @@ namespace AtlasPlot.Plottables
         private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
         private HitTestResult highlight;
 
+        /// <summary>Points at (<paramref name="xs"/>[i], <paramref name="ys"/>[i]); the arrays are used, not copied.</summary>
         public Scatter2D(double[] xs, double[] ys)
         {
             SetData(xs, ys);
         }
 
+        /// <summary>The X values (dragging changes them).</summary>
         public double[] Xs { get; private set; }
+        /// <summary>The Y values (dragging changes them).</summary>
         public double[] Ys { get; private set; }
+        /// <summary>Number of points.</summary>
         public int Count { get { return Xs.Length; } }
 
         /// <summary>Replaces the points (the selection is cleared).</summary>
@@ -51,11 +55,13 @@ namespace AtlasPlot.Plottables
             if (selected.Count > 0) { selected.Clear(); OnSelectionChanged(); }
         }
 
+        /// <summary>Color of the markers.</summary>
         public Color MarkerColor { get; set; } = Color.FromHex("#1F77B4");
 
         /// <summary>Marker diameter in pixels (0: no markers).</summary>
         public float MarkerSize { get; set; } = 6;
 
+        /// <summary>Color of the line through the points (drawn when <see cref="LineWidth"/> is above 0).</summary>
         public Color LineColor { get; set; } = Color.FromHex("#1F77B4");
 
         /// <summary>Width of the line through the points, in pixels (0, the default: points only).</summary>
@@ -96,6 +102,7 @@ namespace AtlasPlot.Plottables
         private int[] draggingSet;   // DragMode.Selection: the points moved together
         private ScottPlot.Coordinates dragFrom;
 
+        /// <inheritdoc/>
         public bool BeginDrag(HitTestResult hit)
         {
             if (DragMode == DragMode.None || hit == null || hit.Plottable != this) return false;
@@ -109,6 +116,7 @@ namespace AtlasPlot.Plottables
             return true;
         }
 
+        /// <inheritdoc/>
         public void DragTo(Pixel pixel)
         {
             ScottPlot.Coordinates to = Axes.GetCoordinates(pixel);
@@ -134,6 +142,7 @@ namespace AtlasPlot.Plottables
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        /// <inheritdoc/>
         public void EndDrag()
         {
             DraggedIndex = -1;
@@ -156,12 +165,16 @@ namespace AtlasPlot.Plottables
 
         // ScottPlot.IPlottable
 
+        /// <inheritdoc/>
         public bool IsVisible { get; set; } = true;
 
+        /// <inheritdoc/>
         public ScottPlot.IAxes Axes { get; set; } = new ScottPlot.Axes();
 
+        /// <inheritdoc/>
         public IEnumerable<ScottPlot.LegendItem> LegendItems { get { return ScottPlot.LegendItem.None; } }
 
+        /// <inheritdoc/>
         public ScottPlot.AxisLimits GetAxisLimits()
         {
             double left = double.PositiveInfinity, right = double.NegativeInfinity, bottom = double.PositiveInfinity, top = double.NegativeInfinity;
@@ -174,6 +187,7 @@ namespace AtlasPlot.Plottables
             return left <= right ? new ScottPlot.AxisLimits(left, right, bottom, top) : ScottPlot.AxisLimits.NoLimits;
         }
 
+        /// <inheritdoc/>
         public void Render(ScottPlot.RenderPack rp)
         {
             SKCanvas canvas = rp.Canvas;
@@ -226,6 +240,7 @@ namespace AtlasPlot.Plottables
 
         // AtlasPlot capabilities
 
+        /// <inheritdoc/>
         public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             int best = -1;
@@ -239,10 +254,13 @@ namespace AtlasPlot.Plottables
             return new HitTestResult(this, best, new Coordinates3D(Xs[best], Ys[best], 0), bestDistance);
         }
 
+        /// <inheritdoc/>
         public IReadOnlyCollection<int> SelectedIndices { get { return new List<int>(selected); } }
 
+        /// <inheritdoc/>
         public event EventHandler SelectionChanged;
 
+        /// <inheritdoc/>
         public void Select(HitTestResult hit, bool add)
         {
             if (hit == null || hit.Plottable != this) return;
@@ -254,6 +272,7 @@ namespace AtlasPlot.Plottables
             OnSelectionChanged();
         }
 
+        /// <inheritdoc/>
         public void ClearSelection()
         {
             if (selected.Count == 0) return;
@@ -261,6 +280,7 @@ namespace AtlasPlot.Plottables
             OnSelectionChanged();
         }
 
+        /// <inheritdoc/>
         public void SelectRegion(PixelRect region, bool deselect)
         {
             bool changed = false;
@@ -272,6 +292,7 @@ namespace AtlasPlot.Plottables
             if (changed) OnSelectionChanged();
         }
 
+        /// <inheritdoc/>
         public HitTestResult Highlight
         {
             get { return highlight; }

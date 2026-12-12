@@ -8,15 +8,23 @@ namespace AtlasPlot.Plot3D.RenderActions
     {
         private readonly MeshData mesh = new MeshData();
 
+        /// <summary>False to hide the gizmo.</summary>
         public bool IsVisible { get; set; } = true;
+        /// <summary>Size of the gizmo, in pixels.</summary>
         public int SizePx { get; set; } = 90;
+        /// <summary>Space between the gizmo and the corner, in pixels.</summary>
         public int MarginPx { get; set; } = 8;
+        /// <summary>Width of the axis lines, in pixels.</summary>
         public float LineWidth { get; set; } = 2f;
 
+        /// <summary>Color of the X arrow.</summary>
         public Color XColor { get; set; } = Colors.Red;
+        /// <summary>Color of the Y arrow.</summary>
         public Color YColor { get; set; } = Colors.Green;
+        /// <summary>Color of the Z arrow.</summary>
         public Color ZColor { get; set; } = Colors.Blue;
 
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (!IsVisible || rp.Scene == null || rp.Size.Width < SizePx * 2 || rp.Size.Height < SizePx * 2) return;
@@ -55,6 +63,7 @@ namespace AtlasPlot.Plot3D.RenderActions
             rp.DrawText(text, new Pixel(px, py), 12f, color, Alignment.MiddleCenter);
         }
 
+        /// <inheritdoc/>
         public void ReleaseGpuResources()
         {
             mesh.Release();

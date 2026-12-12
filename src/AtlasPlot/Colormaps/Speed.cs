@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Speed colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Speed : TableColormap
     {
+        /// <summary>Creates the Speed colormap.</summary>
         public Speed() : base("Speed", Table) { }
 
         private static readonly int[] Table =

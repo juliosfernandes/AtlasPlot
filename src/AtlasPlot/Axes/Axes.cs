@@ -39,6 +39,7 @@ namespace AtlasPlot
         /// <summary>The coordinate system of this axes.</summary>
         public abstract CoordinateSystem CoordinateSystem { get; }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return GetType().Name + " (" + CoordinateSystem + ", z " + ZOrder + ")";

@@ -11,8 +11,10 @@ namespace AtlasPlot.Widgets
     /// </summary>
     public class Button : FigureElement, ISkiaRenderable, IInputElement
     {
+        /// <summary>A button with no text.</summary>
         public Button() { }
 
+        /// <summary>A button showing <paramref name="text"/>.</summary>
         public Button(string text)
         {
             Text = text;
@@ -27,14 +29,21 @@ namespace AtlasPlot.Widgets
         /// <summary>True while the left button is held down on it.</summary>
         public bool IsPressed { get; private set; }
 
+        /// <summary>False to show the button grayed out and ignore clicks.</summary>
         public bool IsEnabled { get; set; } = true;
 
+        /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = Color.FromRgb(245, 245, 245);
+        /// <summary>Background color while pressed.</summary>
         public Color PressedFillColor { get; set; } = Color.FromRgb(210, 225, 245);
+        /// <summary>Border color.</summary>
         public Color LineColor { get; set; } = Color.FromRgb(150, 150, 150);
+        /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = Colors.Black;
+        /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 13;
 
+        /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
 
         /// <summary>Clicks the button from code.</summary>
@@ -45,6 +54,7 @@ namespace AtlasPlot.Widgets
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        /// <inheritdoc/>
         public InputResult Execute(UserInputProcessor input, IUserAction action)
         {
             var button = action as IMouseButtonAction;
@@ -64,6 +74,7 @@ namespace AtlasPlot.Widgets
             return IsPressed ? InputResult.Primary : InputResult.None;
         }
 
+        /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f);

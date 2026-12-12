@@ -8,6 +8,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Redness palette (5 colors, the same as ScottPlot 5).</summary>
     public class Redness : HexPalette
     {
+        /// <summary>Creates the Redness palette.</summary>
         public Redness() : base("Redness", "", Hex) { }
 
         private static readonly string[] Hex =

@@ -11,6 +11,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Magma colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Magma : TableColormap
     {
+        /// <summary>Creates the Magma colormap.</summary>
         public Magma() : base("Magma", Table) { }
 
         private static readonly int[] Table =

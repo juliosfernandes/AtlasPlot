@@ -6,6 +6,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// <summary>Measures the box of a single-line text in pixels (width × line height).</summary>
     public interface ITextMeasurer
     {
+        /// <summary>The size of <paramref name="text"/> at <paramref name="fontSizePx"/>, in pixels.</summary>
         PixelSize Measure(string text, float fontSizePx);
     }
 
@@ -18,6 +19,7 @@ namespace AtlasPlot.Plot3D.Rendering
     {
         private static ITextMeasurer current = new BuiltInTextMeasurer();
 
+        /// <summary>The measurer used for 3D text; a backend sets it to its own (null: the built-in one).</summary>
         public static ITextMeasurer Current
         {
             get { return current; }
@@ -39,6 +41,7 @@ namespace AtlasPlot.Plot3D.Rendering
     {
         private static readonly Dictionary<int, short> extra = BuildLookup();
 
+        /// <inheritdoc/>
         public PixelSize Measure(string text, float fontSizePx)
         {
             if (string.IsNullOrEmpty(text)) return new PixelSize(0, 0);

@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Tarn colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Tarn : TableColormap
     {
+        /// <summary>Creates the Tarn colormap.</summary>
         public Tarn() : base("Tarn", Table) { }
 
         private static readonly int[] Table =

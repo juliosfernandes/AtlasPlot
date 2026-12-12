@@ -6,6 +6,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IRenderAction
     {
+        /// <summary>Does this step of the render.</summary>
         void Render(RenderPack rp);
     }
 }

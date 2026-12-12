@@ -224,6 +224,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Turbo colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Turbo : TableColormap
     {
+        /// <summary>Creates the Turbo colormap.</summary>
         public Turbo() : base("Turbo", Table) { }
 
         private static readonly int[] Table =

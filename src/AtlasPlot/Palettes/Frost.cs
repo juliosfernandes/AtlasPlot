@@ -8,6 +8,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Frost palette (4 colors, the same as ScottPlot 5).</summary>
     public class Frost : HexPalette
     {
+        /// <summary>Creates the Frost palette.</summary>
         public Frost() : base("Frost", "From the Nord collection of palettes: https://github.com/arcticicestudio/nord", Hex) { }
 
         private static readonly string[] Hex =

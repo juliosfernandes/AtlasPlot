@@ -37,6 +37,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Microcharts palette (12 colors, the same as ScottPlot 5).</summary>
     public class Microcharts : HexPalette
     {
+        /// <summary>Creates the Microcharts palette.</summary>
         public Microcharts() : base("Microcharts", "Soft color palette sourced from the Microcharts project: https://github.com/microcharts-dotnet/Microcharts", Hex) { }
 
         private static readonly string[] Hex =

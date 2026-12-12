@@ -8,6 +8,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Penumbra palette (6 colors, the same as ScottPlot 5).</summary>
     public class Penumbra : HexPalette
     {
+        /// <summary>Creates the Penumbra palette.</summary>
         public Penumbra() : base("Penumbra", "A perceptually uniform color palette by Neal McKee: https://github.com/nealmckee/penumbra", Hex) { }
 
         private static readonly string[] Hex =

@@ -11,6 +11,7 @@ namespace AtlasPlot.Interactivity.Responses
     /// </summary>
     public abstract class Axes3DResponse : IFigureResponse
     {
+        /// <summary>A gesture of <paramref name="axes"/>.</summary>
         protected Axes3DResponse(Axes3D axes)
         {
             Axes = axes;
@@ -19,6 +20,7 @@ namespace AtlasPlot.Interactivity.Responses
         /// <summary>The axes this gesture belongs to.</summary>
         public Axes3D Axes { get; private set; }
 
+        /// <inheritdoc/>
         public InputResult Execute(UserInputProcessor input, IUserAction action)
         {
             if (!Axes.EnsureScene()) return InputResult.None;
@@ -32,6 +34,7 @@ namespace AtlasPlot.Interactivity.Responses
         /// </summary>
         protected abstract InputResult Execute(Plot plot, IUserAction action, KeyboardState keys);
 
+        /// <inheritdoc/>
         public void Reset(UserInputProcessor input)
         {
             Reset(Axes.Plot);

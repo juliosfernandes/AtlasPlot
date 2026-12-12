@@ -30,6 +30,7 @@ namespace AtlasPlot.Colormaps
     /// <summary>Topo colormap (256 colors, the same as ScottPlot 5).</summary>
     public class Topo : TableColormap
     {
+        /// <summary>Creates the Topo colormap.</summary>
         public Topo() : base("Topo", Table) { }
 
         private static readonly int[] Table =

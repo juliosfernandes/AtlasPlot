@@ -5,44 +5,68 @@ namespace AtlasPlot.Interactivity
     /// <summary>A mouse button, identified by name: <see cref="Left"/>, <see cref="Right"/>, <see cref="Middle"/>.</summary>
     public sealed class MouseButton
     {
+        /// <summary>The left button.</summary>
         public static readonly MouseButton Left = new MouseButton("Left");
+        /// <summary>The right button.</summary>
         public static readonly MouseButton Right = new MouseButton("Right");
+        /// <summary>The middle button (the wheel pressed).</summary>
         public static readonly MouseButton Middle = new MouseButton("Middle");
 
+        /// <summary>A button named <paramref name="name"/>; buttons with the same name are equal.</summary>
         public MouseButton(string name) { Name = name; }
 
+        /// <summary>The button's name.</summary>
         public string Name { get; private set; }
 
+        /// <inheritdoc/>
         public override bool Equals(object obj)
         {
             var other = obj as MouseButton;
             return other != null && other.Name == Name;
         }
 
+        /// <inheritdoc/>
         public override int GetHashCode() { return Name.GetHashCode(); }
+        /// <inheritdoc/>
         public override string ToString() { return Name; }
     }
 
     /// <summary>A keyboard key, identified by name; equality is by name. Letters and digits: <see cref="Character"/>.</summary>
     public sealed class Key
     {
+        /// <summary>Either Shift key.</summary>
         public static readonly Key Shift = new Key("Shift");
+        /// <summary>Either Ctrl key.</summary>
         public static readonly Key Control = new Key("Control");
+        /// <summary>Either Alt key.</summary>
         public static readonly Key Alt = new Key("Alt");
+        /// <summary>Esc.</summary>
         public static readonly Key Escape = new Key("Escape");
+        /// <summary>Enter.</summary>
         public static readonly Key Enter = new Key("Enter");
+        /// <summary>The space bar.</summary>
         public static readonly Key Space = new Key("Space");
+        /// <summary>Home.</summary>
         public static readonly Key Home = new Key("Home");
+        /// <summary>Delete.</summary>
         public static readonly Key Delete = new Key("Delete");
+        /// <summary>Backspace.</summary>
         public static readonly Key Back = new Key("Back");
+        /// <summary>The left arrow.</summary>
         public static readonly Key Left = new Key("Left");
+        /// <summary>The right arrow.</summary>
         public static readonly Key Right = new Key("Right");
+        /// <summary>The up arrow.</summary>
         public static readonly Key Up = new Key("Up");
+        /// <summary>The down arrow.</summary>
         public static readonly Key Down = new Key("Down");
+        /// <summary>A key the control could not name.</summary>
         public static readonly Key Unknown = new Key("Unknown");
 
+        /// <summary>A key named <paramref name="name"/>; keys with the same name are equal.</summary>
         public Key(string name) { Name = name; }
 
+        /// <summary>The key's name ("A", "1", "Delete"...).</summary>
         public string Name { get; private set; }
 
         /// <summary>The key of a letter or digit, such as Character('A') or Character('1').</summary>
@@ -51,13 +75,16 @@ namespace AtlasPlot.Interactivity
         /// <summary>Ctrl, Shift or Alt.</summary>
         public bool IsModifier { get { return Equals(Control) || Equals(Shift) || Equals(Alt); } }
 
+        /// <inheritdoc/>
         public override bool Equals(object obj)
         {
             var other = obj as Key;
             return other != null && other.Name == Name;
         }
 
+        /// <inheritdoc/>
         public override int GetHashCode() { return Name.GetHashCode(); }
+        /// <inheritdoc/>
         public override string ToString() { return Name; }
     }
 
@@ -65,9 +92,13 @@ namespace AtlasPlot.Interactivity
     [System.Flags]
     public enum Modifiers
     {
+        /// <summary>No modifier.</summary>
         None = 0,
+        /// <summary>Ctrl.</summary>
         Control = 1,
+        /// <summary>Shift.</summary>
         Shift = 2,
+        /// <summary>Alt.</summary>
         Alt = 4,
     }
 
@@ -76,8 +107,10 @@ namespace AtlasPlot.Interactivity
     {
         private readonly HashSet<Key> pressed = new HashSet<Key>();
 
+        /// <summary>True while <paramref name="key"/> is held down.</summary>
         public bool IsPressed(Key key) { return pressed.Contains(key); }
 
+        /// <summary>The keys held down now.</summary>
         public IEnumerable<Key> PressedKeys { get { return pressed; } }
 
         /// <summary>The modifier keys held now.</summary>
@@ -93,6 +126,7 @@ namespace AtlasPlot.Interactivity
             }
         }
 
+        /// <summary>Updates the state from a key action; other actions are ignored.</summary>
         public void Process(IUserAction action)
         {
             var down = action as UserActions.KeyDown;

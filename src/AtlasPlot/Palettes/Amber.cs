@@ -7,6 +7,7 @@ namespace AtlasPlot.Palettes
     /// <summary>Amber palette (5 colors, the same as ScottPlot 5).</summary>
     public class Amber : HexPalette
     {
+        /// <summary>Creates the Amber palette.</summary>
         public Amber() : base("Amber", "", Hex) { }
 
         private static readonly string[] Hex =

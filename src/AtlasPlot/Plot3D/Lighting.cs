@@ -21,6 +21,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public sealed class Lighting
     {
+        /// <summary>Whether the light follows the camera or stays fixed in the scene.</summary>
         public LightMode Mode { get; set; } = LightMode.CameraRelative;
 
         /// <summary>Degrees to the right of the viewing direction (camera-relative mode). 0 and 0 = headlight.</summary>

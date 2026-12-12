@@ -19,6 +19,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Barycentric weights of the pixel inside that triangle.</summary>
         public double W0, W1, W2;
 
+        /// <inheritdoc/>
         public override string ToString() { return "quad (" + I + ", " + J + ") tri " + Triangle; }
     }
 
@@ -41,20 +42,29 @@ namespace AtlasPlot.Plot3D.Plottables
         private IColormap colormap = global::AtlasPlot.Colormap.Default;
         private Color? solidColor;
 
+        /// <summary>A surface through the grid of points (xs[i, j], ys[i, j], zs[i, j]).</summary>
         public ParametricSurface3D(double[,] xs, double[,] ys, double[,] zs)
         {
             SetData(xs, ys, zs);
         }
 
+        /// <summary>X of each grid point.</summary>
         public double[,] Xs { get; private set; }
+        /// <summary>Y of each grid point.</summary>
         public double[,] Ys { get; private set; }
+        /// <summary>Z of each grid point.</summary>
         public double[,] Zs { get; private set; }
 
+        /// <summary>Grid points along u (first index).</summary>
         public int Nu { get { return Xs.GetLength(0); } }
+        /// <summary>Grid points along v (second index).</summary>
         public int Nv { get { return Xs.GetLength(1); } }
+        /// <summary>Number of quads.</summary>
         public int QuadCount { get { return (Nu - 1) * (Nv - 1); } }
 
+        /// <inheritdoc/>
         public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
+        /// <summary>One color for the whole surface instead of the colormap (null: colormap).</summary>
         public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
 
         private double[,] colorValues;
@@ -77,6 +87,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
         private double ColorValue(int i, int j) { return colorValues != null ? colorValues[i, j] : Zs[i, j]; }
 
+        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
         public float Opacity { get; set; } = 1f;
         /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
         public float Ambient { get; set; } = 0.35f;
@@ -103,17 +114,21 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Quad edges. Width in screen pixels.</summary>
         public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };
 
+        /// <summary>Shows the grid lines on the surface.</summary>
         public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
 
         /// <summary>Markers on the grid nodes (hidden by default). Size in screen pixels.</summary>
         public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
 
+        /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+        /// <inheritdoc/>
         public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
 
         /// <summary>Outline of selected quads (screen pixels).</summary>
         public LineStyle SelectionEdgeStyle { get; } = new LineStyle { Color = Colors.Black, Width = 2.5f };
 
+        /// <summary>Replaces the grid points (the arrays are used, not copied).</summary>
         public void SetData(double[,] xs, double[,] ys, double[,] zs)
         {
             if (xs == null || ys == null || zs == null) throw new ArgumentNullException();
@@ -127,6 +142,7 @@ namespace AtlasPlot.Plot3D.Plottables
             Invalidate();
         }
 
+        /// <inheritdoc/>
         public override void Invalidate()
         {
             base.Invalidate();
@@ -134,6 +150,7 @@ namespace AtlasPlot.Plot3D.Plottables
             hoverQuad = -1;
         }
 
+        /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
             var range = CoordinateRange.NotSet;
@@ -141,6 +158,7 @@ namespace AtlasPlot.Plot3D.Plottables
             return range;
         }
 
+        /// <inheritdoc/>
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
@@ -179,8 +197,10 @@ namespace AtlasPlot.Plot3D.Plottables
                 (c[0].Z + c[1].Z + c[2].Z + c[3].Z) / 4);
         }
 
+        /// <inheritdoc/>
         protected override HitElementKind ElementKind { get { return HitElementKind.Face; } }
 
+        /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
         {
             return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.GetColor(0.5) };
@@ -240,6 +260,7 @@ namespace AtlasPlot.Plot3D.Plottables
             }
         }
 
+        /// <inheritdoc/>
         protected override void BuildGeometry()
         {
             translucentColors = false;
@@ -312,6 +333,7 @@ namespace AtlasPlot.Plot3D.Plottables
             list.Add((uint)a); list.Add((uint)b);
         }
 
+        /// <inheritdoc/>
         public override void Render(RenderPack rp)
         {
             Prepare(rp); // no-op unless the data changed
@@ -381,19 +403,20 @@ namespace AtlasPlot.Plot3D.Plottables
             list.Add((float)c.X); list.Add((float)c.Y); list.Add((float)c.Z);
         }
 
+        /// <inheritdoc/>
         public override void Select(HitTestResult hit, bool add)
         {
             base.Select(hit, add);
             selectionGeometryDirty = true;
         }
 
+        /// <inheritdoc/>
         public override void ClearSelection()
         {
             base.ClearSelection();
             selectionGeometryDirty = true;
         }
 
-        /// <summary>Nearest quad under the pixel (front-most), or null. <paramref name="tolerance"/> is not used for faces.</summary>
         /// <summary>Element hover: the quad under the cursor, outlined and lightly filled (front-most quad only).</summary>
         protected override void RenderElementHighlight(RenderPack rp, HitTestResult hit)
         {
@@ -425,6 +448,7 @@ namespace AtlasPlot.Plot3D.Plottables
             });
         }
 
+        /// <summary>The front-most quad under <paramref name="pixel"/>, or null; <paramref name="tolerance"/> is not used for faces.</summary>
         public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             return HitTestAllFaces(pixel).FirstOrDefault();
@@ -504,6 +528,7 @@ namespace AtlasPlot.Plot3D.Plottables
             return w0 >= eps && w1 >= eps && w2 >= eps;
         }
 
+        /// <inheritdoc/>
         public override void ReleaseGpuResources()
         {
             base.ReleaseGpuResources();

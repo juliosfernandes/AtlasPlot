@@ -12,12 +12,14 @@ namespace AtlasPlot.WinForms
         /// <summary>The figure shown by this control.</summary>
         public Figure Figure { get; } = new Figure();
 
+        /// <summary>A control showing an empty figure.</summary>
         public FigureControl()
         {
             DoubleBuffered = true;
             BackColor = System.Drawing.Color.White;
         }
 
+        /// <inheritdoc/>
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);

@@ -8,6 +8,7 @@ namespace AtlasPlot
     /// </summary>
     public class Axes3D : Axes, IRotatable, IPannable, IZoomable, IZoomToRectangle, IAutoScalable
     {
+        /// <summary>An empty 3D axes, in the AtlasPlot style; build its content on <see cref="Plot"/>.</summary>
         public Axes3D()
         {
             Plot = new Plot3D.Plot();
@@ -46,6 +47,7 @@ namespace AtlasPlot
         /// <summary>The 3D plot that holds this axes' content: plottables, camera, axes, lighting, legend.</summary>
         public Plot3D.Plot Plot { get; private set; }
 
+        /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian3D; } }
 
         /// <summary>
@@ -87,6 +89,7 @@ namespace AtlasPlot
             AutoZoomOnRender = false;
         }
 
+        /// <inheritdoc/>
         public void Rotate(double azimuth, double elevation)
         {
             EnsureFitted();
@@ -95,6 +98,7 @@ namespace AtlasPlot
             PushView();
         }
 
+        /// <inheritdoc/>
         public void Pan(float dx, float dy)
         {
             EnsureFitted();
@@ -130,6 +134,7 @@ namespace AtlasPlot
         /// <summary>Distance, in pixels, within which a click or the mouse reaches an item.</summary>
         public float HitTolerance { get; set; } = 8;
 
+        /// <inheritdoc/>
         public override HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)
         {
             if (float.IsNaN(pixel.X) || !LastRect.Contains(pixel) || !EnsureScene()) return null;
@@ -146,6 +151,7 @@ namespace AtlasPlot
             return Plot.HitTest(ToLocal(pixel), HitTolerance, filter);   // the hit's pixels are viewport pixels
         }
 
+        /// <inheritdoc/>
         public override void Select(HitTestResult hit, bool add)
         {
             Plot.Select(hit, add);
@@ -166,6 +172,7 @@ namespace AtlasPlot
             return true;
         }
 
+        /// <inheritdoc/>
         public override void ClearSelection()
         {
             Plot.ClearSelection();
@@ -206,6 +213,7 @@ namespace AtlasPlot
             Plot.SetView(preset);
         }
 
+        /// <inheritdoc/>
         public override bool Hover(HitTestResult hit)
         {
             bool changed = Plot.Hover(hit);

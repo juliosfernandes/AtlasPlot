@@ -35,6 +35,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private Color lineColor = Colors.Black;
         private float lineWidth = 2;
 
+        /// <summary>A plot of the points (xs[i], ys[i], zs[i]), drawn as whatever their layout suggests.</summary>
         public AutoPlot3D(double[] xs, double[] ys, double[] zs)
         {
             SetData(xs, ys, zs);
@@ -51,8 +52,11 @@ namespace AtlasPlot.Plot3D.Plottables
             Invalidate();
         }
 
+        /// <summary>The X values given.</summary>
         public double[] Xs { get { return xs; } }
+        /// <summary>The Y values given.</summary>
         public double[] Ys { get { return ys; } }
+        /// <summary>The Z values given.</summary>
         public double[] Zs { get { return zs; } }
 
         /// <summary>Forces a kind; null (default) decides from the data. A forced Grid that the data cannot form falls back to detection.</summary>
@@ -110,12 +114,14 @@ namespace AtlasPlot.Plot3D.Plottables
             set { lineWidth = value; var line = inner as Scatter3D; if (line != null) line.LineWidth = value; }
         }
 
+        /// <inheritdoc/>
         public override void Invalidate()
         {
             dirty = true;
             base.Invalidate();
         }
 
+        /// <inheritdoc/>
         public override IEnumerable<LegendItem> LegendItems
         {
             get
@@ -126,17 +132,20 @@ namespace AtlasPlot.Plot3D.Plottables
             }
         }
 
+        /// <inheritdoc/>
         public override AxisLimits3D GetAxisLimits()
         {
             EnsureInner();
             return inner.GetAxisLimits();
         }
 
+        /// <inheritdoc/>
         protected override void BuildGeometry()
         {
             EnsureInner();
         }
 
+        /// <inheritdoc/>
         public override void Render(RenderPack rp)
         {
             Prepare(rp);
@@ -144,6 +153,7 @@ namespace AtlasPlot.Plot3D.Plottables
             inner.Render(rp);
         }
 
+        /// <inheritdoc/>
         public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             EnsureInner();
@@ -152,6 +162,7 @@ namespace AtlasPlot.Plot3D.Plottables
             return hit != null ? hit.HitTest(pixel, tolerance) : null;
         }
 
+        /// <inheritdoc/>
         public bool TryGetFrontDepth(Pixel pixel, out double depth)
         {
             EnsureInner();
@@ -162,11 +173,13 @@ namespace AtlasPlot.Plot3D.Plottables
             return false;
         }
 
+        /// <inheritdoc/>
         public bool IsTransparent
         {
             get { EnsureInner(); var t = inner as ITransparent; return t != null && t.IsTransparent; }
         }
 
+        /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
             EnsureInner();
@@ -178,12 +191,14 @@ namespace AtlasPlot.Plot3D.Plottables
             return min <= max ? new CoordinateRange(min, max) : new CoordinateRange(0, 1);
         }
 
+        /// <inheritdoc/>
         public override void ReleaseGpuResources()
         {
             if (inner != null) inner.ReleaseGpuResources();
             base.ReleaseGpuResources();
         }
 
+        /// <inheritdoc/>
         protected override Coordinates3D GetElementCoordinates(int index)
         {
             return new Coordinates3D(xs[index], ys[index], zs[index]);
@@ -236,8 +251,11 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>A complete rectangular grid: zs[i, j] is the height at (xs[i], ys[j]).</summary>
         public sealed class Grid
         {
+            /// <summary>The grid's X values.</summary>
             public double[] Xs;
+            /// <summary>The grid's Y values.</summary>
             public double[] Ys;
+            /// <summary>The heights: Zs[i, j] at (Xs[i], Ys[j]).</summary>
             public double[,] Zs;
         }
 

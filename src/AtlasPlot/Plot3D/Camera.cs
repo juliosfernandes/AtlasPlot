@@ -5,11 +5,13 @@ namespace AtlasPlot.Plot3D
 {
     /// <summary>
     /// Orbit camera, Z-up. It looks at <see cref="Target"/> in world space, where the data box is
-    /// normalized to roughly [-1, 1]^3 (see <see cref="PlotAxes3D.GetDataToWorld"/>).
+    /// normalized to roughly [-1, 1]^3 (see <see cref="IAxes3D.GetWorldPosition"/>).
     /// </summary>
     public class Camera
     {
+        /// <summary>Azimuth of the default view, in degrees.</summary>
         public const float DefaultAzimuth = -60f;
+        /// <summary>Elevation of the default view, in degrees.</summary>
         public const float DefaultElevation = 30f;
 
         private float azimuth = DefaultAzimuth;
@@ -124,7 +126,9 @@ namespace AtlasPlot.Plot3D
             return (float)(Math.Round(degrees / SnapAngle) * SnapAngle);
         }
 
+        /// <summary>Closest the camera can zoom, in units of the normalized scene.</summary>
         public float MinDistance { get; set; } = 0.05f;
+        /// <summary>Farthest the camera can zoom out, in units of the normalized scene.</summary>
         public float MaxDistance { get; set; } = 200f;
 
         /// <summary>Vertical field of view, in degrees (also used to size the orthographic view).</summary>
@@ -151,15 +155,20 @@ namespace AtlasPlot.Plot3D
             }
         }
 
+        /// <summary>Unit vector from the eye to the target.</summary>
         public Vector3 Forward { get { return Vector3.Normalize(Target - Eye); } }
+        /// <summary>Unit vector pointing to the right of the view.</summary>
         public Vector3 Right { get { return Vector3.Normalize(Vector3.Cross(Forward, Vector3.UnitZ)); } }
+        /// <summary>Unit vector pointing up in the view.</summary>
         public Vector3 Up { get { return Vector3.Cross(Right, Forward); } }
 
+        /// <summary>The view matrix (world to camera).</summary>
         public Matrix4x4 GetViewMatrix()
         {
             return MathUtil.LookAt(Eye, Target, Vector3.UnitZ);
         }
 
+        /// <summary>The projection matrix (camera to clip space) for a viewport of the given width/height.</summary>
         public Matrix4x4 GetProjectionMatrix(float aspectRatio)
         {
             float fov = MathUtil.DegreesToRadians(FieldOfView);
@@ -178,6 +187,7 @@ namespace AtlasPlot.Plot3D
             return 2f * Distance * (float)Math.Tan(fov / 2) / Math.Max(1, viewportHeightPx);
         }
 
+        /// <summary>Turns the camera around the target by the given degrees; the elevation stays within ±90°.</summary>
         public void Orbit(float deltaAzimuthDeg, float deltaElevationDeg)
         {
             Azimuth += deltaAzimuthDeg;
@@ -260,7 +270,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Magnification on top of the stretch-to-fill fit.</summary>
         public float StretchZoom { get { return StretchReferenceDistance / Distance; } }
 
-        /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox"/>).</summary>
+        /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox(float)"/>).</summary>
         public void Reset()
         {
             SetView(ViewPreset.Isometric);

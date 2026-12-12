@@ -7,6 +7,7 @@ namespace AtlasPlot.Plot3D
     /// </summary>
     public interface IGpuResource
     {
+        /// <summary>Frees the GPU buffers; they are built again when needed.</summary>
         void ReleaseGpuResources();
     }
 }

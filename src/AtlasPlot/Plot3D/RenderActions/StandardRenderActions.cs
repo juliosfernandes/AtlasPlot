@@ -8,6 +8,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Clears the canvas with the figure background color.</summary>
     public class ClearCanvas : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             rp.Graphics.Clear(rp.Plot.FigureBackgroundColor);
@@ -17,6 +18,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Gives plottables with null axes the plot's default axes.</summary>
     public class ReplaceNullAxesWithDefaults : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             rp.Plot.Axes.AssignDefaultAxes();
@@ -26,6 +28,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Auto-scales axes whose range was never set (first frame, or after plottables changed).</summary>
     public class AutoScaleUnsetAxes : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (rp.Plot.Axes.HasUnsetAxes)
@@ -36,6 +39,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Lets <see cref="IManagesAxisLimits"/> plottables update the limits.</summary>
     public class ExecutePlottableAxisManagers : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var p in rp.Plot.PlottableList)
@@ -46,8 +50,10 @@ namespace AtlasPlot.Plot3D.RenderActions
         }
     }
 
+    /// <summary>Applies the axis rules (<see cref="AxisManager3D.Rules"/>).</summary>
     public class ApplyAxisRules : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var rule in rp.Plot.Axes.Rules) rule.Apply(rp);
@@ -60,6 +66,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// </summary>
     public partial class CalculateScene : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             Camera cam = rp.Plot.Camera;
@@ -86,6 +93,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// </summary>
     public class PrepareGpuResources : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var p in rp.Plot.PlottableList)
@@ -138,6 +146,7 @@ namespace AtlasPlot.Plot3D.RenderActions
             return MathUtil.ClipScaleTranslate(s, s, (ax0 + ax1) / 2, (ay0 + ay1) / 2);
         }
 
+        /// <summary>A projection that scales the axis box to fill the plot area, keeping the camera's direction.</summary>
         public static Matrix4x4 StretchToFill(Camera cam, AxisManager3D axes, PixelSize size, Matrix4x4 projection)
         {
             Vector3 half = axes.GetWorldHalfExtents();
@@ -193,16 +202,20 @@ namespace AtlasPlot.Plot3D.RenderActions
         }
     }
 
+    /// <summary>Computes the ticks of every axis for the current limits.</summary>
     public class RegenerateTicks : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var axis in rp.Plot.Axes.GetAllAxes()) axis.RegenerateTicks();
         }
     }
 
+    /// <summary>Draws the grids that go beneath the plottables.</summary>
     public class RenderGridsBelowPlottables : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var grid in rp.Plot.Axes.Grids)
@@ -210,8 +223,10 @@ namespace AtlasPlot.Plot3D.RenderActions
         }
     }
 
+    /// <summary>Draws the grids that go above the plottables.</summary>
     public class RenderGridsAbovePlottables : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var grid in rp.Plot.Axes.Grids)
@@ -225,6 +240,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// </summary>
     public class RenderPlottables : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             var transparent = new List<IPlottable3D>();
@@ -256,6 +272,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Axis lines, tick labels and titles (axes are panels, drawn here, never as plottables).</summary>
     public class RenderPanels : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             if (rp.AxesLayout3D == null) return;
@@ -265,8 +282,10 @@ namespace AtlasPlot.Plot3D.RenderActions
         }
     }
 
+    /// <summary>Draws the legend.</summary>
     public class RenderLegends : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             rp.Plot.Legend.Render(rp);
@@ -276,6 +295,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Calls <see cref="IRenderLast.RenderLast"/> on plottables (they should draw with DepthMode.Disabled).</summary>
     public class RenderPlottablesLast : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var p in rp.Plot.PlottableList)
@@ -289,6 +309,7 @@ namespace AtlasPlot.Plot3D.RenderActions
     /// <summary>Draws <see cref="Plot.Overlays"/>, the screen layer over everything (title, player bar, HUD).</summary>
     public class RenderOverlays : IRenderAction
     {
+        /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
             foreach (var overlay in rp.Plot.Overlays.ToArray())
