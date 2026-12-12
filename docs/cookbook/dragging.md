@@ -92,7 +92,7 @@ input.Process(new LeftMouseUp(new Pixel(from.X + 200, from.Y - 100)));
 
 ## Drag the selection, Ctrl: vertical, Alt: horizontal
 
-DragMode.Selection moves the selected points together. The drag gesture ignores Ctrl by default (Ctrl + drag selects); here it is allowed, and ActionStarting keeps the move vertical while Ctrl is held and horizontal while Alt is held.
+DragMode.Selection moves the selected points together. By default Ctrl + drag selects and Alt + drag does nothing; here both drag a point first (Ctrl + drag elsewhere still selects), and ActionStarting keeps the move vertical while Ctrl is held and horizontal while Alt is held.
 
 <img src="../images/cookbook/dragging-constrain-with-keys.png" alt="Drag the selection, Ctrl: vertical, Alt: horizontal">
 
@@ -104,16 +104,17 @@ Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new do
 points.DragMode = DragMode.Selection;
 
 var input = new UserInputProcessor(figure);
-input.Responses.OfType<MouseDragItem>().First().ForbiddenKey = null;   // Ctrl + drag on a point drags it
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left, Modifiers.Control), FigureIntent.DragItem);   // Ctrl + drag on a point drags it
+input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Alt), FigureIntent.DragItem);
 input.ActionStarting += (sender, e) =>
 {
     if (e.Intent != FigureIntent.DragItem || e.Phase != DragPhase.Move) return;
-    if (input.Keys.IsPressed(StandardKeys.Control)) e.Pixel = new Pixel(e.Start.X, e.Pixel.Y);
-    else if (input.Keys.IsPressed(StandardKeys.Alt)) e.Pixel = new Pixel(e.Pixel.X, e.Start.Y);
+    if (input.Keys.IsPressed(Key.Control)) e.Pixel = new Pixel(e.Start.X, e.Pixel.Y);
+    else if (input.Keys.IsPressed(Key.Alt)) e.Pixel = new Pixel(e.Pixel.X, e.Start.Y);
 };
 
-Simulate.Drag(input, axes.GetPixel(2.5, 0.5), axes.GetPixel(6.5, -0.5), StandardKeys.Control);  // select 3 to 6
-Simulate.Drag(input, axes.GetPixel(4, 0), axes.GetPixel(7, 0.6), StandardKeys.Control);         // up only
+Simulate.Drag(input, axes.GetPixel(2.5, 0.5), axes.GetPixel(6.5, -0.5), Key.Control);  // select 3 to 6
+Simulate.Drag(input, axes.GetPixel(4, 0), axes.GetPixel(7, 0.6), Key.Control);         // up only
 ```
 
 <a id="dragging-drag-scott-plot-line"></a>

@@ -17,6 +17,9 @@ Recipes on this page:
 - [A button in the figure](#interaction-button-in-figure)
 - [A new intent: a button in the axes](#interaction-new-intent)
 - [An intent that cancels others](#interaction-lock-view)
+- [The gestures and their intents](#interaction-list-bindings)
+- [Change which gesture does what](#interaction-rebind)
+- [A drag intent of your own](#interaction-measure-intent)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -94,7 +97,7 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
 var input = new UserInputProcessor(figure);
-input.Process(new KeyDown(StandardKeys.Control));
+input.Process(new KeyDown(Key.Control));
 input.Process(new LeftMouseDown(new Pixel(250, 150)));
 input.Process(new MouseMove(new Pixel(420, 320)));
 ```
@@ -226,7 +229,7 @@ input.Process(new LeftMouseUp(new Pixel(570, 33)));
 
 ## A new intent: a button in the axes
 
-An application can add intents. Here PressButton is mapped to the left click, before selection: its action hit-tests a rectangle drawn with ScottPlot and counts the clicks on it. A click elsewhere changes nothing, so it goes on to the next response and selects as usual.
+An application can add intents. Here PressButton is bound to the left click, before selection: its action hit-tests a rectangle drawn with ScottPlot and counts the clicks on it. A click elsewhere changes nothing, so it goes on to the next binding and selects as usual.
 
 <img src="../images/cookbook/interaction-new-intent.png" alt="A new intent: a button in the axes">
 
@@ -241,7 +244,7 @@ axes.Plot.Axes.SetLimits(0, 8, 0, 6);
 
 var pressButton = new FigureIntent("PressButton");
 var input = new UserInputProcessor(figure);
-input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, pressButton));
+input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), pressButton);   // before SelectItem
 int clicks = 0;
 input.DefaultActions[pressButton] = e =>
 {
@@ -272,7 +275,7 @@ bool locked = false;
 
 var toggleLock = new FigureIntent("ToggleLock");
 var input = new UserInputProcessor(figure);
-input.Responses.Insert(0, new MouseClick(StandardMouseButtons.Left, toggleLock));
+input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), toggleLock);
 input.DefaultActions[toggleLock] = e =>
 {
     if (axes.GetPixel(5, 1.6).DistanceTo(e.Pixel) > 30) return;   // not on the lock
@@ -290,6 +293,73 @@ input.ActionStarting += (sender, e) =>
 
 Simulate.Click(input, axes.GetPixel(5, 1.6));
 input.Process(new MouseWheelUp(axes.GetPixel(50, 0)));   // cancelled: the view stays as it was
+```
+
+<a id="interaction-list-bindings"></a>
+
+## The gestures and their intents
+
+input.Bindings lists which gesture performs which intent; these are the defaults. Each line is a GestureBinding: a gesture (button or key, with Ctrl, Shift or Alt) and an intent.
+
+<img src="../images/cookbook/interaction-list-bindings.png" alt="The gestures and their intents">
+
+<sub>[PNG](../images/cookbook/interaction-list-bindings.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ListBindings`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var input = new UserInputProcessor(figure);
+axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
+```
+
+<a id="interaction-rebind"></a>
+
+## Change which gesture does what
+
+Bind any gesture to any intent: here Shift + left drag pans, a double click autoscales and so does the R key, while the left drag keeps its zoom rectangle. The image shows the view after a Shift + left drag.
+
+<img src="../images/cookbook/interaction-rebind.png" alt="Change which gesture does what">
+
+<sub>[PNG](../images/cookbook/interaction-rebind.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.Rebind`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
+
+var input = new UserInputProcessor(figure);
+input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), FigureIntent.Pan);
+input.Bindings.Bind(Gesture.DoubleClick(MouseButton.Left), FigureIntent.AutoScale);
+input.Bindings.Bind(Gesture.KeyPress('R'), FigureIntent.AutoScale);
+
+Simulate.Drag(input, new Pixel(420, 240), new Pixel(260, 240), Key.Shift);
+```
+
+<a id="interaction-measure-intent"></a>
+
+## A drag intent of your own
+
+An intent says what kind of drag it is: continuous (like Pan), a rectangle (like ZoomToRectangle) or an item (like DragItem). Measure is a rectangle intent on Shift + left drag, with its own rectangle style; its action writes the size of the rectangle in data units.
+
+<img src="../images/cookbook/interaction-measure-intent.png" alt="A drag intent of your own">
+
+<sub>[PNG](../images/cookbook/interaction-measure-intent.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.MeasureIntent`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
+
+var measure = new FigureIntent("Measure", drag: DragKind.Rectangle);
+var input = new UserInputProcessor(figure);
+input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), measure);
+input.RectangleStyles[measure] = new RectangleStyle(Color.FromRgb(255, 140, 0, 40), Color.FromRgb(255, 140, 0), 2);
+input.DefaultActions[measure] = e =>
+{
+    ScottPlot.Coordinates a = axes.GetCoordinates(new Pixel(e.Rectangle.Left, e.Rectangle.Bottom));
+    ScottPlot.Coordinates b = axes.GetCoordinates(new Pixel(e.Rectangle.Right, e.Rectangle.Top));
+    axes.Plot.Title(string.Format("width = {0:0.0}   height = {1:0.00}", b.X - a.X, b.Y - a.Y));
+    e.Changed = true;
+};
+
+Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
 ```
 
 ---
