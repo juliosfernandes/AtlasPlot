@@ -69,8 +69,66 @@ namespace AtlasPlot
 
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian2D; } }
 
+        /// <summary>The axes whose X limits this one shares (null if none): see <see cref="ShareX"/>.</summary>
+        public AxesLink<Axes2D> SharedX { get; private set; }
+
+        /// <summary>The axes whose Y limits this one shares (null if none): see <see cref="ShareY"/>.</summary>
+        public AxesLink<Axes2D> SharedY { get; private set; }
+
+        /// <summary>
+        /// Shares the X limits with <paramref name="other"/> (and the axes either already shares with), like
+        /// matplotlib's <c>sharex</c>: they start from the range of all their data, and panning or zooming one moves all.
+        /// </summary>
+        public void ShareX(Axes2D other)
+        {
+            AxesLink<Axes2D> link = AxesLink<Axes2D>.Merge(SharedX, other.SharedX, this, other);
+            foreach (Axes2D m in link.Members) m.SharedX = link;
+        }
+
+        /// <summary>Shares the Y limits with <paramref name="other"/>, like matplotlib's <c>sharey</c>.</summary>
+        public void ShareY(Axes2D other)
+        {
+            AxesLink<Axes2D> link = AxesLink<Axes2D>.Merge(SharedY, other.SharedY, this, other);
+            foreach (Axes2D m in link.Members) m.SharedY = link;
+        }
+
+        // a shared group starts from the range of all its members' data
+        private static void InitializeLink(AxesLink<Axes2D> link, bool x)
+        {
+            double min = double.PositiveInfinity, max = double.NegativeInfinity;
+            foreach (Axes2D m in link.Members)
+            {
+                m.Plot.Axes.AutoScale();
+                ScottPlot.IAxis axis = x ? (ScottPlot.IAxis)m.Plot.Axes.Bottom : m.Plot.Axes.Left;
+                min = System.Math.Min(min, axis.Min);
+                max = System.Math.Max(max, axis.Max);
+            }
+            if (min < max) CopyLimits(link, null, x, min, max);
+            link.Initialized = true;
+        }
+
+        private static void CopyLimits(AxesLink<Axes2D> link, Axes2D except, bool x, double min, double max)
+        {
+            foreach (Axes2D m in link.Members)
+            {
+                if (m == except) continue;
+                ScottPlot.IAxis axis = x ? (ScottPlot.IAxis)m.Plot.Axes.Bottom : m.Plot.Axes.Left;
+                axis.Min = min;
+                axis.Max = max;
+            }
+        }
+
+        // after this axes moved its view: the axes that share its limits follow
+        private void PushLimits()
+        {
+            if (SharedX != null) CopyLimits(SharedX, this, true, Plot.Axes.Bottom.Min, Plot.Axes.Bottom.Max);
+            if (SharedY != null) CopyLimits(SharedY, this, false, Plot.Axes.Left.Min, Plot.Axes.Left.Max);
+        }
+
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
+            if (SharedX != null && !SharedX.Initialized) InitializeLink(SharedX, true);
+            if (SharedY != null && !SharedY.Initialized) InitializeLink(SharedY, false);
             canvas.Save();
             Plot.Render(canvas, new ScottPlot.PixelRect(rect.Left, rect.Right, rect.Bottom, rect.Top));
             canvas.Restore();
@@ -80,11 +138,13 @@ namespace AtlasPlot
         {
             // ScottPlot moves the limits, the opposite way to the content, and its Y axis points up
             Plot.Axes.Pan(new ScottPlot.PixelOffset(-dx, dy));
+            PushLimits();
         }
 
         public void Zoom(double factor, Pixel center)
         {
             Plot.Axes.Zoom(new ScottPlot.Pixel(center.X, center.Y), factor, factor);
+            PushLimits();
         }
 
         public void ZoomTo(PixelRect rectangle)
@@ -92,11 +152,15 @@ namespace AtlasPlot
             ScottPlot.Coordinates a = Plot.GetCoordinates(rectangle.Left, rectangle.Bottom);
             ScottPlot.Coordinates b = Plot.GetCoordinates(rectangle.Right, rectangle.Top);
             Plot.Axes.SetLimits(a.X, b.X, a.Y, b.Y);
+            PushLimits();
         }
 
+        /// <summary>Fits the limits to the data; shared limits fit the data of every axes that shares them.</summary>
         public void AutoScale()
         {
             Plot.Axes.AutoScale();
+            if (SharedX != null) InitializeLink(SharedX, true);
+            if (SharedY != null) InitializeLink(SharedY, false);
         }
     }
 }

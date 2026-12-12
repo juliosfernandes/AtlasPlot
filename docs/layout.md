@@ -11,7 +11,9 @@ Where each axes goes in its figure is its `Placement`:
   An inset follows its parent and is one z-order above it.
 - **z-order**: an axes with a higher `ZOrder` is drawn over the ones below and receives input first. A 2D inset over a
   3D view, or a 3D view inside a 2D plot, is an axes with a higher z-order and its own axis lines.
-- **linked axes** (*planned*): shared limits between 2D axes, shared cameras between 3D axes.
+- **linked axes**: `axes.ShareX(other)` / `ShareY(other)` (or `Subplots2D(rows, columns, shareX: true)`) share the limits
+  of 2D axes, like matplotlib's `sharex`; `axes3d.ShareView(other)` shares the view direction of 3D axes. Moving
+  one moves all.
 
 Recipes: [Layout](cookbook/layout.md).
 
@@ -19,4 +21,4 @@ Recipes: [Layout](cookbook/layout.md).
 |---|---|
 | `plt.subplots(2, 2)` | grid of subplots |
 | `fig.add_axes(rect)`, `ax.inset_axes(rect)` | axes in a free rectangle, higher z-order |
-| `sharex=True` | linked axes |
+| `sharex=True`, `ax.sharex(other)` | `Subplots2D(..., shareX: true)`, `axes.ShareX(other)` |
