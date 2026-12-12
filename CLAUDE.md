@@ -6,6 +6,9 @@
 - The core project `AtlasPlot` holds figures, axes, 2D (ScottPlot) and 3D plotting and the Skia renderer. It uses no
   System.Drawing and no OpenGL (OpenGL is `AtlasPlot.OpenGL`), and also builds as netstandard2.0
   (`AtlasPlot.Standard.csproj`, without the 2D axes until the netstandard ScottPlot question is settled).
+- Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
+  `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Skia/`); `Plot3D/` keeps only
+  what is specific to the 3D engine. A namespace follows its folder.
 - ScottPlot is used only as the prebuilt binaries in `libs/ScottPlot` (net461, SkiaSharp 2.88.9). Never add its
   sources; rebuild with the `scottplot` workflow.
 - **Every new feature comes with a cookbook recipe** showing how to use it (`src/tests/AtlasPlot.Cookbook/Cookbook`,

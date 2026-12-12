@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Plot3D;

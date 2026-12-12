@@ -1,5 +1,5 @@
 using System;
-using AtlasPlot.Plot3D.Expressions;
+using AtlasPlot.Expressions;
 
 namespace AtlasPlot.Plot3D.Plottables
 {

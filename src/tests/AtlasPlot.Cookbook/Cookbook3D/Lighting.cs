@@ -1,5 +1,5 @@
 using System;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D;
 
 namespace AtlasPlot.Cookbook.Pages

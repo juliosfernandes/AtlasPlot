@@ -115,7 +115,7 @@ namespace AtlasPlot.Cookbook.Pages
             path.LineWidth = 1.5f;
 
             double gamma = Math.Atan2(climb, radius) * 180 / Math.PI;   // climb angle
-            var palette = new Plot3D.Palettes.Category10();
+            var palette = new AtlasPlot.Palettes.Category10();
             for (int k = 0; k < 6; k++)
             {
                 double a = 1.5 * Math.PI * k / 5;

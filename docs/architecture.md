@@ -14,6 +14,22 @@
 | `tests/AtlasPlot.Demo` | demo application | |
 | `examples/*` | complete example programs shown in the docs | |
 
+## Layout of the code
+
+Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine keeps only what is its own:
+
+| Folder | Namespace | Contents |
+|---|---|---|
+| `Figure.cs`, `Layout/` | `AtlasPlot` | the figure, grids, placements, insets |
+| `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
+| `Capabilities/` | `AtlasPlot` | what a view can do: pan, zoom, zoom to rectangle, rotate, autoscale |
+| `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
+| `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
+| `Colormaps/`, `Palettes/` | `AtlasPlot.Colormaps`, `AtlasPlot.Palettes` | the color sets, shared by 2D and 3D |
+| `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
+| `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`): figures to the screen, PNG and SVG; `Skia/Plot3D` paints 3D scenes |
+| `Plot3D/` | `AtlasPlot.Plot3D…` | the 3D engine behind `Axes3D`: plot, camera, plottables, scene rendering |
+
 ## ScottPlot
 
 2D axes are built on [ScottPlot](https://scottplot.net) 5. ScottPlot is written in C# 12, which Visual Studio 2017

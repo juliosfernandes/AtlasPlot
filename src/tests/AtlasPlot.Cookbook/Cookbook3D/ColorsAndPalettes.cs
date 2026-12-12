@@ -1,5 +1,5 @@
 using System;
-using AtlasPlot.Plot3D.Colormaps;
+using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D;
 
 namespace AtlasPlot.Cookbook.Pages
@@ -73,7 +73,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void UsingAPalette(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            plot.Add.Palette = new Plot3D.Palettes.Dark();
+            plot.Add.Palette = new AtlasPlot.Palettes.Dark();
             for (int k = 0; k < 7; k++)
             {
                 int n = 200;
