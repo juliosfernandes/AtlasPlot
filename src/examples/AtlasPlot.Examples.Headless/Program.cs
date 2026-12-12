@@ -1,4 +1,4 @@
-// A complete program: build a figure and save it as an image, with no window.
+// A complete program: build a figure and save it as PNG and SVG images, with no window.
 // Shown in docs/getting-started.md (tools/make_docs.py copies this file there).
 using AtlasPlot;
 using AtlasPlot.Skia;
@@ -12,7 +12,8 @@ namespace AtlasPlot.Examples.Headless
             var figure = new Figure();
             figure.Title = "Hello, AtlasPlot";
 
-            SkiaBackend.SavePng(figure, "hello.png", 640, 480);
+            SkiaBackend.SavePng(figure, "hello.png", 640, 480);   // raster
+            SkiaBackend.SaveSvg(figure, "hello.svg", 640, 480);   // vector
         }
     }
 }

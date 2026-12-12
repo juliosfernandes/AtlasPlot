@@ -7,7 +7,7 @@
 - its **axes**, any number of them, each with a rectangle in the figure and a z-order ([Layout](layout.md));
 - the **theme** shared by every axes ([Colors & themes](colors-and-themes.md));
 - **input**: mouse and keyboard go to the topmost axes under the cursor that can respond ([Interaction](interaction.md));
-- **commands**: autoscale, reset view, save image, copy, context menu.
+- **commands**: autoscale, reset view, save image (PNG, SVG), copy, context menu.
 
 There is no 2D control and 3D control: a figure with one 2D axes is a 2D plot, one with a 3D axes is a 3D plot, and a
 figure can mix them.
@@ -16,4 +16,4 @@ figure can mix them.
 |---|---|
 | `Figure` | `Figure` |
 | `fig.add_subplot(...)`, `plt.subplots(2, 2)` | creating axes in a figure ([Layout](layout.md)) |
-| `fig.savefig("a.png")` | saving with a backend ([Rendering & export](rendering.md)) |
+| `fig.savefig("a.png")`, `fig.savefig("a.svg")` | `SkiaBackend.SavePng`, `SkiaBackend.SaveSvg` ([Rendering & export](rendering.md)) |

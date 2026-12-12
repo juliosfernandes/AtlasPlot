@@ -6,7 +6,8 @@ using AtlasPlot.Skia;
 namespace AtlasPlot.RenderTests
 {
     /// <summary>
-    /// Renders every cookbook recipe to &lt;output&gt;/cookbook/&lt;slug&gt;.png with the Skia backend.
+    /// Renders every cookbook recipe to &lt;output&gt;/cookbook/&lt;slug&gt;.png with the Skia backend, and to
+    /// &lt;slug&gt;.svg as well for recipes marked <c>Svg = true</c>.
     /// tools/make_docs.py copies these figures into docs/images/cookbook. Exit code: the number of recipes that failed.
     /// </summary>
     internal static class Program
@@ -25,6 +26,7 @@ namespace AtlasPlot.RenderTests
                     Figure figure = recipe.CreateFigure();
                     string path = Path.Combine(output, recipe.Slug + ".png");
                     SkiaBackend.SavePng(figure, path, Width, Height);
+                    if (recipe.Svg) SkiaBackend.SaveSvg(figure, Path.ChangeExtension(path, ".svg"), Width, Height);
                     Console.WriteLine("ok    " + recipe.Slug);
                 }
                 catch (Exception ex)

@@ -33,7 +33,10 @@ next to it.
    `src/examples` and into a page with `<!-- include: path -->` ... `<!-- /include -->`.
 5. **Guides explain, recipes show.** A guide links to the recipes for each idea instead of repeating their code.
 6. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit.
-7. **Say how it compares to matplotlib** where a reader would look for it: guides end with a matplotlib → AtlasPlot
+7. **Everything renders to SVG.** A plottable or decoration draws only through the Skia canvas it is given (no
+   GPU-only path, no raster shortcuts for shapes), so SVG export keeps working. Mark recipes whose SVG is worth
+   linking with `Svg = true`.
+8. **Say how it compares to matplotlib** where a reader would look for it: guides end with a matplotlib → AtlasPlot
    table.
 
 ### Adding a recipe
