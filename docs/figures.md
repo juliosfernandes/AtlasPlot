@@ -20,7 +20,7 @@ Axes2D right = figure.AddAxes2D(figure.Grid(1, 2)[0, 1]);
 
 - `figure.Add(element, placement)` adds any element (`figure.Elements` lists them all, `figure.Axes` the axes); `Remove` takes one out (with the insets that sit in it).
 - `figure.Layout(width, height)` returns every visible axes with its pixel rectangle, back to front;
-  `figure.AxesAt(pixel, width, height)` finds the topmost axes under a point.
+  `figure.AxesAt(pixel)` finds the topmost axes under a point in that layout.
 - `Title`, `Background` and `Padding` style the figure itself.
 
 Recipes: [Quickstart](cookbook/quickstart.md), [Layout](cookbook/layout.md).
