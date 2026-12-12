@@ -64,4 +64,15 @@ namespace AtlasPlot
         /// <summary>Sets the view so that all the content is visible.</summary>
         void AutoScale();
     }
+
+    /// <summary>An axes whose plottables can be dragged (it passes the drag to an <see cref="IDraggable"/> plottable).</summary>
+    public interface IItemDraggable
+    {
+        /// <summary>Starts dragging what is under <paramref name="pixel"/>; false if nothing there can be dragged.</summary>
+        bool BeginDrag(Pixel pixel);
+
+        void DragTo(Pixel pixel);
+
+        void EndDrag();
+    }
 }

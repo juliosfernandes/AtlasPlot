@@ -4,12 +4,25 @@ using SkiaSharp;
 
 namespace AtlasPlot.Plottables
 {
+    /// <summary>What dragging a plottable's item moves.</summary>
+    public enum DragMode
+    {
+        /// <summary>Not draggable: the drag goes on to the next gesture (the zoom rectangle).</summary>
+        None,
+
+        /// <summary>The item under the mouse.</summary>
+        Item,
+
+        /// <summary>The whole plottable.</summary>
+        Plottable,
+    }
+
     /// <summary>
     /// Points (and, optionally, a line through them) in a 2D axes, with the AtlasPlot capabilities that ScottPlot's own
     /// plottables do not have: a click selects a point, a rectangle selects or deselects the points inside it, and the
     /// point under the mouse is highlighted. Add it like any ScottPlot plottable: <c>axes.Add(new Scatter2D(xs, ys))</c>.
     /// </summary>
-    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, IHighlightable
+    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, IHighlightable, IDraggable
     {
         private readonly SortedSet<int> selected = new SortedSet<int>();
         private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
@@ -53,6 +66,57 @@ namespace AtlasPlot.Plottables
 
         /// <summary>Color of the point under the mouse.</summary>
         public Color HighlightColor { get; set; } = Color.FromRgb(255, 190, 0);
+
+        /// <summary>
+        /// What a left drag on a point moves: nothing (the default, so the drag zooms), that point, or all the points.
+        /// Dragging changes the values in <see cref="Xs"/> and <see cref="Ys"/>, the arrays given to the constructor.
+        /// </summary>
+        public DragMode DragMode { get; set; }
+
+        /// <summary>Raised while the points are dragged (<see cref="DraggedIndex"/> says which one; -1: all of them).</summary>
+        public event EventHandler Dragged;
+
+        /// <summary>The point being dragged, -1 when the whole plottable is dragged, or when nothing is.</summary>
+        public int DraggedIndex { get; private set; } = -1;
+
+        private bool draggingAll;
+        private ScottPlot.Coordinates dragFrom;
+
+        public bool BeginDrag(Pixel pixel, float tolerance)
+        {
+            if (DragMode == DragMode.None) return false;
+            int index = HitTest(pixel, tolerance);
+            if (index < 0) return false;
+            draggingAll = DragMode == DragMode.Plottable;
+            DraggedIndex = draggingAll ? -1 : index;
+            dragFrom = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            return true;
+        }
+
+        public void DragTo(Pixel pixel)
+        {
+            ScottPlot.Coordinates to = Axes.GetCoordinates(new ScottPlot.Pixel(pixel.X, pixel.Y));
+            if (draggingAll)
+            {
+                double dx = to.X - dragFrom.X, dy = to.Y - dragFrom.Y;
+                for (int i = 0; i < Xs.Length; i++) { Xs[i] += dx; Ys[i] += dy; }
+                dragFrom = to;
+            }
+            else if (DraggedIndex >= 0)
+            {
+                Xs[DraggedIndex] = to.X;
+                Ys[DraggedIndex] = to.Y;
+            }
+            else return;
+            EventHandler handler = Dragged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        public void EndDrag()
+        {
+            DraggedIndex = -1;
+            draggingAll = false;
+        }
 
         // ScottPlot.IPlottable
 

@@ -16,9 +16,13 @@ capability the axes lacks (rotating a 2D axes) does nothing.
 | `SelectRegion` / `DeselectRegion` | Ctrl + left drag, left to right (blue) / right to left (gray) | `IRegionSelectable` |
 | `SelectItem` | left click (Ctrl adds) | `IItemSelectable` |
 | `ContextMenu` | right click | the `ContextMenuRequested` event |
+| `Hover` | moving the mouse | `IHoverable` |
+| `DragItem` | left drag that starts on a draggable item (Begin, Move, End) | `IItemDraggable` |
 
 In 3D, zooming to a rectangle centers the view on it and fits its larger side to the view. The rectangles are drawn
 while dragging, as figure overlays; their look is set by `RectangleStyle` on the `MouseDragRectangle` response.
+A left drag that starts on a draggable item moves it instead of drawing a rectangle; the axes pass hover, selection
+and dragging on to the plottables that can take them ([Plottables](plottables.md#capabilities)).
 
 ## Changing what an action does
 

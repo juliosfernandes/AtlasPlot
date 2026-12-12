@@ -34,7 +34,18 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>Highlight the item under <see cref="FigureActionEventArgs.Pixel"/> (default: moving the mouse with no button held).</summary>
         Hover,
+
+        /// <summary>
+        /// Drag a plottable or one of its items (default: left drag that starts on something draggable). Performed
+        /// once per <see cref="DragPhase"/>: Begin at the start pixel (cancel it to leave the drag to the zoom
+        /// rectangle), Move as the mouse moves (change <see cref="FigureActionEventArgs.Pixel"/> to constrain it),
+        /// End on release.
+        /// </summary>
+        DragItem,
     }
+
+    /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
+    public enum DragPhase { Begin, Move, End }
 
     /// <summary>
     /// One action about to happen or just done. Handlers of <see cref="UserInputProcessor.ActionStarting"/> may
@@ -70,6 +81,12 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>For selections: add to the current selection instead of replacing it (Ctrl held).</summary>
         public bool AddToSelection { get; set; }
+
+        /// <summary>The stage of a <see cref="FigureIntent.DragItem"/> action.</summary>
+        public DragPhase Phase { get; set; }
+
+        /// <summary>For <see cref="FigureIntent.DragItem"/>: where the drag started, in figure pixels.</summary>
+        public Pixel Start { get; set; }
 
         /// <summary>Set in ActionStarting to stop the action: no default action, no ActionCompleted.</summary>
         public bool Cancel { get; set; }

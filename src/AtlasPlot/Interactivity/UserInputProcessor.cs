@@ -125,6 +125,7 @@ namespace AtlasPlot.Interactivity
                 new MouseWheelZoom(),
                 new MouseDragRotate(StandardMouseButtons.Right),
                 new MouseClick(StandardMouseButtons.Right, FigureIntent.ContextMenu),
+                new MouseDragItem(StandardMouseButtons.Left) { ForbiddenKey = StandardKeys.Control },
                 new MouseDragRectangle(StandardMouseButtons.Left),
                 new MouseClick(StandardMouseButtons.Left, FigureIntent.SelectItem),
                 new KeyPress(StandardKeys.Character('A'), FigureIntent.AutoScale),
@@ -235,10 +236,20 @@ namespace AtlasPlot.Interactivity
                 { FigureIntent.DeselectRegion, e => Apply<IRegionSelectable>(e, a => a.SelectRegion(e.Rectangle, true)) },
                 { FigureIntent.ContextMenu, OpenContextMenu },
                 { FigureIntent.Hover, Hover },
+                { FigureIntent.DragItem, DragItem },
             };
         }
 
         // runs a capability of the target; an axes without it ignores the intent
+        private static void DragItem(FigureActionEventArgs e)
+        {
+            var axes = e.Target as IItemDraggable;
+            if (axes == null) return;
+            if (e.Phase == DragPhase.Begin) e.Changed = axes.BeginDrag(e.Pixel);
+            else if (e.Phase == DragPhase.Move) { axes.DragTo(e.Pixel); e.Changed = true; }
+            else { axes.EndDrag(); e.Changed = true; }
+        }
+
         private static void Apply<T>(FigureActionEventArgs e, Action<T> act) where T : class
         {
             var capable = e.Target as T;

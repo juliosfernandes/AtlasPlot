@@ -21,9 +21,10 @@ make your own plottable selectable, implement the interfaces you need.
 | `ISelectable` | keeps its selected items and draws them; raises `SelectionChanged` | left click (Ctrl adds) |
 | `ISelectableRegion` | selects or deselects the items inside a rectangle | Ctrl + left drag: → selects, ← deselects |
 | `IHighlightable` | draws the item under the mouse highlighted | moving the mouse |
-| `IDraggable` | moves, or moves one of its points | *planned* |
+| `IDraggable` | moves one of its items, or all of it, with the mouse | left drag that starts on it |
 
 Pixels are the plottable's drawing pixels: figure pixels in 2D, the axes' viewport pixels in 3D.
 
-Built in: `Scatter2D` implements all four; the 3D plottables are hit-testable and selectable, and `Scatter3D` also
-selects regions. Recipes: [Selection and highlight](cookbook/selection.md).
+Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); the 3D
+plottables are hit-testable, selectable and highlight under the mouse, and `Scatter3D` also selects regions.
+Recipes: [Selection and highlight](cookbook/selection.md), [Dragging](cookbook/dragging.md).
