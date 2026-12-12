@@ -2,12 +2,13 @@
 
 # Cookbook
 
-113 recipes in 21 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+119 recipes in 22 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
 - [Polar axes](polar.md) — Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.
 - [Mouse and keyboard](interaction.md) — One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.
+- [Selection and highlight](selection.md) — Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.
 - [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
 - [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
 - [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
@@ -52,6 +53,13 @@
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle"><img src="../images/cookbook/interaction-zoom-rectangle.png" width="250" alt="Zoom rectangle"><br><sub>Zoom rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoomed-in"><img src="../images/cookbook/interaction-zoomed-in.png" width="250" alt="Zoomed to the rectangle"><br><sub>Zoomed to the rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-reset-rectangle"><img src="../images/cookbook/interaction-reset-rectangle.png" width="250" alt="Reset rectangle"><br><sub>Reset rectangle</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-selection-rectangle"><img src="../images/cookbook/interaction-selection-rectangle.png" width="250" alt="Selection rectangle"><br><sub>Selection rectangle</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-zoom-rectangle3-d"><img src="../images/cookbook/interaction-zoom-rectangle3-d.png" width="250" alt="Zoom to a rectangle in 3D"><br><sub>Zoom to a rectangle in 3D</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-cancel-action"><img src="../images/cookbook/interaction-cancel-action.png" width="250" alt="Cancel an action"><br><sub>Cancel an action</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="interaction.md#interaction-replace-default-action"><img src="../images/cookbook/interaction-replace-default-action.png" width="250" alt="Replace what an intent does"><br><sub>Replace what an intent does</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-after-action"><img src="../images/cookbook/interaction-after-action.png" width="250" alt="React after an action"><br><sub>React after an action</sub></a></td><td align="center" valign="top"><a href="interaction.md#interaction-button-in-figure"><img src="../images/cookbook/interaction-button-in-figure.png" width="250" alt="A button in the figure"><br><sub>A button in the figure</sub></a></td></tr>
+</table>
+
+## [Selection and highlight](selection.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="selection.md#selection-select-region"><img src="../images/cookbook/selection-select-region.png" width="250" alt="Select points with a rectangle"><br><sub>Select points with a rectangle</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-deselect-region"><img src="../images/cookbook/selection-deselect-region.png" width="250" alt="Deselect with a rectangle"><br><sub>Deselect with a rectangle</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-click-select"><img src="../images/cookbook/selection-click-select.png" width="250" alt="Click to select a point"><br><sub>Click to select a point</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="selection.md#selection-hover"><img src="../images/cookbook/selection-hover.png" width="250" alt="Highlight under the mouse"><br><sub>Highlight under the mouse</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-only-capable-plottables"><img src="../images/cookbook/selection-only-capable-plottables.png" width="250" alt="ScottPlot plottables are not selectable"><br><sub>ScottPlot plottables are not selectable</sub></a></td><td align="center" valign="top"><a href="selection.md#selection-select-region3-d"><img src="../images/cookbook/selection-select-region3-d.png" width="250" alt="Select points in 3D with a rectangle"><br><sub>Select points in 3D with a rectangle</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
