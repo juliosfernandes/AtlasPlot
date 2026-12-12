@@ -115,7 +115,10 @@ namespace AtlasPlot.Interactivity
         /// <summary>For <see cref="FigureIntent.DragItem"/>: where the drag started, in figure pixels.</summary>
         public Pixel Start { get; set; }
 
-        /// <summary>Set in ActionStarting to stop the action: no default action, no ActionCompleted.</summary>
+        /// <summary>
+        /// Set in ActionStarting to stop the action: no default action, no ActionCompleted, and the gesture is used
+        /// up (a cancelled click does not go on to the next response).
+        /// </summary>
         public bool Cancel { get; set; }
 
         /// <summary>Set by the default action: true if it changed something (the figure must be redrawn).</summary>
