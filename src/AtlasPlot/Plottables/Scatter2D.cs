@@ -62,10 +62,20 @@ namespace AtlasPlot.Plottables
         public float LineWidth { get; set; }
 
         /// <summary>Color of the ring around selected points.</summary>
-        public Color SelectedColor { get; set; } = Color.FromRgb(255, 130, 0);
+        public Color SelectionColor { get; set; } = Color.FromRgb(255, 130, 0);
 
         /// <summary>Diameter of the ring around selected points, in pixels.</summary>
-        public float SelectedSize { get; set; } = 11;
+        public float SelectionMarkerSize { get; set; } = 11;
+
+        /// <summary>Diameter of the marker drawn over the point under the mouse, in pixels.</summary>
+        public float HighlightMarkerSize { get; set; } = 10;
+
+        /// <summary>Sets <see cref="MarkerColor"/> and <see cref="LineColor"/> together; reads <see cref="MarkerColor"/>.</summary>
+        public Color Color
+        {
+            get { return MarkerColor; }
+            set { MarkerColor = value; LineColor = value; }
+        }
 
         /// <summary>Color of the point under the mouse.</summary>
         public Color HighlightColor { get; set; } = Color.FromRgb(255, 190, 0);
@@ -190,12 +200,12 @@ namespace AtlasPlot.Plottables
 
             if (selected.Count > 0)
                 using (var halo = Paint(Colors.White, SKPaintStyle.Stroke, 4))
-                using (var ring = Paint(SelectedColor, SKPaintStyle.Stroke, 2))
+                using (var ring = Paint(SelectionColor, SKPaintStyle.Stroke, 2))
                     foreach (int i in selected)
                     {
                         if (i < 0 || i >= drawn.Length) continue;
-                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectedSize / 2, halo);
-                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectedSize / 2, ring);
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectionMarkerSize / 2, halo);
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectionMarkerSize / 2, ring);
                     }
 
             int highlighted = highlight == null ? -1 : highlight.Index;
@@ -203,7 +213,7 @@ namespace AtlasPlot.Plottables
                 using (var fill = Paint(HighlightColor, SKPaintStyle.Fill, 0))
                 using (var edge = Paint(Colors.Black, SKPaintStyle.Stroke, 1))
                 {
-                    float r = Math.Max(MarkerSize, 6) / 2 + 2;
+                    float r = HighlightMarkerSize / 2;
                     canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, fill);
                     canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, edge);
                 }

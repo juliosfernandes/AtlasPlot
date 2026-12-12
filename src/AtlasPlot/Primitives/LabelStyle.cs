@@ -6,7 +6,7 @@ namespace AtlasPlot
         public bool IsVisible { get; set; } = true;
         public string Text { get; set; } = string.Empty;
         public float FontSize { get; set; } = 12f;
-        public Color ForeColor { get; set; } = new Color(30, 30, 30);
+        public Color FontColor { get; set; } = new Color(30, 30, 30);
     }
 
     /// <summary>A tick position and its label (like ScottPlot's Tick).</summary>

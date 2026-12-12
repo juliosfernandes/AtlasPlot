@@ -144,12 +144,12 @@ namespace AtlasPlot.Plot3D.Plottables
             inner.Render(rp);
         }
 
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
             EnsureInner();
             Sync();
             var hit = inner as IHitTestable;
-            return hit != null ? hit.HitTest(pixel, tolerancePx) : null;
+            return hit != null ? hit.HitTest(pixel, tolerance) : null;
         }
 
         public bool TryGetFrontDepth(Pixel pixel, out double depth)

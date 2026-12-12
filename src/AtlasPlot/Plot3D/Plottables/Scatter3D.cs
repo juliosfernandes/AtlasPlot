@@ -175,9 +175,9 @@ namespace AtlasPlot.Plot3D.Plottables
             SelectElementsInRegion(region, deselect, Xs.Length);
         }
 
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
-            return HitTestElements(pixel, tolerancePx, Xs.Length);
+            return HitTestElements(pixel, tolerance, Xs.Length);
         }
 
         public override void ReleaseGpuResources()

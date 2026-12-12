@@ -293,9 +293,9 @@ namespace AtlasPlot.Plot3D.Plottables
             });
         }
 
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx)
+        public HitTestResult HitTest(Pixel pixel, float tolerance)
         {
-            return HitTestElements(pixel, tolerancePx, Xs.Length);
+            return HitTestElements(pixel, tolerance, Xs.Length);
         }
 
         public override void ReleaseGpuResources()

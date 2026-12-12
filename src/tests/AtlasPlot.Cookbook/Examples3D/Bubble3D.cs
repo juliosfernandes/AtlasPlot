@@ -175,7 +175,7 @@ namespace AtlasPlot.Cookbook
             unitLevel = level;
         }
 
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx) { return HitTestElements(pixel, tolerancePx, centers.Length); }
+        public HitTestResult HitTest(Pixel pixel, float tolerance) { return HitTestElements(pixel, tolerance, centers.Length); }
 
         protected override Coordinates3D GetElementCoordinates(int index) { return centers[index]; }
 

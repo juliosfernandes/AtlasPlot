@@ -11,6 +11,8 @@ namespace AtlasPlot
     /// </summary>
     public class Figure
     {
+        private IReadOnlyList<ElementLayout> lastLayout = new ElementLayout[0];
+
         private readonly List<FigureElement> elements = new List<FigureElement>();
 
         /// <summary>Title drawn at the top of the figure, over all its axes. Empty: no title and no space for it.</summary>
@@ -129,26 +131,28 @@ namespace AtlasPlot
                 if (e.IsVisible) result.Add(new ElementLayout(e, rect, i));
             }
             result.Sort((x, y) => x.Element.ZOrder != y.Element.ZOrder ? x.Element.ZOrder.CompareTo(y.Element.ZOrder) : x.Index.CompareTo(y.Index));
+            lastLayout = result;
             return result;
         }
 
-        /// <summary>The topmost visible element under <paramref name="pixel"/> that takes the mouse, or null.</summary>
-        public FigureElement ElementAt(Pixel pixel, float width, float height)
+        /// <summary>
+        /// The topmost element under <paramref name="pixel"/> that takes the mouse, in the last <see cref="Layout"/>,
+        /// or null.
+        /// </summary>
+        public FigureElement ElementAt(Pixel pixel)
         {
-            IReadOnlyList<ElementLayout> layout = Layout(width, height);
-            for (int i = layout.Count - 1; i >= 0; i--)
-                if (layout[i].Element.IsHitTestVisible && layout[i].Rect.Contains(pixel)) return layout[i].Element;
+            for (int i = lastLayout.Count - 1; i >= 0; i--)
+                if (lastLayout[i].Element.IsHitTestVisible && lastLayout[i].Rect.Contains(pixel)) return lastLayout[i].Element;
             return null;
         }
 
-        /// <summary>The topmost visible axes under <paramref name="pixel"/> in a figure of the given size, or null.</summary>
-        public Axes AxesAt(Pixel pixel, float width, float height)
+        /// <summary>The topmost visible axes under <paramref name="pixel"/> in the last <see cref="Layout"/>, or null.</summary>
+        public Axes AxesAt(Pixel pixel)
         {
-            IReadOnlyList<ElementLayout> layout = Layout(width, height);
-            for (int i = layout.Count - 1; i >= 0; i--)
+            for (int i = lastLayout.Count - 1; i >= 0; i--)
             {
-                var axes = layout[i].Element as Axes;
-                if (axes != null && layout[i].Rect.Contains(pixel)) return axes;
+                var axes = lastLayout[i].Element as Axes;
+                if (axes != null && lastLayout[i].Rect.Contains(pixel)) return axes;
             }
             return null;
         }

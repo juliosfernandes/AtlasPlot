@@ -257,11 +257,11 @@ namespace AtlasPlot.Plot3D.Plottables
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
-        public virtual void Select(HitTestResult hit, bool additive)
+        public virtual void Select(HitTestResult hit, bool add)
         {
             if (hit == null || hit.Plottable != (object)this) return;
-            if (!additive) Selected.Clear();
-            if (additive && Selected.Contains(hit.Index)) Selected.Remove(hit.Index);
+            if (!add) Selected.Clear();
+            if (add && Selected.Contains(hit.Index)) Selected.Remove(hit.Index);
             else Selected.Add(hit.Index);
             selectionDirty = true;
             OnSelectionChanged();
@@ -351,14 +351,14 @@ namespace AtlasPlot.Plot3D.Plottables
         /// Nearest element within the tolerance that is not hidden by an opaque surface (see <see cref="Occlusion"/>).
         /// The result's coordinates are on the axes (after <see cref="Transform"/>).
         /// </summary>
-        protected HitTestResult HitTestElements(Pixel pixel, float tolerancePx, int count)
+        protected HitTestResult HitTestElements(Pixel pixel, float tolerance, int count)
         {
             if (Axes == null || Axes.Scene == null) return null;
 
             var toClip = ModelToClip;
             var scene = Axes.Scene;
             int best = -1;
-            float bestDistance = tolerancePx;
+            float bestDistance = tolerance;
             double bestDepth = 0;
             Coordinates3D bestCoordinates = new Coordinates3D();
 

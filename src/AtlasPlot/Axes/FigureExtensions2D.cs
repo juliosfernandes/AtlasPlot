@@ -25,13 +25,13 @@ namespace AtlasPlot
         }
 
         /// <summary>Adds a polar axes that fills the figure.</summary>
-        public static AxesPolar AddPolar(this Figure figure)
+        public static AxesPolar AddAxesPolar(this Figure figure)
         {
             return figure.Add(new AxesPolar(), FigureRect.Full);
         }
 
         /// <summary>Adds a polar axes at the given place (a grid cell, a <see cref="FigureRect"/> or an <see cref="InsetRect"/>).</summary>
-        public static AxesPolar AddPolar(this Figure figure, Placement placement)
+        public static AxesPolar AddAxesPolar(this Figure figure, Placement placement)
         {
             return figure.Add(new AxesPolar(), placement);
         }

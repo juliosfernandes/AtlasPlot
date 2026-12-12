@@ -56,7 +56,7 @@ namespace AtlasPlot.Plot3D
         public event EventHandler<HoverChangedEventArgs> HoverChanged;
 
         /// <summary>
-        /// Hit under the cursor, or null. Maintained by <see cref="HoverAt"/> (the MouseMoveHover response calls it);
+        /// Hit under the cursor, or null. Maintained by <see cref="Hover"/> (the figure's hover gesture calls it);
         /// plottables read it while rendering to decide whether and how to highlight themselves.
         /// </summary>
         public HitTestResult CurrentHover { get; private set; }
@@ -137,7 +137,7 @@ namespace AtlasPlot.Plot3D
             {
                 titleAnnotation = new Plottables.Annotation(text, Alignment.UpperCenter);
                 lock (Sync) Overlays.Add(titleAnnotation);   // a screen overlay: clearing the plottables keeps it
-                titleAnnotation.BackgroundColor = Colors.Transparent;
+                titleAnnotation.FillColor = Colors.Transparent;
                 titleAnnotation.BorderStyle.IsVisible = false;
                 titleAnnotation.ReservesSpace = true;   // a taller title pushes the axes down instead of covering them
             }
@@ -239,8 +239,8 @@ namespace AtlasPlot.Plot3D
             return Axes.Primary.TryGetPixel(coordinates, out pixel);
         }
 
-        /// <summary>Topmost <see cref="IHitTestable"/> element within <paramref name="tolerancePx"/> of the pixel.</summary>
-        public HitTestResult HitTest(Pixel pixel, float tolerancePx = 8f, Func<IPlottable3D, bool> filter = null)
+        /// <summary>Topmost <see cref="IHitTestable"/> element within <paramref name="tolerance"/> of the pixel.</summary>
+        public HitTestResult HitTest(Pixel pixel, float tolerance = 8f, Func<IPlottable3D, bool> filter = null)
         {
             if (LastRender == null) return null;
             HitTestResult best = null;
@@ -248,7 +248,7 @@ namespace AtlasPlot.Plot3D
             {
                 var hitTestable = p as IHitTestable;
                 if (!p.IsVisible || hitTestable == null || (filter != null && !filter(p))) continue;
-                var hit = hitTestable.HitTest(pixel, tolerancePx);
+                var hit = hitTestable.HitTest(pixel, tolerance);
                 if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit; // closest in pixels, then nearest the camera
             }
             if (best != null) best.Pixel = pixel;
@@ -256,14 +256,14 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>
-        /// Selects what <paramref name="hit"/> found (null: nothing). Without <paramref name="additive"/> the previous
+        /// Selects what <paramref name="hit"/> found (null: nothing). Without <paramref name="add"/> the previous
         /// selection is cleared first. Raises <see cref="SelectionChanged"/>.
         /// </summary>
-        public void Select(HitTestResult hit, bool additive)
+        public void Select(HitTestResult hit, bool add)
         {
-            if (!additive) ClearSelectionSilently();
+            if (!add) ClearSelectionSilently();
             var selectable = hit == null ? null : hit.Plottable as ISelectable;
-            if (selectable != null) selectable.Select(hit, additive);
+            if (selectable != null) selectable.Select(hit, add);
             RaiseSelectionChanged(hit);
         }
 
@@ -271,43 +271,6 @@ namespace AtlasPlot.Plot3D
         public bool Hover(HitTestResult hit)
         {
             return SetHover(hit);
-        }
-
-        /// <summary>
-        /// Hit-tests at <paramref name="pixel"/> and selects the element found. Without <paramref name="additive"/>
-        /// the previous selection is cleared first. Raises <see cref="SelectionChanged"/>.
-        /// </summary>
-        public HitTestResult SelectAt(Pixel pixel, bool additive, float tolerancePx = 8f)
-        {
-            var hit = HitTest(pixel, tolerancePx);
-            Select(hit, additive);
-            return hit;
-        }
-
-        /// <summary>
-        /// Hover: hit-tests the visible <see cref="IHitTestable"/> plottables accepted by <paramref name="filter"/>
-        /// (all when null) and stores the best hit in <see cref="CurrentHover"/>. Returns true if the hovered
-        /// element changed (plottable, index or kind), i.e. a redraw is needed.
-        /// </summary>
-        public bool HoverAt(Pixel pixel, float tolerancePx = 8f, Func<IPlottable3D, bool> filter = null)
-        {
-            if (LastRender == null) return false;
-
-            HitTestResult best = null;
-            foreach (var p in PlottableList)
-            {
-                var hitTestable = p as IHitTestable;
-                if (!p.IsVisible || hitTestable == null || (filter != null && !filter(p))) continue;
-                var hit = hitTestable.HitTest(pixel, tolerancePx);
-                if (hit != null && !IsHidden(hit) && hit.IsBetterThan(best)) best = hit;
-            }
-            return SetHover(best);
-        }
-
-        /// <summary>Clears <see cref="CurrentHover"/>. Returns true if something was hovered.</summary>
-        public bool ClearHover()
-        {
-            return SetHover(null);
         }
 
         private bool SetHover(HitTestResult hit)
@@ -356,19 +319,18 @@ namespace AtlasPlot.Plot3D
         /// <summary>Fits the axis limits to the data.</summary>
         public void AutoScale() { Axes.AutoScale(); }
 
-        /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
         /// <summary>
         /// Moves the camera so the scene follows the cursor one-to-one: every point on the plane through the camera
-        /// target (every point, in orthographic views) moves exactly (<paramref name="dxPx"/>, <paramref name="dyPx"/>)
+        /// target (every point, in orthographic views) moves exactly (<paramref name="dx"/>, <paramref name="dy"/>)
         /// pixels. Uses the same projection as rendering, stretch-to-fill included.
         /// </summary>
-        public void PanBy(float dxPx, float dyPx)
+        public void Pan(float dx, float dy)
         {
             SceneTransform scene = RenderActions.CalculateScene.ComputeScene(this, InteractionSize());
             float a, b;
-            if (!SolveScreenPlane(scene, dxPx, dyPx, out a, out b))
+            if (!SolveScreenPlane(scene, dx, dy, out a, out b))
             {
-                Camera.Pan(dxPx, dyPx, scene.Size.Height);
+                Camera.Pan(dx, dy, scene.Size.Height);
                 return;
             }
             // moving the target by +v moves the scene by -J v on screen
@@ -376,25 +338,26 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>
-        /// Zooms by <paramref name="factor"/> (&lt; 1 zooms in) keeping the point under <paramref name="pixel"/> fixed
+        /// Zooms by <paramref name="factor"/> (&lt; 1 zooms in) keeping the point under <paramref name="center"/> fixed
         /// on screen.
         /// </summary>
-        public void ZoomAt(Pixel pixel, float factor)
+        public void Zoom(double factor, Pixel center)
         {
+            Pixel pixel = center;
             PixelSize size = InteractionSize();
             SceneTransform before = RenderActions.CalculateScene.ComputeScene(this, size);
             System.Numerics.Vector3 anchor;
             if (!PointOnTargetPlane(before, pixel, out anchor))
             {
-                Camera.Zoom(factor);
+                Camera.Zoom((float)factor);
                 return;
             }
 
-            Camera.Zoom(factor);
+            Camera.Zoom((float)factor);
             SceneTransform after = RenderActions.CalculateScene.ComputeScene(this, size);
             Pixel moved;
             if (after.TryGetPixelFromWorld(anchor, out moved))
-                PanBy(pixel.X - moved.X, pixel.Y - moved.Y);
+                Pan(pixel.X - moved.X, pixel.Y - moved.Y);
         }
 
         private PixelSize InteractionSize()
