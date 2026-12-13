@@ -7,6 +7,7 @@ An Animation is a timeline for a whole figure: the camera of any 3D axes, the li
 Recipes on this page:
 
 - [Animate a whole figure](#animations-whole-figure)
+- [Two laps of Interlagos](#animations-interlagos)
 - [Export the figure as a video](#animations-export-video)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -40,11 +41,50 @@ figure.Add(new PlayerOverlay(player));
 player.Seek(6);
 ```
 
+<a id="animations-interlagos"></a>
+
+## Two laps of Interlagos
+
+A race car laps Interlagos while a 2D chart plots its speed live: one animation moves the car (OnFrame), the 3D camera (fixed on the first lap; on the second it closes in, follows the car with a target and goes back) and the chart's data. It ends as it starts, so it loops seamlessly. The animation above is the player's Export with the player bar drawn.
+
+<img src="../images/cookbook/animations-interlagos.gif" alt="Two laps of Interlagos">
+
+<sub>[PNG](../images/cookbook/animations-interlagos.png) · [GIF](../images/cookbook/animations-interlagos.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.Interlagos`</sub>
+
+```cs
+RaceCircuit circuit = RaceCircuit.Interlagos();
+Axes2D chart = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.3));
+Axes3D track = figure.AddAxes3D(new FigureRect(0, 0.3, 1, 0.7));
+Animation animation = SampleAnimations.InterlagosLaps(track, circuit);
+
+// the speed over the last 30 s of the lap, rewritten every frame (the chart keeps the arrays)
+double[] seconds = SampleData.Linspace(-30, 0, 151), speeds = new double[seconds.Length];
+var line = chart.Plot.Add.ScatterLine(seconds, speeds);
+line.LineWidth = 2;
+var now = chart.Plot.Add.Marker(0, 0);
+var label = chart.Plot.Add.Text("", -29, 300);
+chart.Plot.Axes.SetLimits(-30, 0, 0, 330);
+chart.Plot.XLabel("Time (s)");
+chart.Plot.YLabel("Speed (km/h)");
+
+animation.OnFrame(t =>
+{
+    double lapTime = SampleAnimations.LapTime(circuit, t);
+    for (int i = 0; i < seconds.Length; i++) speeds[i] = circuit.At(lapTime + seconds[i]).Speed;
+    now.Y = speeds[speeds.Length - 1];
+    label.LabelText = string.Format("Interlagos, lap {0}: {1:0} km/h", t < SampleAnimations.LapSeconds ? 1 : 2, now.Y);
+});
+
+var player = new AnimationPlayer(figure, animation) { FrameRate = 12, Loop = true };
+figure.Add(new PlayerOverlay(player));
+player.Seek(13);
+```
+
 <a id="animations-export-video"></a>
 
 ## Export the figure as a video
 
-Export draws the whole figure at every frame (the player bar hidden) and writes an MP4 or, as here, a GIF, by the file extension. The image is the last frame.
+Export draws the whole figure at every frame and writes an MP4 or, as here, a GIF, by the file extension. The player bar is hidden unless includePlayerBar is true, as here: then every frame shows it playing, at that frame's time. The image is the last frame.
 
 <img src="../images/cookbook/animations-export-video.png" alt="Export the figure as a video">
 
@@ -58,7 +98,8 @@ var animation = new Animation();
 animation.Camera(axes).Add(0, new CameraPose(-60, 30)).Add(2, new CameraPose(30, 30));
 
 var player = new AnimationPlayer(figure, animation) { FrameRate = 10 };
-player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240);
+figure.Add(new PlayerOverlay(player));
+player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true);
 player.Seek(2);
 ```
 

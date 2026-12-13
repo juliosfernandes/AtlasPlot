@@ -21,7 +21,7 @@ plot.Title and plot.Add.Annotation: positioned in pixels, aligned to a corner or
 
 <img src="../images/cookbook/3d-text-annotations.png" alt="Title and corner annotations">
 
-<sub>[PNG](../images/cookbook/3d-text-annotations.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `TextRecipes.Annotations`</sub>
+<sub>[PNG](../images/cookbook/3d-text-annotations.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.Annotations`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -40,7 +40,7 @@ plot.Add.Text: the text follows the point on screen, with an optional marker.
 
 <img src="../images/cookbook/3d-text-point-labels.png" alt="Labels on 3D points">
 
-<sub>[PNG](../images/cookbook/3d-text-point-labels.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `TextRecipes.PointLabels`</sub>
+<sub>[PNG](../images/cookbook/3d-text-point-labels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PointLabels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -59,7 +59,7 @@ plot.Add.PlaneText: the text is drawn on the given plane (right and up direction
 
 <img src="../images/cookbook/3d-text-plane-text.png" alt="Text on 3D planes">
 
-<sub>[PNG](../images/cookbook/3d-text-plane-text.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `TextRecipes.PlaneText`</sub>
+<sub>[PNG](../images/cookbook/3d-text-plane-text.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PlaneText`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -76,7 +76,7 @@ Line breaks (\\n) work in every text: annotations, point labels and text on plan
 
 <img src="../images/cookbook/3d-text-multi-line.png" alt="Multi-line text">
 
-<sub>[PNG](../images/cookbook/3d-text-multi-line.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `TextRecipes.MultiLine`</sub>
+<sub>[PNG](../images/cookbook/3d-text-multi-line.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.MultiLine`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

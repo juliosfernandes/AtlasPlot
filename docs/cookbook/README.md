@@ -2,7 +2,7 @@
 
 # Cookbook
 
-137 recipes in 25 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+139 recipes in 25 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -26,7 +26,7 @@
 - [3D: Colormaps and palettes](3d-colors.md) — The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.
 - [3D: Custom plottables](3d-custom.md) — How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.
 - [3D: Mouse and keyboard](3d-interaction.md) — The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.
-- [3D: CFD and geometry](3d-cfd.md) — Geometry with preserved scale (EqualScale + Cube), without axes, colored by a scalar field.
+- [3D: Geometry](3d-geometry.md) — Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.
 - [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
 
@@ -84,7 +84,7 @@
 ## [Animations](animations.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="animations.md#animations-whole-figure"><img src="../images/cookbook/animations-whole-figure.png" width="250" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-export-video"><img src="../images/cookbook/animations-export-video.png" width="250" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="animations.md#animations-whole-figure"><img src="../images/cookbook/animations-whole-figure.png" width="250" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-interlagos"><img src="../images/cookbook/animations-interlagos.gif" width="250" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-export-video"><img src="../images/cookbook/animations-export-video.png" width="250" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
@@ -175,8 +175,8 @@
 ## [3D: Custom plottables](3d-custom.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-vortex-quiver"><img src="../images/cookbook/3d-custom-vortex-quiver.png" width="250" alt="Quiver3D: velocity field of a vortex"><br><sub>Quiver3D: velocity field of a vortex</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-pixels"><img src="../images/cookbook/3d-custom-biot-savart-pixels.png" width="250" alt="Biot–Savart vortex: arrows in pixels"><br><sub>Biot–Savart vortex: arrows in pixels</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-data"><img src="../images/cookbook/3d-custom-biot-savart-data.png" width="250" alt="Biot–Savart vortex: arrows in model units"><br><sub>Biot–Savart vortex: arrows in model units</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-bubbles"><img src="../images/cookbook/3d-custom-bubbles.png" width="250" alt="5D bubbles: x, y, z, color and size"><br><sub>5D bubbles: x, y, z, color and size</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-biot-savart-pixels-by-magnitude"><img src="../images/cookbook/3d-custom-biot-savart-pixels-by-magnitude.png" width="250" alt="Biot–Savart vortex: pixels proportional to |u|"><br><sub>Biot–Savart vortex: pixels proportional to |u|</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-wire-field"><img src="../images/cookbook/3d-custom-wire-field.png" width="250" alt="Quiver3D: magnetic field of a wire"><br><sub>Quiver3D: magnetic field of a wire</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-field-pixels"><img src="../images/cookbook/3d-custom-field-pixels.png" width="250" alt="Field of a wire: arrows in pixels"><br><sub>Field of a wire: arrows in pixels</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-field-data"><img src="../images/cookbook/3d-custom-field-data.png" width="250" alt="Field of a wire: arrows in model units"><br><sub>Field of a wire: arrows in model units</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-custom.md#3d-custom-bubbles"><img src="../images/cookbook/3d-custom-bubbles.png" width="250" alt="5D bubbles: x, y, z, color and size"><br><sub>5D bubbles: x, y, z, color and size</sub></a></td><td align="center" valign="top"><a href="3d-custom.md#3d-custom-field-pixels-by-magnitude"><img src="../images/cookbook/3d-custom-field-pixels-by-magnitude.png" width="250" alt="Field of a wire: pixels proportional to |B|"><br><sub>Field of a wire: pixels proportional to |B|</sub></a></td></tr>
 </table>
 
 ## [3D: Mouse and keyboard](3d-interaction.md)
@@ -187,17 +187,18 @@
 <tr><td align="center" valign="top"><a href="3d-interaction.md#3d-interaction-move-objects"><img src="../images/cookbook/3d-interaction-move-objects.png" width="250" alt="Move objects"><br><sub>Move objects</sub></a></td></tr>
 </table>
 
-## [3D: CFD and geometry](3d-cfd.md)
+## [3D: Geometry](3d-geometry.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-wing-pressure"><img src="../images/cookbook/3d-cfd-wing-pressure.png" width="250" alt="NACA 0012 wing with Cp"><br><sub>NACA 0012 wing with Cp</sub></a></td><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-panel-body"><img src="../images/cookbook/3d-cfd-panel-body.png" width="250" alt="Body with a panel mesh"><br><sub>Body with a panel mesh</sub></a></td><td align="center" valign="top"><a href="3d-cfd.md#3d-cfd-transparent-layers"><img src="../images/cookbook/3d-cfd-transparent-layers.png" width="250" alt="Transparent layers"><br><sub>Transparent layers</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-geometry.md#3d-geometry-stl-model"><img src="../images/cookbook/3d-geometry-stl-model.png" width="250" alt="Models from STL files"><br><sub>Models from STL files</sub></a></td><td align="center" valign="top"><a href="3d-geometry.md#3d-geometry-slope-colors"><img src="../images/cookbook/3d-geometry-slope-colors.png" width="250" alt="Ground colored by its slope"><br><sub>Ground colored by its slope</sub></a></td><td align="center" valign="top"><a href="3d-geometry.md#3d-geometry-mesh-body"><img src="../images/cookbook/3d-geometry-mesh-body.png" width="250" alt="Body with its mesh"><br><sub>Body with its mesh</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-geometry.md#3d-geometry-transparent-layers"><img src="../images/cookbook/3d-geometry-transparent-layers.png" width="250" alt="Transparent layers"><br><sub>Transparent layers</sub></a></td></tr>
 </table>
 
 ## [3D: Moving and rotating](3d-transform.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-roll-pitch-yaw"><img src="../images/cookbook/3d-transform-roll-pitch-yaw.png" width="250" alt="Roll, pitch and yaw"><br><sub>Roll, pitch and yaw</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-parts"><img src="../images/cookbook/3d-transform-parts.png" width="250" alt="Parts that move with the body"><br><sub>Parts that move with the body</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-trajectory"><img src="../images/cookbook/3d-transform-trajectory.png" width="250" alt="Poses along a trajectory"><br><sub>Poses along a trajectory</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-exaggerated-height"><img src="../images/cookbook/3d-transform-exaggerated-height.png" width="250" alt="Exaggerated height, true-shaped aircraft"><br><sub>Exaggerated height, true-shaped aircraft</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player"><img src="../images/cookbook/3d-transform-player.png" width="250" alt="Animation player"><br><sub>Animation player</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player-menu"><img src="../images/cookbook/3d-transform-player-menu.png" width="250" alt="Player settings menu"><br><sub>Player settings menu</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-roll-pitch-yaw"><img src="../images/cookbook/3d-transform-roll-pitch-yaw.png" width="250" alt="Roll, pitch and yaw"><br><sub>Roll, pitch and yaw</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-parts"><img src="../images/cookbook/3d-transform-parts.png" width="250" alt="Parts that move with the body"><br><sub>Parts that move with the body</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-trajectory"><img src="../images/cookbook/3d-transform-trajectory.png" width="250" alt="Poses along a track"><br><sub>Poses along a track</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-transform.md#3d-transform-exaggerated-height"><img src="../images/cookbook/3d-transform-exaggerated-height.png" width="250" alt="Exaggerated height, true-shaped cars"><br><sub>Exaggerated height, true-shaped cars</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player"><img src="../images/cookbook/3d-transform-player.png" width="250" alt="Animation player"><br><sub>Animation player</sub></a></td><td align="center" valign="top"><a href="3d-transform.md#3d-transform-player-menu"><img src="../images/cookbook/3d-transform-player-menu.png" width="250" alt="Player settings menu"><br><sub>Player settings menu</sub></a></td></tr>
 </table>
 
 ## [3D: Typed functions](3d-expression.md)
