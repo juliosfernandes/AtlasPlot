@@ -262,7 +262,7 @@ namespace AtlasPlot.Plot3D.RenderActions
             rp.Graphics.ZOrder = 0;
         }
 
-        private static int ZOrderOf(IPlottable3D p)
+        internal static int ZOrderOf(IPlottable3D p)
         {
             var b = p as Plottables.Plottable3DBase;
             return b != null ? b.ZOrder : 0;
@@ -300,13 +300,16 @@ namespace AtlasPlot.Plot3D.RenderActions
         }
     }
 
-    /// <summary>Calls <see cref="IRenderLast.RenderLast"/> on plottables (they should draw with DepthMode.Disabled).</summary>
+    /// <summary>
+    /// Calls <see cref="IRenderLast.RenderLast"/> on plottables, in z-order (they should draw with DepthMode.Disabled).
+    /// </summary>
     public class RenderPlottablesLast : IRenderAction
     {
         /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
-            foreach (var p in rp.Plot.PlottableList)
+            // in z-order, like the plottables themselves (OrderBy is stable: list order within a z-order)
+            foreach (var p in rp.Plot.PlottableList.OrderBy(RenderPlottables.ZOrderOf))
             {
                 var last = p as IRenderLast;
                 if (p.IsVisible && last != null) last.RenderLast(rp);

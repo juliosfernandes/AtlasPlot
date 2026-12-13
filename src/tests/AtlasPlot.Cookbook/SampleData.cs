@@ -33,6 +33,14 @@ namespace AtlasPlot.Cookbook
             return path;
         }
 
+        /// <summary><paramref name="count"/> uniformly distributed random numbers between <paramref name="min"/> and <paramref name="max"/>.</summary>
+        public static double[] RandomUniform(Random random, int count, double min, double max)
+        {
+            var values = new double[count];
+            for (int i = 0; i < count; i++) values[i] = min + (max - min) * random.NextDouble();
+            return values;
+        }
+
         /// <summary>MATLAB's peaks function.</summary>
         public static double Peaks(double x, double y)
         {

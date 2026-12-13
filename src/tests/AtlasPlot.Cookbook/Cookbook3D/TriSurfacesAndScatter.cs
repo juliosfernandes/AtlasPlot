@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using AtlasPlot.Colormaps;
 using AtlasPlot.Plot3D;
@@ -109,6 +110,27 @@ namespace AtlasPlot.Cookbook.Pages
             b.MarkerSize = 8;
             b.LegendText = "Class B";
             plot.Legend.IsVisible = true;
+        }
+
+        [Recipe("Markers always visible: ZOrder", "The same samples on a surface twice. Left, at the default ZOrder 0, the peaks hide the markers behind them; right, with ZOrder 1, the markers are drawn over the surface (ZOrder 0) whatever their depth.")]
+        public static void MarkersOnTop(Figure figure)
+        {
+            GridSpec grid = figure.Grid(1, 2);
+            for (int k = 0; k < 2; k++)
+            {
+                Plot plot = figure.AddAxes3D(grid[0, k]).Plot;
+                var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+                surface.ShowEdges = false;
+
+                var random = new Random(5);
+                double[] xs = SampleData.RandomUniform(random, 60, -3, 3), ys = SampleData.RandomUniform(random, 60, -3, 3);
+                var samples = plot.Add.ScatterPoints(xs, ys, xs.Select((x, i) => SampleData.Peaks(x, ys[i])).ToArray(), Colors.Red);
+                samples.MarkerShape = MarkerShape.FilledCircle;
+                samples.MarkerSize = 7;
+                samples.ZOrder = k;   // 0: hidden by depth like the surface; 1: over the surface
+                plot.Title(k == 0 ? "ZOrder 0" : "ZOrder 1");
+                plot.Camera.Elevation = 15;
+            }
         }
     }
 }
