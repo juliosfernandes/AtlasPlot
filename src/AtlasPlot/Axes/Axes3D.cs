@@ -19,29 +19,7 @@ namespace AtlasPlot
         // black box, ticks pointing inward, no minor tick marks
         private void ApplyDefaultStyle()
         {
-            Plot3D.Grids.DefaultGrid3D grid = Plot.Axes.DefaultGrid;
-            grid.PaneFillColor = Colors.White;
-            grid.MajorLineStyle.Color = new Color(212, 212, 212);
-            grid.MajorLineStyle.Width = 1;
-            grid.MajorLineStyle.Pattern = LinePattern.Solid;
-            grid.MinorLineStyle.Color = new Color(239, 239, 239);
-            grid.MinorLineStyle.Width = 1;
-            grid.MinorLineStyle.Pattern = LinePattern.Solid;
-            grid.SetMinor(true);
-            grid.BoxLineStyle.Color = Colors.Black;
-            grid.BoxLineStyle.Width = 1;
-
-            foreach (Plot3D.IAxis3D axis in new[] { Plot.Axes.XAxis, Plot.Axes.YAxis, Plot.Axes.ZAxis })
-            {
-                var axisBase = axis as Plot3D.AxisPanels.Axis3DBase;
-                if (axisBase != null)
-                {
-                    axisBase.TickDirection = Plot3D.TickDirection.In;
-                    axisBase.ShowMinorTicks = false;
-                }
-                var ticks = axis.TickGenerator as Plot3D.TickGenerators.NumericAutomatic;
-                if (ticks != null) ticks.MinorTickDivisions = 10;
-            }
+            Plot.Axes.ApplyStyle(Plot3D.AxesStyle.AtlasPlot);
         }
 
         /// <summary>The 3D plot that holds this axes' content: plottables, camera, axes, lighting, legend.</summary>
@@ -93,10 +71,29 @@ namespace AtlasPlot
         public void Rotate(double azimuth, double elevation)
         {
             EnsureFitted();
-            Plot.Camera.Orbit((float)azimuth, (float)elevation);
+            Plot3D.Camera camera = Plot.Camera;
+            if (camera.Snap && camera.SnapAngle > 0)
+            {
+                // the drag moves an unrounded angle, kept here while the camera stays where the last step put it;
+                // the camera takes it rounded to the step (Camera.Snap)
+                if (camera.Azimuth != snappedAzimuth || camera.Elevation != snappedElevation)
+                {
+                    rawAzimuth = camera.Azimuth;
+                    rawElevation = camera.Elevation;
+                }
+                rawAzimuth += (float)azimuth;
+                rawElevation = Math.Max(-90, Math.Min(90, rawElevation + (float)elevation));
+                camera.Azimuth = camera.SnapToStep(rawAzimuth);
+                camera.Elevation = camera.SnapToStep(rawElevation);
+                snappedAzimuth = camera.Azimuth;
+                snappedElevation = camera.Elevation;
+            }
+            else camera.Orbit((float)azimuth, (float)elevation);
             AutoZoomOnRender = false;
             PushView();
         }
+
+        private float rawAzimuth, rawElevation, snappedAzimuth = float.NaN, snappedElevation = float.NaN;
 
         /// <inheritdoc/>
         public void Pan(float dx, float dy)

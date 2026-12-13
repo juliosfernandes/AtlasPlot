@@ -37,6 +37,7 @@ namespace AtlasPlot.Blazor.Demo
         private long frames;
         private string error = "";
         private string renderer = "", fallback = "";
+        private bool showRenderer;
         private DateTime lastStatus;
         private bool drawerOpen, inspectorToggled;
         private string filter = "";
@@ -104,8 +105,9 @@ namespace AtlasPlot.Blazor.Demo
             b.CloseElement();
             b.CloseElement();
             // what draws the figure: the GPU (WebGL2) or the CPU (Skia)
-            b.OpenElement(90, "span");
-            b.AddAttribute(91, "class", "badge");
+            b.OpenElement(90, "button");
+            b.AddAttribute(91, "class", "badge" + (fallback.Length > 0 ? " fallback" : ""));
+            b.AddAttribute(98, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => showRenderer = !showRenderer));
             b.AddAttribute(92, "title", renderer.Length > 0 ? renderer : "starting");
             b.AddContent(93, renderer.StartsWith("WebGL") ? "GPU" : (renderer.Length > 0 ? "CPU" : ""));
             b.CloseElement();
@@ -113,6 +115,16 @@ namespace AtlasPlot.Blazor.Demo
             b.AddMarkupContent(11, "<a class=\"icon\" href=\"https://github.com/juliosfernandes/AtlasPlot\" title=\"GitHub\" aria-label=\"GitHub\">"
                 + "<svg viewBox=\"0 0 16 16\" width=\"22\" height=\"22\"><path fill=\"currentColor\" d=\"M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z\"/></svg></a>");
             b.CloseElement();
+            if (showRenderer)
+            {
+                // what draws the figure, and why not the GPU if it fell back
+                b.OpenElement(100, "div");
+                b.AddAttribute(101, "class", "renderer-info");
+                b.AddAttribute(102, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => showRenderer = false));
+                b.AddContent(103, (renderer.Length > 0 ? renderer : "starting")
+                    + (fallback.Length > 0 ? " — WebGL2 not used: " + fallback : ""));
+                b.CloseElement();
+            }
 
             // recipes: a drawer on phones, a sidebar on wide screens
             b.OpenElement(20, "div");

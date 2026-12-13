@@ -25,7 +25,10 @@ namespace AtlasPlot.Interactivity
             Figure = figure;
         }
 
-        /// <summary>The figure shown. Setting it gives it a new <see cref="Input"/> processor.</summary>
+        /// <summary>
+        /// The figure shown. Its <see cref="Figure.Input"/> processor gets the actions (with the bindings and responses
+        /// set up with the figure); a new one is made if it has none.
+        /// </summary>
         public Figure Figure
         {
             get { return figure; }
@@ -36,7 +39,7 @@ namespace AtlasPlot.Interactivity
                 {
                     figure = value;
                     if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
-                    Input = new UserInputProcessor(value);
+                    Input = value.Input ?? new UserInputProcessor(value);
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;
                 }

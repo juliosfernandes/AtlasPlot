@@ -36,11 +36,17 @@ namespace AtlasPlot.Plot3D
     /// <summary>Visual presets for the axis box.</summary>
     public enum AxesStyle
     {
-        /// <summary>Gray back panes, light grid (matplotlib mplot3d look; the library default).</summary>
+        /// <summary>Gray back panes, light grid, no minor grid (matplotlib mplot3d look; the default of a bare Plot3D plot).</summary>
         Matplotlib,
 
-        /// <summary>White background, grid at 15% alpha, back box outline, ticks out, vertical Z title (MATLAB look).</summary>
+        /// <summary>White background, grid at 15% alpha, no minor grid, back box outline, ticks out (MATLAB look).</summary>
         Matlab,
+
+        /// <summary>
+        /// The look of <see cref="AtlasPlot.Axes3D"/> (and of 2D axes): white panes, light gray major grid, very light
+        /// minor grid with ten divisions, black box, ticks inward, no minor tick marks.
+        /// </summary>
+        AtlasPlot,
     }
 
     /// <summary>
@@ -166,36 +172,62 @@ namespace AtlasPlot.Plot3D
             PlotAreaPadding = hide ? new Padding(10, 10, 10, 10) : new Padding(85, 40, 45, 70);
         }
 
-        /// <summary>Applies a visual preset to the default axes and grid.</summary>
+        /// <summary>
+        /// Applies a visual preset to the default axes and grid. Each preset sets every property any preset changes, so
+        /// one can replace another.
+        /// </summary>
         public void ApplyStyle(AxesStyle style)
         {
             var grid = DefaultGrid;
+            bool atlas = style == AxesStyle.AtlasPlot;
             foreach (var axis in new[] { XAxis, YAxis, ZAxis })
             {
-                axis.TickDirection = TickDirection.Out;
+                axis.TickDirection = atlas ? TickDirection.In : TickDirection.Out;
                 axis.TickLength = 0.025f;
+                axis.ShowMinorTicks = false;
+                axis.FrameLineStyle.Color = new Color(38, 38, 38);
+                var ticks = axis.TickGenerator as TickGenerators.NumericAutomatic;
+                if (ticks != null) ticks.MinorTickDivisions = atlas ? 10 : -1;
             }
 
+            // the minor grid belongs to the AtlasPlot look only
+            grid.SetMinor(atlas);
+            grid.BoxStyle = BoxStyle.Back;
+            grid.MajorLineStyle.Pattern = LinePattern.Solid;
             if (style == AxesStyle.Matlab)
             {
                 grid.ShowPanes = false;
                 grid.MajorLineStyle.Color = new Color(38, 38, 38, 38);   // [0.15 0.15 0.15], alpha 0.15
                 grid.MajorLineStyle.Width = 0.5f;
                 grid.MinorLineStyle.Color = new Color(26, 26, 26, 64);   // alpha 0.25, dotted
+                grid.MinorLineStyle.Width = 0.5f;
                 grid.MinorLineStyle.Pattern = LinePattern.Dotted;
-                grid.BoxStyle = BoxStyle.Back;
                 grid.BoxLineStyle.Color = new Color(38, 38, 38, 90);
-                foreach (var axis in new[] { XAxis, YAxis, ZAxis })
-                    axis.FrameLineStyle.Color = new Color(38, 38, 38);
+                grid.BoxLineStyle.Width = 1;
+            }
+            else if (atlas)
+            {
+                grid.ShowPanes = true;
+                grid.PaneFillColor = Colors.White;
+                grid.MajorLineStyle.Color = new Color(212, 212, 212);
+                grid.MajorLineStyle.Width = 1;
+                grid.MinorLineStyle.Color = new Color(239, 239, 239);
+                grid.MinorLineStyle.Width = 1;
+                grid.MinorLineStyle.Pattern = LinePattern.Solid;
+                grid.BoxLineStyle.Color = Colors.Black;
+                grid.BoxLineStyle.Width = 1;
             }
             else
             {
                 grid.ShowPanes = true;
                 grid.PaneFillColor = new Color(242, 242, 242);
                 grid.MajorLineStyle.Color = new Color(0, 0, 0, 45);
+                grid.MajorLineStyle.Width = 1;
                 grid.MinorLineStyle.Color = new Color(0, 0, 0, 55);
-                grid.BoxStyle = BoxStyle.Back;
+                grid.MinorLineStyle.Width = 1;
+                grid.MinorLineStyle.Pattern = LinePattern.Dotted;
                 grid.BoxLineStyle.Color = new Color(0, 0, 0, 140);
+                grid.BoxLineStyle.Width = 1;
             }
         }
 
