@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AtlasPlot.Animations;
+
+namespace AtlasPlot.Interactivity
+{
+    /// <summary>
+    /// What every control that shows a figure does, whatever its UI framework (Windows Forms, Avalonia, Blazor...):
+    /// sends the user's actions to the figure's <see cref="UserInputProcessor"/>, collects the context menu, advances
+    /// the animation players on a timer, and exports their animations in the background. The control turns its
+    /// framework's events into <see cref="IUserAction"/>s, calls <see cref="Tick"/> on a timer, redraws when asked,
+    /// and shows menus, file dialogs and fullscreen in its framework.
+    /// </summary>
+    public class FigureHost
+    {
+        private readonly HashSet<PlayerOverlay> hooked = new HashSet<PlayerOverlay>();
+        private ContextMenuEventArgs pendingMenu;
+        private Figure figure;
+
+        /// <summary>A host for <paramref name="figure"/>.</summary>
+        public FigureHost(Figure figure)
+        {
+            Figure = figure;
+        }
+
+        /// <summary>The figure shown. Setting it gives it a new <see cref="Input"/> processor.</summary>
+        public Figure Figure
+        {
+            get { return figure; }
+            set
+            {
+                if (value == null) throw new ArgumentNullException(nameof(value));
+                lock (Sync)
+                {
+                    figure = value;
+                    if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
+                    Input = new UserInputProcessor(value);
+                    Input.SetSize(Width, Height);
+                    Input.ContextMenuRequested += OnContextMenuRequested;
+                }
+                RequestRedraw();
+            }
+        }
+
+        /// <summary>The figure's input processor: bindings, responses, events.</summary>
+        public UserInputProcessor Input { get; private set; }
+
+        /// <summary>
+        /// Lock taken while an action is processed or the players advance. A control that draws on another thread
+        /// (a render thread) takes it while it draws, so the figure does not change in the middle of a frame.
+        /// </summary>
+        public object Sync { get; } = new object();
+
+        /// <summary>Size of the figure in the control, in figure pixels.</summary>
+        public float Width { get; private set; } = 640;
+
+        /// <summary>Size of the figure in the control, in figure pixels.</summary>
+        public float Height { get; private set; } = 480;
+
+        /// <summary>True while an animation is exported: the figure belongs to the export, input is ignored.</summary>
+        public bool IsExporting { get; private set; }
+
+        /// <summary>Raised when the figure has to be drawn again.</summary>
+        public event EventHandler RedrawRequested;
+
+        /// <summary>
+        /// Raised with the items of a context menu to show (after every <see cref="UserInputProcessor.ContextMenuRequested"/>
+        /// handler had its say): the control shows them at <see cref="ContextMenuEventArgs.Pixel"/>.
+        /// </summary>
+        public event EventHandler<ContextMenuEventArgs> ContextMenuShowing;
+
+        /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
+        public event EventHandler<PlayerOverlay> ExportRequested;
+
+        /// <summary>Raised when a player bar's fullscreen button is pressed.</summary>
+        public event EventHandler<PlayerOverlay> FullscreenRequested;
+
+        /// <summary>
+        /// Items the host adds to every context menu, before the figure's other handlers run (they can remove them):
+        /// the control's own commands, such as "Save image…". "Export animation…" follows them when the figure has a
+        /// player bar and the control handles <see cref="ExportRequested"/>.
+        /// </summary>
+        public List<FigureMenuItem> MenuItems { get; } = new List<FigureMenuItem>();
+
+        /// <summary>The control's size changed.</summary>
+        public void SetSize(float width, float height)
+        {
+            Width = width;
+            Height = height;
+            lock (Sync) Input.SetSize(width, height);
+        }
+
+        /// <summary>Asks the control to draw again.</summary>
+        public void RequestRedraw()
+        {
+            EventHandler handler = RedrawRequested;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// Processes one user action. Returns true if the figure changed (the host has also raised
+        /// <see cref="RedrawRequested"/>); a right click may raise <see cref="ContextMenuShowing"/> afterwards.
+        /// </summary>
+        public bool Send(IUserAction action)
+        {
+            if (IsExporting || action == null) return false;
+            bool redraw;
+            ContextMenuEventArgs menu;
+            lock (Sync)
+            {
+                pendingMenu = null;
+                redraw = Input.Process(action);
+                menu = pendingMenu;
+                pendingMenu = null;
+            }
+            if (redraw) RequestRedraw();
+            if (menu != null)
+            {
+                EventHandler<ContextMenuEventArgs> handler = ContextMenuShowing;
+                if (handler != null) handler(this, menu);
+            }
+            return redraw;
+        }
+
+        /// <summary>
+        /// Call it on a timer (about 60 times a second): advances the animation players of the figure and redraws
+        /// when one moved or its bar changed. Returns true if it asked for a redraw.
+        /// </summary>
+        public bool Tick()
+        {
+            if (IsExporting) return false;
+            bool redraw = false;
+            lock (Sync)
+            {
+                foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>())
+                {
+                    Hook(overlay);
+                    if (!overlay.IsVisible) continue;
+                    redraw |= overlay.Player.Update();
+                    redraw |= overlay.NeedsRedraw();
+                }
+            }
+            if (redraw) RequestRedraw();
+            return redraw;
+        }
+
+        /// <summary>The first visible player bar of the figure, or null.</summary>
+        public PlayerOverlay Player
+        {
+            get { return figure.Elements.OfType<PlayerOverlay>().FirstOrDefault(o => o.IsVisible); }
+        }
+
+        /// <summary>Tells every player bar whether the control is fullscreen (their button shows it).</summary>
+        public void SetFullscreen(bool on)
+        {
+            foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.IsFullscreen = on;
+            RequestRedraw();
+        }
+
+        /// <summary>
+        /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> (MP4 or GIF by the
+        /// extension) at <paramref name="width"/> × <paramref name="height"/>, on a background thread. Meanwhile the
+        /// figure belongs to the export: <see cref="IsExporting"/> is true and input and ticks are ignored; the control
+        /// keeps its last frame. <paramref name="post"/> runs an action on the UI thread (the progress goes on the bar).
+        /// </summary>
+        public Task ExportAsync(PlayerOverlay overlay, string path, int width, int height, Action<Action> post)
+        {
+            if (overlay == null) throw new ArgumentNullException(nameof(overlay));
+            if (post == null) throw new ArgumentNullException(nameof(post));
+            if (IsExporting) throw new InvalidOperationException("An export is already running.");
+            AnimationPlayer player = overlay.Player;
+            bool wasPlaying = player.IsPlaying;
+            if (wasPlaying) player.Pause();
+            IsExporting = true;
+            return Task.Run(() =>
+            {
+                try
+                {
+                    player.Export(path, Math.Max(2, width), Math.Max(2, height),
+                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)));
+                }
+                finally
+                {
+                    post(() =>
+                    {
+                        IsExporting = false;
+                        overlay.Status = null;
+                        if (wasPlaying) player.Play();
+                        RequestRedraw();
+                    });
+                }
+            });
+        }
+
+        private void OnContextMenuRequested(object sender, ContextMenuEventArgs e)
+        {
+            e.Items.AddRange(MenuItems);
+            PlayerOverlay overlay = Player;
+            if (overlay != null && ExportRequested != null)
+                e.Items.Add(new FigureMenuItem("Export animation…", () => ExportRequested(this, overlay)));
+            pendingMenu = e;
+        }
+
+        private void Hook(PlayerOverlay overlay)
+        {
+            if (!hooked.Add(overlay)) return;
+            overlay.ExportRequested += (s, e) =>
+            {
+                EventHandler<PlayerOverlay> handler = ExportRequested;
+                if (handler != null) handler(this, overlay);
+            };
+            overlay.FullscreenRequested += (s, e) =>
+            {
+                EventHandler<PlayerOverlay> handler = FullscreenRequested;
+                if (handler != null) handler(this, overlay);
+            };
+        }
+    }
+}

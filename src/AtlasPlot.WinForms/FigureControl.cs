@@ -42,17 +42,15 @@ namespace AtlasPlot.WinForms
     public class FigureControl : UserControl
     {
         private readonly Timer timer = new Timer { Interval = 15 };
+        private readonly FigureHost host = new FigureHost(new Figure());
         private Control surface;
-        private Figure figure;
         private GlFigureRenderer glRenderer;
         private IGraphicsContext glRendererContext;
         private Bitmap skiaFrame;
-        private ContextMenuEventArgs pendingMenu;
         private Form fullscreenForm;
         private Control fullscreenParent;
         private int fullscreenIndex;
         private DockStyle fullscreenDock;
-        private volatile bool exporting;
 
         /// <summary>A control showing an empty figure, drawn with OpenGL where available (<see cref="FigureRendering.Auto"/>).</summary>
         public FigureControl()
@@ -65,9 +63,14 @@ namespace AtlasPlot.WinForms
         {
             Rendering = rendering;
             BackColor = System.Drawing.Color.White;
-            Figure = new Figure();
+            host.RedrawRequested += (s, e) => { if (surface != null) surface.Invalidate(); };
+            host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
+            host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
+            host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
+            host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
-            timer.Tick += (s, e) => Tick();
+            timer.Tick += (s, e) => { if (Visible) host.Tick(); };
             timer.Start();
         }
 
@@ -76,23 +79,19 @@ namespace AtlasPlot.WinForms
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Figure Figure
         {
-            get { return figure; }
-            set
-            {
-                if (value == null) throw new ArgumentNullException(nameof(value));
-                figure = value;
-                if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
-                Input = new UserInputProcessor(value);
-                Input.ContextMenuRequested += OnContextMenuRequested;
-                if (surface != null) Input.SetSize(surface.ClientSize.Width, surface.ClientSize.Height);
-                Refresh();
-            }
+            get { return host.Figure; }
+            set { host.Figure = value; }
         }
 
         /// <summary>The figure's input processor: bindings, responses, events (see the Interaction docs).</summary>
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public UserInputProcessor Input { get; private set; }
+        public UserInputProcessor Input { get { return host.Input; } }
+
+        /// <summary>The host shared with the other controls: input, players, export, context menu items.</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public FigureHost Host { get { return host; } }
 
         /// <summary>How the control was asked to draw.</summary>
         [Browsable(false)]
@@ -178,7 +177,7 @@ namespace AtlasPlot.WinForms
             surface.Dock = DockStyle.Fill;
             surface.Resize += (s, e) =>
             {
-                Input.SetSize(surface.ClientSize.Width, surface.ClientSize.Height);
+                host.SetSize(surface.ClientSize.Width, surface.ClientSize.Height);
                 surface.Invalidate();
             };
             HookInput(surface);
@@ -196,7 +195,7 @@ namespace AtlasPlot.WinForms
         {
             int w = size.Width, h = size.Height;
             if (w <= 0 || h <= 0) return;
-            if (exporting && skiaFrame != null) { graphics.DrawImageUnscaled(skiaFrame, 0, 0); return; }
+            if (host.IsExporting && skiaFrame != null) { graphics.DrawImageUnscaled(skiaFrame, 0, 0); return; }
             try
             {
                 if (skiaFrame == null || skiaFrame.Width != w || skiaFrame.Height != h)
@@ -229,7 +228,7 @@ namespace AtlasPlot.WinForms
         private void PaintOpenGL(GlSurface gl)
         {
             int w = gl.ClientSize.Width, h = gl.ClientSize.Height;
-            if (w <= 0 || h <= 0 || exporting) return;
+            if (w <= 0 || h <= 0 || host.IsExporting) return;
             using (WglContext.Keep())
             {
                 try
@@ -349,17 +348,12 @@ namespace AtlasPlot.WinForms
                 Key key = ToKey(e.KeyCode);
                 if (key != null) Send(new UA.KeyUp(key));
             };
-            c.LostFocus += (s, e) => { if (Input != null) Input.Reset(); };
+            c.LostFocus += (s, e) => Input.Reset();
         }
 
         private void Send(IUserAction action)
         {
-            if (exporting || Input == null) return;
-            pendingMenu = null;
-            bool redraw = Input.Process(action);
-            if (redraw) surface.Invalidate();
-            if (pendingMenu != null && ShowContextMenu) ShowMenu(pendingMenu);
-            pendingMenu = null;
+            host.Send(action);
         }
 
         private static Key ToKey(Keys keys)
@@ -386,34 +380,9 @@ namespace AtlasPlot.WinForms
             return new Key(keys.ToString());
         }
 
-        // players advance on a timer; the control redraws when one moved or its bar changed
-        private void Tick()
-        {
-            if (exporting || figure == null || !Visible) return;
-            bool redraw = false;
-            foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>())
-            {
-                if (!overlay.IsVisible) continue;
-                redraw |= overlay.Player.Update();
-                redraw |= overlay.NeedsRedraw();
-                EnsureHooked(overlay);
-            }
-            if (redraw) surface.Invalidate();
-        }
-
         #endregion
 
         #region Context menu
-
-        // the figure's items are collected while the right click is processed; the menu opens once every handler ran
-        private void OnContextMenuRequested(object sender, ContextMenuEventArgs e)
-        {
-            e.Items.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
-            e.Items.Add(new FigureMenuItem("Copy image", CopyImage));
-            PlayerOverlay overlay = figure.Elements.OfType<PlayerOverlay>().FirstOrDefault(o => o.IsVisible);
-            if (overlay != null) e.Items.Add(new FigureMenuItem("Export animation…", () => ExportAnimationWithDialog(overlay)));
-            pendingMenu = e;
-        }
 
         private void ShowMenu(ContextMenuEventArgs e)
         {
@@ -477,22 +446,13 @@ namespace AtlasPlot.WinForms
 
         #region Animation players
 
-        private readonly System.Collections.Generic.HashSet<PlayerOverlay> hooked = new System.Collections.Generic.HashSet<PlayerOverlay>();
-
-        private void EnsureHooked(PlayerOverlay overlay)
-        {
-            if (!hooked.Add(overlay)) return;
-            overlay.ExportRequested += (s, e) => ExportAnimationWithDialog(overlay);
-            overlay.FullscreenRequested += (s, e) => ToggleFullscreen();
-        }
-
         /// <summary>
         /// Asks for a file name and exports the animation of <paramref name="overlay"/>'s player at the control's
         /// size: MP4 or GIF by the extension. The control is frozen meanwhile, with the progress on the player bar.
         /// </summary>
         public void ExportAnimationWithDialog(PlayerOverlay overlay)
         {
-            if (overlay == null || exporting) return;
+            if (overlay == null || host.IsExporting) return;
             using (var dialog = new SaveFileDialog
             {
                 Title = "Export animation",
@@ -511,34 +471,11 @@ namespace AtlasPlot.WinForms
         /// </summary>
         public void ExportAnimation(PlayerOverlay overlay, string path)
         {
-            if (overlay == null) throw new ArgumentNullException(nameof(overlay));
-            if (exporting) throw new InvalidOperationException("An export is already running.");
-            int w = Math.Max(2, surface.ClientSize.Width), h = Math.Max(2, surface.ClientSize.Height);
-            AnimationPlayer player = overlay.Player;
-            bool wasPlaying = player.IsPlaying;
-            if (wasPlaying) player.Pause();
-            exporting = true;
-            System.Threading.Tasks.Task.Run(() =>
-            {
-                Exception error = null;
-                try
-                {
-                    player.Export(path, w, h, f => BeginInvoke((Action)(() =>
-                    {
-                        overlay.Status = string.Format("Exporting… {0:0}%", 100 * f);
-                    })));
-                }
-                catch (Exception ex) { error = ex; }
-                BeginInvoke((Action)(() =>
-                {
-                    exporting = false;
-                    overlay.Status = null;
-                    if (wasPlaying) player.Play();
-                    surface.Invalidate();
-                    if (error != null)
-                        MessageBox.Show(FindForm(), "The export failed:\n" + error.Message, "Export", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }));
-            });
+            host.ExportAsync(overlay, path, surface.ClientSize.Width, surface.ClientSize.Height, a => BeginInvoke(a))
+                .ContinueWith(t => BeginInvoke((Action)(() =>
+                    MessageBox.Show(FindForm(), "The export failed:\n" + t.Exception.GetBaseException().Message, "Export",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning))),
+                    System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
 
         /// <summary>Shows the control alone on the whole screen, or puts it back (Escape also leaves).</summary>
@@ -582,7 +519,7 @@ namespace AtlasPlot.WinForms
 
         private void SetFullscreenFlag(bool on)
         {
-            foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.IsFullscreen = on;
+            host.SetFullscreen(on);
         }
 
         #endregion
