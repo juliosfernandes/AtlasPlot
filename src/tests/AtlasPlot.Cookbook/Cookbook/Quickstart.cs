@@ -40,5 +40,34 @@ namespace AtlasPlot.Cookbook.Pages
             figure.SaveSvg(System.IO.Path.Combine(folder, "figure.svg"), 640, 480);
             figure.SavePdf(System.IO.Path.Combine(folder, "figure.pdf"), 640, 480);
         }
+
+        [Recipe("Save one axes", "ExportOptions.Element saves only one element of the figure, for a paper that needs one panel: the figure is laid out at the size given, and the file is that element's rectangle (here the 3D axes, about 400 × 480). Every format takes the options.")]
+        public static void SaveOneAxes(Figure figure)
+        {
+            GridSpec grid = figure.Grid(1, 2);
+            Axes2D signal = figure.AddAxes2D(grid[0, 0]);
+            signal.Plot.Add.Signal(SampleData.Sin(100));
+            Axes3D surface = figure.AddAxes3D(grid[0, 1]);
+            surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 30, 30);
+
+            var options = new ExportOptions { Element = surface };
+            string folder = System.IO.Path.GetTempPath();
+            figure.SaveSvg(System.IO.Path.Combine(folder, "surface.svg"), 800, 480, options);
+            figure.SavePdf(System.IO.Path.Combine(folder, "surface.pdf"), 800, 480, options);
+            figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options);
+        }
+
+        [Recipe("SVG text as outlines", "With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts.")]
+        public static void SvgTextAsPaths(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(100));
+            axes.Plot.Title("Text as outlines");
+            axes.Plot.XLabel("sample");
+            axes.Plot.YLabel("signal");
+
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "outlined.svg");
+            figure.SaveSvg(path, 640, 480, new ExportOptions { TextAsPaths = true });
+        }
     }
 }
