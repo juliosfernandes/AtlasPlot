@@ -50,7 +50,8 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             }
         }
 
-        public static List<Primitive2D> Sort(List<Primitive2D> scene, int viewportHeight, IntersectionStats stats, Scratch s)
+        /// <summary>Appends the primitives of <paramref name="scene"/> to <paramref name="output"/> in paint order.</summary>
+        public static void Sort(List<Primitive2D> scene, int viewportHeight, IntersectionStats stats, Scratch s, List<Primitive2D> output)
         {
             int n = scene.Count;
             float depthScale = Math.Max(1, viewportHeight) * 0.5f;   // depth in pixel-like units
@@ -93,9 +94,8 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             Array.Sort(stream, 0, n, new FarFirst(depth, sequence));
 
             var heap = new Heap(depth, sequence, s.HeapData);
-            var result = new List<Primitive2D>(n);
-            int next = 0;
-            while (result.Count < n)
+            int next = 0, done = 0;
+            while (done < n)
             {
                 while (next < n && (emitted[stream[next]] || indegree[stream[next]] > 0)) next++;
                 int k;
@@ -110,14 +110,14 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                 }
                 if (emitted[k]) continue;
                 emitted[k] = true;
-                result.Add(scene[k]);
+                output.Add(scene[k]);
+                done++;
                 for (int e = succStart[k]; e < succStart[k + 1]; e++)
                 {
                     int s2 = succ[e];
                     if (!emitted[s2] && --indegree[s2] == 0) heap.Push(s2);
                 }
             }
-            return result;
         }
 
         /// <summary>Far to near, then call order.</summary>
