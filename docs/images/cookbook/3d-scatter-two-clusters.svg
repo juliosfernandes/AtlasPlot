@@ -334,31 +334,31 @@
 				<path fill="none" stroke="#D62728" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(8 8)" d="M53 411L82.9778 419.654"/>
 				<path fill="none" stroke="#2CA02C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(8 8)" d="M53 411L70.3077 396.011"/>
 				<path fill="none" stroke="#1F77B4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(8 8)" d="M53 411L53 381.022"/>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="78.341454, 83.140282, " y="353.95731, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="78.341446, 83.140274, " y="353.95728, ">
 						-2
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="134.6561, 139.45493, " y="363.98389, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="134.65608, 139.45491, " y="363.98386, ">
 						-1
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="195.76959, " y="374.01044, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="195.76959, " y="374.01041, ">
 						0
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="252.08426, " y="384.03702, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="252.08426, " y="384.03699, ">
 						1
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="308.39893, " y="394.0636, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="308.39893, " y="394.06357, ">
 						2
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="364.71359, " y="404.09015, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="364.71359, " y="404.09012, ">
 						3
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="14" font-family="Segoe UI" x="205.96146, " y="396.41208, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="14" font-family="Segoe UI" x="205.96147, " y="396.41205, ">
 						X
 				</text>
 				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="429.54364, 434.34247, " y="386.71588, ">
 						-1
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="467.18851, " y="366.60834, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="467.18851, " y="366.60837, ">
 						0
 				</text>
 				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="504.8334, " y="346.50089, ">
@@ -367,19 +367,19 @@
 				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="542.47827, " y="326.39337, ">
 						2
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="580.12317, " y="306.28586, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="580.12317, " y="306.28589, ">
 						3
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="14" font-family="Segoe UI" x="521.16705, " y="356.09033, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="14" font-family="Segoe UI" x="521.16705, " y="356.0903, ">
 						Y
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="69.794319, 74.593147, " y="332.3418, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="69.794312, 74.59314, " y="332.34183, ">
 						-2
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="69.794319, 74.593147, " y="290.36789, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="69.794312, 74.59314, " y="290.36792, ">
 						-1
 				</text>
-				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="74.593147, " y="248.39397, ">
+				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="74.59314, " y="248.39397, ">
 						0
 				</text>
 				<text fill="#1E1E1E" transform="translate(8 8)" font-size="12" font-family="Segoe UI" x="74.593147, " y="206.42006, ">
