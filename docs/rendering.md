@@ -64,14 +64,20 @@ and fullscreen.
 3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. With OpenGL the figure
 is laid out in physical pixels, with Skia in device-independent pixels. `FallbackReason` tells why OpenGL was given up.
 
-`FigureView` (in `AtlasPlot.Blazor`) is a Blazor component that draws with Skia in the browser (WebAssembly): the
-context menu saves PNG or SVG files and exports animations as GIFs, which the browser downloads. Call
+`FigureView` (in `AtlasPlot.Blazor`) is a Blazor component for the browser (WebAssembly). Where the browser has
+WebGL2 (desktop and phone browsers today) it draws like the OpenGL controls: each 3D axes on the GPU, with a depth
+buffer and multisampling, and everything else with Skia into layers shown as textures. The OpenGL calls of
+`GlFigureRenderer` go to WebGL2 through an `IGlFunctions` (`GL.Use`), written into a command buffer that JavaScript
+runs once per frame. Without WebGL2, or if it fails, everything is drawn with Skia on the CPU, as in the image
+files; the `Rendering` parameter chooses (`Auto`, `WebGL`, `Skia`), `RendererInfo` says what draws and
+`FallbackReason` why WebGL2 was given up. The context menu saves PNG or SVG files and exports animations as GIFs,
+which the browser downloads; those are always drawn with Skia. Call
 `EmbeddedFonts.UseForScottPlot()` once at startup, since a browser has no fonts for the 2D axes (3D axes always use
 the embedded Liberation Sans).
 
 In the browser, publish the app with ahead-of-time compilation (`<RunAOTCompilation>true</RunAOTCompilation>` in the
-project, as the demo does): without it .NET runs in an interpreter, and a 3D axes, which Skia draws by sorting its
-triangles on the CPU every frame, is several times slower. The cost of a 3D frame grows with the number of
+project, as the demo does): without it .NET runs in an interpreter, several times slower. On the Skia path a 3D
+axes sorts its triangles on the CPU every frame, which WebGL2 does not need. The cost of a 3D frame grows with the number of
 triangles on screen, and more when several meshes overlap (each pair of overlapping triangles of different meshes
 is put in order); a 2D axes costs little. `src/tests/AtlasPlot.Benchmark` times a few recipes frame by frame.
 
