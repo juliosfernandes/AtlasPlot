@@ -56,9 +56,9 @@ with sync_playwright() as p:
         cx, cy = cbox['x'] + cbox['width'] / 2, cbox['y'] + cbox['height'] * 0.6
         page.mouse.move(cx, cy)
         page.mouse.down(button='right')
-        for k in range(40):
-            page.mouse.move(cx + 5 * k, cy + k)
-            page.wait_for_timeout(50)
+        for k in range(120):
+            page.mouse.move(cx + 2 * k, cy + 0.3 * k)
+            page.wait_for_timeout(16)
         page.mouse.up(button='right')
     open_recipe('A trajectory')
     rotate_small = fps(0, drag)

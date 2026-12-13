@@ -44,9 +44,17 @@ namespace AtlasPlot.Benchmark
                 for (int i = 0; i < 3; i++) SkiaBackend.Render(figure, canvas, Width, Height);
 
                 var watch = Stopwatch.StartNew();
-                for (int i = 0; i < Frames; i++) { Step(figure, players, i); SkiaBackend.Render(figure, canvas, Width, Height); }
+                var stepping = new Stopwatch();
+                for (int i = 0; i < Frames; i++)
+                {
+                    stepping.Start();
+                    Step(figure, players, i);
+                    stepping.Stop();
+                    SkiaBackend.Render(figure, canvas, Width, Height);
+                }
                 double total = watch.Elapsed.TotalMilliseconds / Frames;
-                Console.WriteLine("{0}: {1:F1} ms per frame ({2:F0} fps), {3}x{4}", recipe.Slug, total, 1000 / total, Width, Height);
+                Console.WriteLine("{0}: {1:F1} ms per frame ({2:F0} fps), {3}x{4}, of which {5:F1} ms moving the animation or the camera",
+                    recipe.Slug, total, 1000 / total, Width, Height, stepping.Elapsed.TotalMilliseconds / Frames);
 
                 foreach (ElementLayout item in figure.Layout(Width, Height))
                 {
