@@ -180,4 +180,4 @@ input.Responses.Insert(0, new DragObjects(axes, cube, pyramid, new[] { sphere })
 
 ---
 
-← [3D: Custom plottables](3d-custom.md) · [Cookbook index](README.md) · [3D: CFD and geometry](3d-cfd.md) →
+← [3D: Custom plottables](3d-custom.md) · [Cookbook index](README.md) · [3D: Geometry](3d-geometry.md) →

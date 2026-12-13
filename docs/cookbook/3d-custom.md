@@ -6,48 +6,48 @@ How to create a new plottable by deriving from Plottable3DBase. The full Quiver3
 
 Recipes on this page:
 
-- [Quiver3D: velocity field of a vortex](#3d-custom-vortex-quiver)
-- [Biot–Savart vortex: arrows in pixels](#3d-custom-biot-savart-pixels)
-- [Biot–Savart vortex: arrows in model units](#3d-custom-biot-savart-data)
+- [Quiver3D: magnetic field of a wire](#3d-custom-wire-field)
+- [Field of a wire: arrows in pixels](#3d-custom-field-pixels)
+- [Field of a wire: arrows in model units](#3d-custom-field-data)
 - [5D bubbles: x, y, z, color and size](#3d-custom-bubbles)
-- [Biot–Savart vortex: pixels proportional to |u|](#3d-custom-biot-savart-pixels-by-magnitude)
+- [Field of a wire: pixels proportional to |B|](#3d-custom-field-pixels-by-magnitude)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
-<a id="3d-custom-vortex-quiver"></a>
+<a id="3d-custom-wire-field"></a>
 
-## Quiver3D: velocity field of a vortex
+## Quiver3D: magnetic field of a wire
 
-A user plottable (arrows colored by |u|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.
+A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.
 
-<img src="../images/cookbook/3d-custom-vortex-quiver.png" alt="Quiver3D: velocity field of a vortex">
+<img src="../images/cookbook/3d-custom-wire-field.png" alt="Quiver3D: magnetic field of a wire">
 
-<sub>[PNG](../images/cookbook/3d-custom-vortex-quiver.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `CustomPlottables.VortexQuiver`</sub>
+<sub>[PNG](../images/cookbook/3d-custom-wire-field.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.WireField`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-// straight vortex filament along z (regularized core) + uniform flow along x
-const double gamma = 2 * Math.PI, uInf = 0.25, core = 0.3;
+// straight wire along z carrying a current (smoothed inside its radius) in a uniform field along x
+const double current = 2 * Math.PI, uniform = 0.25, radius = 0.3;
 var origins = new List<Coordinates3D>();
 var vectors = new List<Coordinates3D>();
 for (double x = -2; x <= 2.001; x += 0.5)
     for (double y = -2; y <= 2.001; y += 0.5)
         for (double z = 0; z <= 2.001; z += 1)
         {
-            double k = gamma / (2 * Math.PI * (x * x + y * y + core * core));
+            double k = current / (2 * Math.PI * (x * x + y * y + radius * radius));
             origins.Add(new Coordinates3D(x, y, z));
-            vectors.Add(new Coordinates3D(-k * y + uInf, k * x, 0));
+            vectors.Add(new Coordinates3D(-k * y + uniform, k * x, 0));
         }
 
 var quiver = plot.Add.Plottable(new Quiver3D(origins.ToArray(), vectors.ToArray()) { Scale = 0.35 });
-quiver.LegendText = "Velocity";
+quiver.LegendText = "Magnetic field";
 quiver.IsHighlightEnabled = true;
 
-var filament = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.2, 2.2 }, Colors.Red);
-filament.LineWidth = 4;
-filament.LegendText = "Filament";
+var wire = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.2, 2.2 }, Colors.Red);
+wire.LineWidth = 4;
+wire.LegendText = "Wire";
 
-plot.Add.Colorbar(quiver, "|u|");
+plot.Add.Colorbar(quiver, "|B|");
 plot.Axes.ApplyStyle(AxesStyle.Matlab);
 plot.Axes.EqualScale = true;
 plot.Legend.IsVisible = true;
@@ -56,38 +56,38 @@ plot.Camera.Azimuth = -35;
 plot.Camera.Elevation = 40;
 ```
 
-<a id="3d-custom-biot-savart-pixels"></a>
+<a id="3d-custom-field-pixels"></a>
 
-## Biot–Savart vortex: arrows in pixels
+## Field of a wire: arrows in pixels
 
-Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |u| = Γ/(2πr). No arrows inside the minimum radius.
+Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |B| = I/(2πr). No arrows inside the minimum radius.
 
-<img src="../images/cookbook/3d-custom-biot-savart-pixels.png" alt="Biot–Savart vortex: arrows in pixels">
+<img src="../images/cookbook/3d-custom-field-pixels.png" alt="Field of a wire: arrows in pixels">
 
-<sub>[PNG](../images/cookbook/3d-custom-biot-savart-pixels.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `CustomPlottables.BiotSavartPixels`</sub>
+<sub>[PNG](../images/cookbook/3d-custom-field-pixels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
 quiver.SizeMode = ArrowSizeMode.Pixels;
 quiver.ArrowLengthPx = 18;
 ```
 
-<a id="3d-custom-biot-savart-data"></a>
+<a id="3d-custom-field-data"></a>
 
-## Biot–Savart vortex: arrows in model units
+## Field of a wire: arrows in model units
 
-Quiver3D with SizeMode = Data: length = |u| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.
+Quiver3D with SizeMode = Data: length = |B| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.
 
-<img src="../images/cookbook/3d-custom-biot-savart-data.png" alt="Biot–Savart vortex: arrows in model units">
+<img src="../images/cookbook/3d-custom-field-data.png" alt="Field of a wire: arrows in model units">
 
-<sub>[PNG](../images/cookbook/3d-custom-biot-savart-data.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `CustomPlottables.BiotSavartData`</sub>
+<sub>[PNG](../images/cookbook/3d-custom-field-data.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldData`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
 quiver.SizeMode = ArrowSizeMode.Data;
-quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |u|max × 0.6 ≈ 0.32 units
+quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |B|max × 0.6 ≈ 0.32 units
 ```
 
 <a id="3d-custom-bubbles"></a>
@@ -98,7 +98,7 @@ Bubble3D (a user plottable): one lit sphere per sample; color shows one value an
 
 <img src="../images/cookbook/3d-custom-bubbles.png" alt="5D bubbles: x, y, z, color and size">
 
-<sub>[PNG](../images/cookbook/3d-custom-bubbles.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `CustomPlottables.Bubbles`</sub>
+<sub>[PNG](../images/cookbook/3d-custom-bubbles.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.Bubbles`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -129,19 +129,19 @@ plot.Camera.Azimuth = -40;
 plot.Camera.Elevation = 25;
 ```
 
-<a id="3d-custom-biot-savart-pixels-by-magnitude"></a>
+<a id="3d-custom-field-pixels-by-magnitude"></a>
 
-## Biot–Savart vortex: pixels proportional to |u|
+## Field of a wire: pixels proportional to |B|
 
-Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the fastest arrow is 28 px and the others |u|/|u|max of that, at any zoom.
+Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the strongest arrow is 28 px and the others |B|/|B|max of that, at any zoom.
 
-<img src="../images/cookbook/3d-custom-biot-savart-pixels-by-magnitude.png" alt="Biot–Savart vortex: pixels proportional to |u|">
+<img src="../images/cookbook/3d-custom-field-pixels-by-magnitude.png" alt="Field of a wire: pixels proportional to |B|">
 
-<sub>[PNG](../images/cookbook/3d-custom-biot-savart-pixels-by-magnitude.png) · source: [`TextLegendCustomCfd.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomCfd.cs) → `CustomPlottables.BiotSavartPixelsByMagnitude`</sub>
+<sub>[PNG](../images/cookbook/3d-custom-field-pixels-by-magnitude.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixelsByMagnitude`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
 quiver.SizeMode = ArrowSizeMode.Pixels;
 quiver.ArrowLengthPx = 28;
 quiver.PixelLengthByMagnitude = true;
