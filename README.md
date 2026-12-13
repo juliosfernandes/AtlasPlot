@@ -39,7 +39,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-139 recipes in 25 categories. Click a figure to see its code.
+140 recipes in 25 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -124,7 +124,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 **[3D: Points and lines](docs/cookbook/3d-scatter.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-marker-shapes"><img src="docs/images/cookbook/3d-scatter-marker-shapes.png" width="200" alt="Marker shapes"><br><sub>Marker shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-lorenz"><img src="docs/images/cookbook/3d-scatter-lorenz.png" width="200" alt="Line colored by time: the Lorenz attractor"><br><sub>Line colored by time: the Lorenz attractor</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-two-clusters"><img src="docs/images/cookbook/3d-scatter-two-clusters.png" width="200" alt="Two clouds with a legend"><br><sub>Two clouds with a legend</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-marker-shapes"><img src="docs/images/cookbook/3d-scatter-marker-shapes.png" width="200" alt="Marker shapes"><br><sub>Marker shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-lorenz"><img src="docs/images/cookbook/3d-scatter-lorenz.png" width="200" alt="Line colored by time: the Lorenz attractor"><br><sub>Line colored by time: the Lorenz attractor</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-two-clusters"><img src="docs/images/cookbook/3d-scatter-two-clusters.png" width="200" alt="Two clouds with a legend"><br><sub>Two clouds with a legend</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-scatter.md#3d-scatter-markers-on-top"><img src="docs/images/cookbook/3d-scatter-markers-on-top.png" width="200" alt="Markers always visible: ZOrder"><br><sub>Markers always visible: ZOrder</sub></a></td></tr>
 </table>
 
 **[3D: Points: grid, Delaunay or line](docs/cookbook/3d-auto.md)**
