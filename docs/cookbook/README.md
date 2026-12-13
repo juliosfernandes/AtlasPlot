@@ -2,7 +2,7 @@
 
 # Cookbook
 
-139 recipes in 25 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+140 recipes in 25 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -119,6 +119,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-marker-shapes"><img src="../images/cookbook/3d-scatter-marker-shapes.png" width="250" alt="Marker shapes"><br><sub>Marker shapes</sub></a></td><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-lorenz"><img src="../images/cookbook/3d-scatter-lorenz.png" width="250" alt="Line colored by time: the Lorenz attractor"><br><sub>Line colored by time: the Lorenz attractor</sub></a></td><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-two-clusters"><img src="../images/cookbook/3d-scatter-two-clusters.png" width="250" alt="Two clouds with a legend"><br><sub>Two clouds with a legend</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="3d-scatter.md#3d-scatter-markers-on-top"><img src="../images/cookbook/3d-scatter-markers-on-top.png" width="250" alt="Markers always visible: ZOrder"><br><sub>Markers always visible: ZOrder</sub></a></td></tr>
 </table>
 
 ## [3D: Points: grid, Delaunay or line](3d-auto.md)

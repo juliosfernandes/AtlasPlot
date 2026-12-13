@@ -9,6 +9,7 @@ Recipes on this page:
 - [Marker shapes](#3d-scatter-marker-shapes)
 - [Line colored by time: the Lorenz attractor](#3d-scatter-lorenz)
 - [Two clouds with a legend](#3d-scatter-two-clusters)
+- [Markers always visible: ZOrder](#3d-scatter-markers-on-top)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -87,6 +88,35 @@ b.MarkerShape = MarkerShape.OpenTriangleUp;
 b.MarkerSize = 8;
 b.LegendText = "Class B";
 plot.Legend.IsVisible = true;
+```
+
+<a id="3d-scatter-markers-on-top"></a>
+
+## Markers always visible: ZOrder
+
+The same samples on a surface twice. Left, at the default ZOrder 0, the peaks hide the markers behind them; right, with ZOrder 1, the markers are drawn over the surface (ZOrder 0) whatever their depth.
+
+<img src="../images/cookbook/3d-scatter-markers-on-top.png" alt="Markers always visible: ZOrder">
+
+<sub>[PNG](../images/cookbook/3d-scatter-markers-on-top.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.MarkersOnTop`</sub>
+
+```cs
+GridSpec grid = figure.Grid(1, 2);
+for (int k = 0; k < 2; k++)
+{
+    Plot plot = figure.AddAxes3D(grid[0, k]).Plot;
+    var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+    surface.ShowEdges = false;
+
+    var random = new Random(5);
+    double[] xs = SampleData.RandomUniform(random, 60, -3, 3), ys = SampleData.RandomUniform(random, 60, -3, 3);
+    var samples = plot.Add.ScatterPoints(xs, ys, xs.Select((x, i) => SampleData.Peaks(x, ys[i])).ToArray(), Colors.Red);
+    samples.MarkerShape = MarkerShape.FilledCircle;
+    samples.MarkerSize = 7;
+    samples.ZOrder = k;   // 0: hidden by depth like the surface; 1: over the surface
+    plot.Title(k == 0 ? "ZOrder 0" : "ZOrder 1");
+    plot.Camera.Elevation = 15;
+}
 ```
 
 ---
