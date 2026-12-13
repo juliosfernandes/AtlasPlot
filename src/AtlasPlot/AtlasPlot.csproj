@@ -234,6 +234,7 @@
     <Compile Include="Primitives\Styles.cs" />
     <Compile Include="Primitives\Vector3d.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Skia\EmbeddedFonts.cs" />
     <Compile Include="Skia\FigureExport.cs" />
     <Compile Include="Skia\ISkiaRenderable.cs" />
     <Compile Include="Skia\NativeSkia.cs" />
