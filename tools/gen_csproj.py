@@ -14,6 +14,7 @@ GUIDS = {
     'AtlasPlot.Cookbook': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E06}',
     'AtlasPlot.RenderTests': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E07}',
     'AtlasPlot.Examples.Headless': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E08}',
+    'AtlasPlot.Examples.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E09}',
 }
 
 def ref(name, version, path):
@@ -220,6 +221,13 @@ csproj('AtlasPlot.Examples.Headless', 'src/examples/AtlasPlot.Examples.Headless'
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.Headless', PK_SKIA)
 
+csproj('AtlasPlot.Examples.WinForms', 'src/examples/AtlasPlot.Examples.WinForms', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
+packages('src/examples/AtlasPlot.Examples.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
@@ -227,7 +235,8 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
                 ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
                 ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),
-                ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj')]
+                ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj'),
+                ('AtlasPlot.Examples.WinForms', 'examples\\AtlasPlot.Examples.WinForms\\AtlasPlot.Examples.WinForms.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']
