@@ -40,6 +40,30 @@ jobs:
           if (-not (Test-Path demo.png)) { throw "demo.png was not written" }
           if (-not (Test-Path demo.scottplot.png)) { throw "demo.scottplot.png (libs/ScottPlot) was not written" }
           Write-Host "demo.png: $((Get-Item demo.png).Length) bytes"
+      # the demo window itself: FigureControl captured from the screen and compared with Skia, first with OpenGL
+      # (Mesa's llvmpipe from mesa-dist-win, next to the exe: the runner has no OpenGL 3.3 of its own), then with Skia
+      - name: Mesa for Windows (OpenGL on the CPU)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" -D mesa
+          7z x (Get-ChildItem mesa/*.7z)[0].FullName -omesa/x -y | Out-Null
+          New-Item -ItemType Directory -Force demo-gl | Out-Null
+          Copy-Item -Recurse src/tests/AtlasPlot.Demo/bin/Release/* demo-gl/
+          Copy-Item mesa/x/x64/*.dll demo-gl/
+      - name: Demo window smoke test
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($run in @(@{ dir = 'demo-gl'; mode = 'OpenGL' }, @{ dir = 'src/tests/AtlasPlot.Demo/bin/Release'; mode = 'Skia' })) {
+            $png = "$PWD\smoke-$($run.mode).png"
+            $p = Start-Process "$($run.dir)/AtlasPlot.Demo.exe" -ArgumentList "--smoke", $png, $run.mode -Wait -PassThru
+            Write-Host "$($run.mode): exit $($p.ExitCode)"
+            Get-Content ([IO.Path]::ChangeExtension($png, '.txt'))
+            if ($p.ExitCode -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw "the demo window smoke test failed" }
       - name: Render every cookbook recipe
         run: src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output
       - name: Run the headless example
@@ -57,6 +81,8 @@ jobs:
           path: |
             docs
             render-output
+            smoke-*.png
+            smoke-*.txt
       # docs/ always shows the code of the last commit on main and the figures it draws
       - name: Commit the regenerated documentation (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

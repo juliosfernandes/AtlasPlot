@@ -12,15 +12,16 @@ namespace AtlasPlot.Demo
     {
         /// <summary>
         /// Opens the demo window: the demo figures and every cookbook recipe, interactive, drawn with OpenGL (or Skia).
-        /// With a file name as argument it renders the demo figure to a PNG with Skia and exits instead (used by the CI
+        /// With a file name as argument it renders the first figure to a PNG with Skia and exits instead (used by the CI
         /// to check that every assembly and the native Skia library load).
         /// </summary>
         [STAThread]
         private static int Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--smoke") return Smoke.Run(args);
             if (args.Length > 0)
             {
-                DemoFigures.SubplotsAndInsets().SavePng(args[0], 900, 650);
+                Recipes.All.First(r => r.Slug == "layout-insets-both-ways").CreateFigure().SavePng(args[0], 900, 650);
 
                 // libs/ScottPlot loads and draws on its own too
                 var plot = new ScottPlot.Plot();
@@ -39,39 +40,68 @@ namespace AtlasPlot.Demo
         }
     }
 
-    /// <summary>The figures of the demo window that are not cookbook recipes.</summary>
-    internal static class DemoFigures
+    /// <summary>
+    /// The CI's check of the window: <c>--smoke out.png [Auto|OpenGL|Skia]</c> opens the demo window on the first
+    /// figure (paused), waits for it to be drawn, captures the control from the screen into out.png, compares it with
+    /// the figure drawn by Skia into an image of the same size, and writes the renderer, the last error and the
+    /// difference to out.txt. Exit code 1 if the control failed or the capture is far from the Skia image.
+    /// </summary>
+    internal static class Smoke
     {
-        /// <summary>
-        /// Subplots of every kind with insets both ways: a 2D signal with a 3D inset, a 3D surface with a 2D inset, and
-        /// a race car lapping Interlagos with its player bar. Everything is interactive at once.
-        /// </summary>
-        public static Figure SubplotsAndInsets()
+        public static int Run(string[] args)
         {
-            var figure = new Figure();
-            GridSpec grid = figure.Grid(2, 2);
+            string path = args.Length > 1 ? args[1] : "smoke.png";
+            var rendering = args.Length > 2 ? (FigureRendering)Enum.Parse(typeof(FigureRendering), args[2]) : FigureRendering.Auto;
+            Application.EnableVisualStyles();
+            var form = new DemoForm(rendering, play: false);
+            int result = 1;
+            var timer = new Timer { Interval = 3000 };
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                try { result = Check(form.View, path); }
+                catch (Exception ex) { System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"), "smoke test failed: " + ex); }
+                form.Close();
+            };
+            form.Shown += (s, e) => timer.Start();
+            Application.Run(form);
+            return result;
+        }
 
-            Axes2D signal = figure.AddAxes2D(grid[0, 0]);
-            double[] ys = SampleData.Sin(400, amplitude: 2);
-            signal.Plot.Add.Signal(ys);
-            signal.Plot.Title("2D signal, 3D inset");
-            Axes3D sphere = figure.AddAxes3D(new InsetRect(signal, 0.58, 0.05, 0.4, 0.45));
-            sphere.Plot.Add.Sphere(new Coordinates3D(0, 0, 0), 1, 32, 16).ShowEdges = false;
-            sphere.Plot.Axes.Frameless();
-
-            Axes3D surface = figure.AddAxes3D(grid[0, 1]);
-            surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40).ShowEdges = false;
-            surface.Plot.Title("3D surface, 2D inset");
-            double[] xs = SampleData.Linspace(-3, 3, 121);
-            Axes2D cut = figure.AddInset2D(surface, 0.64, 0.02, 0.34, 0.3);
-            cut.Plot.Add.Scatter(xs, xs.Select(x => SampleData.Peaks(x, 0)).ToArray()).MarkerSize = 0;
-
-            Axes3D track = figure.AddAxes3D(grid.Cell(1, 0, 1, 2));
-            Animation animation = SampleAnimations.InterlagosLaps(track, RaceCircuit.Interlagos());
-            var player = new AnimationPlayer(figure, animation) { Loop = true };
-            figure.Add(new PlayerOverlay(player), grid.Cell(1, 0, 1, 2));
-            player.Play();
-            return figure;
+        private static int Check(FigureControl control, string path)
+        {
+            int w = control.ClientSize.Width, h = control.ClientSize.Height;
+            control.Refresh();
+            Application.DoEvents();
+            using (var screen = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(screen))
+                    g.CopyFromScreen(control.PointToScreen(Point.Empty), Point.Empty, new Size(w, h));
+                screen.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                double difference;
+                using (SkiaSharp.SKImage image = control.Figure.GetImage(w, h))
+                using (SkiaSharp.SKBitmap skia = SkiaSharp.SKBitmap.FromImage(image))
+                {
+                    long sum = 0;
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            Color a = screen.GetPixel(x, y);
+                            SkiaSharp.SKColor b = skia.GetPixel(x, y);
+                            sum += Math.Abs(a.R - b.Red) + Math.Abs(a.G - b.Green) + Math.Abs(a.B - b.Blue);
+                        }
+                    difference = sum / (w * h * 3.0);
+                }
+                // a WinExe has no console: the report goes next to the capture
+                System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"),
+                    "renderer: " + control.RendererInfo + "\r\n"
+                    + "last error: " + (control.LastRenderError == null ? "none" : control.LastRenderError.Message) + "\r\n"
+                    + string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n");
+                bool fellBack = control.LastRenderError != null && !control.IsOpenGL;
+                bool failed = control.LastRenderError != null && !fellBack;
+                return failed || difference > 12 ? 1 : 0;
+            }
         }
     }
 
@@ -83,16 +113,25 @@ namespace AtlasPlot.Demo
         private readonly ToolStripStatusLabel renderer = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         private readonly ToolStripDropDownButton mode = new ToolStripDropDownButton("Renderer");
         private FigureControl control;
-        private FigureRendering rendering = FigureRendering.Auto;
 
-        public DemoForm()
+        /// <summary>The control showing the figure.</summary>
+        public FigureControl View { get { return control; } }
+        private FigureRendering rendering;
+
+        public DemoForm() : this(FigureRendering.Auto, true) { }
+
+        /// <summary>The window drawing with <paramref name="rendering"/>; the first figure plays if <paramref name="play"/>.</summary>
+        public DemoForm(FigureRendering rendering, bool play)
         {
+            this.rendering = rendering;
             Text = "AtlasPlot Demo";
             Width = 1300;
             Height = 850;
             StartPosition = FormStartPosition.CenterScreen;
 
-            list.Items.Add(new Entry("Demo: subplots and insets", DemoFigures.SubplotsAndInsets));
+            // first the figure with subplots and insets of every kind, playing; then every recipe
+            Recipe start = Recipes.All.First(r => r.Slug == "layout-insets-both-ways");
+            list.Items.Add(new Entry("Demo: subplots and insets", () => play ? Playing(start.CreateFigure()) : start.CreateFigure()));
             foreach (Recipe recipe in Recipes.All)
             {
                 Recipe r = recipe;
@@ -131,6 +170,12 @@ namespace AtlasPlot.Demo
             try { control.Figure = entry.Create(); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, entry.Name); }
             UpdateStatus();
+        }
+
+        private static Figure Playing(Figure figure)
+        {
+            foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.Player.Play();
+            return figure;
         }
 
         private void UpdateStatus()

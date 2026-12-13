@@ -45,5 +45,18 @@ Recipes: [Animations](cookbook/animations.md).
 
 ## Controls
 
-Controls: `FigureControl` for Windows Forms; Avalonia and Blazor later. Without a window, render with
-`figure.SavePng(path, width, height)` ([Getting started](getting-started.md)).
+`FigureControl` (in `AtlasPlot.WinForms`) shows a figure in Windows Forms. It draws with OpenGL when the machine has
+OpenGL 3.3: each 3D axes on the GPU, into its own multisampled framebuffer, and everything else (2D axes, widgets,
+player bars, the title) with Skia into layers uploaded as textures; layers and 3D axes are composited in the
+figure's z-order, so insets work both ways. Without OpenGL 3.3 it draws everything with Skia, the same drawing as
+the image files; `new FigureControl(FigureRendering.Skia)` asks for that directly, and `RendererInfo` and
+`LastRenderError` tell what happened. The OpenGL surface is OpenTK's GLControl, a private child: an application
+needs no reference to OpenTK, only its DLLs next to the executable.
+
+The control sends mouse and keys to the figure's `UserInputProcessor` (`control.Input`), shows the context menu
+(the figure's items, then save image, copy image and, with a player, export animation), and drives every
+`PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress on the bar,
+and fullscreen.
+
+Other hosts can draw a figure in their own OpenGL context with `GlFigureRenderer` (in `AtlasPlot.OpenGL`).
+Without a window, render with `figure.SavePng(path, width, height)` ([Getting started](getting-started.md)).

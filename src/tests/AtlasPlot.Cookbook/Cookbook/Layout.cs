@@ -1,3 +1,5 @@
+using AtlasPlot.Animations;
+using System.Linq;
 namespace AtlasPlot.Cookbook.Pages
 {
     [CookbookCategory(2, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
@@ -66,6 +68,32 @@ namespace AtlasPlot.Cookbook.Pages
 
             Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
             inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
+        }
+
+        [Recipe("Subplots and insets of every kind", "2D and 3D axes in a grid with insets both ways: a 3D inset over a 2D signal, a 2D inset over a 3D surface, and a race car lapping Interlagos with its player bar over that cell. In a FigureControl all of it is interactive at once; the demo opens on this figure.")]
+        public static void InsetsBothWays(Figure figure)
+        {
+            GridSpec grid = figure.Grid(2, 2);
+
+            Axes2D signal = figure.AddAxes2D(grid[0, 0]);
+            signal.Plot.Add.Signal(SampleData.Sin(400, amplitude: 2));
+            signal.Plot.Title("2D signal, 3D inset");
+            Axes3D sphere = figure.AddAxes3D(new InsetRect(signal, 0.6, 0.04, 0.38, 0.46));
+            sphere.Plot.Add.Sphere(new Coordinates3D(0, 0, 0), 1, 32, 16).ShowEdges = false;
+            sphere.Plot.Axes.Frameless();
+
+            Axes3D surface = figure.AddAxes3D(grid[0, 1]);
+            surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40).ShowEdges = false;
+            surface.Plot.Title("3D surface, 2D inset");
+            double[] xs = SampleData.Linspace(-3, 3, 121);
+            Axes2D cut = figure.AddInset2D(surface, 0.66, 0.02, 0.33, 0.3);
+            cut.Plot.Add.Scatter(xs, xs.Select(x => SampleData.Peaks(x, 0)).ToArray()).MarkerSize = 0;
+
+            GridCell bottom = grid.Cell(1, 0, 1, 2);
+            Axes3D track = figure.AddAxes3D(bottom);
+            var player = new AnimationPlayer(figure, SampleAnimations.InterlagosLaps(track, RaceCircuit.Interlagos())) { Loop = true };
+            figure.Add(new PlayerOverlay(player), bottom);   // the bar over the bottom cell only
+            player.Seek(12);
         }
 
         [Recipe("Shared X axes", "Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]

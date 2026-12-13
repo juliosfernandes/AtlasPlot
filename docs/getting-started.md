@@ -40,8 +40,13 @@ namespace AtlasPlot.Examples.Headless
 
 ## Your first figure in a window
 
-Add a `FigureControl` (namespace `AtlasPlot.WinForms`) to a form and work with its `Figure`; see
-[`src/tests/AtlasPlot.Demo`](../src/tests/AtlasPlot.Demo/Program.cs).
+Add a `FigureControl` (namespace `AtlasPlot.WinForms`) to a form and build on its `Figure`. Every axes is interactive
+right away: pan, zoom, rotate, select, and a right click for the context menu.
+
+<!-- include: src/examples/AtlasPlot.Examples.WinForms/Program.cs -->
+<!-- /include -->
+
+The demo ([`src/tests/AtlasPlot.Demo`](../src/tests/AtlasPlot.Demo/Program.cs)) shows every cookbook recipe this way.
 
 ## Next
 

@@ -7,7 +7,7 @@
 | Project | Contents | Depends on |
 |---|---|---|
 | `AtlasPlot` | figures, axes, layout, input, capabilities, colors; 2D axes (ScottPlot) and 3D axes (the Plot3D engine); the Skia renderer that draws them in z-order to the screen, PNG and SVG | SkiaSharp, ScottPlot (`libs/`); net461 and netstandard2.0, C# 7.3 |
-| `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes | |
+| `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes (`GlBackend3D`) and of whole figures (`GlFigureRenderer`) | |
 | `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
 | `tests/AtlasPlot.RenderTests` | renders every recipe for the docs | |
