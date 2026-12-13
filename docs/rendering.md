@@ -67,6 +67,12 @@ context menu saves PNG or SVG files and exports animations as GIFs, which the br
 `EmbeddedFonts.UseForScottPlot()` once at startup, since a browser has no fonts for the 2D axes (3D axes always use
 the embedded Liberation Sans).
 
+In the browser, publish the app with ahead-of-time compilation (`<RunAOTCompilation>true</RunAOTCompilation>` in the
+project, as the demo does): without it .NET runs in an interpreter, and a 3D axes, which Skia draws by sorting its
+triangles on the CPU every frame, is several times slower. The cost of a 3D frame grows with the number of
+triangles on screen, and more when several meshes overlap (each pair of overlapping triangles of different meshes
+is put in order); a 2D axes costs little. `src/tests/AtlasPlot.Benchmark` times a few recipes frame by frame.
+
 The three controls share `FigureHost` (in `AtlasPlot.Interactivity`): input, context menu items, players, export.
 Other hosts can draw a figure in their own OpenGL context with `GlFigureRenderer` (in `AtlasPlot.OpenGL`).
 Without a window, render with `figure.SavePng(path, width, height)` ([Getting started](getting-started.md)).

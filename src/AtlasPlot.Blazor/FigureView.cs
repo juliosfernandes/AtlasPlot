@@ -21,6 +21,8 @@ namespace AtlasPlot.Blazor
     /// component for 2D, 3D and mixed figures, interactive (mouse and keys go to <see cref="Input"/>, the figure's
     /// <see cref="UserInputProcessor"/>), with a context menu (the figure's items, save as PNG or SVG) and animation
     /// players that play, export a GIF and go fullscreen. It fills its parent; size it with <see cref="Style"/>.
+    /// On touch screens, fingers become the same mouse gestures (see <see cref="TouchGestures"/>): a tap clicks, a long
+    /// press opens the context menu, one finger rotates a 3D axes or pans a 2D one, two fingers pinch to zoom and pan.
     /// </summary>
     public class FigureView : ComponentBase, IHandleEvent, IAsyncDisposable
     {
@@ -77,6 +79,10 @@ namespace AtlasPlot.Blazor
         /// <summary>Asks for a new frame (call it after changing the figure).</summary>
         public void Redraw() { host.RequestRedraw(); }
 
+        /// <summary>Turns touches into mouse gestures (default true; see the class summary).</summary>
+        [Parameter]
+        public bool TouchGestures { get; set; } = true;
+
         #region Rendering
 
         /// <inheritdoc/>
@@ -103,6 +109,10 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(9, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyDown(ToKey(e.Key)))));
             b.AddAttribute(10, "onkeyup", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyUp(ToKey(e.Key)))));
             b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => Input.Reset()));
+            b.AddAttribute(14, "onpointerdown", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerDown));
+            b.AddAttribute(15, "onpointermove", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerMove));
+            b.AddAttribute(16, "onpointerup", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
+            b.AddAttribute(17, "onpointercancel", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
             b.AddEventPreventDefaultAttribute(12, "oncontextmenu", true);
             b.AddElementReferenceCapture(13, r => element = r);
 
@@ -120,11 +130,16 @@ namespace AtlasPlot.Blazor
         private void BuildMenu(RenderTreeBuilder b)
         {
             b.OpenElement(30, "div");
+            // kept inside the component (a long press near an edge would push it out)
+            float left = Math.Max(4, Math.Min(menu.Pixel.X, width - 200));
+            float top = Math.Max(4, Math.Min(menu.Pixel.Y, height - 40 - 36 * menu.Items.Count));
             b.AddAttribute(31, "style", string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "position:absolute;left:{0}px;top:{1}px;background:#fff;border:1px solid #bbb;border-radius:4px;"
-                + "box-shadow:0 2px 8px rgba(0,0,0,.2);padding:4px 0;font:13px sans-serif;z-index:10;min-width:160px",
-                menu.Pixel.X, menu.Pixel.Y));
+                "position:absolute;left:{0}px;top:{1}px;background:#fff;border:1px solid #bbb;border-radius:6px;"
+                + "box-shadow:0 2px 12px rgba(0,0,0,.25);padding:4px 0;font:14px sans-serif;z-index:10;min-width:180px",
+                left, top));
+            b.AddAttribute(33, "data-atlas-menu", "1");   // atlasplot.js lets taps through to the menu
             b.AddEventStopPropagationAttribute(32, "onmousedown", true);
+            b.AddEventStopPropagationAttribute(34, "onpointerdown", true);
             int i = 0;
             foreach (FigureMenuItem item in menu.Items)
             {
@@ -137,7 +152,7 @@ namespace AtlasPlot.Blazor
                 else
                 {
                     FigureMenuItem captured = item;
-                    b.AddAttribute(42, "style", "padding:4px 16px;cursor:default;" + (item.IsEnabled ? "" : "color:#999"));
+                    b.AddAttribute(42, "style", "padding:9px 18px;cursor:default;" + (item.IsEnabled ? "" : "color:#999"));
                     b.AddAttribute(43, "onmouseover", "this.style.background='#e8f0fe'");
                     b.AddAttribute(44, "onmouseout", "this.style.background=''");
                     if (item.IsEnabled)
@@ -185,7 +200,7 @@ namespace AtlasPlot.Blazor
             if (!firstRender) return;
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
             await module.InvokeVoidAsync("init", element);
-            timer = new Timer(_ => { var task = InvokeAsync(() => host.Tick()); }, null, 15, 15);
+            timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
         }
 
         // events do not re-render the component (the canvas redraws itself when asked); only the menu does
@@ -267,6 +282,215 @@ namespace AtlasPlot.Blazor
             }
             if (!string.IsNullOrEmpty(key) && key.Length == 1 && char.IsLetterOrDigit(key[0])) return Key.Character(key[0]);
             return new Key(key ?? "Unknown");
+        }
+
+        #endregion
+
+        #region Touch
+
+        // what one or two fingers are doing; mouse pointers keep using the mouse events above
+        private enum TouchMode { None, Pending, Left, Rotate, Pan, Pinch, Done }
+
+        private readonly Dictionary<long, Pixel> touches = new Dictionary<long, Pixel>();
+        private TouchMode touchMode;
+        private Pixel touchStart, touchLast;
+        private DateTime touchStartTime;
+        private bool revealOnly;            // a tap on a hidden player bar only shows it
+        private float pinchDistance;        // distance at the last zoom step
+        private Pixel pinchStart, pinchLast;
+        private bool pinchPanning;
+        private DateTime pinchTime;
+        private bool pinchZoomed;
+
+        private const float TouchSlop = 8;       // pixels a finger may move and still tap
+        private const double LongPress = 0.5;    // seconds
+
+        private static Pixel PointerPixel(PointerEventArgs e) { return new Pixel((float)e.OffsetX, (float)e.OffsetY); }
+
+        private static bool IsTouch(PointerEventArgs e) { return e.PointerType == "touch" || e.PointerType == "pen"; }
+
+        private void OnPointerDown(PointerEventArgs e)
+        {
+            if (!TouchGestures || !IsTouch(e)) return;
+            if (menu != null) { CloseMenu(); touchMode = TouchMode.Done; return; }
+            Pixel p = PointerPixel(e);
+            touches[e.PointerId] = p;
+
+            if (touches.Count == 1)
+            {
+                touchStart = touchLast = p;
+                touchStartTime = DateTime.UtcNow;
+                revealOnly = false;
+                if (OnControl(p, out revealOnly))
+                {
+                    touchMode = TouchMode.Left;   // the player's bar, a button: the finger is the left button
+                    host.Send(new UA.MouseMove(p));
+                    host.Send(new UA.LeftMouseDown(p));
+                }
+                else touchMode = TouchMode.Pending;   // a tap, a long press or a drag: decided by what follows
+                return;
+            }
+
+            if (touches.Count == 2)
+            {
+                EndSingle(touchLast);
+                touchMode = TouchMode.Pinch;
+                Pixel a, b2;
+                TwoFingers(out a, out b2);
+                pinchStart = pinchLast = Mid(a, b2);
+                pinchDistance = Math.Max(1, Distance(a, b2));
+                pinchPanning = false;
+                pinchZoomed = false;
+                pinchTime = DateTime.UtcNow;
+            }
+        }
+
+        private void OnPointerMove(PointerEventArgs e)
+        {
+            if (!TouchGestures || !IsTouch(e) || !touches.ContainsKey(e.PointerId)) return;
+            Pixel p = PointerPixel(e);
+            touches[e.PointerId] = p;
+
+            switch (touchMode)
+            {
+                case TouchMode.Pending:
+                    if (Distance(p, touchStart) <= TouchSlop) return;
+                    // a drag: rotate a 3D axes, pan the others (as the right and middle buttons do)
+                    Axes axes = host.Figure.AxesAt(touchStart);
+                    touchMode = axes is IRotatable ? TouchMode.Rotate : TouchMode.Pan;
+                    host.Send(new UA.MouseMove(touchStart));
+                    if (touchMode == TouchMode.Rotate) host.Send(new UA.RightMouseDown(touchStart));
+                    else host.Send(new UA.MiddleMouseDown(touchStart));
+                    host.Send(new UA.MouseMove(p));
+                    break;
+                case TouchMode.Left:
+                case TouchMode.Rotate:
+                case TouchMode.Pan:
+                    host.Send(new UA.MouseMove(p));
+                    break;
+                case TouchMode.Pinch:
+                    if (touches.Count < 2) return;
+                    Pixel a, b2;
+                    TwoFingers(out a, out b2);
+                    Pixel mid = Mid(a, b2);
+                    float d = Math.Max(1, Distance(a, b2));
+                    // two fingers moving together pan (the middle button); started late so a pure pinch is no click
+                    if (!pinchPanning && Distance(mid, pinchStart) > TouchSlop)
+                    {
+                        pinchPanning = true;
+                        host.Send(new UA.MouseMove(pinchStart));
+                        host.Send(new UA.MiddleMouseDown(pinchStart));
+                    }
+                    if (pinchPanning) host.Send(new UA.MouseMove(mid));
+                    // spreading or closing them zooms at their middle, one wheel notch at a time
+                    double step = Math.Max(1.01, Input.WheelZoomFactor);
+                    while (d / pinchDistance > step) { host.Send(new UA.MouseWheelUp(mid)); pinchDistance *= (float)step; pinchZoomed = true; }
+                    while (pinchDistance / d > step) { host.Send(new UA.MouseWheelDown(mid)); pinchDistance /= (float)step; pinchZoomed = true; }
+                    pinchLast = mid;
+                    break;
+            }
+            touchLast = p;
+        }
+
+        private void OnPointerUp(PointerEventArgs e)
+        {
+            if (!TouchGestures || !IsTouch(e) || !touches.ContainsKey(e.PointerId)) return;
+            Pixel p = PointerPixel(e);
+            touches.Remove(e.PointerId);
+
+            if (touchMode == TouchMode.Pinch)
+            {
+                if (touches.Count > 0) return;   // wait for the last finger
+                if (pinchPanning) host.Send(new UA.MiddleMouseUp(pinchLast));
+                else if (!pinchZoomed && (DateTime.UtcNow - pinchTime).TotalSeconds < 0.3)
+                {
+                    // a two-finger tap: the middle click (autoscale)
+                    host.Send(new UA.MouseMove(pinchStart));
+                    host.Send(new UA.MiddleMouseDown(pinchStart));
+                    host.Send(new UA.MiddleMouseUp(pinchStart));
+                }
+                touchMode = TouchMode.None;
+                return;
+            }
+
+            if (touches.Count > 0) return;
+            if (touchMode == TouchMode.Pending)
+            {
+                host.Send(new UA.MouseMove(touchStart));   // shows the player's bar, hovers what is under the finger
+                if (!revealOnly)
+                {
+                    host.Send(new UA.LeftMouseDown(touchStart));
+                    host.Send(new UA.LeftMouseUp(touchStart));
+                }
+            }
+            else EndSingle(p);
+            touchMode = TouchMode.None;
+        }
+
+        /// <summary>Releases the button the single finger was holding.</summary>
+        private void EndSingle(Pixel p)
+        {
+            switch (touchMode)
+            {
+                case TouchMode.Left: host.Send(new UA.LeftMouseUp(p)); break;
+                case TouchMode.Rotate: host.Send(new UA.RightMouseUp(p)); break;
+                case TouchMode.Pan: host.Send(new UA.MiddleMouseUp(p)); break;
+            }
+            touchMode = TouchMode.None;
+        }
+
+        /// <summary>A finger held still: the right click (the context menu).</summary>
+        private void CheckLongPress()
+        {
+            if (touchMode != TouchMode.Pending || touches.Count != 1) return;
+            if ((DateTime.UtcNow - touchStartTime).TotalSeconds < LongPress) return;
+            touchMode = TouchMode.Done;
+            host.Send(new UA.MouseMove(touchStart));
+            host.Send(new UA.RightMouseDown(touchStart));
+            host.Send(new UA.RightMouseUp(touchStart));
+            if (module != null) { var task = module.InvokeVoidAsync("vibrate", 15); }
+            if (shouldRender) StateHasChanged();   // the menu is part of the component
+        }
+
+        /// <summary>
+        /// True when the finger is on something that takes clicks and drags itself: a player's control bar or menu,
+        /// a button. A hidden player bar under the finger is only revealed by a tap (<paramref name="reveal"/>).
+        /// </summary>
+        private bool OnControl(Pixel p, out bool reveal)
+        {
+            reveal = false;
+            FigureElement element = host.Figure.ElementAt(p);
+            var player = element as PlayerOverlay;
+            if (player != null)
+            {
+                if (!player.IsBarShown && player.Player.IsPlaying)
+                {
+                    reveal = true;
+                    return false;
+                }
+                PlayerElement part = player.ElementAt(new Pixel(p.X - player.LastRect.Left, p.Y - player.LastRect.Top));
+                return part != PlayerElement.Scene;
+            }
+            return element is IInputElement;
+        }
+
+        private void TwoFingers(out Pixel a, out Pixel b)
+        {
+            a = b = new Pixel();
+            int i = 0;
+            foreach (Pixel t in touches.Values)
+            {
+                if (i == 0) a = t; else if (i == 1) b = t;
+                i++;
+            }
+        }
+
+        private static Pixel Mid(Pixel a, Pixel b) { return new Pixel((a.X + b.X) / 2, (a.Y + b.Y) / 2); }
+
+        private static float Distance(Pixel a, Pixel b)
+        {
+            float dx = a.X - b.X, dy = a.Y - b.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
         #endregion

@@ -16,7 +16,15 @@ export function toggleFullscreen(element) {
 
 export function focus(element) { element.focus({ preventScroll: true }); }
 
-// the wheel zooms the figure, not the page (Blazor's own listeners are passive and cannot stop the scroll)
+export function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+// the wheel zooms the figure, not the page (Blazor's own listeners are passive and cannot stop the scroll);
+// touches drive the figure through pointer events, so the browser must not also turn them into mouse events,
+// double-tap zoom or a long-press menu (taps on the figure's own context menu still go through)
 export function init(element) {
     element.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+    const onMenu = e => e.target && e.target.closest && e.target.closest('[data-atlas-menu]');
+    element.addEventListener('touchstart', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
+    element.addEventListener('touchmove', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
+    element.addEventListener('contextmenu', e => e.preventDefault());
 }
