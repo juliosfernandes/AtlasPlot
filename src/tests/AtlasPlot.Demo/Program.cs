@@ -86,7 +86,7 @@ namespace AtlasPlot.Demo
                     for (int y = 0; y < h; y++)
                         for (int x = 0; x < w; x++)
                         {
-                            Color a = screen.GetPixel(x, y);
+                            System.Drawing.Color a = screen.GetPixel(x, y);
                             SkiaSharp.SKColor b = skia.GetPixel(x, y);
                             sum += Math.Abs(a.R - b.Red) + Math.Abs(a.G - b.Green) + Math.Abs(a.B - b.Blue);
                         }
