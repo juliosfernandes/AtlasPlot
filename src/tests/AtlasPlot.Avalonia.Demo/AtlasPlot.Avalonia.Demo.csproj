@@ -1,6 +1,6 @@
 <!--
   The Avalonia demo (Windows, Linux, macOS): every cookbook recipe in a FigureView. .NET 8 (`dotnet run`); not part of
-  AtlasPlot.sln. `--smoke report.txt [Auto|OpenGL|Skia]` opens the window, waits, writes what was drawn and exits (CI).
+  AtlasPlot.sln. With the arguments "smoke report.txt [Auto|OpenGL|Skia]" (two dashes before smoke) it opens the window, waits, writes what was drawn and exits (CI).
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
