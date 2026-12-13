@@ -12,13 +12,17 @@ from playwright.sync_api import sync_playwright
 url, shot = sys.argv[1], sys.argv[2]
 failed = False
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # WebGL2 without a GPU: SwiftShader, Chromium's software implementation
+    browser = p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     page = browser.new_page(viewport={'width': 1300, 'height': 850})
     page.on('console', lambda m: print('console:', m.text) if m.type in ('error', 'warning') else None)
     page.goto(url)
     page.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
                            timeout=180000)
     page.wait_for_timeout(1500)
+    page.wait_for_timeout(1000)
+    renderer = page.text_content('#renderer')
+    print('renderer: ' + renderer)
     frames = int(page.text_content('#frames'))
     error = page.text_content('#error')
     # what the browser shows inside the canvas: a screenshot of it, not the canvas's own pixels
@@ -34,7 +38,7 @@ with sync_playwright() as p:
     after = int(page.text_content('#frames'))
     page.screenshot(path=shot)
     print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
-    failed = frames < 1 or after <= frames or ink < 0.05 or bool(error)
+    failed = frames < 1 or after <= frames or ink < 0.05 or bool(error) or not renderer.startswith('WebGL2')
 
     # speed in the browser: frames per second while an animation plays and while a mouse drag turns a 3D view
     def fps(seconds, action=None):
@@ -123,6 +127,7 @@ with sync_playwright() as p:
     print('phone: inspector shows %d nodes, %d checkboxes; editing one %s' % (
         len(nodes), len(boxes), 'redrew the figure' if edited else 'did NOT redraw'))
     phone.screenshot(path=shot.replace('.png', '-phone.png'))
+    print('phone renderer: ' + phone.text_content('#renderer'))
     phone_error = phone.text_content('#error')
     if phone_error:
         print('phone error:', phone_error)

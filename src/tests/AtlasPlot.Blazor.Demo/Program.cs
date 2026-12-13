@@ -36,6 +36,7 @@ namespace AtlasPlot.Blazor.Demo
         private int selected = -1;
         private long frames;
         private string error = "";
+        private string renderer = "", fallback = "";
         private DateTime lastStatus;
         private bool drawerOpen, inspectorToggled;
         private string filter = "";
@@ -75,9 +76,11 @@ namespace AtlasPlot.Blazor.Demo
             frames = view.FrameCount;
             string now = view.LastRenderError == null ? "" : view.LastRenderError.Message;
             // the hidden status for the smoke test, a few times a second
-            if (frames <= 3 || now != error || (DateTime.UtcNow - lastStatus).TotalMilliseconds > 250)
+            if (frames <= 3 || now != error || view.RendererInfo != renderer || (DateTime.UtcNow - lastStatus).TotalMilliseconds > 250)
             {
                 error = now;
+                renderer = view.RendererInfo;
+                fallback = view.FallbackReason ?? "";
                 lastStatus = DateTime.UtcNow;
                 StateHasChanged();
             }
@@ -99,6 +102,12 @@ namespace AtlasPlot.Blazor.Demo
             b.OpenElement(8, "span");
             b.AddContent(9, CurrentTitle);
             b.CloseElement();
+            b.CloseElement();
+            // what draws the figure: the GPU (WebGL2) or the CPU (Skia)
+            b.OpenElement(90, "span");
+            b.AddAttribute(91, "class", "badge");
+            b.AddAttribute(92, "title", renderer.Length > 0 ? renderer : "starting");
+            b.AddContent(93, renderer.StartsWith("WebGL") ? "GPU" : (renderer.Length > 0 ? "CPU" : ""));
             b.CloseElement();
             IconButton(b, 10, "inspector-button", "Properties", "⚙", () => inspectorToggled = !inspectorToggled);
             b.AddMarkupContent(11, "<a class=\"icon\" href=\"https://github.com/juliosfernandes/AtlasPlot\" title=\"GitHub\" aria-label=\"GitHub\">"
@@ -183,6 +192,11 @@ namespace AtlasPlot.Blazor.Demo
             b.AddAttribute(71, "id", "frames");
             b.AddAttribute(72, "style", "display:none");
             b.AddContent(73, frames);
+            b.CloseElement();
+            b.OpenElement(94, "span");
+            b.AddAttribute(95, "id", "renderer");
+            b.AddAttribute(96, "style", "display:none");
+            b.AddContent(97, renderer + (fallback.Length > 0 ? " | fallback: " + fallback : ""));
             b.CloseElement();
             b.OpenElement(74, "span");
             b.AddAttribute(75, "id", "error");

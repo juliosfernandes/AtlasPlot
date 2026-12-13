@@ -6,8 +6,9 @@ using AtlasPlot.Plot3D.Rendering;
 
 // Minimal OpenGL bindings for the functions this backend uses: no OpenTK, no other dependency.
 // Function pointers come from whatever created the context (GLControl, GLWpfControl, Avalonia, GLFW, EGL, OSMesa)
-// through GL.Load(getProcAddress). Enum names and members mirror OpenTK's so the backend code reads the same;
-// the values are the ones from the OpenGL registry.
+// through GL.Load(getProcAddress); a context without C function pointers (WebGL2 in a browser) gives an
+// IGlFunctions instead, through GL.Use(functions). Enum names and members mirror OpenTK's so the backend code reads
+// the same; the values are the ones from the OpenGL registry.
 
 namespace AtlasPlot.OpenGL
 {
@@ -47,23 +48,181 @@ namespace AtlasPlot.OpenGL
     internal enum StringName : uint { Vendor = 0x1F00, Renderer = 0x1F01, Version = 0x1F02, ShadingLanguageVersion = 0x8B8C }
 
     /// <summary>
-    /// OpenGL entry points used by the backend, loaded from the current context with <see cref="Load"/>.
-    /// Loaded once per process (function pointers are shared by contexts of the same driver).
+    /// OpenGL entry points used by the backend: C functions of the current context (<see cref="Load"/>), or any other
+    /// implementation of <see cref="IGlFunctions"/> (<see cref="Use"/>, e.g. WebGL2 in a browser).
     /// </summary>
     public static class GL
     {
-        private const CallingConvention Api = CallingConvention.Winapi;   // stdcall on Windows x86, cdecl elsewhere
+        private static IGlFunctions api;
+        private static NativeGlFunctions native;
 
-        /// <summary>True once <see cref="Load"/> has loaded the functions.</summary>
-        public static bool IsLoaded { get; private set; }
+        /// <summary>True once <see cref="Load"/> or <see cref="Use"/> has given the functions.</summary>
+        public static bool IsLoaded { get { return api != null; } }
 
         /// <summary>
         /// Loads every function from <paramref name="getProcAddress"/> (e.g. wglGetProcAddress with an opengl32
         /// fallback, glXGetProcAddress, eglGetProcAddress, OSMesaGetProcAddress). A context must be current.
+        /// Loaded once per process (function pointers are shared by contexts of the same driver).
         /// </summary>
         public static void Load(Func<string, IntPtr> getProcAddress)
         {
             if (getProcAddress == null) throw new ArgumentNullException(nameof(getProcAddress));
+            native = new NativeGlFunctions(getProcAddress);
+            api = native;
+        }
+
+        /// <summary>
+        /// Makes <paramref name="functions"/> the OpenGL of the calls that follow: a context reached without C function
+        /// pointers (WebGL2 through JavaScript). Call it before drawing when several such contexts take turns.
+        /// </summary>
+        public static void Use(IGlFunctions functions)
+        {
+            if (functions == null) throw new ArgumentNullException(nameof(functions));
+            native = null;
+            api = functions;
+        }
+
+        #region API used by the backend (OpenTK-like overloads)
+
+        internal static void ActiveTexture(TextureUnit unit) { api.ActiveTexture((uint)unit); }
+        internal static void AttachShader(int program, int shader) { api.AttachShader((uint)program, (uint)shader); }
+        internal static void BindBuffer(BufferTarget target, int buffer) { api.BindBuffer((uint)target, (uint)buffer); }
+        internal static void BindTexture(TextureTarget target, int texture) { api.BindTexture((uint)target, (uint)texture); }
+        internal static void BindVertexArray(int array) { api.BindVertexArray((uint)array); }
+        internal static void BlendFunc(BlendingFactor src, BlendingFactor dst) { api.BlendFunc((uint)src, (uint)dst); }
+        internal static void BlendFuncSeparate(BlendingFactor srcRgb, BlendingFactor dstRgb, BlendingFactor srcAlpha, BlendingFactor dstAlpha)
+        {
+            api.BlendFuncSeparate((uint)srcRgb, (uint)dstRgb, (uint)srcAlpha, (uint)dstAlpha);
+        }
+
+        internal static void BufferData(BufferTarget target, IntPtr size, float[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
+        internal static void BufferData(BufferTarget target, IntPtr size, uint[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
+
+        private static void BufferData(BufferTarget target, IntPtr size, Array data, BufferUsageHint usage)
+        {
+            GCHandle pin = GCHandle.Alloc(data, GCHandleType.Pinned);
+            try { api.BufferData((uint)target, size, pin.AddrOfPinnedObject(), (uint)usage); }
+            finally { pin.Free(); }
+        }
+
+        internal static void Clear(ClearBufferMask mask) { api.Clear((uint)mask); }
+        internal static void ClearColor(float r, float g, float b, float a) { api.ClearColor(r, g, b, a); }
+        internal static void CompileShader(int shader) { api.CompileShader((uint)shader); }
+        internal static int CreateProgram() { return (int)api.CreateProgram(); }
+        internal static int CreateShader(ShaderType type) { return (int)api.CreateShader((uint)type); }
+        internal static void DeleteBuffer(int buffer) { api.DeleteBuffer((uint)buffer); }
+        internal static void DeleteProgram(int program) { api.DeleteProgram((uint)program); }
+        internal static void DeleteShader(int shader) { api.DeleteShader((uint)shader); }
+        internal static void DeleteTexture(int texture) { api.DeleteTexture((uint)texture); }
+        internal static void DeleteVertexArray(int array) { api.DeleteVertexArray((uint)array); }
+        internal static void DepthFunc(DepthFunction func) { api.DepthFunc((uint)func); }
+        internal static void DepthMask(bool flag) { api.DepthMask(flag); }
+        internal static void DetachShader(int program, int shader) { api.DetachShader((uint)program, (uint)shader); }
+        internal static void Disable(EnableCap cap) { api.Disable((uint)cap); }
+        internal static void DisableVertexAttribArray(int index) { api.DisableVertexAttribArray((uint)index); }
+        internal static void DrawArrays(PrimitiveType mode, int first, int count) { DrawCalls++; api.DrawArrays((uint)mode, first, count); }
+        internal static void DrawElements(PrimitiveType mode, int count, DrawElementsType type, IntPtr indices) { DrawCalls++; api.DrawElements((uint)mode, count, (uint)type, indices); }
+        internal static void Enable(EnableCap cap) { api.Enable((uint)cap); }
+        internal static void EnableVertexAttribArray(int index) { api.EnableVertexAttribArray((uint)index); }
+
+        /// <summary>glFinish: waits until the GPU has done every command (timings, tests).</summary>
+        public static void Finish() { api.Finish(); }
+
+        internal static int GenBuffer() { return (int)api.GenBuffer(); }
+        internal static void GenerateMipmap(GenerateMipmapTarget target) { api.GenerateMipmap((uint)target); }
+        internal static int GenTexture() { return (int)api.GenTexture(); }
+        internal static int GenVertexArray() { return (int)api.GenVertexArray(); }
+
+        /// <summary>glGetError: the oldest error flag, 0 when there is none.</summary>
+        public static int GetError() { return (int)api.GetError(); }
+
+        /// <summary>glGetIntegerv for one value (e.g. 0x8CA6 GL_DRAW_FRAMEBUFFER_BINDING, 0x8D57 GL_MAX_SAMPLES).</summary>
+        public static int GetInteger(uint name) { return api.GetInteger(name); }
+
+        // framebuffer objects (GL 3.0 / ES 3.0), used by GlFramebuffer
+        internal const uint Framebuffer = 0x8D40, ReadFramebuffer = 0x8CA8, DrawFramebuffer = 0x8CA9, Renderbuffer = 0x8D41;
+        internal const uint ColorAttachment0 = 0x8CE0, DepthAttachment = 0x8D00, FramebufferComplete = 0x8CD5;
+        internal const uint Rgba8 = 0x8058, DepthComponent24 = 0x81A6, Nearest = 0x2600;
+        internal static int GenFramebuffer() { return (int)api.GenFramebuffer(); }
+        internal static void BindFramebuffer(uint target, int fb) { api.BindFramebuffer(target, (uint)fb); }
+        internal static void DeleteFramebuffer(int fb) { api.DeleteFramebuffer((uint)fb); }
+        internal static int GenRenderbuffer() { return (int)api.GenRenderbuffer(); }
+        internal static void BindRenderbuffer(int rb) { api.BindRenderbuffer(Renderbuffer, (uint)rb); }
+        internal static void DeleteRenderbuffer(int rb) { api.DeleteRenderbuffer((uint)rb); }
+        internal static void RenderbufferStorageMultisample(int samples, uint format, int width, int height) { api.RenderbufferStorageMultisample(Renderbuffer, samples, format, width, height); }
+        internal static void FramebufferRenderbuffer(uint attachment, int rb) { api.FramebufferRenderbuffer(Framebuffer, attachment, Renderbuffer, (uint)rb); }
+        internal static uint CheckFramebufferStatus() { return api.CheckFramebufferStatus(Framebuffer); }
+        internal static void FramebufferTexture2D(uint attachment, int texture) { api.FramebufferTexture2D(Framebuffer, attachment, (uint)TextureTarget.Texture2D, (uint)texture, 0); }
+        internal static void Scissor(int x, int y, int width, int height) { api.Scissor(x, y, width, height); }
+        internal static void BlitFramebuffer(int width, int height) { api.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, (uint)ClearBufferMask.ColorBufferBit, Nearest); }
+
+        internal static void GetProgram(int program, GetProgramParameterName pname, out int value) { value = api.GetProgram((uint)program, (uint)pname); }
+        internal static void GetShader(int shader, ShaderParameter pname, out int value) { value = api.GetShader((uint)shader, (uint)pname); }
+        internal static string GetProgramInfoLog(int program) { return api.GetProgramInfoLog((uint)program); }
+        internal static string GetShaderInfoLog(int shader) { return api.GetShaderInfoLog((uint)shader); }
+
+        /// <summary>Driver strings (version, renderer...).</summary>
+        public static string GetString(uint name) { return api.GetString(name); }
+
+        internal static int GetUniformLocation(int program, string name) { return api.GetUniformLocation((uint)program, name); }
+        internal static void Hint(HintTarget target, HintMode mode) { api.Hint((uint)target, (uint)mode); }
+        internal static void LineWidth(float width) { api.LineWidth(width); }
+        internal static void LinkProgram(int program) { api.LinkProgram((uint)program); }
+        internal static void PixelStore(PixelStoreParameter pname, int value) { api.PixelStore((uint)pname, value); }
+        internal static void PolygonOffset(float factor, float units) { api.PolygonOffset(factor, units); }
+
+        /// <summary>Reads RGBA bytes of the framebuffer (bottom-up rows), e.g. for offscreen tests.</summary>
+        public static void ReadPixels(int x, int y, int width, int height, byte[] rgba)
+        {
+            api.PixelStore((uint)PixelStoreParameter.PackAlignment, 1);
+            GCHandle pin = GCHandle.Alloc(rgba, GCHandleType.Pinned);
+            try { api.ReadPixels(x, y, width, height, (uint)PixelFormat.Rgba, (uint)PixelType.UnsignedByte, pin.AddrOfPinnedObject()); }
+            finally { pin.Free(); }
+        }
+
+        internal static void ShaderSource(int shader, string source) { api.ShaderSource((uint)shader, source); }
+
+        internal static void TexImage2D(TextureTarget target, int level, PixelInternalFormat internalFormat, int width, int height, int border, PixelFormat format, PixelType type, IntPtr pixels)
+        {
+            api.TexImage2D((uint)target, level, (int)internalFormat, width, height, border, (uint)format, (uint)type, pixels);
+        }
+
+        internal static void TexParameter(TextureTarget target, TextureParameterName pname, int value) { api.TexParameter((uint)target, (uint)pname, value); }
+
+        // counted for GlFrameProfile (glDrawArrays and glDrawElements calls, glUniform* calls)
+        internal static long DrawCalls, UniformCalls;
+
+        // GL_TIME_ELAPSED queries (desktop GL 3.3, C functions only), for GlFrameProfile
+        internal static bool HasTimerQuery { get { return native != null && native.HasTimerQuery; } }
+        internal static int GenQuery() { return native.GenQuery(); }
+        internal static void BeginTimeElapsed(int query) { native.BeginTimeElapsed(query); }
+        internal static void EndTimeElapsed() { native.EndTimeElapsed(); }
+        internal static ulong QueryResult(int query) { return native.QueryResult(query); }
+
+        internal static void Uniform1(int location, float v) { UniformCalls++; api.Uniform1(location, v); }
+        internal static void Uniform1(int location, int v) { UniformCalls++; api.Uniform1(location, v); }
+        internal static void Uniform2(int location, float x, float y) { UniformCalls++; api.Uniform2(location, x, y); }
+        internal static void Uniform3(int location, float x, float y, float z) { UniformCalls++; api.Uniform3(location, x, y, z); }
+        internal static void Uniform4(int location, float x, float y, float z, float w) { UniformCalls++; api.Uniform4(location, x, y, z, w); }
+        internal static void UniformMatrix4(int location, int count, bool transpose, float[] value) { UniformCalls++; api.UniformMatrix4(location, count, transpose, value); }
+        internal static void UseProgram(int program) { api.UseProgram((uint)program); }
+        internal static void VertexAttrib4(int index, float x, float y, float z, float w) { api.VertexAttrib4((uint)index, x, y, z, w); }
+        internal static void VertexAttribPointer(int index, int size, VertexAttribPointerType type, bool normalized, int stride, IntPtr offset)
+        {
+            api.VertexAttribPointer((uint)index, size, (uint)type, normalized, stride, offset);
+        }
+        internal static void Viewport(int x, int y, int width, int height) { api.Viewport(x, y, width, height); }
+
+        #endregion
+    }
+
+    /// <summary>The C functions of a desktop or ES context, from its getProcAddress.</summary>
+    internal sealed class NativeGlFunctions : IGlFunctions
+    {
+        private const CallingConvention Api = CallingConvention.Winapi;   // stdcall on Windows x86, cdecl elsewhere
+
+        public NativeGlFunctions(Func<string, IntPtr> getProcAddress)
+        {
             Func<string, IntPtr> get = name =>
             {
                 IntPtr p = getProcAddress(name);
@@ -148,7 +307,6 @@ namespace AtlasPlot.OpenGL
             vertexAttribPointer = Load<VertexAttribPointerD>(get, "glVertexAttribPointer");
             vertexAttrib4f = Load<Float4AtD>(get, "glVertexAttrib4f");
             viewport = Load<Int4D>(get, "glViewport");
-            IsLoaded = true;
         }
 
         private static T Load<T>(Func<string, IntPtr> get, string name) where T : class
@@ -203,194 +361,158 @@ namespace AtlasPlot.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void Float4AtD(uint index, float x, float y, float z, float w);
         [UnmanagedFunctionPointer(Api)] private delegate void VertexAttribPointerD(uint index, int size, uint type, byte normalized, int stride, IntPtr pointer);
 
-        private static ActiveTextureD activeTexture;
-        private static UIntUIntD attachShader, bindBuffer, bindTexture, blendFunc, detachShader, hint;
-        private static UInt4D blendFuncSeparate, framebufferRenderbuffer;
-        private static GenD genFramebuffers, genRenderbuffers;
-        private static UIntUIntD bindFramebuffer, bindRenderbuffer;
-        private static DeleteD deleteFramebuffers, deleteRenderbuffers;
-        private static RenderbufferStorageMultisampleD renderbufferStorageMultisample;
-        private static BlitFramebufferD blitFramebuffer;
-        private static FramebufferTexture2DD framebufferTexture2D;
-        private static Int4D scissor;
-        private static CheckFramebufferStatusD checkFramebufferStatus;
-        private static GetIntegervD getIntegerv;
-        private static UIntD bindVertexArray, clear, compileShader, deleteProgram, deleteShader, depthFunc, disable,
+        private ActiveTextureD activeTexture;
+        private UIntUIntD attachShader, bindBuffer, bindTexture, blendFunc, detachShader, hint;
+        private UInt4D blendFuncSeparate, framebufferRenderbuffer;
+        private GenD genFramebuffers, genRenderbuffers;
+        private UIntUIntD bindFramebuffer, bindRenderbuffer;
+        private DeleteD deleteFramebuffers, deleteRenderbuffers;
+        private RenderbufferStorageMultisampleD renderbufferStorageMultisample;
+        private BlitFramebufferD blitFramebuffer;
+        private FramebufferTexture2DD framebufferTexture2D;
+        private Int4D scissor;
+        private CheckFramebufferStatusD checkFramebufferStatus;
+        private GetIntegervD getIntegerv;
+        private UIntD bindVertexArray, clear, compileShader, deleteProgram, deleteShader, depthFunc, disable,
             disableVertexAttribArray, enable, enableVertexAttribArray, generateMipmap, linkProgram, useProgram;
-        private static BufferDataD bufferData;
-        private static Float4D clearColor;
-        private static CreateProgramD createProgram;
-        private static CreateShaderD createShader;
-        private static DeleteD deleteBuffers, deleteTextures, deleteVertexArrays;
-        private static DepthMaskD depthMask;
-        private static DrawArraysD drawArrays;
-        private static DrawElementsD drawElements;
-        private static VoidD finish;
-        private static GenD genQueries;
-        private static UIntUIntD beginQuery;
-        private static UIntD endQuery;
-        private static GetQueryObjectUi64D getQueryObjectui64v;
-        private static GenD genBuffers, genTextures, genVertexArrays;
-        private static GetErrorD getError;
-        private static InfoLogD getProgramInfoLog, getShaderInfoLog;
-        private static GetIvD getProgramiv, getShaderiv;
-        private static GetStringD getString;
-        private static GetUniformLocationD getUniformLocation;
-        private static FloatD lineWidth;
-        private static PixelStoreD pixelStorei;
-        private static Float2D polygonOffset;
-        private static ReadPixelsD readPixels;
-        private static ShaderSourceD shaderSource;
-        private static TexImage2DD texImage2D;
-        private static TexParameterD texParameteri;
-        private static Uniform1fD uniform1f;
-        private static Uniform1iD uniform1i;
-        private static Uniform2fD uniform2f;
-        private static Uniform3fD uniform3f;
-        private static Uniform4fD uniform4f;
-        private static UniformMatrix4D uniformMatrix4fv;
-        private static VertexAttribPointerD vertexAttribPointer;
-        private static Float4AtD vertexAttrib4f;
-        private static Int4D viewport;
+        private BufferDataD bufferData;
+        private Float4D clearColor;
+        private CreateProgramD createProgram;
+        private CreateShaderD createShader;
+        private DeleteD deleteBuffers, deleteTextures, deleteVertexArrays;
+        private DepthMaskD depthMask;
+        private DrawArraysD drawArrays;
+        private DrawElementsD drawElements;
+        private VoidD finish;
+        private GenD genQueries;
+        private UIntUIntD beginQuery;
+        private UIntD endQuery;
+        private GetQueryObjectUi64D getQueryObjectui64v;
+        private GenD genBuffers, genTextures, genVertexArrays;
+        private GetErrorD getError;
+        private InfoLogD getProgramInfoLog, getShaderInfoLog;
+        private GetIvD getProgramiv, getShaderiv;
+        private GetStringD getString;
+        private GetUniformLocationD getUniformLocation;
+        private FloatD lineWidth;
+        private PixelStoreD pixelStorei;
+        private Float2D polygonOffset;
+        private ReadPixelsD readPixels;
+        private ShaderSourceD shaderSource;
+        private TexImage2DD texImage2D;
+        private TexParameterD texParameteri;
+        private Uniform1fD uniform1f;
+        private Uniform1iD uniform1i;
+        private Uniform2fD uniform2f;
+        private Uniform3fD uniform3f;
+        private Uniform4fD uniform4f;
+        private UniformMatrix4D uniformMatrix4fv;
+        private VertexAttribPointerD vertexAttribPointer;
+        private Float4AtD vertexAttrib4f;
+        private Int4D viewport;
 
         #endregion
 
-        #region API used by the backend (OpenTK-like overloads)
-
-        internal static void ActiveTexture(TextureUnit unit) { activeTexture((uint)unit); }
-        internal static void AttachShader(int program, int shader) { attachShader((uint)program, (uint)shader); }
-        internal static void BindBuffer(BufferTarget target, int buffer) { bindBuffer((uint)target, (uint)buffer); }
-        internal static void BindTexture(TextureTarget target, int texture) { bindTexture((uint)target, (uint)texture); }
-        internal static void BindVertexArray(int array) { bindVertexArray((uint)array); }
-        internal static void BlendFunc(BlendingFactor src, BlendingFactor dst) { blendFunc((uint)src, (uint)dst); }
-        internal static void BlendFuncSeparate(BlendingFactor srcRgb, BlendingFactor dstRgb, BlendingFactor srcAlpha, BlendingFactor dstAlpha)
+        public void ActiveTexture(uint texture) { activeTexture(texture); }
+        public void AttachShader(uint program, uint shader) { attachShader(program, shader); }
+        public void BindBuffer(uint target, uint buffer) { bindBuffer(target, buffer); }
+        public void BindTexture(uint target, uint texture) { bindTexture(target, texture); }
+        public void BindVertexArray(uint array) { bindVertexArray(array); }
+        public void BlendFunc(uint src, uint dst) { blendFunc(src, dst); }
+        public void BlendFuncSeparate(uint srcRgb, uint dstRgb, uint srcAlpha, uint dstAlpha) { blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha); }
+        public void BufferData(uint target, IntPtr size, IntPtr data, uint usage) { bufferData(target, size, data, usage); }
+        public void Clear(uint mask) { clear(mask); }
+        public void ClearColor(float r, float g, float b, float a) { clearColor(r, g, b, a); }
+        public void CompileShader(uint shader) { compileShader(shader); }
+        public uint CreateProgram() { return createProgram(); }
+        public uint CreateShader(uint type) { return createShader(type); }
+        public void DeleteBuffer(uint buffer) { deleteBuffers(1, ref buffer); }
+        public void DeleteProgram(uint program) { deleteProgram(program); }
+        public void DeleteShader(uint shader) { deleteShader(shader); }
+        public void DeleteTexture(uint texture) { deleteTextures(1, ref texture); }
+        public void DeleteVertexArray(uint array) { deleteVertexArrays(1, ref array); }
+        public void DepthFunc(uint func) { depthFunc(func); }
+        public void DepthMask(bool flag) { depthMask(flag ? (byte)1 : (byte)0); }
+        public void DetachShader(uint program, uint shader) { detachShader(program, shader); }
+        public void Disable(uint cap) { disable(cap); }
+        public void DisableVertexAttribArray(uint index) { disableVertexAttribArray(index); }
+        public void DrawArrays(uint mode, int first, int count) { drawArrays(mode, first, count); }
+        public void DrawElements(uint mode, int count, uint type, IntPtr offset) { drawElements(mode, count, type, offset); }
+        public void Enable(uint cap) { enable(cap); }
+        public void EnableVertexAttribArray(uint index) { enableVertexAttribArray(index); }
+        public void Finish() { finish(); }
+        public uint GenBuffer() { uint b; genBuffers(1, out b); return b; }
+        public void GenerateMipmap(uint target) { generateMipmap(target); }
+        public uint GenTexture() { uint t; genTextures(1, out t); return t; }
+        public uint GenVertexArray() { uint a; genVertexArrays(1, out a); return a; }
+        public uint GetError() { return getError(); }
+        public int GetInteger(uint name) { int v; getIntegerv(name, out v); return v; }
+        public uint GenFramebuffer() { uint b; genFramebuffers(1, out b); return b; }
+        public void BindFramebuffer(uint target, uint framebuffer) { bindFramebuffer(target, framebuffer); }
+        public void DeleteFramebuffer(uint framebuffer) { deleteFramebuffers(1, ref framebuffer); }
+        public uint GenRenderbuffer() { uint b; genRenderbuffers(1, out b); return b; }
+        public void BindRenderbuffer(uint target, uint renderbuffer) { bindRenderbuffer(target, renderbuffer); }
+        public void DeleteRenderbuffer(uint renderbuffer) { deleteRenderbuffers(1, ref renderbuffer); }
+        public void RenderbufferStorageMultisample(uint target, int samples, uint format, int width, int height) { renderbufferStorageMultisample(target, samples, format, width, height); }
+        public void FramebufferRenderbuffer(uint target, uint attachment, uint renderbufferTarget, uint renderbuffer) { framebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer); }
+        public uint CheckFramebufferStatus(uint target) { return checkFramebufferStatus(target); }
+        public void FramebufferTexture2D(uint target, uint attachment, uint textureTarget, uint texture, int level) { framebufferTexture2D(target, attachment, textureTarget, texture, level); }
+        public void Scissor(int x, int y, int width, int height) { scissor(x, y, width, height); }
+        public void BlitFramebuffer(int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0, int dstX1, int dstY1, uint mask, uint filter)
         {
-            blendFuncSeparate((uint)srcRgb, (uint)dstRgb, (uint)srcAlpha, (uint)dstAlpha);
+            blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
         }
+        public int GetProgram(uint program, uint pname) { int v; getProgramiv(program, pname, out v); return v; }
+        public int GetShader(uint shader, uint pname) { int v; getShaderiv(shader, pname, out v); return v; }
+        public string GetProgramInfoLog(uint program) { return InfoLog(program, getProgramInfoLog); }
+        public string GetShaderInfoLog(uint shader) { return InfoLog(shader, getShaderInfoLog); }
 
-        internal static void BufferData(BufferTarget target, IntPtr size, float[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
-        internal static void BufferData(BufferTarget target, IntPtr size, uint[] data, BufferUsageHint usage) { BufferData(target, size, (Array)data, usage); }
-
-        private static void BufferData(BufferTarget target, IntPtr size, Array data, BufferUsageHint usage)
-        {
-            GCHandle pin = GCHandle.Alloc(data, GCHandleType.Pinned);
-            try { bufferData((uint)target, size, pin.AddrOfPinnedObject(), (uint)usage); }
-            finally { pin.Free(); }
-        }
-
-        internal static void Clear(ClearBufferMask mask) { clear((uint)mask); }
-        internal static void ClearColor(float r, float g, float b, float a) { clearColor(r, g, b, a); }
-        internal static void CompileShader(int shader) { compileShader((uint)shader); }
-        internal static int CreateProgram() { return (int)createProgram(); }
-        internal static int CreateShader(ShaderType type) { return (int)createShader((uint)type); }
-        internal static void DeleteBuffer(int buffer) { uint b = (uint)buffer; deleteBuffers(1, ref b); }
-        internal static void DeleteProgram(int program) { deleteProgram((uint)program); }
-        internal static void DeleteShader(int shader) { deleteShader((uint)shader); }
-        internal static void DeleteTexture(int texture) { uint t = (uint)texture; deleteTextures(1, ref t); }
-        internal static void DeleteVertexArray(int array) { uint a = (uint)array; deleteVertexArrays(1, ref a); }
-        internal static void DepthFunc(DepthFunction func) { depthFunc((uint)func); }
-        internal static void DepthMask(bool flag) { depthMask(flag ? (byte)1 : (byte)0); }
-        internal static void DetachShader(int program, int shader) { detachShader((uint)program, (uint)shader); }
-        internal static void Disable(EnableCap cap) { disable((uint)cap); }
-        internal static void DisableVertexAttribArray(int index) { disableVertexAttribArray((uint)index); }
-        internal static void DrawArrays(PrimitiveType mode, int first, int count) { DrawCalls++; drawArrays((uint)mode, first, count); }
-        internal static void DrawElements(PrimitiveType mode, int count, DrawElementsType type, IntPtr indices) { DrawCalls++; drawElements((uint)mode, count, (uint)type, indices); }
-        internal static void Enable(EnableCap cap) { enable((uint)cap); }
-        internal static void EnableVertexAttribArray(int index) { enableVertexAttribArray((uint)index); }
-        /// <summary>glFinish: waits until the GPU has done every command (timings, tests).</summary>
-        public static void Finish() { finish(); }
-        internal static int GenBuffer() { uint b; genBuffers(1, out b); return (int)b; }
-        internal static void GenerateMipmap(GenerateMipmapTarget target) { generateMipmap((uint)target); }
-        internal static int GenTexture() { uint t; genTextures(1, out t); return (int)t; }
-        internal static int GenVertexArray() { uint a; genVertexArrays(1, out a); return (int)a; }
-        /// <summary>glGetError: the oldest error flag, 0 when there is none.</summary>
-        public static int GetError() { return (int)getError(); }
-
-        /// <summary>glGetIntegerv for one value (e.g. 0x8CA6 GL_DRAW_FRAMEBUFFER_BINDING, 0x8D57 GL_MAX_SAMPLES).</summary>
-        public static int GetInteger(uint name) { int v; getIntegerv(name, out v); return v; }
-
-        // framebuffer objects (GL 3.0 / ES 3.0), used by GlFramebuffer
-        internal const uint Framebuffer = 0x8D40, ReadFramebuffer = 0x8CA8, DrawFramebuffer = 0x8CA9, Renderbuffer = 0x8D41;
-        internal const uint ColorAttachment0 = 0x8CE0, DepthAttachment = 0x8D00, FramebufferComplete = 0x8CD5;
-        internal const uint Rgba8 = 0x8058, DepthComponent24 = 0x81A6, Nearest = 0x2600;
-        internal static int GenFramebuffer() { uint b; genFramebuffers(1, out b); return (int)b; }
-        internal static void BindFramebuffer(uint target, int fb) { bindFramebuffer(target, (uint)fb); }
-        internal static void DeleteFramebuffer(int fb) { uint b = (uint)fb; deleteFramebuffers(1, ref b); }
-        internal static int GenRenderbuffer() { uint b; genRenderbuffers(1, out b); return (int)b; }
-        internal static void BindRenderbuffer(int rb) { bindRenderbuffer(Renderbuffer, (uint)rb); }
-        internal static void DeleteRenderbuffer(int rb) { uint b = (uint)rb; deleteRenderbuffers(1, ref b); }
-        internal static void RenderbufferStorageMultisample(int samples, uint format, int width, int height) { renderbufferStorageMultisample(Renderbuffer, samples, format, width, height); }
-        internal static void FramebufferRenderbuffer(uint attachment, int rb) { framebufferRenderbuffer(Framebuffer, attachment, Renderbuffer, (uint)rb); }
-        internal static uint CheckFramebufferStatus() { return checkFramebufferStatus(Framebuffer); }
-        internal static void FramebufferTexture2D(uint attachment, int texture) { framebufferTexture2D(Framebuffer, attachment, (uint)TextureTarget.Texture2D, (uint)texture, 0); }
-        internal static void Scissor(int x, int y, int width, int height) { scissor(x, y, width, height); }
-        internal static void BlitFramebuffer(int width, int height) { blitFramebuffer(0, 0, width, height, 0, 0, width, height, (uint)ClearBufferMask.ColorBufferBit, Nearest); }
-        internal static void GetProgram(int program, GetProgramParameterName pname, out int value) { getProgramiv((uint)program, (uint)pname, out value); }
-        internal static void GetShader(int shader, ShaderParameter pname, out int value) { getShaderiv((uint)shader, (uint)pname, out value); }
-        internal static string GetProgramInfoLog(int program) { return InfoLog(program, getProgramInfoLog); }
-        internal static string GetShaderInfoLog(int shader) { return InfoLog(shader, getShaderInfoLog); }
-
-        private static string InfoLog(int handle, InfoLogD f)
+        private static string InfoLog(uint handle, InfoLogD f)
         {
             var buffer = new byte[8192];
             int length;
-            f((uint)handle, buffer.Length, out length, buffer);
+            f(handle, buffer.Length, out length, buffer);
             return Encoding.ASCII.GetString(buffer, 0, Math.Max(0, Math.Min(length, buffer.Length)));
         }
 
-        /// <summary>Driver strings (version, renderer...).</summary>
-        public static string GetString(uint name) { return Marshal.PtrToStringAnsi(getString(name)); }
+        public string GetString(uint name) { return Marshal.PtrToStringAnsi(getString(name)); }
+        public int GetUniformLocation(uint program, string name) { return getUniformLocation(program, name); }
+        public void Hint(uint target, uint mode) { hint(target, mode); }
+        public void LineWidth(float width) { lineWidth(width); }
+        public void LinkProgram(uint program) { linkProgram(program); }
+        public void PixelStore(uint pname, int value) { pixelStorei(pname, value); }
+        public void PolygonOffset(float factor, float units) { polygonOffset(factor, units); }
+        public void ReadPixels(int x, int y, int width, int height, uint format, uint type, IntPtr pixels) { readPixels(x, y, width, height, format, type, pixels); }
 
-        internal static int GetUniformLocation(int program, string name) { return getUniformLocation((uint)program, name); }
-        internal static void Hint(HintTarget target, HintMode mode) { hint((uint)target, (uint)mode); }
-        internal static void LineWidth(float width) { lineWidth(width); }
-        internal static void LinkProgram(int program) { linkProgram((uint)program); }
-        internal static void PixelStore(PixelStoreParameter pname, int value) { pixelStorei((uint)pname, value); }
-        internal static void PolygonOffset(float factor, float units) { polygonOffset(factor, units); }
-
-        /// <summary>Reads RGBA bytes of the framebuffer (bottom-up rows), e.g. for offscreen tests.</summary>
-        public static void ReadPixels(int x, int y, int width, int height, byte[] rgba)
-        {
-            pixelStorei((uint)PixelStoreParameter.PackAlignment, 1);
-            GCHandle pin = GCHandle.Alloc(rgba, GCHandleType.Pinned);
-            try { readPixels(x, y, width, height, (uint)PixelFormat.Rgba, (uint)PixelType.UnsignedByte, pin.AddrOfPinnedObject()); }
-            finally { pin.Free(); }
-        }
-
-        internal static void ShaderSource(int shader, string source)
+        public void ShaderSource(uint shader, string source)
         {
             IntPtr text = Marshal.StringToHGlobalAnsi(source);
-            try { shaderSource((uint)shader, 1, new[] { text }, null); }
+            try { shaderSource(shader, 1, new[] { text }, null); }
             finally { Marshal.FreeHGlobal(text); }
         }
 
-        internal static void TexImage2D(TextureTarget target, int level, PixelInternalFormat internalFormat, int width, int height, int border, PixelFormat format, PixelType type, IntPtr pixels)
+        public void TexImage2D(uint target, int level, int internalFormat, int width, int height, int border, uint format, uint type, IntPtr pixels)
         {
-            texImage2D((uint)target, level, (int)internalFormat, width, height, border, (uint)format, (uint)type, pixels);
+            texImage2D(target, level, internalFormat, width, height, border, format, type, pixels);
         }
 
-        internal static void TexParameter(TextureTarget target, TextureParameterName pname, int value) { texParameteri((uint)target, (uint)pname, value); }
-        // counted for GlFrameProfile (glDrawArrays and glDrawElements calls, glUniform* calls)
-        internal static long DrawCalls, UniformCalls;
+        public void TexParameter(uint target, uint pname, int value) { texParameteri(target, pname, value); }
+        public void Uniform1(int location, float v) { uniform1f(location, v); }
+        public void Uniform1(int location, int v) { uniform1i(location, v); }
+        public void Uniform2(int location, float x, float y) { uniform2f(location, x, y); }
+        public void Uniform3(int location, float x, float y, float z) { uniform3f(location, x, y, z); }
+        public void Uniform4(int location, float x, float y, float z, float w) { uniform4f(location, x, y, z, w); }
+        public void UniformMatrix4(int location, int count, bool transpose, float[] value) { uniformMatrix4fv(location, count, transpose ? (byte)1 : (byte)0, value); }
+        public void UseProgram(uint program) { useProgram(program); }
+        public void VertexAttrib4(uint index, float x, float y, float z, float w) { vertexAttrib4f(index, x, y, z, w); }
+        public void VertexAttribPointer(uint index, int size, uint type, bool normalized, int stride, IntPtr offset) { vertexAttribPointer(index, size, type, normalized ? (byte)1 : (byte)0, stride, offset); }
+        public void Viewport(int x, int y, int width, int height) { viewport(x, y, width, height); }
 
-        // GL_TIME_ELAPSED queries (desktop GL 3.3), for GlFrameProfile; null where the context has none
-        internal static bool HasTimerQuery { get { return genQueries != null && beginQuery != null && endQuery != null && getQueryObjectui64v != null; } }
-        internal static int GenQuery() { uint q; genQueries(1, out q); return (int)q; }
-        internal static void BeginTimeElapsed(int query) { beginQuery(0x88BF, (uint)query); }
-        internal static void EndTimeElapsed() { endQuery(0x88BF); }
-        internal static ulong QueryResult(int query) { ulong v; getQueryObjectui64v((uint)query, 0x8866, out v); return v; }
-
-        internal static void Uniform1(int location, float v) { UniformCalls++; uniform1f(location, v); }
-        internal static void Uniform1(int location, int v) { UniformCalls++; uniform1i(location, v); }
-        internal static void Uniform2(int location, float x, float y) { UniformCalls++; uniform2f(location, x, y); }
-        internal static void Uniform3(int location, float x, float y, float z) { UniformCalls++; uniform3f(location, x, y, z); }
-        internal static void Uniform4(int location, float x, float y, float z, float w) { UniformCalls++; uniform4f(location, x, y, z, w); }
-        internal static void UniformMatrix4(int location, int count, bool transpose, float[] value) { UniformCalls++; uniformMatrix4fv(location, count, transpose ? (byte)1 : (byte)0, value); }
-        internal static void UseProgram(int program) { useProgram((uint)program); }
-        internal static void VertexAttrib4(int index, float x, float y, float z, float w) { vertexAttrib4f((uint)index, x, y, z, w); }
-        internal static void VertexAttribPointer(int index, int size, VertexAttribPointerType type, bool normalized, int stride, IntPtr offset) { vertexAttribPointer((uint)index, size, (uint)type, normalized ? (byte)1 : (byte)0, stride, offset); }
-        internal static void Viewport(int x, int y, int width, int height) { viewport(x, y, width, height); }
-
-        #endregion
+        // GL_TIME_ELAPSED queries (desktop GL 3.3); null where the context has none
+        public bool HasTimerQuery { get { return genQueries != null && beginQuery != null && endQuery != null && getQueryObjectui64v != null; } }
+        public int GenQuery() { uint q; genQueries(1, out q); return (int)q; }
+        public void BeginTimeElapsed(int query) { beginQuery(0x88BF, (uint)query); }
+        public void EndTimeElapsed() { endQuery(0x88BF); }
+        public ulong QueryResult(int query) { ulong v; getQueryObjectui64v((uint)query, 0x8866, out v); return v; }
     }
 }
