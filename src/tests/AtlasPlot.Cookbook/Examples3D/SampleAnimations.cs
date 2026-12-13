@@ -49,12 +49,12 @@ namespace AtlasPlot.Cookbook
             for (int i = 0; i < n; i++)
             {
                 all[i] = true;
-                dashes[i] = circuit.Distance[i] % 15 < 6;
+                dashes[i] = circuit.Distance[i] % 24 < 10;
             }
             Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], all, Asphalt);   // asphalt, then the paint on it
-            Ribbon(plot, circuit, i => circuit.WidthLeft[i] - 1.4, i => circuit.WidthLeft[i] - 0.4, all, Paint);
-            Ribbon(plot, circuit, i => -circuit.WidthRight[i] + 0.4, i => -circuit.WidthRight[i] + 1.4, all, Paint);
-            Ribbon(plot, circuit, i => -0.3, i => 0.3, dashes, Paint);
+            Ribbon(plot, circuit, i => circuit.WidthLeft[i] - 2.4, i => circuit.WidthLeft[i] - 0.8, all, Paint);
+            Ribbon(plot, circuit, i => -circuit.WidthRight[i] + 0.8, i => -circuit.WidthRight[i] + 2.4, all, Paint);
+            Ribbon(plot, circuit, i => -0.6, i => 0.6, dashes, Paint);
             var start = new bool[n];
             start[0] = true;
             Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], start, Paint);

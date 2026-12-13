@@ -39,7 +39,7 @@ namespace AtlasPlot.Cookbook.Pages
             Frame(plot);
         }
 
-        [Recipe("Poses along a track", "Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 15 so they can be seen. The ground and the track are drawn as ground (IsGround): under the cars, whatever their depth.")]
+        [Recipe("Poses along a track", "Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 8 so they can be seen (the track is drawn wider to match). The ground and the track are drawn as ground (IsGround): under the cars, whatever their depth.")]
         public static void Trajectory(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
@@ -50,7 +50,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int k = 0; k < 6; k++)
             {
                 var pose = new Transform3D();
-                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 15, heightScale: 1);
+                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 8, heightScale: 1);
                 SampleAnimations.AddCar(plot, pose, palette.GetColor(k));
             }
             plot.Camera.Azimuth = -20;
@@ -68,7 +68,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int k = 0; k < 6; k++)
             {
                 var pose = new Transform3D();
-                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 15, heightScale: 4);
+                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 8, heightScale: 4);
                 foreach (TriSurface3D part in SampleAnimations.AddCar(plot, pose, palette.GetColor(k)))
                     part.IgnoreAxisScale = true;
             }

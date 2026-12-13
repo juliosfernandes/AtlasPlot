@@ -26,21 +26,37 @@ namespace AtlasPlot.Cookbook
 
     /// <summary>
     /// A race circuit for the samples: the center line and widths of a real track (Interlagos, from the TUMFTM
-    /// racetrack database, see Assets/README.md), a hill under it, and a lap driven at a speed limited by the grip in
-    /// the corners (a simple lap-time model: full throttle and braking at constant rates, the corner speed from the
-    /// curvature). Everything is in meters, X east, Y north, Z up.
+    /// racetrack database, see Assets/README.md), drawn wider than it is, a hill under it, and a lap driven at a speed
+    /// limited by the grip in the corners (a simple lap-time model: full throttle and braking at constant rates, the
+    /// corner speed from the curvature), scaled to 40 km/h in the slowest corner and 350 km/h at the fastest point.
+    /// Everything is in meters, X east, Y north, Z up.
     /// </summary>
     public sealed class RaceCircuit
     {
         private const double LateralGrip = 15, Acceleration = 7, Braking = 16, TopSpeed = 80;   // m/s² and m/s
+
+        /// <summary>The slowest corner and the fastest point of the lap, in km/h: the speeds are scaled to this range.</summary>
+        public const double SlowestSpeed = 40, FastestSpeed = 350;
+
+        /// <summary>
+        /// The track is drawn this many times wider than the real one (at most <see cref="MaxWidth"/> meters), so that
+        /// the cars, drawn larger than life to be seen from afar, fit on it.
+        /// </summary>
+        public const double Widening = 2.5, MaxWidth = 36;
 
         private RaceCircuit(double[] x, double[] y, double[] right, double[] left)
         {
             int n = x.Length;
             X = Smooth(x, 3);
             Y = Smooth(y, 3);
-            WidthRight = right;
-            WidthLeft = left;
+            WidthRight = new double[n];
+            WidthLeft = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                double k = Math.Min(Widening, MaxWidth / (right[i] + left[i]));
+                WidthRight[i] = right[i] * k;
+                WidthLeft[i] = left[i] * k;
+            }
             Z = new double[n];
             for (int i = 0; i < n; i++) Z[i] = Elevation(X[i], Y[i]);
 
@@ -87,6 +103,11 @@ namespace AtlasPlot.Cookbook
                     v[i] = Math.Min(v[i], Math.Sqrt(v[j] * v[j] + 2 * Braking * (Distance[i + 1] - Distance[i])));
                 }
             }
+            // the same profile, scaled so the slowest corner and the fastest point have the speeds asked for
+            double vMin = double.MaxValue, vMax = 0;
+            foreach (double s in v) { vMin = Math.Min(vMin, s); vMax = Math.Max(vMax, s); }
+            for (int i = 0; i < n; i++)
+                v[i] = (SlowestSpeed + (v[i] - vMin) / (vMax - vMin) * (FastestSpeed - SlowestSpeed)) / 3.6;
             Speed = v;
 
             // time at each point (the last entry is the lap time)
@@ -125,9 +146,9 @@ namespace AtlasPlot.Cookbook
         public double[] Y { get; }
         /// <summary>Height of the ground under the center line.</summary>
         public double[] Z { get; }
-        /// <summary>Track width right of the center line.</summary>
+        /// <summary>Track width right of the center line, as drawn (see <see cref="Widening"/>).</summary>
         public double[] WidthRight { get; }
-        /// <summary>Track width left of the center line.</summary>
+        /// <summary>Track width left of the center line, as drawn (see <see cref="Widening"/>).</summary>
         public double[] WidthLeft { get; }
         /// <summary>Unit vector pointing left of the direction of travel.</summary>
         public double[] NormalX { get; }
