@@ -1,0 +1,106 @@
+// Times what a redraw costs while the user turns a 3D view or an animation plays: the whole figure, each element,
+// and the stages of a 3D axes (collecting the scene, the painter's sort, painting with Skia).
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using AtlasPlot;
+using AtlasPlot.Animations;
+using AtlasPlot.Cookbook;
+using AtlasPlot.Skia;
+using AtlasPlot.Skia.Plot3D;
+using SkiaSharp;
+
+namespace AtlasPlot.Benchmark
+{
+    internal static class Program
+    {
+        private const int Width = 1000, Height = 700, Frames = 30;
+
+        private static int Main(string[] args)
+        {
+            EmbeddedFonts.UseForScottPlot();
+            string[] slugs = args.Length > 0 ? args : new[]
+            {
+                "layout-insets-both-ways", "animations-interlagos", "animations-whole-figure",
+                "3d-auto-trajectory", "3d-auto-scattered", "3d-auto-grid",
+            };
+            foreach (string slug in slugs)
+            {
+                Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug);
+                if (recipe == null) { Console.WriteLine("no recipe " + slug); continue; }
+                Run(recipe);
+            }
+            return 0;
+        }
+
+        private static void Run(Recipe recipe)
+        {
+            Figure figure = recipe.CreateFigure();
+            List<AnimationPlayer> players = figure.Elements.OfType<PlayerOverlay>().Select(o => o.Player).ToList();
+            using (SKSurface surface = SKSurface.Create(new SKImageInfo(Width, Height)))
+            {
+                SKCanvas canvas = surface.Canvas;
+                for (int i = 0; i < 3; i++) SkiaBackend.Render(figure, canvas, Width, Height);
+
+                var watch = Stopwatch.StartNew();
+                for (int i = 0; i < Frames; i++) { Step(figure, players, i); SkiaBackend.Render(figure, canvas, Width, Height); }
+                double total = watch.Elapsed.TotalMilliseconds / Frames;
+                Console.WriteLine("{0}: {1:F1} ms per frame ({2:F0} fps), {3}x{4}", recipe.Slug, total, 1000 / total, Width, Height);
+
+                foreach (ElementLayout item in figure.Layout(Width, Height))
+                {
+                    watch.Restart();
+                    for (int i = 0; i < Frames; i++)
+                    {
+                        Step(figure, players, i);
+                        SkiaBackend.RenderElements(figure, canvas, Width, Height, new[] { item }, false);
+                    }
+                    Console.WriteLine("  {0,-14} {1,5:F0}x{2,-4:F0} {3,7:F1} ms", item.Element.GetType().Name, item.Rect.Width, item.Rect.Height,
+                        watch.Elapsed.TotalMilliseconds / Frames);
+                    var axes = item.Element as Axes3D;
+                    if (axes != null) Stages(axes, canvas, item.Rect);
+                }
+            }
+        }
+
+        // what the interaction or the animation changes between frames
+        private static void Step(Figure figure, List<AnimationPlayer> players, int i)
+        {
+            if (players.Count > 0) { foreach (AnimationPlayer p in players) p.Seek((p.Time + 0.1) % Math.Max(0.1, p.Duration)); }
+            else foreach (Axes3D a in figure.Elements.OfType<Axes3D>()) a.Plot.Camera.Azimuth += 3;
+        }
+
+        private static void Stages(Axes3D axes, SKCanvas canvas, PixelRect rect)
+        {
+            int w = (int)Math.Round(rect.Width), h = (int)Math.Round(rect.Height);
+            double collect = 0, zoom = 0, sort = 0, paint = 0;
+            int primitives = 0;
+            var watch = new Stopwatch();
+            for (int i = 0; i < Frames; i++)
+            {
+                axes.Plot.Camera.Azimuth += 3;
+                var backend = new SkiaBackend3D();
+                watch.Restart();
+                axes.Plot.RenderScreen(backend, w, h);
+                collect += watch.Elapsed.TotalMilliseconds;
+                if (axes.AutoZoomOnRender)
+                {
+                    watch.Restart();
+                    axes.Plot.AutoZoom();
+                    backend = new SkiaBackend3D();
+                    axes.Plot.RenderScreen(backend, w, h);
+                    zoom += watch.Elapsed.TotalMilliseconds;
+                }
+                watch.Restart();
+                primitives = backend.GetSortedPrimitives().Count();
+                sort += watch.Elapsed.TotalMilliseconds;
+                watch.Restart();
+                backend.Paint(canvas);   // sorts again inside
+                paint += watch.Elapsed.TotalMilliseconds;
+            }
+            Console.WriteLine("    collect {0:F1}, auto zoom + collect again {1:F1}, sort {2:F1}, sort + paint {3:F1} ms; {4} primitives",
+                collect / Frames, zoom / Frames, sort / Frames, paint / Frames, primitives);
+        }
+    }
+}

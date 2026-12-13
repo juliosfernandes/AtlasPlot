@@ -1,0 +1,27 @@
+<!--
+  Times the Skia render of a few cookbook recipes as interaction and animation redraw them (camera turning, player
+  seeking), element by element, with the 3D axes split into its stages. .NET 8 (`dotnet run -c Release`, see the
+  linux job of the CI); not part of AtlasPlot.sln. Arguments: recipe slugs (default: a set of 3D and animated ones).
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\AtlasPlot.Cookbook\Recipe.cs;..\AtlasPlot.Cookbook\SampleData.cs;..\AtlasPlot.Cookbook\Simulate.cs" />
+    <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
+    <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="7.3.0.3" />
+    <!-- the 2D axes' ScottPlot (a plain reference does not flow through the core's project reference) -->
+    <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
+  </ItemGroup>
+</Project>
