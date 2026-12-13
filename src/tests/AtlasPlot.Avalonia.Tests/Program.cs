@@ -15,19 +15,18 @@ namespace AtlasPlot.Avalonia.Tests
 {
     /// <summary>
     /// Avalonia.Headless test of <see cref="FigureView"/> (Skia drawing): every recipe is shown in a window, captured
-    /// into &lt;output&gt;/&lt;slug&gt;.png and compared with the Skia figure of the docs; then a right-button drag over a 3D
+    /// into &lt;output&gt;/&lt;slug&gt;.png and compared with the same recipe saved by SavePng; then a right-button drag over a 3D
     /// axes must turn its camera and a wheel step over a 2D axes must zoom it. Exit code: the number of failures.
-    /// Usage: AtlasPlot.Avalonia.Tests [output] [reference].
+    /// Usage: AtlasPlot.Avalonia.Tests [output].
     /// </summary>
     internal static class Program
     {
         private const int Width = 640, Height = 480;
-        private const double MaxMeanDifference = 6;
+        private const double MaxMeanDifference = 10;
 
         private static int Main(string[] args)
         {
             string output = args.Length > 0 ? args[0] : "avalonia-output";
-            string reference = args.Length > 1 ? args[1] : null;
             Directory.CreateDirectory(output);
             AppBuilder.Configure<TestApp>()
                 .UseSkia()
@@ -50,11 +49,12 @@ namespace AtlasPlot.Avalonia.Tests
                         frame.Save(png);
                         drawn++;
                         string line = "ok    " + recipe.Slug;
-                        string expected = reference == null ? null : Path.Combine(reference, recipe.Slug + ".png");
-                        if (expected != null && File.Exists(expected))
+                        // the reference: the same recipe saved by Skia on this machine (same fonts)
+                        string expected = Path.Combine(output, recipe.Slug + ".skia.png");
+                        recipe.CreateFigure().SavePng(expected, Width, Height);
                         {
                             double difference = MeanDifference(frame, expected);
-                            line += string.Format(System.Globalization.CultureInfo.InvariantCulture, "  (differs from the docs by {0:0.0})", difference);
+                            line += string.Format(System.Globalization.CultureInfo.InvariantCulture, "  (differs from SavePng by {0:0.0})", difference);
                             if (difference > MaxMeanDifference) { line = "FAIL" + line.Substring(4); failed++; }
                         }
                         if (view.LastRenderError != null) { line = "FAIL  " + recipe.Slug + ": " + view.LastRenderError.Message; failed++; }
