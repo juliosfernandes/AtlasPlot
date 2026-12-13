@@ -26,7 +26,7 @@ $commit = (git -C $src rev-parse HEAD).Trim()
 
 $bin = Join-Path $WorkDir "bin"
 if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
-dotnet build (Join-Path $here "ScottPlot.Net461.csproj") -c Release -o $bin `
+dotnet build (Join-Path $here "ScottPlot.Net461.csproj") -c Release -f net461 -o $bin `
     "-p:ScottPlotSrc=$core" "-p:ScottPlotVersion=$($ScottPlotTag.TrimStart('v'))" "-p:SkiaSharpVersion=$SkiaSharpVersion" `
     "-p:BaseIntermediateOutputPath=$WorkDir/obj/" -v:minimal -clp:NoSummary
 if ($LASTEXITCODE) { throw "dotnet build failed" }
@@ -34,9 +34,9 @@ if ($LASTEXITCODE) { throw "dotnet build failed" }
 # the same sources for netstandard2.0 (SDK-style projects get SkiaSharp and its natives from NuGet themselves)
 $binStd = Join-Path $WorkDir "bin-netstandard"
 if (Test-Path $binStd) { Remove-Item -Recurse -Force $binStd }
-dotnet build (Join-Path $here "ScottPlot.Net461.csproj") -c Release -o $binStd "-p:TargetFramework=netstandard2.0" `
+dotnet build (Join-Path $here "ScottPlot.Net461.csproj") -c Release -f netstandard2.0 -o $binStd `
     "-p:ScottPlotSrc=$core" "-p:ScottPlotVersion=$($ScottPlotTag.TrimStart('v'))" "-p:SkiaSharpVersion=$SkiaSharpVersion" `
-    "-p:BaseIntermediateOutputPath=$WorkDir/obj-netstandard/" -v:minimal -clp:NoSummary
+    "-p:BaseIntermediateOutputPath=$WorkDir/obj/" -v:minimal -clp:NoSummary
 if ($LASTEXITCODE) { throw "dotnet build (netstandard2.0) failed" }
 
 if (Test-Path $Output) { Remove-Item -Recurse -Force $Output }

@@ -1,12 +1,12 @@
 <!--
-  Builds the ScottPlot 5 core (upstream sources, unchanged) as a .NET Framework 4.6.1 library.
+  Builds the ScottPlot 5 core (upstream sources, unchanged) as a .NET Framework 4.6.1 library, and for netstandard2.0.
   ScottPlot is written in C# 12, which VS2017 cannot compile, so this project is built with the dotnet SDK
   (tools/scottplot/build.ps1 or the scottplot workflow) and AtlasPlot references the binaries in libs/ScottPlot.
   ScottPlotSrc: the folder src/ScottPlot5/ScottPlot5 of a ScottPlot checkout.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net461</TargetFramework>
+    <TargetFrameworks>net461;netstandard2.0</TargetFrameworks>
     <LangVersion>12</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
