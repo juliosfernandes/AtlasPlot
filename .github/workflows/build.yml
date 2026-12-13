@@ -137,7 +137,7 @@ jobs:
           dotnet workload install wasm-tools-net8 > /dev/null
           dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal
           (cd blazor-out/wwwroot && nohup python3 -m http.server 8000 > /dev/null 2>&1 &)
-          pip install -q playwright
+          pip install -q playwright pillow
           python3 -m playwright install --with-deps chromium > /dev/null
           python3 src/tests/AtlasPlot.Blazor.Demo/smoke.py http://localhost:8000/ blazor.png
       - uses: actions/upload-artifact@v4
