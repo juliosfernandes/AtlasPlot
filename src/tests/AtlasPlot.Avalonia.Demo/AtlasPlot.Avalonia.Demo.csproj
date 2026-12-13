@@ -20,5 +20,7 @@
     <ProjectReference Include="..\..\AtlasPlot.Avalonia\AtlasPlot.Avalonia.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <!-- the 2D axes' ScottPlot (a plain reference does not flow through the core's project reference) -->
+    <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
   </ItemGroup>
 </Project>
