@@ -104,6 +104,15 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void BeginFrame(PixelSize canvasSize)
         {
+            GlFrameProfile profile = GlFrameProfile.Current;
+            if (profile == null) { BeginFrameCore(canvasSize); return; }
+            long start = GlFrameProfile.Now();
+            BeginFrameCore(canvasSize);
+            profile.Backend += GlFrameProfile.Since(start);
+        }
+
+        private void BeginFrameCore(PixelSize canvasSize)
+        {
             size = canvasSize;
             frame++;
             zOrder = 0;
@@ -207,6 +216,15 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
+            GlFrameProfile profile = GlFrameProfile.Current;
+            if (profile == null) { DrawCore(mesh, kind, toClip, style); return; }
+            long start = GlFrameProfile.Now();
+            DrawCore(mesh, kind, toClip, style);
+            profile.Backend += GlFrameProfile.Since(start);
+        }
+
+        private void DrawCore(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
+        {
             if (mesh == null || mesh.IsEmpty) return;
             if (ScreenSpaceStrokes && kind != PrimitiveKind.Triangles)
             {
@@ -243,7 +261,13 @@ namespace AtlasPlot.OpenGL
             if (kind == PrimitiveKind.Lines || kind == PrimitiveKind.LineStrip) GL.LineWidth(style.LineWidth);
             if (kind == PrimitiveKind.Triangles && style.Depth == DepthMode.ReadOnly && SortTransparentTriangles
                 && mesh.ElementCount / 3 <= MaxSortedTriangles)
-                gl.DrawWithIndices(PrimitiveType.Triangles, SortBackToFront(mesh, toClip));
+            {
+                GlFrameProfile profile = GlFrameProfile.Current;
+                long start = profile == null ? 0 : GlFrameProfile.Now();
+                uint[] order = SortBackToFront(mesh, toClip);
+                if (profile != null) profile.Sort += GlFrameProfile.Since(start);
+                gl.DrawWithIndices(PrimitiveType.Triangles, order);
+            }
             else
                 gl.Draw(ToGl(kind));
             GL.LineWidth(1f);
@@ -258,7 +282,13 @@ namespace AtlasPlot.OpenGL
             var cache = points ? pointQuads : lineQuads;
             GlStrokeMesh quads;
             if (!cache.TryGetValue(mesh, out quads)) { quads = new GlStrokeMesh(); cache[mesh] = quads; }
-            if (quads.UploadedVersion != mesh.Version) { quads.Upload(mesh, kind); UploadCount++; }
+            if (quads.UploadedVersion != mesh.Version)
+            {
+                long start = GlFrameProfile.Now();
+                quads.Upload(mesh, kind);
+                UploadCount++;
+                CountUpload(start);
+            }
             quads.LastUsedFrame = frame;
             if (!quads.HasColors && !style.Color.HasValue) return;
 
@@ -294,6 +324,15 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
+            GlFrameProfile profile = GlFrameProfile.Current;
+            if (profile == null) { DrawTextCore(text, anchor, fontSizePx, color, alignment); return; }
+            long start = GlFrameProfile.Now();
+            DrawTextCore(text, anchor, fontSizePx, color, alignment);
+            profile.Backend += GlFrameProfile.Since(start);
+        }
+
+        private void DrawTextCore(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
+        {
             GL.Disable(EnableCap.DepthTest);
             TextLayout.DrawLines(text, anchor, fontSizePx, alignment, labels.Measure,
                 (line, lineAnchor, lineAlignment) => labels.DrawText(textShader, size, line, lineAnchor, fontSizePx, color, lineAlignment));
@@ -302,6 +341,15 @@ namespace AtlasPlot.OpenGL
 
         /// <inheritdoc/>
         public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
+        {
+            GlFrameProfile profile = GlFrameProfile.Current;
+            if (profile == null) { DrawTextInFrameCore(text, frame, color, alignment, depth); return; }
+            long start = GlFrameProfile.Now();
+            DrawTextInFrameCore(text, frame, color, alignment, depth);
+            profile.Backend += GlFrameProfile.Since(start);
+        }
+
+        private void DrawTextInFrameCore(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
             if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
             else GL.Enable(EnableCap.DepthTest);
@@ -328,11 +376,21 @@ namespace AtlasPlot.OpenGL
             }
             if (gl.UploadedVersion != mesh.Version)
             {
+                long start = GlFrameProfile.Now();
                 gl.Upload(mesh);
                 UploadCount++;
+                CountUpload(start);
             }
             gl.LastUsedFrame = frame;
             return gl;
+        }
+
+        private static void CountUpload(long start)
+        {
+            GlFrameProfile profile = GlFrameProfile.Current;
+            if (profile == null) return;
+            profile.MeshUpload += GlFrameProfile.Since(start);
+            profile.MeshUploads++;
         }
 
         /// <summary>Triangle indices ordered from farthest to nearest for the given transform.</summary>

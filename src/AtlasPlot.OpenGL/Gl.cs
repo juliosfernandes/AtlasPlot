@@ -114,6 +114,10 @@ namespace AtlasPlot.OpenGL
             enable = Load<UIntD>(get, "glEnable");
             enableVertexAttribArray = Load<UIntD>(get, "glEnableVertexAttribArray");
             finish = Load<VoidD>(get, "glFinish");
+            genQueries = Load<GenD>(get, "glGenQueries");
+            beginQuery = Load<UIntUIntD>(get, "glBeginQuery");
+            endQuery = Load<UIntD>(get, "glEndQuery");
+            getQueryObjectui64v = Load<GetQueryObjectUi64D>(get, "glGetQueryObjectui64v");
             genBuffers = Load<GenD>(get, "glGenBuffers");
             generateMipmap = Load<UIntD>(get, "glGenerateMipmap");
             genTextures = Load<GenD>(get, "glGenTextures");
@@ -175,6 +179,7 @@ namespace AtlasPlot.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate uint CreateShaderD(uint type);
         [UnmanagedFunctionPointer(Api)] private delegate void DeleteD(int n, ref uint handle);
         [UnmanagedFunctionPointer(Api)] private delegate void GenD(int n, out uint handle);
+        [UnmanagedFunctionPointer(Api)] private delegate void GetQueryObjectUi64D(uint id, uint pname, out ulong value);
         [UnmanagedFunctionPointer(Api)] private delegate void DepthMaskD(byte flag);
         [UnmanagedFunctionPointer(Api)] private delegate void DrawArraysD(uint mode, int first, int count);
         [UnmanagedFunctionPointer(Api)] private delegate void DrawElementsD(uint mode, int count, uint type, IntPtr indices);
@@ -219,6 +224,10 @@ namespace AtlasPlot.OpenGL
         private static DrawArraysD drawArrays;
         private static DrawElementsD drawElements;
         private static VoidD finish;
+        private static GenD genQueries;
+        private static UIntUIntD beginQuery;
+        private static UIntD endQuery;
+        private static GetQueryObjectUi64D getQueryObjectui64v;
         private static GenD genBuffers, genTextures, genVertexArrays;
         private static GetErrorD getError;
         private static InfoLogD getProgramInfoLog, getShaderInfoLog;
@@ -281,8 +290,8 @@ namespace AtlasPlot.OpenGL
         internal static void DetachShader(int program, int shader) { detachShader((uint)program, (uint)shader); }
         internal static void Disable(EnableCap cap) { disable((uint)cap); }
         internal static void DisableVertexAttribArray(int index) { disableVertexAttribArray((uint)index); }
-        internal static void DrawArrays(PrimitiveType mode, int first, int count) { drawArrays((uint)mode, first, count); }
-        internal static void DrawElements(PrimitiveType mode, int count, DrawElementsType type, IntPtr indices) { drawElements((uint)mode, count, (uint)type, indices); }
+        internal static void DrawArrays(PrimitiveType mode, int first, int count) { DrawCalls++; drawArrays((uint)mode, first, count); }
+        internal static void DrawElements(PrimitiveType mode, int count, DrawElementsType type, IntPtr indices) { DrawCalls++; drawElements((uint)mode, count, (uint)type, indices); }
         internal static void Enable(EnableCap cap) { enable((uint)cap); }
         internal static void EnableVertexAttribArray(int index) { enableVertexAttribArray((uint)index); }
         /// <summary>glFinish: waits until the GPU has done every command (timings, tests).</summary>
@@ -358,12 +367,22 @@ namespace AtlasPlot.OpenGL
         }
 
         internal static void TexParameter(TextureTarget target, TextureParameterName pname, int value) { texParameteri((uint)target, (uint)pname, value); }
-        internal static void Uniform1(int location, float v) { uniform1f(location, v); }
-        internal static void Uniform1(int location, int v) { uniform1i(location, v); }
-        internal static void Uniform2(int location, float x, float y) { uniform2f(location, x, y); }
-        internal static void Uniform3(int location, float x, float y, float z) { uniform3f(location, x, y, z); }
-        internal static void Uniform4(int location, float x, float y, float z, float w) { uniform4f(location, x, y, z, w); }
-        internal static void UniformMatrix4(int location, int count, bool transpose, float[] value) { uniformMatrix4fv(location, count, transpose ? (byte)1 : (byte)0, value); }
+        // counted for GlFrameProfile (glDrawArrays and glDrawElements calls, glUniform* calls)
+        internal static long DrawCalls, UniformCalls;
+
+        // GL_TIME_ELAPSED queries (desktop GL 3.3), for GlFrameProfile; null where the context has none
+        internal static bool HasTimerQuery { get { return genQueries != null && beginQuery != null && endQuery != null && getQueryObjectui64v != null; } }
+        internal static int GenQuery() { uint q; genQueries(1, out q); return (int)q; }
+        internal static void BeginTimeElapsed(int query) { beginQuery(0x88BF, (uint)query); }
+        internal static void EndTimeElapsed() { endQuery(0x88BF); }
+        internal static ulong QueryResult(int query) { ulong v; getQueryObjectui64v((uint)query, 0x8866, out v); return v; }
+
+        internal static void Uniform1(int location, float v) { UniformCalls++; uniform1f(location, v); }
+        internal static void Uniform1(int location, int v) { UniformCalls++; uniform1i(location, v); }
+        internal static void Uniform2(int location, float x, float y) { UniformCalls++; uniform2f(location, x, y); }
+        internal static void Uniform3(int location, float x, float y, float z) { UniformCalls++; uniform3f(location, x, y, z); }
+        internal static void Uniform4(int location, float x, float y, float z, float w) { UniformCalls++; uniform4f(location, x, y, z, w); }
+        internal static void UniformMatrix4(int location, int count, bool transpose, float[] value) { UniformCalls++; uniformMatrix4fv(location, count, transpose ? (byte)1 : (byte)0, value); }
         internal static void UseProgram(int program) { useProgram((uint)program); }
         internal static void VertexAttribPointer(int index, int size, VertexAttribPointerType type, bool normalized, int stride, IntPtr offset) { vertexAttribPointer((uint)index, size, (uint)type, normalized ? (byte)1 : (byte)0, stride, offset); }
         internal static void Viewport(int x, int y, int width, int height) { viewport(x, y, width, height); }

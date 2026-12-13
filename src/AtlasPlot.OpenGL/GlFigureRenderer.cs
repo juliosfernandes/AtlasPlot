@@ -55,7 +55,11 @@ namespace AtlasPlot.OpenGL
             if (figure == null) throw new ArgumentNullException(nameof(figure));
             if (width < 1 || height < 1) return;
             EnsureLoaded();
+            GlFrameProfile profile = GlFrameProfile.Current;
+            long frameStart = 0, drawCalls = GL.DrawCalls, uniformCalls = GL.UniformCalls;
+            if (profile != null) frameStart = BeginProfile(profile);
             IReadOnlyList<ElementLayout> layout = figure.Layout(width, height);
+            if (profile != null) profile.Layout += GlFrameProfile.Since(frameStart);
 
             // 3D axes first, each into its own framebuffer (they bind their own framebuffers and state)
             var used = new HashSet<Axes3D>();
@@ -67,7 +71,9 @@ namespace AtlasPlot.OpenGL
                 if (r.Width < 1 || r.Height < 1) continue;
                 AxesTarget target;
                 if (!axesTargets.TryGetValue(axes, out target)) axesTargets[axes] = target = new AxesTarget(Samples);
+                long start = GlFrameProfile.Now();
                 target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height);
+                if (profile != null) profile.Axes3D += GlFrameProfile.Since(start);
                 used.Add(axes);
             }
             foreach (Axes3D gone in new List<Axes3D>(axesTargets.Keys))
@@ -103,6 +109,36 @@ namespace AtlasPlot.OpenGL
             LastLayerCount = layer;
             GL.BindVertexArray(0);
             GL.UseProgram(0);
+            if (profile != null) EndProfile(profile, frameStart, drawCalls, uniformCalls);
+        }
+
+        private int timerQuery;
+        private bool timerFailed;
+
+        private long BeginProfile(GlFrameProfile profile)
+        {
+            GL.Finish();   // the previous frame's GPU work is not this one's
+            profile.HasGpuTimer = GL.HasTimerQuery && !timerFailed;
+            if (profile.HasGpuTimer)
+            {
+                if (timerQuery == 0) timerQuery = GL.GenQuery();
+                GL.BeginTimeElapsed(timerQuery);
+                if (GL.GetError() != 0) { timerFailed = true; profile.HasGpuTimer = false; }
+            }
+            return GlFrameProfile.Now();
+        }
+
+        private void EndProfile(GlFrameProfile profile, long frameStart, long drawCalls, long uniformCalls)
+        {
+            profile.Total += GlFrameProfile.Since(frameStart);
+            if (profile.HasGpuTimer) GL.EndTimeElapsed();
+            long start = GlFrameProfile.Now();
+            GL.Finish();
+            profile.Finish += GlFrameProfile.Since(start);
+            if (profile.HasGpuTimer) profile.Gpu += GL.QueryResult(timerQuery) / 1e6;
+            profile.DrawCalls += GL.DrawCalls - drawCalls;
+            profile.UniformCalls += GL.UniformCalls - uniformCalls;
+            profile.Frames++;
         }
 
         // the elements between two 3D axes (and the title), drawn by Skia into a transparent layer, shown as a texture
@@ -115,15 +151,19 @@ namespace AtlasPlot.OpenGL
             {
                 using (SKSurface surface = SKSurface.Create(info, pin.AddrOfPinnedObject(), width * 4))
                 {
+                    long start = GlFrameProfile.Now();
                     surface.Canvas.Clear(SKColors.Transparent);
                     SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title);
                     surface.Canvas.Flush();
+                    if (GlFrameProfile.Current != null) GlFrameProfile.Current.Skia += GlFrameProfile.Since(start);
                 }
                 while (layerTextures.Count <= index) layerTextures.Add(NewTexture());
                 GL.BindTexture(TextureTarget.Texture2D, layerTextures[index]);
+                long upload = GlFrameProfile.Now();
                 GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
                 GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, width, height, 0, PixelFormat.Rgba,
                               PixelType.UnsignedByte, pin.AddrOfPinnedObject());
+                if (GlFrameProfile.Current != null) GlFrameProfile.Current.TextureUpload += GlFrameProfile.Since(upload);
             }
             finally { pin.Free(); }
             DrawQuad(layerTextures[index], new PixelRect(0, 0, width, height), width, height, false);
