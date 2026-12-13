@@ -5,7 +5,9 @@
   After adding or removing a `.cs` file, run `python tools/gen_csproj.py`.
 - The core project `AtlasPlot` holds figures, axes, 2D (ScottPlot) and 3D plotting and the Skia renderer. It uses no
   System.Drawing and no OpenGL (OpenGL is `AtlasPlot.OpenGL`), and also builds as netstandard2.0
-  (`AtlasPlot.Standard.csproj`, without the 2D axes until the netstandard ScottPlot question is settled).
+  (`AtlasPlot.Standard.csproj`, with ScottPlot from `libs/ScottPlot/netstandard2.0`).
+- `AtlasPlot.Avalonia`, `AtlasPlot.Blazor` and the tests and demos under them are SDK-style (.NET 8) projects outside
+  AtlasPlot.sln, built and tested by the CI's linux job. Controls share `FigureHost` (input, menu, players, export).
 - Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
   `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Widgets/`,
   `Interactivity/`, `Animations/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only

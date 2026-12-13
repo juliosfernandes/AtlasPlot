@@ -9,6 +9,8 @@
 | `AtlasPlot` | figures, axes, layout, input, capabilities, colors; 2D axes (ScottPlot) and 3D axes (the Plot3D engine); the Skia renderer that draws them in z-order to the screen, PNG and SVG | SkiaSharp, ScottPlot (`libs/`); net461 and netstandard2.0, C# 7.3 |
 | `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes (`GlBackend3D`) and of whole figures (`GlFigureRenderer`) | |
 | `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
+| `AtlasPlot.Avalonia` | `FigureView` (OpenGL or Skia) | Avalonia 11; SDK-style, netstandard2.0 |
+| `AtlasPlot.Blazor` | `FigureView` component (Skia in WebAssembly) | SkiaSharp.Views.Blazor; SDK-style, .NET 8 |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
 | `tests/AtlasPlot.RenderTests` | renders every recipe for the docs | |
 | `tests/AtlasPlot.Demo` | demo application | |
@@ -25,7 +27,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
-| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures |
+| `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures, `FigureHost` (what every control does: input, context menu, players, export) |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
 | `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |

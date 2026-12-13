@@ -100,7 +100,6 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(5, "onmousemove", EventCallback.Factory.Create<MouseEventArgs>(this, OnMouseMove));
             b.AddAttribute(6, "onmouseleave", EventCallback.Factory.Create<MouseEventArgs>(this, e => host.Send(new UA.MouseLeave())));
             b.AddAttribute(7, "onwheel", EventCallback.Factory.Create<WheelEventArgs>(this, OnWheel));
-            b.AddEventPreventDefaultAttribute(8, "onwheel", true);
             b.AddAttribute(9, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyDown(ToKey(e.Key)))));
             b.AddAttribute(10, "onkeyup", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyUp(ToKey(e.Key)))));
             b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => Input.Reset()));
@@ -185,6 +184,7 @@ namespace AtlasPlot.Blazor
         {
             if (!firstRender) return;
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
+            await module.InvokeVoidAsync("init", element);
             timer = new Timer(_ => { var task = InvokeAsync(() => host.Tick()); }, null, 15, 15);
         }
 

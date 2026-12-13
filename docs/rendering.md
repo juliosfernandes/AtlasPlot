@@ -58,5 +58,15 @@ The control sends mouse and keys to the figure's `UserInputProcessor` (`control.
 `PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress on the bar,
 and fullscreen.
 
+`FigureView` (in `AtlasPlot.Avalonia`) does the same in Avalonia 11: with OpenGL in Avalonia's OpenGL control (OpenGL
+3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. With OpenGL the figure
+is laid out in physical pixels, with Skia in device-independent pixels. `FallbackReason` tells why OpenGL was given up.
+
+`FigureView` (in `AtlasPlot.Blazor`) is a Blazor component that draws with Skia in the browser (WebAssembly): the
+context menu saves PNG or SVG files and exports animations as GIFs, which the browser downloads. Call
+`EmbeddedFonts.UseForScottPlot()` once at startup, since a browser has no fonts for the 2D axes (3D axes always use
+the embedded Liberation Sans).
+
+The three controls share `FigureHost` (in `AtlasPlot.Interactivity`): input, context menu items, players, export.
 Other hosts can draw a figure in their own OpenGL context with `GlFigureRenderer` (in `AtlasPlot.OpenGL`).
 Without a window, render with `figure.SavePng(path, width, height)` ([Getting started](getting-started.md)).

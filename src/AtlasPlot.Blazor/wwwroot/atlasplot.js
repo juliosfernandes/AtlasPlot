@@ -15,3 +15,8 @@ export function toggleFullscreen(element) {
 }
 
 export function focus(element) { element.focus({ preventScroll: true }); }
+
+// the wheel zooms the figure, not the page (Blazor's own listeners are passive and cannot stop the scroll)
+export function init(element) {
+    element.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+}
