@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
-    /// Draws text for <see cref="OpenGlBackend"/> from the signed distance field atlas (<see cref="FontAtlas"/>,
+    /// Draws text for <see cref="GlBackend3D"/> from the signed distance field atlas (<see cref="FontAtlas"/>,
     /// Liberation Sans): one quad per glyph, no System.Drawing and no installed font. Layout uses the built-in
     /// metrics (<see cref="BuiltInTextMeasurer"/>), the same as SVG and Skia, so boxes and alignment match.
     /// </summary>

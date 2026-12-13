@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// Lines and markers as screen-space quads (no glLineWidth, no point sprites, no geometry shader, so the same

@@ -1,4 +1,6 @@
-namespace Plot3D.Rendering.OpenGL
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
+namespace AtlasPlot.OpenGL
 {
     /// <summary>Shading language and feature set the OpenGL backend targets.</summary>
     public enum GlProfile
@@ -10,7 +12,7 @@ namespace Plot3D.Rendering.OpenGL
         Es30,
     }
 
-    /// <summary>GLSL 3.30 sources used by <see cref="OpenGlBackend"/>.</summary>
+    /// <summary>GLSL 3.30 sources used by <see cref="GlBackend3D"/>.</summary>
     internal static class GlShaders
     {
         /// <summary>

@@ -1,6 +1,8 @@
 using System;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// GPU copy of a <see cref="MeshData"/>: one VAO with separate VBOs for positions (location 0),

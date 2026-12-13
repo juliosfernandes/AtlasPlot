@@ -1,11 +1,13 @@
 using System;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// Renders a plot offscreen at any size with the OpenGL context that is current, and returns the pixels: frames
     /// for animation exports, screenshots larger than the window. The plot's backend must be an
-    /// <see cref="OpenGlBackend"/> of this context. Create, use and dispose it with the same context current.
+    /// <see cref="GlBackend3D"/> of this context. Create, use and dispose it with the same context current.
     /// </summary>
     public sealed class GlFrameCapture : IDisposable
     {
@@ -35,6 +37,7 @@ namespace Plot3D.Rendering.OpenGL
             multisampled.Read(rgba, resolve);
         }
 
+        /// <summary>Frees the framebuffers (with the context current).</summary>
         public void Dispose()
         {
             multisampled.Dispose();
