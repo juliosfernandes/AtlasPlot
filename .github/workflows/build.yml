@@ -116,7 +116,7 @@ jobs:
       - name: Draw the 3D recipes with OpenGL
         run: dotnet run --project src/tests/AtlasPlot.GLTests -c Release -- gl-output docs/images/cookbook
       - name: Avalonia control, headless (every recipe in a FigureView, gestures)
-        run: dotnet run --project src/tests/AtlasPlot.Avalonia.Tests -c Release -- avalonia-output docs/images/cookbook
+        run: dotnet run --project src/tests/AtlasPlot.Avalonia.Tests -c Release -- avalonia-output
       # the Avalonia demo in a real X server (Xvfb): with OpenGL (Mesa llvmpipe through GLX), then with Skia
       - name: Avalonia demo window smoke test
         run: |

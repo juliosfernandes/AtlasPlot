@@ -8,9 +8,9 @@ namespace AtlasPlot.GLTests
 {
     /// <summary>
     /// Renders the cookbook recipes with the OpenGL path (GlFigureRenderer) in a headless Mesa
-    /// context (EGL, llvmpipe), writes &lt;output&gt;/&lt;slug&gt;.png, and compares each with the Skia figure of the
-    /// docs (&lt;reference&gt;/&lt;slug&gt;.png): the two renderers differ in anti-aliasing and text, so only a large
-    /// difference fails. Recipes that also need Skia (2D layers, title) are skipped where native Skia is missing.
+    /// context (EGL, llvmpipe), writes &lt;output&gt;/&lt;slug&gt;.png, and compares each with the same recipe drawn by
+    /// Skia on this machine (or, without native Skia, with the figure of the docs, &lt;reference&gt;/&lt;slug&gt;.png): the
+    /// two renderers differ in anti-aliasing and 3D text, so only a large difference fails. Recipes that also need Skia (2D layers, title) are skipped where native Skia is missing.
     /// Usage: AtlasPlot.GLTests [output] [reference]. Exit code: the number of failed recipes.
     /// </summary>
     internal static class Program
@@ -50,10 +50,18 @@ namespace AtlasPlot.GLTests
                             PngWriter.Write(Path.Combine(output, recipe.Slug + ".png"), rgba, Width, Height);
                             rendered++;
                             string line = "ok    " + recipe.Slug;
+                            // the reference: the same recipe drawn by Skia on this machine (same fonts), else the docs' figure
+                            byte[] expected = skia ? SkiaImage(recipe) : null;
                             string png = reference == null ? null : Path.Combine(reference, recipe.Slug + ".png");
-                            if (png != null && File.Exists(png))
+                            if (expected == null && png != null && File.Exists(png))
                             {
-                                double difference = MeanDifference(rgba, png);
+                                int w, h;
+                                expected = PngReader.Read(png, out w, out h);
+                                if (w != Width || h != Height) expected = null;
+                            }
+                            if (expected != null)
+                            {
+                                double difference = MeanDifference(rgba, expected);
                                 line += string.Format(System.Globalization.CultureInfo.InvariantCulture, "  (differs from Skia by {0:0.0})", difference);
                                 if (difference > MaxMeanDifference) { line = "FAIL" + line.Substring(4) + " > " + MaxMeanDifference; failed++; }
                             }
@@ -71,11 +79,25 @@ namespace AtlasPlot.GLTests
             return failed;
         }
 
-        private static double MeanDifference(byte[] rgba, string png)
+        private static byte[] SkiaImage(Recipe recipe)
         {
-            int w, h;
-            byte[] other = PngReader.Read(png, out w, out h);
-            if (w != Width || h != Height) return double.PositiveInfinity;
+            using (SkiaSharp.SKImage image = recipe.CreateFigure().GetImage(Width, Height))
+            using (SkiaSharp.SKBitmap bitmap = SkiaSharp.SKBitmap.FromImage(image))
+            {
+                var rgba = new byte[Width * Height * 4];
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++)
+                    {
+                        SkiaSharp.SKColor c = bitmap.GetPixel(x, y);
+                        int i = (y * Width + x) * 4;
+                        rgba[i] = c.Red; rgba[i + 1] = c.Green; rgba[i + 2] = c.Blue; rgba[i + 3] = c.Alpha;
+                    }
+                return rgba;
+            }
+        }
+
+        private static double MeanDifference(byte[] rgba, byte[] other)
+        {
             long sum = 0;
             for (int i = 0; i < rgba.Length; i++) if ((i & 3) != 3) sum += Math.Abs(rgba[i] - other[i]);
             return sum / (Width * Height * 3.0);
