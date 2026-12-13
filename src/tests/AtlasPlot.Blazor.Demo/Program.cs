@@ -71,6 +71,9 @@ namespace AtlasPlot.Blazor.Demo
 
             b.OpenElement(2, "div");
             b.AddAttribute(3, "style", "width:320px;overflow-y:auto;border-right:1px solid #ccc;font-size:13px");
+            b.AddMarkupContent(4, "<div style=\"padding:10px 8px;border-bottom:1px solid #ccc\"><b>AtlasPlot</b> demo: every cookbook "
+                + "recipe, drawn by Skia in your browser. Drag, wheel, right click. "
+                + "<a href=\"https://github.com/juliosfernandes/AtlasPlot\">GitHub</a></div>");
             Item(b, -1, "Demo: subplots and insets");
             for (int i = 0; i < recipes.Length; i++) Item(b, i, recipes[i].Category.Title + " · " + recipes[i].Title);
             b.CloseElement();

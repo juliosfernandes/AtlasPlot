@@ -6,7 +6,8 @@ another, in a single control.
 In mathematics an *atlas* is a set of charts, the coordinate systems that together cover a space. An AtlasPlot figure is
 the same idea: one figure, as many coordinate systems as you need.
 
-> **Status: early skeleton.** The projects build and the demo opens, but the figure model is not in place yet.
+**[Try it in your browser](https://juliosfernandes.github.io/AtlasPlot/)**: every cookbook recipe, interactive,
+drawn by Skia in WebAssembly (the Blazor demo, published by the CI on every push to main).
 
 ## The model
 

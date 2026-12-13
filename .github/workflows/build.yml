@@ -101,6 +101,8 @@ jobs:
 
   linux:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # publishes the Blazor demo to the gh-pages branch on main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -142,6 +144,24 @@ jobs:
           pip install -q playwright pillow
           python3 -m playwright install --with-deps chromium > /dev/null
           python3 src/tests/AtlasPlot.Blazor.Demo/smoke.py http://localhost:8000/ blazor.png
+      - name: Dump the browser screenshot to the log (base64 PNG)
+        if: always()
+        run: test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
+      # the demo on GitHub Pages: the published site, force-pushed alone to the gh-pages branch, served at /AtlasPlot/
+      - name: Publish the Blazor demo to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          site=blazor-out/wwwroot
+          sed -i 's#<base href="/" />#<base href="/AtlasPlot/" />#' $site/index.html
+          touch $site/.nojekyll
+          cp $site/index.html $site/404.html
+          cd $site
+          git init -q -b gh-pages
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Blazor demo from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
       - uses: actions/upload-artifact@v4
         if: always()
         with:
