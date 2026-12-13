@@ -438,6 +438,7 @@ namespace AtlasPlot.Avalonia
                     canvas.Save();
                     try
                     {
+                        view.host.PrepareFrame();
                         lock (view.host.Sync) SkiaBackend.Render(view.host.Figure, canvas, w, h);
                         view.FrameCount++;
                         view.LastRenderError = null;
@@ -496,6 +497,7 @@ namespace AtlasPlot.Avalonia
                 int w = Math.Max(1, (int)(Bounds.Width * k)), h = Math.Max(1, (int)(Bounds.Height * k));
                 try
                 {
+                    view.host.PrepareFrame();
                     lock (view.host.Sync) renderer.Render(view.host.Figure, w, h, fb);
                     view.FrameCount++;
                     view.LastRenderError = null;
