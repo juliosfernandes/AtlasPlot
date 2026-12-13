@@ -62,8 +62,8 @@ double[] seconds = SampleData.Linspace(-30, 0, 151), speeds = new double[seconds
 var line = chart.Plot.Add.ScatterLine(seconds, speeds);
 line.LineWidth = 2;
 var now = chart.Plot.Add.Marker(0, 0);
-var label = chart.Plot.Add.Text("", -29, 300);
-chart.Plot.Axes.SetLimits(-30, 0, 0, 330);
+var label = chart.Plot.Add.Text("", -29, 345);
+chart.Plot.Axes.SetLimits(-30, 0, 0, 380);
 chart.Plot.XLabel("Time (s)");
 chart.Plot.YLabel("km/h");
 
