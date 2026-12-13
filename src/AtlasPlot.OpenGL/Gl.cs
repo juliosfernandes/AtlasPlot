@@ -146,6 +146,7 @@ namespace AtlasPlot.OpenGL
             uniformMatrix4fv = Load<UniformMatrix4D>(get, "glUniformMatrix4fv");
             useProgram = Load<UIntD>(get, "glUseProgram");
             vertexAttribPointer = Load<VertexAttribPointerD>(get, "glVertexAttribPointer");
+            vertexAttrib4f = Load<Float4AtD>(get, "glVertexAttrib4f");
             viewport = Load<Int4D>(get, "glViewport");
             IsLoaded = true;
         }
@@ -199,6 +200,7 @@ namespace AtlasPlot.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void Uniform3fD(int location, float v0, float v1, float v2);
         [UnmanagedFunctionPointer(Api)] private delegate void Uniform4fD(int location, float v0, float v1, float v2, float v3);
         [UnmanagedFunctionPointer(Api)] private delegate void UniformMatrix4D(int location, int count, byte transpose, float[] value);
+        [UnmanagedFunctionPointer(Api)] private delegate void Float4AtD(uint index, float x, float y, float z, float w);
         [UnmanagedFunctionPointer(Api)] private delegate void VertexAttribPointerD(uint index, int size, uint type, byte normalized, int stride, IntPtr pointer);
 
         private static ActiveTextureD activeTexture;
@@ -248,6 +250,7 @@ namespace AtlasPlot.OpenGL
         private static Uniform4fD uniform4f;
         private static UniformMatrix4D uniformMatrix4fv;
         private static VertexAttribPointerD vertexAttribPointer;
+        private static Float4AtD vertexAttrib4f;
         private static Int4D viewport;
 
         #endregion
@@ -384,6 +387,7 @@ namespace AtlasPlot.OpenGL
         internal static void Uniform4(int location, float x, float y, float z, float w) { UniformCalls++; uniform4f(location, x, y, z, w); }
         internal static void UniformMatrix4(int location, int count, bool transpose, float[] value) { UniformCalls++; uniformMatrix4fv(location, count, transpose ? (byte)1 : (byte)0, value); }
         internal static void UseProgram(int program) { useProgram((uint)program); }
+        internal static void VertexAttrib4(int index, float x, float y, float z, float w) { vertexAttrib4f((uint)index, x, y, z, w); }
         internal static void VertexAttribPointer(int index, int size, VertexAttribPointerType type, bool normalized, int stride, IntPtr offset) { vertexAttribPointer((uint)index, size, (uint)type, normalized ? (byte)1 : (byte)0, stride, offset); }
         internal static void Viewport(int x, int y, int width, int height) { viewport(x, y, width, height); }
 

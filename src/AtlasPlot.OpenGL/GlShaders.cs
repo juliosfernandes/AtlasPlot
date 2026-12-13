@@ -113,30 +113,32 @@ void main()
     FragColor = vec4(color.rgb, color.a * uOpacity);
 }";
 
-        // Lines and markers as screen-space quads (GlStrokeMesh): widths and sizes in pixels, round line caps,
-        // anti-aliased edges computed from the distance to the segment or to the marker shape.
+        // Lines and markers as screen-space quads (GlStrokeMesh, GlStrokeBatch): widths and sizes in pixels, round
+        // line caps, anti-aliased edges computed from the distance to the segment or to the marker shape. The style of
+        // each quad comes with its vertices (aStyle), so a batch of many plottables is one draw call; a mesh drawn on
+        // its own leaves the attribute array off and sets aStyle with glVertexAttrib4f.
         public const string StrokeVertex = @"#version 330 core
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec4 aColor;
 layout(location = 3) in vec3 aOther;
 layout(location = 4) in vec2 aCorner;
+layout(location = 5) in vec4 aStyle; // x: line width or marker size (pixels), y: -1 line, 0 square marker, > 0 marker shape, z: marker stroke, w: opacity
 uniform mat4 uMvp;
 uniform vec2 uViewport;      // pixels of the current viewport
-uniform float uWidth;        // line width (pixels)
-uniform float uPointSize;    // marker size (pixels)
-uniform int uMode;           // 0 = lines, 1 = markers
 out vec4 vColor;
 out vec2 vLocal;             // pixels: lines (along, across) from the first end; markers (x, y down) from the center
 out float vLength;
+flat out vec4 vStyle;
 void main()
 {
     vec4 clip = uMvp * vec4(aPos, 1.0);
     vec2 halfViewport = uViewport * 0.5;
     vColor = aColor;
+    vStyle = aStyle;
     vec2 offset;
-    if (uMode == 1)
+    if (aStyle.y > -0.5)
     {
-        float h = uPointSize * 0.5 + 1.0;
+        float h = aStyle.x * 0.5 + 1.0;
         offset = aCorner * h;
         vLocal = vec2(aCorner.x, -aCorner.y) * h;
         vLength = 0.0;
@@ -150,7 +152,7 @@ void main()
         float len = length(d);
         vec2 dir = len > 1e-6 ? d / len : vec2(1.0, 0.0);
         vec2 normal = vec2(-dir.y, dir.x);
-        float h = uWidth * 0.5 + 1.0;
+        float h = aStyle.x * 0.5 + 1.0;
         offset = normal * aCorner.y * h + dir * (aCorner.x < 0.5 ? -h : h);
         vLocal = vec2(aCorner.x < 0.5 ? -h : len + h, aCorner.y * h);
         vLength = len;
@@ -163,25 +165,22 @@ void main()
 in vec4 vColor;
 in vec2 vLocal;
 in float vLength;
+flat in vec4 vStyle;
 uniform int uUseVertexColor;
 uniform vec4 uColor;
-uniform int uMode;
-uniform float uWidth;
-uniform float uPointSize;
-uniform int uPointShape;
-uniform float uPointStroke;
-uniform float uOpacity;
 uniform int uPass;           // 0 = everything, 1 = solid core only (writes depth), 2 = anti-aliased fringe only
 out vec4 FragColor;
 " + MarkerFunctions + @"
 void main()
 {
     vec4 color = uUseVertexColor == 1 ? vColor : uColor;
+    float size = vStyle.x;
     float coverage;
-    if (uMode == 1)
+    if (vStyle.y > -0.5)
     {
-        vec2 p = vLocal / max(uPointSize, 1e-3);
-        float d = uPointShape > 0 ? markerDistance(p, uPointShape, uPointStroke) : sdBox(p, vec2(0.5));
+        vec2 p = vLocal / max(size, 1e-3);
+        int shape = int(vStyle.y + 0.5);
+        float d = shape > 0 ? markerDistance(p, shape, vStyle.z) : sdBox(p, vec2(0.5));
         float aa = max(fwidth(d), 1e-4);
         coverage = 1.0 - smoothstep(-aa, aa, d);
     }
@@ -189,13 +188,13 @@ void main()
     {
         float a = vLocal.x;
         float dist = a < 0.0 ? length(vLocal) : (a > vLength ? length(vec2(a - vLength, vLocal.y)) : abs(vLocal.y));
-        coverage = clamp(max(uWidth, 1.0) * 0.5 + 0.5 - dist, 0.0, 1.0) * min(uWidth, 1.0);
+        coverage = clamp(max(size, 1.0) * 0.5 + 0.5 - dist, 0.0, 1.0) * min(size, 1.0);
     }
     if (coverage <= 0.0) discard;
     // the fringe of one segment must not hide the core of the next one through the depth buffer
     if (uPass == 1 && coverage < 0.5) discard;
     if (uPass == 2 && coverage >= 0.5) discard;
-    FragColor = vec4(color.rgb, color.a * coverage * uOpacity);
+    FragColor = vec4(color.rgb, color.a * coverage * vStyle.w);
 }";
 
         // Screen-space textured quads for text: white glyphs on black, red channel = coverage.

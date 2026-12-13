@@ -75,6 +75,7 @@
     <Compile Include="GlLabelRenderer.cs" />
     <Compile Include="GlMesh.cs" />
     <Compile Include="GlShaders.cs" />
+    <Compile Include="GlStrokeBatch.cs" />
     <Compile Include="GlStrokeMesh.cs" />
     <Compile Include="GpuMesh.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

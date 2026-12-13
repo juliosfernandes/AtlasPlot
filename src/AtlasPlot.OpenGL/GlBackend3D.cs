@@ -19,6 +19,7 @@ namespace AtlasPlot.OpenGL
         private ShaderProgram meshShader;
         private ShaderProgram textShader;
         private ShaderProgram strokeShader;
+        private readonly GlStrokeBatch strokes = new GlStrokeBatch();
         private readonly Dictionary<MeshData, GlStrokeMesh> lineQuads = new Dictionary<MeshData, GlStrokeMesh>();
         private readonly Dictionary<MeshData, GlStrokeMesh> pointQuads = new Dictionary<MeshData, GlStrokeMesh>();
         private PixelSize size;
@@ -113,6 +114,7 @@ namespace AtlasPlot.OpenGL
 
         private void BeginFrameCore(PixelSize canvasSize)
         {
+            strokes.BeginFrame();
             size = canvasSize;
             frame++;
             zOrder = 0;
@@ -163,6 +165,7 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void Clear(Color background)
         {
+            FlushStrokes();
             Vector4 bg = background.ToVector4();
             GL.ClearColor(bg.X, bg.Y, bg.Z, bg.W);
             GL.DepthMask(true);
@@ -180,6 +183,7 @@ namespace AtlasPlot.OpenGL
             {
                 if (value > zOrder)
                 {
+                    FlushStrokes();
                     GL.DepthMask(true);
                     GL.Clear(ClearBufferMask.DepthBufferBit);
                 }
@@ -192,6 +196,7 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void EndFrame()
         {
+            FlushStrokes();
             GL.BindVertexArray(0);
             GL.UseProgram(0);
         }
@@ -199,6 +204,7 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void SetViewport(int x, int y, int width, int height)
         {
+            FlushStrokes();
             // GL viewports start at the bottom-left corner
             GL.Viewport(x, size.Height - y - height, width, height);
             viewportWidth = width;
@@ -208,6 +214,7 @@ namespace AtlasPlot.OpenGL
         /// <inheritdoc/>
         public void ResetViewport()
         {
+            FlushStrokes();
             GL.Viewport(0, 0, size.Width, size.Height);
             viewportWidth = size.Width;
             viewportHeight = size.Height;
@@ -231,6 +238,7 @@ namespace AtlasPlot.OpenGL
                 DrawStrokes(mesh, kind, toClip, style);
                 return;
             }
+            FlushStrokes();
             GlMesh gl = GetCompiled(mesh);
             if (!gl.HasColors && !style.Color.HasValue) return; // nothing to color it with
 
@@ -292,33 +300,86 @@ namespace AtlasPlot.OpenGL
             quads.LastUsedFrame = frame;
             if (!quads.HasColors && !style.Color.HasValue) return;
 
-            ApplyDepth(style.Depth);
-            var s = strokeShader;
-            s.Use();
-            s.Set("uMvp", toClip);
-            s.Set("uViewport", new Vector2(Math.Max(1, viewportWidth), Math.Max(1, viewportHeight)));
-            s.Set("uMode", points ? 1 : 0);
-            s.Set("uWidth", Math.Max(0.1f, style.LineWidth));
-            s.Set("uPointSize", style.PointSize);
-            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
-            s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
+            Vector2 viewport = new Vector2(Math.Max(1, viewportWidth), Math.Max(1, viewportHeight));
+            Vector4 look = StrokeStyle(points, style);
+            if (quads.Vertices != null && BatchStrokes)
+            {
+                if (!strokes.Fits(quads, toClip, viewport, style.Depth)) FlushStrokes();
+                strokes.Add(quads, toClip, viewport, style.Depth, look, style.Color);
+                return;
+            }
+            FlushStrokes();
+            ShaderProgram s = UseStrokeShader(toClip, viewport, style.Depth);
             s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
             s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
-            s.Set("uOpacity", style.Opacity);
-            if (style.Depth == DepthMode.Normal)
+            GL.VertexAttrib4(5, look.X, look.Y, look.Z, look.W);   // the mesh's buffer has no style
+            DrawPasses(s, style.Depth, quads.Draw);
+        }
+
+        // aStyle of the stroke shader: width or size, -1 (line) or the marker shape, marker stroke, opacity
+        private static Vector4 StrokeStyle(bool points, DrawStyle style)
+        {
+            if (!points) return new Vector4(Math.Max(0.1f, style.LineWidth), -1, 0, style.Opacity);
+            return new Vector4(style.PointSize, style.PointShape != MarkerShape.None ? (int)style.PointShape : 0,
+                style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f, style.Opacity);
+        }
+
+        private ShaderProgram UseStrokeShader(Matrix4x4 toClip, Vector2 viewport, DepthMode depth)
+        {
+            ApplyDepth(depth);
+            ShaderProgram s = strokeShader;
+            s.Use();
+            s.Set("uMvp", toClip);
+            s.Set("uViewport", viewport);
+            return s;
+        }
+
+        // depth-tested strokes: first the solid cores, which write depth, then the anti-aliased fringes, which do not
+        private static void DrawPasses(ShaderProgram s, DepthMode depth, Action draw)
+        {
+            if (depth == DepthMode.Normal)
             {
                 s.Set("uPass", 1);
-                quads.Draw();
+                draw();
                 GL.DepthMask(false);
                 s.Set("uPass", 2);
-                quads.Draw();
+                draw();
             }
             else
             {
                 s.Set("uPass", 0);
-                quads.Draw();
+                draw();
             }
             ApplyDepth(DepthMode.Normal);
+        }
+
+        /// <summary>
+        /// Gather the lines and markers of small meshes into batches, a few draw calls for many plottables (default
+        /// true). False: every mesh is drawn on its own, as before.
+        /// </summary>
+        public bool BatchStrokes { get; set; } = true;
+
+        /// <summary>Number of stroke batches whose vertices were uploaded again (content changed), since creation.</summary>
+        public int BatchUploadCount { get; private set; }
+
+        // draws the batched strokes, before anything that must come after them
+        private void FlushStrokes()
+        {
+            if (!strokes.HasPending) return;
+            long start = GlFrameProfile.Now();
+            int indexCount;
+            bool uploaded;
+            DepthMode depth = strokes.Depth;
+            ShaderProgram s = UseStrokeShader(strokes.ToClip, strokes.Viewport, depth);
+            int vao = strokes.Take(out indexCount, out uploaded);
+            if (uploaded) { BatchUploadCount++; CountUpload(start); }
+            s.Set("uUseVertexColor", 1);
+            DrawPasses(s, depth, () =>
+            {
+                GL.BindVertexArray(vao);
+                GL.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, IntPtr.Zero);
+                GL.BindVertexArray(0);
+            });
         }
 
         /// <inheritdoc/>
@@ -333,6 +394,7 @@ namespace AtlasPlot.OpenGL
 
         private void DrawTextCore(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
+            FlushStrokes();
             GL.Disable(EnableCap.DepthTest);
             TextLayout.DrawLines(text, anchor, fontSizePx, alignment, labels.Measure,
                 (line, lineAnchor, lineAlignment) => labels.DrawText(textShader, size, line, lineAnchor, fontSizePx, color, lineAlignment));
@@ -351,6 +413,7 @@ namespace AtlasPlot.OpenGL
 
         private void DrawTextInFrameCore(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
+            FlushStrokes();
             if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
             else GL.Enable(EnableCap.DepthTest);
             GL.DepthMask(false); // text never hides what is drawn after it
@@ -484,6 +547,7 @@ namespace AtlasPlot.OpenGL
             pointQuads.Clear();
             if (strokeShader != null) strokeShader.Dispose();
             strokeShader = null;
+            strokes.Dispose();
             labels.Dispose();
             if (meshShader != null) meshShader.Dispose();
             if (textShader != null) textShader.Dispose();

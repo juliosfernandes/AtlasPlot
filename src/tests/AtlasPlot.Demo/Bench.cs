@@ -108,7 +108,7 @@ namespace AtlasPlot.Demo
         private static void Step(Figure figure, List<AnimationPlayer> players, int i)
         {
             if (players.Count > 0) { foreach (AnimationPlayer p in players) p.Seek((p.Time + 0.1) % Math.Max(0.1, p.Duration)); }
-            else foreach (Axes3D a in figure.Elements.OfType<Axes3D>()) a.Plot.Camera.Azimuth += 3;
+            else foreach (Axes3D a in figure.Elements.OfType<Axes3D>()) a.Rotate(3, 0);   // as the mouse does: no auto zoom
         }
 
         private static IEnumerable<KeyValuePair<string, Func<Figure>>> Cases()

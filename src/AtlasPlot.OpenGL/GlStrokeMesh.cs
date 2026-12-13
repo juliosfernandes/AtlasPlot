@@ -11,16 +11,29 @@ namespace AtlasPlot.OpenGL
     /// the vertex shader moves them sideways by half the width in pixels. Each point becomes 4 vertices around its
     /// center. The buffers stay in data units: pan, rotation and zoom only change uniforms.
     /// <para>Attributes: 0 = own position, 1 = color, 3 = other end of the segment, 4 = corner (x: end 0/1 or
-    /// -1/+1 for points, y: side -1/+1).</para>
+    /// -1/+1 for points, y: side -1/+1). Attribute 5 (the style) is not in the buffer: drawn on its own, the mesh
+    /// takes it from glVertexAttrib4f; a small mesh keeps its vertices (<see cref="Vertices"/>) for GlStrokeBatch.</para>
     /// </summary>
     internal sealed class GlStrokeMesh : IDisposable
     {
-        private const int Stride = 12; // own(3) color(4) other(3) corner(2)
+        public const int Stride = 12; // own(3) color(4) other(3) corner(2)
+
+        /// <summary>Meshes up to this many quads keep their vertices and are drawn in batches.</summary>
+        public const int MaxBatchedQuads = 4096;
+
+        private static int nextSerial;
         private int vao, vbo, ebo;
 
         public int UploadedVersion { get; private set; } = -1;
         public int IndexCount { get; private set; }
         public bool HasColors { get; private set; }
+        public int QuadCount { get; private set; }
+
+        /// <summary>Changes at every upload: a batch built from this mesh knows whether it is still current.</summary>
+        public int Serial { get; private set; }
+
+        /// <summary>The uploaded vertices (<see cref="Stride"/> floats each, 4 per quad) of a small mesh, else null.</summary>
+        public float[] Vertices { get; private set; }
         public long LastUsedFrame { get; set; }
 
         public void Upload(MeshData mesh, PrimitiveKind kind)
@@ -73,6 +86,9 @@ namespace AtlasPlot.OpenGL
             GL.BindBuffer(BufferTarget.ArrayBuffer, 0);
             IndexCount = idx.Length;
             UploadedVersion = mesh.Version;
+            QuadCount = values.Length / (Stride * 4);
+            Vertices = QuadCount <= MaxBatchedQuads ? values : null;
+            Serial = ++nextSerial;
         }
 
         private static void Corner(List<float> data, MeshData mesh, int own, int other, float cx, float cy)
@@ -115,6 +131,7 @@ namespace AtlasPlot.OpenGL
             if (vbo != 0) { GL.DeleteBuffer(vbo); vbo = 0; }
             if (vao != 0) { GL.DeleteVertexArray(vao); vao = 0; }
             UploadedVersion = -1;
+            Vertices = null;
         }
     }
 }
