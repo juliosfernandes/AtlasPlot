@@ -1,0 +1,36 @@
+"""Opens the published Blazor demo in a headless Chromium (Playwright), waits for the figure to be drawn, checks that
+the canvas is not blank and that a mouse wheel step redraws it, and saves a screenshot.
+Usage: python smoke.py http://localhost:8000/ screenshot.png. Exit code 1 on failure."""
+import sys
+
+from playwright.sync_api import sync_playwright
+
+url, shot = sys.argv[1], sys.argv[2]
+failed = False
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={'width': 1300, 'height': 850})
+    page.on('console', lambda m: print('console:', m.text) if m.type in ('error', 'warning') else None)
+    page.goto(url)
+    page.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
+                           timeout=180000)
+    page.wait_for_timeout(1500)
+    frames = int(page.text_content('#frames'))
+    error = page.text_content('#error')
+    ink = page.evaluate("""() => {
+        const c = document.querySelector('canvas'), g = c.getContext('2d');
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240) n++;
+        return n / (c.width * c.height);
+    }""")
+    box = page.query_selector('canvas').bounding_box()
+    page.mouse.move(box['x'] + box['width'] * 0.25, box['y'] + box['height'] * 0.25)
+    page.mouse.wheel(0, -120)
+    page.wait_for_timeout(500)
+    after = int(page.text_content('#frames'))
+    page.screenshot(path=shot)
+    print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
+    failed = frames < 1 or after <= frames or ink < 0.05 or bool(error)
+    browser.close()
+sys.exit(1 if failed else 0)

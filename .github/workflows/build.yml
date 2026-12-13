@@ -128,6 +128,18 @@ jobs:
             echo "$mode:"; cat "avalonia-$mode.txt" || failed=1
           done
           exit $failed
+      # the Blazor demo, published for WebAssembly (Skia linked into it) and opened in a headless Chromium
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Blazor demo in a headless browser
+        run: |
+          dotnet workload install wasm-tools > /dev/null
+          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal
+          (cd blazor-out/wwwroot && nohup python3 -m http.server 8000 > /dev/null 2>&1 &)
+          pip install -q playwright
+          python3 -m playwright install --with-deps chromium > /dev/null
+          python3 src/tests/AtlasPlot.Blazor.Demo/smoke.py http://localhost:8000/ blazor.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -135,3 +147,4 @@ jobs:
           path: |
             gl-output
             avalonia-output
+            blazor.png
