@@ -79,6 +79,30 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         public int ZOrder;
         /// <summary>Call order, to keep it within a layer.</summary>
         public long Order;
+
+        /// <summary>Back to the state of a new primitive (the backend reuses them from frame to frame).</summary>
+        internal void Reset()
+        {
+            Kind = default(Primitive2DKind);
+            P0 = P1 = P2 = default(Pixel);
+            Color = C0 = C1 = C2 = default(Vector4);
+            Smooth = false;
+            Size = 0;
+            Shape = default(MarkerShape);
+            StrokeWidth = 0;
+            Text = null;
+            FontSize = 0;
+            Alignment = default(Alignment);
+            InFrame = false;
+            Frame = default(TextFrame);
+            Depth = 0;
+            Z0 = Z1 = Z2 = 0;
+            MeshId = -1;
+            HasVertexDepth = false;
+            Layer = 0;
+            ZOrder = 0;
+            Order = 0;
+        }
     }
 
     /// <summary>
@@ -89,6 +113,20 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     public abstract class SoftwareBackendBase : IRenderBackend
     {
         private readonly List<Primitive2D> items = new List<Primitive2D>();
+        // primitives reused from frame to frame: a scene of 15000 triangles otherwise allocates megabytes per frame,
+        // which the garbage collector of WebAssembly pays for dearly
+        private readonly List<Primitive2D> pool = new List<Primitive2D>();
+        private int pooled;
+
+        /// <summary>A primitive in its initial state, from the pool when one is free (primitives live until the next frame).</summary>
+        private Primitive2D Rent()
+        {
+            Primitive2D p;
+            if (pooled < pool.Count) { p = pool[pooled]; p.Reset(); }
+            else { p = new Primitive2D(); pool.Add(p); }
+            pooled++;
+            return p;
+        }
         private int vpX, vpY, vpW, vpH;
         private long order;
         private int emitZOrder;   // z-order of the primitives being added
@@ -130,6 +168,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             CanvasSize = size;
             items.Clear();
             pending.Clear();
+            pooled = 0;   // last frame's primitives are free again
             edgesAttached = false;
             meshesInFrame = 0;
             order = 0;
@@ -228,19 +267,24 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                             EmitPieces(mesh, triangles, e, a, b, c, c0, c1, c2, planes, toClip, bias, layer, meshId);
                             continue;
                         }
-                        Add(new Primitive2D
-                        {
-                            Kind = Primitive2DKind.Triangle,
-                            P0 = pixels[a], P1 = pixels[b], P2 = pixels[c],
-                            Color = color,
-                            C0 = c0, C1 = c1, C2 = c2,
-                            Smooth = SmoothShading && (MaxDifference(c0, c1) > SmoothThreshold || MaxDifference(c0, c2) > SmoothThreshold),
-                            Depth = (depths[a] + depths[b] + depths[c]) / 3 + bias,
-                            Z0 = (float)depths[a], Z1 = (float)depths[b], Z2 = (float)depths[c],
-                            MeshId = meshId,
-                            HasVertexDepth = true,
-                            Layer = layer,
-                        });
+                        Primitive2D q = Rent();
+                        q.Kind = Primitive2DKind.Triangle;
+                        q.P0 = pixels[a];
+                        q.P1 = pixels[b];
+                        q.P2 = pixels[c];
+                        q.Color = color;
+                        q.C0 = c0;
+                        q.C1 = c1;
+                        q.C2 = c2;
+                        q.Smooth = SmoothShading && (MaxDifference(c0, c1) > SmoothThreshold || MaxDifference(c0, c2) > SmoothThreshold);
+                        q.Depth = (depths[a] + depths[b] + depths[c]) / 3 + bias;
+                        q.Z0 = (float)depths[a];
+                        q.Z1 = (float)depths[b];
+                        q.Z2 = (float)depths[c];
+                        q.MeshId = meshId;
+                        q.HasVertexDepth = true;
+                        q.Layer = layer;
+                        Add(q);
                     }
                     break;
 
@@ -253,17 +297,20 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                         if (!visible[a] || !visible[b]) continue;
                         Vector4 color = style.Shade((VertexColor(mesh, a) + VertexColor(mesh, b)) / 2f, Vector3.UnitZ);
                         if (color.W <= 0) continue;
-                        Add(new Primitive2D
-                        {
-                            Kind = Primitive2DKind.Line,
-                            P0 = pixels[a], P1 = pixels[b], P2 = pixels[b],
-                            Color = color,
-                            Size = style.LineWidth,
-                            Depth = (depths[a] + depths[b]) / 2 + bias,
-                            Z0 = (float)depths[a], Z1 = (float)depths[b], Z2 = (float)depths[b],
-                            HasVertexDepth = true,
-                            Layer = layer,
-                        });
+                        Primitive2D q = Rent();
+                        q.Kind = Primitive2DKind.Line;
+                        q.P0 = pixels[a];
+                        q.P1 = pixels[b];
+                        q.P2 = pixels[b];
+                        q.Color = color;
+                        q.Size = style.LineWidth;
+                        q.Depth = (depths[a] + depths[b]) / 2 + bias;
+                        q.Z0 = (float)depths[a];
+                        q.Z1 = (float)depths[b];
+                        q.Z2 = (float)depths[b];
+                        q.HasVertexDepth = true;
+                        q.Layer = layer;
+                        Add(q);
                     }
                     break;
 
@@ -275,17 +322,16 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                         if (!visible[a]) continue;
                         Vector4 color = style.Shade(VertexColor(mesh, a), Vector3.UnitZ);
                         if (color.W <= 0) continue;
-                        Add(new Primitive2D
-                        {
-                            Kind = Primitive2DKind.Point,
-                            P0 = pixels[a],
-                            Color = color,
-                            Size = style.PointSize,
-                            Shape = style.PointShape,
-                            StrokeWidth = style.PointLineWidth,
-                            Depth = depths[a] + bias,
-                            Layer = layer,
-                        });
+                        Primitive2D q = Rent();
+                        q.Kind = Primitive2DKind.Point;
+                        q.P0 = pixels[a];
+                        q.Color = color;
+                        q.Size = style.PointSize;
+                        q.Shape = style.PointShape;
+                        q.StrokeWidth = style.PointLineWidth;
+                        q.Depth = depths[a] + bias;
+                        q.Layer = layer;
+                        Add(q);
                     }
                     break;
             }
@@ -322,19 +368,24 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                 {
                     Vector4 color = (col[0] + col[k] + col[k + 1]) / 3f;
                     if (color.W <= 0) continue;
-                    Add(new Primitive2D
-                    {
-                        Kind = Primitive2DKind.Triangle,
-                        P0 = px[0], P1 = px[k], P2 = px[k + 1],
-                        Color = color,
-                        C0 = col[0], C1 = col[k], C2 = col[k + 1],
-                        Smooth = SmoothShading && (MaxDifference(col[0], col[k]) > SmoothThreshold || MaxDifference(col[0], col[k + 1]) > SmoothThreshold),
-                        Depth = (depth[0] + depth[k] + depth[k + 1]) / 3 + bias,
-                        Z0 = (float)depth[0], Z1 = (float)depth[k], Z2 = (float)depth[k + 1],
-                        MeshId = meshId,
-                        HasVertexDepth = true,
-                        Layer = layer,
-                    });
+                    Primitive2D q = Rent();
+                    q.Kind = Primitive2DKind.Triangle;
+                    q.P0 = px[0];
+                    q.P1 = px[k];
+                    q.P2 = px[k + 1];
+                    q.Color = color;
+                    q.C0 = col[0];
+                    q.C1 = col[k];
+                    q.C2 = col[k + 1];
+                    q.Smooth = SmoothShading && (MaxDifference(col[0], col[k]) > SmoothThreshold || MaxDifference(col[0], col[k + 1]) > SmoothThreshold);
+                    q.Depth = (depth[0] + depth[k] + depth[k + 1]) / 3 + bias;
+                    q.Z0 = (float)depth[0];
+                    q.Z1 = (float)depth[k];
+                    q.Z2 = (float)depth[k + 1];
+                    q.MeshId = meshId;
+                    q.HasVertexDepth = true;
+                    q.Layer = layer;
+                    Add(q);
                     LastIntersectionStats.EmittedPieces++;
                 }
             }
@@ -472,16 +523,15 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         private void AddText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
-            Add(new Primitive2D
-            {
-                Kind = Primitive2DKind.Text,
-                P0 = anchor,
-                Color = color.ToVector4(),
-                Text = text,
-                FontSize = fontSizePx,
-                Alignment = alignment,
-                Layer = 2,
-            });
+            Primitive2D q = Rent();
+            q.Kind = Primitive2DKind.Text;
+            q.P0 = anchor;
+            q.Color = color.ToVector4();
+            q.Text = text;
+            q.FontSize = fontSizePx;
+            q.Alignment = alignment;
+            q.Layer = 2;
+            Add(q);
         }
 
         /// <inheritdoc/>
@@ -494,19 +544,18 @@ namespace AtlasPlot.Plot3D.Rendering.Software
 
         private void AddTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
-            Add(new Primitive2D
-            {
-                Kind = Primitive2DKind.Text,
-                P0 = frame.Origin,
-                Color = color.ToVector4(),
-                Text = text,
-                FontSize = 1f,
-                Alignment = alignment,
-                InFrame = true,
-                Frame = frame,
-                Depth = frame.Depth,
-                Layer = depth == DepthMode.Disabled ? 2 : 0, // depth-sorted with the scene unless drawn on top
-            });
+            Primitive2D q = Rent();
+            q.Kind = Primitive2DKind.Text;
+            q.P0 = frame.Origin;
+            q.Color = color.ToVector4();
+            q.Text = text;
+            q.FontSize = 1f;
+            q.Alignment = alignment;
+            q.InFrame = true;
+            q.Frame = frame;
+            q.Depth = frame.Depth;
+            q.Layer = depth == DepthMode.Disabled ? 2 : 0;   // depth-sorted with the scene unless drawn on top
+            Add(q);
         }
 
         /// <summary>Box of the text; text with line breaks is measured as a block (see <see cref="TextLayout"/>).</summary>
@@ -526,21 +575,63 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         {
             FlushPending();
             AttachEdgesToFaces();
+            // the lists are kept from frame to frame (no allocation); the result is valid until the next call
+            sorted.Clear();
+            sorted.AddRange(items);
             if (!ResolveIntersections || meshesInFrame < 2)
-                return items
-                    .OrderBy(p => p.Layer)
-                    .ThenBy(p => p.ZOrder)
-                    .ThenByDescending(p => p.Layer == 0 ? p.Depth : 0.0)
-                    .ThenBy(p => p.Order);
+            {
+                sorted.Sort(PaintOrder.Instance);
+                return sorted;
+            }
 
-            var result = new List<Primitive2D>(items.Count);
-            result.AddRange(items.Where(p => p.Layer < 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            // background and overlays in call order, the scene one z-order after another (each in call order here)
+            sorted.Sort(CallOrder.Instance);
+            var result = paintList;
+            result.Clear();
+            int count = sorted.Count, k = 0;
+            while (k < count && sorted[k].Layer < 0) result.Add(sorted[k++]);
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            foreach (IGrouping<int, Primitive2D> layer in items.Where(p => p.Layer == 0).GroupBy(p => p.ZOrder).OrderBy(g => g.Key))
-                result.AddRange(SceneOrder.Sort(layer.ToList(), vpH, LastIntersectionStats));
+            while (k < count && sorted[k].Layer == 0)
+            {
+                int zOrder = sorted[k].ZOrder;
+                sceneList.Clear();
+                while (k < count && sorted[k].Layer == 0 && sorted[k].ZOrder == zOrder) sceneList.Add(sorted[k++]);
+                SceneOrder.Sort(sceneList, vpH, LastIntersectionStats, sortScratch, result);
+            }
             LastIntersectionStats.OrderMilliseconds = watch.Elapsed.TotalMilliseconds;
-            result.AddRange(items.Where(p => p.Layer > 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            while (k < count) result.Add(sorted[k++]);
             return result;
+        }
+
+        private readonly List<Primitive2D> sorted = new List<Primitive2D>(), sceneList = new List<Primitive2D>(), paintList = new List<Primitive2D>();
+
+        /// <summary>Layer, z-order, far to near in the scene, call order.</summary>
+        private sealed class PaintOrder : IComparer<Primitive2D>
+        {
+            public static readonly PaintOrder Instance = new PaintOrder();
+            public int Compare(Primitive2D a, Primitive2D b)
+            {
+                if (a.Layer != b.Layer) return a.Layer.CompareTo(b.Layer);
+                if (a.ZOrder != b.ZOrder) return a.ZOrder.CompareTo(b.ZOrder);
+                if (a.Layer == 0)
+                {
+                    int byDepth = b.Depth.CompareTo(a.Depth);
+                    if (byDepth != 0) return byDepth;
+                }
+                return a.Order.CompareTo(b.Order);
+            }
+        }
+
+        /// <summary>Layer, z-order, call order.</summary>
+        private sealed class CallOrder : IComparer<Primitive2D>
+        {
+            public static readonly CallOrder Instance = new CallOrder();
+            public int Compare(Primitive2D a, Primitive2D b)
+            {
+                if (a.Layer != b.Layer) return a.Layer.CompareTo(b.Layer);
+                if (a.ZOrder != b.ZOrder) return a.ZOrder.CompareTo(b.ZOrder);
+                return a.Order.CompareTo(b.Order);
+            }
         }
 
         /// <summary>
@@ -550,11 +641,17 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         /// edges of the back side then showed through the front faces. Edges are matched by their screen end points
         /// (the same vertices project to the same pixels).
         /// </summary>
+        private readonly SceneOrder.Scratch sortScratch = new SceneOrder.Scratch();
+        private readonly Dictionary<EdgeKey, double> nearestFace = new Dictionary<EdgeKey, double>();
+
         private void AttachEdgesToFaces()
         {
             if (edgesAttached) return;
             edgesAttached = true;
-            var nearestFace = new Dictionary<EdgeKey, double>();
+            bool lines = false;
+            foreach (var p in items) if (p.Layer == 0 && p.Kind == Primitive2DKind.Line) { lines = true; break; }
+            if (!lines) return;
+            nearestFace.Clear();   // kept between frames: its tables are reused
             foreach (var p in items)
             {
                 if (p.Layer != 0 || p.Kind != Primitive2DKind.Triangle) continue;

@@ -144,7 +144,8 @@ it, and a call to `EmbeddedFonts.UseForScottPlot()` at startup: a browser has no
 
 <!-- include: src/examples/AtlasPlot.Examples.Blazor/Program.cs -->
 ```cs
-// A complete program: a web page (Blazor WebAssembly) with a FigureView showing a 2D and a 3D axes, both interactive.
+// A complete program: a web page (Blazor WebAssembly) with a FigureView showing a 2D and a 3D axes, both interactive
+// (mouse and touch), and a FigureInspector under it to edit their properties.
 // Shown in docs/getting-started.md (tools/make_docs.py copies this file there).
 using System;
 using System.Threading.Tasks;
@@ -159,6 +160,7 @@ namespace AtlasPlot.Examples.BlazorApp
     public sealed class Page : ComponentBase
     {
         private Figure figure;
+        private FigureView view;
 
         protected override void OnInitialized()
         {
@@ -170,12 +172,21 @@ namespace AtlasPlot.Examples.BlazorApp
             surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
         }
 
-        // in a .razor file: <FigureView Figure="figure" Style="width:100%;height:500px" />
+        // in a .razor file:
+        //   <FigureView @ref="view" Figure="figure" Style="width:100%;height:60vh" />
+        //   <FigureInspector Figure="figure" OnChanged="o => view.Redraw()" Style="height:35vh" />
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenComponent<FigureView>(0);
             builder.AddAttribute(1, "Figure", figure);
-            builder.AddAttribute(2, "Style", "width:100%;height:500px");
+            builder.AddAttribute(2, "Style", "width:100%;height:60vh");
+            builder.AddComponentReferenceCapture(3, r => view = (FigureView)r);
+            builder.CloseComponent();
+
+            builder.OpenComponent<FigureInspector>(4);
+            builder.AddAttribute(5, "Figure", figure);
+            builder.AddAttribute(6, "OnChanged", EventCallback.Factory.Create<object>(this, o => view.Redraw()));
+            builder.AddAttribute(7, "Style", "height:35vh");
             builder.CloseComponent();
         }
     }
@@ -197,6 +208,12 @@ namespace AtlasPlot.Examples.BlazorApp
 
 The demos [`src/tests/AtlasPlot.Avalonia.Demo`](../src/tests/AtlasPlot.Avalonia.Demo/Program.cs) and
 [`src/tests/AtlasPlot.Blazor.Demo`](../src/tests/AtlasPlot.Blazor.Demo/Program.cs) show every recipe there too.
+
+`FigureInspector` (also in `AtlasPlot.Blazor`) is a property panel for a figure: a tree of its elements, their
+plottables and their parts (axes, camera, lighting, legend...), and an editor for the selected one, with check boxes,
+lists, numbers, colors and implementations of an interface. Give it the `Figure` and, in `OnChanged`, call the view's
+`Redraw()`. The Blazor demo shows it under the figure on a phone and on the right on a wide screen. Touch gestures are
+in [Interaction](interaction.md#touch-blazor).
 
 ## Next
 
