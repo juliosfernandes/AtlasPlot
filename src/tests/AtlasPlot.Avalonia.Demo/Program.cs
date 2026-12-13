@@ -26,7 +26,12 @@ namespace AtlasPlot.Avalonia.Demo
             App.Smoke = args.Length > 1 && args[0] == "--smoke" ? args[1] : null;
             if (args.Length > 2) App.Rendering = (FigureRendering)Enum.Parse(typeof(FigureRendering), args[2]);
             AppBuilder builder = AppBuilder.Configure<App>().UsePlatformDetect();
-            if (App.Smoke != null) builder = builder.LogToTextWriter(Console.Out, global::Avalonia.Logging.LogEventLevel.Warning);
+            if (App.Smoke != null)
+            {
+                System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Console.Out));
+                System.Diagnostics.Trace.AutoFlush = true;
+                builder = builder.LogToTrace(global::Avalonia.Logging.LogEventLevel.Warning);
+            }
             builder.StartWithClassicDesktopLifetime(args);
             return App.ExitCode;
         }
