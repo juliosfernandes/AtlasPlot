@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Forms;
 using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
+using UA = AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
 using OpenTK.Graphics;
@@ -319,34 +320,34 @@ namespace AtlasPlot.WinForms
             {
                 c.Focus();
                 Pixel p = new Pixel(e.X, e.Y);
-                if (e.Button == MouseButtons.Left) Send(new LeftMouseDown(p));
-                else if (e.Button == MouseButtons.Right) Send(new RightMouseDown(p));
-                else if (e.Button == MouseButtons.Middle) Send(new MiddleMouseDown(p));
+                if (e.Button == MouseButtons.Left) Send(new UA.LeftMouseDown(p));
+                else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseDown(p));
+                else if (e.Button == MouseButtons.Middle) Send(new UA.MiddleMouseDown(p));
             };
             c.MouseUp += (s, e) =>
             {
                 Pixel p = new Pixel(e.X, e.Y);
-                if (e.Button == MouseButtons.Left) Send(new LeftMouseUp(p));
-                else if (e.Button == MouseButtons.Right) Send(new RightMouseUp(p));
-                else if (e.Button == MouseButtons.Middle) Send(new MiddleMouseUp(p));
+                if (e.Button == MouseButtons.Left) Send(new UA.LeftMouseUp(p));
+                else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseUp(p));
+                else if (e.Button == MouseButtons.Middle) Send(new UA.MiddleMouseUp(p));
             };
-            c.MouseMove += (s, e) => Send(new MouseMove(new Pixel(e.X, e.Y)));
-            c.MouseLeave += (s, e) => Send(new MouseLeave());
+            c.MouseMove += (s, e) => Send(new UA.MouseMove(new Pixel(e.X, e.Y)));
+            c.MouseLeave += (s, e) => Send(new UA.MouseLeave());
             c.MouseWheel += (s, e) =>
             {
                 Pixel p = new Pixel(e.X, e.Y);
-                Send(e.Delta > 0 ? (IUserAction)new MouseWheelUp(p) : new MouseWheelDown(p));
+                Send(e.Delta > 0 ? (IUserAction)new UA.MouseWheelUp(p) : new UA.MouseWheelDown(p));
             };
             c.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Escape && fullscreenForm != null) { ToggleFullscreen(); return; }
                 Key key = ToKey(e.KeyCode);
-                if (key != null) Send(new KeyDown(key));
+                if (key != null) Send(new UA.KeyDown(key));
             };
             c.KeyUp += (s, e) =>
             {
                 Key key = ToKey(e.KeyCode);
-                if (key != null) Send(new KeyUp(key));
+                if (key != null) Send(new UA.KeyUp(key));
             };
             c.LostFocus += (s, e) => { if (Input != null) Input.Reset(); };
         }
