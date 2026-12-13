@@ -78,7 +78,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D signal = figure.AddAxes2D(grid[0, 0]);
             signal.Plot.Add.Signal(SampleData.Sin(400, amplitude: 2));
             signal.Plot.Title("2D signal, 3D inset");
-            Axes3D sphere = figure.AddAxes3D(new InsetRect(signal, 0.6, 0.04, 0.38, 0.46));
+            Axes3D sphere = figure.AddAxes3D(new InsetRect(signal, 0.64, 0.14, 0.34, 0.42));
             sphere.Plot.Add.Sphere(new Coordinates3D(0, 0, 0), 1, 32, 16).ShowEdges = false;
             sphere.Plot.Axes.Frameless();
 
@@ -93,7 +93,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D track = figure.AddAxes3D(bottom);
             var player = new AnimationPlayer(figure, SampleAnimations.InterlagosLaps(track, RaceCircuit.Interlagos())) { Loop = true };
             figure.Add(new PlayerOverlay(player), bottom);   // the bar over the bottom cell only
-            player.Seek(12);
+            player.Seek(5);
         }
 
         [Recipe("Shared X axes", "Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]
