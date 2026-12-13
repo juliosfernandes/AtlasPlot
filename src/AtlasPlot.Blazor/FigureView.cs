@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
+using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -23,6 +24,8 @@ namespace AtlasPlot.Blazor
     /// players that play, export a GIF and go fullscreen. It fills its parent; size it with <see cref="Style"/>.
     /// On touch screens, fingers become the same mouse gestures (see <see cref="TouchGestures"/>): a tap clicks, a long
     /// press opens the context menu, one finger rotates a 3D axes or pans a 2D one, two fingers pinch to zoom and pan.
+    /// Where the browser has WebGL2 the 3D axes are drawn on the GPU (see <see cref="Rendering"/>); the rest, and the
+    /// exported images, are drawn by Skia.
     /// </summary>
     public class FigureView : ComponentBase, IHandleEvent, IAsyncDisposable
     {
@@ -35,10 +38,22 @@ namespace AtlasPlot.Blazor
         private bool shouldRender = true;
         private int width, height;
 
+        // the WebGL2 path: a plain canvas, the GPU renderer, and the frames asked to the browser
+        private bool useGl, glStarted;
+        private ElementReference glCanvas;
+        private IJSInProcessObjectReference glModule, glContext;
+        private WebGlFunctions glFunctions;
+        private GlFigureRenderer glRenderer;
+        private DotNetObjectReference<FigureView> self;
+
         /// <summary>A view of an empty figure.</summary>
         public FigureView()
         {
-            host.RedrawRequested += (s, e) => { if (canvas != null) canvas.Invalidate(); };
+            host.RedrawRequested += (s, e) =>
+            {
+                if (useGl) { if (glContext != null) glContext.InvokeVoid("requestFrame"); }
+                else if (canvas != null) canvas.Invalidate();
+            };
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) { menu = e; shouldRender = true; } };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, "animation.gif"); };
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
@@ -79,6 +94,19 @@ namespace AtlasPlot.Blazor
         /// <summary>Asks for a new frame (call it after changing the figure).</summary>
         public void Redraw() { host.RequestRedraw(); }
 
+        /// <summary>
+        /// How the figure is drawn (default <see cref="FigureViewRendering.Auto"/>: the 3D axes on the GPU with WebGL2
+        /// where the browser has it, otherwise everything with Skia on the CPU). Read when the component starts.
+        /// </summary>
+        [Parameter]
+        public FigureViewRendering Rendering { get; set; } = FigureViewRendering.Auto;
+
+        /// <summary>What draws the figure: "WebGL2 (GPU name)" or "Skia (CPU)"; empty until the first frame.</summary>
+        public string RendererInfo { get; private set; } = "";
+
+        /// <summary>Why WebGL2 is not used, when <see cref="Rendering"/> allowed it; null otherwise.</summary>
+        public string FallbackReason { get; private set; }
+
         /// <summary>Turns touches into mouse gestures (default true; see the class summary).</summary>
         [Parameter]
         public bool TouchGestures { get; set; } = true;
@@ -116,12 +144,22 @@ namespace AtlasPlot.Blazor
             b.AddEventPreventDefaultAttribute(12, "oncontextmenu", true);
             b.AddElementReferenceCapture(13, r => element = r);
 
-            b.OpenComponent<SKCanvasView>(20);
-            b.AddAttribute(21, "OnPaintSurface", (Action<SKPaintSurfaceEventArgs>)OnPaintSurface);
-            b.AddAttribute(22, "IgnorePixelScaling", true);
-            b.AddAttribute(23, "style", "width:100%;height:100%;display:block");
-            b.AddComponentReferenceCapture(24, r => canvas = (SKCanvasView)r);
-            b.CloseComponent();
+            if (useGl)
+            {
+                b.OpenElement(30, "canvas");
+                b.AddAttribute(31, "style", "width:100%;height:100%;display:block");
+                b.AddElementReferenceCapture(32, r => glCanvas = r);
+                b.CloseElement();
+            }
+            else
+            {
+                b.OpenComponent<SKCanvasView>(20);
+                b.AddAttribute(21, "OnPaintSurface", (Action<SKPaintSurfaceEventArgs>)OnPaintSurface);
+                b.AddAttribute(22, "IgnorePixelScaling", true);
+                b.AddAttribute(23, "style", "width:100%;height:100%;display:block");
+                b.AddComponentReferenceCapture(24, r => canvas = (SKCanvasView)r);
+                b.CloseComponent();
+            }
 
             if (menu != null) BuildMenu(b);
             b.CloseElement();
@@ -185,6 +223,7 @@ namespace AtlasPlot.Blazor
                 lock (host.Sync) SkiaBackend.Render(host.Figure, e.Surface.Canvas, w, h);
                 FrameCount++;
                 LastRenderError = null;
+                RendererInfo = "Skia (CPU)";
             }
             catch (Exception ex)
             {
@@ -198,10 +237,100 @@ namespace AtlasPlot.Blazor
         /// <inheritdoc/>
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            if (!firstRender) return;
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
-            await module.InvokeVoidAsync("init", element);
-            timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
+            if (firstRender)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
+                await module.InvokeVoidAsync("init", element);
+                timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
+                if (Rendering != FigureViewRendering.Skia) await ChooseWebGlAsync();
+            }
+            else if (useGl && !glStarted) StartWebGl();
+        }
+
+        // WebGL2 when the browser has it: the component renders again with a plain canvas, then StartWebGl runs
+        private async Task ChooseWebGlAsync()
+        {
+            try
+            {
+                glModule = await JS.InvokeAsync<IJSInProcessObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot-gl.js");
+                if (!glModule.Invoke<bool>("supported")) { FallbackReason = "the browser has no WebGL2"; return; }
+                useGl = true;
+                shouldRender = true;
+                StateHasChanged();
+            }
+            catch (Exception ex) { FallbackReason = ex.Message; }
+        }
+
+        private void StartWebGl()
+        {
+            glStarted = true;
+            try
+            {
+                self = DotNetObjectReference.Create(this);
+                glContext = glModule.Invoke<IJSInProcessObjectReference>("create", glCanvas, self);
+                glFunctions = new WebGlFunctions(glContext);
+                GL.Use(glFunctions);
+                glRenderer = new GlFigureRenderer(null, GlProfile.Es30);
+                glContext.InvokeVoid("requestFrame");
+            }
+            catch (Exception ex) { FallBackToSkia(ex); }
+        }
+
+        /// <summary>Draws a WebGL2 frame (called by atlasplot-gl.js from requestAnimationFrame).</summary>
+        [JSInvokable]
+        public void RenderGlFrame(int w, int h)
+        {
+            if (!useGl || glRenderer == null || w < 1 || h < 1) return;
+            if (w != width || h != height)
+            {
+                width = w;
+                height = h;
+                host.SetSize(w, h);
+            }
+            try
+            {
+                host.PrepareFrame();   // the animation at the instant of this frame
+                GL.Use(glFunctions);   // the functions of this view's context
+                lock (host.Sync) glRenderer.Render(host.Figure, w, h, 0);
+                glFunctions.Flush();
+                if (RendererInfo.Length == 0) RendererInfo = "WebGL2 (" + GL.GetString(0x1F01) + ")";
+                FrameCount++;
+                LastRenderError = null;
+            }
+            catch (Exception ex)
+            {
+                FallBackToSkia(ex);
+                return;
+            }
+            EventHandler handler = FrameDrawn;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        // a WebGL failure (context, shaders, a frame): everything is drawn by Skia from then on
+        private void FallBackToSkia(Exception ex)
+        {
+            Console.WriteLine("AtlasPlot: WebGL2 failed, drawing with Skia: " + ex);
+            FallbackReason = ex.Message;
+            StopWebGl();
+            useGl = false;
+            RendererInfo = "";
+            shouldRender = true;
+            var task = InvokeAsync(StateHasChanged);
+        }
+
+        private void StopWebGl()
+        {
+            if (glRenderer != null && glFunctions != null)
+            {
+                try { GL.Use(glFunctions); glRenderer.Dispose(); glFunctions.Flush(); }
+                catch (Exception) { }
+            }
+            glRenderer = null;
+            if (glFunctions != null) glFunctions.Dispose();
+            glFunctions = null;
+            glContext = null;
+            if (self != null) self.Dispose();
+            self = null;
         }
 
         // events do not re-render the component (the canvas redraws itself when asked); only the menu does
@@ -216,6 +345,12 @@ namespace AtlasPlot.Blazor
         public async ValueTask DisposeAsync()
         {
             if (timer != null) timer.Dispose();
+            StopWebGl();
+            if (glModule != null)
+            {
+                try { await glModule.DisposeAsync(); }
+                catch (JSDisconnectedException) { }
+            }
             if (module != null)
             {
                 try { await module.DisposeAsync(); }

@@ -1,5 +1,5 @@
 <!--
-  The Blazor component (WebAssembly: the figure is drawn by Skia in the browser). Razor class library, .NET 8, built
+  The Blazor component (WebAssembly: 3D axes on the GPU with WebGL2, the rest drawn by Skia in the browser). Razor class library, .NET 8, built
   with `dotnet build` (CI); not part of AtlasPlot.sln. Apps need the wasm-tools workload, which links Skia's
   WebAssembly build into them.
 -->
@@ -17,6 +17,8 @@
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <!-- the GPU path: GlFigureRenderer on WebGL2 (WebGlFunctions) -->
+    <ProjectReference Include="..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.11" />
     <PackageReference Include="SkiaSharp.Views.Blazor" Version="2.88.9" />
   </ItemGroup>
