@@ -7,7 +7,7 @@ using AtlasPlot.OpenGL;
 namespace AtlasPlot.GLTests
 {
     /// <summary>
-    /// Renders the cookbook recipes that have 3D axes with the OpenGL path (GlFigureRenderer) in a headless Mesa
+    /// Renders the cookbook recipes with the OpenGL path (GlFigureRenderer) in a headless Mesa
     /// context (EGL, llvmpipe), writes &lt;output&gt;/&lt;slug&gt;.png, and compares each with the Skia figure of the
     /// docs (&lt;reference&gt;/&lt;slug&gt;.png): the two renderers differ in anti-aliasing and text, so only a large
     /// difference fails. Recipes that also need Skia (2D layers, title) are skipped where native Skia is missing.
@@ -38,7 +38,6 @@ namespace AtlasPlot.GLTests
                         Figure figure;
                         try { figure = recipe.CreateFigure(); }
                         catch (Exception ex) { Console.WriteLine("skip  " + recipe.Slug + ": " + ex.GetType().Name); skipped++; continue; }
-                        if (!figure.Elements.OfType<Axes3D>().Any()) continue;
                         bool needsSkia = !string.IsNullOrEmpty(figure.Title) || figure.Elements.Any(e => e.IsVisible && !(e is Axes3D));
                         if (needsSkia && !skia) { Console.WriteLine("skip  " + recipe.Slug + ": needs Skia"); skipped++; continue; }
                         try

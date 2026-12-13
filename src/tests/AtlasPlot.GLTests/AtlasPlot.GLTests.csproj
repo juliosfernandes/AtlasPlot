@@ -1,8 +1,8 @@
 <!--
-  Draws the 3D cookbook recipes with the OpenGL path (AtlasPlot.OpenGL's GlFigureRenderer) in a headless Mesa context
-  (EGL, llvmpipe) and compares them with the Skia figures of the docs. Linux only, .NET 8 (`dotnet run`, see the
-  gl-linux job of the CI); not part of AtlasPlot.sln. It builds the 3D recipes against the netstandard2.0 core and
-  OpenGL libraries, which leaves out the 2D axes (see AtlasPlot.Standard.csproj).
+  Draws every cookbook recipe with the OpenGL path (AtlasPlot.OpenGL's GlFigureRenderer: 3D axes on the GPU, the rest
+  as Skia layers) in a headless Mesa context (EGL, llvmpipe) and compares them with the Skia figures of the docs.
+  Linux only, .NET 8 (`dotnet run`, see the linux job of the CI); not part of AtlasPlot.sln. It builds the recipes
+  against the netstandard2.0 core and OpenGL libraries.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -17,10 +17,11 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="..\AtlasPlot.Cookbook\Recipe.cs;..\AtlasPlot.Cookbook\SampleData.cs;..\AtlasPlot.Cookbook\Simulate.cs" />
-    <Compile Include="..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
+    <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
     <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.Standard.csproj" />
     <ProjectReference Include="..\..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="7.3.0.3" />
   </ItemGroup>
 </Project>
