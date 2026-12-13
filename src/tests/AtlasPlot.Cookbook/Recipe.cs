@@ -43,6 +43,9 @@ namespace AtlasPlot.Cookbook
         /// <summary>Also export the figure as SVG for the docs (a link next to the PNG).</summary>
         public bool Svg { get; set; }
 
+        /// <summary>The SVG for the docs has its text as outlines (ExportOptions.TextAsPaths).</summary>
+        public bool SvgTextAsPaths { get; set; }
+
         /// <summary>
         /// Also export the recipe's animation as a GIF for the docs, shown instead of the PNG: the recipe adds a
         /// PlayerOverlay to the figure, and the GIF is its player's Export with the player bar drawn.
@@ -61,6 +64,7 @@ namespace AtlasPlot.Cookbook
             Description = attribute.Description;
             Svg = attribute.Svg;
             Gif = attribute.Gif;
+            SvgTextAsPaths = attribute.SvgTextAsPaths;
             Build = (Action<Figure>)Delegate.CreateDelegate(typeof(Action<Figure>), method);
             Slug = category.Slug + "-" + Regex.Replace(method.Name, "(?<=[a-z0-9])([A-Z])", "-$1").ToLowerInvariant();
         }
@@ -74,6 +78,7 @@ namespace AtlasPlot.Cookbook
         public string Description { get; private set; }
         public bool Svg { get; private set; }
         public bool Gif { get; private set; }
+        public bool SvgTextAsPaths { get; private set; }
         public Action<Figure> Build { get; private set; }
 
         /// <summary>A new figure with the recipe applied, as the documentation shows it.</summary>
