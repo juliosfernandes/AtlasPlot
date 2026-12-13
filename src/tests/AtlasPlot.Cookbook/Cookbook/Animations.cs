@@ -44,7 +44,7 @@ namespace AtlasPlot.Cookbook.Pages
             var label = chart.Plot.Add.Text("", -29, 300);
             chart.Plot.Axes.SetLimits(-30, 0, 0, 330);
             chart.Plot.XLabel("Time (s)");
-            chart.Plot.YLabel("Speed (km/h)");
+            chart.Plot.YLabel("km/h");
 
             animation.OnFrame(t =>
             {

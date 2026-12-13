@@ -269,6 +269,7 @@ namespace AtlasPlot.Animations
             if (!bases.TryGetValue(axes, out b)) bases[axes] = b = new CameraBase();
             Camera camera = axes.Plot.Camera;
             CameraPose pose = track.Evaluate(seconds);
+            if (axes.Plot.LastRender == null) PrepareScene(axes);
             if (b.ReferenceDistance <= 0)
             {
                 if (axes.AutoZoomOnRender)
@@ -314,6 +315,15 @@ namespace AtlasPlot.Animations
         {
             if (axes.Plot.Axes.HasUnsetAxes) axes.Plot.Axes.AutoScaleUnset();
             return axes.Plot.Axes.Primary.GetWorldPosition(target);
+        }
+
+        // the fit and the targets need the scene of a frame (the axis box and its scale): before the first frame, draw
+        // one, at the axes' size in the last layout, else in a 640 × 480 figure
+        private void PrepareScene(Axes3D axes)
+        {
+            if (axes.LastRect.Width < 1 || axes.LastRect.Height < 1) Figure.Layout(640, 480);
+            int w = Math.Max(1, (int)Math.Round(axes.LastRect.Width)), h = Math.Max(1, (int)Math.Round(axes.LastRect.Height));
+            axes.Plot.RenderScreen(new Skia.Plot3D.SkiaBackend3D(), w, h);
         }
 
         // width / height of the axes' 3D view: the last frame, else the axes' place in the last layout, else 4:3
