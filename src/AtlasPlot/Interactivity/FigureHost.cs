@@ -40,6 +40,7 @@ namespace AtlasPlot.Interactivity
                     figure = value;
                     if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
                     Input = value.Input ?? new UserInputProcessor(value);
+                    framesWanted = true;   // the new figure's updates run at least once
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;
                 }
@@ -146,6 +147,7 @@ namespace AtlasPlot.Interactivity
                     else redraw |= overlay.Player.Update();
                     redraw |= overlay.NeedsRedraw();
                 }
+                redraw |= framesWanted && figure.FrameUpdates.Count > 0;
             }
             if (redraw) RequestRedraw();
             return redraw;
@@ -160,12 +162,22 @@ namespace AtlasPlot.Interactivity
         {
             if (IsExporting) return;
             lock (Sync)
+            {
                 foreach (FigureElement element in figure.Elements)
                 {
                     var overlay = element as PlayerOverlay;
                     if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) overlay.Player.Update();
                 }
+                // the figure's own updates (a simulation, a game): more frames while one of them asks
+                bool more = false;
+                double now = clock.Elapsed.TotalSeconds;
+                foreach (IFrameUpdate update in figure.FrameUpdates.ToArray()) more |= update.Update(now);
+                framesWanted = more;
+            }
         }
+
+        private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        private bool framesWanted = true;
 
         /// <summary>The first visible player bar of the figure, or null.</summary>
         public PlayerOverlay Player

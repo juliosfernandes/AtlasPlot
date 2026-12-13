@@ -73,5 +73,20 @@ namespace AtlasPlot.Cookbook.Pages
             player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true);
             player.Seek(2);
         }
+
+        [Recipe("Code before every frame, without a player", "figure.OnEachFrame runs a function right before each frame a control draws, with the time in seconds; while it returns true the control keeps drawing. Here the view turns slowly, like a turntable, as long as the figure is shown. The image is the first frame (files are drawn without it).")]
+        public static void EveryFrame(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+            double start = double.NaN;
+            figure.OnEachFrame(time =>
+            {
+                if (double.IsNaN(start)) start = time;
+                axes.Plot.Camera.Azimuth = (float)(-60 + 20 * (time - start));   // 20 degrees a second
+                return true;                                                     // keep the frames coming
+            });
+        }
     }
 }

@@ -28,6 +28,12 @@ namespace AtlasPlot
         /// </summary>
         public Interactivity.UserInputProcessor Input { get; internal set; }
 
+        /// <summary>
+        /// Code the controls run right before each frame they draw, such as a simulation or a game; see
+        /// <see cref="Animations.IFrameUpdate"/> and <c>figure.OnEachFrame(time =&gt; ...)</c>.
+        /// </summary>
+        public System.Collections.Generic.List<Animations.IFrameUpdate> FrameUpdates { get; } = new System.Collections.Generic.List<Animations.IFrameUpdate>();
+
         /// <summary>Empty space around the axes area, in pixels.</summary>
         public float Padding { get; set; } = 8;
 
