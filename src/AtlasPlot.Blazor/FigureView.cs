@@ -276,9 +276,12 @@ namespace AtlasPlot.Blazor
             catch (Exception ex) { FallBackToSkia(ex); }
         }
 
-        /// <summary>Draws a WebGL2 frame (called by atlasplot-gl.js from requestAnimationFrame).</summary>
+        /// <summary>
+        /// Draws a WebGL2 frame of <paramref name="w"/> × <paramref name="h"/> CSS pixels, <paramref name="scale"/>
+        /// device pixels each (called by atlasplot-gl.js from requestAnimationFrame).
+        /// </summary>
         [JSInvokable]
-        public void RenderGlFrame(int w, int h)
+        public void RenderGlFrame(int w, int h, double scale)
         {
             if (!useGl || glRenderer == null || w < 1 || h < 1) return;
             if (w != width || h != height)
@@ -291,6 +294,9 @@ namespace AtlasPlot.Blazor
             {
                 host.PrepareFrame();   // the animation at the instant of this frame
                 GL.Use(glFunctions);   // the functions of this view's context
+                // the 3D axes at the full resolution of the screen; the Skia layers (drawn on the CPU) at most at 2
+                glRenderer.PixelScale = (float)scale;
+                glRenderer.LayerScale = (float)Math.Min(scale, 2);
                 lock (host.Sync) glRenderer.Render(host.Figure, w, h, 0);
                 glFunctions.Flush();
                 if (RendererInfo.Length == 0) RendererInfo = "WebGL2 (" + GL.GetString(0x1F01) + ")";

@@ -102,6 +102,15 @@ namespace AtlasPlot.OpenGL
         /// </summary>
         public bool ScreenSpaceStrokes { get; set; } = true;
 
+        /// <summary>
+        /// Device pixels per pixel of the frame (default 1): the viewports are this much larger than the pixels the
+        /// plot is laid out in, so the same picture is drawn at a higher resolution (a phone's devicePixelRatio).
+        /// The framebuffer must have that size. Set by <see cref="GlFigureRenderer.PixelScale"/>.
+        /// </summary>
+        public float PixelScale { get; set; } = 1;
+
+        private int Device(int pixels) { return (int)Math.Round(pixels * PixelScale); }
+
         /// <inheritdoc/>
         public void BeginFrame(PixelSize canvasSize)
         {
@@ -206,7 +215,7 @@ namespace AtlasPlot.OpenGL
         {
             FlushStrokes();
             // GL viewports start at the bottom-left corner
-            GL.Viewport(x, size.Height - y - height, width, height);
+            GL.Viewport(Device(x), Device(size.Height - y - height), Device(width), Device(height));
             viewportWidth = width;
             viewportHeight = height;
         }
@@ -215,7 +224,7 @@ namespace AtlasPlot.OpenGL
         public void ResetViewport()
         {
             FlushStrokes();
-            GL.Viewport(0, 0, size.Width, size.Height);
+            GL.Viewport(0, 0, Device(size.Width), Device(size.Height));
             viewportWidth = size.Width;
             viewportHeight = size.Height;
         }
@@ -252,7 +261,7 @@ namespace AtlasPlot.OpenGL
             var s = meshShader;
             s.Use();
             s.Set("uMvp", toClip);
-            s.Set("uPointSize", style.PointSize);
+            s.Set("uPointSize", style.PointSize * PixelScale);
             s.Set("uNormalMatrix", style.NormalMatrix);
             s.Set("uNormalScale", style.NormalScale);
             s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
@@ -266,7 +275,7 @@ namespace AtlasPlot.OpenGL
             s.Set("uAmbient", style.Ambient);
             s.Set("uOpacity", style.Opacity);
 
-            if (kind == PrimitiveKind.Lines || kind == PrimitiveKind.LineStrip) GL.LineWidth(style.LineWidth);
+            if (kind == PrimitiveKind.Lines || kind == PrimitiveKind.LineStrip) GL.LineWidth(style.LineWidth * PixelScale);
             if (kind == PrimitiveKind.Triangles && style.Depth == DepthMode.ReadOnly && SortTransparentTriangles
                 && mesh.ElementCount / 3 <= MaxSortedTriangles)
             {
