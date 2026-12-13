@@ -39,7 +39,7 @@ namespace AtlasPlot.Cookbook.Pages
             Frame(plot);
         }
 
-        [Recipe("Poses along a track", "Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 8 so they can be seen (the track is drawn wider to match). The ground and the track are drawn as ground (IsGround): under the cars, whatever their depth.")]
+        [Recipe("Poses along a track", "Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 8 so they can be seen (the track is drawn wider to match). ZOrder stacks the layers that lie on each other: ground 0, asphalt 1, paint 2, cars 3; each is drawn over the lower ones, whatever the depth.")]
         public static void Trajectory(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;

@@ -19,11 +19,11 @@ namespace AtlasPlot.Plot3D.Plottables
         private bool geometryDirty = true;
 
         /// <summary>
-        /// Draws the plottable as ground: beneath everything that is not ground, whatever the depth of its triangles,
-        /// and over the ground added before it (a terrain, then a road on it, then the lines painted on the road).
-        /// Its own triangles are still sorted by depth. Default false.
+        /// Drawing layer, like a figure element's z-order: a plottable is drawn over every plottable of a lower z-order,
+        /// whatever their depth; plottables of the same z-order hide each other by depth. Default 0. For layers that
+        /// lie on each other, such as a terrain (0), a road on it (1) and the lines painted on the road (2).
         /// </summary>
-        public bool IsGround { get; set; }
+        public int ZOrder { get; set; }
 
         /// <summary>The indices of the selected elements.</summary>
         protected readonly HashSet<int> Selected = new HashSet<int>();
