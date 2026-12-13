@@ -1,8 +1,8 @@
 <!--
   The same sources as AtlasPlot.csproj (old-style, net461, for VS2017 Express), built as an SDK-style
   netstandard2.0 library by `dotnet build` (CI, Linux, .NET 8, Avalonia, Blazor). Not part of AtlasPlot.sln.
-  2D axes need ScottPlot, which libs/ScottPlot has for net461 only: which ScottPlot this build uses (NuGet with
-  SkiaSharp 3, or an own build with SkiaSharp 2.88) is still open, so the 2D axes are left out of it for now.
+  The 2D axes use libs/ScottPlot/netstandard2.0/ScottPlot.dll: the same ScottPlot sources, built for netstandard2.0
+  against SkiaSharp 2.88.9 by the scottplot workflow (the NuGet ScottPlot is on SkiaSharp 3, which Avalonia 11 is not).
   Intermediate files go to obj.std so both projects can live in this folder.
 -->
 <Project>
@@ -26,13 +26,16 @@
 
   <ItemGroup>
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
-    <Compile Remove="Axes\Axes2D.cs;Axes\AxesPolar.cs;Axes\FigureExtensions2D.cs;Plottables\Scatter2D.cs;Primitives\ScottPlotConversions.cs;Animations\Animation2D.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Vector3/Vector4/Matrix4x4: part of netstandard2.1, a package for netstandard2.0 (in-box on net461) -->
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="2.88.9" />
+    <Reference Include="ScottPlot">
+      <HintPath>..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll</HintPath>
+    </Reference>
     <EmbeddedResource Include="LiberationSans-Regular.ttf" LogicalName="AtlasPlot.LiberationSans-Regular.ttf" />
   </ItemGroup>
 
