@@ -49,11 +49,7 @@ namespace AtlasPlot.Blazor
 
         /// <summary>The figure shown. A new figure gets a new <see cref="Input"/> processor.</summary>
         [Parameter]
-        public Figure Figure
-        {
-            get { return host.Figure; }
-            set { if (value != null && !ReferenceEquals(value, host.Figure)) host.Figure = value; }
-        }
+        public Figure Figure { get; set; }
 
         /// <summary>CSS of the component's box (default: fills its parent).</summary>
         [Parameter]
@@ -82,6 +78,12 @@ namespace AtlasPlot.Blazor
         public void Redraw() { host.RequestRedraw(); }
 
         #region Rendering
+
+        /// <inheritdoc/>
+        protected override void OnParametersSet()
+        {
+            if (Figure != null && !ReferenceEquals(Figure, host.Figure)) host.Figure = Figure;
+        }
 
         /// <inheritdoc/>
         protected override bool ShouldRender() { return shouldRender; }

@@ -31,6 +31,7 @@ namespace AtlasPlot.Blazor.Demo
         private int selected = -1;
         private long frames;
         private string error = "";
+        private DateTime lastStatus;
 
         /// <inheritdoc/>
         protected override void OnInitialized()
@@ -53,9 +54,11 @@ namespace AtlasPlot.Blazor.Demo
         {
             frames = view.FrameCount;
             string now = view.LastRenderError == null ? "" : view.LastRenderError.Message;
-            if (frames <= 3 || now != error)
+            // the hidden status for the smoke test, a few times a second
+            if (frames <= 3 || now != error || (DateTime.UtcNow - lastStatus).TotalMilliseconds > 250)
             {
                 error = now;
+                lastStatus = DateTime.UtcNow;
                 StateHasChanged();
             }
         }
