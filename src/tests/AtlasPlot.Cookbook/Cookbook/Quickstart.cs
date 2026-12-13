@@ -57,7 +57,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options);
         }
 
-        [Recipe("SVG text as outlines", "With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts.")]
+        [Recipe("SVG text as outlines", "With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts. The SVG link below is such a file.", Svg = true, SvgTextAsPaths = true)]
         public static void SvgTextAsPaths(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();

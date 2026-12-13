@@ -30,13 +30,12 @@ namespace AtlasPlot.RenderTests
                     figure.SavePng(path, Width, Height);
                     if (recipe.Svg)
                     {
-                        figure.SaveSvg(Path.ChangeExtension(path, ".svg"), Width, Height);
-                        // the same with text as outlines: no <text> may be left, and the file must stay valid XML
+                        // also with text as outlines: no <text> may be left, and the file must stay valid XML
                         string outlined = figure.ToSvg(Width, Height, new ExportOptions { TextAsPaths = true });
                         if (outlined.Contains("<text")) throw new Exception("text left in the outlined SVG");
                         System.Xml.Linq.XDocument.Parse(outlined);
-                        Directory.CreateDirectory(Path.Combine(output, "..", "text-as-paths"));
-                        File.WriteAllText(Path.Combine(output, "..", "text-as-paths", recipe.Slug + ".svg"), outlined);
+                        File.WriteAllText(Path.ChangeExtension(path, ".svg"),
+                                          recipe.SvgTextAsPaths ? outlined : figure.ToSvg(Width, Height));
                     }
                     if (recipe.Gif)
                     {
