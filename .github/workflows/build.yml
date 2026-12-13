@@ -117,6 +117,15 @@ jobs:
         run: sudo apt-get install -y -q libegl1 libegl-mesa0 libgl1-mesa-dri
       - name: Draw the 3D recipes with OpenGL
         run: dotnet run --project src/tests/AtlasPlot.GLTests -c Release -- gl-output docs/images/cookbook
+      # Vulkan: the generated bindings against the C headers, then a headless device (lavapipe) with validation
+      - name: Vulkan native layer
+        run: |
+          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-validationlayers > /dev/null
+          git clone -q --depth 1 --branch v1.3.290 https://github.com/KhronosGroup/Vulkan-Headers.git /tmp/vulkan-headers
+          dotnet build src/tests/AtlasPlot.Vulkan.Tests -c Release -v:minimal
+          tests=src/tests/AtlasPlot.Vulkan.Tests/bin/Release/net8.0/AtlasPlot.Vulkan.Tests.dll
+          python3 src/tests/AtlasPlot.Vulkan.Tests/layout_check.py /tmp/vulkan-headers/include "dotnet $tests --layout"
+          dotnet $tests
       - name: Avalonia control, headless (every recipe in a FigureView, gestures)
         run: dotnet run --project src/tests/AtlasPlot.Avalonia.Tests -c Release -- avalonia-output
       # the Avalonia demo in a real X server (Xvfb): with OpenGL (Mesa llvmpipe through GLX), then with Skia

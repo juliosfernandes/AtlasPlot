@@ -1,0 +1,20 @@
+<!--
+  Tests of AtlasPlot.Vulkan's native layer: `--layout` prints the size and field offsets of every generated struct
+  (layout_check.py compares them with the C compiler's, from the Vulkan headers), and without arguments it drives a
+  Vulkan device headless (Mesa's lavapipe on the CI) with the validation layers on: instance, device, images, render
+  pass, mid-pass clears, copy back, checked pixel by pixel. .NET 8 (`dotnet run`); not part of AtlasPlot.sln.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>AtlasPlot.Vulkan.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\AtlasPlot.Vulkan\AtlasPlot.Vulkan.Standard.csproj" />
+  </ItemGroup>
+</Project>
