@@ -95,6 +95,9 @@ namespace AtlasPlot.Avalonia
         /// <summary>The exception of the last frame that failed (or why OpenGL was given up), or null.</summary>
         public Exception LastRenderError { get; private set; }
 
+        /// <summary>Why the view draws with Skia although OpenGL was asked for (null if it was not given up).</summary>
+        public Exception FallbackReason { get; private set; }
+
         /// <summary>Number of frames drawn so far.</summary>
         public long FrameCount { get; private set; }
 
@@ -154,6 +157,7 @@ namespace AtlasPlot.Avalonia
         {
             if (!(surface is GlSurface)) return;
             LastRenderError = reason;
+            FallbackReason = reason;
             RendererInfo = "Skia";
             UseSurface(new SkiaSurface(this));
         }

@@ -113,6 +113,11 @@ namespace AtlasPlot.WinForms
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Exception LastRenderError { get; private set; }
 
+        /// <summary>Why the control draws with Skia although OpenGL was asked for (null if it was not given up).</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Exception FallbackReason { get; private set; }
+
         /// <summary>Shows the context menu on right click (default true): the figure's items plus save and copy.</summary>
         [DefaultValue(true)]
         public bool ShowContextMenu { get; set; } = true;
@@ -187,6 +192,7 @@ namespace AtlasPlot.WinForms
         private void FallBackToSkia(Exception reason)
         {
             LastRenderError = reason;
+            FallbackReason = reason;
             System.Diagnostics.Trace.WriteLine("AtlasPlot: OpenGL unavailable, drawing with Skia: " + reason.Message);
             BeginInvoke((Action)(() => CreateSurface(false)));
         }

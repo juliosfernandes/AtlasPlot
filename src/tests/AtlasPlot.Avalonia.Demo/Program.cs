@@ -25,7 +25,9 @@ namespace AtlasPlot.Avalonia.Demo
         {
             App.Smoke = args.Length > 1 && args[0] == "--smoke" ? args[1] : null;
             if (args.Length > 2) App.Rendering = (FigureRendering)Enum.Parse(typeof(FigureRendering), args[2]);
-            AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
+            AppBuilder builder = AppBuilder.Configure<App>().UsePlatformDetect();
+            if (App.Smoke != null) builder = builder.LogToTextWriter(Console.Out, global::Avalonia.Logging.LogEventLevel.Warning);
+            builder.StartWithClassicDesktopLifetime(args);
             return App.ExitCode;
         }
     }
@@ -52,9 +54,9 @@ namespace AtlasPlot.Avalonia.Demo
                 {
                     FigureView view = window.View;
                     File.WriteAllText(Smoke, "renderer: " + view.RendererInfo + "\nframes: " + view.FrameCount
-                        + "\nlast error: " + (view.LastRenderError == null ? "none" : view.LastRenderError.Message) + "\n");
-                    bool fellBack = view.LastRenderError != null && !view.IsOpenGL;
-                    ExitCode = view.FrameCount > 0 && (view.LastRenderError == null || fellBack) ? 0 : 1;
+                        + "\nlast error: " + (view.LastRenderError == null ? "none" : view.LastRenderError.Message)
+                        + "\nfallback: " + (view.FallbackReason == null ? "none" : view.FallbackReason.Message) + "\n");
+                    ExitCode = view.FrameCount > 0 && view.LastRenderError == null ? 0 : 1;
                     desktop.Shutdown(ExitCode);
                 }, TimeSpan.FromSeconds(5));
             }
