@@ -158,4 +158,4 @@ Show(plot, "Dunes (ridges with abs)", new Viridis(), 40);
 
 ---
 
-← [3D: Moving and rotating](3d-transform.md) · [Cookbook index](README.md)
+← [3D: Moving and rotating](3d-transform.md) · [Cookbook index](README.md) · [3D: Games](3d-games.md) →

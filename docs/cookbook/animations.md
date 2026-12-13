@@ -9,6 +9,7 @@ Recipes on this page:
 - [Animate a whole figure](#animations-whole-figure)
 - [Two laps of Interlagos](#animations-interlagos)
 - [Export the figure as a video](#animations-export-video)
+- [Code before every frame, without a player](#animations-every-frame)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -101,6 +102,29 @@ var player = new AnimationPlayer(figure, animation) { FrameRate = 10 };
 figure.Add(new PlayerOverlay(player));
 player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true);
 player.Seek(2);
+```
+
+<a id="animations-every-frame"></a>
+
+## Code before every frame, without a player
+
+figure.OnEachFrame runs a function right before each frame a control draws, with the time in seconds; while it returns true the control keeps drawing. Here the view turns slowly, like a turntable, as long as the figure is shown. The image is the first frame (files are drawn without it).
+
+<img src="../images/cookbook/animations-every-frame.png" alt="Code before every frame, without a player">
+
+<sub>[PNG](../images/cookbook/animations-every-frame.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.EveryFrame`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+
+double start = double.NaN;
+figure.OnEachFrame(time =>
+{
+    if (double.IsNaN(start)) start = time;
+    axes.Plot.Camera.Azimuth = (float)(-60 + 20 * (time - start));   // 20 degrees a second
+    return true;                                                     // keep the frames coming
+});
 ```
 
 ---
