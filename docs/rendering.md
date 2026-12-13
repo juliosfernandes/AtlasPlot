@@ -68,7 +68,9 @@ is laid out in physical pixels, with Skia in device-independent pixels. `Fallbac
 
 `FigureView` (in `AtlasPlot.Blazor`) is a Blazor component for the browser (WebAssembly). Where the browser has
 WebGL2 (desktop and phone browsers today) it draws like the OpenGL controls: each 3D axes on the GPU, with a depth
-buffer and multisampling, and everything else with Skia into layers shown as textures. The OpenGL calls of
+buffer and multisampling at the full resolution of the screen (`GlFigureRenderer.PixelScale` = the page's
+`devicePixelRatio`, 2 to 3 on phones), and everything else with Skia into layers shown as textures (`LayerScale`, at
+most 2 there). The OpenGL calls of
 `GlFigureRenderer` go to WebGL2 through an `IGlFunctions` (`GL.Use`), written into a command buffer that JavaScript
 runs once per frame. Without WebGL2, or if it fails, everything is drawn with Skia on the CPU, as in the image
 files; the `Rendering` parameter chooses (`Auto`, `WebGL`, `Skia`), `RendererInfo` says what draws and

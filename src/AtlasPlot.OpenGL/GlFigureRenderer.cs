@@ -43,12 +43,27 @@ namespace AtlasPlot.OpenGL
         /// <summary>Multisampling of the 3D axes (default 4; 0 for none).</summary>
         public int Samples { get; set; } = 4;
 
+        /// <summary>
+        /// Device pixels per figure pixel (default 1). The figure is laid out in figure pixels (<c>width</c> ×
+        /// <c>height</c> of <see cref="Render"/>, the size of text and lines), and drawn into a framebuffer that many
+        /// times larger: a phone screen (window.devicePixelRatio 2 to 3) shows it sharp, with the 3D axes multisampled
+        /// at the full resolution.
+        /// </summary>
+        public float PixelScale { get; set; } = 1;
+
+        /// <summary>
+        /// Device pixels per figure pixel of the Skia layers (the parts of the figure that are not 3D axes), drawn on
+        /// the CPU and uploaded every frame: lower than <see cref="PixelScale"/> to save time on large screens
+        /// (0, the default: the same as <see cref="PixelScale"/>).
+        /// </summary>
+        public float LayerScale { get; set; }
+
         /// <summary>Number of Skia layers drawn in the last frame (the parts of the figure between 3D axes).</summary>
         public int LastLayerCount { get; private set; }
 
         /// <summary>
-        /// Draws <paramref name="figure"/> at <paramref name="width"/> × <paramref name="height"/> pixels into
-        /// <paramref name="targetFramebuffer"/> (0: the window).
+        /// Draws <paramref name="figure"/> at <paramref name="width"/> × <paramref name="height"/> figure pixels into
+        /// <paramref name="targetFramebuffer"/> (0: the window), whose size is that times <see cref="PixelScale"/>.
         /// </summary>
         public void Render(Figure figure, int width, int height, int targetFramebuffer = 0)
         {
@@ -72,7 +87,7 @@ namespace AtlasPlot.OpenGL
                 AxesTarget target;
                 if (!axesTargets.TryGetValue(axes, out target)) axesTargets[axes] = target = new AxesTarget(Samples);
                 long start = GlFrameProfile.Now();
-                target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height);
+                target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height, Scale);
                 if (profile != null) profile.Axes3D += GlFrameProfile.Since(start);
                 used.Add(axes);
             }
@@ -81,7 +96,7 @@ namespace AtlasPlot.OpenGL
 
             // then the composition, back to front
             GL.BindFramebuffer(GL.Framebuffer, targetFramebuffer);
-            GL.Viewport(0, 0, width, height);
+            GL.Viewport(0, 0, Device(width, Scale), Device(height, Scale));
             GL.Disable(EnableCap.DepthTest);
             GL.Disable(EnableCap.ScissorTest);
             GL.DepthMask(true);
@@ -144,24 +159,28 @@ namespace AtlasPlot.OpenGL
         // the elements between two 3D axes (and the title), drawn by Skia into a transparent layer, shown as a texture
         private void DrawLayer(Figure figure, int width, int height, List<ElementLayout> elements, bool title, int index)
         {
-            var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-            if (layerPixels == null || layerPixels.Length != width * height * 4) layerPixels = new byte[width * height * 4];
+            // the layer at its own resolution (LayerScale), drawn in figure pixels
+            float scale = LayerScale > 0 ? LayerScale : Scale;
+            int lw = Device(width, scale), lh = Device(height, scale);
+            var info = new SKImageInfo(lw, lh, SKColorType.Rgba8888, SKAlphaType.Premul);
+            if (layerPixels == null || layerPixels.Length != lw * lh * 4) layerPixels = new byte[lw * lh * 4];
             GCHandle pin = GCHandle.Alloc(layerPixels, GCHandleType.Pinned);
             try
             {
-                using (SKSurface surface = SKSurface.Create(info, pin.AddrOfPinnedObject(), width * 4))
+                using (SKSurface surface = SKSurface.Create(info, pin.AddrOfPinnedObject(), lw * 4))
                 {
                     long start = GlFrameProfile.Now();
                     surface.Canvas.Clear(SKColors.Transparent);
+                    surface.Canvas.Scale((float)lw / width, (float)lh / height);
                     SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title);
                     surface.Canvas.Flush();
                     if (GlFrameProfile.Current != null) GlFrameProfile.Current.Skia += GlFrameProfile.Since(start);
                 }
-                while (layerTextures.Count <= index) layerTextures.Add(NewTexture());
+                while (layerTextures.Count <= index) layerTextures.Add(NewTexture(true));
                 GL.BindTexture(TextureTarget.Texture2D, layerTextures[index]);
                 long upload = GlFrameProfile.Now();
                 GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
-                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, width, height, 0, PixelFormat.Rgba,
+                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, lw, lh, 0, PixelFormat.Rgba,
                               PixelType.UnsignedByte, pin.AddrOfPinnedObject());
                 if (GlFrameProfile.Current != null) GlFrameProfile.Current.TextureUpload += GlFrameProfile.Since(upload);
             }
@@ -210,12 +229,19 @@ namespace AtlasPlot.OpenGL
             GL.BindVertexArray(0);
         }
 
-        internal static int NewTexture()
+        // a scale of at least a quarter of a pixel; sizes in device pixels
+        private float Scale { get { return PixelScale > 0.25f ? PixelScale : 1; } }
+
+        private static int Device(int pixels, float scale) { return Math.Max(1, (int)Math.Round(pixels * scale)); }
+
+        // linear: a texture shown at another size than its own (a layer at LayerScale)
+        internal static int NewTexture(bool linear = false)
         {
             int texture = GL.GenTexture();
             GL.BindTexture(TextureTarget.Texture2D, texture);
-            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Nearest);
-            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Nearest);
+            int filter = linear ? (int)TextureMagFilter.Linear : (int)TextureMagFilter.Nearest;
+            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, filter);
+            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, filter);
             GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
             GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
             GL.BindTexture(TextureTarget.Texture2D, 0);
@@ -272,18 +298,25 @@ void main() { FragColor = texture(uTexture, vUv); }";
 
             public int Texture { get; private set; }
 
-            public void Draw(Axes3D axes, GlBackend3D backend, int w, int h)
+            // laid out in w × h figure pixels, drawn at scale times that (the backend scales its viewports)
+            public void Draw(Axes3D axes, GlBackend3D backend, int w, int h, float scale)
             {
-                drawing.Begin(w, h);
-                axes.Plot.RenderScreen(backend, w, h);
-                if (axes.AutoZoomOnRender)
+                int dw = Device(w, scale), dh = Device(h, scale);
+                backend.PixelScale = (float)dw / w;
+                try
                 {
-                    // as on the Skia path: the fit needs the size of the frame, then the frame is drawn again
-                    axes.Plot.AutoZoom();
-                    drawing.Begin(w, h);
+                    drawing.Begin(dw, dh);
                     axes.Plot.RenderScreen(backend, w, h);
+                    if (axes.AutoZoomOnRender)
+                    {
+                        // as on the Skia path: the fit needs the size of the frame, then the frame is drawn again
+                        axes.Plot.AutoZoom();
+                        drawing.Begin(dw, dh);
+                        axes.Plot.RenderScreen(backend, w, h);
+                    }
                 }
-                if (Texture == 0 || w != width || h != height) Allocate(w, h);
+                finally { backend.PixelScale = 1; }
+                if (Texture == 0 || dw != width || dh != height) Allocate(dw, dh);
                 drawing.BlitTo(resolveFramebuffer);
             }
 

@@ -61,15 +61,18 @@ class GlContext {
         canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
     }
 
-    // the next frame: sizes the canvas to its box (CSS pixels, like the Skia view) and asks .NET to draw it
+    // the next frame: sizes the canvas to its box in device pixels (sharp on phones, whose CSS pixel is 2 to 3 device
+    // pixels) and asks .NET to draw it; the figure is laid out in CSS pixels
     requestFrame() {
         if (this.frame || this.lost) return;
         this.frame = requestAnimationFrame(() => {
             this.frame = 0;
             const w = Math.max(1, Math.round(this.canvas.clientWidth)), h = Math.max(1, Math.round(this.canvas.clientHeight));
-            if (this.canvas.width !== w) this.canvas.width = w;
-            if (this.canvas.height !== h) this.canvas.height = h;
-            this.view.invokeMethod('RenderGlFrame', w, h);
+            const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+            const dw = Math.round(w * scale), dh = Math.round(h * scale);
+            if (this.canvas.width !== dw) this.canvas.width = dw;
+            if (this.canvas.height !== dh) this.canvas.height = dh;
+            this.view.invokeMethod('RenderGlFrame', w, h, dw / w);
         });
     }
 
