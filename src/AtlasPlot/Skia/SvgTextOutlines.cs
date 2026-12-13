@@ -43,7 +43,8 @@ namespace AtlasPlot.Skia
 
         private static XElement ToPath(XElement text, Dictionary<string, SKTypeface> cache)
         {
-            string content = string.Concat(text.DescendantNodes().OfType<XText>().Select(t => t.Value));
+            // Skia indents the text on its own lines: the whitespace around it is formatting (one x per glyph inside)
+            string content = string.Concat(text.DescendantNodes().OfType<XText>().Select(t => t.Value)).Trim('\n', '\r', '\t', ' ');
             if (content.Length == 0) return null;
 
             float size = Number(Inherited(text, "font-size"), 12);
