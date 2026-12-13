@@ -130,6 +130,7 @@
     <Compile Include="Figure.cs" />
     <Compile Include="FigureElement.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
+    <Compile Include="Interactivity\FigureHost.cs" />
     <Compile Include="Interactivity\Gesture.cs" />
     <Compile Include="Interactivity\GestureEngine.cs" />
     <Compile Include="Interactivity\InputBindings.cs" />
