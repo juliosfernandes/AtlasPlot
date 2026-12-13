@@ -125,8 +125,9 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>
-        /// Call it on a timer (about 60 times a second): advances the animation players of the figure and redraws
-        /// when one moved or its bar changed. Returns true if it asked for a redraw.
+        /// Call it on a timer (about 60 times a second): asks for a redraw while a player plays or a bar changes, and
+        /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
+        /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
         /// </summary>
         public bool Tick()
         {
@@ -138,12 +139,29 @@ namespace AtlasPlot.Interactivity
                 {
                     Hook(overlay);
                     if (!overlay.IsVisible) continue;
-                    redraw |= overlay.Player.Update();
+                    if (overlay.Player.IsPlaying) redraw = true;
+                    else redraw |= overlay.Player.Update();
                     redraw |= overlay.NeedsRedraw();
                 }
             }
             if (redraw) RequestRedraw();
             return redraw;
+        }
+
+        /// <summary>
+        /// Call it right before drawing a frame: sets every playing animation to this instant, so the time a frame shows
+        /// is the time it is drawn. Applied on the timer instead, the time shown lagged the drawing by a varying amount
+        /// (frames slower than the timer let several ticks pass), and motion looked uneven.
+        /// </summary>
+        public void PrepareFrame()
+        {
+            if (IsExporting) return;
+            lock (Sync)
+                foreach (FigureElement element in figure.Elements)
+                {
+                    var overlay = element as PlayerOverlay;
+                    if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) overlay.Player.Update();
+                }
         }
 
         /// <summary>The first visible player bar of the figure, or null.</summary>

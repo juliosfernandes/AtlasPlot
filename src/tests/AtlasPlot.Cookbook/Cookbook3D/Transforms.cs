@@ -83,7 +83,7 @@ namespace AtlasPlot.Cookbook.Pages
             Animations.Animation animation = SampleAnimations.InterlagosLaps(axes, RaceCircuit.Interlagos());
             var player = new Animations.AnimationPlayer(figure, animation);
             figure.Add(new Animations.PlayerOverlay(player));   // over the whole figure
-            player.Seek(12.5);   // paused on the second lap: the bar stays visible
+            player.Seek(25);   // paused on the second lap: the bar stays visible
         }
 
         [Recipe("Player settings menu", "ShowSettings adds a gear to the control bar; SettingsMenu lists its rows: choices (pages of options, like a combo box), on/off switches, buttons, submenus and separators, each of which can be disabled or hidden. Here speed and loop moved from the bar into the menu.")]
@@ -109,7 +109,7 @@ namespace AtlasPlot.Cookbook.Pages
             overlay.SettingsMenu.Add(new Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
 
             figure.Add(overlay);
-            player.Seek(4);
+            player.Seek(8);
             overlay.OpenSettings();   // shown open for the picture; normally the gear opens it
         }
 

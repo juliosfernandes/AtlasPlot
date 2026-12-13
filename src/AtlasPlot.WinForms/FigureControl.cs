@@ -215,6 +215,7 @@ namespace AtlasPlot.WinForms
                     var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
                     using (SKSurface skia = SKSurface.Create(info, bits.Scan0, bits.Stride))
                     {
+                        host.PrepareFrame();
                         SkiaBackend.Render(Figure, skia.Canvas, w, h);
                         skia.Canvas.Flush();
                     }
@@ -253,6 +254,7 @@ namespace AtlasPlot.WinForms
                         glRendererContext = gl.Context;
                         RendererInfo = "OpenGL " + version + ", " + GL.GetString(0x1F01);
                     }
+                    host.PrepareFrame();
                     glRenderer.Render(Figure, w, h, 0);
                     gl.SwapBuffers();
                     LastRenderError = null;

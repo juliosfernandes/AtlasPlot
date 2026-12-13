@@ -181,6 +181,7 @@ namespace AtlasPlot.Blazor
             }
             try
             {
+                host.PrepareFrame();   // the animation at the instant of this frame
                 lock (host.Sync) SkiaBackend.Render(host.Figure, e.Surface.Canvas, w, h);
                 FrameCount++;
                 LastRenderError = null;

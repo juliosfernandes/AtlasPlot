@@ -93,7 +93,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D track = figure.AddAxes3D(bottom);
             var player = new AnimationPlayer(figure, SampleAnimations.InterlagosLaps(track, RaceCircuit.Interlagos())) { Loop = true };
             figure.Add(new PlayerOverlay(player), bottom);   // the bar over the bottom cell only
-            player.Seek(5);
+            player.Seek(10);
         }
 
         [Recipe("Shared X axes", "Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]

@@ -37,7 +37,9 @@ An `Animation` (namespace `AtlasPlot.Animations`) is a timeline for the whole fi
 (`animation.Camera(axes3D)`), the limits of 2D axes (`animation.Limits(axes2D)`), transforms of 3D bodies, any value
 (`animation.Value(setter)`) and code per frame (`OnFrame`). A camera keyframe (`CameraPose`) can also aim the camera
 at a point, so the camera can follow a moving body. `AnimationPlayer(figure, animation)` plays it: play,
-pause, seek, loop, speed; the host calls `Update()` on a timer and redraws when it returns true. `PlayerOverlay` is
+pause, seek, loop, speed. The controls drive it through `FigureHost`: `Tick()` on a timer asks for a redraw while
+it plays, and `PrepareFrame()` right before drawing sets the animation to that instant, so the motion stays even
+when a frame takes longer than the timer (a host of its own calls `Update()` just before drawing). `PlayerOverlay` is
 its control bar, a figure element over all the axes that takes the mouse and the player keys itself.
 `player.Export(path, width, height)` writes the whole figure as an MP4 or a GIF, without the bar, or with it drawn
 playing when `includePlayerBar` is true. GIF frames store only the rectangle that changed.
