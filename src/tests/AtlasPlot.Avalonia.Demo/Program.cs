@@ -28,6 +28,8 @@ namespace AtlasPlot.Avalonia.Demo
             AppBuilder builder = AppBuilder.Configure<App>().UsePlatformDetect();
             if (App.Smoke != null)
             {
+                // the CI's X server has only Mesa's llvmpipe, which Avalonia refuses for GLX by default
+                builder = builder.With(new X11PlatformOptions { GlxRendererBlacklist = new System.Collections.Generic.List<string>() });
                 System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Console.Out));
                 System.Diagnostics.Trace.AutoFlush = true;
                 builder = builder.LogToTrace(global::Avalonia.Logging.LogEventLevel.Warning);
