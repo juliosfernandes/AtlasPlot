@@ -41,7 +41,9 @@ with sync_playwright() as p:
                                 device_scale_factor=2).new_page()
     phone.on('console', lambda m: print('phone console:', m.text) if m.type in ('error', 'warning') else None)
     phone.goto(url)
-    phone.wait_for_function("+document.querySelector('#frames').textContent > 0", timeout=180000)
+    phone.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
+                            timeout=180000)
+    phone.wait_for_timeout(1000)
 
     def frame_count():
         return int(phone.text_content('#frames'))
