@@ -131,7 +131,7 @@ Axes3D axes = figure.AddAxes3D();
 Animations.Animation animation = SampleAnimations.InterlagosLaps(axes, RaceCircuit.Interlagos());
 var player = new Animations.AnimationPlayer(figure, animation);
 figure.Add(new Animations.PlayerOverlay(player));   // over the whole figure
-player.Seek(12.5);   // paused on the second lap: the bar stays visible
+player.Seek(25);   // paused on the second lap: the bar stays visible
 ```
 
 <a id="3d-transform-player-menu"></a>
@@ -165,7 +165,7 @@ overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Export(overlay, "Export vide
 overlay.SettingsMenu.Add(new Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
 
 figure.Add(overlay);
-player.Seek(4);
+player.Seek(8);
 overlay.OpenSettings();   // shown open for the picture; normally the gear opens it
 ```
 
