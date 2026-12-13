@@ -491,12 +491,17 @@ namespace AtlasPlot.Blazor
             {
                 case TouchMode.Pending:
                     if (Distance(p, touchStart) <= TouchSlop) return;
-                    // a drag: rotate a 3D axes, pan the others (as the right and middle buttons do)
-                    Axes axes = host.Figure.AxesAt(touchStart);
-                    touchMode = axes is IRotatable ? TouchMode.Rotate : TouchMode.Pan;
                     host.Send(new UA.MouseMove(touchStart));
-                    if (touchMode == TouchMode.Rotate) host.Send(new UA.RightMouseDown(touchStart));
-                    else host.Send(new UA.MiddleMouseDown(touchStart));
+                    if (TakesLeftDrag(touchStart)) touchMode = TouchMode.Left;
+                    else
+                    {
+                        // a drag of the view: rotate a 3D axes (unless its rotation is unbound), pan the others, as the
+                        // right and middle buttons do
+                        Axes axes = host.Figure.AxesAt(touchStart);
+                        touchMode = axes is IRotatable && RotateBound() ? TouchMode.Rotate : TouchMode.Pan;
+                        if (touchMode == TouchMode.Rotate) host.Send(new UA.RightMouseDown(touchStart));
+                        else host.Send(new UA.MiddleMouseDown(touchStart));
+                    }
                     host.Send(new UA.MouseMove(p));
                     break;
                 case TouchMode.Left:
@@ -561,6 +566,37 @@ namespace AtlasPlot.Blazor
             }
             else EndSingle(p);
             touchMode = TouchMode.None;
+        }
+
+        /// <summary>
+        /// Presses the left button where a finger starts to drag, and keeps it when something takes it: a response or an
+        /// element (moving an object, a vertex, a slider) or a draggable item under the finger (DragItem). Otherwise
+        /// the press is undone, and the finger moves the view.
+        /// </summary>
+        private bool TakesLeftDrag(Pixel start)
+        {
+            host.Send(new UA.LeftMouseDown(start));
+            lock (host.Sync)
+            {
+                UserInputProcessor input = host.Input;
+                if (input.IsHeld) return true;
+                Axes axes = host.Figure.AxesAt(start);
+                bool dragItem = false;
+                foreach (Gesture g in input.Bindings.GesturesFor(FigureIntent.DragItem))
+                    if (g.Equals(Gesture.Drag(MouseButton.Left))) dragItem = true;
+                if (dragItem && axes != null && axes.HitTest(start, HitTestPurpose.Drag) != null) return true;
+                input.Reset();   // nobody wanted the press: forget it (no click, no rectangle)
+                return false;
+            }
+        }
+
+        // the right drag still rotates (a recipe can unbind it, e.g. to lock the view of a map)
+        private bool RotateBound()
+        {
+            lock (host.Sync)
+                foreach (Gesture g in host.Input.Bindings.GesturesFor(FigureIntent.Rotate))
+                    if (g.Equals(Gesture.Drag(MouseButton.Right))) return true;
+            return false;
         }
 
         /// <summary>Releases the button the single finger was holding.</summary>

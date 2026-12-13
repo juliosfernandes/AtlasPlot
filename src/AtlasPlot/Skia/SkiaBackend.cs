@@ -87,8 +87,10 @@ namespace AtlasPlot.Skia
         {
             if (fill)
             {
+                // replaces what the canvas had (BlendMode.Src): with a translucent background, blending over the last
+                // frame would keep its text and lines, smeared, in a view that reuses its surface
                 Color bg = figure.Background;
-                using (var paint = new SKPaint { Color = new SKColor(bg.R, bg.G, bg.B, bg.A), Style = SKPaintStyle.Fill })
+                using (var paint = new SKPaint { Color = new SKColor(bg.R, bg.G, bg.B, bg.A), Style = SKPaintStyle.Fill, BlendMode = SKBlendMode.Src })
                     canvas.DrawRect(SKRect.Create(width, height), paint);
             }
             if (title && !string.IsNullOrEmpty(figure.Title))

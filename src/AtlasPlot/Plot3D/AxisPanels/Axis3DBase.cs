@@ -109,7 +109,8 @@ namespace AtlasPlot.Plot3D.AxisPanels
             if (!axes.TryGetPixel(a, out pMin) || !axes.TryGetPixel(b, out pMax)) return;
             if (pMin.DistanceTo(pMax) < MinVisibleFraction * Math.Min(rp.Size.Width, rp.Size.Height)) return;
 
-            Pixel dir = TickScreenDirection(axes, layout);
+            Vector3d worldDir;
+            Pixel dir = TickScreenDirection(axes, layout, out worldDir);
             float majorLength = TickLength * LongestAxisPx(axes, layout);
             float minorLength = majorLength * MinorTickLengthRatio;
             var pixelSpace = PrimitiveRenderer.PixelProjection(rp.Size);
@@ -121,10 +122,13 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 {
                     if (!tick.IsMajor && !ShowMinorTicks) continue;
                     Pixel p;
-                    if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
+                    Coordinates3D at = PointOnEdge(tick.Position, layout);
+                    if (!axes.TryGetPixel(at, out p)) continue;
                     float length = tick.IsMajor ? majorLength : minorLength;
-                    Pixel from = TickDirection == TickDirection.Out ? p : p - dir * length;
-                    Pixel to = TickDirection == TickDirection.In ? p : p + dir * length;
+                    // in perspective the direction on screen changes along the axis: follow it at each tick
+                    Pixel d = ScreenDirectionAt(axes, at, worldDir, layout, dir);
+                    Pixel from = TickDirection == TickDirection.Out ? p : p - d * length;
+                    Pixel to = TickDirection == TickDirection.In ? p : p + d * length;
                     rp.Primitives.Line(from.X, from.Y, 0, to.X, to.Y, 0);
                 }
                 rp.Primitives.DrawLines(rp, pixelSpace, FrameLineStyle, DepthMode.Disabled);
@@ -140,8 +144,10 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 {
                     if (!tick.IsMajor || string.IsNullOrEmpty(tick.Label)) continue;
                     Pixel p;
-                    if (!axes.TryGetPixel(PointOnEdge(tick.Position, layout), out p)) continue;
-                    rp.DrawText(tick.Label, p + dir * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.FontColor, alignment);
+                    Coordinates3D at = PointOnEdge(tick.Position, layout);
+                    if (!axes.TryGetPixel(at, out p)) continue;
+                    Pixel d = ScreenDirectionAt(axes, at, worldDir, layout, dir);
+                    rp.DrawText(tick.Label, p + d * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.FontColor, alignment);
                     PixelSize size = rp.Graphics.MeasureText(tick.Label, TickLabelStyle.FontSize);
                     labelExtent = Math.Max(labelExtent, Math.Abs(size.Width * dir.X) + Math.Abs(size.Height * dir.Y));
                 }
@@ -149,7 +155,11 @@ namespace AtlasPlot.Plot3D.AxisPanels
 
             // title past the tick labels, centered on the axis
             if (!Label.IsVisible || string.IsNullOrEmpty(Label.Text)) return;
-            Pixel mid = (pMin + pMax) * 0.5f;
+            // the middle of the axis as projected (in perspective, not the middle of the projected ends)
+            Coordinates3D middle = PointOnEdge(Range.Center, layout);
+            Pixel mid;
+            if (!axes.TryGetPixel(middle, out mid)) mid = (pMin + pMax) * 0.5f;
+            dir = ScreenDirectionAt(axes, middle, worldDir, layout, dir);
             float distance = outer + TickLabelPadding + labelExtent + LabelPadding;
             if (LabelRotation != 0)
             {
@@ -165,9 +175,26 @@ namespace AtlasPlot.Plot3D.AxisPanels
             }
         }
 
-        /// <summary>Screen direction (unit) of the tick marks: the candidate that looks most horizontal.</summary>
-        private Pixel TickScreenDirection(IAxes3D axes, AxesLayout3D layout)
+        /// <summary>
+        /// Screen direction (unit) at <paramref name="point"/> of the world direction <paramref name="d"/> (a step of 5%
+        /// of the limits along it); <paramref name="fallback"/> when it cannot be projected. In perspective it differs
+        /// from point to point, as lines converge to their vanishing point.
+        /// </summary>
+        private static Pixel ScreenDirectionAt(IAxes3D axes, Coordinates3D point, Vector3d d, AxesLayout3D layout, Pixel fallback)
         {
+            if (d.X == 0 && d.Y == 0 && d.Z == 0) return fallback;
+            AxisLimits3D l = layout.Limits;
+            var step = new Coordinates3D(point.X + d.X * l.XSpan * 0.05, point.Y + d.Y * l.YSpan * 0.05, point.Z + d.Z * l.ZSpan * 0.05);
+            Pixel p0, p1;
+            if (!axes.TryGetPixel(point, out p0) || !axes.TryGetPixel(step, out p1)) return fallback;
+            Pixel v = p1 - p0;
+            return v.Length < 1e-3f ? fallback : v.Normalized();
+        }
+
+        /// <summary>Screen direction (unit) of the tick marks at the middle of the axis: the candidate that looks most horizontal.</summary>
+        private Pixel TickScreenDirection(IAxes3D axes, AxesLayout3D layout, out Vector3d worldDirection)
+        {
+            worldDirection = new Vector3d(0, 0, 0);
             AxisLimits3D l = layout.Limits;
             Coordinates3D anchor = PointOnEdge(Range.Center, layout);
             Pixel p0;
@@ -184,7 +211,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 if (v.Length < 1e-3f) continue;
                 Pixel u = v.Normalized();
                 float score = Math.Abs(u.X) + 0.25f * v.Length / (v.Length + 1); // prefer horizontal, then longer
-                if (score > bestScore) { bestScore = score; best = u; }
+                if (score > bestScore) { bestScore = score; best = u; worldDirection = d; }
             }
 
             if (bestScore < 0)

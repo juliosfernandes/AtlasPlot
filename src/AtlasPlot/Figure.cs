@@ -21,6 +21,13 @@ namespace AtlasPlot
         /// <summary>Background color of the whole figure.</summary>
         public Color Background { get; set; } = Colors.White;
 
+        /// <summary>
+        /// The input processor of this figure: the last <see cref="Interactivity.UserInputProcessor"/> made for it
+        /// (null until one is). A control showing the figure sends its mouse, touch and keyboard there, so bindings and
+        /// responses set up with the figure (<c>new UserInputProcessor(figure)</c>) work in every control.
+        /// </summary>
+        public Interactivity.UserInputProcessor Input { get; internal set; }
+
         /// <summary>Empty space around the axes area, in pixels.</summary>
         public float Padding { get; set; } = 8;
 

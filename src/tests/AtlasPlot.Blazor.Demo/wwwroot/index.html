@@ -50,6 +50,11 @@
         .badge { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; padding: 2px 6px; border-radius: 6px;
                  background: rgba(255,255,255,.16); }
         .badge:empty { display: none; }
+        button.badge { border: 0; color: inherit; cursor: pointer; font-family: inherit; }
+        .badge.fallback { background: #b45309; }
+        .renderer-info { position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 8px; left: 8px; z-index: 60; max-width: 520px;
+                         margin-left: auto; background: #111827; color: #fff; font-size: 13px; padding: 10px 12px; border-radius: 10px;
+                         box-shadow: 0 4px 16px rgba(0,0,0,.3); }
         .inspector-toggled .inspector-button { background: rgba(255,255,255,.18); }
 
         /* wide screens: recipes on the left, the inspector on the right (the button hides it) */

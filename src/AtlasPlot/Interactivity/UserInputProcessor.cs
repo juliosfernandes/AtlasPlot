@@ -83,7 +83,14 @@ namespace AtlasPlot.Interactivity
             RectangleStyles = CreateRectangleStyles();
             gestures = new GestureEngine(this);
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
+            figure.Input = this;            // the controls that show the figure use this one
         }
+
+        /// <summary>
+        /// True while an element (a widget, a player bar) or a response holds the mouse: it took the last press and gets
+        /// every action until the release. A touch control uses it to give a drag to what took the press.
+        /// </summary>
+        public bool IsHeld { get { return captured != null || primary != null; } }
 
         /// <summary>The figure this processor works on.</summary>
         public Figure Figure { get; private set; }
