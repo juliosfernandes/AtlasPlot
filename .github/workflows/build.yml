@@ -115,8 +115,23 @@ jobs:
         run: sudo apt-get install -y -q libegl1 libegl-mesa0 libgl1-mesa-dri
       - name: Draw the 3D recipes with OpenGL
         run: dotnet run --project src/tests/AtlasPlot.GLTests -c Release -- gl-output docs/images/cookbook
+      - name: Avalonia control, headless (every recipe in a FigureView, gestures)
+        run: dotnet run --project src/tests/AtlasPlot.Avalonia.Tests -c Release -- avalonia-output docs/images/cookbook
+      # the Avalonia demo in a real X server (Xvfb): with OpenGL (Mesa llvmpipe through GLX), then with Skia
+      - name: Avalonia demo window smoke test
+        run: |
+          sudo apt-get install -y -q xvfb libglx-mesa0 libgl1 > /dev/null
+          dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
+          failed=0
+          for mode in OpenGL Skia; do
+            xvfb-run -a -s "-screen 0 1400x900x24" dotnet src/tests/AtlasPlot.Avalonia.Demo/bin/Release/net8.0/AtlasPlot.Avalonia.Demo.dll --smoke "avalonia-$mode.txt" $mode || failed=1
+            echo "$mode:"; cat "avalonia-$mode.txt" || failed=1
+          done
+          exit $failed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gl-output
-          path: gl-output
+          path: |
+            gl-output
+            avalonia-output
