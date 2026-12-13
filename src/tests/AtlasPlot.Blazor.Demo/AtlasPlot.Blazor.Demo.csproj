@@ -11,6 +11,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <WasmBuildNative>true</WasmBuildNative>
+    <!-- compiled to WebAssembly ahead of time (on publish): the interpreter runs the 3D sort several times slower -->
+    <RunAOTCompilation>true</RunAOTCompilation>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 

@@ -77,10 +77,11 @@ namespace AtlasPlot.Benchmark
             double collect = 0, zoom = 0, sort = 0, resort = 0, paint = 0, crossings = 0, order = 0;
             int primitives = 0;
             var watch = new Stopwatch();
+            var backend = new SkiaBackend3D();   // kept from frame to frame, as the figure renderer does
+            long allocated = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < Frames; i++)
             {
                 axes.Plot.Camera.Azimuth += 3;
-                var backend = new SkiaBackend3D();
                 watch.Restart();
                 axes.Plot.RenderScreen(backend, w, h);
                 collect += watch.Elapsed.TotalMilliseconds;
@@ -88,7 +89,6 @@ namespace AtlasPlot.Benchmark
                 {
                     watch.Restart();
                     axes.Plot.AutoZoom();
-                    backend = new SkiaBackend3D();
                     axes.Plot.RenderScreen(backend, w, h);
                     zoom += watch.Elapsed.TotalMilliseconds;
                 }
@@ -105,8 +105,9 @@ namespace AtlasPlot.Benchmark
                 paint += watch.Elapsed.TotalMilliseconds;
             }
             Console.WriteLine("    collect {0:F1}, auto zoom + collect again {1:F1}, first sort {2:F1} (crossings {3:F1}, order {4:F1}), "
-                + "sort again {5:F1}, sort + paint {6:F1} ms; {7} primitives",
-                collect / Frames, zoom / Frames, sort / Frames, crossings / Frames, order / Frames, resort / Frames, paint / Frames, primitives);
+                + "sort again {5:F1}, sort + paint {6:F1} ms; {7} primitives, {8} KB allocated per frame",
+                collect / Frames, zoom / Frames, sort / Frames, crossings / Frames, order / Frames, resort / Frames, paint / Frames, primitives,
+                (GC.GetAllocatedBytesForCurrentThread() - allocated) / Frames / 1024);
         }
     }
 }
