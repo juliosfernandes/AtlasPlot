@@ -1,5 +1,5 @@
 <!--
-  Tests of AtlasPlot.Vulkan's native layer: `--layout` prints the size and field offsets of every generated struct
+  Tests of AtlasPlot.Vulkan's native layer: the layout option prints the size and field offsets of every generated struct
   (layout_check.py compares them with the C compiler's, from the Vulkan headers), and without arguments it drives a
   Vulkan device headless (Mesa's lavapipe on the CI) with the validation layers on: instance, device, images, render
   pass, mid-pass clears, copy back, checked pixel by pixel. .NET 8 (`dotnet run`); not part of AtlasPlot.sln.
