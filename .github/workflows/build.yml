@@ -64,6 +64,12 @@ jobs:
             if ($p.ExitCode -ne 0) { $failed = $true }
           }
           if ($failed) { throw "the demo window smoke test failed" }
+      - name: Demo window benchmark (Mesa llvmpipe, no GPU)
+        shell: pwsh
+        run: |
+          $p = Start-Process "demo-gl/AtlasPlot.Demo.exe" -ArgumentList "--bench", "$PWD\bench.txt", "10" -Wait -PassThru
+          Get-Content bench.txt
+          if ($p.ExitCode -ne 0) { throw "the benchmark failed" }
       - name: Render every cookbook recipe
         run: src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output
       - name: Run the headless example

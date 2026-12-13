@@ -12,6 +12,7 @@ namespace AtlasPlot.Demo
     {
         /// <summary>
         /// Opens the demo window: the demo figures and every cookbook recipe, interactive, drawn with OpenGL (or Skia).
+        /// <c>--bench out.txt</c> times the redraws with OpenGL and Skia on this machine (see <see cref="Bench"/>).
         /// With a file name as argument it renders the first figure to a PNG with Skia and exits instead (used by the CI
         /// to check that every assembly and the native Skia library load).
         /// </summary>
@@ -19,6 +20,7 @@ namespace AtlasPlot.Demo
         private static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--smoke") return Smoke.Run(args);
+            if (args.Length > 0 && args[0] == "--bench") return Bench.Run(args);
             if (args.Length > 0)
             {
                 Recipes.All.First(r => r.Slug == "layout-insets-both-ways").CreateFigure().SavePng(args[0], 900, 650);
