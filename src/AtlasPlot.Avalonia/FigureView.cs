@@ -1,0 +1,509 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using AtlasPlot.Animations;
+using AtlasPlot.Interactivity;
+using AtlasPlot.OpenGL;
+using AtlasPlot.Skia;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.OpenGL;
+using Avalonia.OpenGL.Controls;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Threading;
+using SkiaSharp;
+using UA = AtlasPlot.Interactivity.UserActions;
+
+namespace AtlasPlot.Avalonia
+{
+    /// <summary>How a <see cref="FigureView"/> draws its figure.</summary>
+    public enum FigureRendering
+    {
+        /// <summary>OpenGL (or OpenGL ES 3.0, such as ANGLE on Windows) when the platform offers it, otherwise Skia (the default).</summary>
+        Auto,
+
+        /// <summary>3D axes on the GPU, everything else drawn by Skia and composited as textures; Skia if OpenGL fails.</summary>
+        OpenGL,
+
+        /// <summary>Everything with Skia, in Avalonia's own drawing (the same drawing as the image files). Works everywhere.</summary>
+        Skia,
+    }
+
+    /// <summary>
+    /// Avalonia control that shows a <see cref="AtlasPlot.Figure"/>: one control for 2D, 3D and mixed figures,
+    /// interactive (pointer and keys go to <see cref="Input"/>, the figure's <see cref="UserInputProcessor"/>), with a
+    /// context menu, and animation players (<see cref="PlayerOverlay"/>) that play, export and go fullscreen. The
+    /// figure is laid out in device-independent pixels with Skia, and in physical pixels with OpenGL.
+    /// </summary>
+    public class FigureView : UserControl
+    {
+        private readonly FigureHost host = new FigureHost(new Figure());
+        private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
+        private Control surface;
+
+        /// <summary>A view of an empty figure, drawn with OpenGL where available.</summary>
+        public FigureView()
+            : this(FigureRendering.Auto)
+        {
+        }
+
+        /// <summary>A view of an empty figure, drawn as <paramref name="rendering"/> says.</summary>
+        public FigureView(FigureRendering rendering)
+        {
+            Rendering = rendering;
+            Focusable = true;
+            ClipToBounds = true;
+            Background = Brushes.Transparent;   // hit-testable everywhere, so the pointer reaches the figure
+            host.RedrawRequested += (s, e) => Redraw();
+            host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
+            host.ExportRequested += (s, overlay) => { var task = ExportAnimationWithDialogAsync(overlay); };
+            host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
+            UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
+            timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
+        }
+
+        /// <summary>The figure shown. Setting it gives it a new <see cref="Input"/> processor.</summary>
+        public Figure Figure
+        {
+            get { return host.Figure; }
+            set { host.Figure = value; }
+        }
+
+        /// <summary>The figure's input processor: bindings, responses, events (see the Interaction docs).</summary>
+        public UserInputProcessor Input { get { return host.Input; } }
+
+        /// <summary>The host shared with the other controls: input, players, export, context menu items.</summary>
+        public FigureHost Host { get { return host; } }
+
+        /// <summary>How the view was asked to draw.</summary>
+        public FigureRendering Rendering { get; private set; }
+
+        /// <summary>True while the figure is drawn with OpenGL (false before its first frame and after a fall back to Skia).</summary>
+        public bool IsOpenGL { get { var gl = surface as GlSurface; return gl != null && gl.IsReady; } }
+
+        /// <summary>The OpenGL version and renderer in use, or "Skia".</summary>
+        public string RendererInfo { get; private set; } = "Skia";
+
+        /// <summary>The exception of the last frame that failed (or why OpenGL was given up), or null.</summary>
+        public Exception LastRenderError { get; private set; }
+
+        /// <summary>Number of frames drawn so far.</summary>
+        public long FrameCount { get; private set; }
+
+        /// <summary>Shows the context menu on right click (default true): the figure's items plus save image and export.</summary>
+        public bool ShowContextMenu { get; set; } = true;
+
+        /// <summary>Asks for a new frame (call it after changing the figure).</summary>
+        public void Redraw()
+        {
+            var gl = surface as GlSurface;
+            if (gl != null) gl.RequestNextFrameRendering();
+            else if (surface != null) surface.InvalidateVisual();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            timer.Start();
+            // OpenGL that never starts (no OpenGL in the platform) falls back to Skia
+            if (surface is GlSurface)
+                DispatcherTimer.RunOnce(() => { var gl = surface as GlSurface; if (gl != null && !gl.IsReady) FallBackToSkia(new NotSupportedException("OpenGL did not start")); },
+                                        TimeSpan.FromSeconds(2));
+        }
+
+        /// <inheritdoc/>
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            timer.Stop();
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnSizeChanged(SizeChangedEventArgs e)
+        {
+            base.OnSizeChanged(e);
+            float k = surface is GlSurface ? (float)Scaling : 1f;
+            host.SetSize((float)e.NewSize.Width * k, (float)e.NewSize.Height * k);
+            Redraw();
+        }
+
+        private double Scaling
+        {
+            get { TopLevel top = TopLevel.GetTopLevel(this); return top != null ? top.RenderScaling : 1; }
+        }
+
+        private void UseSurface(Control newSurface)
+        {
+            surface = newSurface;
+            Content = newSurface;
+            float k = surface is GlSurface ? (float)Scaling : 1f;
+            host.SetSize((float)Bounds.Width * k, (float)Bounds.Height * k);
+            Redraw();
+        }
+
+        private void FallBackToSkia(Exception reason)
+        {
+            if (!(surface is GlSurface)) return;
+            LastRenderError = reason;
+            RendererInfo = "Skia";
+            UseSurface(new SkiaSurface(this));
+        }
+
+        #region Input
+
+        /// <summary>Figure pixels of a pointer position (DIPs with Skia, physical pixels with OpenGL).</summary>
+        private Pixel ToPixel(Point p)
+        {
+            float k = surface is GlSurface ? (float)Scaling : 1f;
+            return new Pixel((float)p.X * k, (float)p.Y * k);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            base.OnPointerPressed(e);
+            Focus();
+            PointerPoint point = e.GetCurrentPoint(this);
+            Pixel p = ToPixel(point.Position);
+            switch (point.Properties.PointerUpdateKind)
+            {
+                case PointerUpdateKind.LeftButtonPressed: host.Send(new UA.LeftMouseDown(p)); break;
+                case PointerUpdateKind.RightButtonPressed: host.Send(new UA.RightMouseDown(p)); break;
+                case PointerUpdateKind.MiddleButtonPressed: host.Send(new UA.MiddleMouseDown(p)); break;
+            }
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
+        {
+            base.OnPointerReleased(e);
+            PointerPoint point = e.GetCurrentPoint(this);
+            Pixel p = ToPixel(point.Position);
+            switch (point.Properties.PointerUpdateKind)
+            {
+                case PointerUpdateKind.LeftButtonReleased: host.Send(new UA.LeftMouseUp(p)); break;
+                case PointerUpdateKind.RightButtonReleased: host.Send(new UA.RightMouseUp(p)); break;
+                case PointerUpdateKind.MiddleButtonReleased: host.Send(new UA.MiddleMouseUp(p)); break;
+            }
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            host.Send(new UA.MouseMove(ToPixel(e.GetPosition(this))));
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            host.Send(new UA.MouseLeave());
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+        {
+            base.OnPointerWheelChanged(e);
+            Pixel p = ToPixel(e.GetPosition(this));
+            if (e.Delta.Y > 0) host.Send(new UA.MouseWheelUp(p));
+            else if (e.Delta.Y < 0) host.Send(new UA.MouseWheelDown(p));
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Key == global::Avalonia.Input.Key.Escape && IsFullscreen) { ToggleFullscreen(); e.Handled = true; return; }
+            host.Send(new UA.KeyDown(ToKey(e.Key)));
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            host.Send(new UA.KeyUp(ToKey(e.Key)));
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLostFocus(global::Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            base.OnLostFocus(e);
+            Input.Reset();
+        }
+
+        private static AtlasPlot.Interactivity.Key ToKey(global::Avalonia.Input.Key key)
+        {
+            switch (key)
+            {
+                case global::Avalonia.Input.Key.LeftShift: case global::Avalonia.Input.Key.RightShift: return AtlasPlot.Interactivity.Key.Shift;
+                case global::Avalonia.Input.Key.LeftCtrl: case global::Avalonia.Input.Key.RightCtrl: return AtlasPlot.Interactivity.Key.Control;
+                case global::Avalonia.Input.Key.LeftAlt: case global::Avalonia.Input.Key.RightAlt: return AtlasPlot.Interactivity.Key.Alt;
+                case global::Avalonia.Input.Key.Escape: return AtlasPlot.Interactivity.Key.Escape;
+                case global::Avalonia.Input.Key.Enter: return AtlasPlot.Interactivity.Key.Enter;
+                case global::Avalonia.Input.Key.Space: return AtlasPlot.Interactivity.Key.Space;
+                case global::Avalonia.Input.Key.Home: return AtlasPlot.Interactivity.Key.Home;
+                case global::Avalonia.Input.Key.Delete: return AtlasPlot.Interactivity.Key.Delete;
+                case global::Avalonia.Input.Key.Back: return AtlasPlot.Interactivity.Key.Back;
+                case global::Avalonia.Input.Key.Left: return AtlasPlot.Interactivity.Key.Left;
+                case global::Avalonia.Input.Key.Right: return AtlasPlot.Interactivity.Key.Right;
+                case global::Avalonia.Input.Key.Up: return AtlasPlot.Interactivity.Key.Up;
+                case global::Avalonia.Input.Key.Down: return AtlasPlot.Interactivity.Key.Down;
+            }
+            if (key >= global::Avalonia.Input.Key.A && key <= global::Avalonia.Input.Key.Z)
+                return AtlasPlot.Interactivity.Key.Character((char)('A' + (key - global::Avalonia.Input.Key.A)));
+            if (key >= global::Avalonia.Input.Key.D0 && key <= global::Avalonia.Input.Key.D9)
+                return AtlasPlot.Interactivity.Key.Character((char)('0' + (key - global::Avalonia.Input.Key.D0)));
+            if (key >= global::Avalonia.Input.Key.NumPad0 && key <= global::Avalonia.Input.Key.NumPad9)
+                return AtlasPlot.Interactivity.Key.Character((char)('0' + (key - global::Avalonia.Input.Key.NumPad0)));
+            return new AtlasPlot.Interactivity.Key(key.ToString());
+        }
+
+        #endregion
+
+        #region Menu, files, fullscreen
+
+        private void ShowMenu(ContextMenuEventArgs e)
+        {
+            var menu = new ContextMenu();
+            foreach (FigureMenuItem item in e.Items)
+            {
+                if (item == null || string.IsNullOrEmpty(item.Text) || item.Text == "-") { menu.Items.Add(new Separator()); continue; }
+                FigureMenuItem captured = item;
+                var entry = new MenuItem { Header = item.Text, IsEnabled = item.IsEnabled };
+                entry.Click += (s, a) =>
+                {
+                    if (captured.OnClick != null) captured.OnClick();
+                    Redraw();
+                };
+                menu.Items.Add(entry);
+            }
+            menu.Open(this);
+        }
+
+        /// <summary>Asks for a file name and saves the figure at the view's size: PNG, JPEG, SVG or PDF by the extension.</summary>
+        public async Task SaveImageWithDialogAsync()
+        {
+            TopLevel top = TopLevel.GetTopLevel(this);
+            if (top == null) return;
+            IStorageFile file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Save image",
+                SuggestedFileName = "figure.png",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("PNG image") { Patterns = new[] { "*.png" } },
+                    new FilePickerFileType("JPEG image") { Patterns = new[] { "*.jpg" } },
+                    new FilePickerFileType("SVG vector image") { Patterns = new[] { "*.svg" } },
+                    new FilePickerFileType("PDF document") { Patterns = new[] { "*.pdf" } },
+                },
+            });
+            string path = file != null ? file.TryGetLocalPath() : null;
+            if (path != null) SaveImage(path);
+        }
+
+        /// <summary>Saves the figure at the view's size: PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
+        public void SaveImage(string path)
+        {
+            int w = Math.Max(1, (int)Bounds.Width), h = Math.Max(1, (int)Bounds.Height);
+            lock (host.Sync)
+            {
+                switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
+                {
+                    case ".svg": Figure.SaveSvg(path, w, h); break;
+                    case ".pdf": Figure.SavePdf(path, w, h); break;
+                    case ".jpg": case ".jpeg": Figure.SaveJpeg(path, w, h); break;
+                    default: Figure.SavePng(path, w, h); break;
+                }
+            }
+        }
+
+        /// <summary>Asks for a file name and exports the animation of <paramref name="overlay"/>'s player (MP4 or GIF).</summary>
+        public async Task ExportAnimationWithDialogAsync(PlayerOverlay overlay)
+        {
+            TopLevel top = TopLevel.GetTopLevel(this);
+            if (top == null || overlay == null || host.IsExporting) return;
+            IStorageFile file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export animation",
+                SuggestedFileName = "animation.mp4",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("MP4 video") { Patterns = new[] { "*.mp4" } },
+                    new FilePickerFileType("Animated GIF") { Patterns = new[] { "*.gif" } },
+                },
+            });
+            string path = file != null ? file.TryGetLocalPath() : null;
+            if (path == null) return;
+            try { await ExportAnimationAsync(overlay, path); }
+            catch (Exception ex) { LastRenderError = ex; }
+        }
+
+        /// <summary>
+        /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> at the view's size,
+        /// on a background thread: the view keeps its last frame and ignores input until it is done.
+        /// </summary>
+        public Task ExportAnimationAsync(PlayerOverlay overlay, string path)
+        {
+            return host.ExportAsync(overlay, path, (int)Bounds.Width, (int)Bounds.Height, a => Dispatcher.UIThread.Post(a));
+        }
+
+        private WindowState stateBeforeFullscreen;
+
+        /// <summary>True while the window of the view is fullscreen by <see cref="ToggleFullscreen"/>.</summary>
+        public bool IsFullscreen { get; private set; }
+
+        /// <summary>Makes the view's window fullscreen, or puts it back (Escape also leaves).</summary>
+        public void ToggleFullscreen()
+        {
+            var window = TopLevel.GetTopLevel(this) as Window;
+            if (window == null) return;
+            if (!IsFullscreen)
+            {
+                stateBeforeFullscreen = window.WindowState;
+                window.WindowState = WindowState.FullScreen;
+            }
+            else window.WindowState = stateBeforeFullscreen;
+            IsFullscreen = !IsFullscreen;
+            host.SetFullscreen(IsFullscreen);
+            Focus();
+        }
+
+        #endregion
+
+        #region Surfaces
+
+        /// <summary>Draws with Skia inside Avalonia's own drawing (on the render thread, so under the host's lock).</summary>
+        private sealed class SkiaSurface : Control
+        {
+            private readonly FigureView view;
+
+            public SkiaSurface(FigureView view)
+            {
+                this.view = view;
+                ClipToBounds = true;
+            }
+
+            public override void Render(DrawingContext context)
+            {
+                context.Custom(new DrawFigure(view, new Rect(Bounds.Size)));
+            }
+        }
+
+        private sealed class DrawFigure : ICustomDrawOperation
+        {
+            private readonly FigureView view;
+
+            public DrawFigure(FigureView view, Rect bounds)
+            {
+                this.view = view;
+                Bounds = bounds;
+            }
+
+            public Rect Bounds { get; private set; }
+
+            public bool HitTest(Point p) { return Bounds.Contains(p); }
+
+            public bool Equals(ICustomDrawOperation other) { return false; }
+
+            public void Dispose() { }
+
+            public void Render(ImmediateDrawingContext context)
+            {
+                var lease = context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) as ISkiaSharpApiLeaseFeature;
+                if (lease == null) return;
+                using (ISkiaSharpApiLease api = lease.Lease())
+                {
+                    int w = (int)Bounds.Width, h = (int)Bounds.Height;
+                    if (w < 1 || h < 1) return;
+                    SKCanvas canvas = api.SkCanvas;
+                    canvas.Save();
+                    try
+                    {
+                        lock (view.host.Sync) SkiaBackend.Render(view.host.Figure, canvas, w, h);
+                        view.FrameCount++;
+                        view.LastRenderError = null;
+                    }
+                    catch (Exception ex) { view.LastRenderError = ex; }
+                    finally { canvas.Restore(); }
+                }
+            }
+        }
+
+        /// <summary>Draws with <see cref="GlFigureRenderer"/> in Avalonia's OpenGL control (on the UI thread).</summary>
+        private sealed class GlSurface : OpenGlControlBase
+        {
+            private readonly FigureView view;
+            private GlFigureRenderer renderer;
+
+            public GlSurface(FigureView view) { this.view = view; }
+
+            public bool IsReady { get { return renderer != null; } }
+
+            protected override void OnOpenGlInit(GlInterface gl)
+            {
+                try
+                {
+                    GlVersion version = gl.ContextInfo.Version;
+                    bool es = version.Type == GlProfileType.OpenGLES;
+                    if (es ? version.Major < 3 : (version.Major < 3 || (version.Major == 3 && version.Minor < 3)))
+                        throw new NotSupportedException("OpenGL 3.3 or OpenGL ES 3.0 is needed, the platform has " + version.Type + " " + version.Major + "." + version.Minor);
+                    if (!GL.IsLoaded) GL.Load(gl.GetProcAddress);
+                    renderer = new GlFigureRenderer(gl.GetProcAddress, es ? GlProfile.Es30 : GlProfile.Core33);
+                    view.RendererInfo = (es ? "OpenGL ES " : "OpenGL ") + GL.GetString(0x1F02) + ", " + GL.GetString(0x1F01);
+                    view.host.SetSize((float)(Bounds.Width * view.Scaling), (float)(Bounds.Height * view.Scaling));
+                }
+                catch (Exception ex)
+                {
+                    renderer = null;
+                    Dispatcher.UIThread.Post(() => view.FallBackToSkia(ex));
+                }
+            }
+
+            protected override void OnOpenGlDeinit(GlInterface gl)
+            {
+                if (renderer != null) renderer.Dispose();
+                renderer = null;
+            }
+
+            protected override void OnOpenGlLost()
+            {
+                renderer = null;
+            }
+
+            protected override void OnOpenGlRender(GlInterface gl, int fb)
+            {
+                if (renderer == null || view.host.IsExporting) return;
+                double k = view.Scaling;
+                int w = Math.Max(1, (int)(Bounds.Width * k)), h = Math.Max(1, (int)(Bounds.Height * k));
+                try
+                {
+                    lock (view.host.Sync) renderer.Render(view.host.Figure, w, h, fb);
+                    view.FrameCount++;
+                    view.LastRenderError = null;
+                }
+                catch (Exception ex)
+                {
+                    view.LastRenderError = ex;
+                    if (view.FrameCount == 0) Dispatcher.UIThread.Post(() => view.FallBackToSkia(ex));
+                }
+            }
+        }
+
+        #endregion
+    }
+}
