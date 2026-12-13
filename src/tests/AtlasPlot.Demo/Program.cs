@@ -54,6 +54,10 @@ namespace AtlasPlot.Demo
             var rendering = args.Length > 2 ? (FigureRendering)Enum.Parse(typeof(FigureRendering), args[2]) : FigureRendering.Auto;
             Application.EnableVisualStyles();
             var form = new DemoForm(rendering, play: false);
+            // all of it on the screen, or the capture has black where the window is off it
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            form.StartPosition = FormStartPosition.Manual;
+            form.Bounds = new Rectangle(area.Left, area.Top, Math.Min(1000, area.Width), Math.Min(700, area.Height));
             int result = 1;
             var timer = new Timer { Interval = 3000 };
             timer.Tick += (s, e) =>
