@@ -575,21 +575,63 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         {
             FlushPending();
             AttachEdgesToFaces();
+            // the lists are kept from frame to frame (no allocation); the result is valid until the next call
+            sorted.Clear();
+            sorted.AddRange(items);
             if (!ResolveIntersections || meshesInFrame < 2)
-                return items
-                    .OrderBy(p => p.Layer)
-                    .ThenBy(p => p.ZOrder)
-                    .ThenByDescending(p => p.Layer == 0 ? p.Depth : 0.0)
-                    .ThenBy(p => p.Order);
+            {
+                sorted.Sort(PaintOrder.Instance);
+                return sorted;
+            }
 
-            var result = new List<Primitive2D>(items.Count);
-            result.AddRange(items.Where(p => p.Layer < 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            // background and overlays in call order, the scene one z-order after another (each in call order here)
+            sorted.Sort(CallOrder.Instance);
+            var result = paintList;
+            result.Clear();
+            int count = sorted.Count, k = 0;
+            while (k < count && sorted[k].Layer < 0) result.Add(sorted[k++]);
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            foreach (IGrouping<int, Primitive2D> layer in items.Where(p => p.Layer == 0).GroupBy(p => p.ZOrder).OrderBy(g => g.Key))
-                result.AddRange(SceneOrder.Sort(layer.ToList(), vpH, LastIntersectionStats, sortScratch));
+            while (k < count && sorted[k].Layer == 0)
+            {
+                int zOrder = sorted[k].ZOrder;
+                sceneList.Clear();
+                while (k < count && sorted[k].Layer == 0 && sorted[k].ZOrder == zOrder) sceneList.Add(sorted[k++]);
+                SceneOrder.Sort(sceneList, vpH, LastIntersectionStats, sortScratch, result);
+            }
             LastIntersectionStats.OrderMilliseconds = watch.Elapsed.TotalMilliseconds;
-            result.AddRange(items.Where(p => p.Layer > 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
+            while (k < count) result.Add(sorted[k++]);
             return result;
+        }
+
+        private readonly List<Primitive2D> sorted = new List<Primitive2D>(), sceneList = new List<Primitive2D>(), paintList = new List<Primitive2D>();
+
+        /// <summary>Layer, z-order, far to near in the scene, call order.</summary>
+        private sealed class PaintOrder : IComparer<Primitive2D>
+        {
+            public static readonly PaintOrder Instance = new PaintOrder();
+            public int Compare(Primitive2D a, Primitive2D b)
+            {
+                if (a.Layer != b.Layer) return a.Layer.CompareTo(b.Layer);
+                if (a.ZOrder != b.ZOrder) return a.ZOrder.CompareTo(b.ZOrder);
+                if (a.Layer == 0)
+                {
+                    int byDepth = b.Depth.CompareTo(a.Depth);
+                    if (byDepth != 0) return byDepth;
+                }
+                return a.Order.CompareTo(b.Order);
+            }
+        }
+
+        /// <summary>Layer, z-order, call order.</summary>
+        private sealed class CallOrder : IComparer<Primitive2D>
+        {
+            public static readonly CallOrder Instance = new CallOrder();
+            public int Compare(Primitive2D a, Primitive2D b)
+            {
+                if (a.Layer != b.Layer) return a.Layer.CompareTo(b.Layer);
+                if (a.ZOrder != b.ZOrder) return a.ZOrder.CompareTo(b.ZOrder);
+                return a.Order.CompareTo(b.Order);
+            }
         }
 
         /// <summary>
