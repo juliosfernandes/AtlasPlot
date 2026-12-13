@@ -54,9 +54,9 @@ namespace AtlasPlot.Cookbook.Pages
                 label.LabelText = string.Format("Interlagos, lap {0}: {1:0} km/h", t < SampleAnimations.LapSeconds ? 1 : 2, now.Y);
             });
 
-            var player = new AnimationPlayer(figure, animation) { FrameRate = 12, Loop = true };
+            var player = new AnimationPlayer(figure, animation) { FrameRate = 20, Loop = true };
             figure.Add(new PlayerOverlay(player));
-            player.Seek(13);
+            player.Seek(26);
         }
 
         [Recipe("Export the figure as a video", "Export draws the whole figure at every frame and writes an MP4 or, as here, a GIF, by the file extension. The player bar is hidden unless includePlayerBar is true, as here: then every frame shows it playing, at that frame's time. The image is the last frame.")]

@@ -10,8 +10,8 @@ namespace AtlasPlot.Cookbook
     /// <summary>The race car and circuit scenes of the transform and animation recipes.</summary>
     public static class SampleAnimations
     {
-        /// <summary>Seconds of animation per lap: the real lap is played about ten times faster.</summary>
-        public const double LapSeconds = 10;
+        /// <summary>Seconds of animation per lap: the real lap is played about five times faster.</summary>
+        public const double LapSeconds = 20;
 
         /// <summary>How many times the Z axis is stretched in the circuit scenes, so the hill shows.</summary>
         public const float HeightScale = 4;
@@ -131,7 +131,7 @@ namespace AtlasPlot.Cookbook
             KeyframeTrack<CameraPose> camera = animation.Camera(axes);
             camera.Add(0, new CameraPose(azimuth, elevation, 1, center))
                   .Add(LapSeconds, new CameraPose(azimuth, elevation, 1, center), Easing.Linear);
-            const int steps = 120;
+            const int steps = 600;   // 30 camera keys a second: the camera follows the car without lagging behind in turns
             for (int k = 1; k <= steps; k++)
             {
                 double t = LapSeconds + LapSeconds * k / steps;
