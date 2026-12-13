@@ -1,80 +1,96 @@
-using System;
 using System.Linq;
-using System.Collections.Generic;
-using System.Numerics;
-using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Plottables;
 
 namespace AtlasPlot.Cookbook.Pages
 {
     [CookbookCategory(26, "3d-transform", "3D: Moving and rotating", "Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.")]
     public static class Transforms
     {
-        [Recipe("Roll, pitch and yaw", "The same aircraft twice: in gray as its data is, in color with one Transform shared by every part (roll 30°, pitch −15°, yaw 35° about its center of gravity). The data is never rebuilt.")]
+        [Recipe("Roll, pitch and yaw", "The same race car twice: in gray as its STL file is, in color with one Transform shared by body and wheels (roll 15°, pitch −10°, yaw 35° about the middle of the car). The data is never rebuilt.")]
         public static void RollPitchYaw(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            AddAircraft(plot, new Transform3D(), Colors.Gray, 0.25f);
+            foreach (TriSurface3D part in SampleAnimations.AddCar(plot, new Transform3D(), Colors.Gray))
+                part.Opacity = 0.3f;
 
-            var attitude = new Transform3D { Pivot = new Coordinates3D(0, 0, 0) };   // center of gravity
-            attitude.SetRotation(30, -15, 35);   // degrees about X, Y, Z (positive pitch lowers the nose)
-            AddAircraft(plot, attitude, new Color(31, 119, 180), 1f);
+            var attitude = new Transform3D { Pivot = new Coordinates3D(0, 0, 0.6) };   // the middle of the car
+            attitude.SetRotation(15, -10, 35);   // degrees about X, Y, Z (positive pitch lowers the nose)
+            SampleAnimations.AddCar(plot, attitude, new Color(214, 39, 40));
 
-            Frame(plot, 2.6);
+            Frame(plot);
         }
 
-        [Recipe("Parts that move with the body", "The elevator has its own Transform, a rotation about its hinge, whose Parent is the aircraft's: turning the aircraft carries the deflected elevator along.")]
+        [Recipe("Parts that move with the body", "The car's Transform turns it and sets it on a slope; the body has its own Transform, a roll on its suspension about the axle line, whose Parent is the car's: the leaning body goes wherever the car goes.")]
         public static void Parts(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            var body = new Transform3D();
-            body.SetRotation(20, -10, 30);
-            List<ParametricSurface3D> parts = AddAircraft(plot, body, new Color(31, 119, 180), 1f);
+            var car = new Transform3D();
+            car.SetRotation(0, -8, 30);   // uphill, heading 30°
+            TriSurface3D[] parts = SampleAnimations.AddCar(plot, car, new Color(214, 39, 40));
 
-            ParametricSurface3D elevator = parts[parts.Count - 1];
-            elevator.SolidColor = new Color(255, 127, 14);
-            elevator.Transform = new Transform3D
+            parts[0].Transform = new Transform3D   // the body
             {
-                Parent = body,
-                Pivot = new Coordinates3D(-1.45, 0, 0),   // hinge line, along Y
+                Parent = car,
+                Pivot = new Coordinates3D(0, 0, 0.35),   // the axle line, along X
             };
-            elevator.Transform.SetRotation(0, 25, 0);   // trailing edge (towards −X) up
+            parts[0].Transform.SetRotation(6, 0, 0);   // leans to the left, as in a right-hand corner
 
-            Frame(plot, 2.6);
+            Frame(plot);
         }
 
-        [Recipe("Poses along a trajectory", "Six copies of the aircraft along a climbing turn: each Transform sets the position (Translation), the heading, the bank and the climb angle. In an animation, change one Transform and call Refresh on every frame.")]
+        [Recipe("Poses along a track", "Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 15 so they can be seen. The ground and the track are drawn as ground (IsGround): under the cars, whatever their depth.")]
         public static void Trajectory(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            ClimbingTurn(plot, false);
-            plot.Axes.SetLimits(-7, 7, -1.5, 12.5, -2, 6);
+            RaceCircuit circuit = RaceCircuit.Interlagos();
+            SampleAnimations.AddCircuit(plot, circuit, heightScale: 1);   // true heights: the hill is hard to see
+
+            var palette = new AtlasPlot.Palettes.Category10();
+            for (int k = 0; k < 6; k++)
+            {
+                var pose = new Transform3D();
+                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 15, heightScale: 1);
+                SampleAnimations.AddCar(plot, pose, palette.GetColor(k));
+            }
+            plot.Camera.Azimuth = -20;
+            plot.Camera.Elevation = 38;
         }
 
-        [Recipe("Exaggerated height, true-shaped aircraft", "AxisScale (1, 1, 3) stretches Z three times to show a gentle climb; with IgnoreAxisScale the aircraft keep their real proportions, whatever their attitude.")]
+        [Recipe("Exaggerated height, true-shaped cars", "AxisScale (1, 1, 4) stretches Z four times to show the hill the track climbs; with IgnoreAxisScale the cars keep their real proportions, pitched as the stretched slope looks.")]
         public static void ExaggeratedHeight(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            ClimbingTurn(plot, true);
-            plot.Axes.AxisScale = new Vector3(1, 1, 3);   // one unit of Z is three times as long
-            plot.Axes.SetLimits(-7, 7, -1.5, 12.5, -0.5, 4.5);
+            RaceCircuit circuit = RaceCircuit.Interlagos();
+            SampleAnimations.AddCircuit(plot, circuit, heightScale: 4);   // sets AxisScale (1, 1, 4)
+
+            var palette = new AtlasPlot.Palettes.Category10();
+            for (int k = 0; k < 6; k++)
+            {
+                var pose = new Transform3D();
+                SampleAnimations.Place(pose, circuit.At(circuit.LapTime * k / 6), 15, heightScale: 4);
+                foreach (TriSurface3D part in SampleAnimations.AddCar(plot, pose, palette.GetColor(k)))
+                    part.IgnoreAxisScale = true;
+            }
+            plot.Camera.Azimuth = -20;
+            plot.Camera.Elevation = 38;
         }
 
-        [Recipe("Animation player", "Animation keyframes for the aircraft and the camera, played by AnimationPlayer on the figure with a YouTube-like control bar (PlayerOverlay, a figure element). Pan, rotate and zoom keep working while it plays.")]
+        [Recipe("Animation player", "Animation moves the car every frame and drives the camera (keyframes with a target: on the second lap it follows the car), played by AnimationPlayer on the figure with a YouTube-like control bar (PlayerOverlay, a figure element). Pan, rotate and zoom keep working while it plays.")]
         public static void Player(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
-            Animations.Animation animation = SampleAnimations.AircraftFlight(axes);
+            Animations.Animation animation = SampleAnimations.InterlagosLaps(axes, RaceCircuit.Interlagos());
             var player = new Animations.AnimationPlayer(figure, animation);
             figure.Add(new Animations.PlayerOverlay(player));   // over the whole figure
-            player.Seek(9);   // paused at 0:09: the bar stays visible
+            player.Seek(12.5);   // paused on the second lap: the bar stays visible
         }
 
         [Recipe("Player settings menu", "ShowSettings adds a gear to the control bar; SettingsMenu lists its rows: choices (pages of options, like a combo box), on/off switches, buttons, submenus and separators, each of which can be disabled or hidden. Here speed and loop moved from the bar into the menu.")]
         public static void PlayerMenu(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
-            Animations.Animation animation = SampleAnimations.AircraftFlight(axes);
+            Animations.Animation animation = SampleAnimations.InterlagosLaps(axes, RaceCircuit.Interlagos());
             var player = new Animations.AnimationPlayer(figure, animation);
             var overlay = new Animations.PlayerOverlay(player)
             {
@@ -82,94 +98,26 @@ namespace AtlasPlot.Cookbook.Pages
                 ShowSpeed = false,     // speed and loop are in the menu instead
                 ShowLoop = false,
             };
-            AtlasPlot.Plot3D.Plottables.Scatter3D path = axes.Plot.GetPlottables<AtlasPlot.Plot3D.Plottables.Scatter3D>().First();
+            Surface3D ground = axes.Plot.GetPlottables<Surface3D>().First();
 
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Speed(overlay, new double[] { 0.5, 1, 2, 4, 8, 16 }));
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Loop(player));
-            overlay.SettingsMenu.Add(new Animations.MenuToggle("Show trajectory", () => path.IsVisible, v => path.IsVisible = v));
+            overlay.SettingsMenu.Add(new Animations.MenuToggle("Show ground", () => ground.IsVisible, v => ground.IsVisible = v));
             overlay.SettingsMenu.Add(new Animations.MenuChoice("Camera", new[] { "Animation", "Free" }, 0, i => { }));
             overlay.SettingsMenu.Add(new Animations.MenuSeparator());
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Export(overlay, "Export video…"));
             overlay.SettingsMenu.Add(new Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
 
             figure.Add(overlay);
-            player.Seek(9);
+            player.Seek(4);
             overlay.OpenSettings();   // shown open for the picture; normally the gear opens it
         }
 
-        private static void ClimbingTurn(Plot plot, bool trueShape)
-        {
-            const double radius = 6, climb = 0.8;   // climb per radian of turn
-            var xs = new List<double>();
-            var ys = new List<double>();
-            var zs = new List<double>();
-            for (int i = 0; i <= 100; i++)
-            {
-                double a = 1.5 * Math.PI * i / 100;
-                xs.Add(radius * Math.Sin(a)); ys.Add(radius - radius * Math.Cos(a)); zs.Add(climb * a);
-            }
-            var path = plot.Add.Scatter(xs.ToArray(), ys.ToArray(), zs.ToArray(), Colors.Gray);
-            path.MarkerSize = 0;
-            path.LineWidth = 1.5f;
-
-            double gamma = Math.Atan2(climb, radius) * 180 / Math.PI;   // climb angle
-            var palette = new AtlasPlot.Palettes.Category10();
-            for (int k = 0; k < 6; k++)
-            {
-                double a = 1.5 * Math.PI * k / 5;
-                var pose = new Transform3D
-                {
-                    Translation = new Coordinates3D(radius * Math.Sin(a), radius - radius * Math.Cos(a), climb * a),
-                    Scale = new Vector3(0.6f),
-                };
-                pose.SetRotation(-35, -gamma, a * 180 / Math.PI);   // left turn: left wing (+Y) down, nose up
-                foreach (var part in AddAircraft(plot, pose, palette.GetColor(k), 1f))
-                    part.IgnoreAxisScale = trueShape;
-            }
-
-            plot.Axes.EqualScale = true;
-            plot.Axes.FillMode = AxesFillMode.Cube;
-            plot.Camera.Azimuth = -60;
-            plot.Camera.Elevation = 25;
-        }
-
-        /// <summary>
-        /// A simple aircraft made of ellipsoids, in its body frame: nose along +X, left wing along +Y, up along +Z,
-        /// center of gravity at the origin. Every part gets <paramref name="transform"/>; the elevator is the last part.
-        /// </summary>
-        internal static List<ParametricSurface3D> AddAircraft(Plot plot, Transform3D transform, Color color, float opacity)
-        {
-            var parts = new List<ParametricSurface3D>
-            {
-                Ellipsoid(plot, new Coordinates3D(0, 0, 0), 2.0, 0.28, 0.28),        // fuselage
-                Ellipsoid(plot, new Coordinates3D(0.15, 0, -0.05), 0.45, 2.3, 0.05), // wing
-                Ellipsoid(plot, new Coordinates3D(-1.7, 0, 0.38), 0.32, 0.03, 0.4),  // fin
-                Ellipsoid(plot, new Coordinates3D(-1.75, 0, 0.05), 0.3, 0.85, 0.03), // elevator
-            };
-            foreach (var part in parts)
-            {
-                part.Transform = transform;
-                part.SolidColor = color;
-                part.Opacity = opacity;
-                part.ShowEdges = false;
-            }
-            return parts;
-        }
-
-        private static ParametricSurface3D Ellipsoid(Plot plot, Coordinates3D center, double a, double b, double c)
-        {
-            return plot.Add.ParametricSurface((u, v) => new Coordinates3D(
-                    center.X + a * Math.Cos(u),
-                    center.Y + b * Math.Sin(u) * Math.Cos(v),
-                    center.Z + c * Math.Sin(u) * Math.Sin(v)),
-                0, Math.PI, 0, 2 * Math.PI, 33, 33);
-        }
-
-        private static void Frame(Plot plot, double size)
+        private static void Frame(Plot plot)
         {
             plot.Axes.EqualScale = true;
             plot.Axes.FillMode = AxesFillMode.Cube;
-            plot.Axes.SetLimits(-size, size, -size, size, -size, size);
+            plot.Axes.SetLimits(-3, 3, -3, 3, -1.5, 3);
             plot.Camera.Azimuth = -125;
             plot.Camera.Elevation = 25;
         }

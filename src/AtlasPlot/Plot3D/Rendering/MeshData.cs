@@ -166,9 +166,10 @@ namespace AtlasPlot.Plot3D.Rendering
         public bool PushBack { get; set; }
 
         /// <summary>
-        /// Geometry that is always behind the data (back panes, grid). GPU backends depth-test it normally;
-        /// painter's-algorithm backends paint it first, in call order, instead of sorting it with the scene
-        /// (a large pane has one average depth that would wrongly cover parts of the data).
+        /// Geometry that is always behind the data (back panes, ground). GPU backends depth-test it normally;
+        /// painter's-algorithm backends paint it first, one mesh after another in call order, each mesh's triangles
+        /// sorted far to near, instead of sorting it with the scene (a large pane or a ground triangle has one average
+        /// depth that would wrongly cover parts of the data resting on it).
         /// </summary>
         public bool Background { get; set; }
 

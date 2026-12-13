@@ -7,12 +7,14 @@ namespace AtlasPlot.RenderTests
 {
     /// <summary>
     /// Renders every cookbook recipe to &lt;output&gt;/cookbook/&lt;slug&gt;.png with the Skia backend, and to
-    /// &lt;slug&gt;.svg as well for recipes marked <c>Svg = true</c>.
+    /// &lt;slug&gt;.svg as well for recipes marked <c>Svg = true</c>, and their animation to &lt;slug&gt;.gif for recipes marked
+    /// <c>Gif = true</c>.
     /// tools/make_docs.py copies these figures into docs/images/cookbook. Exit code: the number of recipes that failed.
     /// </summary>
     internal static class Program
     {
         private const int Width = 640, Height = 480;
+        private const int GifWidth = 560, GifHeight = 420;
 
         private static int Main(string[] args)
         {
@@ -27,6 +29,15 @@ namespace AtlasPlot.RenderTests
                     string path = Path.Combine(output, recipe.Slug + ".png");
                     figure.SavePng(path, Width, Height);
                     if (recipe.Svg) figure.SaveSvg(Path.ChangeExtension(path, ".svg"), Width, Height);
+                    if (recipe.Gif)
+                    {
+                        Animations.PlayerOverlay overlay = System.Linq.Enumerable.First(
+                            System.Linq.Enumerable.OfType<Animations.PlayerOverlay>(figure.Elements));
+                        var watch = System.Diagnostics.Stopwatch.StartNew();
+                        overlay.Player.Export(Path.ChangeExtension(path, ".gif"), GifWidth, GifHeight, null, includePlayerBar: true);
+                        Console.WriteLine("gif   " + recipe.Slug + " in " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s, "
+                                          + (new FileInfo(Path.ChangeExtension(path, ".gif")).Length / 1024) + " KB");
+                    }
                     Console.WriteLine("ok    " + recipe.Slug);
                 }
                 catch (Exception ex)

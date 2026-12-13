@@ -268,6 +268,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
+                Background = IsGround,
                 Lit = IsLit,
                 NormalMatrix = NormalMatrix,
                 NormalScale = Axes.NormalScale,

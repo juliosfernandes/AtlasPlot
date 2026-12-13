@@ -28,6 +28,7 @@ namespace AtlasPlot.Animations
         {
             public bool HasBase;
             public float Azimuth, Elevation, Distance, ReferenceDistance;
+            public System.Numerics.Vector3 Target, ReferenceTarget;
         }
 
         /// <summary>A player of <paramref name="animation"/> on <paramref name="figure"/>, paused at the start.</summary>
@@ -51,6 +52,11 @@ namespace AtlasPlot.Animations
 
         /// <summary>True while playing.</summary>
         public bool IsPlaying { get; private set; }
+
+        // while a video is exported with its player bars, the bars show the frame being written, playing
+        internal double? ExportFrameTime { get; private set; }
+        internal double ShownTime { get { return ExportFrameTime ?? time; } }
+        internal bool ShownPlaying { get { return ExportFrameTime.HasValue || IsPlaying; } }
 
         /// <summary>Starts again from the beginning at the end (default false: stops at the end).</summary>
         public bool Loop { get; set; }
@@ -202,19 +208,22 @@ namespace AtlasPlot.Animations
                 camera.Azimuth = entry.Value.Azimuth;
                 camera.Elevation = entry.Value.Elevation;
                 camera.Distance = entry.Value.Distance;
+                camera.Target = entry.Value.Target;
             }
         }
 
         /// <summary>
         /// Writes the whole figure as a video of <paramref name="width"/> × <paramref name="height"/> pixels at
         /// <see cref="FrameRate"/>: MP4 (H.264) or GIF, by the file extension (see <see cref="VideoWriter.Create"/>).
-        /// Player bars in the figure are hidden while the frames are drawn. <paramref name="progress"/> gets the
-        /// fraction done (0 to 1). The player's time is left as it was.
+        /// Player bars in the figure are hidden while the frames are drawn, unless <paramref name="includePlayerBar"/>
+        /// is true: then they are drawn in every frame, playing, at the frame's time (a video that shows the player, for
+        /// documentation). <paramref name="progress"/> gets the fraction done (0 to 1). The player's time is left as it was.
         /// </summary>
-        public void Export(string path, int width, int height, Action<double> progress = null)
+        public void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
-            List<PlayerOverlay> bars = Figure.Elements.OfType<PlayerOverlay>().Where(o => o.IsVisible).ToList();
+            List<PlayerOverlay> bars = includePlayerBar ? new List<PlayerOverlay>()
+                : Figure.Elements.OfType<PlayerOverlay>().Where(o => o.IsVisible).ToList();
             foreach (PlayerOverlay bar in bars) bar.IsVisible = false;
             try
             {
@@ -222,11 +231,18 @@ namespace AtlasPlot.Animations
                 int frames = Math.Max(1, (int)Math.Ceiling(Duration * fps) + 1);
                 var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
                 var rgba = new byte[width * height * 4];
+                // the 3D views take their export size (the axes' rectangles, then a first frame) before the cameras are fitted
+                Figure.Layout(width, height);
+                ApplyAt(0);
+                using (Figure.GetImage(width, height)) { }
+                RefitCameras();
                 using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
                 {
                     for (int i = 0; i < frames; i++)
                     {
-                        ApplyAt(Math.Min(Duration, i / fps));
+                        double t = Math.Min(Duration, i / fps);
+                        ApplyAt(t);
+                        if (includePlayerBar) ExportFrameTime = t;
                         using (SKImage image = Figure.GetImage(width, height))
                         {
                             var handle = System.Runtime.InteropServices.GCHandle.Alloc(rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
@@ -241,6 +257,7 @@ namespace AtlasPlot.Animations
             finally
             {
                 foreach (PlayerOverlay bar in bars) bar.IsVisible = true;
+                ExportFrameTime = null;
                 ApplyAt(time);
             }
         }
@@ -251,21 +268,37 @@ namespace AtlasPlot.Animations
             CameraBase b;
             if (!bases.TryGetValue(axes, out b)) bases[axes] = b = new CameraBase();
             Camera camera = axes.Plot.Camera;
-            if (b.ReferenceDistance <= 0) b.ReferenceDistance = camera.Distance;
+            CameraPose pose = track.Evaluate(seconds);
+            if (b.ReferenceDistance <= 0)
+            {
+                if (axes.AutoZoomOnRender)
+                {
+                    // zoom 1 is the fitted view, for the orientation the animation starts with
+                    CameraPose start = track.Evaluate(track.Keys[0].Time);
+                    camera.Azimuth = (float)start.Azimuth;
+                    camera.Elevation = (float)start.Elevation;
+                    axes.Plot.AutoZoom(ViewAspect(axes));
+                    axes.AutoZoomOnRender = false;
+                }
+                b.ReferenceDistance = camera.Distance;
+                b.ReferenceTarget = camera.Target;
+            }
 
             // what the user changed since the last frame we set
             float offAzimuth = 0, offElevation = 0, zoomRatio = 1;
+            System.Numerics.Vector3 offTarget = System.Numerics.Vector3.Zero;
             if (b.HasBase)
             {
                 offAzimuth = camera.Azimuth - b.Azimuth;
                 offElevation = camera.Elevation - b.Elevation;
                 zoomRatio = b.Distance > 0 ? camera.Distance / b.Distance : 1;
+                offTarget = camera.Target - b.Target;
             }
 
-            CameraPose pose = track.Evaluate(seconds);
             b.Azimuth = (float)pose.Azimuth;
             b.Elevation = (float)pose.Elevation;
             b.Distance = b.ReferenceDistance / (float)Math.Max(1e-3, pose.Zoom);
+            b.Target = pose.Target.HasValue ? TargetToWorld(axes, pose.Target.Value) : b.ReferenceTarget;
             b.HasBase = true;
 
             lock (axes.Plot.Sync)
@@ -273,6 +306,47 @@ namespace AtlasPlot.Animations
                 camera.Azimuth = b.Azimuth + offAzimuth;
                 camera.Elevation = b.Elevation + offElevation;
                 camera.Distance = b.Distance * zoomRatio;
+                camera.Target = b.Target + offTarget;
+            }
+        }
+
+        private static System.Numerics.Vector3 TargetToWorld(Axes3D axes, Coordinates3D target)
+        {
+            if (axes.Plot.Axes.HasUnsetAxes) axes.Plot.Axes.AutoScaleUnset();
+            return axes.Plot.Axes.Primary.GetWorldPosition(target);
+        }
+
+        // width / height of the axes' 3D view: the last frame, else the axes' place in the last layout, else 4:3
+        private static float ViewAspect(Axes3D axes)
+        {
+            if (axes.Plot.LastRender != null) return axes.Plot.LastRender.Size.AspectRatio;
+            if (axes.LastRect.Width >= 1 && axes.LastRect.Height >= 1) return axes.LastRect.Width / axes.LastRect.Height;
+            return 4f / 3f;
+        }
+
+        // the export has its own size: fit the animated cameras to it again, keeping the user's offsets
+        private void RefitCameras()
+        {
+            foreach (KeyValuePair<Axes3D, CameraBase> entry in bases)
+            {
+                Axes3D axes = entry.Key;
+                CameraBase b = entry.Value;
+                KeyframeTrack<CameraPose> track;
+                if (!b.HasBase || !Animation.Cameras.TryGetValue(axes, out track) || track.Keys.Count == 0) continue;
+                Camera camera = axes.Plot.Camera;
+                float az = camera.Azimuth, el = camera.Elevation, distance = camera.Distance;
+                System.Numerics.Vector3 target = camera.Target;
+                CameraPose start = track.Evaluate(track.Keys[0].Time);
+                camera.Azimuth = (float)start.Azimuth;
+                camera.Elevation = (float)start.Elevation;
+                axes.Plot.AutoZoom(ViewAspect(axes));
+                float k = b.ReferenceDistance > 0 ? camera.Distance / b.ReferenceDistance : 1;
+                b.ReferenceDistance = camera.Distance;
+                b.Distance *= k;
+                camera.Azimuth = az;
+                camera.Elevation = el;
+                camera.Distance = distance * k;
+                camera.Target = target;
             }
         }
 

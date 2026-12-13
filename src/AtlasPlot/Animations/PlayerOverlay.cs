@@ -158,6 +158,7 @@ namespace AtlasPlot.Animations
             get
             {
                 if (!IsVisible) return false;
+                if (Player.ExportFrameTime.HasValue) return true;
                 if (!Player.IsPlaying || IsScrubbing || Status != null || IsMenuOpen) return true;
                 return MouseInside && (DateTime.UtcNow - lastActivity).TotalSeconds < AutoHideSeconds;
             }
@@ -275,8 +276,8 @@ namespace AtlasPlot.Animations
             DrawProgress(rp, px);
             foreach (var b in Buttons()) DrawButton(rp, px, b.Key, b.Value);
 
-            string text = Status ?? (FormatTime(Player.Time) + " / " + FormatTime(Player.Duration));
-            AnimationMarker marker = Status == null ? Player.Animation.MarkerAt(Player.Time) : null;
+            string text = Status ?? (FormatTime(Player.ShownTime) + " / " + FormatTime(Player.Duration));
+            AnimationMarker marker = Status == null ? Player.Animation.MarkerAt(Player.ShownTime) : null;
             if (marker != null && marker.Label.Length > 0) text += "  •  " + marker.Label;
             rp.DrawText(text, new Pixel(TimeTextX, RowY), 13, Colors.White, Alignment.MiddleLeft);
 
@@ -288,7 +289,7 @@ namespace AtlasPlot.Animations
         {
             bool active = Hover == PlayerElement.Progress || IsScrubbing;
             float y = ProgressY, half = active ? 2.5f : 1.5f;
-            float x0 = ProgressLeft, x1 = ProgressRight, xt = XAt(Player.Time);
+            float x0 = ProgressLeft, x1 = ProgressRight, xt = XAt(Player.ShownTime);
 
             Fill(rp, px, x0, y - half, x1, y + half, new Color(0, 0, 0, 60));
             Fill(rp, px, x0, y - half, x1, y + half, new Color(255, 255, 255, 80));
@@ -302,7 +303,7 @@ namespace AtlasPlot.Animations
                 if (xm > x0 + 2 && xm < x1 - 2) Fill(rp, px, xm - 1, y - half, xm + 1, y + half, new Color(0, 0, 0, 160));
             }
 
-            if (active || !Player.IsPlaying) Circle(rp, px, xt, y, active ? 7f : 5.5f, AccentColor);
+            if (active || !Player.ShownPlaying) Circle(rp, px, xt, y, active ? 7f : 5.5f, AccentColor);
 
             if (active && !IsScrubbing)
             {
@@ -326,7 +327,7 @@ namespace AtlasPlot.Animations
             switch (element)
             {
                 case PlayerElement.Play:
-                    if (Player.IsPlaying)
+                    if (Player.ShownPlaying)
                     {
                         Fill(rp, px, cx - 7, cy - 8, cx - 2, cy + 8, c);
                         Fill(rp, px, cx + 2, cy - 8, cx + 7, cy + 8, c);

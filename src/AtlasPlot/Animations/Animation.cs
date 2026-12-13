@@ -36,16 +36,24 @@ namespace AtlasPlot.Animations
         public string Label { get; }
     }
 
-    /// <summary>Orientation and zoom of the camera at a keyframe.</summary>
+    /// <summary>Orientation, zoom and aim of the camera at a keyframe.</summary>
     public struct CameraPose
     {
-        /// <summary>A pose: azimuth and elevation in degrees, and a zoom factor (1: the fitted view).</summary>
-        public CameraPose(double azimuth, double elevation, double zoom = 1)
+        /// <summary>
+        /// A pose: azimuth and elevation in degrees, a zoom factor (1: the fitted view) and the point the camera looks
+        /// at, in data coordinates (null: where the fitted view looks, the middle of the axes box). Give a target on
+        /// every keyframe of a track or on none: between a keyframe with one and a keyframe without, the camera jumps.
+        /// </summary>
+        public CameraPose(double azimuth, double elevation, double zoom = 1, Coordinates3D? target = null)
         {
             Azimuth = azimuth;
             Elevation = elevation;
             Zoom = zoom;
+            Target = target;
         }
+
+        /// <summary>The point the camera looks at, in data coordinates, or null for the middle of the axes box.</summary>
+        public Coordinates3D? Target { get; }
 
         /// <summary>Degrees around Z. Not wrapped: 0 to 360 is a full turn.</summary>
         public double Azimuth { get; }
@@ -223,10 +231,16 @@ namespace AtlasPlot.Animations
             {
                 track = new KeyframeTrack<CameraPose>((a, b, f) => new CameraPose(
                     Lerp(a.Azimuth, b.Azimuth, f), Lerp(a.Elevation, b.Elevation, f),
-                    Math.Exp(Lerp(Math.Log(a.Zoom), Math.Log(b.Zoom), f))), null);
+                    Math.Exp(Lerp(Math.Log(a.Zoom), Math.Log(b.Zoom), f)), LerpTarget(a.Target, b.Target, f)), null);
                 cameras[axes] = track;
             }
             return track;
+        }
+
+        private static Coordinates3D? LerpTarget(Coordinates3D? a, Coordinates3D? b, double f)
+        {
+            if (!a.HasValue || !b.HasValue) return f < 1 ? a : b;
+            return new Coordinates3D(Lerp(a.Value.X, b.Value.X, f), Lerp(a.Value.Y, b.Value.Y, f), Lerp(a.Value.Z, b.Value.Z, f));
         }
 
         /// <summary>The 3D axes with camera keyframes, and their tracks.</summary>

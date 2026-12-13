@@ -8,6 +8,31 @@ namespace AtlasPlot.Cookbook
     /// </summary>
     public static class SampleData
     {
+        /// <summary>A data file of the cookbook (the Assets folder, embedded in the assembly), e.g. "interlagos.csv".</summary>
+        public static System.IO.Stream Asset(string name)
+        {
+            System.IO.Stream stream = typeof(SampleData).Assembly.GetManifestResourceStream("AtlasPlot.Cookbook.Assets." + name);
+            if (stream == null) throw new System.IO.FileNotFoundException("no cookbook asset " + name);
+            return stream;
+        }
+
+        /// <summary>
+        /// The path of a cookbook data file on disk, for recipes that show reading a file: the asset is copied to the
+        /// temporary folder the first time.
+        /// </summary>
+        public static string AssetFile(string name)
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AtlasPlot.Cookbook", name);
+            if (!System.IO.File.Exists(path))
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                using (System.IO.Stream source = Asset(name))
+                using (System.IO.FileStream target = System.IO.File.Create(path))
+                    source.CopyTo(target);
+            }
+            return path;
+        }
+
         /// <summary>MATLAB's peaks function.</summary>
         public static double Peaks(double x, double y)
         {

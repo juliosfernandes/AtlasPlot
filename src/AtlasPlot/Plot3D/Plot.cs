@@ -397,6 +397,12 @@ namespace AtlasPlot.Plot3D
         /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
         public void AutoZoom()
         {
+            AutoZoom(LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f);
+        }
+
+        /// <summary>Auto-zoom for a view of the given width / height (before a frame of that size has been drawn).</summary>
+        public void AutoZoom(float aspectRatio)
+        {
             if (Axes.FillMode == AxesFillMode.StretchToFill)
             {
                 Camera.Target = System.Numerics.Vector3.Zero;
@@ -405,7 +411,7 @@ namespace AtlasPlot.Plot3D
             }
             // limits are normally computed on the first render; fit the real box even before it
             if (Axes.HasUnsetAxes) Axes.AutoScaleUnset();
-            float aspect = LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f;
+            float aspect = aspectRatio > 0 ? aspectRatio : 4f / 3f;
             bool framed = Axes.GetAllAxes().Any(a => a.IsVisible);
             // the plot area padding already leaves room for tick labels and titles (FitIntoPlotArea)
             Camera.FitToBox(Axes.GetWorldHalfExtents(), aspect, framed ? 1.12f : 1.03f);
