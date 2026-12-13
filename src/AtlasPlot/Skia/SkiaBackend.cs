@@ -65,18 +65,43 @@ namespace AtlasPlot.Skia
         public static void Render(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options = null)
         {
             NativeSkia.EnsureLoaded();
-            options = options ?? new SkiaRenderOptions();
-            Color bg = figure.Background;
-            using (var paint = new SKPaint { Color = new SKColor(bg.R, bg.G, bg.B, bg.A), Style = SKPaintStyle.Fill })
-                canvas.DrawRect(SKRect.Create(width, height), paint);
+            DrawBackground(figure, canvas, width, height, true);
+            DrawElements(canvas, figure.Layout(width, height), options);
+        }
 
-            if (!string.IsNullOrEmpty(figure.Title))
+        /// <summary>
+        /// Draws part of a figure laid out by <see cref="Figure.Layout"/>, for hosts that compose the figure from layers
+        /// (an OpenGL control draws its 3D axes on the GPU and the rest with Skia): the title when
+        /// <paramref name="title"/> is true, then <paramref name="elements"/> in the order given. The figure's
+        /// background is not drawn: the canvas keeps what it has (transparent for a layer).
+        /// </summary>
+        public static void RenderElements(Figure figure, SKCanvas canvas, int width, int height, IEnumerable<ElementLayout> elements,
+                                          bool title, SkiaRenderOptions options = null)
+        {
+            NativeSkia.EnsureLoaded();
+            DrawBackground(figure, canvas, width, height, false, title);
+            DrawElements(canvas, elements, options);
+        }
+
+        private static void DrawBackground(Figure figure, SKCanvas canvas, int width, int height, bool fill, bool title = true)
+        {
+            if (fill)
+            {
+                Color bg = figure.Background;
+                using (var paint = new SKPaint { Color = new SKColor(bg.R, bg.G, bg.B, bg.A), Style = SKPaintStyle.Fill })
+                    canvas.DrawRect(SKRect.Create(width, height), paint);
+            }
+            if (title && !string.IsNullOrEmpty(figure.Title))
             {
                 using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, TextSize = 22, TextAlign = SKTextAlign.Center })
                     canvas.DrawText(figure.Title, width / 2f, figure.Padding + figure.TitleHeight / 2 + 8, paint);
             }
+        }
 
-            foreach (ElementLayout item in figure.Layout(width, height))
+        private static void DrawElements(SKCanvas canvas, IEnumerable<ElementLayout> elements, SkiaRenderOptions options)
+        {
+            options = options ?? new SkiaRenderOptions();
+            foreach (ElementLayout item in elements)
             {
                 PixelRect r = item.Rect;
                 if (r.Width < 1 || r.Height < 1) continue;

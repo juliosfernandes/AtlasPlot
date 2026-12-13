@@ -1,17 +1,19 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
 // Minimal OpenGL bindings for the functions this backend uses: no OpenTK, no other dependency.
 // Function pointers come from whatever created the context (GLControl, GLWpfControl, Avalonia, GLFW, EGL, OSMesa)
 // through GL.Load(getProcAddress). Enum names and members mirror OpenTK's so the backend code reads the same;
 // the values are the ones from the OpenGL registry.
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     internal enum EnableCap : uint
     {
-        LineSmooth = 0x0B20, CullFace = 0x0B44, DepthTest = 0x0B71, Blend = 0x0BE2,
+        LineSmooth = 0x0B20, CullFace = 0x0B44, DepthTest = 0x0B71, Blend = 0x0BE2, ScissorTest = 0x0C11,
         PolygonOffsetFill = 0x8037, Multisample = 0x809D, ProgramPointSize = 0x8642,
     }
 
@@ -38,8 +40,8 @@ namespace Plot3D.Rendering.OpenGL
     internal enum TextureTarget : uint { Texture2D = 0x0DE1 }
     internal enum TextureUnit : uint { Texture0 = 0x84C0 }
     internal enum TextureParameterName : uint { TextureMagFilter = 0x2800, TextureMinFilter = 0x2801, TextureWrapS = 0x2802, TextureWrapT = 0x2803, TextureMaxLevel = 0x813D }
-    internal enum TextureMagFilter : int { Linear = 0x2601 }
-    internal enum TextureMinFilter : int { Linear = 0x2601, LinearMipmapLinear = 0x2703 }
+    internal enum TextureMagFilter : int { Nearest = 0x2600, Linear = 0x2601 }
+    internal enum TextureMinFilter : int { Nearest = 0x2600, Linear = 0x2601, LinearMipmapLinear = 0x2703 }
     internal enum TextureWrapMode : int { ClampToEdge = 0x812F }
     internal enum VertexAttribPointerType : uint { Float = 0x1406 }
     internal enum StringName : uint { Vendor = 0x1F00, Renderer = 0x1F01, Version = 0x1F02, ShadingLanguageVersion = 0x8B8C }
@@ -52,6 +54,7 @@ namespace Plot3D.Rendering.OpenGL
     {
         private const CallingConvention Api = CallingConvention.Winapi;   // stdcall on Windows x86, cdecl elsewhere
 
+        /// <summary>True once <see cref="Load"/> has loaded the functions.</summary>
         public static bool IsLoaded { get; private set; }
 
         /// <summary>
@@ -85,6 +88,8 @@ namespace Plot3D.Rendering.OpenGL
             deleteRenderbuffers = Load<DeleteD>(get, "glDeleteRenderbuffers");
             renderbufferStorageMultisample = Load<RenderbufferStorageMultisampleD>(get, "glRenderbufferStorageMultisample");
             framebufferRenderbuffer = Load<UInt4D>(get, "glFramebufferRenderbuffer");
+            framebufferTexture2D = Load<FramebufferTexture2DD>(get, "glFramebufferTexture2D");
+            scissor = Load<Int4D>(get, "glScissor");
             blitFramebuffer = Load<BlitFramebufferD>(get, "glBlitFramebuffer");
             checkFramebufferStatus = Load<CheckFramebufferStatusD>(get, "glCheckFramebufferStatus");
             getIntegerv = Load<GetIntegervD>(get, "glGetIntegerv");
@@ -164,6 +169,7 @@ namespace Plot3D.Rendering.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void Float2D(float a, float b);
         [UnmanagedFunctionPointer(Api)] private delegate void Float4D(float a, float b, float c, float d);
         [UnmanagedFunctionPointer(Api)] private delegate void Int4D(int a, int b, int c, int d);
+        [UnmanagedFunctionPointer(Api)] private delegate void FramebufferTexture2DD(uint target, uint attachment, uint textureTarget, uint texture, int level);
         [UnmanagedFunctionPointer(Api)] private delegate void BufferDataD(uint target, IntPtr size, IntPtr data, uint usage);
         [UnmanagedFunctionPointer(Api)] private delegate uint CreateProgramD();
         [UnmanagedFunctionPointer(Api)] private delegate uint CreateShaderD(uint type);
@@ -198,6 +204,8 @@ namespace Plot3D.Rendering.OpenGL
         private static DeleteD deleteFramebuffers, deleteRenderbuffers;
         private static RenderbufferStorageMultisampleD renderbufferStorageMultisample;
         private static BlitFramebufferD blitFramebuffer;
+        private static FramebufferTexture2DD framebufferTexture2D;
+        private static Int4D scissor;
         private static CheckFramebufferStatusD checkFramebufferStatus;
         private static GetIntegervD getIntegerv;
         private static UIntD bindVertexArray, clear, compileShader, deleteProgram, deleteShader, depthFunc, disable,
@@ -277,11 +285,13 @@ namespace Plot3D.Rendering.OpenGL
         internal static void DrawElements(PrimitiveType mode, int count, DrawElementsType type, IntPtr indices) { drawElements((uint)mode, count, (uint)type, indices); }
         internal static void Enable(EnableCap cap) { enable((uint)cap); }
         internal static void EnableVertexAttribArray(int index) { enableVertexAttribArray((uint)index); }
+        /// <summary>glFinish: waits until the GPU has done every command (timings, tests).</summary>
         public static void Finish() { finish(); }
         internal static int GenBuffer() { uint b; genBuffers(1, out b); return (int)b; }
         internal static void GenerateMipmap(GenerateMipmapTarget target) { generateMipmap((uint)target); }
         internal static int GenTexture() { uint t; genTextures(1, out t); return (int)t; }
         internal static int GenVertexArray() { uint a; genVertexArrays(1, out a); return (int)a; }
+        /// <summary>glGetError: the oldest error flag, 0 when there is none.</summary>
         public static int GetError() { return (int)getError(); }
 
         /// <summary>glGetIntegerv for one value (e.g. 0x8CA6 GL_DRAW_FRAMEBUFFER_BINDING, 0x8D57 GL_MAX_SAMPLES).</summary>
@@ -300,6 +310,8 @@ namespace Plot3D.Rendering.OpenGL
         internal static void RenderbufferStorageMultisample(int samples, uint format, int width, int height) { renderbufferStorageMultisample(Renderbuffer, samples, format, width, height); }
         internal static void FramebufferRenderbuffer(uint attachment, int rb) { framebufferRenderbuffer(Framebuffer, attachment, Renderbuffer, (uint)rb); }
         internal static uint CheckFramebufferStatus() { return checkFramebufferStatus(Framebuffer); }
+        internal static void FramebufferTexture2D(uint attachment, int texture) { framebufferTexture2D(Framebuffer, attachment, (uint)TextureTarget.Texture2D, (uint)texture, 0); }
+        internal static void Scissor(int x, int y, int width, int height) { scissor(x, y, width, height); }
         internal static void BlitFramebuffer(int width, int height) { blitFramebuffer(0, 0, width, height, 0, 0, width, height, (uint)ClearBufferMask.ColorBufferBit, Nearest); }
         internal static void GetProgram(int program, GetProgramParameterName pname, out int value) { getProgramiv((uint)program, (uint)pname, out value); }
         internal static void GetShader(int shader, ShaderParameter pname, out int value) { getShaderiv((uint)shader, (uint)pname, out value); }

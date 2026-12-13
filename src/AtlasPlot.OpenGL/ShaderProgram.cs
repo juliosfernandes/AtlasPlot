@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>Compiled and linked GLSL program with cached uniform locations.</summary>
-    public sealed class ShaderProgram : IDisposable
+    internal sealed class ShaderProgram : IDisposable
     {
         private readonly Dictionary<string, int> uniformLocations = new Dictionary<string, int>();
 

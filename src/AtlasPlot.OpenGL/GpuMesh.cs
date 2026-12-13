@@ -1,6 +1,8 @@
 using System;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// VAO + VBO (+ optional EBO) with an interleaved float layout. Attribute i is bound to location i.

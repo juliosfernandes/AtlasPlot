@@ -2,15 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// Interactive GPU backend (OpenGL 3.3 core). Each <see cref="MeshData"/> is compiled once into a VAO/VBO
     /// and re-uploaded only when its <see cref="MeshData.Version"/> changes, so camera moves cost only a
     /// uniform update per draw. All methods must be called with the GL context current.
     /// </summary>
-    public sealed class OpenGlBackend : IRenderBackend
+    public sealed class GlBackend3D : IRenderBackend
     {
         private readonly Dictionary<MeshData, GlMesh> meshes = new Dictionary<MeshData, GlMesh>();
         private readonly GlLabelRenderer labels = new GlLabelRenderer();
@@ -33,7 +35,7 @@ namespace Plot3D.Rendering.OpenGL
         /// </summary>
         /// <param name="getProcAddress">See above.</param>
         /// <param name="profile">Desktop GL 3.3 core (default) or OpenGL ES 3.0 / WebGL2.</param>
-        public OpenGlBackend(Func<string, IntPtr> getProcAddress = null, GlProfile profile = GlProfile.Core33)
+        public GlBackend3D(Func<string, IntPtr> getProcAddress = null, GlProfile profile = GlProfile.Core33)
         {
             this.getProcAddress = getProcAddress;
             Profile = profile;
@@ -59,7 +61,9 @@ namespace Plot3D.Rendering.OpenGL
             };
         }
 
+        /// <inheritdoc/>
         public string Name { get { return "OpenGL"; } }
+        /// <inheritdoc/>
         public bool IsInteractive { get { return true; } }
 
         /// <summary>Meshes not drawn for this many frames are freed (they are re-uploaded if drawn again).</summary>
@@ -97,16 +101,18 @@ namespace Plot3D.Rendering.OpenGL
         /// </summary>
         public bool ScreenSpaceStrokes { get; set; } = true;
 
+        /// <inheritdoc/>
         public void BeginFrame(PixelSize canvasSize)
         {
             size = canvasSize;
             frame++;
+            zOrder = 0;
             EvictStaleMeshes();
 
             if (!GL.IsLoaded)
             {
                 if (getProcAddress == null)
-                    throw new InvalidOperationException("OpenGL functions are not loaded: pass getProcAddress to OpenGlBackend or call GL.Load first.");
+                    throw new InvalidOperationException("OpenGL functions are not loaded: pass getProcAddress to GlBackend3D or call GL.Load first.");
                 GL.Load(getProcAddress);
             }
 
@@ -145,6 +151,7 @@ namespace Plot3D.Rendering.OpenGL
             }
         }
 
+        /// <inheritdoc/>
         public void Clear(Color background)
         {
             Vector4 bg = background.ToVector4();
@@ -153,12 +160,34 @@ namespace Plot3D.Rendering.OpenGL
             GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
         }
 
+        /// <summary>
+        /// Z-order of what is drawn next: going up a z-order clears the depth buffer, so the new layer is drawn over
+        /// everything drawn so far, whatever its depth (see <see cref="IRenderBackend.ZOrder"/>).
+        /// </summary>
+        public int ZOrder
+        {
+            get { return zOrder; }
+            set
+            {
+                if (value > zOrder)
+                {
+                    GL.DepthMask(true);
+                    GL.Clear(ClearBufferMask.DepthBufferBit);
+                }
+                zOrder = value;
+            }
+        }
+
+        private int zOrder;
+
+        /// <inheritdoc/>
         public void EndFrame()
         {
             GL.BindVertexArray(0);
             GL.UseProgram(0);
         }
 
+        /// <inheritdoc/>
         public void SetViewport(int x, int y, int width, int height)
         {
             // GL viewports start at the bottom-left corner
@@ -167,6 +196,7 @@ namespace Plot3D.Rendering.OpenGL
             viewportHeight = height;
         }
 
+        /// <inheritdoc/>
         public void ResetViewport()
         {
             GL.Viewport(0, 0, size.Width, size.Height);
@@ -174,6 +204,7 @@ namespace Plot3D.Rendering.OpenGL
             viewportHeight = size.Height;
         }
 
+        /// <inheritdoc/>
         public void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style)
         {
             if (mesh == null || mesh.IsEmpty) return;
@@ -260,6 +291,7 @@ namespace Plot3D.Rendering.OpenGL
             ApplyDepth(DepthMode.Normal);
         }
 
+        /// <inheritdoc/>
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)
         {
             GL.Disable(EnableCap.DepthTest);
@@ -268,6 +300,7 @@ namespace Plot3D.Rendering.OpenGL
             GL.Enable(EnableCap.DepthTest);
         }
 
+        /// <inheritdoc/>
         public void DrawTextInFrame(string text, TextFrame frame, Color color, Alignment alignment, DepthMode depth)
         {
             if (depth == DepthMode.Disabled) GL.Disable(EnableCap.DepthTest);
@@ -279,6 +312,7 @@ namespace Plot3D.Rendering.OpenGL
             GL.DepthMask(true);
         }
 
+        /// <inheritdoc/>
         public PixelSize MeasureText(string text, float fontSizePx)
         {
             return TextLayout.Measure(text, fontSizePx, labels.Measure);
@@ -382,6 +416,7 @@ namespace Plot3D.Rendering.OpenGL
             }
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             foreach (var m in meshes.Values) m.Dispose();

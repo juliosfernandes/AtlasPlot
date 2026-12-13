@@ -1,7 +1,7 @@
 <!--
-  The same sources as Plot3D.OpenGL.csproj (old-style, net461, for VS2017 Express), built as an SDK-style
-  netstandard2.0 library by `dotnet build` (CI and the new platforms: Linux/.NET 8, Avalonia, mobile).
-  Not part of Plot3D.sln. Intermediate files go to obj.std so both projects can live in this folder.
+  The same sources as AtlasPlot.OpenGL.csproj (old-style, net461, for VS2017 Express), built as an SDK-style
+  netstandard2.0 library by `dotnet build` (CI, Linux, .NET 8), against the netstandard2.0 core. Not part of AtlasPlot.sln.
+  Intermediate files go to obj.std so both projects can live in this folder.
 -->
 <Project>
   <PropertyGroup>
@@ -12,8 +12,9 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>7.3</LangVersion>
-    <AssemblyName>Plot3D.OpenGL</AssemblyName>
-    <RootNamespace>Plot3D.OpenGL</RootNamespace>
+    <AssemblyName>AtlasPlot.OpenGL</AssemblyName>
+    <RootNamespace>AtlasPlot.OpenGL</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <OutputPath>bin.std\$(Configuration)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -21,14 +22,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the old project's build folders -->
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
-    <EmbeddedResource Include="FontAtlas.bin" LogicalName="Plot3D.OpenGL.FontAtlas.bin" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Plot3D\Plot3D.Standard.csproj" />
+    <EmbeddedResource Include="FontAtlas.bin" LogicalName="AtlasPlot.OpenGL.FontAtlas.bin" />
+    <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

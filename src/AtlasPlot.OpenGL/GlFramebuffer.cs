@@ -1,6 +1,8 @@
 using System;
+using AtlasPlot.Plot3D;
+using AtlasPlot.Plot3D.Rendering;
 
-namespace Plot3D.Rendering.OpenGL
+namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// Offscreen multisampled framebuffer (color + depth) the plot is drawn into, then resolved into the host's
@@ -19,6 +21,7 @@ namespace Plot3D.Rendering.OpenGL
             RequestedSamples = samples;
         }
 
+        /// <summary>The samples asked for in the constructor.</summary>
         public int RequestedSamples { get; private set; }
 
         /// <summary>Samples actually allocated (after clamping to what the driver supports).</summary>
@@ -110,6 +113,7 @@ namespace Plot3D.Rendering.OpenGL
             if (framebuffer != 0) { GL.DeleteFramebuffer(framebuffer); framebuffer = 0; }
         }
 
+        /// <summary>Frees the framebuffer (with the context current).</summary>
         public void Dispose() { Release(); }
     }
 }
