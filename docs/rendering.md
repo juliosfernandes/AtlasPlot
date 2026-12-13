@@ -17,16 +17,19 @@ A figure is drawn by a backend:
 | PDF | `figure.SavePdf(path, width, height)` | vector |
 
 `figure.GetImage(width, height)` returns the image itself (a SkiaSharp `SKImage`). Raster images are drawn at twice
-the size and scaled down, for smooth 3D surfaces. Exporting is always done on the figure: a single axes is a figure
-with one axes.
+the size and scaled down, for smooth 3D surfaces. Exporting is always done on the figure; every call takes
+`ExportOptions`:
+
+- `Element`: save only one element, such as one axes of a grid, for a paper that needs one panel. The figure is laid
+  out at the size given and the file is that element's rectangle.
+- `TextAsPaths` (SVG): text written as glyph outlines instead of `<text>`, so the file looks the same on every machine,
+  with or without its fonts. PDF files always embed their fonts.
+- `Supersampling` (PNG, JPEG): how many times larger the image is drawn before it is scaled down (2 by default).
 
 SVG export goes through the same Skia drawing code as the screen, through Skia's SVG canvas, so the file matches the
 figure: lines, markers and text stay vector shapes, and images inside the figure (heatmaps, textures) are embedded.
 It works for every axes, 2D (ScottPlot draws on the same Skia canvas) and 3D (the Plot3D Skia renderer), also when the
 screen uses OpenGL.
-
-*Planned:* exporting a single axes (`SaveSvg(axes, ...)`), cropped to its rectangle, for papers that need one panel of
-a figure.
 
 ## Animations and video
 

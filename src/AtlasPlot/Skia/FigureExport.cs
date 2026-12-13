@@ -5,9 +5,31 @@ using SkiaSharp;
 
 namespace AtlasPlot
 {
+    /// <summary>Options for saving a figure: one element only (cropped to it), text as outlines in SVG.</summary>
+    public sealed class ExportOptions
+    {
+        /// <summary>
+        /// Saves only the rectangle of this element of the figure (one axes, for a paper that needs one panel): the
+        /// figure is laid out at the size given, as always, and the file is that rectangle of it, with whatever is drawn
+        /// there (insets over the axes included). The file's size is the element's size. Null (default): the whole figure.
+        /// </summary>
+        public FigureElement Element { get; set; }
+
+        /// <summary>
+        /// SVG only: text is written as the outlines of its glyphs (paths) instead of &lt;text&gt; elements, so the file
+        /// looks the same on every machine, whether its fonts are installed or not. The text can no longer be edited or
+        /// searched. Default false. (PDF files always embed their fonts.)
+        /// </summary>
+        public bool TextAsPaths { get; set; }
+
+        /// <summary>Raster files only: drawn at this many times the size and scaled down, for smooth edges. Default 2.</summary>
+        public int Supersampling { get; set; } = 2;
+    }
+
     /// <summary>
     /// Saving a figure: PNG and JPEG (raster), SVG and PDF (vector). Sizes are in pixels for raster files and in
     /// points (1/72 inch, the same numbers) for vector files; text, lines and markers keep their sizes.
+    /// <see cref="ExportOptions"/> saves one element only, or SVG text as outlines.
     /// </summary>
     public static class FigureExport
     {
@@ -18,19 +40,30 @@ namespace AtlasPlot
         /// </summary>
         public static SKImage GetImage(this Figure figure, int width, int height, int supersampling = 2)
         {
+            return GetImage(figure, width, height, new ExportOptions { Supersampling = supersampling });
+        }
+
+        /// <summary>
+        /// Renders the figure, laid out at <paramref name="width"/> × <paramref name="height"/>, into a new raster image:
+        /// the whole figure, or the rectangle of <see cref="ExportOptions.Element"/>.
+        /// </summary>
+        public static SKImage GetImage(this Figure figure, int width, int height, ExportOptions options)
+        {
             SkiaBackend.EnsureNativeLibraries();
-            int k = Math.Max(1, supersampling);
-            using (var big = SKSurface.Create(new SKImageInfo(width * k, height * k, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            PixelRect region = Region(figure, width, height, options);
+            int w = (int)region.Width, h = (int)region.Height;
+            int k = Math.Max(1, options != null ? options.Supersampling : 2);
+            using (var big = SKSurface.Create(new SKImageInfo(w * k, h * k, SKColorType.Rgba8888, SKAlphaType.Premul)))
             {
                 big.Canvas.Scale(k, k);
-                SkiaBackend.Render(figure, big.Canvas, width, height);
+                Draw(figure, big.Canvas, width, height, region, new SkiaRenderOptions());
                 big.Canvas.Flush();
                 if (k == 1) return big.Snapshot();
                 using (SKImage hi = big.Snapshot())
-                using (var small = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul)))
+                using (var small = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul)))
                 using (var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true })
                 {
-                    small.Canvas.DrawImage(hi, new SKRect(0, 0, width, height), paint);
+                    small.Canvas.DrawImage(hi, new SKRect(0, 0, w, h), paint);
                     small.Canvas.Flush();
                     return small.Snapshot();
                 }
@@ -38,20 +71,20 @@ namespace AtlasPlot
         }
 
         /// <summary>Saves the figure as a PNG image of <paramref name="width"/> × <paramref name="height"/> pixels.</summary>
-        public static void SavePng(this Figure figure, string path, int width, int height)
+        public static void SavePng(this Figure figure, string path, int width, int height, ExportOptions options = null)
         {
-            SaveImage(figure, path, width, height, SKEncodedImageFormat.Png, 100);
+            SaveImage(figure, path, width, height, SKEncodedImageFormat.Png, 100, options);
         }
 
         /// <summary>Saves the figure as a JPEG image; <paramref name="quality"/> goes from 0 to 100.</summary>
-        public static void SaveJpeg(this Figure figure, string path, int width, int height, int quality = 90)
+        public static void SaveJpeg(this Figure figure, string path, int width, int height, int quality = 90, ExportOptions options = null)
         {
-            SaveImage(figure, path, width, height, SKEncodedImageFormat.Jpeg, quality);
+            SaveImage(figure, path, width, height, SKEncodedImageFormat.Jpeg, quality, options);
         }
 
-        private static void SaveImage(Figure figure, string path, int width, int height, SKEncodedImageFormat format, int quality)
+        private static void SaveImage(Figure figure, string path, int width, int height, SKEncodedImageFormat format, int quality, ExportOptions options)
         {
-            using (SKImage image = GetImage(figure, width, height))
+            using (SKImage image = GetImage(figure, width, height, options ?? new ExportOptions()))
             using (SKData data = image.Encode(format, quality))
             using (var stream = File.Create(path))
                 data.SaveTo(stream);
@@ -61,36 +94,63 @@ namespace AtlasPlot
         /// Saves the figure as an SVG file. Lines, markers, surfaces and text stay vector shapes; images inside the
         /// figure (heatmaps, textures) are embedded.
         /// </summary>
-        public static void SaveSvg(this Figure figure, string path, int width, int height)
+        public static void SaveSvg(this Figure figure, string path, int width, int height, ExportOptions options = null)
         {
-            File.WriteAllText(path, ToSvg(figure, width, height));
+            File.WriteAllText(path, ToSvg(figure, width, height, options));
         }
 
         /// <summary>Returns the figure as SVG text.</summary>
-        public static string ToSvg(this Figure figure, int width, int height)
+        public static string ToSvg(this Figure figure, int width, int height, ExportOptions options = null)
         {
             SkiaBackend.EnsureNativeLibraries();
+            PixelRect region = Region(figure, width, height, options);
+            string svg;
             using (var stream = new MemoryStream())
             {
                 // the SVG is written when the canvas is disposed, so it is disposed before the stream is read
-                using (SKCanvas canvas = SKSvgCanvas.Create(SKRect.Create(width, height), stream))
-                    SkiaBackend.Render(figure, canvas, width, height, new SkiaRenderOptions { Vector = true });
-                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+                using (SKCanvas canvas = SKSvgCanvas.Create(SKRect.Create(region.Width, region.Height), stream))
+                    Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true });
+                svg = System.Text.Encoding.UTF8.GetString(stream.ToArray());
             }
+            return options != null && options.TextAsPaths ? SvgTextOutlines.Convert(svg) : svg;
         }
 
-        /// <summary>Saves the figure as a one-page PDF file, vector like <see cref="SaveSvg"/>.</summary>
-        public static void SavePdf(this Figure figure, string path, int width, int height)
+        /// <summary>Saves the figure as a one-page PDF file, vector like <see cref="SaveSvg"/>, with its fonts embedded.</summary>
+        public static void SavePdf(this Figure figure, string path, int width, int height, ExportOptions options = null)
         {
             SkiaBackend.EnsureNativeLibraries();
+            PixelRect region = Region(figure, width, height, options);
             using (var stream = new SKFileWStream(path))
             using (SKDocument document = SKDocument.CreatePdf(stream))
             {
-                SKCanvas canvas = document.BeginPage(width, height);
-                SkiaBackend.Render(figure, canvas, width, height, new SkiaRenderOptions { Vector = true });
+                SKCanvas canvas = document.BeginPage(region.Width, region.Height);
+                Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true });
                 document.EndPage();
                 document.Close();
             }
+        }
+
+        // the part of the figure saved: all of it, or the element's rectangle in the figure laid out at the full size
+        private static PixelRect Region(Figure figure, int width, int height, ExportOptions options)
+        {
+            FigureElement element = options != null ? options.Element : null;
+            if (element == null) return new PixelRect(0, 0, width, height);
+            if (!System.Linq.Enumerable.Contains(figure.Elements, element)) throw new ArgumentException("the element is not in this figure", nameof(options));
+            figure.Layout(width, height);
+            PixelRect r = element.LastRect;
+            float left = (float)Math.Floor(Math.Max(0, r.Left)), top = (float)Math.Floor(Math.Max(0, r.Top));
+            float right = (float)Math.Ceiling(Math.Min(width, r.Right)), bottom = (float)Math.Ceiling(Math.Min(height, r.Bottom));
+            if (right - left < 1 || bottom - top < 1) throw new ArgumentException("the element is outside the figure or hidden", nameof(options));
+            return new PixelRect(left, top, right, bottom);
+        }
+
+        private static void Draw(Figure figure, SKCanvas canvas, int width, int height, PixelRect region, SkiaRenderOptions options)
+        {
+            canvas.Save();
+            canvas.ClipRect(SKRect.Create(region.Width, region.Height));
+            canvas.Translate(-region.Left, -region.Top);
+            SkiaBackend.Render(figure, canvas, width, height, options);
+            canvas.Restore();
         }
     }
 }
