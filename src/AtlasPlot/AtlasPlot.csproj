@@ -218,6 +218,7 @@
     <Compile Include="Plot3D\Rendering\TextLayout.cs" />
     <Compile Include="Plot3D\Rendering\TextMeasurer.cs" />
     <Compile Include="Plot3D\SceneTransform.cs" />
+    <Compile Include="Plot3D\StlModel.cs" />
     <Compile Include="Plot3D\TickGenerators\NumericAutomatic.cs" />
     <Compile Include="Plottables\Scatter2D.cs" />
     <Compile Include="Primitives\Alignment.cs" />

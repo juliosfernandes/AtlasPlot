@@ -168,7 +168,6 @@ namespace AtlasPlot.Plot3D
             return Plottable(new PlaneText3D(text, origin, right, up, height));
         }
 
-        /// <summary>Samples z = f(x, y) on a regular nx × ny grid.</summary>
         /// <summary>
         /// Surface z = f(x, y) from a text expression, e.g. <c>Expression("sinc(sqrt(x^2 + y^2))", -15, 15, -15, 15)</c>
         /// (syntax in <see cref="Expressions.AlgebraicParser"/>). The expression and domain stay editable.
@@ -192,6 +191,29 @@ namespace AtlasPlot.Plot3D
                 for (int j = 0; j < ny; j++)
                     zs[i, j] = f(xs[i], ys[j]);
             return Surface(xs, ys, zs);
+        }
+
+        /// <summary>
+        /// Adds the triangles of an STL file (binary or text) as a solid mesh: flat-shaded faces of one color (the next
+        /// palette color when <paramref name="color"/> is null), no edges. The coordinates are those of the file; place,
+        /// turn and scale the model with its <see cref="Plottable3DBase.Transform"/>.
+        /// </summary>
+        public TriSurface3D Stl(string path, Color? color = null)
+        {
+            using (var stream = System.IO.File.OpenRead(path))
+                return Stl(stream, color);
+        }
+
+        /// <summary>Adds the triangles of an STL model read from <paramref name="stream"/> (binary or text): see <see cref="Stl(string, Color?)"/>.</summary>
+        public TriSurface3D Stl(System.IO.Stream stream, Color? color = null)
+        {
+            StlModel model = StlModel.Read(stream);
+            var surface = new TriSurface3D(model.Xs, model.Ys, model.Zs, model.Triangles)
+            {
+                SolidColor = color ?? GetNextColor(),
+                ShowEdges = false,
+            };
+            return Plottable(surface);
         }
     }
 }

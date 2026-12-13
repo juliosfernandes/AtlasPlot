@@ -148,10 +148,12 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     <None Include="packages.config" />
   </ItemGroup>
 '''
-    resources = sorted(os.path.relpath(p, folder).replace('/', '\\') for p in glob.glob(folder + '/*.bin') + glob.glob(folder + '/*.ttf'))
+    # embedded data: files next to the project, and the cookbook's Assets folder (logical name: Project.Folder.file)
+    resources = sorted(os.path.relpath(p, folder).replace('/', '\\') for p in glob.glob(folder + '/*.bin') + glob.glob(folder + '/*.ttf')
+                       + glob.glob(folder + '/Assets/*.stl') + glob.glob(folder + '/Assets/*.csv'))
     if resources:
         text += '  <ItemGroup>\n' + ''.join(
-            f'    <EmbeddedResource Include="{r}">\n      <LogicalName>{name}.{r}</LogicalName>\n    </EmbeddedResource>\n'
+            f'    <EmbeddedResource Include="{r}">\n      <LogicalName>{name}.{r.replace(chr(92), ".")}</LogicalName>\n    </EmbeddedResource>\n'
             for r in resources) + '  </ItemGroup>\n'
     if items:
         text += items + '\n'

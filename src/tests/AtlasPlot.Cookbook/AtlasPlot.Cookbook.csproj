@@ -84,7 +84,7 @@
     <Compile Include="Cookbook3D\Parametric.cs" />
     <Compile Include="Cookbook3D\Quickstart.cs" />
     <Compile Include="Cookbook3D\Surfaces.cs" />
-    <Compile Include="Cookbook3D\TextLegendCustomCfd.cs" />
+    <Compile Include="Cookbook3D\TextLegendCustomGeometry.cs" />
     <Compile Include="Cookbook3D\Transforms.cs" />
     <Compile Include="Cookbook3D\TriSurfacesAndScatter.cs" />
     <Compile Include="Cookbook\Animations.cs" />
@@ -98,6 +98,7 @@
     <Compile Include="Examples2D\HandleRectangle.cs" />
     <Compile Include="Examples3D\Bubble3D.cs" />
     <Compile Include="Examples3D\Quiver3D.cs" />
+    <Compile Include="Examples3D\RaceCircuit.cs" />
     <Compile Include="Examples3D\SampleAnimations.cs" />
     <Compile Include="Examples3D\UtahTeapot.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -107,6 +108,17 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\interlagos.csv">
+      <LogicalName>AtlasPlot.Cookbook.Assets.interlagos.csv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\race-car-body.stl">
+      <LogicalName>AtlasPlot.Cookbook.Assets.race-car-body.stl</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\race-car-wheels.stl">
+      <LogicalName>AtlasPlot.Cookbook.Assets.race-car-wheels.stl</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.csproj">

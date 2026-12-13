@@ -156,7 +156,7 @@ namespace AtlasPlot.Plot3D
 
         /// <summary>
         /// Hides (or shows again) every axis panel and grid, and shrinks the plot area padding, so only the
-        /// plottables are drawn (like ScottPlot's <c>Axes.Frameless()</c>). Useful for CFD/geometry views; combine with
+        /// plottables are drawn (like ScottPlot's <c>Axes.Frameless()</c>). Useful for geometry views; combine with
         /// <see cref="EqualScale"/> to keep proportions.
         /// </summary>
         public void Frameless(bool hide = true)

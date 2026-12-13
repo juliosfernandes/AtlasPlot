@@ -126,14 +126,18 @@ def copy_images(render_dir):
         print('no figures in', source, '(keeping the existing ones)')
         return
     for f in glob.glob(os.path.join(source, '*')):
-        if f.endswith(('.png', '.svg')):
+        if f.endswith(('.png', '.svg', '.gif')):
             shutil.copy(f, IMAGES)
 
 
+def image(slug):
+    """The picture shown for a recipe: its animation (slug.gif, for recipes marked Gif = true) or its figure."""
+    return slug + ('.gif' if os.path.exists(os.path.join(IMAGES, slug + '.gif')) else '.png')
+
+
 def figure(recipe, width=None):
-    png = 'images/cookbook/%s.png' % recipe['slug']
     attr = ' width="%d"' % width if width else ''
-    return '<img src="../%s" alt="%s"%s>' % (png, recipe['title'], attr)
+    return '<img src="../images/cookbook/%s" alt="%s"%s>' % (image(recipe['slug']), recipe['title'], attr)
 
 
 def write_category(c, categories):
@@ -161,6 +165,8 @@ def write_category(c, categories):
         formats = '[PNG](../images/cookbook/%s.png)' % r['slug']
         if os.path.exists(svg):
             formats += ' · [SVG](../images/cookbook/%s.svg)' % r['slug']
+        if os.path.exists(os.path.join(IMAGES, r['slug'] + '.gif')):
+            formats += ' · [GIF](../images/cookbook/%s.gif)' % r['slug']
         lines.append('')
         lines.append('<sub>%s · source: [`%s`](../../%s) → `%s.%s`</sub>' % (formats, os.path.basename(r['file']), r['file'], c['cls'], r['method']))
         lines.append('')
@@ -195,8 +201,8 @@ def write_index(categories):
         lines.append('')
         cells = []
         for r in c['recipes']:
-            cells.append('<a href="%s.md#%s"><img src="../images/cookbook/%s.png" width="250" alt="%s"><br><sub>%s</sub></a>'
-                         % (c['slug'], r['slug'], r['slug'], r['title'], r['title']))
+            cells.append('<a href="%s.md#%s"><img src="../images/cookbook/%s" width="250" alt="%s"><br><sub>%s</sub></a>'
+                         % (c['slug'], r['slug'], image(r['slug']), r['title'], r['title']))
         rows = [cells[i:i + 3] for i in range(0, len(cells), 3)]
         lines.append('<table>')
         for row in rows:
@@ -216,8 +222,8 @@ def write_readme_gallery(categories):
     for c in categories:
         lines.append('**[%s](docs/cookbook/%s.md)**' % (c['title'], c['slug']))
         lines.append('')
-        cells = ['<a href="docs/cookbook/%s.md#%s"><img src="docs/images/cookbook/%s.png" width="200" alt="%s"><br><sub>%s</sub></a>'
-                 % (c['slug'], r['slug'], r['slug'], r['title'], r['title']) for r in c['recipes']]
+        cells = ['<a href="docs/cookbook/%s.md#%s"><img src="docs/images/cookbook/%s" width="200" alt="%s"><br><sub>%s</sub></a>'
+                 % (c['slug'], r['slug'], image(r['slug']), r['title'], r['title']) for r in c['recipes']]
         lines.append('<table>')
         for i in range(0, len(cells), 4):
             lines.append('<tr>' + ''.join('<td align="center" valign="top">%s</td>' % cell for cell in cells[i:i + 4]) + '</tr>')

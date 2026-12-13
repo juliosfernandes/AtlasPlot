@@ -157,8 +157,9 @@ namespace AtlasPlot.Animations
 
     /// <summary>
     /// Animated GIF written without dependencies: a fixed 252-color palette with ordered (Bayer) dithering, which
-    /// keeps smooth colormaps free of banding and is fast. GIFs are limited to 256 colors and get large; prefer a
-    /// video for long or detailed animations.
+    /// keeps smooth colormaps free of banding and is fast. After the first frame only the rectangle that changed is
+    /// written, with the unchanged pixels inside it transparent, so a still background costs nothing. GIFs are limited
+    /// to 256 colors and get large; prefer a video for long or detailed animations.
     /// </summary>
     public sealed class GifWriter : VideoWriter
     {
@@ -166,6 +167,9 @@ namespace AtlasPlot.Animations
         private readonly int delayCs;
         private double delayError;
         private readonly byte[] indices;
+        private byte[] previous;
+        private byte[] patch;
+        private const byte Transparent = 255;   // one of the 4 palette entries the color cube leaves unused
 
         private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
@@ -222,15 +226,52 @@ namespace AtlasPlot.Animations
             int delay = Math.Max(2, (int)Math.Round(exact));
             delayError = exact - delay;
 
+            // the rectangle that changed since the previous frame (the whole frame the first time)
+            int x0 = 0, y0 = 0, x1 = Width - 1, y1 = Height - 1;
+            bool delta = previous != null;
+            if (delta)
+            {
+                x0 = Width; y0 = Height; x1 = -1; y1 = -1;
+                for (int y = 0; y < Height; y++)
+                {
+                    int row = y * Width;
+                    for (int x = 0; x < Width; x++)
+                    {
+                        if (indices[row + x] == previous[row + x]) continue;
+                        if (x < x0) x0 = x;
+                        if (x > x1) x1 = x;
+                        if (y < y0) y0 = y;
+                        y1 = y;
+                    }
+                }
+                if (x1 < 0) { x0 = x1 = y0 = y1 = 0; }   // nothing changed: one transparent pixel
+            }
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            byte[] pixels = indices;
+            if (delta)
+            {
+                if (patch == null || patch.Length != w * h) patch = new byte[w * h];
+                pixels = patch;
+                for (int y = 0; y < h; y++)
+                {
+                    int src = (y0 + y) * Width + x0;
+                    for (int x = 0; x < w; x++, src++)
+                        pixels[y * w + x] = indices[src] == previous[src] ? Transparent : indices[src];
+                }
+            }
+
             stream.WriteByte(0x21); stream.WriteByte(0xF9); stream.WriteByte(4);
-            stream.WriteByte(0x04);   // dispose: leave in place
+            stream.WriteByte((byte)(delta ? 0x05 : 0x04));   // dispose: leave in place; transparent index after the first frame
             WriteShort(delay);
-            stream.WriteByte(0); stream.WriteByte(0);
+            stream.WriteByte(delta ? Transparent : (byte)0); stream.WriteByte(0);
 
             stream.WriteByte(0x2C);
-            WriteShort(0); WriteShort(0); WriteShort(Width); WriteShort(Height);
+            WriteShort(x0); WriteShort(y0); WriteShort(w); WriteShort(h);
             stream.WriteByte(0);
-            Lzw.Encode(stream, indices, 8);
+            Lzw.Encode(stream, pixels, 8);
+
+            if (previous == null) previous = new byte[indices.Length];
+            Buffer.BlockCopy(indices, 0, previous, 0, indices.Length);
         }
 
         // palette index parts for each of the 16 dither levels and each channel value (6 × 7 × 6 palette)

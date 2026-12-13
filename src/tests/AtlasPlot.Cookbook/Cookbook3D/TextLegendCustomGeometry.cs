@@ -96,32 +96,32 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(23, "3d-custom", "3D: Custom plottables", "How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.")]
     public static class CustomPlottables
     {
-        [Recipe("Quiver3D: velocity field of a vortex", "A user plottable (arrows colored by |u|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.")]
-        public static void VortexQuiver(Figure figure)
+        [Recipe("Quiver3D: magnetic field of a wire", "A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.")]
+        public static void WireField(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            // straight vortex filament along z (regularized core) + uniform flow along x
-            const double gamma = 2 * Math.PI, uInf = 0.25, core = 0.3;
+            // straight wire along z carrying a current (smoothed inside its radius) in a uniform field along x
+            const double current = 2 * Math.PI, uniform = 0.25, radius = 0.3;
             var origins = new List<Coordinates3D>();
             var vectors = new List<Coordinates3D>();
             for (double x = -2; x <= 2.001; x += 0.5)
                 for (double y = -2; y <= 2.001; y += 0.5)
                     for (double z = 0; z <= 2.001; z += 1)
                     {
-                        double k = gamma / (2 * Math.PI * (x * x + y * y + core * core));
+                        double k = current / (2 * Math.PI * (x * x + y * y + radius * radius));
                         origins.Add(new Coordinates3D(x, y, z));
-                        vectors.Add(new Coordinates3D(-k * y + uInf, k * x, 0));
+                        vectors.Add(new Coordinates3D(-k * y + uniform, k * x, 0));
                     }
 
             var quiver = plot.Add.Plottable(new Quiver3D(origins.ToArray(), vectors.ToArray()) { Scale = 0.35 });
-            quiver.LegendText = "Velocity";
+            quiver.LegendText = "Magnetic field";
             quiver.IsHighlightEnabled = true;
 
-            var filament = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.2, 2.2 }, Colors.Red);
-            filament.LineWidth = 4;
-            filament.LegendText = "Filament";
+            var wire = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.2, 2.2 }, Colors.Red);
+            wire.LineWidth = 4;
+            wire.LegendText = "Wire";
 
-            plot.Add.Colorbar(quiver, "|u|");
+            plot.Add.Colorbar(quiver, "|B|");
             plot.Axes.ApplyStyle(AxesStyle.Matlab);
             plot.Axes.EqualScale = true;
             plot.Legend.IsVisible = true;
@@ -131,11 +131,11 @@ namespace AtlasPlot.Cookbook.Pages
         }
 
         /// <summary>
-        /// Velocity of a straight vortex filament along z (circulation Γ) on the plane z = 0, from the Biot–Savart law:
-        /// u = Γ / (2π r²) (−y, x), |u| = Γ / (2π r). Points closer than <paramref name="minRadius"/> to the filament are
-        /// left out: the field is singular at r = 0.
+        /// Magnetic field of a long straight wire along z carrying <paramref name="current"/>, on the plane z = 0 (in units
+        /// where μ₀ = 1): B = I / (2π r²) (−y, x), |B| = I / (2π r). Points closer than <paramref name="minRadius"/> to the
+        /// wire are left out: the field is singular at r = 0.
         /// </summary>
-        private static Quiver3D BiotSavartVortex(Plot plot, double gamma, double minRadius)
+        private static Quiver3D WireField(Plot plot, double current, double minRadius)
         {
             var origins = new List<Coordinates3D>();
             var vectors = new List<Coordinates3D>();
@@ -144,25 +144,25 @@ namespace AtlasPlot.Cookbook.Pages
                 {
                     double r2 = x * x + y * y;
                     if (r2 < minRadius * minRadius) continue;   // no arrows inside the minimum radius
-                    double k = gamma / (2 * Math.PI * r2);
+                    double k = current / (2 * Math.PI * r2);
                     origins.Add(new Coordinates3D(x, y, 0));
                     vectors.Add(new Coordinates3D(-k * y, k * x, 0));
                 }
             var quiver = plot.Add.Plottable(new Quiver3D(origins.ToArray(), vectors.ToArray()));
-            quiver.LegendText = "u (Biot–Savart)";
+            quiver.LegendText = "B";
             quiver.IsHighlightEnabled = true;
 
-            // the excluded core, and the filament
+            // the excluded core, and the wire
             var circle = new List<double[]>();
             for (int k = 0; k <= 72; k++) { double a = 2 * Math.PI * k / 72; circle.Add(new[] { minRadius * Math.Cos(a), minRadius * Math.Sin(a) }); }
             var core = plot.Add.ScatterLine(circle.ConvertAll(p => p[0]).ToArray(), circle.ConvertAll(p => p[1]).ToArray(), new double[circle.Count], new Color(200, 40, 40));
             core.LineWidth = 1.5f;
             core.LegendText = "min r = " + minRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            var filament = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.6, 0.6 }, Colors.Red);
-            filament.LineWidth = 4;
-            filament.LegendText = "Filament (Γ = " + gamma.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ")";
+            var wire = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.6, 0.6 }, Colors.Red);
+            wire.LineWidth = 4;
+            wire.LegendText = "Wire (I = " + current.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ")";
 
-            plot.Add.Colorbar(quiver, "|u|");
+            plot.Add.Colorbar(quiver, "|B|");
             plot.Axes.ApplyStyle(AxesStyle.Matlab);
             plot.Axes.EqualScale = true;
             plot.Axes.SetLimitsZ(-0.6, 0.6);
@@ -173,22 +173,22 @@ namespace AtlasPlot.Cookbook.Pages
             return quiver;
         }
 
-        [Recipe("Biot–Savart vortex: arrows in pixels", "Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |u| = Γ/(2πr). No arrows inside the minimum radius.")]
-        public static void BiotSavartPixels(Figure figure)
+        [Recipe("Field of a wire: arrows in pixels", "Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |B| = I/(2πr). No arrows inside the minimum radius.")]
+        public static void FieldPixels(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
             quiver.SizeMode = ArrowSizeMode.Pixels;
             quiver.ArrowLengthPx = 18;
         }
 
-        [Recipe("Biot–Savart vortex: arrows in model units", "Quiver3D with SizeMode = Data: length = |u| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.")]
-        public static void BiotSavartData(Figure figure)
+        [Recipe("Field of a wire: arrows in model units", "Quiver3D with SizeMode = Data: length = |B| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.")]
+        public static void FieldData(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
             quiver.SizeMode = ArrowSizeMode.Data;
-            quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |u|max × 0.6 ≈ 0.32 units
+            quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |B|max × 0.6 ≈ 0.32 units
         }
 
         [Recipe("5D bubbles: x, y, z, color and size", "Bubble3D (a user plottable): one lit sphere per sample; color shows one value and volume another. Radii are a fraction of the box, so spheres stay round on axes with different units.")]
@@ -222,68 +222,76 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Camera.Elevation = 25;
         }
 
-        [Recipe("Biot–Savart vortex: pixels proportional to |u|", "Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the fastest arrow is 28 px and the others |u|/|u|max of that, at any zoom.")]
-        public static void BiotSavartPixelsByMagnitude(Figure figure)
+        [Recipe("Field of a wire: pixels proportional to |B|", "Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the strongest arrow is 28 px and the others |B|/|B|max of that, at any zoom.")]
+        public static void FieldPixelsByMagnitude(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = BiotSavartVortex(plot, gamma: 1.0, minRadius: 0.3);
+            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
             quiver.SizeMode = ArrowSizeMode.Pixels;
             quiver.ArrowLengthPx = 28;
             quiver.PixelLengthByMagnitude = true;
         }
     }
 
-    [CookbookCategory(25, "3d-cfd", "3D: CFD and geometry", "Geometry with preserved scale (EqualScale + Cube), without axes, colored by a scalar field.")]
-    public static class Cfd
+    [CookbookCategory(25, "3d-geometry", "3D: Geometry", "Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.")]
+    public static class Geometry
     {
-        [Recipe("NACA 0012 wing with Cp", "A chord × span grid (both half-wings) with ColorValues = Cp; the Cp is illustrative (thin airfoil × elliptic loading).")]
-        public static void WingPressure(Figure figure)
+        [Recipe("Models from STL files", "plot.Add.Stl reads an STL file (binary or text) into a TriSurface3D: flat-shaded faces of one color. Here the body and the wheels of a race car (Kenney's Car Kit, CC0) are two files.")]
+        public static void StlModel(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            const double span = 3, alpha = 6 * Math.PI / 180;
-            const int nu = 81, nv = 81;
-            var xs = new double[nu, nv];
-            var ys = new double[nu, nv];
-            var zs = new double[nu, nv];
-            var cp = new double[nu, nv];
-            for (int i = 0; i < nu; i++)
-            {
-                double u = 2 * Math.PI * i / (nu - 1);          // cosine spacing: upper TE → LE → lower TE
-                double x = 0.5 * (1 + Math.Cos(u));
-                bool upper = u <= Math.PI;
-                double yt = 0.6 * (0.2969 * Math.Sqrt(x) - 0.1260 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x * x * x * x);
-                for (int j = 0; j < nv; j++)
-                {
-                    double s = 2.0 * j / (nv - 1) - 1, eta = Math.Abs(s);   // -1 (left tip) .. 1 (right tip)
-                    double chord = 1 - 0.45 * eta, sweep = 0.35 * eta;
-                    double tip = Math.Sqrt(Math.Max(0, 1 - Math.Pow(eta, 8)));   // closes the tip
-                    xs[i, j] = sweep + chord * x;
-                    ys[i, j] = span * s;
-                    zs[i, j] = (upper ? 1 : -1) * yt * chord * tip;
+            plot.Add.Stl(SampleData.AssetFile("race-car-body.stl"), new Color(214, 39, 40));
+            plot.Add.Stl(SampleData.AssetFile("race-car-wheels.stl"), new Color(45, 45, 50));
 
-                    double xc = Math.Max(x, 2e-3);
-                    double loading = 4 * alpha * Math.Sqrt((1 - xc) / xc) * Math.Sqrt(Math.Max(0, 1 - eta * eta));
-                    double value = -0.5 * yt / 0.06 + (upper ? -0.5 : 0.5) * loading;
-                    cp[i, j] = Math.Max(-3, Math.Min(1, value));
-                }
-            }
-
-            var wing = plot.Add.ParametricSurface(xs, ys, zs);
-            wing.ColorValues = cp;
-            wing.Colormap = new Jet();
-            wing.ShowEdges = false;
-            wing.IsHighlightEnabled = true;
-            plot.Add.Colorbar(wing, "Cp");
-            plot.Title("NACA 0012, α = 6° (illustrative Cp)");
             plot.Axes.Frameless();
             plot.Axes.EqualScale = true;
             plot.Axes.FillMode = AxesFillMode.Cube;
-            plot.Camera.Azimuth = -140;
-            plot.Camera.Elevation = 28;
+            plot.Camera.Azimuth = -130;
+            plot.Camera.Elevation = 22;
         }
 
-        [Recipe("Body with a panel mesh", "A 4 × 1 × 0.5 ellipsoid with its panel edges and a reference sphere: scale is preserved.")]
-        public static void PanelBody(Figure figure)
+        [Recipe("Ground colored by its slope", "A ParametricSurface grid with ColorValues: the hill under Interlagos colored by the steepness of its slope, with the track in black, height stretched four times (AxisScale).")]
+        public static void SlopeColors(Figure figure)
+        {
+            Plot plot = figure.AddAxes3D().Plot;
+            double[] xs = SampleData.Linspace(RaceCircuit.XMin, RaceCircuit.XMax, 60);
+            double[] ys = SampleData.Linspace(RaceCircuit.YMin, RaceCircuit.YMax, 80);
+            var gx = new double[xs.Length, ys.Length];
+            var gy = new double[xs.Length, ys.Length];
+            var zs = new double[xs.Length, ys.Length];
+            var slope = new double[xs.Length, ys.Length];
+            for (int i = 0; i < xs.Length; i++)
+                for (int j = 0; j < ys.Length; j++)
+                {
+                    double x = xs[i], y = ys[j], h = 1;
+                    gx[i, j] = x;
+                    gy[i, j] = y;
+                    zs[i, j] = RaceCircuit.Elevation(x, y);
+                    double dx = (RaceCircuit.Elevation(x + h, y) - RaceCircuit.Elevation(x - h, y)) / (2 * h);
+                    double dy = (RaceCircuit.Elevation(x, y + h) - RaceCircuit.Elevation(x, y - h)) / (2 * h);
+                    slope[i, j] = 100 * Math.Sqrt(dx * dx + dy * dy);   // percent
+                }
+            var ground = plot.Add.ParametricSurface(gx, gy, zs);
+            ground.ColorValues = slope;
+            ground.Colormap = new Viridis();
+            ground.ShowEdges = false;
+            plot.Add.Colorbar(ground, "Slope (%)");
+
+            RaceCircuit circuit = RaceCircuit.Interlagos();
+            var track = plot.Add.Scatter(circuit.X, circuit.Y, circuit.Z, Colors.Black);
+            track.MarkerSize = 0;
+            track.LineWidth = 2;
+
+            plot.Axes.Frameless();
+            plot.Axes.EqualScale = true;
+            plot.Axes.FillMode = AxesFillMode.Cube;
+            plot.Axes.AxisScale = new System.Numerics.Vector3(1, 1, 4);
+            plot.Camera.Azimuth = -20;
+            plot.Camera.Elevation = 35;
+        }
+
+        [Recipe("Body with its mesh", "A 4 × 1 × 0.5 ellipsoid with the edges of its mesh and a reference sphere: scale is preserved.")]
+        public static void MeshBody(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
             var body = plot.Add.ParametricSurface((u, v) => new Coordinates3D(

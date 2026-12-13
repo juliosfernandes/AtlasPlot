@@ -47,7 +47,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>
-        /// Transform this one is relative to (a control surface relative to the aircraft, for example). Moving the
+        /// Transform this one is relative to (the body of a car relative to the car, for example). Moving the
         /// parent moves this one with it. Null: relative to the axes.
         /// </summary>
         public Transform3D Parent

@@ -18,6 +18,13 @@ namespace AtlasPlot.Plot3D.Plottables
         private bool selectionDirty = true;
         private bool geometryDirty = true;
 
+        /// <summary>
+        /// Draws the plottable as ground: beneath everything that is not ground, whatever the depth of its triangles,
+        /// and over the ground added before it (a terrain, then a road on it, then the lines painted on the road).
+        /// Its own triangles are still sorted by depth. Default false.
+        /// </summary>
+        public bool IsGround { get; set; }
+
         /// <summary>The indices of the selected elements.</summary>
         protected readonly HashSet<int> Selected = new HashSet<int>();
 
