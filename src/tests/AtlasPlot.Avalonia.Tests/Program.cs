@@ -53,7 +53,7 @@ namespace AtlasPlot.Avalonia.Tests
                         string expected = Path.Combine(output, recipe.Slug + ".skia.png");
                         recipe.CreateFigure().SavePng(expected, Width, Height);
                         {
-                            double difference = MeanDifference(frame, expected);
+                            double difference = MeanDifference(png, expected);
                             line += string.Format(System.Globalization.CultureInfo.InvariantCulture, "  (differs from SavePng by {0:0.0})", difference);
                             if (difference > MaxMeanDifference) { line = "FAIL" + line.Substring(4); failed++; }
                         }
@@ -120,24 +120,21 @@ namespace AtlasPlot.Avalonia.Tests
             }
         }
 
-        private static double MeanDifference(WriteableBitmap frame, string png)
+        // both files decoded by Skia, compared as colors (the frame and the PNG may differ in byte order)
+        private static double MeanDifference(string png, string expected)
         {
-            using (var expected = WriteableBitmap.Decode(File.OpenRead(png)))
-            using (var a = frame.Lock())
-            using (var b = expected.Lock())
+            using (SkiaSharp.SKBitmap a = SkiaSharp.SKBitmap.Decode(png))
+            using (SkiaSharp.SKBitmap b = SkiaSharp.SKBitmap.Decode(expected))
             {
-                if (a.Size.Width != b.Size.Width || a.Size.Height != b.Size.Height) return double.PositiveInfinity;
-                int w = a.Size.Width, h = a.Size.Height;
-                var rowA = new byte[a.RowBytes];
-                var rowB = new byte[b.RowBytes];
+                if (a.Width != b.Width || a.Height != b.Height) return double.PositiveInfinity;
                 long sum = 0;
-                for (int y = 0; y < h; y++)
-                {
-                    System.Runtime.InteropServices.Marshal.Copy(a.Address + y * a.RowBytes, rowA, 0, rowA.Length);
-                    System.Runtime.InteropServices.Marshal.Copy(b.Address + y * b.RowBytes, rowB, 0, rowB.Length);
-                    for (int x = 0; x < w * 4; x++) if ((x & 3) != 3) sum += Math.Abs(rowA[x] - rowB[x]);
-                }
-                return sum / (w * h * 3.0);
+                for (int y = 0; y < a.Height; y++)
+                    for (int x = 0; x < a.Width; x++)
+                    {
+                        SkiaSharp.SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+                        sum += Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue);
+                    }
+                return sum / (a.Width * a.Height * 3.0);
             }
         }
     }
