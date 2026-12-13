@@ -1,4 +1,5 @@
-import os, glob
+import os
+import re, glob
 # Regenerates the old-style (VS2017) .csproj and packages.config files: every *.cs under each project folder is compiled.
 # Also regenerates src/AtlasPlot.sln. Usage: python tools/gen_csproj.py
 # Run it after adding or removing .cs files (VS2017 lists every file in an old-style project).
@@ -9,6 +10,7 @@ os.chdir(ROOT)
 GUIDS = {
     'AtlasPlot': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E01}',
     'AtlasPlot.OpenGL': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E03}',
+    'AtlasPlot.Vulkan': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0A}',
     'AtlasPlot.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}',
     'AtlasPlot.Demo': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E05}',
     'AtlasPlot.Cookbook': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E06}',
@@ -82,13 +84,14 @@ PK_SKIA = '\n'.join([
 
 
 # Libraries whose every public member must have an XML comment: a missing or broken comment fails the build.
-DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms')
+DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.Vulkan', 'AtlasPlot.WinForms')
 DOC_ERRORS = 'CS1591;CS1573;CS1574;CS1734;CS0419'
 
 
-def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False):
+def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', netstandard=False, unsafe=False):
     files = sorted(os.path.relpath(p, folder).replace('/', '\\')
-                   for p in glob.glob(folder + '/**/*.cs', recursive=True))
+                   for p in glob.glob(folder + '/**/*.cs', recursive=True)
+                   if not re.match(r'(bin|obj)(\.std)?[\\/]', os.path.relpath(p, folder)))
     compile_items = '\n'.join(f'    <Compile Include="{f}" />' for f in files)
     sys_items = '\n'.join(f'    <Reference Include="{r}" />' for r in sysrefs)
     proj_items = '\n'.join(
@@ -98,6 +101,8 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     if output in ('WinExe', 'Exe'):
         extra += (f'    <StartupObject>{name}.Program</StartupObject>\n'
                  '    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>\n')
+    if unsafe:
+        extra += '    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>\n'
     if name in DOCUMENTED:
         extra += f'    <WarningsAsErrors>{DOC_ERRORS}</WarningsAsErrors>\n'
     doc_debug = f'    <DocumentationFile>bin\\Debug\\{name}.xml</DocumentationFile>\n' if name in DOCUMENTED else ''
@@ -191,6 +196,9 @@ csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', SKIA, neutral_sys,
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/AtlasPlot.OpenGL', PK_SKIA)
 
+csproj('AtlasPlot.Vulkan', 'src/AtlasPlot.Vulkan', 'Library', '', neutral_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True, unsafe=True)
+
 csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
@@ -231,6 +239,7 @@ packages('src/examples/AtlasPlot.Examples.WinForms', PK_OPENTK, PK_GLCONTROL, PK
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+                ('AtlasPlot.Vulkan', 'AtlasPlot.Vulkan\\AtlasPlot.Vulkan.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
                 ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
