@@ -98,11 +98,11 @@ figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options)
 
 ## SVG text as outlines
 
-With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts.
+With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts. The SVG link below is such a file.
 
 <img src="../images/cookbook/quickstart-svg-text-as-paths.png" alt="SVG text as outlines">
 
-<sub>[PNG](../images/cookbook/quickstart-svg-text-as-paths.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SvgTextAsPaths`</sub>
+<sub>[PNG](../images/cookbook/quickstart-svg-text-as-paths.png) · [SVG](../images/cookbook/quickstart-svg-text-as-paths.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SvgTextAsPaths`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
