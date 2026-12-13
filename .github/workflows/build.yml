@@ -111,6 +111,8 @@ jobs:
       - name: Build the netstandard2.0 core
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
+      - name: Render benchmark (ms per frame while turning a 3D view or playing an animation)
+        run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release
       # the OpenGL path on Mesa's software renderer (llvmpipe), headless through EGL: every 3D recipe, compared with
       # the Skia figures of the docs
       - name: Mesa (EGL, llvmpipe)
