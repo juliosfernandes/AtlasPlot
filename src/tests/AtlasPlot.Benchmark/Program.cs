@@ -74,7 +74,7 @@ namespace AtlasPlot.Benchmark
         private static void Stages(Axes3D axes, SKCanvas canvas, PixelRect rect)
         {
             int w = (int)Math.Round(rect.Width), h = (int)Math.Round(rect.Height);
-            double collect = 0, zoom = 0, sort = 0, paint = 0;
+            double collect = 0, zoom = 0, sort = 0, resort = 0, paint = 0, crossings = 0, order = 0;
             int primitives = 0;
             var watch = new Stopwatch();
             for (int i = 0; i < Frames; i++)
@@ -95,12 +95,18 @@ namespace AtlasPlot.Benchmark
                 watch.Restart();
                 primitives = backend.GetSortedPrimitives().Count();
                 sort += watch.Elapsed.TotalMilliseconds;
+                crossings += backend.LastIntersectionStats.TotalMilliseconds;
+                order += backend.LastIntersectionStats.OrderMilliseconds;
+                watch.Restart();
+                backend.GetSortedPrimitives().Count();
+                resort += watch.Elapsed.TotalMilliseconds;
                 watch.Restart();
                 backend.Paint(canvas);   // sorts again inside
                 paint += watch.Elapsed.TotalMilliseconds;
             }
-            Console.WriteLine("    collect {0:F1}, auto zoom + collect again {1:F1}, sort {2:F1}, sort + paint {3:F1} ms; {4} primitives",
-                collect / Frames, zoom / Frames, sort / Frames, paint / Frames, primitives);
+            Console.WriteLine("    collect {0:F1}, auto zoom + collect again {1:F1}, first sort {2:F1} (crossings {3:F1}, order {4:F1}), "
+                + "sort again {5:F1}, sort + paint {6:F1} ms; {7} primitives",
+                collect / Frames, zoom / Frames, sort / Frames, crossings / Frames, order / Frames, resort / Frames, paint / Frames, primitives);
         }
     }
 }

@@ -36,6 +36,37 @@ with sync_playwright() as p:
     print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
     failed = frames < 1 or after <= frames or ink < 0.05 or bool(error)
 
+    # speed in the browser: frames per second while an animation plays and while a mouse drag turns a 3D view
+    def fps(seconds, action=None):
+        start, t0 = int(page.text_content('#frames')), page.evaluate('performance.now()')
+        if action: action()
+        else: page.wait_for_timeout(int(seconds * 1000))
+        return (int(page.text_content('#frames')) - start) * 1000.0 / (page.evaluate('performance.now()') - t0)
+
+    def open_recipe(text):
+        page.fill('.search', text)
+        page.wait_for_timeout(300)
+        page.click('.drawer .item:not(:first-child)')
+        page.wait_for_timeout(1500)
+
+    play_fps = fps(4)   # the first page: insets and an animation, playing
+    cbox = page.query_selector('canvas').bounding_box()
+
+    def drag():
+        cx, cy = cbox['x'] + cbox['width'] / 2, cbox['y'] + cbox['height'] * 0.6
+        page.mouse.move(cx, cy)
+        page.mouse.down(button='right')
+        for k in range(40):
+            page.mouse.move(cx + 5 * k, cy + k)
+            page.wait_for_timeout(50)
+        page.mouse.up(button='right')
+    open_recipe('A trajectory')
+    rotate_small = fps(0, drag)
+    open_recipe('Interlagos')
+    rotate_big = fps(0, drag)
+    print('browser speed: the first page playing %.1f fps; turning a 3D view: trajectory %.1f fps, Interlagos %.1f fps'
+          % (play_fps, rotate_small, rotate_big))
+
     # a phone
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
                                 device_scale_factor=2).new_page()
