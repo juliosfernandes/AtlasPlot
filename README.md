@@ -39,12 +39,13 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-140 recipes in 25 categories. Click a figure to see its code.
+142 recipes in 25 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-empty-figure"><img src="docs/images/cookbook/quickstart-empty-figure.png" width="200" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-one-axes"><img src="docs/images/cookbook/quickstart-one-axes.png" width="200" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-save-to-file"><img src="docs/images/cookbook/quickstart-save-to-file.png" width="200" alt="Save to a file"><br><sub>Save to a file</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-empty-figure"><img src="docs/images/cookbook/quickstart-empty-figure.png" width="200" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-one-axes"><img src="docs/images/cookbook/quickstart-one-axes.png" width="200" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-save-to-file"><img src="docs/images/cookbook/quickstart-save-to-file.png" width="200" alt="Save to a file"><br><sub>Save to a file</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-save-one-axes"><img src="docs/images/cookbook/quickstart-save-one-axes.png" width="200" alt="Save one axes"><br><sub>Save one axes</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/quickstart.md#quickstart-svg-text-as-paths"><img src="docs/images/cookbook/quickstart-svg-text-as-paths.png" width="200" alt="SVG text as outlines"><br><sub>SVG text as outlines</sub></a></td></tr>
 </table>
 
 **[Layout](docs/cookbook/layout.md)**
