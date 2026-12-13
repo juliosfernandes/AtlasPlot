@@ -235,29 +235,37 @@ namespace AtlasPlot.Plot3D.RenderActions
     }
 
     /// <summary>
-    /// Renders visible plottables: opaque ones in list order, then transparent ones back-to-front
-    /// (transparent plottables draw with <see cref="Rendering.DepthMode.ReadOnly"/>).
+    /// Renders visible plottables one z-order after another (<see cref="Plottables.Plottable3DBase.ZOrder"/>, lowest
+    /// first): in each, opaque ones in list order, then transparent ones back-to-front (transparent plottables draw
+    /// with <see cref="Rendering.DepthMode.ReadOnly"/>).
     /// </summary>
     public class RenderPlottables : IRenderAction
     {
         /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
-            var transparent = new List<IPlottable3D>();
-
-            foreach (var p in rp.Plot.PlottableList)
+            var visible = rp.Plot.PlottableList.Where(p => p.IsVisible).ToList();
+            foreach (IGrouping<int, IPlottable3D> layer in visible.GroupBy(ZOrderOf).OrderBy(g => g.Key))
             {
-                if (!p.IsVisible) continue;
-                p.Axes.Scene = rp.Scene; // as ScottPlot assigns Axes.DataRect before Render
-                var t = p as ITransparent;
-                if (t != null && t.IsTransparent) transparent.Add(p);
-                else p.Render(rp);
+                rp.Graphics.ZOrder = layer.Key;
+                var transparent = new List<IPlottable3D>();
+                foreach (var p in layer)
+                {
+                    p.Axes.Scene = rp.Scene; // as ScottPlot assigns Axes.DataRect before Render
+                    var t = p as ITransparent;
+                    if (t != null && t.IsTransparent) transparent.Add(p);
+                    else p.Render(rp);
+                }
+                foreach (var p in transparent.OrderByDescending(p => DistanceToEye(rp, p)))
+                    p.Render(rp);
             }
+            rp.Graphics.ZOrder = 0;
+        }
 
-            if (transparent.Count == 0) return;
-
-            foreach (var p in transparent.OrderByDescending(p => DistanceToEye(rp, p)))
-                p.Render(rp);
+        private static int ZOrderOf(IPlottable3D p)
+        {
+            var b = p as Plottables.Plottable3DBase;
+            return b != null ? b.ZOrder : 0;
         }
 
         private static float DistanceToEye(RenderPack rp, IPlottable3D p)

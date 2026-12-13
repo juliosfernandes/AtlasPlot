@@ -39,6 +39,13 @@ namespace AtlasPlot.Plot3D.Rendering
         /// <param name="style">Color, widths, lighting and depth mode.</param>
         void Draw(MeshData mesh, PrimitiveKind kind, Matrix4x4 toClip, DrawStyle style);
 
+        /// <summary>
+        /// Z-order of the scene geometry drawn from now on (0 at the start of a frame): geometry of a higher z-order is
+        /// drawn over all geometry of lower z-orders, whatever its depth; within one z-order depth decides. A GPU
+        /// backend draws the z-orders in increasing order and clears the depth buffer between them.
+        /// </summary>
+        int ZOrder { get; set; }
+
         /// <summary>Screen-space text, always on top. <paramref name="anchor"/> is in pixels (origin top-left).</summary>
         void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment);
 

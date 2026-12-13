@@ -73,14 +73,10 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         /// <summary>Z0..Z2 are set (scene triangles and line segments; a segment repeats its end point as P2/Z2).</summary>
         public bool HasVertexDepth;
 
-        /// <summary>
-        /// -1 = background (one mesh after another in call order, each sorted far to near), 0 = depth-sorted scene,
-        /// 1 = overlay (call order), 2 = text (call order).
-        /// </summary>
+        /// <summary>-1 = background (call order), 0 = depth-sorted scene, 1 = overlay (call order), 2 = text (call order).</summary>
         public int Layer;
-
-        /// <summary>For the background layer: which mesh, in call order.</summary>
-        public int Group;
+        /// <summary>For the scene layer: the plottable's z-order. Lower z-orders are painted first, whatever their depth.</summary>
+        public int ZOrder;
         /// <summary>Call order, to keep it within a layer.</summary>
         public long Order;
     }
@@ -95,7 +91,10 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         private readonly List<Primitive2D> items = new List<Primitive2D>();
         private int vpX, vpY, vpW, vpH;
         private long order;
-        private int group;
+        private int emitZOrder;   // z-order of the primitives being added
+
+        /// <inheritdoc/>
+        public int ZOrder { get; set; }
 
         /// <inheritdoc/>
         public abstract string Name { get; }
@@ -134,7 +133,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             edgesAttached = false;
             meshesInFrame = 0;
             order = 0;
-            group = 0;
+            ZOrder = 0;
             ResetViewport();
         }
 
@@ -167,13 +166,13 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             if (!mesh.HasColors && !style.Color.HasValue) return;
 
             int layer = style.Background ? -1 : (style.Depth == DepthMode.Disabled ? 1 : 0);
-            if (layer < 0) group++;
             if (kind == PrimitiveKind.Triangles && layer == 0 && ResolveIntersections)
             {
                 // scene triangles wait for the end of the frame: crossings with other meshes are split first
-                pending.Add(new PendingMesh { Mesh = mesh, ToClip = toClip, Style = style, Layer = layer });
+                pending.Add(new PendingMesh { Mesh = mesh, ToClip = toClip, Style = style, Layer = layer, ZOrder = ZOrder });
                 return;
             }
+            emitZOrder = ZOrder;
             Emit(mesh, kind, toClip, style, layer, null, null, -1);
         }
 
@@ -349,6 +348,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             public Matrix4x4 ToClip;
             public DrawStyle Style;
             public int Layer;
+            public int ZOrder;
             public MeshTriangles Triangles;
             public Dictionary<int, List<Plane3>> Cuts;
         }
@@ -411,7 +411,8 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                 for (int j = i + 1; j < pending.Count; j++)
                 {
                     PendingMesh pi = pending[i], pj = pending[j];
-                    if (ReferenceEquals(pi.Mesh, pj.Mesh) || pi.ToClip != pj.ToClip) continue;
+                    // meshes of different z-orders never mix in the paint order: their crossings do not matter
+                    if (ReferenceEquals(pi.Mesh, pj.Mesh) || pi.ToClip != pj.ToClip || pi.ZOrder != pj.ZOrder) continue;
                     var key = new PairKey { A = pi.Triangles, B = pj.Triangles };
                     PairResult result;
                     if (!pairCache.TryGetValue(key, out result))
@@ -438,6 +439,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             {
                 var p = pending[i];
                 if (p.Cuts != null) stats.SplitTriangles += p.Cuts.Count;
+                emitZOrder = p.ZOrder;
                 Emit(p.Mesh, PrimitiveKind.Triangles, p.ToClip, p.Style, p.Layer, p.Triangles, p.Cuts, i);
             }
             meshesInFrame = pending.Count;
@@ -519,7 +521,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             return TextMeasurer.Measure(text, fontSizePx);
         }
 
-        /// <summary>Primitives in paint order: background, scene far→near, overlays, text.</summary>
+        /// <summary>Primitives in paint order: background, scene far→near (one z-order after another), overlays, text.</summary>
         public IEnumerable<Primitive2D> GetSortedPrimitives()
         {
             FlushPending();
@@ -527,14 +529,15 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             if (!ResolveIntersections || meshesInFrame < 2)
                 return items
                     .OrderBy(p => p.Layer)
-                    .ThenBy(p => p.Layer < 0 ? p.Group : 0)
-                    .ThenByDescending(p => p.Layer <= 0 ? p.Depth : 0.0)
+                    .ThenBy(p => p.ZOrder)
+                    .ThenByDescending(p => p.Layer == 0 ? p.Depth : 0.0)
                     .ThenBy(p => p.Order);
 
             var result = new List<Primitive2D>(items.Count);
-            result.AddRange(items.Where(p => p.Layer < 0).OrderBy(p => p.Group).ThenByDescending(p => p.Depth).ThenBy(p => p.Order));
+            result.AddRange(items.Where(p => p.Layer < 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            result.AddRange(SceneOrder.Sort(items.Where(p => p.Layer == 0).ToList(), vpH, LastIntersectionStats));
+            foreach (IGrouping<int, Primitive2D> layer in items.Where(p => p.Layer == 0).GroupBy(p => p.ZOrder).OrderBy(g => g.Key))
+                result.AddRange(SceneOrder.Sort(layer.ToList(), vpH, LastIntersectionStats));
             LastIntersectionStats.OrderMilliseconds = watch.Elapsed.TotalMilliseconds;
             result.AddRange(items.Where(p => p.Layer > 0).OrderBy(p => p.Layer).ThenBy(p => p.Order));
             return result;
@@ -602,7 +605,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         private void Add(Primitive2D p)
         {
             p.Order = order++;
-            p.Group = group;
+            p.ZOrder = p.Layer == 0 ? emitZOrder : 0;
             items.Add(p);
         }
 

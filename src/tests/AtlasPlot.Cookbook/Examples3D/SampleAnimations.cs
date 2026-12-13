@@ -20,7 +20,7 @@ namespace AtlasPlot.Cookbook
 
         /// <summary>
         /// The race car (Assets/race-car-*.stl: X forward, Y left, Z up, the origin on the ground between the axles),
-        /// body and wheels sharing <paramref name="transform"/>. Returns the body, then the wheels.
+        /// body and wheels sharing <paramref name="transform"/>, in ZOrder 3 (over the track). Returns the body, then the wheels.
         /// </summary>
         public static TriSurface3D[] AddCar(Plot plot, Transform3D transform, Color color)
         {
@@ -28,12 +28,14 @@ namespace AtlasPlot.Cookbook
             TriSurface3D wheels = plot.Add.Stl(SampleData.Asset("race-car-wheels.stl"), new Color(45, 45, 50));
             body.Transform = transform;
             wheels.Transform = transform;
+            body.ZOrder = 3;   // over the ground, the asphalt and the paint (ZOrder 0, 1 and 2)
+            wheels.ZOrder = 3;
             return new[] { body, wheels };
         }
 
         /// <summary>
-        /// The ground (a green hill), the track (asphalt with white edge lines, a dashed center line and the start line)
-        /// and the axes set up for it: equal scale, Z stretched <see cref="HeightScale"/> times, no frame.
+        /// The ground (a green hill, ZOrder 0), the track (asphalt, ZOrder 1, with white edge lines, a dashed center line
+        /// and the start line, ZOrder 2) and the axes set up for it: equal scale, Z stretched <see cref="HeightScale"/> times, no frame.
         /// </summary>
         public static void AddCircuit(Plot plot, RaceCircuit circuit, float heightScale = HeightScale)
         {
@@ -41,7 +43,7 @@ namespace AtlasPlot.Cookbook
                 RaceCircuit.XMin, RaceCircuit.XMax, RaceCircuit.YMin, RaceCircuit.YMax, 50, 70);
             ground.SolidColor = Grass;
             ground.ShowEdges = false;
-            ground.IsGround = true;   // drawn under everything else, whatever its depth
+            ground.ZOrder = 0;   // layers lying on each other: ground, then asphalt, then paint, then cars (ZOrder 3)
 
             int n = circuit.X.Length;
             var all = new bool[n];
@@ -51,13 +53,13 @@ namespace AtlasPlot.Cookbook
                 all[i] = true;
                 dashes[i] = circuit.Distance[i] % 24 < 10;
             }
-            Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], all, Asphalt);   // asphalt, then the paint on it
-            Ribbon(plot, circuit, i => circuit.WidthLeft[i] - 2.4, i => circuit.WidthLeft[i] - 0.8, all, Paint);
-            Ribbon(plot, circuit, i => -circuit.WidthRight[i] + 0.8, i => -circuit.WidthRight[i] + 2.4, all, Paint);
-            Ribbon(plot, circuit, i => -0.6, i => 0.6, dashes, Paint);
+            Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], all, Asphalt, 1);
+            Ribbon(plot, circuit, i => circuit.WidthLeft[i] - 2.4, i => circuit.WidthLeft[i] - 0.8, all, Paint, 2);
+            Ribbon(plot, circuit, i => -circuit.WidthRight[i] + 0.8, i => -circuit.WidthRight[i] + 2.4, all, Paint, 2);
+            Ribbon(plot, circuit, i => -0.6, i => 0.6, dashes, Paint, 2);
             var start = new bool[n];
             start[0] = true;
-            Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], start, Paint);
+            Ribbon(plot, circuit, i => -circuit.WidthRight[i], i => circuit.WidthLeft[i], start, Paint, 2);
 
             plot.Axes.EqualScale = true;
             plot.Axes.FillMode = AxesFillMode.Cube;
@@ -67,7 +69,7 @@ namespace AtlasPlot.Cookbook
         }
 
         // a strip along the track between two offsets from the center line (positive: left), over the segments marked
-        private static void Ribbon(Plot plot, RaceCircuit c, Func<int, double> from, Func<int, double> to, bool[] segments, Color color)
+        private static void Ribbon(Plot plot, RaceCircuit c, Func<int, double> from, Func<int, double> to, bool[] segments, Color color, int zOrder)
         {
             int n = c.X.Length;
             var xs = new List<double>();
@@ -91,7 +93,7 @@ namespace AtlasPlot.Cookbook
                 SolidColor = color,
                 IsLit = false,
                 ShowEdges = false,
-                IsGround = true,   // each strip over the ones added before it
+                ZOrder = zOrder,
             };
             plot.Add.Plottable(strip);
         }
