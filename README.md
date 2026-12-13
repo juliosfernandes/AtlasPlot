@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-143 recipes in 25 categories. Click a figure to see its code.
+145 recipes in 26 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -96,7 +96,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 **[Animations](docs/cookbook/animations.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-whole-figure"><img src="docs/images/cookbook/animations-whole-figure.png" width="200" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-interlagos"><img src="docs/images/cookbook/animations-interlagos.gif" width="200" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-export-video"><img src="docs/images/cookbook/animations-export-video.png" width="200" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-whole-figure"><img src="docs/images/cookbook/animations-whole-figure.png" width="200" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-interlagos"><img src="docs/images/cookbook/animations-interlagos.gif" width="200" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-export-video"><img src="docs/images/cookbook/animations-export-video.png" width="200" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-every-frame"><img src="docs/images/cookbook/animations-every-frame.png" width="200" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**
@@ -211,6 +211,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <tr><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-sombrero"><img src="docs/images/cookbook/3d-expression-sombrero.png" width="200" alt="Sombrero"><br><sub>Sombrero</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-interference"><img src="docs/images/cookbook/3d-expression-interference.png" width="200" alt="Two-source interference"><br><sub>Two-source interference</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-spiral"><img src="docs/images/cookbook/3d-expression-spiral.png" width="200" alt="Three-armed spiral"><br><sub>Three-armed spiral</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-ackley"><img src="docs/images/cookbook/3d-expression-ackley.png" width="200" alt="Ackley function"><br><sub>Ackley function</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-rastrigin"><img src="docs/images/cookbook/3d-expression-rastrigin.png" width="200" alt="Rastrigin function"><br><sub>Rastrigin function</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-himmelblau"><img src="docs/images/cookbook/3d-expression-himmelblau.png" width="200" alt="Himmelblau function"><br><sub>Himmelblau function</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-monkey-saddle"><img src="docs/images/cookbook/3d-expression-monkey-saddle.png" width="200" alt="Monkey saddle"><br><sub>Monkey saddle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-rose"><img src="docs/images/cookbook/3d-expression-rose.png" width="200" alt="Polar rose"><br><sub>Polar rose</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/3d-expression.md#3d-expression-dunes"><img src="docs/images/cookbook/3d-expression-dunes.png" width="200" alt="Dunes (creases with abs)"><br><sub>Dunes (creases with abs)</sub></a></td></tr>
+</table>
+
+**[3D: Games](docs/cookbook/3d-games.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/3d-games.md#3d-games-golf"><img src="docs/images/cookbook/3d-games-golf.png" width="200" alt="Golf on a surface"><br><sub>Golf on a surface</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->

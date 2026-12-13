@@ -2,7 +2,7 @@
 
 # Cookbook
 
-143 recipes in 25 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+145 recipes in 26 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -29,6 +29,7 @@
 - [3D: Geometry](3d-geometry.md) — Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.
 - [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
+- [3D: Games](3d-games.md) — Small games made of plottables: a response for the mouse and touch, and a frame update (figure.FrameUpdates) for what moves between frames.
 
 ## [Quickstart](quickstart.md)
 
@@ -86,6 +87,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="animations.md#animations-whole-figure"><img src="../images/cookbook/animations-whole-figure.png" width="250" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-interlagos"><img src="../images/cookbook/animations-interlagos.gif" width="250" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-export-video"><img src="../images/cookbook/animations-export-video.png" width="250" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="animations.md#animations-every-frame"><img src="../images/cookbook/animations-every-frame.png" width="250" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
@@ -209,4 +211,10 @@
 <tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-sombrero"><img src="../images/cookbook/3d-expression-sombrero.png" width="250" alt="Sombrero"><br><sub>Sombrero</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-interference"><img src="../images/cookbook/3d-expression-interference.png" width="250" alt="Two-source interference"><br><sub>Two-source interference</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-spiral"><img src="../images/cookbook/3d-expression-spiral.png" width="250" alt="Three-armed spiral"><br><sub>Three-armed spiral</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-ackley"><img src="../images/cookbook/3d-expression-ackley.png" width="250" alt="Ackley function"><br><sub>Ackley function</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-rastrigin"><img src="../images/cookbook/3d-expression-rastrigin.png" width="250" alt="Rastrigin function"><br><sub>Rastrigin function</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-himmelblau"><img src="../images/cookbook/3d-expression-himmelblau.png" width="250" alt="Himmelblau function"><br><sub>Himmelblau function</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="3d-expression.md#3d-expression-monkey-saddle"><img src="../images/cookbook/3d-expression-monkey-saddle.png" width="250" alt="Monkey saddle"><br><sub>Monkey saddle</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-rose"><img src="../images/cookbook/3d-expression-rose.png" width="250" alt="Polar rose"><br><sub>Polar rose</sub></a></td><td align="center" valign="top"><a href="3d-expression.md#3d-expression-dunes"><img src="../images/cookbook/3d-expression-dunes.png" width="250" alt="Dunes (creases with abs)"><br><sub>Dunes (creases with abs)</sub></a></td></tr>
+</table>
+
+## [3D: Games](3d-games.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="3d-games.md#3d-games-golf"><img src="../images/cookbook/3d-games-golf.png" width="250" alt="Golf on a surface"><br><sub>Golf on a surface</sub></a></td></tr>
 </table>
