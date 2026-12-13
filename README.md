@@ -26,9 +26,11 @@ with a higher z-order.
 | Project | Contents | Depends on |
 |---|---|---|
 | `AtlasPlot` | figures, axes, 2D (ScottPlot) and 3D plotting, the Skia renderer (screen, PNG, SVG) | SkiaSharp, ScottPlot (`libs/`) |
-| `AtlasPlot.OpenGL` | OpenGL backend for 3D axes | |
+| `AtlasPlot.OpenGL` | OpenGL drawing: 3D axes on the GPU, whole figures composited with Skia layers | |
 | `AtlasPlot.WinForms` | the Windows Forms control | OpenTK.GLControl |
-| `tests/AtlasPlot.Demo` | demo application | |
+| `AtlasPlot.Avalonia` | the Avalonia control (Windows, Linux, macOS) | Avalonia 11 |
+| `AtlasPlot.Blazor` | the Blazor component (WebAssembly, Skia in the browser) | SkiaSharp.Views.Blazor |
+| `tests/AtlasPlot.Demo`, `tests/AtlasPlot.Avalonia.Demo`, `tests/AtlasPlot.Blazor.Demo` | demo applications: every recipe, interactive | |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes (the code shown in the docs) | |
 | `tests/AtlasPlot.RenderTests` | renders every recipe for the docs | SkiaSharp |
 | `examples/*` | complete example programs shown in the docs | |

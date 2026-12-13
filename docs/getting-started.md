@@ -83,6 +83,26 @@ namespace AtlasPlot.Examples.WinForms
 
 The demo ([`src/tests/AtlasPlot.Demo`](../src/tests/AtlasPlot.Demo/Program.cs)) shows every cookbook recipe this way.
 
+## In an Avalonia window (Windows, Linux, macOS)
+
+`FigureView` (namespace `AtlasPlot.Avalonia`) is the same control for Avalonia 11: OpenGL where the platform has it,
+Skia otherwise. `AtlasPlot.Avalonia` is an SDK-style project for .NET 8.
+
+<!-- include: src/examples/AtlasPlot.Examples.Avalonia/Program.cs -->
+<!-- /include -->
+
+## In a web page (Blazor WebAssembly)
+
+The `FigureView` component (namespace `AtlasPlot.Blazor`) draws the figure with Skia inside the browser. The app needs
+the `wasm-tools-net8` workload (`dotnet workload install wasm-tools-net8`), which links Skia's WebAssembly build into
+it, and a call to `EmbeddedFonts.UseForScottPlot()` at startup: a browser has no fonts for the 2D axes.
+
+<!-- include: src/examples/AtlasPlot.Examples.Blazor/Program.cs -->
+<!-- /include -->
+
+The demos [`src/tests/AtlasPlot.Avalonia.Demo`](../src/tests/AtlasPlot.Avalonia.Demo/Program.cs) and
+[`src/tests/AtlasPlot.Blazor.Demo`](../src/tests/AtlasPlot.Blazor.Demo/Program.cs) show every recipe there too.
+
 ## Next
 
 - The [Cookbook](cookbook/README.md): one recipe per task, each with its figure.

@@ -1,0 +1,21 @@
+<!--
+  Example: a figure in a web page, Blazor WebAssembly (.NET 8 with the wasm-tools workload; `dotnet run`).
+  Shown in docs/getting-started.md.
+-->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <WasmBuildNative>true</WasmBuildNative>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\AtlasPlot.Blazor\AtlasPlot.Blazor.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.11" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="2.88.9" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="7.3.0.3" />
+  </ItemGroup>
+</Project>
