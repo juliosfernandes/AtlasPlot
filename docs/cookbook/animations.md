@@ -75,9 +75,9 @@ animation.OnFrame(t =>
     label.LabelText = string.Format("Interlagos, lap {0}: {1:0} km/h", t < SampleAnimations.LapSeconds ? 1 : 2, now.Y);
 });
 
-var player = new AnimationPlayer(figure, animation) { FrameRate = 12, Loop = true };
+var player = new AnimationPlayer(figure, animation) { FrameRate = 20, Loop = true };
 figure.Add(new PlayerOverlay(player));
-player.Seek(13);
+player.Seek(26);
 ```
 
 <a id="animations-export-video"></a>
