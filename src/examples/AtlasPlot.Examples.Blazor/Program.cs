@@ -1,4 +1,5 @@
-// A complete program: a web page (Blazor WebAssembly) with a FigureView showing a 2D and a 3D axes, both interactive.
+// A complete program: a web page (Blazor WebAssembly) with a FigureView showing a 2D and a 3D axes, both interactive
+// (mouse and touch), and a FigureInspector under it to edit their properties.
 // Shown in docs/getting-started.md (tools/make_docs.py copies this file there).
 using System;
 using System.Threading.Tasks;
@@ -13,6 +14,7 @@ namespace AtlasPlot.Examples.BlazorApp
     public sealed class Page : ComponentBase
     {
         private Figure figure;
+        private FigureView view;
 
         protected override void OnInitialized()
         {
@@ -24,12 +26,21 @@ namespace AtlasPlot.Examples.BlazorApp
             surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
         }
 
-        // in a .razor file: <FigureView Figure="figure" Style="width:100%;height:500px" />
+        // in a .razor file:
+        //   <FigureView @ref="view" Figure="figure" Style="width:100%;height:60vh" />
+        //   <FigureInspector Figure="figure" OnChanged="o => view.Redraw()" Style="height:35vh" />
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenComponent<FigureView>(0);
             builder.AddAttribute(1, "Figure", figure);
-            builder.AddAttribute(2, "Style", "width:100%;height:500px");
+            builder.AddAttribute(2, "Style", "width:100%;height:60vh");
+            builder.AddComponentReferenceCapture(3, r => view = (FigureView)r);
+            builder.CloseComponent();
+
+            builder.OpenComponent<FigureInspector>(4);
+            builder.AddAttribute(5, "Figure", figure);
+            builder.AddAttribute(6, "OnChanged", EventCallback.Factory.Create<object>(this, o => view.Redraw()));
+            builder.AddAttribute(7, "Style", "height:35vh");
             builder.CloseComponent();
         }
     }

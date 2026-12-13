@@ -1,5 +1,7 @@
 """Opens the published Blazor demo in a headless Chromium (Playwright), waits for the figure to be drawn, checks that
-the canvas is not blank and that a mouse wheel step redraws it, and saves a screenshot.
+the canvas is not blank and that a mouse wheel step redraws it, and saves a screenshot. Then, as a phone (touch, 390 px
+wide): opens a 3D recipe from the drawer, checks that a one-finger drag rotates the view and that a checkbox in the
+property inspector redraws the figure.
 Usage: python smoke.py http://localhost:8000/ screenshot.png. Exit code 1 on failure."""
 import io
 import sys
@@ -33,5 +35,64 @@ with sync_playwright() as p:
     page.screenshot(path=shot)
     print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
     failed = frames < 1 or after <= frames or ink < 0.05 or bool(error)
+
+    # a phone
+    phone = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
+                                device_scale_factor=2).new_page()
+    phone.on('console', lambda m: print('phone console:', m.text) if m.type in ('error', 'warning') else None)
+    phone.goto(url)
+    phone.wait_for_function("+document.querySelector('#frames').textContent > 0", timeout=180000)
+
+    def frame_count():
+        return int(phone.text_content('#frames'))
+
+    def canvas_png():
+        return phone.query_selector('canvas').screenshot()
+
+    phone.tap('.menu-button')
+    phone.wait_for_timeout(400)
+    phone.fill('.search', 'trajectory')
+    phone.wait_for_timeout(400)
+    phone.tap('.drawer .item:not(:first-child)')
+    phone.wait_for_timeout(1500)
+    title = phone.text_content('.bar-title span')
+    box = phone.query_selector('canvas').bounding_box()
+    before_png, before = canvas_png(), frame_count()
+    cdp = phone.context.new_cdp_session(phone)
+    x0, y0 = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+
+    def touch(kind, x, y):
+        points = [] if kind == 'touchEnd' else [{'x': x, 'y': y, 'id': 1}]
+        cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': points})
+
+    touch('touchStart', x0, y0)
+    for k in range(1, 11):
+        touch('touchMove', x0 + 8 * k, y0 + 2 * k)
+        phone.wait_for_timeout(30)
+    touch('touchEnd', 0, 0)
+    phone.wait_for_timeout(1000)
+    dragged = frame_count() > before and canvas_png() != before_png
+    print('phone: recipe "%s", one-finger drag %s' % (title, 'rotated the view' if dragged else 'did NOT change the view'))
+
+    phone.tap('.inspector-button')
+    phone.wait_for_timeout(500)
+    nodes = phone.query_selector_all('.ai-node')
+    if len(nodes) > 1:
+        nodes[1].tap()
+        phone.wait_for_timeout(500)
+    boxes = phone.query_selector_all('.ai-props input[type=checkbox]')
+    edited = False
+    if boxes:
+        before = frame_count()
+        boxes[0].tap()
+        phone.wait_for_timeout(1000)
+        edited = frame_count() > before
+    print('phone: inspector shows %d nodes, %d checkboxes; editing one %s' % (
+        len(nodes), len(boxes), 'redrew the figure' if edited else 'did NOT redraw'))
+    phone.screenshot(path=shot.replace('.png', '-phone.png'))
+    phone_error = phone.text_content('#error')
+    if phone_error:
+        print('phone error:', phone_error)
+    failed = failed or not dragged or not edited or bool(phone_error)
     browser.close()
 sys.exit(1 if failed else 0)

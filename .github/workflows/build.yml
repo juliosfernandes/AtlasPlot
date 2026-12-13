@@ -146,7 +146,9 @@ jobs:
           python3 src/tests/AtlasPlot.Blazor.Demo/smoke.py http://localhost:8000/ blazor.png
       - name: Dump the browser screenshot to the log (base64 PNG)
         if: always()
-        run: test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
+        run: |
+          test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
+          test -f blazor-phone.png && base64 -w 4000 blazor-phone.png | sed 's/^/BP:/' || true
       # the demo on GitHub Pages: the published site, force-pushed alone to the gh-pages branch, served at /AtlasPlot/
       - name: Publish the Blazor demo to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

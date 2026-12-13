@@ -28,6 +28,23 @@ as a 2D axes ignores Rotate. Selection, hover and dragging are methods of every 
 plottables ([Plottables](plottables.md#capabilities)). In 3D, zooming to a rectangle centers the view on it and fits
 its larger side to the view. The recipe [The gestures and their intents](cookbook/interaction.md) prints the table.
 
+## Touch (Blazor)
+
+On a phone or a tablet, `FigureView` turns touches into the same mouse actions, so the bindings above decide what
+they do. A pen counts as a finger; a mouse keeps its own gestures. `TouchGestures = false` turns this off.
+
+| Touch | Sent as | What it does by default |
+|---|---|---|
+| tap | left click | selects the item; on a player bar or a button, presses it |
+| drag on a player bar, slider or button | left drag | moves the time cursor, the slider |
+| one-finger drag elsewhere | right drag on a 3D axes, middle drag on a 2D axes | rotates a 3D view, pans a 2D view |
+| two fingers, pinching | wheel steps (`WheelZoomFactor`) | zooms at the middle of the fingers |
+| two fingers, moving together | middle drag | pans |
+| two-finger tap | middle click | autoscales |
+| long press (half a second) | right click | opens the context menu |
+
+The page does not scroll or zoom while a finger is on the figure; the context menu stays inside it.
+
 ## Changing the gestures
 
 A gesture is a click, double click, drag, wheel, key or mouse move, with the modifier keys that must be held
