@@ -89,9 +89,9 @@ namespace AtlasPlot.Widgets
             return IsPressed ? InputResult.Primary : InputResult.None;
         }
 
-        void IHoverable.OnPointerEntered(PointerEventArgs e) { IsPointerOver = true; }
+        void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }
 
-        void IHoverable.OnPointerExited(PointerEventArgs e) { IsPointerOver = false; }
+        void IHoverable.OnPointerExited(ItemPointerEventArgs e) { IsPointerOver = false; }
 
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)

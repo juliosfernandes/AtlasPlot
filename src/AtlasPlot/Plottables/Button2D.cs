@@ -57,26 +57,26 @@ namespace AtlasPlot.Plottables
         public bool IsPointerOver { get; private set; }
 
         /// <summary>Pressed and released over the button.</summary>
-        public event EventHandler<PointerEventArgs> Clicked;
+        public event EventHandler<ItemPointerEventArgs> Clicked;
 
         /// <summary>The left button (or a finger) went down on the button.</summary>
-        public event EventHandler<PointerEventArgs> Pressed;
+        public event EventHandler<ItemPointerEventArgs> Pressed;
 
         /// <summary>The press ended, over the button or not.</summary>
-        public event EventHandler<PointerEventArgs> Released;
+        public event EventHandler<ItemPointerEventArgs> Released;
 
         /// <summary>The mouse came over the button.</summary>
-        public event EventHandler<PointerEventArgs> PointerEntered;
+        public event EventHandler<ItemPointerEventArgs> PointerEntered;
 
         /// <summary>The mouse left the button.</summary>
-        public event EventHandler<PointerEventArgs> PointerExited;
+        public event EventHandler<ItemPointerEventArgs> PointerExited;
 
         /// <summary>Clicks the button from code.</summary>
         public void PerformClick()
         {
             if (!IsEnabled) return;
-            EventHandler<PointerEventArgs> handler = Clicked;
-            if (handler != null) handler(this, new PointerEventArgs(drawn.Center, null, new Interactivity.KeyboardState(), true));
+            EventHandler<ItemPointerEventArgs> handler = Clicked;
+            if (handler != null) handler(this, new ItemPointerEventArgs(drawn.Center, null, new Interactivity.KeyboardState(), true));
         }
 
         /// <summary>Where the button was drawn last, in figure pixels.</summary>
@@ -130,32 +130,32 @@ namespace AtlasPlot.Plottables
             return new HitTestResult(this, 0, new Coordinates3D(Position.X, Position.Y, 0), 0);
         }
 
-        void IClickable.OnPressed(PointerEventArgs e)
+        void IClickable.OnPressed(ItemPointerEventArgs e)
         {
             IsPressed = true;
             Raise(Pressed, e);
         }
 
-        void IClickable.OnReleased(PointerEventArgs e)
+        void IClickable.OnReleased(ItemPointerEventArgs e)
         {
             IsPressed = false;
             Raise(Released, e);
             if (e.IsClick && IsEnabled) Raise(Clicked, e);
         }
 
-        void IHoverable.OnPointerEntered(PointerEventArgs e)
+        void IHoverable.OnPointerEntered(ItemPointerEventArgs e)
         {
             IsPointerOver = true;
             Raise(PointerEntered, e);
         }
 
-        void IHoverable.OnPointerExited(PointerEventArgs e)
+        void IHoverable.OnPointerExited(ItemPointerEventArgs e)
         {
             IsPointerOver = false;
             Raise(PointerExited, e);
         }
 
-        private void Raise(EventHandler<PointerEventArgs> handler, PointerEventArgs e)
+        private void Raise(EventHandler<ItemPointerEventArgs> handler, ItemPointerEventArgs e)
         {
             if (handler != null) handler(this, e);
         }

@@ -11,10 +11,10 @@ namespace AtlasPlot
     // found by its rectangle. Clicks on them do not reach the gestures (no zoom rectangle, no rotation).
 
     /// <summary>What the pointer did to a plottable or an element.</summary>
-    public class PointerEventArgs : EventArgs
+    public class ItemPointerEventArgs : EventArgs
     {
         /// <summary>The pointer at <paramref name="pixel"/> (figure pixels) over <paramref name="hit"/>.</summary>
-        public PointerEventArgs(Pixel pixel, HitTestResult hit, KeyboardState keys, bool isClick = false)
+        public ItemPointerEventArgs(Pixel pixel, HitTestResult hit, KeyboardState keys, bool isClick = false)
         {
             Pixel = pixel;
             Hit = hit;
@@ -42,19 +42,19 @@ namespace AtlasPlot
     public interface IClickable
     {
         /// <summary>The left button went down over it.</summary>
-        void OnPressed(PointerEventArgs e);
+        void OnPressed(ItemPointerEventArgs e);
 
-        /// <summary>The left button went up (<see cref="PointerEventArgs.IsClick"/>: over it), or the press was cancelled.</summary>
-        void OnReleased(PointerEventArgs e);
+        /// <summary>The left button went up (<see cref="ItemPointerEventArgs.IsClick"/>: over it), or the press was cancelled.</summary>
+        void OnReleased(ItemPointerEventArgs e);
     }
 
     /// <summary>A plottable or an element told when the pointer comes over it and leaves it (a mouse; fingers do not hover).</summary>
     public interface IHoverable
     {
         /// <summary>The pointer came over it.</summary>
-        void OnPointerEntered(PointerEventArgs e);
+        void OnPointerEntered(ItemPointerEventArgs e);
 
         /// <summary>The pointer left it (or the figure).</summary>
-        void OnPointerExited(PointerEventArgs e);
+        void OnPointerExited(ItemPointerEventArgs e);
     }
 }
