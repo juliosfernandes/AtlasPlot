@@ -38,7 +38,6 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 var input = figure.Input;
-input.SetSize(640, 480);   // the size the figure is drawn at (a control does this)
 input.Process(new LeftMouseDown(new Pixel(220, 120)));
 input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
 ```
@@ -162,11 +161,11 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 var input = figure.Input;
-input.DefaultActions[FigureIntent.AutoScale] = e =>
+input.SetDefaultAction(FigureIntent.AutoScale, e =>
 {
     axes.Plot.Axes.SetLimits(0, 100, -5, 5);
     e.Changed = true;
-};
+});
 
 input.Process(new MiddleMouseDown(new Pixel(320, 240)));
 input.Process(new MiddleMouseUp(new Pixel(320, 240)));   // a middle click
@@ -214,7 +213,7 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 axes.Plot.Axes.SetLimits(40, 90, 0, 4);   // zoomed in
 
 var reset = figure.Add(new Button("Reset view"), new FigureRect(0.8, 0.02, 0.17, 0.07));
-reset.Click += (sender, e) =>
+reset.Clicked += (sender, e) =>
 {
     axes.AutoScale();
     axes.Plot.Title("the button reset the view");
@@ -246,13 +245,13 @@ var pressButton = new FigureIntent("PressButton");
 var input = figure.Input;
 input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), pressButton);   // before SelectItem
 int clicks = 0;
-input.DefaultActions[pressButton] = e =>
+input.SetDefaultAction(pressButton, e =>
 {
     ScottPlot.Coordinates c = axes.GetCoordinates(e.Pixel);
     if (e.Target != axes || c.X < 2 || c.X > 6 || c.Y < 2 || c.Y > 4) return;   // not on the button
     label.LabelText = "clicked " + (++clicks) + " times";
     e.Changed = true;
-};
+});
 
 for (int i = 0; i < 3; i++) Simulate.Click(input, axes.GetPixel(4, 3));
 ```
@@ -276,13 +275,13 @@ bool locked = false;
 var toggleLock = new FigureIntent("ToggleLock");
 var input = figure.Input;
 input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), toggleLock);
-input.DefaultActions[toggleLock] = e =>
+input.SetDefaultAction(toggleLock, e =>
 {
     if (axes.GetPixel(5, 1.6).DistanceFrom(e.Pixel) > 30) return;   // not on the lock
     locked = !locked;
     lockText.LabelText = locked ? "locked" : "unlocked";
     e.Changed = true;
-};
+});
 var moves = new[] { FigureIntent.Pan, FigureIntent.Zoom, FigureIntent.ZoomToRectangle, FigureIntent.AutoScale };
 input.ActionStarting += (sender, e) =>
 {
@@ -350,14 +349,14 @@ axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
 var measure = new FigureIntent("Measure", drag: DragKind.Rectangle);
 var input = figure.Input;
 input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), measure);
-input.RectangleStyles[measure] = new RectangleStyle(new Color(255, 140, 0, 40), new Color(255, 140, 0), 2);
-input.DefaultActions[measure] = e =>
+input.SetRectangleStyle(measure, new RectangleStyle(new Color(255, 140, 0, 40), new Color(255, 140, 0), 2));
+input.SetDefaultAction(measure, e =>
 {
     ScottPlot.Coordinates a = axes.GetCoordinates(new Pixel(e.Rectangle.Left, e.Rectangle.Bottom));
     ScottPlot.Coordinates b = axes.GetCoordinates(new Pixel(e.Rectangle.Right, e.Rectangle.Top));
     axes.Plot.Title(string.Format("width = {0:0.0}   height = {1:0.00}", b.X - a.X, b.Y - a.Y));
     e.Changed = true;
-};
+});
 
 Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
 ```
