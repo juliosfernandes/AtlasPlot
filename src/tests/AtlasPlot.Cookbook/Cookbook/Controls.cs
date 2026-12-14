@@ -1,3 +1,4 @@
+using System;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
@@ -91,6 +92,49 @@ namespace AtlasPlot.Cookbook.Pages
             var input = figure.Input;
             Simulate.Click(input, axes.GetPixel(new Coordinates3D(0, 0, 0)));    // the first one is picked
             Simulate.Move(input, axes.GetPixel(new Coordinates3D(6, 0, 0)));     // the mouse over the third
+        }
+
+        [Recipe("A 3D push button and switch", "Game controls are 3D plottables listening to the pointer. The red button is a cylinder that sinks while pressed (Pressed and Released move its Transform, so nothing is rebuilt) and counts the clicks; the switch is a track and a knob, and a click on either flips it. In the image the switch is on and the button is held down.")]
+        public static void PushButtonAndSwitch(Figure figure)
+        {
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Axes.EqualScale = true;
+            axes.Plot.Axes.SetLimits(-2, 6, -2, 2, 0, 2);
+
+            // the push button: a dark base and a red cap on it
+            var dark = new Color(55, 65, 81);
+            axes.Plot.Add.Cylinder(new Coordinates3D(0, 0, 0), 1.2, 0.3).SolidColor = dark;
+            ParametricSurface3D cap = axes.Plot.Add.Cylinder(new Coordinates3D(0, 0, 0.3), 0.9, 0.5);
+            var red = new Color(220, 38, 38);
+            var redLight = new Color(248, 113, 113);
+            cap.SolidColor = red;
+            int clicks = 0;
+            cap.PointerEntered += (sender, e) => cap.SolidColor = redLight;
+            cap.PointerExited += (sender, e) => cap.SolidColor = red;
+            cap.Pressed += (sender, e) => cap.Transform.Translation = new Coordinates3D(0, 0, -0.3);   // sinks into the base
+            cap.Released += (sender, e) => cap.Transform.Translation = new Coordinates3D(0, 0, 0);
+            cap.Clicked += (sender, e) => axes.Plot.Title("clicks: " + ++clicks);
+
+            // the switch: a track (a flattened cylinder) and a knob that slides along it
+            ParametricSurface3D track = axes.Plot.Add.Cylinder(new Coordinates3D(0, 0, 0), 0.6, 0.3);
+            track.Transform.Scale = new System.Numerics.Vector3(2, 1, 1);           // a stadium, 2.4 long
+            track.Transform.Translation = new Coordinates3D(4, 0, 0);
+            ParametricSurface3D knob = axes.Plot.Add.Sphere(new Coordinates3D(0, 0, 0.55), 0.5, 32, 20);
+            knob.SolidColor = new Color(243, 244, 246);
+            bool on = false;
+            Action show = () =>
+            {
+                track.SolidColor = on ? new Color(22, 163, 74) : new Color(156, 163, 175);
+                knob.Transform.Translation = new Coordinates3D(on ? 4.6 : 3.4, 0, 0);
+            };
+            EventHandler<ItemPointerEventArgs> flip = (sender, e) => { on = !on; show(); };
+            track.Clicked += flip;
+            knob.Clicked += flip;
+            show();
+
+            var input = figure.Input;
+            Simulate.Click(input, axes.GetPixel(new Coordinates3D(3.4, 0, 0.6)));                    // switch on
+            input.Process(new LeftMouseDown(axes.GetPixel(new Coordinates3D(0, 0, 0.8))));           // the button held down
         }
     }
 }

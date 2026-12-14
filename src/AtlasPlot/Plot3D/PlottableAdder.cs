@@ -143,6 +143,22 @@ namespace AtlasPlot.Plot3D
                 0, 2 * Math.PI, 0, Math.PI, longitudes + 1, latitudes + 1);
         }
 
+        /// <summary>
+        /// Closed cylinder along Z, standing on <paramref name="baseCenter"/>: the side and both caps in one surface
+        /// of <paramref name="segments"/> quads around.
+        /// </summary>
+        public ParametricSurface3D Cylinder(Coordinates3D baseCenter, double radius, double height, int segments = 32)
+        {
+            // v runs over the bottom cap (0..1, from the axis out), the side (1..2) and the top cap (2..3, back in)
+            return ParametricSurface((u, v) =>
+                {
+                    double r = v <= 1 ? radius * v : v <= 2 ? radius : radius * (3 - v);
+                    double z = v <= 1 ? 0 : v <= 2 ? height * (v - 1) : height;
+                    return new Coordinates3D(baseCenter.X + r * Math.Cos(u), baseCenter.Y + r * Math.Sin(u), baseCenter.Z + z);
+                },
+                0, 2 * Math.PI, 0, 3, segments + 1, 7);
+        }
+
         /// <summary>MATLAB-style colorbar for a plottable with a colormap (surfaces, colormapped scatters).</summary>
         public Plottables.Colorbar Colorbar(IHasColorAxis source, string label = null)
         {
