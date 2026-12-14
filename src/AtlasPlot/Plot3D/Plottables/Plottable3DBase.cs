@@ -158,6 +158,17 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Diameter (screen pixels) of the ring around selected points.</summary>
         public float SelectionMarkerSize { get; set; } = 11f;
 
+        #region Selection
+
+        /// <summary>
+        /// If true, a click (or a Ctrl + drag rectangle) on this plottable selects its items, a point or a face, when the
+        /// plottable can (<see cref="ISelectable"/>, <see cref="ISelectableRegion"/>). Off by default: a surface shown
+        /// for its shape should not light up where it is clicked.
+        /// </summary>
+        public bool IsSelectionEnabled { get; set; }
+
+        #endregion
+
         #region Hover highlight
 
         // Not an interface contract: the hover state lives in Plot.CurrentHover (filled by the MouseMoveHover

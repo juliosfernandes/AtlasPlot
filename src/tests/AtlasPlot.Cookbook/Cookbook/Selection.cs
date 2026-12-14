@@ -80,11 +80,12 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new LeftMouseUp(new Pixel(450, 360)));
         }
 
-        [Recipe("Select points in 3D with a rectangle", "The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle.")]
+        [Recipe("Select points in 3D with a rectangle", "The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle, once its IsSelectionEnabled is true.")]
         public static void SelectRegion3D(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
             var cloud = axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 400), SampleData.RandomNormal(2, 400), SampleData.RandomNormal(3, 400));
+            cloud.IsSelectionEnabled = true;   // 3D plottables select only when asked to
 
             var input = new UserInputProcessor(figure);
             input.Process(new KeyDown(Key.Control));

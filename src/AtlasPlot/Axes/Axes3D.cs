@@ -138,7 +138,7 @@ namespace AtlasPlot
             Func<Plot3D.IPlottable3D, bool> filter;
             switch (purpose)
             {
-                case HitTestPurpose.Select: filter = p => p is ISelectable; break;
+                case HitTestPurpose.Select: filter = p => p is ISelectable && SelectionEnabled(p); break;
                 case HitTestPurpose.Drag: filter = p => p is IDraggable; break;
                 case HitTestPurpose.Highlight:
                     filter = p => p is IHighlightable || (p is Plot3D.Plottables.Plottable3DBase && ((Plot3D.Plottables.Plottable3DBase)p).IsHighlightEnabled);
@@ -169,6 +169,14 @@ namespace AtlasPlot
             return true;
         }
 
+        // the built-in plottables select only when asked to (IsSelectionEnabled); a plottable of your own that
+        // implements ISelectable has asked by doing so
+        private static bool SelectionEnabled(object plottable)
+        {
+            var p = plottable as Plot3D.Plottables.Plottable3DBase;
+            return p == null || p.IsSelectionEnabled;
+        }
+
         /// <inheritdoc/>
         public override void ClearSelection()
         {
@@ -183,7 +191,7 @@ namespace AtlasPlot
             foreach (object p in Plot.PlottableList)
             {
                 var region = p as ISelectableRegion;
-                if (region != null) region.SelectRegion(local, deselect);
+                if (region != null && SelectionEnabled(p)) region.SelectRegion(local, deselect);
             }
         }
 

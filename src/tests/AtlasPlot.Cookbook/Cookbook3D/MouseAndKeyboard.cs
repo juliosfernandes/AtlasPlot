@@ -26,7 +26,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
         }
 
-        [Recipe("Click to select", "The left click selects in 3D as in 2D (Ctrl adds, Escape clears); the point under the mouse is highlighted.")]
+        [Recipe("Click to select", "The left click selects in 3D as in 2D (Ctrl adds, Escape clears) the items of plottables with IsSelectionEnabled (off by default, so surfaces shown for their shape do not light up when clicked); the point under the mouse is highlighted.")]
         public static void ClickToSelect(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -39,6 +39,7 @@ namespace AtlasPlot.Cookbook.Pages
                 cloud = axes.Plot.Add.ScatterPoints(xs, ys, zs);
                 cloud.MarkerSize = 9;
                 cloud.LegendText = "group " + (k + 1);
+                cloud.IsSelectionEnabled = true;   // a click selects its points
             }
             axes.Plot.Legend.IsVisible = true;
 

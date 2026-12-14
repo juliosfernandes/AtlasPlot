@@ -46,7 +46,7 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D points = axes2D.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2)));
             Axes3D axes3D = figure.AddAxes3D(grid[0, 1]);
             double[] xs = SampleData.RandomNormal(1, 30), ys = SampleData.RandomNormal(2, 30), zs = SampleData.RandomNormal(3, 30);
-            axes3D.Plot.Add.ScatterPoints(xs, ys, zs);
+            axes3D.Plot.Add.ScatterPoints(xs, ys, zs).IsSelectionEnabled = true;
 
             figure.Title = "Hits:";
             var input = new UserInputProcessor(figure);
