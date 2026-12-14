@@ -22,14 +22,10 @@ namespace AtlasPlot.Plot3D.Plottables
     /// triangles are given they come from a 2D Delaunay triangulation of the XY positions. Colored by height,
     /// lit with smooth (vertex-averaged) normals, with optional triangle edges and vertex markers.
     /// </summary>
-    public class TriSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
+    public class TriSurface3D : SurfaceBase3D, IHitTestable, ISelectable
     {
-        private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
-        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
-        private Color? solidColor;
-        private CoordinateRange? colormapRange;
 
         /// <summary>A surface through the vertices (xs[i], ys[i], zs[i]) joined by <paramref name="triangles"/>.</summary>
         /// <param name="xs">X of each vertex.</param>
@@ -37,6 +33,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <param name="zs">Z of each vertex.</param>
         /// <param name="triangles">Vertex indices, three per triangle; null computes a Delaunay triangulation in XY.</param>
         public TriSurface3D(double[] xs, double[] ys, double[] zs, int[] triangles = null)
+            : base(true, 110)
         {
             SetData(xs, ys, zs, triangles);
         }
@@ -54,9 +51,6 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Number of triangles.</summary>
         public int TriangleCount { get { return Triangles.Length / 3; } }
 
-        /// <inheritdoc/>
-        public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
-
         private Color[] vertexColors;
 
         /// <summary>
@@ -73,62 +67,6 @@ namespace AtlasPlot.Plot3D.Plottables
                 Invalidate();
             }
         }
-        /// <summary>One color for the whole surface instead of the colormap (null: colormap).</summary>
-        public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
-        /// <summary>The Z range mapped onto the colormap (null: the data range).</summary>
-        public CoordinateRange? ColormapRange { get { return colormapRange; } set { colormapRange = value; Invalidate(); } }
-
-        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
-        public float Opacity { get; set; } = 1f;
-        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
-        public float Ambient { get; set; } = 0.35f;
-
-        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
-        public bool IsLit { get; set; } = true;
-        private bool translucentColors;
-
-        /// <summary>
-        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
-        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
-        /// writing depth, so they look right from every side.
-        /// </summary>
-        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
-
-        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
-        public bool TryGetFrontDepth(Pixel pixel, out double depth)
-        {
-            depth = double.MaxValue;
-            if (!IsVisible || IsTransparent) return false;
-            return TryGetFrontDepth(fillMesh, pixel, out depth);
-        }
-
-        /// <summary>Triangle edges (visible by default). Width in screen pixels.</summary>
-        public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };
-
-        /// <summary>Shows the triangle edges.</summary>
-        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
-
-        /// <summary>Markers on the sample points (hidden by default). Size in screen pixels.</summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
-
-        /// <inheritdoc/>
-        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
-        /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
-        /// <summary>Marker shape at the vertices (a shortcut to <see cref="MarkerStyle"/>).</summary>
-        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
-
-        /// <summary>If true (default) markers take the colormap color of their sample; otherwise <see cref="MarkerColor"/>.</summary>
-        public bool MarkersUseColormap { get; set; } = true;
-
-        /// <summary>Shows markers at the vertices.</summary>
-        public void ShowMarkers(MarkerShape shape = MarkerShape.FilledCircle, float size = 5f)
-        {
-            MarkerStyle.Shape = shape;
-            MarkerStyle.Size = size;
-            MarkerStyle.IsVisible = true;
-        }
-
         /// <summary>Replaces the vertices and triangles (null triangles: a Delaunay triangulation of the XY points).</summary>
         public void SetData(double[] xs, double[] ys, double[] zs, int[] triangles = null)
         {
@@ -164,9 +102,9 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
         /// <inheritdoc/>
-        public CoordinateRange GetColorRange()
+        public override CoordinateRange GetColorRange()
         {
-            if (colormapRange.HasValue) return colormapRange.Value;
+            if (ColormapRange.HasValue) return ColormapRange.Value;
             var range = CoordinateRange.NoLimits;
             foreach (double z in Zs) range = range.Including(z);
             return range;
@@ -186,12 +124,6 @@ namespace AtlasPlot.Plot3D.Plottables
             return new Coordinates3D(Xs[index], Ys[index], Zs[index]);
         }
 
-        /// <inheritdoc/>
-        protected override LegendItem CreateLegendItem()
-        {
-            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.ColorAt(0.5) };
-        }
-
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
         /// <inheritdoc/>
@@ -200,8 +132,8 @@ namespace AtlasPlot.Plot3D.Plottables
             translucentColors = false;
             int n = Xs.Length;
 
-            CoordinateRange range = colormapRange ?? CoordinateRange.NoLimits;
-            if (!colormapRange.HasValue)
+            CoordinateRange range = ColormapRange ?? CoordinateRange.NoLimits;
+            if (!ColormapRange.HasValue)
                 foreach (double z in Zs) range = range.Including(z);
 
             var positions = new float[n * 3];
@@ -211,7 +143,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 positions[i * 3] = (float)Xs[i];
                 positions[i * 3 + 1] = (float)Ys[i];
                 positions[i * 3 + 2] = Finite(Zs[i]) ? (float)Zs[i] : 0f;
-                Color c = vertexColors != null ? vertexColors[i] : solidColor ?? colormap.ColorAt(range.Normalize(Zs[i]));
+                Color c = vertexColors != null ? vertexColors[i] : ColorOf(Zs[i], range);
                 colors[i * 4] = c.R / 255f; colors[i * 4 + 1] = c.G / 255f; colors[i * 4 + 2] = c.B / 255f; colors[i * 4 + 3] = c.A / 255f;
                 if (c.A < 255) translucentColors = true;
             }

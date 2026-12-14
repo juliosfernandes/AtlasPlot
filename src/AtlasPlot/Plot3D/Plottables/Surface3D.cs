@@ -20,15 +20,15 @@ namespace AtlasPlot.Plot3D.Plottables
     /// Surface z = f(x, y) on a rectilinear grid: Zs[i, j] is the height at (Xs[i], Ys[j]).
     /// NaN heights leave holes. Colored by height through a colormap, with diffuse lighting.
     /// </summary>
-    public class Surface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
+    public class Surface3D : SurfaceBase3D, IHitTestable, ISelectable
     {
-        private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData wireMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
         private int markerEvery = 1;
 
         /// <summary>The surface zs[i, j] over (xs[i], ys[j]).</summary>
         public Surface3D(double[] xs, double[] ys, double[,] zs)
+            : base(false, 70)
         {
             SetData(xs, ys, zs);
         }
@@ -40,97 +40,11 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>The heights: Zs[i, j] at (Xs[i], Ys[j]).</summary>
         public double[,] Zs { get; private set; }
 
-        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
-        private Color? solidColor;
-        private CoordinateRange? colormapRange;
-
-        /// <summary>Colors are baked into the vertices, so setting it re-uploads the geometry once.</summary>
-        public IColormap Colormap
-        {
-            get { return colormap; }
-            set { colormap = value; Invalidate(); }
-        }
-
-        /// <summary>If set, overrides the colormap with a single color.</summary>
-        public Color? SolidColor
-        {
-            get { return solidColor; }
-            set { solidColor = value; Invalidate(); }
-        }
-
-        /// <summary>Range mapped onto the colormap; if null the min/max of Zs is used.</summary>
-        public CoordinateRange? ColormapRange
-        {
-            get { return colormapRange; }
-            set { colormapRange = value; Invalidate(); }
-        }
-
-        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
-        public float Opacity { get; set; } = 1f;
-        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
-        public float Ambient { get; set; } = 0.35f;
-
-        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
-        public bool IsLit { get; set; } = true;
-
-        /// <summary>Edges of the grid cells (the quads, without their diagonals). Width in screen pixels.</summary>
-        public LineStyle EdgeLineStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 70), Width = 1f };
-
-        /// <summary>Shows the grid lines on the surface.</summary>
-        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
-
-        /// <summary>Same as <see cref="ShowEdges"/>.</summary>
-        public bool ShowWireframe { get { return ShowEdges; } set { ShowEdges = value; } }
-
-        /// <summary>Color of the grid lines.</summary>
-        public Color WireframeColor { get { return EdgeLineStyle.Color; } set { EdgeLineStyle.Color = value; } }
-
-        private bool translucentColors;
-
-        /// <summary>
-        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
-        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
-        /// writing depth, so they look right from every side.
-        /// </summary>
-        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
-
-        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
-        public bool TryGetFrontDepth(Pixel pixel, out double depth)
-        {
-            depth = double.MaxValue;
-            if (!IsVisible || IsTransparent) return false;
-            return TryGetFrontDepth(fillMesh, pixel, out depth);
-        }
-
-        /// <summary>
-        /// Markers drawn at the grid nodes (hidden by default). Like scatter markers, their size and stroke are in
-        /// screen pixels, so they keep their size while zooming or rotating.
-        /// </summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
-
-        /// <inheritdoc/>
-        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
-        /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
-        /// <summary>Marker shape at the nodes (a shortcut to <see cref="MarkerStyle"/>).</summary>
-        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
-
-        /// <summary>If true (default) markers take the colormap color of their node; otherwise <see cref="MarkerColor"/>.</summary>
-        public bool MarkersUseColormap { get; set; } = true;
-
         /// <summary>Draws a marker on every n-th node in each direction (useful for dense grids).</summary>
         public int MarkerEvery
         {
             get { return markerEvery; }
             set { markerEvery = Math.Max(1, value); Invalidate(); }
-        }
-
-        /// <summary>Shortcut: shows markers with the given shape and size.</summary>
-        public void ShowMarkers(MarkerShape shape = MarkerShape.FilledCircle, float size = 5f)
-        {
-            MarkerStyle.Shape = shape;
-            MarkerStyle.Size = size;
-            MarkerStyle.IsVisible = true;
         }
 
         /// <summary>Replaces the grid (the arrays are used, not copied).</summary>
@@ -148,7 +62,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
 
         /// <inheritdoc/>
-        public CoordinateRange GetColorRange()
+        public override CoordinateRange GetColorRange()
         {
             if (ColormapRange.HasValue) return ColormapRange.Value;
             var range = CoordinateRange.NoLimits;
@@ -171,12 +85,6 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             int i = index / Ys.Length, j = index % Ys.Length;
             return new Coordinates3D(Xs[i], Ys[j], Zs[i, j]);
-        }
-
-        /// <inheritdoc/>
-        protected override LegendItem CreateLegendItem()
-        {
-            return new LegendItem { LabelText = LegendText, FillColor = SolidColor ?? Colormap.ColorAt(0.5) };
         }
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }

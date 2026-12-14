@@ -38,9 +38,8 @@ namespace AtlasPlot.Plot3D.Plottables
     /// fold over itself or close (spheres, tori, tubes). Each grid cell is a quad (two triangles).
     /// Hit testing is per face: it returns the quad under the pixel that is nearest to the camera.
     /// </summary>
-    public class ParametricSurface3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, IHitTestable, ISelectable, ITransparent, IOccluder
+    public class ParametricSurface3D : SurfaceBase3D, IHitTestable, ISelectable
     {
-        private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
         private readonly MeshData selectionFill = new MeshData();
@@ -49,11 +48,10 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData hoverEdges = new MeshData();
         private int hoverQuad = -1;
         private bool selectionGeometryDirty = true;
-        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
-        private Color? solidColor;
 
         /// <summary>A surface through the grid of points (xs[i, j], ys[i, j], zs[i, j]).</summary>
         public ParametricSurface3D(double[,] xs, double[,] ys, double[,] zs)
+            : base(true, 110)
         {
             SetData(xs, ys, zs);
         }
@@ -71,11 +69,6 @@ namespace AtlasPlot.Plot3D.Plottables
         public int Nv { get { return Xs.GetLength(1); } }
         /// <summary>Number of quads.</summary>
         public int QuadCount { get { return (Nu - 1) * (Nv - 1); } }
-
-        /// <inheritdoc/>
-        public IColormap Colormap { get { return colormap; } set { colormap = value; Invalidate(); } }
-        /// <summary>One color for the whole surface instead of the colormap (null: colormap).</summary>
-        public Color? SolidColor { get { return solidColor; } set { solidColor = value; Invalidate(); } }
 
         private double[,] colorValues;
 
@@ -96,44 +89,6 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
         private double ColorValue(int i, int j) { return colorValues != null ? colorValues[i, j] : Zs[i, j]; }
-
-        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
-        public float Opacity { get; set; } = 1f;
-        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
-        public float Ambient { get; set; } = 0.35f;
-
-        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
-        public bool IsLit { get; set; } = true;
-        private bool translucentColors;
-
-        /// <summary>
-        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
-        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
-        /// writing depth, so they look right from every side.
-        /// </summary>
-        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
-
-        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
-        public bool TryGetFrontDepth(Pixel pixel, out double depth)
-        {
-            depth = double.MaxValue;
-            if (!IsVisible || IsTransparent) return false;
-            return TryGetFrontDepth(fillMesh, pixel, out depth);
-        }
-
-        /// <summary>Quad edges. Width in screen pixels.</summary>
-        public LineStyle EdgeLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 110), Width = 1f };
-
-        /// <summary>Shows the grid lines on the surface.</summary>
-        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
-
-        /// <summary>Markers on the grid nodes (hidden by default). Size in screen pixels.</summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
-
-        /// <inheritdoc/>
-        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
-        /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
 
         /// <summary>Outline of selected quads (screen pixels).</summary>
         public LineStyle SelectionEdgeStyle { get; } = new LineStyle { Color = Colors.Black, Width = 2.5f };
@@ -161,8 +116,9 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
         /// <inheritdoc/>
-        public CoordinateRange GetColorRange()
+        public override CoordinateRange GetColorRange()
         {
+            if (ColormapRange.HasValue) return ColormapRange.Value;
             var range = CoordinateRange.NoLimits;
             foreach (double z in colorValues ?? Zs) range = range.Including(z);
             return range;
@@ -209,12 +165,6 @@ namespace AtlasPlot.Plot3D.Plottables
 
         /// <inheritdoc/>
         protected override HitElementKind ElementKind { get { return HitElementKind.Face; } }
-
-        /// <inheritdoc/>
-        protected override LegendItem CreateLegendItem()
-        {
-            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.ColorAt(0.5) };
-        }
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
 
@@ -289,7 +239,7 @@ namespace AtlasPlot.Plot3D.Plottables
                     positions[v * 3] = (float)Xs[i, j];
                     positions[v * 3 + 1] = (float)Ys[i, j];
                     positions[v * 3 + 2] = (float)Zs[i, j];
-                    Color c = solidColor ?? colormap.ColorAt(zRange.Normalize(ColorValue(i, j)));
+                    Color c = ColorOf(ColorValue(i, j), zRange);
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                     if (c.A < 255) translucentColors = true;
                 }
@@ -373,7 +323,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (MarkerStyle.CanBeRendered())
                 rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
                 {
-                    Color = MarkerStyle.GetColor(), PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
+                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.GetColor(), PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
                     PointLineWidth = MarkerStyle.LineWidth, Opacity = Opacity, Depth = depth,
                 });
 
