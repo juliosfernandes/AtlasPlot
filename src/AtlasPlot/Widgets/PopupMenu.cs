@@ -1,0 +1,437 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Skia;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Widgets
+{
+    /// <summary>
+    /// What opened a menu (a <see cref="MenuBar"/>, a <see cref="MenuButton"/>): it sees the mouse outside the menu's
+    /// panels first, to switch to another menu or close this one.
+    /// </summary>
+    internal interface IMenuOwner
+    {
+        /// <summary>Returns true when it handled <paramref name="action"/> (outside the panels of <paramref name="menu"/>).</summary>
+        bool OnPointerOutside(PopupMenu menu, IMouseAction action);
+    }
+
+    /// <summary>
+    /// A menu drawn in the figure: a panel of <see cref="FigureMenuItem"/>s with check marks, shortcuts, separators and
+    /// submenus, in the look of a <see cref="MenuStyle"/>. Open it with <see cref="Show"/>; it closes when an item is
+    /// chosen, on a click outside it, or with Escape. The arrow keys move through it, Enter chooses. While it is open it
+    /// takes the mouse and the keys of the whole figure. The context menu of the figure is one
+    /// (<see cref="UserInputProcessor.DrawsContextMenus"/>).
+    /// </summary>
+    public class PopupMenu : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    {
+        private sealed class Level
+        {
+            public List<FigureMenuItem> Items;
+            public SKRect Rect;
+            public float[] Tops;
+            public int Hover = -1;
+            public bool HasChecks;
+        }
+
+        private readonly List<Level> levels = new List<Level>();
+        private FigureMenuItem pressedItem;
+        private PixelRect arrangedFor;
+
+        /// <summary>A menu of <paramref name="items"/> (not shown yet: see <see cref="Show"/>).</summary>
+        public PopupMenu(IEnumerable<FigureMenuItem> items, MenuStyle style = null)
+        {
+            Items = new List<FigureMenuItem>(items ?? Enumerable.Empty<FigureMenuItem>());
+            Style = style ?? MenuStyle.Light();
+            Placement = FigureRect.Full;   // it takes the whole figure: a click anywhere else closes it
+        }
+
+        /// <summary>The items.</summary>
+        public List<FigureMenuItem> Items { get; private set; }
+
+        /// <summary>The look.</summary>
+        public MenuStyle Style { get; set; }
+
+        /// <summary>Where the menu's top left corner goes, in figure pixels (it moves to stay in the figure).</summary>
+        public Pixel Anchor { get; set; }
+
+        /// <summary>
+        /// When it opens below something (a button), the top of that thing: a menu with no room below opens above
+        /// it, ending here. NaN: above the anchor.
+        /// </summary>
+        public float FlipTop { get; set; } = float.NaN;
+
+        /// <summary>True while it is shown.</summary>
+        public bool IsOpen { get { return Figure != null; } }
+
+        /// <summary>Raised when the menu closes (an item chosen or not).</summary>
+        public event EventHandler Closed;
+
+        internal IMenuOwner Owner { get; set; }
+
+        /// <inheritdoc/>
+        protected override int DefaultZOrder { get { return 1000; } }
+
+        /// <summary>
+        /// Opens a menu of <paramref name="items"/> at <paramref name="at"/> in <paramref name="figure"/>, closing any
+        /// other drawn menu. Returns it.
+        /// </summary>
+        public static PopupMenu Show(Figure figure, IEnumerable<FigureMenuItem> items, Pixel at, MenuStyle style = null)
+        {
+            var menu = new PopupMenu(items, style) { Anchor = at };
+            menu.Show(figure);
+            return menu;
+        }
+
+        /// <summary>Opens this menu in <paramref name="figure"/> at <see cref="Anchor"/>, closing any other drawn menu.</summary>
+        public void Show(Figure figure)
+        {
+            if (figure == null) throw new ArgumentNullException(nameof(figure));
+            foreach (PopupMenu other in figure.Elements.OfType<PopupMenu>().ToArray()) other.Close();
+            levels.Clear();
+            pressedItem = null;
+            arrangedFor = default(PixelRect);
+            figure.Add(this, FigureRect.Full);
+            figure.Layout(figure.Input.Width, figure.Input.Height);   // its rectangle is known at once (to place the panels)
+        }
+
+        /// <summary>Closes the menu.</summary>
+        public void Close()
+        {
+            Figure figure = Figure;
+            if (figure == null) return;
+            figure.Remove(this);
+            levels.Clear();
+            EventHandler handler = Closed;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }   // being hoverable, it hides what is below from the mouse
+        void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
+
+        #region Layout
+
+        private void Arrange()
+        {
+            PixelRect area = LastRect;
+            if (levels.Count > 0 && Same(area, arrangedFor)) return;
+            arrangedFor = area;
+            levels.Clear();
+            if (Items.Count == 0) return;
+            Level root = Measure(Items);
+            float w = root.Rect.Width, h = root.Rect.Height;
+            float x = Anchor.X, y = Anchor.Y;
+            if (x + w > area.Right) x = Math.Max(area.Left, x - w);
+            if (y + h > area.Bottom)
+                y = Math.Max(area.Top, (float.IsNaN(FlipTop) ? y : FlipTop) - h);
+            root.Rect = SKRect.Create(x, y, w, h);
+            levels.Add(root);
+        }
+
+        private static bool Same(PixelRect a, PixelRect b)
+        {
+            return a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
+        }
+
+        private Level Measure(List<FigureMenuItem> items)
+        {
+            var level = new Level { Items = items, Tops = new float[items.Count + 1], HasChecks = items.Any(i => i != null && i.IsChecked.HasValue) };
+            float width = 0, y = Style.Inset;
+            bool arrows = items.Any(i => i != null && i.Items != null);
+            using (SKPaint text = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    level.Tops[i] = y;
+                    FigureMenuItem item = items[i];
+                    if (item == null || item.IsSeparator) { y += Style.SeparatorHeight; continue; }
+                    float w = text.MeasureText(item.Text);
+                    if (!string.IsNullOrEmpty(item.Shortcut)) w += 28 + text.MeasureText(item.Shortcut);
+                    width = Math.Max(width, w);
+                    y += Style.ItemHeight;
+                }
+            }
+            level.Tops[items.Count] = y;
+            float left = level.HasChecks ? Style.ItemHeight - 6 : 0;
+            float right = arrows ? 18 : 0;
+            float total = Math.Max(Style.MinWidth, width + left + right + 2 * Style.PaddingX + 2 * Style.Inset);
+            level.Rect = SKRect.Create(0, 0, (float)Math.Ceiling(total), y + Style.Inset);
+            return level;
+        }
+
+        private SKRect ItemRect(Level level, int i)
+        {
+            float bottom = level.Tops[i] + (IsSeparator(level.Items[i]) ? Style.SeparatorHeight : Style.ItemHeight);
+            return new SKRect(level.Rect.Left + Style.Inset, level.Rect.Top + level.Tops[i], level.Rect.Right - Style.Inset, level.Rect.Top + bottom);
+        }
+
+        private static bool IsSeparator(FigureMenuItem item) { return item == null || item.IsSeparator; }
+
+        private static bool CanUse(FigureMenuItem item) { return item != null && !item.IsSeparator && item.IsEnabled; }
+
+        /// <summary>The level and item under <paramref name="pixel"/>: level -1 outside every panel, item -1 on a panel's edge or a separator.</summary>
+        private void Find(Pixel pixel, out int level, out int item)
+        {
+            for (int k = levels.Count - 1; k >= 0; k--)
+            {
+                Level l = levels[k];
+                if (!l.Rect.Contains(pixel.X, pixel.Y)) continue;
+                level = k;
+                for (int i = 0; i < l.Items.Count; i++)
+                    if (!IsSeparator(l.Items[i]) && ItemRect(l, i).Contains(pixel.X, pixel.Y)) { item = i; return; }
+                item = -1;
+                return;
+            }
+            level = -1;
+            item = -1;
+        }
+
+        /// <summary>Points level <paramref name="k"/> at item <paramref name="i"/>, opening its submenu (closing deeper ones).</summary>
+        private void Point(int k, int i)
+        {
+            Level l = levels[k];
+            bool same = l.Hover == i && levels.Count > k + 1;
+            l.Hover = i;
+            if (same) return;
+            if (levels.Count > k + 1) levels.RemoveRange(k + 1, levels.Count - k - 1);
+            FigureMenuItem item = i >= 0 ? l.Items[i] : null;
+            if (item == null || !item.IsEnabled || item.Items == null || item.Items.Count == 0) return;
+            Level sub = Measure(item.Items);
+            SKRect row = ItemRect(l, i);
+            float w = sub.Rect.Width, h = sub.Rect.Height;
+            float x = l.Rect.Right - 2;
+            if (x + w > arrangedFor.Right) x = Math.Max(arrangedFor.Left, l.Rect.Left - w + 2);
+            float y = row.Top - Style.Inset;
+            if (y + h > arrangedFor.Bottom) y = Math.Max(arrangedFor.Top, arrangedFor.Bottom - h);
+            sub.Rect = SKRect.Create(x, y, w, h);
+            levels.Add(sub);
+        }
+
+        #endregion
+
+        #region Input
+
+        /// <inheritdoc/>
+        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            Arrange();
+            if (levels.Count == 0) { Close(); return InputResult.Done; }
+
+            var key = action as KeyDown;
+            if (key != null) return OnKey(input, key.Key);
+            if (action is IKeyboardAction) return InputResult.Consumed;
+
+            var mouse = action as IMouseAction;
+            if (mouse == null) return InputResult.None;   // the mouse leaving the figure: nothing to do
+            int k, i;
+            Find(mouse.Pixel, out k, out i);
+            if (k < 0 && Owner != null && Owner.OnPointerOutside(this, mouse)) return InputResult.Done;
+
+            var button = mouse as IMouseButtonAction;
+            if (button == null)
+            {
+                if (!(mouse is MouseMove)) return InputResult.Consumed;   // the wheel
+                return Hover(k, i) ? InputResult.Done : InputResult.Consumed;
+            }
+            if (button.IsPressed)
+            {
+                if (k < 0) { Close(); return InputResult.Done; }   // a click outside closes it, and goes nowhere else
+                pressedItem = i >= 0 ? levels[k].Items[i] : null;
+                return InputResult.Consumed;
+            }
+            // released: chosen when pressed and released on the same item
+            FigureMenuItem released = k >= 0 && i >= 0 ? levels[k].Items[i] : null;
+            bool chosen = released != null && released == pressedItem;
+            pressedItem = null;
+            if (!chosen) return InputResult.Consumed;
+            if (released.Items != null) { Point(k, i); return InputResult.Done; }   // a submenu: opens on a click too (touch)
+            Choose(input, released);
+            return InputResult.Done;
+        }
+
+        private bool Hover(int k, int i)
+        {
+            if (k < 0)
+            {
+                // outside: the deepest panel forgets its highlight; the items that opened submenus keep theirs
+                Level last = levels[levels.Count - 1];
+                if (last.Hover < 0) return false;
+                last.Hover = -1;
+                return true;
+            }
+            Level l = levels[k];
+            if (l.Hover == i && levels.Count == k + 1 + (OpensSubmenu(l, i) ? 1 : 0)) return false;
+            if (i < 0)
+            {
+                // on a separator or the panel's edge: keep an open submenu, just drop deeper highlights
+                if (levels.Count > k + 1) return false;
+                l.Hover = -1;
+                return true;
+            }
+            Point(k, i);
+            return true;
+        }
+
+        private static bool OpensSubmenu(Level l, int i)
+        {
+            return i >= 0 && l.Items[i] != null && l.Items[i].IsEnabled && l.Items[i].Items != null && l.Items[i].Items.Count > 0;
+        }
+
+        private InputResult OnKey(UserInputProcessor input, Key key)
+        {
+            Level deepest = levels[levels.Count - 1];
+            if (key.Equals(AtlasPlot.Interactivity.Key.Escape))
+            {
+                if (levels.Count > 1) levels.RemoveAt(levels.Count - 1);
+                else Close();
+            }
+            else if (key.Equals(AtlasPlot.Interactivity.Key.Down) || key.Equals(AtlasPlot.Interactivity.Key.Up))
+            {
+                int step = key.Equals(AtlasPlot.Interactivity.Key.Down) ? 1 : -1, n = deepest.Items.Count;
+                int i = deepest.Hover;
+                for (int tries = 0; tries < n; tries++)
+                {
+                    i = ((i < 0 && step < 0 ? n : i) + step + n) % n;
+                    if (CanUse(deepest.Items[i])) break;
+                }
+                deepest.Hover = i;
+            }
+            else if (key.Equals(AtlasPlot.Interactivity.Key.Right))
+            {
+                int k = levels.Count - 1;
+                if (OpensSubmenu(deepest, deepest.Hover))
+                {
+                    Point(k, deepest.Hover);
+                    Level sub = levels[levels.Count - 1];
+                    sub.Hover = sub.Items.FindIndex(CanUse);
+                }
+            }
+            else if (key.Equals(AtlasPlot.Interactivity.Key.Left))
+            {
+                if (levels.Count > 1) levels.RemoveAt(levels.Count - 1);
+            }
+            else if (key.Equals(AtlasPlot.Interactivity.Key.Enter) || key.Equals(AtlasPlot.Interactivity.Key.Space))
+            {
+                int i = deepest.Hover;
+                if (i >= 0 && CanUse(deepest.Items[i]))
+                {
+                    if (OpensSubmenu(deepest, i)) return OnKey(input, AtlasPlot.Interactivity.Key.Right);
+                    Choose(input, deepest.Items[i]);
+                }
+            }
+            return InputResult.Done;
+        }
+
+        private void Choose(UserInputProcessor input, FigureMenuItem item)
+        {
+            if (!CanUse(item)) return;
+            Close();
+            if (item.IsChecked.HasValue) item.IsChecked = !item.IsChecked.Value;
+            input.RunMenuAction(item.OnClick);
+        }
+
+        /// <summary>Highlights the item at <paramref name="pixel"/> (opening its submenu) as if the mouse were there: for tests and recipes.</summary>
+        public void PointAt(Pixel pixel)
+        {
+            Arrange();
+            int k, i;
+            Find(pixel, out k, out i);
+            Hover(k, i);
+        }
+
+        /// <summary>The rectangle of the item showing <paramref name="text"/> in the open panels (empty when not shown): for tests and recipes.</summary>
+        public PixelRect ItemRect(string text)
+        {
+            Arrange();
+            foreach (Level l in levels)
+                for (int i = 0; i < l.Items.Count; i++)
+                    if (l.Items[i] != null && l.Items[i].Text == text)
+                    {
+                        SKRect r = ItemRect(l, i);
+                        return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+                    }
+            return default(PixelRect);
+        }
+
+        #endregion
+
+        #region Drawing
+
+        /// <inheritdoc/>
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            Arrange();
+            foreach (Level level in levels) DrawLevel(canvas, level);
+        }
+
+        private void DrawLevel(SKCanvas canvas, Level level)
+        {
+            MenuStyle s = Style;
+            SKRect panel = level.Rect;
+            using (SKPaint fill = ControlPainter.Fill(s.Fill, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY))
+                canvas.DrawRoundRect(panel, s.CornerRadius, s.CornerRadius, fill);
+            if (s.BorderWidth > 0 && s.BorderColor.A > 0)
+            {
+                float inset = s.BorderWidth / 2;
+                using (SKPaint border = ControlPainter.Stroke(s.BorderColor, s.BorderWidth))
+                    canvas.DrawRoundRect(new SKRect(panel.Left + inset, panel.Top + inset, panel.Right - inset, panel.Bottom - inset), s.CornerRadius, s.CornerRadius, border);
+            }
+
+            float checkColumn = level.HasChecks ? s.ItemHeight - 6 : 0;
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
+            using (SKPaint shortcut = ControlPainter.Text(s.FontName, s.FontSize, false, s.ShortcutColor, SKTextAlign.Right))
+            {
+                for (int i = 0; i < level.Items.Count; i++)
+                {
+                    FigureMenuItem item = level.Items[i];
+                    SKRect row = ItemRect(level, i);
+                    if (IsSeparator(item))
+                    {
+                        float y = (float)Math.Round(row.MidY) + 0.5f;
+                        using (var line = new SKPaint { Color = ControlPainter.Sk(s.SeparatorColor), StrokeWidth = 1, IsAntialias = false })
+                            canvas.DrawLine(row.Left + 4, y, row.Right - 4, y, line);
+                        continue;
+                    }
+                    bool hot = level.Hover == i && item.IsEnabled;
+                    if (hot)
+                        using (SKPaint highlight = ControlPainter.Fill(s.HoverFill))
+                            canvas.DrawRoundRect(row, s.ItemCornerRadius, s.ItemCornerRadius, highlight);
+                    Color color = !item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.TextColor;
+                    text.Color = ControlPainter.Sk(color);
+                    float x = row.Left + s.PaddingX;
+                    if (item.IsChecked == true)
+                    {
+                        float size = Math.Min(16, row.Height - 8);
+                        var box = SKRect.Create(x - 2, row.MidY - size / 2, size, size);
+                        ControlPainter.DrawCheck(canvas, box, hot ? s.HoverTextColor : item.IsEnabled ? s.CheckColor : s.DisabledTextColor, 2);
+                    }
+                    ControlPainter.DrawTextMiddle(canvas, item.Text, x + checkColumn, row.MidY, text);
+                    Color secondary = !item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.ShortcutColor;
+                    shortcut.Color = ControlPainter.Sk(secondary);
+                    if (item.Items != null)
+                    {
+                        // a chevron for a submenu
+                        float cx = row.Right - s.PaddingX + 2, cy = row.MidY;
+                        using (SKPaint arrow = ControlPainter.Stroke(secondary, 1.6f))
+                        using (var path = new SKPath())
+                        {
+                            path.MoveTo(cx - 3, cy - 4);
+                            path.LineTo(cx + 1, cy);
+                            path.LineTo(cx - 3, cy + 4);
+                            canvas.DrawPath(path, arrow);
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(item.Shortcut))
+                        ControlPainter.DrawTextMiddle(canvas, item.Shortcut, row.Right - s.PaddingX, row.MidY, shortcut);
+                }
+            }
+        }
+
+        #endregion
+    }
+}

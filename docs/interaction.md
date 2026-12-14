@@ -60,6 +60,18 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - Both are drawn with a `ControlStyle`: corner radius, padding, font, colors for each state (normal, under the mouse,
   pressed, disabled), border and shadow. The presets `Light`, `Dark`, `Accent(color)` and `Outline(color)` are
   starting points; `ControlPainter` draws your own controls the same way.
+- `ToggleSwitch` is an on/off control (`IsOn`, `Toggled`). Its `ToggleStyle` presets are different designs: `Ios`,
+  `Material`, `Fluent`, `Square`, `Labeled` (ON / OFF in the track) and `Checkbox`; the knob slides while a control
+  shows the figure.
+- `Slider` sets a value between `Minimum` and `Maximum`, in steps of `Step`, horizontal or vertical: drag the thumb,
+  click on the track, or use the wheel and the arrow keys over it (`ValueChanged`). `SliderStyle` presets: `Modern`,
+  `Material`, `Minimal`, `Bar`, `Dark`.
+- Menus are drawn in the figure too: `PopupMenu.Show` opens one anywhere, `MenuButton` drops one down below a
+  button, `MenuBar` is a bar of menus. Their items are `FigureMenuItem`s, with check marks (`FigureMenuItem.Check`),
+  shortcuts, separators and submenus (`FigureMenuItem.Submenu`); `MenuStyle` (`Light`, `Dark`, `Accent`) is their
+  look. The arrow keys move through an open menu, Enter chooses, Escape or a click outside closes it.
+- The context menu is such a menu, the same in every control, with `figure.Input.ContextMenuStyle` as its look.
+  Set `figure.Input.DrawsContextMenus = false` for the control's native menu instead.
 
 ## Changing the gestures
 

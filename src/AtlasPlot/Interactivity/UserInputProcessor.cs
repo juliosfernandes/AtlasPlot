@@ -190,6 +190,36 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public event EventHandler<ContextMenuEventArgs> ContextMenuRequested;
 
+        /// <summary>
+        /// True (the default): the context menu is drawn in the figure (<see cref="Widgets.PopupMenu"/>, with
+        /// <see cref="ContextMenuStyle"/>), the same in every control. False: the control shows its own native menu.
+        /// </summary>
+        public bool DrawsContextMenus { get; set; } = true;
+
+        /// <summary>The look of the drawn context menu (<see cref="Widgets.MenuStyle.Light"/> by default).</summary>
+        public Widgets.MenuStyle ContextMenuStyle { get; set; } = Widgets.MenuStyle.Light();
+
+        private readonly List<Action> menuActions = new List<Action>();
+
+        /// <summary>Set by a control: the chosen items of drawn menus run after the action is processed, outside its lock (a file dialog may open).</summary>
+        internal bool DefersMenuActions { get; set; }
+
+        /// <summary>Runs what a drawn menu item does: now, or after the action when a control asked for it.</summary>
+        internal void RunMenuAction(Action action)
+        {
+            if (action == null) return;
+            if (DefersMenuActions) menuActions.Add(action);
+            else action();
+        }
+
+        /// <summary>The menu actions waiting to run (and forgets them).</summary>
+        internal Action[] TakeMenuActions()
+        {
+            Action[] result = menuActions.ToArray();
+            menuActions.Clear();
+            return result;
+        }
+
         /// <summary>Back to the default bindings, actions and rectangle styles; your responses are removed.</summary>
         public void RestoreDefaults()
         {
@@ -456,6 +486,12 @@ namespace AtlasPlot.Interactivity
             menu.Items.Add(new FigureMenuItem("Autoscale all axes", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
             EventHandler<ContextMenuEventArgs> handler = ContextMenuRequested;
             if (handler != null) handler(this, menu);
+            if (DrawsContextMenus && !menu.Handled && menu.Items.Count > 0)
+            {
+                Widgets.PopupMenu.Show(Figure, menu.Items, e.Pixel, ContextMenuStyle);
+                menu.Handled = true;
+                e.Changed = true;
+            }
         }
     }
 
@@ -481,6 +517,12 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>The menu items; add yours, remove or reorder the built-in ones.</summary>
         public List<FigureMenuItem> Items { get; private set; }
+
+        /// <summary>
+        /// True when the menu was shown already (drawn in the figure, or by a handler of yours): the control does not
+        /// show a native one.
+        /// </summary>
+        public bool Handled { get; set; }
     }
 
     /// <summary>One item of a figure's context menu.</summary>
@@ -499,6 +541,38 @@ namespace AtlasPlot.Interactivity
         public Action OnClick { get; set; }
         /// <summary>False to show the item grayed out.</summary>
         public bool IsEnabled { get; set; } = true;
+
+        /// <summary>A key or shortcut shown at the right ("Ctrl+S"); only shown, it does not bind the key.</summary>
+        public string Shortcut { get; set; }
+
+        /// <summary>
+        /// Null: a plain item. True or false: an item with a check mark, which a drawn menu flips before
+        /// <see cref="OnClick"/> runs.
+        /// </summary>
+        public bool? IsChecked { get; set; }
+
+        /// <summary>Items of a submenu that opens beside this one (drawn menus), or null.</summary>
+        public List<FigureMenuItem> Items { get; set; }
+
+        /// <summary>True for a separator line (its text is "-").</summary>
+        public bool IsSeparator { get { return string.IsNullOrEmpty(Text) || Text == "-"; } }
+
+        /// <summary>A separator line between groups of items.</summary>
+        public static FigureMenuItem Separator() { return new FigureMenuItem("-", null); }
+
+        /// <summary>An item with a check mark; <paramref name="changed"/> gets the new state.</summary>
+        public static FigureMenuItem Check(string text, bool isChecked, Action<bool> changed)
+        {
+            var item = new FigureMenuItem(text, null) { IsChecked = isChecked };
+            item.OnClick = () => { if (changed != null) changed(item.IsChecked == true); };
+            return item;
+        }
+
+        /// <summary>An item that opens a submenu of <paramref name="items"/>.</summary>
+        public static FigureMenuItem Submenu(string text, params FigureMenuItem[] items)
+        {
+            return new FigureMenuItem(text, null) { Items = new List<FigureMenuItem>(items) };
+        }
     }
 
     /// <summary>
