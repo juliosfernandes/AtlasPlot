@@ -156,7 +156,7 @@ input.Process(new LeftMouseUp(new Pixel(390, 300)));
 
 ## Highlight in 3D
 
-The point of a 3D scatter under the mouse is highlighted the same way as in 2D. Axes3D.GetPixel gives the figure pixel of a data point.
+The point of a 3D scatter under the mouse is highlighted the same way as in 2D once IsHighlightEnabled is set (3D plottables do not highlight by default). Axes3D.GetPixel gives the figure pixel of a data point.
 
 <img src="../images/cookbook/selection-hover3-d.png" alt="Highlight in 3D">
 
@@ -165,7 +165,7 @@ The point of a 3D scatter under the mouse is highlighted the same way as in 2D. 
 ```cs
 Axes3D axes = figure.AddAxes3D();
 double[] xs = SampleData.RandomNormal(1, 60), ys = SampleData.RandomNormal(2, 60), zs = SampleData.RandomNormal(3, 60);
-axes.Plot.Add.ScatterPoints(xs, ys, zs);
+axes.Plot.Add.ScatterPoints(xs, ys, zs).IsHighlightEnabled = true;
 
 var input = figure.Input;
 input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
