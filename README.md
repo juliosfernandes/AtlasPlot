@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-149 recipes in 27 categories. Click a figure to see its code.
+153 recipes in 27 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -103,6 +103,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-button-styles"><img src="docs/images/cookbook/controls-button-styles.png" width="200" alt="Button styles"><br><sub>Button styles</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-button-on-data"><img src="docs/images/cookbook/controls-button-on-data.png" width="200" alt="A button on the data"><br><sub>A button on the data</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-clickable3-d"><img src="docs/images/cookbook/controls-clickable3-d.png" width="200" alt="Clickable 3D objects"><br><sub>Clickable 3D objects</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-push-button-and-switch"><img src="docs/images/cookbook/controls-push-button-and-switch.png" width="200" alt="A 3D push button and switch"><br><sub>A 3D push button and switch</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-toggle-styles"><img src="docs/images/cookbook/controls-toggle-styles.png" width="200" alt="Toggle styles"><br><sub>Toggle styles</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-sliders"><img src="docs/images/cookbook/controls-sliders.png" width="200" alt="Sliders"><br><sub>Sliders</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-drawn-context-menu"><img src="docs/images/cookbook/controls-drawn-context-menu.png" width="200" alt="A drawn context menu"><br><sub>A drawn context menu</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-menu-bar-and-dropdown"><img src="docs/images/cookbook/controls-menu-bar-and-dropdown.png" width="200" alt="A menu bar and a dropdown"><br><sub>A menu bar and a dropdown</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**
