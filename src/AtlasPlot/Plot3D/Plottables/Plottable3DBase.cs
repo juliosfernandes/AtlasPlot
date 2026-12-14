@@ -245,8 +245,12 @@ namespace AtlasPlot.Plot3D.Plottables
         // Not an interface contract: the hover state lives in Plot.CurrentHover (filled by the MouseMoveHover
         // response from IHitTestable hits). These are just the built-in plottables' own options for drawing it.
 
-        /// <summary>If true, this plottable highlights itself while it is <see cref="Plot.CurrentHover"/>.</summary>
-        public bool IsHighlightEnabled { get; set; } = true;
+        /// <summary>
+        /// If true, this plottable highlights the item under the mouse (a point or a face) while it is
+        /// <see cref="Plot.CurrentHover"/>. Off by default, as <see cref="IsSelectionEnabled"/>: on a touch screen
+        /// every tap is a hover, and a surface or a game piece should not light up where it is touched.
+        /// </summary>
+        public bool IsHighlightEnabled { get; set; }
 
         /// <summary>What a hover highlights: the element under the mouse or the whole plottable.</summary>
         public HighlightTarget HighlightTarget { get; set; } = HighlightTarget.Element;

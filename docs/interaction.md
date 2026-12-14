@@ -26,7 +26,8 @@ defaults in every figure, 2D or 3D.
 Moving the view (pan, zoom, rotate, autoscale) uses the axes' capabilities: an axes without one ignores the intent,
 as a 2D axes ignores Rotate. Selection, hover and dragging are methods of every axes, which passes them on to its
 plottables ([Plottables](plottables.md#capabilities)). The built-in 3D plottables select only when
-`IsSelectionEnabled` is true (off by default: a click on a surface does not light up a node or a face). In 3D, zooming to a rectangle centers the view on it and fits
+`IsSelectionEnabled` is true and highlight what is under the mouse only when `IsHighlightEnabled` is true (both off
+by default: a click or a tap on a surface does not light up a node or a face). In 3D, zooming to a rectangle centers the view on it and fits
 its larger side to the view. The recipe [The gestures and their intents](cookbook/interaction.md) prints the table.
 
 ## Touch (Blazor)
