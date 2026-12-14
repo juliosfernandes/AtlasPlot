@@ -134,7 +134,7 @@ input.Process(new LeftMouseUp(new Pixel(450, 360)));
 
 ## Select points in 3D with a rectangle
 
-The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle.
+The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle, once its IsSelectionEnabled is true.
 
 <img src="../images/cookbook/selection-select-region3-d.png" alt="Select points in 3D with a rectangle">
 
@@ -143,6 +143,7 @@ The same Ctrl + drag selects the points of a 3D scatter whose projection falls i
 ```cs
 Axes3D axes = figure.AddAxes3D();
 var cloud = axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 400), SampleData.RandomNormal(2, 400), SampleData.RandomNormal(3, 400));
+cloud.IsSelectionEnabled = true;   // 3D plottables select only when asked to
 
 var input = new UserInputProcessor(figure);
 input.Process(new KeyDown(Key.Control));
