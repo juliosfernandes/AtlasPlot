@@ -166,10 +166,10 @@ namespace AtlasPlot.Animations
     /// <summary>Ready-made settings for the player's own features.</summary>
     public static class PlayerMenuItems
     {
-        /// <summary>"Speed" with the overlay's <see cref="PlayerOverlay.Speeds"/> (or <paramref name="speeds"/>).</summary>
-        public static MenuChoice Speed(PlayerOverlay overlay, double[] speeds = null, string text = "Speed")
+        /// <summary>"Speed" with the overlay's <see cref="PlayerOverlay.Speeds"/>.</summary>
+        public static MenuChoice Speed(PlayerOverlay overlay, string text = "Speed")
         {
-            double[] list = speeds ?? overlay.Speeds;
+            double[] list = overlay.Speeds;
             AnimationPlayer player = overlay.Player;
             return new MenuChoice(text, list.Select(s => s == 1 ? "Normal" : PlayerOverlay.FormatSpeed(s)),
                 () => Array.FindIndex(list, s => Math.Abs(s - player.Speed) < 1e-9),

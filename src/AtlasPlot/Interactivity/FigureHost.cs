@@ -27,8 +27,8 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>
-        /// The figure shown. Its <see cref="Figure.Input"/> processor gets the actions (with the bindings and responses
-        /// set up with the figure); a new one is made if it has none.
+        /// The figure shown. Its <see cref="Figure.Input"/> processor gets the actions, with the bindings and responses
+        /// set up on it.
         /// </summary>
         public Figure Figure
         {
@@ -40,7 +40,7 @@ namespace AtlasPlot.Interactivity
                 {
                     figure = value;
                     if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
-                    Input = value.Input ?? new UserInputProcessor(value);
+                    Input = value.Input;
                     framesWanted = true;   // the new figure's updates run at least once
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;

@@ -74,7 +74,7 @@ namespace AtlasPlot.Interactivity
         private IInputElement captured;
 
         /// <summary>The processor of <paramref name="figure"/>, with the default bindings and actions.</summary>
-        public UserInputProcessor(Figure figure)
+        internal UserInputProcessor(Figure figure)
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
             Figure = figure;
@@ -84,7 +84,6 @@ namespace AtlasPlot.Interactivity
             RectangleStyles = CreateRectangleStyles();
             gestures = new GestureEngine(this);
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
-            figure.Input = this;            // the controls that show the figure use this one
         }
 
         /// <summary>

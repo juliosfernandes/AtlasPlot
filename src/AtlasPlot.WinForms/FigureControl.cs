@@ -34,7 +34,7 @@ namespace AtlasPlot.WinForms
 
     /// <summary>
     /// Windows Forms control that shows a <see cref="AtlasPlot.Figure"/>: one control for 2D, 3D and mixed figures,
-    /// interactive (mouse and keyboard go to <see cref="Input"/>, the figure's <see cref="UserInputProcessor"/>), with
+    /// interactive (mouse and keyboard go to <see cref="AtlasPlot.Figure.Input"/>, the figure's <see cref="UserInputProcessor"/>), with
     /// a context menu, and animation players (<see cref="PlayerOverlay"/>) that play, export and go fullscreen.
     /// The OpenGL surface (OpenTK's GLControl) is a private child: projects that use the control need no reference to
     /// OpenTK, only its DLLs next to the executable.
@@ -75,7 +75,7 @@ namespace AtlasPlot.WinForms
             timer.Start();
         }
 
-        /// <summary>The figure shown. Setting it gives it a new <see cref="Input"/> processor.</summary>
+        /// <summary>The figure shown; its <see cref="AtlasPlot.Figure.Input"/> processor gets the mouse and keys.</summary>
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Figure Figure
@@ -84,10 +84,6 @@ namespace AtlasPlot.WinForms
             set { host.Figure = value; }
         }
 
-        /// <summary>The figure's input processor: bindings, responses, events (see the Interaction docs).</summary>
-        [Browsable(false)]
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public UserInputProcessor Input { get { return host.Input; } }
 
         /// <summary>The host shared with the other controls: input, players, export, context menu items.</summary>
         [Browsable(false)]
@@ -114,19 +110,44 @@ namespace AtlasPlot.WinForms
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Exception LastRenderError { get; private set; }
 
-        /// <summary>Why the control draws with Skia although OpenGL was asked for (null if it was not given up).</summary>
+        /// <summary>
+        /// Why the control draws with Skia although OpenGL was asked for (null if it was not given up);
+        /// <see cref="LastRenderError"/> holds the exception.
+        /// </summary>
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public Exception FallbackReason { get; private set; }
+        public string FallbackReason { get; private set; }
+
+        /// <summary>Number of frames drawn so far.</summary>
+        [Browsable(false)]
+        public long FrameCount { get; private set; }
+
+        /// <summary>Raised after each frame is drawn.</summary>
+        public event EventHandler FrameDrawn;
+
+        /// <summary>True while the control is shown alone on the whole screen (<see cref="ToggleFullscreen"/>).</summary>
+        [Browsable(false)]
+        public bool IsFullscreen { get { return fullscreenForm != null; } }
 
         /// <summary>Shows the context menu on right click (default true): the figure's items plus save and copy.</summary>
         [DefaultValue(true)]
         public bool ShowContextMenu { get; set; } = true;
 
         /// <summary>Schedules a repaint (call it after changing the figure).</summary>
-        public override void Refresh()
+        public void Redraw()
         {
             if (surface != null) surface.Invalidate();
+        }
+
+        /// <summary>Schedules a repaint, as <see cref="Redraw"/>.</summary>
+        public override void Refresh() { Redraw(); }
+
+        private void FrameDone()
+        {
+            LastRenderError = null;
+            FrameCount++;
+            EventHandler handler = FrameDrawn;
+            if (handler != null) handler(this, EventArgs.Empty);
         }
 
         /// <summary>Sends keyboard focus to the drawing surface, where keys are handled.</summary>
@@ -193,7 +214,7 @@ namespace AtlasPlot.WinForms
         private void FallBackToSkia(Exception reason)
         {
             LastRenderError = reason;
-            FallbackReason = reason;
+            FallbackReason = reason.Message;
             System.Diagnostics.Trace.WriteLine("AtlasPlot: OpenGL unavailable, drawing with Skia: " + reason.Message);
             BeginInvoke((Action)(() => CreateSurface(false)));
         }
@@ -223,7 +244,7 @@ namespace AtlasPlot.WinForms
                 }
                 finally { skiaFrame.UnlockBits(bits); }
                 graphics.DrawImageUnscaled(skiaFrame, 0, 0);
-                LastRenderError = null;
+                FrameDone();
             }
             catch (Exception ex)
             {
@@ -258,7 +279,7 @@ namespace AtlasPlot.WinForms
                     host.PrepareFrame();
                     glRenderer.Render(Figure, w, h, 0);
                     gl.SwapBuffers();
-                    LastRenderError = null;
+                    FrameDone();
                 }
                 catch (Exception ex)
                 {
@@ -357,7 +378,7 @@ namespace AtlasPlot.WinForms
                 Key key = ToKey(e.KeyCode);
                 if (key != null) Send(new UA.KeyUp(key));
             };
-            c.LostFocus += (s, e) => Input.Reset();
+            c.LostFocus += (s, e) => host.Input.Reset();
         }
 
         private void Send(IUserAction action)
@@ -470,21 +491,23 @@ namespace AtlasPlot.WinForms
             })
             {
                 if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
-                ExportAnimation(overlay, dialog.FileName);
+                var unused = ExportAnimationAsync(overlay, dialog.FileName);
             }
         }
 
         /// <summary>
         /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> at the control's
-        /// size, on a background thread: the control keeps its last frame and ignores input until it is done.
+        /// size, on a background thread: the control keeps its last frame and ignores input until it is done. A failure
+        /// is also shown in a message box.
         /// </summary>
-        public void ExportAnimation(PlayerOverlay overlay, string path)
+        public System.Threading.Tasks.Task ExportAnimationAsync(PlayerOverlay overlay, string path)
         {
-            host.ExportAsync(overlay, path, surface.ClientSize.Width, surface.ClientSize.Height, a => BeginInvoke(a))
-                .ContinueWith(t => BeginInvoke((Action)(() =>
+            System.Threading.Tasks.Task export = host.ExportAsync(overlay, path, surface.ClientSize.Width, surface.ClientSize.Height, a => BeginInvoke(a));
+            export.ContinueWith(t => BeginInvoke((Action)(() =>
                     MessageBox.Show(FindForm(), "The export failed:\n" + t.Exception.GetBaseException().Message, "Export",
                                     MessageBoxButtons.OK, MessageBoxIcon.Warning))),
                     System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            return export;
         }
 
         /// <summary>Shows the control alone on the whole screen, or puts it back (Escape also leaves).</summary>

@@ -88,7 +88,7 @@ namespace AtlasPlot.Demo
                 }
                 if (control.IsOpenGL != (rendering == FigureRendering.OpenGL))
                 {
-                    report.AppendLine("  (fell back: " + (control.FallbackReason == null ? "?" : control.FallbackReason.Message) + ")");
+                    report.AppendLine("  (fell back: " + (control.FallbackReason ?? "?") + ")");
                     failed = 1;
                 }
                 report.AppendLine();

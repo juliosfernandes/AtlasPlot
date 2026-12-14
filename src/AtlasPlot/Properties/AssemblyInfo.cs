@@ -10,3 +10,4 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyFileVersion("0.1.0.0")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.OpenGL")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Benchmark")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Blazor")]

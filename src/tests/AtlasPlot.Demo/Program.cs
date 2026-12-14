@@ -102,7 +102,7 @@ namespace AtlasPlot.Demo
                 System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"),
                     "renderer: " + control.RendererInfo + "\r\n"
                     + "last error: " + (control.LastRenderError == null ? "none" : control.LastRenderError.Message) + "\r\n"
-                    + "fallback: " + (control.FallbackReason == null ? "none" : control.FallbackReason.Message) + "\r\n"
+                    + "fallback: " + (control.FallbackReason ?? "none") + "\r\n"
                     + string.Format(System.Globalization.CultureInfo.InvariantCulture,
                         "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n");
                 bool fellBack = control.LastRenderError != null && !control.IsOpenGL;

@@ -27,7 +27,7 @@ namespace AtlasPlot.Cookbook.Pages
             var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
             surface.ShowEdges = true;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.Unbind(FigureIntent.Rotate);                                  // the right drag no longer rotates
             input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // before the zoom rectangle
             Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
@@ -50,7 +50,7 @@ namespace AtlasPlot.Cookbook.Pages
             }
             axes.Plot.Legend.IsVisible = true;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], cloud.Zs[0])));
         }
 
@@ -63,7 +63,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Colorbar(surface, "z");
             axes.SetView(ViewPreset.XY);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.Unbind(FigureIntent.Rotate);
             input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Pan);
         }
@@ -80,7 +80,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);    // after adding everything: fixed limits, never rescaled
             probe.MoveTo(axes.Plot, 0.6, -1.2, true);         // initial position (for this figure); the mouse moves it
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Responses.Insert(0, probe);
         }
 
@@ -91,7 +91,7 @@ namespace AtlasPlot.Cookbook.Pages
             var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 31, 31);
             axes.Plot.Add.Annotation("Left-click the surface to mark points", Alignment.UpperLeft);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Responses.Insert(0, new ClickToMarkPoint(axes, surface));
             Simulate.Click(input, axes.GetPixel(new Coordinates3D(0, 1.6, SampleData.Peaks(0, 1.6))));
         }
@@ -106,7 +106,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.SetLimitsZ(-10, 10);                  // fixed limits: the view does not rescale mid-drag
             axes.Plot.Add.Colorbar(surface, "z");
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Responses.Insert(0, new DragVertexZ(axes, surface));
         }
 
@@ -123,7 +123,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Axes.SetLimits(-4, 4, -4, 4, 0, 3);
             plot.Axes.EqualScale = true;                       // a cube looks like a cube
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Responses.Insert(0, new DragObjects(axes, cube, pyramid, new[] { sphere }));
         }
     }

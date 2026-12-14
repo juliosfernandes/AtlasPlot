@@ -15,7 +15,7 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
             points.SelectionChanged += (sender, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
             input.Process(new LeftMouseDown(new Pixel(250, 150)));
             input.Process(new MouseMove(new Pixel(420, 320)));
@@ -28,7 +28,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
             input.Process(new LeftMouseDown(new Pixel(150, 100)));   // select a large region...
             input.Process(new MouseMove(new Pixel(500, 380)));
@@ -46,7 +46,7 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D points = axes.Add(new Scatter2D(xs, SampleData.Sin(21, amplitude: 2)));
             points.LineWidth = 1;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             Pixel first = axes.GetPixel(points.Xs[5], points.Ys[5]);
             Pixel second = axes.GetPixel(points.Xs[14], points.Ys[14]);
             input.Process(new LeftMouseDown(first));
@@ -63,7 +63,7 @@ namespace AtlasPlot.Cookbook.Pages
             double[] xs = SampleData.Linspace(0, 10, 21);
             Scatter2D points = axes.Add(new Scatter2D(xs, SampleData.Sin(21, amplitude: 2)));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
         }
 
@@ -74,7 +74,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200), ScottPlot.Colors.Gray);
             axes.Add(new Scatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200)));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
             input.Process(new LeftMouseDown(new Pixel(200, 120)));
             input.Process(new MouseMove(new Pixel(450, 360)));
@@ -88,7 +88,7 @@ namespace AtlasPlot.Cookbook.Pages
             var cloud = axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 400), SampleData.RandomNormal(2, 400), SampleData.RandomNormal(3, 400));
             cloud.IsSelectionEnabled = true;   // 3D plottables select only when asked to
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
             input.Process(new LeftMouseDown(new Pixel(260, 170)));
             input.Process(new MouseMove(new Pixel(390, 300)));
@@ -102,7 +102,7 @@ namespace AtlasPlot.Cookbook.Pages
             double[] xs = SampleData.RandomNormal(1, 60), ys = SampleData.RandomNormal(2, 60), zs = SampleData.RandomNormal(3, 60);
             axes.Plot.Add.ScatterPoints(xs, ys, zs);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
         }
 
@@ -112,7 +112,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             Scatter2D points = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300)));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.ActionStarting += (sender, e) =>
             {
                 if (e.Intent == FigureIntent.Delete) e.Changed = points.RemoveSelected() > 0;

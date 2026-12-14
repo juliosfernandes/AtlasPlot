@@ -20,7 +20,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.SetSize(640, 480);   // the size the figure is drawn at (a control does this)
             input.Process(new LeftMouseDown(new Pixel(220, 120)));
             input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
@@ -32,7 +32,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new LeftMouseDown(new Pixel(220, 120)));
             input.Process(new MouseMove(new Pixel(430, 330)));
             input.Process(new LeftMouseUp(new Pixel(430, 330)));
@@ -44,7 +44,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new LeftMouseDown(new Pixel(430, 330)));
             input.Process(new MouseMove(new Pixel(220, 120)));
         }
@@ -55,7 +55,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
             input.Process(new LeftMouseDown(new Pixel(250, 150)));
             input.Process(new MouseMove(new Pixel(420, 320)));
@@ -67,7 +67,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D axes = figure.AddAxes3D();
             axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new LeftMouseDown(new Pixel(280, 100)));
             input.Process(new MouseMove(new Pixel(420, 230)));
             input.Process(new LeftMouseUp(new Pixel(420, 230)));
@@ -79,7 +79,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D axes = figure.AddAxes3D();
             axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.ActionStarting += (sender, e) =>
             {
                 if (e.Intent == FigureIntent.Rotate) e.Cancel = true;
@@ -96,7 +96,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.DefaultActions[FigureIntent.AutoScale] = e =>
             {
                 axes.Plot.Axes.SetLimits(0, 100, -5, 5);
@@ -113,7 +113,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.ActionCompleted += (sender, e) =>
             {
                 if (e.Intent == FigureIntent.ZoomToRectangle)
@@ -139,7 +139,7 @@ namespace AtlasPlot.Cookbook.Pages
                 axes.Plot.Title("the button reset the view");
             };
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Process(new LeftMouseDown(new Pixel(570, 33)));   // on the button
             input.Process(new LeftMouseUp(new Pixel(570, 33)));
         }
@@ -154,7 +154,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.SetLimits(0, 8, 0, 6);
 
             var pressButton = new FigureIntent("PressButton");
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), pressButton);   // before SelectItem
             int clicks = 0;
             input.DefaultActions[pressButton] = e =>
@@ -177,7 +177,7 @@ namespace AtlasPlot.Cookbook.Pages
             bool locked = false;
 
             var toggleLock = new FigureIntent("ToggleLock");
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), toggleLock);
             input.DefaultActions[toggleLock] = e =>
             {
@@ -202,7 +202,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void ListBindings(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
         }
 
@@ -212,7 +212,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), FigureIntent.Pan);
             input.Bindings.Bind(Gesture.DoubleClick(MouseButton.Left), FigureIntent.AutoScale);
             input.Bindings.Bind(Gesture.KeyPress('R'), FigureIntent.AutoScale);
@@ -227,7 +227,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
 
             var measure = new FigureIntent("Measure", drag: DragKind.Rectangle);
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), measure);
             input.RectangleStyles[measure] = new RectangleStyle(new Color(255, 140, 0, 40), new Color(255, 140, 0), 2);
             input.DefaultActions[measure] = e =>
