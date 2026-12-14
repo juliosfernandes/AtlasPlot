@@ -145,6 +145,13 @@ namespace AtlasPlot
                 case HitTestPurpose.Highlight:
                     filter = p => p is IHighlightable || (p is Plot3D.Plottables.Plottable3DBase && ((Plot3D.Plottables.Plottable3DBase)p).IsHighlightEnabled);
                     break;
+                // built-in plottables take part when something listens to their events (sphere.Clicked += ...)
+                case HitTestPurpose.Click:
+                    filter = p => p is IClickable && (!(p is Plot3D.Plottables.Plottable3DBase) || ((Plot3D.Plottables.Plottable3DBase)p).WantsClicks);
+                    break;
+                case HitTestPurpose.Hover:
+                    filter = p => p is IHoverable && (!(p is Plot3D.Plottables.Plottable3DBase) || ((Plot3D.Plottables.Plottable3DBase)p).WantsHover);
+                    break;
                 default: filter = null; break;
             }
             return Plot.HitTest(ToLocal(pixel), HitTolerance, filter);   // the hit's pixels are viewport pixels

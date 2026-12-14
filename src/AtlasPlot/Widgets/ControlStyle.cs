@@ -1,0 +1,210 @@
+using System;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Widgets
+{
+    /// <summary>
+    /// The look of a control drawn in a figure (a <see cref="Button"/> element, a <see cref="Plottables.Button2D"/> on
+    /// the data): rounded corners, colors for each state (normal, under the mouse, pressed, disabled), a border, a soft
+    /// shadow and the text. Start from a preset (<see cref="Light"/>, <see cref="Dark"/>, <see cref="Accent"/>,
+    /// <see cref="Outline"/>) and change what you like; one style can be shared by several controls.
+    /// </summary>
+    public class ControlStyle
+    {
+        /// <summary>Radius of the corners, in pixels (half the height gives a pill).</summary>
+        public float CornerRadius { get; set; } = 8;
+
+        /// <summary>Space between the text and the left and right edges, in pixels (for controls sized by their text).</summary>
+        public float PaddingX { get; set; } = 14;
+
+        /// <summary>Space between the text and the top and bottom edges, in pixels.</summary>
+        public float PaddingY { get; set; } = 7;
+
+        /// <summary>Font family (null: the figure's default font).</summary>
+        public string FontName { get; set; }
+
+        /// <summary>Text size, in pixels.</summary>
+        public float FontSize { get; set; } = 13;
+
+        /// <summary>Bold text.</summary>
+        public bool Bold { get; set; }
+
+        /// <summary>Background.</summary>
+        public Color Fill { get; set; } = new Color(255, 255, 255);
+
+        /// <summary>Background under the mouse.</summary>
+        public Color HoverFill { get; set; } = new Color(243, 244, 246);
+
+        /// <summary>Background while pressed.</summary>
+        public Color PressedFill { get; set; } = new Color(229, 231, 235);
+
+        /// <summary>Background when disabled.</summary>
+        public Color DisabledFill { get; set; } = new Color(249, 250, 251);
+
+        /// <summary>Text color.</summary>
+        public Color TextColor { get; set; } = new Color(17, 24, 39);
+
+        /// <summary>Text color when disabled.</summary>
+        public Color DisabledTextColor { get; set; } = new Color(156, 163, 175);
+
+        /// <summary>Border color (transparent: no border).</summary>
+        public Color BorderColor { get; set; } = new Color(209, 213, 219);
+
+        /// <summary>Border color under the mouse.</summary>
+        public Color HoverBorderColor { get; set; } = new Color(156, 163, 175);
+
+        /// <summary>Border width, in pixels (0: no border).</summary>
+        public float BorderWidth { get; set; } = 1;
+
+        /// <summary>Shadow color (transparent: no shadow).</summary>
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 38);
+
+        /// <summary>Blur of the shadow, in pixels.</summary>
+        public float ShadowBlur { get; set; } = 4;
+
+        /// <summary>How far down the shadow falls, in pixels.</summary>
+        public float ShadowOffsetY { get; set; } = 1.5f;
+
+        /// <summary>A copy, to change without changing the controls that share this one.</summary>
+        public ControlStyle Clone() { return (ControlStyle)MemberwiseClone(); }
+
+        /// <summary>White with a light gray border and a soft shadow (the default).</summary>
+        public static ControlStyle Light() { return new ControlStyle(); }
+
+        /// <summary>Dark gray with white text, for dark figures.</summary>
+        public static ControlStyle Dark()
+        {
+            return new ControlStyle
+            {
+                Fill = new Color(31, 41, 55), HoverFill = new Color(55, 65, 81), PressedFill = new Color(17, 24, 39),
+                DisabledFill = new Color(31, 41, 55, 140), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
+                BorderColor = new Color(75, 85, 99), HoverBorderColor = new Color(107, 114, 128), ShadowColor = new Color(0, 0, 0, 80),
+            };
+        }
+
+        /// <summary>Filled with <paramref name="color"/> (default a vivid blue), white bold text, no border: the main action.</summary>
+        public static ControlStyle Accent(Color? color = null)
+        {
+            Color c = color ?? new Color(37, 99, 235);
+            return new ControlStyle
+            {
+                Fill = c, HoverFill = Shade(c, 0.88f), PressedFill = Shade(c, 0.76f), DisabledFill = Mix(c, new Color(255, 255, 255), 0.55f),
+                TextColor = new Color(255, 255, 255), DisabledTextColor = new Color(255, 255, 255, 200), Bold = true,
+                BorderColor = new Color(0, 0, 0, 0), HoverBorderColor = new Color(0, 0, 0, 0), BorderWidth = 0,
+                ShadowColor = new Color(c.R, c.G, c.B, 90), ShadowBlur = 6, ShadowOffsetY = 2,
+            };
+        }
+
+        /// <summary>Transparent with a border and text in <paramref name="color"/>; tinted under the mouse.</summary>
+        public static ControlStyle Outline(Color? color = null)
+        {
+            Color c = color ?? new Color(37, 99, 235);
+            return new ControlStyle
+            {
+                Fill = new Color(255, 255, 255, 0), HoverFill = new Color(c.R, c.G, c.B, 20), PressedFill = new Color(c.R, c.G, c.B, 45),
+                DisabledFill = new Color(255, 255, 255, 0), TextColor = c, DisabledTextColor = Mix(c, new Color(255, 255, 255), 0.55f),
+                BorderColor = c, HoverBorderColor = Shade(c, 0.85f), BorderWidth = 1.5f, ShadowColor = new Color(0, 0, 0, 0),
+            };
+        }
+
+        private static Color Shade(Color c, float f)
+        {
+            return new Color((byte)(c.R * f), (byte)(c.G * f), (byte)(c.B * f), c.A);
+        }
+
+        private static Color Mix(Color a, Color b, float t)
+        {
+            return new Color((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t), a.A);
+        }
+    }
+
+    /// <summary>The state a control is drawn in.</summary>
+    public enum ControlState
+    {
+        /// <summary>At rest.</summary>
+        Normal,
+
+        /// <summary>Under the mouse.</summary>
+        Hover,
+
+        /// <summary>Pressed.</summary>
+        Pressed,
+
+        /// <summary>Disabled: grayed out, ignores the pointer.</summary>
+        Disabled,
+    }
+
+    /// <summary>Draws controls with a <see cref="ControlStyle"/> on a Skia canvas.</summary>
+    public static class ControlPainter
+    {
+        /// <summary>The state from the flags of a control.</summary>
+        public static ControlState StateOf(bool enabled, bool pressed, bool hover)
+        {
+            return !enabled ? ControlState.Disabled : pressed ? ControlState.Pressed : hover ? ControlState.Hover : ControlState.Normal;
+        }
+
+        /// <summary>Width and height a control needs for <paramref name="text"/> with <paramref name="style"/>'s font and padding.</summary>
+        public static SKSize Measure(string text, ControlStyle style)
+        {
+            using (SKPaint paint = TextPaint(style, style.TextColor))
+            {
+                float width = string.IsNullOrEmpty(text) ? 0 : paint.MeasureText(text);
+                SKFontMetrics m = paint.FontMetrics;
+                return new SKSize(width + 2 * style.PaddingX, (m.Descent - m.Ascent) + 2 * style.PaddingY);
+            }
+        }
+
+        /// <summary>Draws the background, border, shadow and centered <paramref name="text"/> of a control in <paramref name="rect"/>.</summary>
+        public static void Draw(SKCanvas canvas, PixelRect rect, ControlStyle style, ControlState state, string text)
+        {
+            if (style == null) style = ControlStyle.Light();
+            bool pressed = state == ControlState.Pressed;
+            // pressed: half a pixel down, without its shadow, as if pushed in
+            float dy = pressed ? 0.5f : 0;
+            var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f + dy, rect.Right - 0.5f, rect.Bottom - 0.5f + dy);
+            float radius = Math.Max(0, Math.Min(style.CornerRadius, Math.Min(r.Width, r.Height) / 2));
+
+            Color fill = state == ControlState.Disabled ? style.DisabledFill
+                : pressed ? style.PressedFill : state == ControlState.Hover ? style.HoverFill : style.Fill;
+            using (var paint = new SKPaint { Color = Sk(fill), Style = SKPaintStyle.Fill, IsAntialias = true })
+            {
+                if (!pressed && state != ControlState.Disabled && style.ShadowColor.A > 0)
+                    paint.ImageFilter = SKImageFilter.CreateDropShadow(0, style.ShadowOffsetY, style.ShadowBlur / 2, style.ShadowBlur / 2, Sk(style.ShadowColor));
+                canvas.DrawRoundRect(r, radius, radius, paint);
+            }
+
+            Color border = state == ControlState.Hover || pressed ? style.HoverBorderColor : style.BorderColor;
+            if (style.BorderWidth > 0 && border.A > 0)
+            {
+                float inset = style.BorderWidth / 2 - 0.5f;
+                SKRect b = inset > 0 ? new SKRect(r.Left + inset, r.Top + inset, r.Right - inset, r.Bottom - inset) : r;
+                using (var paint = new SKPaint { Color = Sk(border), Style = SKPaintStyle.Stroke, StrokeWidth = style.BorderWidth, IsAntialias = true })
+                    canvas.DrawRoundRect(b, radius, radius, paint);
+            }
+
+            if (string.IsNullOrEmpty(text)) return;
+            using (SKPaint paint = TextPaint(style, state == ControlState.Disabled ? style.DisabledTextColor : style.TextColor))
+            {
+                SKFontMetrics m = paint.FontMetrics;
+                canvas.Save();
+                canvas.ClipRect(r);
+                canvas.DrawText(text, r.MidX, r.MidY - (m.Ascent + m.Descent) / 2, paint);
+                canvas.Restore();
+            }
+        }
+
+        private static SKPaint TextPaint(ControlStyle style, Color color)
+        {
+            string family = string.IsNullOrEmpty(style.FontName) ? ScottPlot.Fonts.Default : style.FontName;
+            return new SKPaint
+            {
+                Color = Sk(color), TextSize = style.FontSize, IsAntialias = true, SubpixelText = true, TextAlign = SKTextAlign.Center,
+                Typeface = ScottPlot.Fonts.GetTypeface(family, style.Bold, false),
+            };
+        }
+
+        private static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
+    }
+}

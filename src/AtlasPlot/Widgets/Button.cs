@@ -10,9 +10,11 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// A push button drawn in the figure, over the axes: <see cref="Click"/> is raised when it is pressed and
-    /// released with the left button. Place it like any element (a <see cref="FigureRect"/>, an inset of an axes, ...).
+    /// released with the left button (or a finger). It lights up under the mouse and looks the way its
+    /// <see cref="Style"/> says (<see cref="ControlStyle.Light"/> by default: rounded, a soft shadow). Place it like any
+    /// element (a <see cref="FigureRect"/>, an inset of an axes, ...).
     /// </summary>
-    public class Button : FigureElement, ISkiaRenderable, IInputElement
+    public class Button : FigureElement, ISkiaRenderable, IInputElement, IHoverable
     {
         /// <summary>A button with no text.</summary>
         public Button() { }
@@ -32,19 +34,29 @@ namespace AtlasPlot.Widgets
         /// <summary>True while the left button is held down on it.</summary>
         public bool IsPressed { get; private set; }
 
+        /// <summary>True while the mouse is over it.</summary>
+        public bool IsPointerOver { get; private set; }
+
         /// <summary>False to show the button grayed out and ignore clicks.</summary>
         public bool IsEnabled { get; set; } = true;
 
-        /// <summary>Background color.</summary>
-        public Color FillColor { get; set; } = new Color(245, 245, 245);
-        /// <summary>Background color while pressed.</summary>
-        public Color PressedFillColor { get; set; } = new Color(210, 225, 245);
-        /// <summary>Border color.</summary>
-        public Color LineColor { get; set; } = new Color(150, 150, 150);
-        /// <summary>Text color.</summary>
-        public Color FontColor { get; set; } = Colors.Black;
-        /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 13;
+        /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
+        public ControlStyle Style { get; set; } = ControlStyle.Light();
+
+        /// <summary>Background color (<see cref="ControlStyle.Fill"/> of <see cref="Style"/>).</summary>
+        public Color FillColor { get { return Style.Fill; } set { Style.Fill = value; } }
+
+        /// <summary>Background color while pressed (<see cref="ControlStyle.PressedFill"/>).</summary>
+        public Color PressedFillColor { get { return Style.PressedFill; } set { Style.PressedFill = value; } }
+
+        /// <summary>Border color (<see cref="ControlStyle.BorderColor"/>).</summary>
+        public Color LineColor { get { return Style.BorderColor; } set { Style.BorderColor = value; } }
+
+        /// <summary>Text color (<see cref="ControlStyle.TextColor"/>).</summary>
+        public Color FontColor { get { return Style.TextColor; } set { Style.TextColor = value; } }
+
+        /// <summary>Text size, in pixels (<see cref="ControlStyle.FontSize"/>).</summary>
+        public float FontSize { get { return Style.FontSize; } set { Style.FontSize = value; } }
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
@@ -77,22 +89,14 @@ namespace AtlasPlot.Widgets
             return IsPressed ? InputResult.Primary : InputResult.None;
         }
 
+        void IHoverable.OnPointerEntered(PointerEventArgs e) { IsPointerOver = true; }
+
+        void IHoverable.OnPointerExited(PointerEventArgs e) { IsPointerOver = false; }
+
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f);
-            Color back = IsPressed ? PressedFillColor : FillColor;
-            using (var fill = new SKPaint { Color = new SKColor(back.R, back.G, back.B, back.A), Style = SKPaintStyle.Fill, IsAntialias = true })
-                canvas.DrawRoundRect(r, 4, 4, fill);
-            using (var border = new SKPaint { Color = new SKColor(LineColor.R, LineColor.G, LineColor.B, LineColor.A), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = true })
-                canvas.DrawRoundRect(r, 4, 4, border);
-            if (string.IsNullOrEmpty(Text)) return;
-            Color ink = IsEnabled ? FontColor : new Color(150, 150, 150);
-            using (var text = new SKPaint { Color = new SKColor(ink.R, ink.G, ink.B, ink.A), TextSize = FontSize, IsAntialias = true, TextAlign = SKTextAlign.Center })
-            {
-                SKFontMetrics m = text.FontMetrics;
-                canvas.DrawText(Text, rect.Center.X, rect.Center.Y - (m.Ascent + m.Descent) / 2, text);
-            }
+            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Text);
         }
     }
 }

@@ -97,6 +97,7 @@
     <Compile Include="Capabilities\AxesCapabilities.cs" />
     <Compile Include="Capabilities\HitTestResult.cs" />
     <Compile Include="Capabilities\PlottableCapabilities.cs" />
+    <Compile Include="Capabilities\PointerCapabilities.cs" />
     <Compile Include="Expressions\AlgebraicParser.cs" />
     <Compile Include="Figure.cs" />
     <Compile Include="FigureElement.cs" />
@@ -164,6 +165,7 @@
     <Compile Include="Plot3D\SceneTransform.cs" />
     <Compile Include="Plot3D\StlModel.cs" />
     <Compile Include="Plot3D\TickGenerators\NumericAutomatic.cs" />
+    <Compile Include="Plottables\Button2D.cs" />
     <Compile Include="Plottables\Scatter2D.cs" />
     <Compile Include="Primitives\AxisLimits3D.cs" />
     <Compile Include="Primitives\Coordinates3D.cs" />
@@ -182,6 +184,7 @@
     <Compile Include="Skia\SvgTextOutlines.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
     <Compile Include="Widgets\Button.cs" />
+    <Compile Include="Widgets\ControlStyle.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
