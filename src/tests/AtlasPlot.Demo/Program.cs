@@ -68,7 +68,10 @@ namespace AtlasPlot.Demo
                 try
                 {
                     result = Check(form.View, path);
-                    if (InspectorCheck(form.Inspector, path) > 0) result = 1;
+                    // opened, closed and opened again: it must work every time
+                    form.OpenInspector().FindForm().Close();
+                    Application.DoEvents();
+                    if (InspectorCheck(form.OpenInspector(), path) > 0) result = 1;
                 }
                 catch (Exception ex) { System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"), "smoke test failed: " + ex); }
                 form.Close();
@@ -116,6 +119,21 @@ namespace AtlasPlot.Demo
         }
     }
 
+    /// <summary>The property inspector of the demo, in a window of its own.</summary>
+    internal sealed class InspectorForm : Form
+    {
+        public InspectorForm()
+        {
+            Text = "AtlasPlot · Properties";
+            ShowInTaskbar = false;
+            FormBorderStyle = FormBorderStyle.SizableToolWindow;
+            Inspector = new FigureInspector { Dock = DockStyle.Fill };
+            Controls.Add(Inspector);
+        }
+
+        public FigureInspector Inspector { get; private set; }
+    }
+
     /// <summary>The demo window: a list of figures on the left, the figure on the right, the renderer below.</summary>
     internal sealed class DemoForm : Form
     {
@@ -123,12 +141,34 @@ namespace AtlasPlot.Demo
         private readonly StatusStrip status = new StatusStrip();
         private readonly ToolStripStatusLabel renderer = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         private readonly ToolStripDropDownButton mode = new ToolStripDropDownButton("Renderer");
-        private readonly ToolStripButton properties = new ToolStripButton("Properties") { CheckOnClick = true, Checked = true };
-        private readonly FigureInspector inspector = new FigureInspector { Dock = DockStyle.Right, Width = 400 };
-        private readonly Splitter inspectorSplitter = new Splitter { Dock = DockStyle.Right };
+        private readonly ToolStripButton properties = new ToolStripButton("⚙ Properties") { ToolTipText = "Open the property inspector" };
+        private InspectorForm inspectorForm;
 
-        /// <summary>The property panel.</summary>
-        public FigureInspector Inspector { get { return inspector; } }
+        /// <summary>
+        /// The property inspector, in a window of its own (not a dialog: the demo stays usable beside it). Made when
+        /// first opened, and again after it was closed.
+        /// </summary>
+        public FigureInspector OpenInspector()
+        {
+            if (inspectorForm == null || inspectorForm.IsDisposed)
+            {
+                inspectorForm = new InspectorForm();
+                inspectorForm.FormClosed += (s, e) => inspectorForm = null;
+                // beside the demo window, on the right, when there is room
+                Rectangle screen = Screen.FromControl(this).WorkingArea;
+                inspectorForm.StartPosition = FormStartPosition.Manual;
+                inspectorForm.Bounds = new Rectangle(Math.Min(Right, screen.Right - 420), Top, 420, Math.Min(Height, screen.Height));
+                inspectorForm.Show(this);   // owned: it stays above the demo and closes with it
+            }
+            else
+            {
+                if (inspectorForm.WindowState == FormWindowState.Minimized) inspectorForm.WindowState = FormWindowState.Normal;
+                inspectorForm.Activate();
+            }
+            inspectorForm.Inspector.View = control;
+            inspectorForm.Inspector.Figure = control == null ? null : control.Figure;
+            return inspectorForm.Inspector;
+        }
         private FigureControl control;
 
         /// <summary>The control showing the figure.</summary>
@@ -164,10 +204,8 @@ namespace AtlasPlot.Demo
             status.Items.Add(renderer);
             status.Items.Add(properties);
             status.Items.Add(mode);
-            properties.CheckedChanged += (s, e) => inspector.Visible = inspectorSplitter.Visible = properties.Checked;
+            properties.Click += (s, e) => OpenInspector();
 
-            Controls.Add(inspectorSplitter);
-            Controls.Add(inspector);
             Controls.Add(new Splitter { Dock = DockStyle.Left });
             Controls.Add(list);
             Controls.Add(status);
@@ -190,8 +228,12 @@ namespace AtlasPlot.Demo
             }
             try { control.Figure = entry.Create(); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, entry.Name); }
-            inspector.View = control;
-            inspector.Figure = control.Figure;
+            if (inspectorForm != null)
+            {
+                // the open inspector follows the figure shown
+                inspectorForm.Inspector.View = control;
+                inspectorForm.Inspector.Figure = control.Figure;
+            }
             UpdateStatus();
         }
 
@@ -205,7 +247,7 @@ namespace AtlasPlot.Demo
         {
             if (control == null) return;
             renderer.Text = control.RendererInfo + (control.LastRenderError != null ? "  ·  " + control.LastRenderError.Message : "");
-            if (inspector.Visible) inspector.RefreshValues();   // the camera turns, animations play
+            if (inspectorForm != null && inspectorForm.Visible) inspectorForm.Inspector.RefreshValues();   // the camera turns, animations play
         }
 
         private sealed class Entry
