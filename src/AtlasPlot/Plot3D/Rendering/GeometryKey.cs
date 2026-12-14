@@ -4,7 +4,7 @@ using Tick = ScottPlot.Tick;
 namespace AtlasPlot.Plot3D.Rendering
 {
     /// <summary>FNV-1a hash builder used to detect when cached geometry is stale.</summary>
-    public struct GeometryKey
+    internal struct GeometryKey
     {
         private const long Offset = unchecked((long)14695981039346656037UL);
         private const long Prime = 1099511628211L;
@@ -49,7 +49,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// A <see cref="MeshData"/> rebuilt only when its <see cref="GeometryKey"/> changes (the modern replacement for an
     /// OpenGL display list). Camera moves only change the draw matrix, so the mesh is reused as is.
     /// </summary>
-    public sealed class CachedGeometry
+    internal sealed class CachedGeometry
     {
         private long key;
         private bool valid;

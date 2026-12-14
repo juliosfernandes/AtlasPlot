@@ -11,7 +11,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// <see cref="Line"/>/<see cref="Quad"/>/<see cref="Rect"/>, then <see cref="DrawLines"/> or
     /// <see cref="DrawTriangles"/>, which send them to the frame's <see cref="IRenderBackend"/>.
     /// </summary>
-    public sealed class PrimitiveRenderer
+    internal sealed class PrimitiveRenderer
     {
         private readonly List<float> buffer = new List<float>();
         private readonly MeshData scratch = new MeshData();

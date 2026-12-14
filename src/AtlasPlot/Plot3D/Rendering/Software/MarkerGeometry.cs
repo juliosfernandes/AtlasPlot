@@ -9,7 +9,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// Outlines of marker shapes in screen pixels, shared by 2D engines (SVG, Skia) so markers look the
     /// same as the OpenGL shader version. All sizes are screen pixels, independent of data units.
     /// </summary>
-    public static class MarkerGeometry
+    internal static class MarkerGeometry
     {
         /// <summary>Polygon vertices for square, diamond and triangle shapes centered at (cx, cy).</summary>
         public static Pixel[] Polygon(MarkerShape shape, float cx, float cy, float size)
