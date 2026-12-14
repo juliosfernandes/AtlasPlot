@@ -21,7 +21,7 @@ namespace AtlasPlot.Cookbook.Pages
             points.DragMode = DragMode.Item;
             points.Dragged += (sender, e) => axes.Plot.Title(string.Format("point {0}: y = {1:0.00}", points.DraggedIndex, points.Ys[points.DraggedIndex]));
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             Pixel from = axes.GetPixel(points.Xs[5], points.Ys[5]);
             input.Process(new LeftMouseDown(from));
             input.Process(new MouseMove(new Pixel(from.X, from.Y - 120)));
@@ -37,7 +37,7 @@ namespace AtlasPlot.Cookbook.Pages
             moved.MarkerColor = Colors.Red;
             moved.DragMode = DragMode.Plottable;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             Pixel from = axes.GetPixel(moved.Xs[0], moved.Ys[0]);
             input.Process(new LeftMouseDown(from));
             input.Process(new MouseMove(new Pixel(from.X + 150, from.Y)));
@@ -51,7 +51,7 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]));
             points.DragMode = DragMode.Item;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.ActionStarting += (sender, e) =>
             {
                 if (e.Intent == FigureIntent.DragItem) e.Pixel = new Pixel(e.Start.X, e.Pixel.Y);
@@ -69,7 +69,7 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]));
             points.DragMode = DragMode.Selection;
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left, Modifiers.Control), FigureIntent.DragItem);   // Ctrl + drag on a point drags it
             input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Alt), FigureIntent.DragItem);
             input.ActionStarting += (sender, e) =>
@@ -90,7 +90,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
             var line = axes.Plot.Add.VerticalLine(30);
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             Action<FigureActionEventArgs> defaultDrag = input.DefaultActions[FigureIntent.DragItem];
             bool onLine = false;
             input.DefaultActions[FigureIntent.DragItem] = e =>

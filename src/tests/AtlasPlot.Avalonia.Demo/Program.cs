@@ -62,7 +62,7 @@ namespace AtlasPlot.Avalonia.Demo
                     FigureView view = window.View;
                     File.WriteAllText(Smoke, "renderer: " + view.RendererInfo + "\nframes: " + view.FrameCount
                         + "\nlast error: " + (view.LastRenderError == null ? "none" : view.LastRenderError.Message)
-                        + "\nfallback: " + (view.FallbackReason == null ? "none" : view.FallbackReason.Message) + "\n");
+                        + "\nfallback: " + (view.FallbackReason ?? "none") + "\n");
                     ExitCode = view.FrameCount > 0 && view.LastRenderError == null ? 0 : 1;
                     desktop.Shutdown(ExitCode);
                 }, TimeSpan.FromSeconds(5));

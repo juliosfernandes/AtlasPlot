@@ -39,7 +39,7 @@ namespace AtlasPlot.Avalonia
 
     /// <summary>
     /// Avalonia control that shows a <see cref="AtlasPlot.Figure"/>: one control for 2D, 3D and mixed figures,
-    /// interactive (pointer and keys go to <see cref="Input"/>, the figure's <see cref="UserInputProcessor"/>), with a
+    /// interactive (pointer and keys go to <see cref="AtlasPlot.Figure.Input"/>, the figure's <see cref="UserInputProcessor"/>), with a
     /// context menu, and animation players (<see cref="PlayerOverlay"/>) that play, export and go fullscreen. The
     /// figure is laid out in device-independent pixels with Skia, and in physical pixels with OpenGL.
     /// </summary>
@@ -71,15 +71,13 @@ namespace AtlasPlot.Avalonia
             timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
         }
 
-        /// <summary>The figure shown. Setting it gives it a new <see cref="Input"/> processor.</summary>
+        /// <summary>The figure shown; its <see cref="AtlasPlot.Figure.Input"/> processor gets the mouse and keys.</summary>
         public Figure Figure
         {
             get { return host.Figure; }
             set { host.Figure = value; }
         }
 
-        /// <summary>The figure's input processor: bindings, responses, events (see the Interaction docs).</summary>
-        public UserInputProcessor Input { get { return host.Input; } }
 
         /// <summary>The host shared with the other controls: input, players, export, context menu items.</summary>
         public FigureHost Host { get { return host; } }
@@ -96,11 +94,25 @@ namespace AtlasPlot.Avalonia
         /// <summary>The exception of the last frame that failed (or why OpenGL was given up), or null.</summary>
         public Exception LastRenderError { get; private set; }
 
-        /// <summary>Why the view draws with Skia although OpenGL was asked for (null if it was not given up).</summary>
-        public Exception FallbackReason { get; private set; }
+        /// <summary>
+        /// Why the view draws with Skia although OpenGL was asked for (null if it was not given up);
+        /// <see cref="LastRenderError"/> holds the exception.
+        /// </summary>
+        public string FallbackReason { get; private set; }
 
         /// <summary>Number of frames drawn so far.</summary>
         public long FrameCount { get; private set; }
+
+        /// <summary>Raised on the UI thread after each frame is drawn.</summary>
+        public event EventHandler FrameDrawn;
+
+        // called on the render thread
+        private void FrameDone()
+        {
+            FrameCount++;
+            LastRenderError = null;
+            if (FrameDrawn != null) Dispatcher.UIThread.Post(() => { EventHandler handler = FrameDrawn; if (handler != null) handler(this, EventArgs.Empty); });
+        }
 
         /// <summary>Shows the context menu on right click (default true): the figure's items plus save image and export.</summary>
         public bool ShowContextMenu { get; set; } = true;
@@ -158,7 +170,7 @@ namespace AtlasPlot.Avalonia
         {
             if (!(surface is GlSurface)) return;
             LastRenderError = reason;
-            FallbackReason = reason;
+            FallbackReason = reason.Message;
             RendererInfo = "Skia";
             UseSurface(new SkiaSurface(this));
         }
@@ -248,7 +260,7 @@ namespace AtlasPlot.Avalonia
         protected override void OnLostFocus(global::Avalonia.Interactivity.RoutedEventArgs e)
         {
             base.OnLostFocus(e);
-            Input.Reset();
+            host.Input.Reset();
         }
 
         private static AtlasPlot.Interactivity.Key ToKey(global::Avalonia.Input.Key key)
@@ -441,8 +453,7 @@ namespace AtlasPlot.Avalonia
                     {
                         view.host.PrepareFrame();
                         lock (view.host.Sync) SkiaBackend.Render(view.host.Figure, canvas, w, h);
-                        view.FrameCount++;
-                        view.LastRenderError = null;
+                        view.FrameDone();
                     }
                     catch (Exception ex) { view.LastRenderError = ex; }
                     finally { canvas.Restore(); }
@@ -500,8 +511,7 @@ namespace AtlasPlot.Avalonia
                 {
                     view.host.PrepareFrame();
                     lock (view.host.Sync) renderer.Render(view.host.Figure, w, h, fb);
-                    view.FrameCount++;
-                    view.LastRenderError = null;
+                    view.FrameDone();
                 }
                 catch (Exception ex)
                 {

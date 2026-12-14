@@ -18,7 +18,7 @@ using LineStyle = ScottPlot.LineStyle;
 namespace AtlasPlot.Animations
 {
     /// <summary>Parts of the player's control bar (see <see cref="PlayerOverlay.ElementAt"/>).</summary>
-    public enum PlayerElement
+    internal enum PlayerElement
     {
         /// <summary>Nothing.</summary>
         None,
@@ -98,7 +98,7 @@ namespace AtlasPlot.Animations
         }
 
         /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor processor, IUserAction action)
+        InputResult IInputElement.Execute(UserInputProcessor processor, IUserAction action)
         {
             return input.Execute(UserAction.Offset(action, -LastRect.Left, -LastRect.Top), processor.Keys);
         }
@@ -149,7 +149,7 @@ namespace AtlasPlot.Animations
         public bool IsFullscreen { get; set; }
 
         /// <summary>Element under the mouse (the host may show a hand cursor over buttons).</summary>
-        public PlayerElement Hover { get; internal set; }
+        internal PlayerElement Hover { get; set; }
 
         /// <summary>Mouse position while over the progress bar, for the time tooltip.</summary>
         internal float HoverX { get; set; }
@@ -157,10 +157,10 @@ namespace AtlasPlot.Animations
         internal bool MouseInside { get; set; }
 
         /// <summary>True while the user drags the scrubber.</summary>
-        public bool IsScrubbing { get; internal set; }
+        internal bool IsScrubbing { get; set; }
 
         /// <summary>True when the bar is shown (paused, scrubbing, or the mouse moved recently).</summary>
-        public bool IsBarShown
+        internal bool IsBarShown
         {
             get
             {
@@ -175,19 +175,19 @@ namespace AtlasPlot.Animations
         /// True when the overlay looks different from the last frame drawn (the bar appeared or hid, the play/pause
         /// flash is fading). The host polls it with <see cref="AnimationPlayer.Update"/>.
         /// </summary>
-        public bool NeedsRedraw()
+        internal bool NeedsRedraw()
         {
             return IsBarShown != lastDrawnVisible || FlashAlpha() > 0;
         }
 
         /// <summary>Records mouse movement (shows the bar).</summary>
-        public void NoteActivity()
+        internal void NoteActivity()
         {
             lastActivity = DateTime.UtcNow;
         }
 
         /// <summary>Shows the big play or pause symbol in the middle for a moment.</summary>
-        public void Flash(bool play)
+        internal void Flash(bool play)
         {
             flashPlay = play;
             flashStart = DateTime.UtcNow;
@@ -226,7 +226,7 @@ namespace AtlasPlot.Animations
         private float TimeTextX { get { return 8 + (ShowLoop ? 4 : 3) * ButtonSize + 8; } }
 
         /// <summary>The element at a pixel (as of the last frame drawn).</summary>
-        public PlayerElement ElementAt(Pixel p)
+        internal PlayerElement ElementAt(Pixel p)
         {
             if (lastSize.Width <= 0 || p.Y < 0 || p.X < 0 || p.X > lastSize.Width || p.Y > lastSize.Height) return PlayerElement.None;
             if (IsMenuOpen && menuPanel.Width > 0 && p.X >= menuPanel.Left && p.X <= menuPanel.Right && p.Y >= menuPanel.Top && p.Y <= menuPanel.Bottom)
@@ -240,7 +240,7 @@ namespace AtlasPlot.Animations
         }
 
         /// <summary>Time in seconds under a pixel of the progress bar.</summary>
-        public double TimeAt(float x)
+        internal double TimeAt(float x)
         {
             double f = (x - ProgressLeft) / Math.Max(1, ProgressRight - ProgressLeft);
             return Math.Max(0, Math.Min(1, f)) * Player.Duration;
@@ -507,7 +507,7 @@ namespace AtlasPlot.Animations
         private const float MenuRowHeight = 36, MenuSeparatorHeight = 9, MenuFont = 14, MenuPad = 16;
 
         /// <summary>True while the settings menu is open.</summary>
-        public bool IsMenuOpen { get { return pages.Count > 0; } }
+        internal bool IsMenuOpen { get { return pages.Count > 0; } }
 
         /// <summary>Row under the mouse (index into the visible rows), or -1.</summary>
         internal int MenuHover { get; set; } = -1;
@@ -540,7 +540,7 @@ namespace AtlasPlot.Animations
         /// Where <paramref name="item"/> is drawn in the open menu (last frame), for automation and tests. False if the
         /// menu is closed or the item is not on the current page.
         /// </summary>
-        public bool TryGetMenuItemBounds(PlayerMenuItem item, out PixelRect bounds)
+        internal bool TryGetMenuItemBounds(PlayerMenuItem item, out PixelRect bounds)
         {
             bounds = new PixelRect();
             if (!IsMenuOpen || pages[pages.Count - 1].Items == null) return false;
@@ -551,7 +551,7 @@ namespace AtlasPlot.Animations
         }
 
         /// <summary>Where option <paramref name="index"/> is drawn while a choice's page is open (last frame).</summary>
-        public bool TryGetMenuOptionBounds(int index, out PixelRect bounds)
+        internal bool TryGetMenuOptionBounds(int index, out PixelRect bounds)
         {
             bounds = new PixelRect();
             if (!IsMenuOpen || pages[pages.Count - 1].Choice == null) return false;
@@ -785,7 +785,7 @@ namespace AtlasPlot.Animations
         #endregion
 
         /// <summary>"1:05" or "1:02:03".</summary>
-        public static string FormatTime(double seconds)
+        internal static string FormatTime(double seconds)
         {
             if (double.IsNaN(seconds) || seconds < 0) seconds = 0;
             int s = (int)Math.Floor(seconds + 1e-6);

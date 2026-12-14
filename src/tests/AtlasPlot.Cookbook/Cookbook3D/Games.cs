@@ -11,7 +11,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D axes = figure.AddAxes3D();
             var golf = new SurfaceGolf(axes, SampleData.Peaks);   // the course, the ball, the hole and the rules
 
-            var input = new UserInputProcessor(figure);
+            var input = figure.Input;
             input.Bindings.Unbind(Gesture.Drag(MouseButton.Left));                  // the left button aims at the ball...
             input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // ...and turns the view elsewhere
             input.Responses.Insert(0, golf);

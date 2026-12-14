@@ -20,7 +20,7 @@ namespace AtlasPlot.Blazor
 {
     /// <summary>
     /// Blazor component that shows a <see cref="AtlasPlot.Figure"/>, drawn by Skia in the browser (WebAssembly): one
-    /// component for 2D, 3D and mixed figures, interactive (mouse and keys go to <see cref="Input"/>, the figure's
+    /// component for 2D, 3D and mixed figures, interactive (mouse and keys go to <see cref="AtlasPlot.Figure.Input"/>, the figure's
     /// <see cref="UserInputProcessor"/>), with a context menu (the figure's items, save as PNG or SVG) and animation
     /// players that play, export a GIF and go fullscreen. It fills its parent; size it with <see cref="Style"/>.
     /// On touch screens, fingers become the same mouse gestures (see <see cref="TouchGestures"/>): a tap clicks, a long
@@ -65,7 +65,7 @@ namespace AtlasPlot.Blazor
         [Inject]
         private IJSRuntime JS { get; set; }
 
-        /// <summary>The figure shown. A new figure gets a new <see cref="Input"/> processor.</summary>
+        /// <summary>The figure shown; its <see cref="AtlasPlot.Figure.Input"/> processor gets the mouse and keys.</summary>
         [Parameter]
         public Figure Figure { get; set; }
 
@@ -77,8 +77,6 @@ namespace AtlasPlot.Blazor
         [Parameter]
         public bool ShowContextMenu { get; set; } = true;
 
-        /// <summary>The figure's input processor: bindings, responses, events (see the Interaction docs).</summary>
-        public UserInputProcessor Input { get { return host.Input; } }
 
         /// <summary>The host shared with the other controls: input, players, export, context menu items.</summary>
         public FigureHost Host { get { return host; } }
@@ -96,11 +94,11 @@ namespace AtlasPlot.Blazor
         public void Redraw() { host.RequestRedraw(); }
 
         /// <summary>
-        /// How the figure is drawn (default <see cref="FigureViewRendering.Auto"/>: the 3D axes on the GPU with WebGL2
+        /// How the figure is drawn (default <see cref="FigureRendering.Auto"/>: the 3D axes on the GPU with WebGL2
         /// where the browser has it, otherwise everything with Skia on the CPU). Read when the component starts.
         /// </summary>
         [Parameter]
-        public FigureViewRendering Rendering { get; set; } = FigureViewRendering.Auto;
+        public FigureRendering Rendering { get; set; } = FigureRendering.Auto;
 
         /// <summary>What draws the figure: "WebGL2 (GPU name)" or "Skia (CPU)"; empty until the first frame.</summary>
         public string RendererInfo { get; private set; } = "";
@@ -137,7 +135,7 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(7, "onwheel", EventCallback.Factory.Create<WheelEventArgs>(this, OnWheel));
             b.AddAttribute(9, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyDown(ToKey(e.Key)))));
             b.AddAttribute(10, "onkeyup", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyUp(ToKey(e.Key)))));
-            b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => Input.Reset()));
+            b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => host.Input.Reset()));
             b.AddAttribute(14, "onpointerdown", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerDown));
             b.AddAttribute(15, "onpointermove", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerMove));
             b.AddAttribute(16, "onpointerup", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
@@ -243,7 +241,7 @@ namespace AtlasPlot.Blazor
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
                 await module.InvokeVoidAsync("init", element);
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
-                if (Rendering != FigureViewRendering.Skia) await ChooseWebGlAsync();
+                if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }
             else if (useGl && !glStarted) StartWebGl();
         }
@@ -531,7 +529,7 @@ namespace AtlasPlot.Blazor
                     }
                     if (pinchPanning) host.Send(new UA.MouseMove(mid));
                     // spreading or closing them zooms at their middle, one wheel notch at a time
-                    double step = Math.Max(1.01, Input.WheelZoomFactor);
+                    double step = Math.Max(1.01, host.Input.WheelZoomFactor);
                     while (d / pinchDistance > step) { host.Send(new UA.MouseWheelUp(mid)); pinchDistance *= (float)step; pinchZoomed = true; }
                     while (pinchDistance / d > step) { host.Send(new UA.MouseWheelDown(mid)); pinchDistance /= (float)step; pinchZoomed = true; }
                     pinchLast = mid;
@@ -714,8 +712,12 @@ namespace AtlasPlot.Blazor
         {
             if (module == null) return;
             bool on = await module.InvokeAsync<bool>("toggleFullscreen", element);
+            IsFullscreen = on;
             host.SetFullscreen(on);
         }
+
+        /// <summary>True while the component fills the screen (<see cref="ToggleFullscreenAsync"/>).</summary>
+        public bool IsFullscreen { get; private set; }
 
         #endregion
     }

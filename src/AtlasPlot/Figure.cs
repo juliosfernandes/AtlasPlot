@@ -26,11 +26,19 @@ namespace AtlasPlot
         public Color Background { get; set; } = Colors.White;
 
         /// <summary>
-        /// The input processor of this figure: the last <see cref="Interactivity.UserInputProcessor"/> made for it
-        /// (null until one is). A control showing the figure sends its mouse, touch and keyboard there, so bindings and
-        /// responses set up with the figure (<c>new UserInputProcessor(figure)</c>) work in every control.
+        /// The input processor of this figure, made with it: bindings, responses and events. Every control that shows the
+        /// figure sends its mouse, touch and keyboard here, so what is set up on it works in all of them.
         /// </summary>
-        public Interactivity.UserInputProcessor Input { get; internal set; }
+        public Interactivity.UserInputProcessor Input
+        {
+            get
+            {
+                if (input == null) input = new Interactivity.UserInputProcessor(this);
+                return input;
+            }
+        }
+
+        private Interactivity.UserInputProcessor input;
 
         /// <summary>
         /// Code the controls run right before each frame they draw, such as a simulation or a game; see

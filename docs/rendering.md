@@ -57,7 +57,7 @@ the image files; `new FigureControl(FigureRendering.Skia)` asks for that directl
 `LastRenderError` tell what happened. The OpenGL surface is OpenTK's GLControl, a private child: an application
 needs no reference to OpenTK, only its DLLs next to the executable.
 
-The control sends mouse and keys to the figure's `UserInputProcessor` (`control.Input`), shows the context menu
+The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
 `PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress on the bar,
 and fullscreen.

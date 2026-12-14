@@ -2,7 +2,7 @@
 
 # Interaction
 
-One `UserInputProcessor` per figure (namespace `AtlasPlot.Interactivity`) turns mouse and keyboard actions into
+One `UserInputProcessor` per figure, `figure.Input` (namespace `AtlasPlot.Interactivity`), turns mouse and keyboard actions into
 *intents* for the topmost axes under the mouse. Which gesture performs which intent is a table, `input.Bindings`,
 that you can change entirely; what each intent does is another, `input.DefaultActions`. Both start with the same
 defaults in every figure, 2D or 3D.

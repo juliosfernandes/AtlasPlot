@@ -1,7 +1,7 @@
 namespace AtlasPlot.Blazor
 {
     /// <summary>How a <see cref="FigureView"/> draws its figure.</summary>
-    public enum FigureViewRendering
+    public enum FigureRendering
     {
         /// <summary>The 3D axes on the GPU with WebGL2 where the browser has it, otherwise Skia.</summary>
         Auto,
