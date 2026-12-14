@@ -213,7 +213,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
         {
-            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.GetColor(0.5) };
+            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.ColorAt(0.5) };
         }
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
@@ -289,7 +289,7 @@ namespace AtlasPlot.Plot3D.Plottables
                     positions[v * 3] = (float)Xs[i, j];
                     positions[v * 3 + 1] = (float)Ys[i, j];
                     positions[v * 3 + 2] = (float)Zs[i, j];
-                    Color c = solidColor ?? colormap.GetColor(zRange.Normalize(ColorValue(i, j)));
+                    Color c = solidColor ?? colormap.ColorAt(zRange.Normalize(ColorValue(i, j)));
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                     if (c.A < 255) translucentColors = true;
                 }

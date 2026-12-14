@@ -114,9 +114,9 @@ namespace AtlasPlot.Plot3D.Plottables
             return new LegendItem
             {
                 LabelText = LegendText,
-                LineColor = colormap != null ? colormap.GetColor(0.5) : LineColor,
+                LineColor = colormap != null ? colormap.ColorAt(0.5) : LineColor,
                 LineWidth = LineWidth,
-                MarkerColor = colormap != null ? colormap.GetColor(0.5) : MarkerColor,
+                MarkerColor = colormap != null ? colormap.ColorAt(0.5) : MarkerColor,
                 MarkerSize = MarkerSize,
             };
         }
@@ -141,7 +141,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 colors = new float[n * 4];
                 for (int i = 0; i < n; i++)
                 {
-                    Vector4 c = colormap.GetColor(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4();
+                    Vector4 c = colormap.ColorAt(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4();
                     colors[i * 4] = c.X; colors[i * 4 + 1] = c.Y; colors[i * 4 + 2] = c.Z; colors[i * 4 + 3] = c.W;
                 }
             }

@@ -109,7 +109,7 @@ namespace AtlasPlot.Plot3D.Plottables
             {
                 float f = (float)i / n;
                 float y = bottom - f * height;
-                var c = Source.Colormap.GetColor(f).ToVector4();
+                var c = Source.Colormap.ColorAt(f).ToVector4();
                 for (int side = 0; side < 2; side++)
                 {
                     int v = i * 2 + side;

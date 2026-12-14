@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using ScottPlot;
+using IColormap = ScottPlot.IColormap;
 
 namespace AtlasPlot
 {
@@ -113,6 +114,17 @@ namespace AtlasPlot
         {
             double span = range.Span;
             return span > 0 ? (value - range.Min) / span : 0.5;
+        }
+
+        /// <summary>
+        /// The colormap's color at <paramref name="fraction"/>, clamped to [0, 1] (NaN gives the first color): ScottPlot's
+        /// colormaps index a table with it and throw outside that range.
+        /// </summary>
+        public static Color ColorAt(this IColormap colormap, double fraction)
+        {
+            if (double.IsNaN(fraction) || fraction < 0) fraction = 0;
+            else if (fraction > 1) fraction = 1;
+            return colormap.GetColor(fraction);
         }
 
         private static bool IsFinite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
