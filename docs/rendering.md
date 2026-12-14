@@ -57,6 +57,13 @@ the image files; `new FigureControl(FigureRendering.Skia)` asks for that directl
 `LastRenderError` tell what happened. The OpenGL surface is OpenTK's GLControl, a private child: an application
 needs no reference to OpenTK, only its DLLs next to the executable.
 
+`FigureInspector` (also in `AtlasPlot.WinForms`) is a property panel: a tree of the figure's elements, plottables and
+parts, and a `PropertyGrid` that edits every public property and field of the selected one, nested objects
+included. Colors (text `#RRGGBBAA`, the color dialog, the R, G, B, A parts), fonts (the installed families, the font
+dialog), line patterns, marker shapes, colormaps and palettes (drawn in the lists), structs (edited part by part)
+and interfaces (a list of their implementations) have their own editors. Set its `Figure` and its `View` (the
+`FigureControl`, redrawn after each change); the WinForms demo shows it on the right.
+
 The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
 `PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress on the bar,
