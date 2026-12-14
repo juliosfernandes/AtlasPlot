@@ -323,6 +323,37 @@ namespace AtlasPlot.Cookbook.Pages
             glass.Open();
         }
 
+        [Recipe("Frosted glass", "BackdropBlur in a PanelStyle or a MenuStyle blurs what lies below the panel or the menu, under a translucent fill: frosted glass. The presets Frosted and FrostedDark set both. The plot below is drawn again, blurred, only where the glass is; vector output (SVG, PDF) leaves the blur out. Here a dark frosted panel and a light frosted menu over a heatmap.")]
+        public static void FrostedGlass(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var data = new double[60, 80];
+            for (int r = 0; r < 60; r++)
+                for (int c = 0; c < 80; c++)
+                    data[r, c] = Math.Sin(c / 9.0) * Math.Cos(r / 7.0) + 0.5 * Math.Sin((r + c) / 5.0);
+            axes.Plot.Add.Heatmap(data);
+            axes.Plot.Axes.Margins(0, 0);
+
+            var panel = new HoverPanel("Layers", PanelIcon.Tune) { Style = PanelStyle.FrostedDark(), ButtonStyle = ControlStyle.Dark() };
+            figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+            ToggleStyle toggle = ToggleStyle.Ios();
+            toggle.LabelColor = new Color(243, 244, 246);
+            toggle.TrackOffColor = new Color(255, 255, 255, 60);
+            panel.Add(new ToggleSwitch("Contours", true) { Style = toggle });
+            panel.Add(new ToggleSwitch("Colorbar") { Style = toggle });
+            panel.Add(new Slider("Opacity", 0, 1, 0.7) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            panel.Open();
+            PopupMenu.Show(figure, new[]
+            {
+                new FigureMenuItem("Autoscale", null) { Shortcut = "Home" },
+                FigureMenuItem.Check("Interpolate", true, null),
+                FigureMenuItem.Separator(),
+                new FigureMenuItem("Save image…", null) { Shortcut = "Ctrl+S" },
+            }, new Pixel(70, 160), MenuStyle.Frosted());
+        }
+
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
     }
 }

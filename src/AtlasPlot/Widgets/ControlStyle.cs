@@ -226,6 +226,21 @@ namespace AtlasPlot.Widgets
             return paint;
         }
 
+        /// <summary>A soft shadow around <paramref name="shape"/>, only outside it (a translucent shape is not darkened).</summary>
+        internal static void DrawShadow(SKCanvas canvas, SKRoundRect shape, Color color, float blur, float dy)
+        {
+            if (color.A == 0 || blur <= 0) return;
+            canvas.Save();
+            canvas.ClipRoundRect(shape, SKClipOperation.Difference, true);
+            using (var paint = new SKPaint { Color = Sk(color), IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur / 2) })
+            using (var moved = new SKRoundRect(shape))
+            {
+                moved.Offset(0, dy);
+                canvas.DrawRoundRect(moved, paint);
+            }
+            canvas.Restore();
+        }
+
         /// <summary>An antialiased stroke paint.</summary>
         internal static SKPaint Stroke(Color color, float width)
         {

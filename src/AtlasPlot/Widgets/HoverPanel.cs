@@ -80,6 +80,12 @@ namespace AtlasPlot.Widgets
         /// <summary>How far down the shadow falls.</summary>
         public float ShadowOffsetY { get; set; } = 6;
 
+        /// <summary>
+        /// Frosted glass: blur of what lies below the panel, in pixels (0: none). Use it with a translucent
+        /// <see cref="FillColor"/>. The plot below is drawn again for it (not in SVG and PDF).
+        /// </summary>
+        public float BackdropBlur { get; set; }
+
         /// <summary>A copy to change without touching this one.</summary>
         public PanelStyle Clone() { return (PanelStyle)MemberwiseClone(); }
 
@@ -94,6 +100,22 @@ namespace AtlasPlot.Widgets
                 FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TitleColor = new Color(243, 244, 246),
                 ShadowColor = new Color(0, 0, 0, 90),
             };
+        }
+
+        /// <summary>Frosted glass: a translucent white panel over the plot, blurred.</summary>
+        public static PanelStyle Frosted()
+        {
+            return new PanelStyle { FillColor = new Color(255, 255, 255, 140), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 16, ShadowColor = new Color(0, 0, 0, 40) };
+        }
+
+        /// <summary>Dark frosted glass: a translucent dark panel over the plot, blurred (give its controls dark styles too).</summary>
+        public static PanelStyle FrostedDark()
+        {
+            PanelStyle s = Dark();
+            s.FillColor = new Color(17, 24, 39, 150);
+            s.BorderColor = new Color(255, 255, 255, 40);
+            s.BackdropBlur = 16;
+            return s;
         }
 
         /// <summary>A translucent white panel: the plot shows through it.</summary>
@@ -118,14 +140,25 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The panel's background: it takes the clicks between the controls so they do not reach the plot.</summary>
-        private sealed class Surface : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+        private sealed class Surface : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
         {
+            public float BackdropBlur { get { return owner.Style.BackdropBlur; } }
+            public IEnumerable<SKRoundRect> BackdropShapes
+            {
+                get
+                {
+                    PixelRect r = owner.panelRect;
+                    yield return new SKRoundRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom), owner.Style.CornerRadius);
+                }
+            }
             private readonly HoverPanel owner;
             public Surface(HoverPanel owner) { this.owner = owner; IsVisible = false; ZOrder = 900; }
-            public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options) { owner.DrawPanel(canvas, rect); }
+            public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options) { owner.DrawPanel(canvas, owner.panelRect); }
             InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
             {
-                return action is IMouseAction && !(action is MouseMove) ? InputResult.Consumed : InputResult.None;
+                // the margin around the panel is only room for its shadow
+                var mouse = action as IMouseAction;
+                return mouse != null && !(action is MouseMove) && owner.panelRect.Contains(mouse.Pixel) ? InputResult.Consumed : InputResult.None;
             }
             void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
             void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
@@ -136,6 +169,7 @@ namespace AtlasPlot.Widgets
         private IFrameUpdate closing;
         private double closeStart = double.NaN;
         private bool pressed;
+        private PixelRect panelRect;
 
         /// <summary>A panel titled <paramref name="title"/> (null: no title) behind a <paramref name="icon"/> button.</summary>
         public HoverPanel(string title = null, PanelIcon icon = PanelIcon.Gear)
@@ -188,7 +222,7 @@ namespace AtlasPlot.Widgets
         public IEnumerable<FigureElement> Controls { get { return rows.Select(r => r.Element); } }
 
         /// <summary>The rectangle of the open panel, in figure pixels (from the last layout).</summary>
-        public PixelRect PanelRect { get { return surface.LastRect; } }
+        public PixelRect PanelRect { get { return panelRect; } }
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
@@ -272,7 +306,9 @@ namespace AtlasPlot.Widgets
             y = Math.Max(2, Math.Min(height - h - 2, y));
             x = (float)Math.Round(x);
             y = (float)Math.Round(y);
-            surface.Placement = new PixelPlacement(new PixelRect(x, x + w, y + h, y));
+            panelRect = new PixelRect(x, x + w, y + h, y);
+            float m = (float)Math.Ceiling(s.ShadowBlur * 1.5f + Math.Abs(s.ShadowOffsetY));   // room for the shadow
+            surface.Placement = new PixelPlacement(new PixelRect(x - m, x + w + m, y + h + m, y - m));
 
             float top = y + s.Padding + TitleHeight;
             foreach (Row row in rows)
@@ -285,7 +321,7 @@ namespace AtlasPlot.Widgets
         private bool Inside(Pixel p)
         {
             const float slack = 8;   // crossing the gap between the button and the panel does not close it
-            PixelRect b = LastRect, panel = surface.LastRect;
+            PixelRect b = LastRect, panel = panelRect;
             bool inButton = p.X >= b.Left - slack && p.X <= b.Right + slack && p.Y >= b.Top - slack && p.Y <= b.Bottom + slack;
             bool inPanel = IsOpen && p.X >= panel.Left - slack && p.X <= panel.Right + slack && p.Y >= panel.Top - slack && p.Y <= panel.Bottom + slack;
             return inButton || inPanel;
@@ -378,7 +414,9 @@ namespace AtlasPlot.Widgets
         {
             PanelStyle s = Style;
             var r = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
-            using (SKPaint fill = ControlPainter.Fill(s.FillColor, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY))
+            using (var shape = new SKRoundRect(r, s.CornerRadius))
+                ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY);
+            using (SKPaint fill = ControlPainter.Fill(s.FillColor))
                 canvas.DrawRoundRect(r, s.CornerRadius, s.CornerRadius, fill);
             if (s.BorderColor.A > 0 && s.BorderWidth > 0)
             {

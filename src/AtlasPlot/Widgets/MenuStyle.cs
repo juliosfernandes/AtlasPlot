@@ -54,6 +54,12 @@ namespace AtlasPlot.Widgets
         /// <summary>How far down the shadow falls.</summary>
         public float ShadowOffsetY { get; set; } = 5;
 
+        /// <summary>
+        /// Frosted glass: blur of what lies below the menu, in pixels (0: none). Use it with a translucent
+        /// <see cref="FillColor"/>. The plot below is drawn again for it (not in SVG and PDF).
+        /// </summary>
+        public float BackdropBlur { get; set; }
+
         /// <summary>A copy to change without touching this one.</summary>
         public MenuStyle Clone() { return (MenuStyle)MemberwiseClone(); }
 
@@ -70,6 +76,28 @@ namespace AtlasPlot.Widgets
                 HoverFillColor = new Color(55, 65, 81), HoverTextColor = new Color(255, 255, 255),
                 SeparatorColor = new Color(55, 65, 81), CheckColor = new Color(96, 165, 250), ShadowColor = new Color(0, 0, 0, 90),
             };
+        }
+
+        /// <summary>Frosted glass: a translucent white panel over a blurred plot.</summary>
+        public static MenuStyle Frosted()
+        {
+            return new MenuStyle
+            {
+                FillColor = new Color(255, 255, 255, 150), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 14,
+                HoverFillColor = new Color(0, 0, 0, 22), SeparatorColor = new Color(0, 0, 0, 30), ShadowColor = new Color(0, 0, 0, 40),
+            };
+        }
+
+        /// <summary>Dark frosted glass: a translucent dark panel over a blurred plot.</summary>
+        public static MenuStyle FrostedDark()
+        {
+            MenuStyle s = Dark();
+            s.FillColor = new Color(17, 24, 39, 160);
+            s.BorderColor = new Color(255, 255, 255, 40);
+            s.HoverFillColor = new Color(255, 255, 255, 36);
+            s.SeparatorColor = new Color(255, 255, 255, 40);
+            s.BackdropBlur = 14;
+            return s;
         }
 
         /// <summary>White panel whose highlight is filled with <paramref name="color"/> (default blue) and white text.</summary>

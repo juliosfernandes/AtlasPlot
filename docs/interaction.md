@@ -75,6 +75,9 @@ the hit test of their axes, so a 3D object behind another does not get the point
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click
   outside). On a touch screen a tap opens it and a tap outside closes it. `panel.Add(control)` stacks any element in
   it; `PanelStyle` (`Light`, `Dark`, `Glass`) is its look, and `Side` where it opens.
+- Frosted glass: `BackdropBlur` in a `PanelStyle` or a `MenuStyle` blurs what lies below, under a translucent fill
+  (presets `Frosted` and `FrostedDark`). The plot below is drawn again, blurred, only where the glass is, also over
+  a GPU-drawn 3D axes; SVG and PDF leave the blur out.
 - The context menu is such a menu, the same in every control, with `figure.Input.ContextMenuStyle` as its look.
   Set `figure.Input.DrawsContextMenus = false` for the control's native menu instead.
 
