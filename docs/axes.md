@@ -19,7 +19,7 @@ coordinate system of its own.
 | Axes | Coordinate system | Status |
 |---|---|---|
 | `Axes2D` | Cartesian 2D, drawn by [ScottPlot](https://scottplot.net) 5: build its content on `axes.Plot` | available |
-| `AxesPolar` | polar, drawn by ScottPlot's polar axis: `AddLine(radii, degrees)`, `ToCoordinates(...)` | available |
+| `AxesPolar` | polar, drawn by ScottPlot's polar axis: `ToCoordinates(radii, degrees)` for `Plot.Add.*` | available |
 | `Axes3D` | Cartesian 3D, the Plot3D engine: build its content on `axes.Plot` (`axes.Plot.Add.Surface(...)`) | available |
 | cylindrical, spherical | 3D transformations | planned |
 

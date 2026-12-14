@@ -76,7 +76,7 @@ namespace AtlasPlot.Cookbook
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
-            foreach (var c in centers) limits = limits.Expand(c.X, c.Y, c.Z);
+            foreach (var c in centers) limits = limits.Expanded(c.X, c.Y, c.Z);
             return limits;
         }
 

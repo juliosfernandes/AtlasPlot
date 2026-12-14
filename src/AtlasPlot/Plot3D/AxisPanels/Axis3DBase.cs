@@ -226,7 +226,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
             {
                 // degenerate: fall back to "away from the box center"
                 Pixel center;
-                axes.TryGetPixel(l.CenterCoordinates, out center);
+                axes.TryGetPixel(l.Center, out center);
                 best = (p0 - center).Normalized();
                 if (best.Length() < 0.5f) best = new Pixel(0, 1);
             }

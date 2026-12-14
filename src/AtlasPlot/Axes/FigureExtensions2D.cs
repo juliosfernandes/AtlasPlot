@@ -36,19 +36,14 @@ namespace AtlasPlot
             return figure.Add(new AxesPolar(), placement);
         }
 
-        /// <summary>Creates a grid of 2D axes (matplotlib's <c>plt.subplots(rows, columns)</c>), returned as [row, column].</summary>
-        public static Axes2D[,] Subplots2D(this Figure figure, int rows, int columns)
-        {
-            return figure.Subplots(rows, columns, () => new Axes2D());
-        }
-
         /// <summary>
-        /// Creates a grid of 2D axes whose X limits (<paramref name="shareX"/>) and/or Y limits (<paramref name="shareY"/>)
-        /// are shared by all of them, like matplotlib's <c>plt.subplots(rows, columns, sharex=True)</c>.
+        /// Creates a grid of 2D axes (matplotlib's <c>plt.subplots(rows, columns)</c>), returned as [row, column]. With
+        /// <paramref name="shareX"/> and/or <paramref name="shareY"/>, all of them share their X and/or Y limits, like
+        /// <c>plt.subplots(rows, columns, sharex=True)</c>. For other axes, <see cref="Figure.Subplots{T}"/> takes how to make each.
         /// </summary>
-        public static Axes2D[,] Subplots2D(this Figure figure, int rows, int columns, bool shareX, bool shareY = false)
+        public static Axes2D[,] Subplots(this Figure figure, int rows, int columns, bool shareX = false, bool shareY = false)
         {
-            Axes2D[,] axes = figure.Subplots2D(rows, columns);
+            Axes2D[,] axes = figure.Subplots(rows, columns, () => new Axes2D());
             foreach (Axes2D a in axes)
             {
                 if (shareX && a != axes[0, 0]) axes[0, 0].ShareX(a);

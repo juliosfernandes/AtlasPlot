@@ -83,19 +83,19 @@ namespace AtlasPlot
                     rawAzimuth = camera.Azimuth;
                     rawElevation = camera.Elevation;
                 }
-                rawAzimuth += (float)azimuth;
-                rawElevation = Math.Max(-90, Math.Min(90, rawElevation + (float)elevation));
+                rawAzimuth += azimuth;
+                rawElevation = Math.Max(-90, Math.Min(90, rawElevation + elevation));
                 camera.Azimuth = camera.SnapToStep(rawAzimuth);
                 camera.Elevation = camera.SnapToStep(rawElevation);
                 snappedAzimuth = camera.Azimuth;
                 snappedElevation = camera.Elevation;
             }
-            else camera.Orbit((float)azimuth, (float)elevation);
+            else camera.Orbit(azimuth, elevation);
             AutoZoomOnRender = false;
             PushView();
         }
 
-        private float rawAzimuth, rawElevation, snappedAzimuth = float.NaN, snappedElevation = float.NaN;
+        private double rawAzimuth, rawElevation, snappedAzimuth = float.NaN, snappedElevation = float.NaN;
 
         /// <inheritdoc/>
         public void Pan(float dx, float dy)

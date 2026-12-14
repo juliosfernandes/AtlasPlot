@@ -67,7 +67,7 @@ namespace AtlasPlot.Overlays
         public static RectangleStyle Zoom { get { return new RectangleStyle(new Color(0, 170, 0, 45), new Color(0, 140, 0, 200)); } }
 
         /// <summary>Translucent red: reset the view (dragged right to left).</summary>
-        public static RectangleStyle Reset { get { return new RectangleStyle(new Color(220, 0, 0, 40), new Color(200, 0, 0, 200)); } }
+        public static RectangleStyle AutoScale { get { return new RectangleStyle(new Color(220, 0, 0, 40), new Color(200, 0, 0, 200)); } }
 
         /// <summary>Translucent blue: select what is inside (Ctrl, dragged left to right).</summary>
         public static RectangleStyle Select { get { return new RectangleStyle(new Color(0, 110, 230, 40), new Color(0, 90, 210, 200)); } }

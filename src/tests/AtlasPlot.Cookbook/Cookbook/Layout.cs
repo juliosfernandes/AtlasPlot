@@ -5,10 +5,10 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(2, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
     public static class Layout
     {
-        [Recipe("A grid of subplots", "Subplots2D(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].", Svg = true)]
+        [Recipe("A grid of subplots", "Subplots(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].", Svg = true)]
         public static void Subplots(Figure figure)
         {
-            Axes2D[,] axes = figure.Subplots2D(2, 2);
+            Axes2D[,] axes = figure.Subplots(2, 2);
 
             axes[0, 0].Plot.Add.Signal(SampleData.Sin(100));
             axes[0, 1].Plot.Add.Signal(SampleData.Sin(100, amplitude: 1, phase: 1.5));
@@ -96,10 +96,10 @@ namespace AtlasPlot.Cookbook.Pages
             player.Seek(10);
         }
 
-        [Recipe("Shared X axes", "Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]
+        [Recipe("Shared X axes", "Subplots(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.")]
         public static void SharedX(Figure figure)
         {
-            Axes2D[,] axes = figure.Subplots2D(2, 1, shareX: true);
+            Axes2D[,] axes = figure.Subplots(2, 1, shareX: true);
 
             double[] xs1 = SampleData.Linspace(0, 6, 61);
             double[] xs2 = SampleData.Linspace(2, 10, 81);
