@@ -26,12 +26,12 @@ With DragMode.Item a left drag on a point moves that point (its values in Xs and
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2)));
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
 points.LineWidth = 1;
 points.DragMode = DragMode.Item;
 points.Dragged += (sender, e) => axes.Plot.Title(string.Format("point {0}: y = {1:0.00}", points.DraggedIndex, points.Ys[points.DraggedIndex]));
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 Pixel from = axes.GetPixel(points.Xs[5], points.Ys[5]);
 input.Process(new LeftMouseDown(from));
 input.Process(new MouseMove(new Pixel(from.X, from.Y - 120)));
@@ -50,12 +50,12 @@ With DragMode.Plottable a drag on any point moves all the points of the plottabl
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D fixedPoints = axes.Add(new Scatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40)));
-Scatter2D moved = axes.Add(new Scatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40)));
+Scatter2D fixedPoints = axes.AddScatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40));
+Scatter2D moved = axes.AddScatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40));
 moved.MarkerColor = Colors.Red;
 moved.DragMode = DragMode.Plottable;
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 Pixel from = axes.GetPixel(moved.Xs[0], moved.Ys[0]);
 input.Process(new LeftMouseDown(from));
 input.Process(new MouseMove(new Pixel(from.X + 150, from.Y)));
@@ -74,10 +74,10 @@ DragItem is an intent like the others: ActionStarting can change its pixel. Here
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]));
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
 points.DragMode = DragMode.Item;
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 input.ActionStarting += (sender, e) =>
 {
     if (e.Intent == FigureIntent.DragItem) e.Pixel = new Pixel(e.Start.X, e.Pixel.Y);
@@ -100,10 +100,10 @@ DragMode.Selection moves the selected points together. By default Ctrl + drag se
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]));
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
 points.DragMode = DragMode.Selection;
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left, Modifiers.Control), FigureIntent.DragItem);   // Ctrl + drag on a point drags it
 input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Alt), FigureIntent.DragItem);
 input.ActionStarting += (sender, e) =>
@@ -132,7 +132,7 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
 var line = axes.Plot.Add.VerticalLine(30);
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 Action<FigureActionEventArgs> defaultDrag = input.DefaultActions[FigureIntent.DragItem];
 bool onLine = false;
 input.DefaultActions[FigureIntent.DragItem] = e =>

@@ -15,7 +15,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## A polar curve
 
-AddLine takes radii and angles in degrees. Here a rose, r = cos(3θ).
+ToCoordinates turns radii and angles in degrees into points for any ScottPlot plottable. Here a rose, r = cos(3θ).
 
 <img src="../images/cookbook/polar-rose.png" alt="A polar curve">
 
@@ -28,7 +28,7 @@ for (int i = 0; i < degrees.Length; i++)
     radii[i] = Math.Cos(3 * degrees[i] * Math.PI / 180);
 
 AxesPolar axes = figure.AddAxesPolar();
-axes.AddLine(radii, degrees);
+axes.Plot.Add.ScatterLine(axes.ToCoordinates(radii, degrees));
 ```
 
 <a id="polar-side-by-side"></a>
@@ -55,7 +55,7 @@ cartesian.Plot.YLabel("radius");
 
 AxesPolar polar = figure.AddAxesPolar(grid[0, 1]);
 polar.SetRadius(3, circles: 3);
-polar.AddLine(radii, degrees);
+polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
 ```
 
 ---

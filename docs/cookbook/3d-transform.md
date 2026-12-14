@@ -153,10 +153,11 @@ var overlay = new Animations.PlayerOverlay(player)
     ShowSettings = true,   // the gear
     ShowSpeed = false,     // speed and loop are in the menu instead
     ShowLoop = false,
+    Speeds = new double[] { 0.5, 1, 2, 4, 8, 16 },
 };
 Surface3D ground = axes.Plot.GetPlottables<Surface3D>().First();
 
-overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Speed(overlay, new double[] { 0.5, 1, 2, 4, 8, 16 }));
+overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Speed(overlay));
 overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Loop(player));
 overlay.SettingsMenu.Add(new Animations.MenuToggle("Show ground", () => ground.IsVisible, v => ground.IsVisible = v));
 overlay.SettingsMenu.Add(new Animations.MenuChoice("Camera", new[] { "Animation", "Free" }, 0, i => { }));
