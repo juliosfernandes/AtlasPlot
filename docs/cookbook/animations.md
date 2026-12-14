@@ -129,4 +129,4 @@ figure.OnEachFrame(time =>
 
 ---
 
-← [Hit tests](hit-tests.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Hit tests](hit-tests.md) · [Cookbook index](README.md) · [Controls and clickable plottables](controls.md) →
