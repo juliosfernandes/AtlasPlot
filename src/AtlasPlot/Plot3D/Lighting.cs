@@ -25,18 +25,18 @@ namespace AtlasPlot.Plot3D
         public LightMode Mode { get; set; } = LightMode.CameraRelative;
 
         /// <summary>Degrees to the right of the viewing direction (camera-relative mode). 0 and 0 = headlight.</summary>
-        public float AzimuthOffset { get; set; } = 30f;
+        public double AzimuthOffset { get; set; } = 30;
 
         /// <summary>Degrees above the viewing direction (camera-relative mode).</summary>
-        public float ElevationOffset { get; set; } = 30f;
+        public double ElevationOffset { get; set; } = 30;
 
         /// <summary>Direction towards the light in world (axis box) coordinates, for <see cref="LightMode.Fixed"/>.</summary>
         public Vector3 Direction { get; set; } = new Vector3(-1f, -0.6f, 1.2f);
 
-        /// <summary>Sets a fixed light from azimuth/elevation in degrees (same convention as the camera).</summary>
-        public void SetFixed(float azimuthDeg, float elevationDeg)
+        /// <summary>Sets a fixed light from <paramref name="azimuth"/> and <paramref name="elevation"/> in degrees (same convention as the camera).</summary>
+        public void SetFixed(double azimuth, double elevation)
         {
-            double az = azimuthDeg * Math.PI / 180, el = elevationDeg * Math.PI / 180;
+            double az = azimuth * Math.PI / 180, el = elevation * Math.PI / 180;
             Mode = LightMode.Fixed;
             Direction = new Vector3((float)(Math.Cos(el) * Math.Cos(az)), (float)(Math.Cos(el) * Math.Sin(az)), (float)Math.Sin(el));
         }

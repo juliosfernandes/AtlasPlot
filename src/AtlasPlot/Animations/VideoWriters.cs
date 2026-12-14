@@ -6,7 +6,7 @@ using System.IO;
 namespace AtlasPlot.Animations
 {
     /// <summary>Which encoder writes MP4 files (see <see cref="VideoWriter.Create"/>).</summary>
-    public enum VideoEncoder
+    internal enum VideoEncoder
     {
         /// <summary>
         /// ffmpeg when its path is given; otherwise Windows Media Foundation on Windows (built in, nothing to
@@ -25,7 +25,7 @@ namespace AtlasPlot.Animations
     /// Writes frames (RGBA, 8 bits per channel, rows top to bottom) to an animation file. Create one with
     /// <see cref="Create"/>, call <see cref="AddFrame"/> for each frame and dispose it to finish the file.
     /// </summary>
-    public abstract class VideoWriter : IDisposable
+    internal abstract class VideoWriter : IDisposable
     {
         /// <summary>A writer of <paramref name="width"/> × <paramref name="height"/> frames at <paramref name="fps"/> frames per second.</summary>
         protected VideoWriter(int width, int height, double fps)
@@ -96,7 +96,7 @@ namespace AtlasPlot.Animations
     /// Video through ffmpeg (H.264 in .mp4/.mov/.mkv, VP9 in .webm): frames are piped to ffmpeg as raw RGBA, so
     /// nothing is kept in memory. Needs ffmpeg installed.
     /// </summary>
-    public sealed class FfmpegWriter : VideoWriter
+    internal sealed class FfmpegWriter : VideoWriter
     {
         private readonly Process process;
         private readonly Stream input;
@@ -161,7 +161,7 @@ namespace AtlasPlot.Animations
     /// written, with the unchanged pixels inside it transparent, so a still background costs nothing. GIFs are limited
     /// to 256 colors and get large; prefer a video for long or detailed animations.
     /// </summary>
-    public sealed class GifWriter : VideoWriter
+    internal sealed class GifWriter : VideoWriter
     {
         private readonly Stream stream;
         private readonly int delayCs;

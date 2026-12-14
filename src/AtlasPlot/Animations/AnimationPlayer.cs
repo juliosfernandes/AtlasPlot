@@ -145,7 +145,7 @@ namespace AtlasPlot.Animations
         /// Advances the clock and applies the animation if playing (or if nothing was applied yet). Returns true when
         /// the figure changed and must be redrawn.
         /// </summary>
-        public bool Update()
+        internal bool Update()
         {
             if (!IsPlaying)
             {
@@ -179,7 +179,10 @@ namespace AtlasPlot.Animations
             return true;
         }
 
-        /// <summary>Sets the figure as it is at the current time.</summary>
+        /// <summary>
+        /// Sets the figure again as it is at the current <see cref="Time"/> (after changing the animation, say). To go
+        /// to another time, use <see cref="Seek"/>.
+        /// </summary>
         public void Apply()
         {
             ApplyAt(time);
@@ -191,7 +194,7 @@ namespace AtlasPlot.Animations
         /// Sets the figure as it is at <paramref name="seconds"/> without moving the player (exports use it): tracks
         /// and frame code, and each animated camera plus the user's offset.
         /// </summary>
-        public void ApplyAt(double seconds)
+        internal void ApplyAt(double seconds)
         {
             foreach (KeyValuePair<Axes3D, KeyframeTrack<CameraPose>> camera in Animation.Cameras)
                 ApplyCamera(camera.Key, camera.Value, seconds);
@@ -214,12 +217,20 @@ namespace AtlasPlot.Animations
 
         /// <summary>
         /// Writes the whole figure as a video of <paramref name="width"/> × <paramref name="height"/> pixels at
-        /// <see cref="FrameRate"/>: MP4 (H.264) or GIF, by the file extension (see <see cref="VideoWriter.Create"/>).
+        /// <see cref="FrameRate"/>: MP4 (H.264, with Media Foundation on Windows, else ffmpeg) or GIF, by the file extension.
         /// Player bars in the figure are hidden while the frames are drawn, unless <paramref name="includePlayerBar"/>
         /// is true: then they are drawn in every frame, playing, at the frame's time (a video that shows the player, for
         /// documentation). <paramref name="progress"/> gets the fraction done (0 to 1). The player's time is left as it was.
+        /// The frames are drawn on a background thread: leave the figure alone until the task completes. In a control,
+        /// use its ExportAnimationAsync, which keeps the control from drawing meanwhile.
         /// </summary>
-        public void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
+        public System.Threading.Tasks.Task ExportAsync(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
+        {
+            return System.Threading.Tasks.Task.Run(() => Export(path, width, height, progress, includePlayerBar));
+        }
+
+        // the export itself, on the caller's thread (FigureHost runs it on its own background task)
+        internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
             List<PlayerOverlay> bars = includePlayerBar ? new List<PlayerOverlay>()

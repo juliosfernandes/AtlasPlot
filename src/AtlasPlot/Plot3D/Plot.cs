@@ -54,8 +54,8 @@ namespace AtlasPlot.Plot3D
         /// <summary>Renders the plot: render actions, backend, last frame.</summary>
         public RenderManager RenderManager { get; private set; }
 
-        /// <summary>Background of the whole plot.</summary>
-        public Color FigureBackgroundColor { get; set; } = Colors.White;
+        /// <summary>The color the 3D view is cleared with: the background of its axes (the figure's is <see cref="AtlasPlot.Figure.Background"/>).</summary>
+        public Color Background { get; set; } = Colors.White;
 
         /// <summary>The directional light used by lit plottables (camera-relative by default, like MATLAB's camlight right).</summary>
         public Lighting Lighting { get; } = new Lighting();

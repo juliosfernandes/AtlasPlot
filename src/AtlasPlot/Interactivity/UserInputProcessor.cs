@@ -9,22 +9,31 @@ namespace AtlasPlot.Interactivity
     public struct InputResult
     {
         /// <summary>The figure changed and must be redrawn.</summary>
-        public bool NeedsRedraw;
+        public readonly bool NeedsRedraw;
 
         /// <summary>The response wants every following action until it lets go (during a drag).</summary>
-        public bool IsPrimary;
+        public readonly bool IsPrimary;
 
         /// <summary>The action is used up: later responses in the list do not see it.</summary>
-        public bool Handled;
+        public readonly bool Handled;
+
+        private InputResult(bool needsRedraw, bool isPrimary, bool handled)
+        {
+            NeedsRedraw = needsRedraw;
+            IsPrimary = isPrimary;
+            Handled = handled;
+        }
 
         /// <summary>Nothing to do: the next response gets the action.</summary>
-        public static readonly InputResult None = new InputResult();
+        public static readonly InputResult None = new InputResult(false, false, false);
         /// <summary>The figure changed; the next response still gets the action.</summary>
-        public static readonly InputResult Redraw = new InputResult { NeedsRedraw = true };
+        public static readonly InputResult Redraw = new InputResult(true, false, false);
+        /// <summary>The action is used up, the figure did not change.</summary>
+        public static readonly InputResult Consumed = new InputResult(false, false, true);
         /// <summary>The response holds the mouse: it gets every action until it returns something else.</summary>
-        public static readonly InputResult Primary = new InputResult { NeedsRedraw = true, IsPrimary = true, Handled = true };
+        public static readonly InputResult Primary = new InputResult(true, true, true);
         /// <summary>The figure changed and the action is used up.</summary>
-        public static readonly InputResult Done = new InputResult { NeedsRedraw = true, Handled = true };
+        public static readonly InputResult Done = new InputResult(true, false, true);
     }
 
     /// <summary>
@@ -62,7 +71,7 @@ namespace AtlasPlot.Interactivity
     /// Ctrl, Shift, Alt) performs which intent. Rebind gestures, or bind your own intents. Gestures the table
     /// cannot express go in <see cref="Responses"/>, which see every action first.</item>
     /// <item><b>Before</b>: <see cref="ActionStarting"/> can cancel the action, change its target, its intent or its values.</item>
-    /// <item><b>Action</b>: <see cref="DefaultActions"/> does it (pan, zoom, select...). Replace an entry to change
+    /// <item><b>Action</b>: <see cref="DefaultActions"/> does it (pan, zoom, select...). <see cref="SetDefaultAction"/> changes
     /// what an intent does, or add one for your own intent.</item>
     /// <item><b>After</b>: <see cref="ActionCompleted"/> reports what was done.</item>
     /// </list>
@@ -82,8 +91,8 @@ namespace AtlasPlot.Interactivity
             Figure = figure;
             Bindings = new InputBindings();
             Responses = new List<IFigureResponse>();
-            DefaultActions = CreateDefaultActions();
-            RectangleStyles = CreateRectangleStyles();
+            defaultActions = CreateDefaultActions();
+            rectangleStyles = CreateRectangleStyles();
             gestures = new GestureEngine(this);
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
         }
@@ -98,13 +107,13 @@ namespace AtlasPlot.Interactivity
         public Figure Figure { get; private set; }
 
         /// <summary>Width of the figure on screen, in pixels: the control sets it (<see cref="SetSize"/>).</summary>
-        public float Width { get; private set; } = 640;
+        internal float Width { get; private set; } = 640;
 
         /// <summary>Height of the figure on screen, in pixels.</summary>
-        public float Height { get; private set; } = 480;
+        internal float Height { get; private set; } = 480;
 
         /// <summary>Tells the processor the size the figure is drawn at, so that it finds the axes under the mouse.</summary>
-        public void SetSize(float width, float height)
+        internal void SetSize(float width, float height)
         {
             Width = width;
             Height = height;
@@ -128,8 +137,18 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public List<IFigureResponse> Responses { get; private set; }
 
-        /// <summary>The look of the rectangle drawn for each rectangle intent (others use <see cref="RectangleStyle.Select"/>).</summary>
-        public Dictionary<FigureIntent, RectangleStyle> RectangleStyles { get; private set; }
+        /// <summary>The look of the rectangle drawn for each rectangle intent (others use <see cref="RectangleStyle.Select"/>); <see cref="SetRectangleStyle"/> changes one.</summary>
+        public IReadOnlyDictionary<FigureIntent, RectangleStyle> RectangleStyles { get { return rectangleStyles; } }
+
+        private Dictionary<FigureIntent, RectangleStyle> rectangleStyles;
+
+        /// <summary>Sets the rectangle drawn while the gesture of <paramref name="intent"/> is dragged (null: the default select style).</summary>
+        public void SetRectangleStyle(FigureIntent intent, RectangleStyle style)
+        {
+            if (intent == null) throw new ArgumentNullException("intent");
+            if (style == null) rectangleStyles.Remove(intent);
+            else rectangleStyles[intent] = style;
+        }
 
         /// <summary>Zoom factor of one wheel notch (default 1.15).</summary>
         public double WheelZoomFactor { get; set; } = 1.15;
@@ -143,8 +162,21 @@ namespace AtlasPlot.Interactivity
         /// <summary>Longest time between the two clicks of a double click (default 400 ms).</summary>
         public double DoubleClickMilliseconds { get; set; } = 400;
 
-        /// <summary>What each intent does by default. Replace an entry to change it for this figure.</summary>
-        public Dictionary<FigureIntent, Action<FigureActionEventArgs>> DefaultActions { get; private set; }
+        /// <summary>What each intent does by default, for this figure; <see cref="SetDefaultAction"/> changes an entry.</summary>
+        public IReadOnlyDictionary<FigureIntent, Action<FigureActionEventArgs>> DefaultActions { get { return defaultActions; } }
+
+        private Dictionary<FigureIntent, Action<FigureActionEventArgs>> defaultActions;
+
+        /// <summary>
+        /// Sets what <paramref name="intent"/> does when no response handled it (null: nothing). Read the current one
+        /// from <see cref="DefaultActions"/> to wrap it.
+        /// </summary>
+        public void SetDefaultAction(FigureIntent intent, Action<FigureActionEventArgs> action)
+        {
+            if (intent == null) throw new ArgumentNullException("intent");
+            if (action == null) defaultActions.Remove(intent);
+            else defaultActions[intent] = action;
+        }
 
         /// <summary>Before an action: cancel it, or change its intent, target or values.</summary>
         public event EventHandler<FigureActionEventArgs> ActionStarting;
@@ -163,8 +195,8 @@ namespace AtlasPlot.Interactivity
         {
             Bindings.RestoreDefaults();
             Responses.Clear();
-            DefaultActions = CreateDefaultActions();
-            RectangleStyles = CreateRectangleStyles();
+            defaultActions = CreateDefaultActions();
+            rectangleStyles = CreateRectangleStyles();
             Reset();
         }
 
@@ -316,7 +348,7 @@ namespace AtlasPlot.Interactivity
             if (action.Cancel) return false;
 
             Action<FigureActionEventArgs> run;
-            if (DefaultActions.TryGetValue(action.Intent, out run) && run != null) run(action);
+            if (defaultActions.TryGetValue(action.Intent, out run) && run != null) run(action);
 
             EventHandler<FigureActionEventArgs> completed = ActionCompleted;
             if (completed != null) completed(this, action);

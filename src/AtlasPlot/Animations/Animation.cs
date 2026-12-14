@@ -294,7 +294,7 @@ namespace AtlasPlot.Animations
         /// Sets tracks and frame code for <paramref name="time"/>. Cameras are not set here: the player and the export
         /// combine them with the user's offset (see <see cref="AnimationPlayer"/>).
         /// </summary>
-        public void ApplyContent(double time)
+        internal void ApplyContent(double time)
         {
             foreach (var track in Tracks) track.Apply(time);
             foreach (var action in frameActions) action(time);

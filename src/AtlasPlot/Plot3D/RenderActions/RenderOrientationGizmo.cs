@@ -16,9 +16,9 @@ namespace AtlasPlot.Plot3D.RenderActions
         /// <summary>False to hide the gizmo.</summary>
         public bool IsVisible { get; set; } = true;
         /// <summary>Size of the gizmo, in pixels.</summary>
-        public int SizePx { get; set; } = 90;
+        public int Size { get; set; } = 90;
         /// <summary>Space between the gizmo and the corner, in pixels.</summary>
-        public int MarginPx { get; set; } = 8;
+        public int Margin { get; set; } = 8;
         /// <summary>Width of the axis lines, in pixels.</summary>
         public float LineWidth { get; set; } = 2f;
 
@@ -32,7 +32,7 @@ namespace AtlasPlot.Plot3D.RenderActions
         /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
-            if (!IsVisible || rp.Scene == null || rp.Size.Width < SizePx * 2 || rp.Size.Height < SizePx * 2) return;
+            if (!IsVisible || rp.Scene == null || rp.Size.Width < Size * 2 || rp.Size.Height < Size * 2) return;
 
             if (mesh.IsEmpty)
             {
@@ -49,9 +49,9 @@ namespace AtlasPlot.Plot3D.RenderActions
 
             // rotation only, orthographic, drawn in a small bottom-left viewport
             Matrix4x4 mvp = MathUtil.WithoutTranslation(rp.Scene.View) * MathUtil.Orthographic(2.6f, 2.6f, -10f, 10f);
-            int top = (int)rp.Size.Height - MarginPx - SizePx;
+            int top = (int)rp.Size.Height - Margin - Size;
 
-            rp.Graphics.SetViewport(MarginPx, top, SizePx, SizePx);
+            rp.Graphics.SetViewport(Margin, top, Size, Size);
             rp.Graphics.Draw(mesh, PrimitiveKind.Lines, mvp, new DrawStyle { LineWidth = LineWidth, Depth = DepthMode.Disabled });
             rp.Graphics.ResetViewport();
 
@@ -63,8 +63,8 @@ namespace AtlasPlot.Plot3D.RenderActions
         private void DrawLetter(RenderPack rp, Matrix4x4 mvp, int top, Vector3 tip, string text, Color color)
         {
             Vector4 clip = MathUtil.Transform(new Vector4(tip, 1f), mvp);
-            float px = MarginPx + (clip.X / clip.W + 1f) * 0.5f * SizePx;
-            float py = top + (1f - clip.Y / clip.W) * 0.5f * SizePx;
+            float px = Margin + (clip.X / clip.W + 1f) * 0.5f * Size;
+            float py = top + (1f - clip.Y / clip.W) * 0.5f * Size;
             rp.DrawText(text, new Pixel(px, py), 12f, color, Alignment.MiddleCenter);
         }
 
