@@ -37,7 +37,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
         }
 
         /// <summary>Adds minor ticks between (and beyond) the major ticks, inside the range.</summary>
-        public static Tick[] WithMinorTicks(Tick[] major, CoordinateRange range, int divisions)
+        internal static Tick[] WithMinorTicks(Tick[] major, CoordinateRange range, int divisions)
         {
             double step = major[1].Position - major[0].Position;
             if (divisions < 0)
@@ -62,7 +62,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
         }
 
         /// <summary>About <paramref name="targetCount"/> major ticks at nice steps over <paramref name="range"/>.</summary>
-        public static Tick[] Generate(CoordinateRange range, int targetCount, Func<double, string> formatter)
+        internal static Tick[] Generate(CoordinateRange range, int targetCount, Func<double, string> formatter)
         {
             double min = range.Min, max = range.Max;
             if (!range.IsReal() || !(max > min) || double.IsInfinity(max - min) || targetCount < 1)
@@ -84,7 +84,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
         }
 
         /// <summary>The nice step (1, 2 or 5 × 10^n) nearest above <paramref name="rawStep"/>.</summary>
-        public static double NiceStep(double rawStep)
+        internal static double NiceStep(double rawStep)
         {
             double magnitude = Math.Pow(10, Math.Floor(Math.Log10(rawStep)));
             double normalized = rawStep / magnitude;

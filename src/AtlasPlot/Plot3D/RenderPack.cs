@@ -37,28 +37,28 @@ namespace AtlasPlot.Plot3D
         internal PrimitiveRenderer Primitives { get; private set; }
 
         /// <summary>Times the render, from its start.</summary>
-        public Stopwatch Stopwatch { get; private set; }
+        internal Stopwatch Stopwatch { get; private set; }
 
         /// <summary>
         /// Camera of this frame: position, orientation and projection. Use it to choose what to draw
         /// depending on the viewpoint (null before CalculateScene runs).
         /// </summary>
-        public CameraState Camera { get; set; }
+        public CameraState Camera { get; internal set; }
 
         /// <summary>Matrices and viewport of this frame (null before CalculateScene runs).</summary>
-        public SceneTransform Scene { get; set; }
+        public SceneTransform Scene { get; internal set; }
 
         /// <summary>
         /// Back faces / front edges of the primary axes box for this camera, computed once per frame
         /// (null before CalculateScene runs or while the primary axes have no limits).
         /// </summary>
-        public AxesLayout3D AxesLayout3D { get; set; }
+        public AxesLayout3D AxesLayout3D { get; internal set; }
 
         /// <summary>
         /// Rectangle (pixels) the axis box is fitted into: the canvas minus <c>plot.Axes.GetEffectivePadding()</c>.
         /// Panels drawn beside the axes (colorbars) align to it.
         /// </summary>
-        public PixelRect PlotArea { get; set; }
+        public PixelRect PlotArea { get; internal set; }
 
         /// <summary>Shortcut for <see cref="IRenderBackend.DrawText"/>.</summary>
         public void DrawText(string text, Pixel anchor, float fontSizePx, Color color, Alignment alignment)

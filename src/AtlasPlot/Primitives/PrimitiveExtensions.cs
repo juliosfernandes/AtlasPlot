@@ -40,20 +40,16 @@ namespace AtlasPlot
             return length > 1e-6f ? new Pixel(pixel.X / length, pixel.Y / length) : new Pixel(0, 0);
         }
 
-        /// <summary>The sum of two pixels, as vectors.</summary>
-        public static Pixel Plus(this Pixel a, Pixel b) { return new Pixel(a.X + b.X, a.Y + b.Y); }
 
-        /// <summary>The difference of two pixels, as vectors.</summary>
-        public static Pixel Minus(this Pixel a, Pixel b) { return new Pixel(a.X - b.X, a.Y - b.Y); }
 
         /// <summary>The rectangle with the given edges (ScottPlot's constructor takes them as left, right, bottom, top).</summary>
-        public static PixelRect Edges(float left, float top, float right, float bottom)
+        internal static PixelRect Edges(float left, float top, float right, float bottom)
         {
             return new PixelRect(left, right, bottom, top);
         }
 
         /// <summary>The rectangle with the given top-left corner and size.</summary>
-        public static PixelRect FromSize(float left, float top, float width, float height)
+        internal static PixelRect FromSize(float left, float top, float width, float height)
         {
             return new PixelRect(left, left + width, top + height, top);
         }

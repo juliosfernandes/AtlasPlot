@@ -176,7 +176,7 @@ namespace AtlasPlot.Plot3D.Rendering
         public bool Background { get; set; }
 
         /// <summary>Final color of a vertex after uniform/vertex color, lighting and opacity (used by software backends).</summary>
-        public Vector4 Shade(Vector4 vertexColor, Vector3 dataNormal)
+        internal Vector4 Shade(Vector4 vertexColor, Vector3 dataNormal)
         {
             Vector4 c = Color.HasValue ? Color.Value.ToVector4() : vertexColor;
             if (Lit)

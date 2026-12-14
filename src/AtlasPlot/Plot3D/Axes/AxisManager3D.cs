@@ -125,7 +125,7 @@ namespace AtlasPlot.Plot3D
         public Vector3 BoxAspect { get; set; } = new Vector3(1f, 1f, 1f);
 
         /// <summary>Radius of the sphere that encloses the world box (used by auto-zoom).</summary>
-        public float BoundingRadius { get { return BoxAspect.Length(); } }
+        internal float BoundingRadius { get { return BoxAspect.Length(); } }
 
         /// <summary>How the axis box is fitted into the canvas (default: stretch to fill, like MATLAB).</summary>
         public AxesFillMode FillMode { get; set; } = AxesFillMode.StretchToFill;
@@ -144,7 +144,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>
         /// Plot-area padding plus the room requested by visible plottables drawn beside the axes (e.g. colorbars).
         /// </summary>
-        public Padding GetEffectivePadding()
+        internal Padding GetEffectivePadding()
         {
             Padding p = PlotAreaPadding;
             foreach (var plottable in plot.PlottableList)
@@ -237,7 +237,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Half-extents in world units of the primary axes box (smaller than <see cref="BoxAspect"/> with EqualScale).</summary>
-        public Vector3 GetWorldHalfExtents()
+        internal Vector3 GetWorldHalfExtents()
         {
             if (!EqualScale) return BoxAspect;
             AxisLimits3D l = GetLimits();
@@ -248,7 +248,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Panels drawn by the RenderPanels action, with the primary axes.</summary>
-        public IEnumerable<IPanel3D> GetPanels()
+        internal IEnumerable<IPanel3D> GetPanels()
         {
             yield return XAxis;
             yield return YAxis;
@@ -304,7 +304,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Unsets the range of every axis; the next render will auto-scale.</summary>
-        public void InvalidateLimits()
+        internal void InvalidateLimits()
         {
             foreach (var axis in GetAllAxes()) axis.Range = CoordinateRange.NoLimits;
         }
@@ -320,7 +320,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Gives plottables without axes the default X/Y/Z axes.</summary>
-        public void AssignDefaultAxes()
+        internal void AssignDefaultAxes()
         {
             foreach (var p in plot.PlottableList)
             {

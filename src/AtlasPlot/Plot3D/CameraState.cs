@@ -11,7 +11,7 @@ namespace AtlasPlot.Plot3D
     public sealed class CameraState
     {
         /// <summary>A copy of <paramref name="camera"/>'s current state.</summary>
-        public CameraState(Camera camera)
+        internal CameraState(Camera camera)
         {
             Position = camera.Eye;
             Target = camera.Target;

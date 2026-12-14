@@ -12,7 +12,7 @@ namespace AtlasPlot.Plot3D
     public sealed class SceneTransform
     {
         /// <summary>The projection of a frame of <paramref name="size"/> with the given camera and matrices.</summary>
-        public SceneTransform(PixelSize size, CameraState camera, Matrix4x4 view, Matrix4x4 projection,
+        internal SceneTransform(PixelSize size, CameraState camera, Matrix4x4 view, Matrix4x4 projection,
                               Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
             : this(size, view, projection, camera.Position, camera.Target, boxAspect, equalScale, axisScale)
         {
@@ -20,7 +20,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>The projection of a frame with an explicit eye and target (no camera).</summary>
-        public SceneTransform(PixelSize size, Matrix4x4 view, Matrix4x4 projection, Vector3 eye, Vector3 target,
+        internal SceneTransform(PixelSize size, Matrix4x4 view, Matrix4x4 projection, Vector3 eye, Vector3 target,
                               Vector3 boxAspect, bool equalScale, Vector3? axisScale = null)
         {
             AxisScale = axisScale ?? Vector3.One;

@@ -41,7 +41,7 @@ namespace AtlasPlot.Plot3D
         public bool IsCameraAbove { get; private set; }
 
         /// <summary>Computes the layout of <paramref name="axes"/> for its current scene. Requires real limits.</summary>
-        public static AxesLayout3D Compute(IAxes3D axes)
+        internal static AxesLayout3D Compute(IAxes3D axes)
         {
             AxisLimits3D l = axes.GetLimits();
             // Only the camera's direction (its octant) decides which faces are at the back, never where the eye is:
