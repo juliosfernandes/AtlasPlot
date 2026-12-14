@@ -100,7 +100,7 @@ animation.Camera(axes).Add(0, new CameraPose(-60, 30)).Add(2, new CameraPose(30,
 
 var player = new AnimationPlayer(figure, animation) { FrameRate = 10 };
 figure.Add(new PlayerOverlay(player));
-player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true);
+player.ExportAsync(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true).Wait();
 player.Seek(2);
 ```
 

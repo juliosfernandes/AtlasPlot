@@ -141,7 +141,7 @@ double[] xs = SampleData.Linspace(-3, 3, 121);
 Axes2D cut = figure.AddInset2D(surface, 0.66, 0.02, 0.33, 0.3);
 cut.Plot.Add.Scatter(xs, xs.Select(x => SampleData.Peaks(x, 0)).ToArray()).MarkerSize = 0;
 
-GridCell bottom = grid.Cell(1, 0, 1, 2);
+GridSpecCell bottom = grid.Cell(1, 0, 1, 2);
 Axes3D track = figure.AddAxes3D(bottom);
 var player = new AnimationPlayer(figure, SampleAnimations.InterlagosLaps(track, RaceCircuit.Interlagos())) { Loop = true };
 figure.Add(new PlayerOverlay(player), bottom);   // the bar over the bottom cell only
