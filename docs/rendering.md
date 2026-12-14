@@ -62,7 +62,8 @@ parts, and a `PropertyGrid` that edits every public property and field of the se
 included. Colors (text `#RRGGBBAA`, the color dialog, the R, G, B, A parts), fonts (the installed families, the font
 dialog), line patterns, marker shapes, colormaps and palettes (drawn in the lists), structs (edited part by part)
 and interfaces (a list of their implementations) have their own editors. Set its `Figure` and its `View` (the
-`FigureControl`, redrawn after each change); the WinForms demo shows it on the right.
+`FigureControl`, redrawn after each change); the WinForms demo opens it in a window of its own (⚙ Properties in
+the status bar).
 
 The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
