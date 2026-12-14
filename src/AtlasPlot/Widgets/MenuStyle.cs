@@ -28,7 +28,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 13;
         /// <summary>Background of the panel.</summary>
-        public Color Fill { get; set; } = new Color(255, 255, 255);
+        public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Border of the panel.</summary>
         public Color BorderColor { get; set; } = new Color(229, 231, 235);
         /// <summary>Border width (0: none).</summary>
@@ -40,7 +40,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Text of the shortcuts and the submenu arrow.</summary>
         public Color ShortcutColor { get; set; } = new Color(107, 114, 128);
         /// <summary>Highlight of the item under the mouse.</summary>
-        public Color HoverFill { get; set; } = new Color(243, 244, 246);
+        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
         /// <summary>Text of the item under the mouse.</summary>
         public Color HoverTextColor { get; set; } = new Color(17, 24, 39);
         /// <summary>Separator lines.</summary>
@@ -65,9 +65,9 @@ namespace AtlasPlot.Widgets
         {
             return new MenuStyle
             {
-                Fill = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TextColor = new Color(243, 244, 246),
+                FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TextColor = new Color(243, 244, 246),
                 DisabledTextColor = new Color(107, 114, 128), ShortcutColor = new Color(156, 163, 175),
-                HoverFill = new Color(55, 65, 81), HoverTextColor = new Color(255, 255, 255),
+                HoverFillColor = new Color(55, 65, 81), HoverTextColor = new Color(255, 255, 255),
                 SeparatorColor = new Color(55, 65, 81), CheckColor = new Color(96, 165, 250), ShadowColor = new Color(0, 0, 0, 90),
             };
         }
@@ -76,7 +76,7 @@ namespace AtlasPlot.Widgets
         public static MenuStyle Accent(Color? color = null)
         {
             Color c = color ?? new Color(37, 99, 235);
-            return new MenuStyle { HoverFill = c, HoverTextColor = new Color(255, 255, 255), CheckColor = c };
+            return new MenuStyle { HoverFillColor = c, HoverTextColor = new Color(255, 255, 255), CheckColor = c };
         }
     }
 }

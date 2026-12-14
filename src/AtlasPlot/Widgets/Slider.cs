@@ -222,8 +222,7 @@ namespace AtlasPlot.Widgets
 
         private double Nudge { get { return Step > 0 ? Step : (Maximum - Minimum) / 100; } }
 
-        /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             if (!IsEnabled) return InputResult.None;
             Layout(LastRect);

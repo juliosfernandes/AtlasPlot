@@ -89,8 +89,7 @@ namespace AtlasPlot.Widgets
             return open;
         }
 
-        /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             var mouse = action as IMouseAction;
             if (mouse == null) return InputResult.None;
@@ -138,7 +137,7 @@ namespace AtlasPlot.Widgets
             MenuStyle s = Style;
             Arrange(rect);
             var bar = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
-            using (SKPaint fill = ControlPainter.Fill(s.Fill))
+            using (SKPaint fill = ControlPainter.Fill(s.FillColor))
                 canvas.DrawRect(bar, fill);
             if (s.BorderWidth > 0)
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.BorderColor), StrokeWidth = s.BorderWidth })
@@ -152,7 +151,7 @@ namespace AtlasPlot.Widgets
                     SKRect title = TitleRect(i);
                     bool hot = item.IsEnabled && (i == opened || (i == hover && !options.Vector));
                     if (hot)
-                        using (SKPaint highlight = ControlPainter.Fill(s.HoverFill))
+                        using (SKPaint highlight = ControlPainter.Fill(s.HoverFillColor))
                             canvas.DrawRoundRect(title, s.ItemCornerRadius, s.ItemCornerRadius, highlight);
                     text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.TextColor);
                     ControlPainter.DrawTextMiddle(canvas, item.Text, title.MidX, title.MidY, text);

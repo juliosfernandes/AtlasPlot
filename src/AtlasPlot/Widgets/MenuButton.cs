@@ -21,7 +21,7 @@ namespace AtlasPlot.Widgets
         public MenuButton(string text, params FigureMenuItem[] items) : base(text)
         {
             Items = new List<FigureMenuItem>(items);
-            Click += (sender, e) => Open();
+            Clicked += (sender, e) => Open();
         }
 
         /// <summary>The items of the menu.</summary>
@@ -64,7 +64,7 @@ namespace AtlasPlot.Widgets
             ControlState state = ControlPainter.StateOf(IsEnabled, IsPressed || IsOpen, IsPointerOver && !options.Vector);
             ControlPainter.Draw(canvas, rect, Style, state, null);
             ControlStyle noBox = Style.Clone();
-            noBox.Fill = noBox.HoverFill = noBox.PressedFill = noBox.DisabledFill = Colors.Transparent;
+            noBox.FillColor = noBox.HoverFillColor = noBox.PressedFillColor = noBox.DisabledFillColor = Colors.Transparent;
             noBox.BorderWidth = 0;
             noBox.ShadowColor = Colors.Transparent;
             ControlPainter.Draw(canvas, textRect, noBox, state, Text);
