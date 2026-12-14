@@ -203,10 +203,10 @@ namespace AtlasPlot.Plot3D.Plottables
         public bool IsPressed { get; private set; }
 
         /// <summary>Something listens to the press events: the axes offers clicks to this plottable.</summary>
-        public bool WantsClicks { get { return Pressed != null || Released != null || Clicked != null; } }
+        internal bool WantsClicks { get { return Pressed != null || Released != null || Clicked != null; } }
 
         /// <summary>Something listens to the hover events: the axes tells this plottable when the mouse comes and goes.</summary>
-        public bool WantsHover { get { return PointerEntered != null || PointerExited != null; } }
+        internal bool WantsHover { get { return PointerEntered != null || PointerExited != null; } }
 
         void IClickable.OnPressed(ItemPointerEventArgs e)
         {

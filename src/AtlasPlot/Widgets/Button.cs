@@ -9,7 +9,7 @@ using PixelRect = ScottPlot.PixelRect;
 namespace AtlasPlot.Widgets
 {
     /// <summary>
-    /// A push button drawn in the figure, over the axes: <see cref="Click"/> is raised when it is pressed and
+    /// A push button drawn in the figure, over the axes: <see cref="Clicked"/> is raised when it is pressed and
     /// released with the left button (or a finger). It lights up under the mouse and looks the way its
     /// <see cref="Style"/> says (<see cref="ControlStyle.Light"/> by default: rounded, a soft shadow). Place it like any
     /// element (a <see cref="FigureRect"/>, an inset of an axes, ...).
@@ -28,8 +28,14 @@ namespace AtlasPlot.Widgets
         /// <summary>The text on the button.</summary>
         public string Text { get; set; } = "";
 
-        /// <summary>Raised when the button is clicked.</summary>
-        public event EventHandler Click;
+        /// <summary>Pressed and released over the button (as <see cref="Plottables.Button2D.Clicked"/> and the 3D plottables' Clicked).</summary>
+        public event EventHandler<ItemPointerEventArgs> Clicked;
+
+        /// <summary>The left button (or a finger) went down on the button.</summary>
+        public event EventHandler<ItemPointerEventArgs> Pressed;
+
+        /// <summary>The press ended, over the button or not.</summary>
+        public event EventHandler<ItemPointerEventArgs> Released;
 
         /// <summary>True while the left button is held down on it.</summary>
         public bool IsPressed { get; private set; }
@@ -43,11 +49,11 @@ namespace AtlasPlot.Widgets
         /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();
 
-        /// <summary>Background color (<see cref="ControlStyle.Fill"/> of <see cref="Style"/>).</summary>
-        public Color FillColor { get { return Style.Fill; } set { Style.Fill = value; } }
+        /// <summary>Background color (<see cref="ControlStyle.FillColor"/> of <see cref="Style"/>).</summary>
+        public Color FillColor { get { return Style.FillColor; } set { Style.FillColor = value; } }
 
-        /// <summary>Background color while pressed (<see cref="ControlStyle.PressedFill"/>).</summary>
-        public Color PressedFillColor { get { return Style.PressedFill; } set { Style.PressedFill = value; } }
+        /// <summary>Background color while pressed (<see cref="ControlStyle.PressedFillColor"/>).</summary>
+        public Color PressedFillColor { get { return Style.PressedFillColor; } set { Style.PressedFillColor = value; } }
 
         /// <summary>Border color (<see cref="ControlStyle.BorderColor"/>).</summary>
         public Color LineColor { get { return Style.BorderColor; } set { Style.BorderColor = value; } }
@@ -65,28 +71,38 @@ namespace AtlasPlot.Widgets
         public void PerformClick()
         {
             if (!IsEnabled) return;
-            EventHandler handler = Click;
-            if (handler != null) handler(this, EventArgs.Empty);
+            EventHandler<ItemPointerEventArgs> handler = Clicked;
+            if (handler != null) handler(this, new ItemPointerEventArgs(LastRect.Center, null, Modifiers.None, true));
         }
 
-        /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        // the button takes the press before any gesture or response, so it keeps its own input path (not IClickable)
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == MouseButton.Left && IsEnabled)
             {
+                Modifiers keys = input.Keys.Modifiers;
                 if (button.IsPressed)
                 {
                     IsPressed = true;
+                    Raise(Pressed, new ItemPointerEventArgs(button.Pixel, null, keys));
                     return InputResult.Primary;
                 }
                 if (!IsPressed) return InputResult.None;
                 IsPressed = false;
-                if (LastRect.Contains(button.Pixel)) PerformClick();
+                bool over = LastRect.Contains(button.Pixel);
+                var e = new ItemPointerEventArgs(button.Pixel, null, keys, over);
+                Raise(Released, e);
+                if (over) Raise(Clicked, e);
                 return InputResult.Done;
             }
             // while held, the button keeps the mouse; elsewhere it lets the gestures have it
             return IsPressed ? InputResult.Primary : InputResult.None;
+        }
+
+        private void Raise(EventHandler<ItemPointerEventArgs> handler, ItemPointerEventArgs e)
+        {
+            if (handler != null) handler(this, e);
         }
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }

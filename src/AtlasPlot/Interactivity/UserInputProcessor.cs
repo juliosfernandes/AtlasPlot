@@ -300,7 +300,7 @@ namespace AtlasPlot.Interactivity
         /// (<paramref name="click"/>, an <see cref="IClickable"/>) or hover (an <see cref="IHoverable"/>), with the hit
         /// for a plottable. The topmost element decides: an axes answers with its hit test and covers what is below.
         /// </summary>
-        public object PointerTarget(Pixel pixel, bool click, out HitTestResult hit)
+        internal object PointerTarget(Pixel pixel, bool click, out HitTestResult hit)
         {
             hit = null;
             if (float.IsNaN(pixel.X)) return null;
@@ -326,8 +326,8 @@ namespace AtlasPlot.Interactivity
             if (now == pointerOver) return false;
             IHoverable before = pointerOver;
             pointerOver = now;
-            if (before != null) before.OnPointerExited(new ItemPointerEventArgs(pixel, null, Keys));
-            if (now != null) now.OnPointerEntered(new ItemPointerEventArgs(pixel, hit, Keys));
+            if (before != null) before.OnPointerExited(new ItemPointerEventArgs(pixel, null, Keys.Modifiers));
+            if (now != null) now.OnPointerEntered(new ItemPointerEventArgs(pixel, hit, Keys.Modifiers));
             return true;
         }
 
@@ -521,7 +521,7 @@ namespace AtlasPlot.Interactivity
                 if (target == null) return InputResult.None;
                 pressed = target;
                 pressedHit = hit;
-                target.OnPressed(new ItemPointerEventArgs(button.Pixel, hit, input.Keys));
+                target.OnPressed(new ItemPointerEventArgs(button.Pixel, hit, input.Keys.Modifiers));
                 return InputResult.Primary;
             }
             if (button != null && !button.IsPressed && button.Button == MouseButton.Left)
@@ -530,7 +530,7 @@ namespace AtlasPlot.Interactivity
                 bool over = input.PointerTarget(button.Pixel, true, out hit) == pressed;
                 IClickable item = pressed;
                 pressed = null;
-                item.OnReleased(new ItemPointerEventArgs(button.Pixel, over ? hit : pressedHit, input.Keys, over));
+                item.OnReleased(new ItemPointerEventArgs(button.Pixel, over ? hit : pressedHit, input.Keys.Modifiers, over));
                 return InputResult.Done;
             }
             return InputResult.Primary;   // pressed: it keeps the pointer until the release
@@ -541,7 +541,7 @@ namespace AtlasPlot.Interactivity
             if (pressed == null) return;
             IClickable item = pressed;
             pressed = null;
-            item.OnReleased(new ItemPointerEventArgs(input.LastMousePixel, pressedHit, input.Keys));   // cancelled: no click
+            item.OnReleased(new ItemPointerEventArgs(input.LastMousePixel, pressedHit, input.Keys.Modifiers));   // cancelled: no click
         }
     }
 }

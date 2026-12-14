@@ -76,7 +76,7 @@ namespace AtlasPlot.Plottables
         {
             if (!IsEnabled) return;
             EventHandler<ItemPointerEventArgs> handler = Clicked;
-            if (handler != null) handler(this, new ItemPointerEventArgs(drawn.Center, null, new Interactivity.KeyboardState(), true));
+            if (handler != null) handler(this, new ItemPointerEventArgs(drawn.Center, null, Interactivity.Modifiers.None, true));
         }
 
         /// <summary>Where the button was drawn last, in figure pixels.</summary>
