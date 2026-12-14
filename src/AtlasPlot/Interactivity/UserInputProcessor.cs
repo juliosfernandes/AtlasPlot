@@ -294,8 +294,8 @@ namespace AtlasPlot.Interactivity
             if (now == pointerOver) return false;
             IHoverable before = pointerOver;
             pointerOver = now;
-            if (before != null) before.OnPointerExited(new PointerEventArgs(pixel, null, Keys));
-            if (now != null) now.OnPointerEntered(new PointerEventArgs(pixel, hit, Keys));
+            if (before != null) before.OnPointerExited(new ItemPointerEventArgs(pixel, null, Keys));
+            if (now != null) now.OnPointerEntered(new ItemPointerEventArgs(pixel, hit, Keys));
             return true;
         }
 
@@ -489,7 +489,7 @@ namespace AtlasPlot.Interactivity
                 if (target == null) return InputResult.None;
                 pressed = target;
                 pressedHit = hit;
-                target.OnPressed(new PointerEventArgs(button.Pixel, hit, input.Keys));
+                target.OnPressed(new ItemPointerEventArgs(button.Pixel, hit, input.Keys));
                 return InputResult.Primary;
             }
             if (button != null && !button.IsPressed && button.Button == MouseButton.Left)
@@ -498,7 +498,7 @@ namespace AtlasPlot.Interactivity
                 bool over = input.PointerTarget(button.Pixel, true, out hit) == pressed;
                 IClickable item = pressed;
                 pressed = null;
-                item.OnReleased(new PointerEventArgs(button.Pixel, over ? hit : pressedHit, input.Keys, over));
+                item.OnReleased(new ItemPointerEventArgs(button.Pixel, over ? hit : pressedHit, input.Keys, over));
                 return InputResult.Done;
             }
             return InputResult.Primary;   // pressed: it keeps the pointer until the release
@@ -509,7 +509,7 @@ namespace AtlasPlot.Interactivity
             if (pressed == null) return;
             IClickable item = pressed;
             pressed = null;
-            item.OnReleased(new PointerEventArgs(input.LastMousePixel, pressedHit, input.Keys));   // cancelled: no click
+            item.OnReleased(new ItemPointerEventArgs(input.LastMousePixel, pressedHit, input.Keys));   // cancelled: no click
         }
     }
 }
