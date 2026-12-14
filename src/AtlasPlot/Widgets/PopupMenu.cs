@@ -23,7 +23,7 @@ namespace AtlasPlot.Widgets
 
     /// <summary>
     /// A menu drawn in the figure: a panel of <see cref="FigureMenuItem"/>s with check marks, shortcuts, separators and
-    /// submenus, in the look of a <see cref="MenuStyle"/>. Open it with <see cref="Show"/>; it closes when an item is
+    /// submenus, in the look of a <see cref="MenuStyle"/>. Open it with <see cref="Show(Figure, IEnumerable{FigureMenuItem}, Pixel, MenuStyle)"/>; it closes when an item is
     /// chosen, on a click outside it, or with Escape. The arrow keys move through it, Enter chooses. While it is open it
     /// takes the mouse and the keys of the whole figure. The context menu of the figure is one
     /// (<see cref="UserInputProcessor.DrawsContextMenus"/>).
@@ -43,7 +43,7 @@ namespace AtlasPlot.Widgets
         private FigureMenuItem pressedItem;
         private PixelRect arrangedFor;
 
-        /// <summary>A menu of <paramref name="items"/> (not shown yet: see <see cref="Show"/>).</summary>
+        /// <summary>A menu of <paramref name="items"/> (not shown yet: see <see cref="Show(Figure, IEnumerable{FigureMenuItem}, Pixel, MenuStyle)"/>).</summary>
         public PopupMenu(IEnumerable<FigureMenuItem> items, MenuStyle style = null)
         {
             Items = new List<FigureMenuItem>(items ?? Enumerable.Empty<FigureMenuItem>());
