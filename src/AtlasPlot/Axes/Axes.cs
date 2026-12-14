@@ -57,7 +57,8 @@ namespace AtlasPlot
         /// <summary>
         /// The best hit among this axes' plottables at <paramref name="pixel"/> (figure pixels), or null: the nearest,
         /// the topmost on a tie. <paramref name="purpose"/> says which plottables take part (those that can be
-        /// selected, dragged, highlighted, or any).
+        /// selected, dragged, highlighted, or any). This asks the axes, which asks its plottables through
+        /// <see cref="IHitTestable.HitTest"/> with its <c>HitTolerance</c>; a plottable answers only for itself.
         /// </summary>
         public virtual HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)
         {

@@ -86,7 +86,7 @@ What a drag does depends on its intent's `DragKind`:
 | `Rectangle` | `ZoomToRectangle`, `SelectRegion` | on release, with the `Rectangle`; drawn right to left, its `Reverse` intent instead |
 | `Item` | `DragItem` | Begin, Move, End; it takes the drag only when its Begin changed something (an item was grabbed) |
 
-The rectangle of each rectangle intent has its look in `input.RectangleStyles`. `WheelZoomFactor`,
+The rectangle of each rectangle intent has its look in `input.RectangleStyles`, set with `input.SetRectangleStyle(intent, style)`. `WheelZoomFactor`,
 `RotationDegreesPerPixel`, `DragThreshold` and `DoubleClickMilliseconds` tune the gestures.
 
 Recipes: [Mouse and keyboard](cookbook/interaction.md), [3D: Mouse and keyboard](cookbook/3d-interaction.md).
@@ -99,17 +99,17 @@ Every action goes through these steps, and each can be changed:
 2. **Bindings**: `input.Bindings` turns the gesture into an intent. Your own `IFigureResponse` gestures, in
    `input.Responses`, see every action first.
 3. **Before**: `input.ActionStarting` can set `Cancel`, change `Target`, change `Intent` or its values.
-4. **Action**: `input.DefaultActions[intent]` does it. Replace an entry to change what an intent does.
+4. **Action**: `input.DefaultActions[intent]` does it. `input.SetDefaultAction(intent, action)` changes what an intent does.
 5. **After**: `input.ActionCompleted` reports what was done.
 
 ## Intents and gestures of your own
 
 - **Add an intent**: `new FigureIntent("Name")`, with a `HitTestPurpose` to get `e.Hit` filled in and a `DragKind`
-  for a drag; give it an action in `input.DefaultActions` and bind gestures to it (recipes:
+  for a drag; give it an action with `input.SetDefaultAction` and bind gestures to it (recipes:
   [A new intent: a button in the axes](cookbook/interaction.md), [A drag intent of your own](cookbook/interaction.md)).
 - **Intercept an intent**: `ActionStarting` sees every action before it runs. Act on any object, ScottPlot's
   plottables included, and set `Cancel` to skip the default; a cancelled click is used up.
-- **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and register one that handles its
+- **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and set one that handles its
   own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/dragging.md)).
 - **Add a gesture the table cannot express**: implement `IFigureResponse` and add it to `input.Responses`; for a 3D
   axes, derive from `Axes3DResponse`, which works in the axes' viewport pixels (recipes:

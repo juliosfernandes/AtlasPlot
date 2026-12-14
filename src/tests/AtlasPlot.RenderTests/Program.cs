@@ -42,7 +42,7 @@ namespace AtlasPlot.RenderTests
                         Animations.PlayerOverlay overlay = System.Linq.Enumerable.First(
                             System.Linq.Enumerable.OfType<Animations.PlayerOverlay>(figure.Elements));
                         var watch = System.Diagnostics.Stopwatch.StartNew();
-                        overlay.Player.Export(Path.ChangeExtension(path, ".gif"), GifWidth, GifHeight, null, includePlayerBar: true);
+                        overlay.Player.ExportAsync(Path.ChangeExtension(path, ".gif"), GifWidth, GifHeight, null, includePlayerBar: true).Wait();
                         Console.WriteLine("gif   " + recipe.Slug + " in " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s, "
                                           + (new FileInfo(Path.ChangeExtension(path, ".gif")).Length / 1024) + " KB");
                     }

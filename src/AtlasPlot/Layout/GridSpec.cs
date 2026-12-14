@@ -29,15 +29,15 @@ namespace AtlasPlot
         public FigureRect Region { get; set; } = FigureRect.Full;
 
         /// <summary>The cell at <paramref name="row"/>, <paramref name="column"/> (from 0, top-left).</summary>
-        public GridCell this[int row, int column]
+        public GridSpecCell this[int row, int column]
         {
-            get { return new GridCell(this, row, column, 1, 1); }
+            get { return new GridSpecCell(this, row, column, 1, 1); }
         }
 
         /// <summary>A cell spanning <paramref name="rowSpan"/> rows and <paramref name="columnSpan"/> columns.</summary>
-        public GridCell Cell(int row, int column, int rowSpan = 1, int columnSpan = 1)
+        public GridSpecCell Cell(int row, int column, int rowSpan = 1, int columnSpan = 1)
         {
-            return new GridCell(this, row, column, rowSpan, columnSpan);
+            return new GridSpecCell(this, row, column, rowSpan, columnSpan);
         }
 
         /// <summary>The pixel rectangle of a (spanning) cell, given the figure's axes area.</summary>

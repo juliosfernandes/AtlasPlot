@@ -93,13 +93,13 @@ namespace AtlasPlot.Cookbook.Pages
             var input = figure.Input;
             Action<FigureActionEventArgs> defaultDrag = input.DefaultActions[FigureIntent.DragItem];
             bool onLine = false;
-            input.DefaultActions[FigureIntent.DragItem] = e =>
+            input.SetDefaultAction(FigureIntent.DragItem, e =>
             {
                 if (e.Phase == DragPhase.Begin) onLine = Math.Abs(axes.GetPixel(line.X, 0).X - e.Pixel.X) < 6;
                 if (!onLine) { defaultDrag(e); return; }
                 if (e.Phase == DragPhase.Move) line.X = axes.GetCoordinates(e.Pixel).X;
                 e.Changed = true;
-            };
+            });
 
             Simulate.Drag(input, axes.GetPixel(30, 0), axes.GetPixel(70, 0));
         }

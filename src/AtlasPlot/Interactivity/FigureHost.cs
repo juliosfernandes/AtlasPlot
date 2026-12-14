@@ -21,7 +21,7 @@ namespace AtlasPlot.Interactivity
         private Figure figure;
 
         /// <summary>A host for <paramref name="figure"/>.</summary>
-        public FigureHost(Figure figure)
+        internal FigureHost(Figure figure)
         {
             Figure = figure;
         }
@@ -50,25 +50,25 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>The figure's input processor: bindings, responses, events.</summary>
-        public UserInputProcessor Input { get; private set; }
+        internal UserInputProcessor Input { get; private set; }
 
         /// <summary>
         /// Lock taken while an action is processed or the players advance. A control that draws on another thread
         /// (a render thread) takes it while it draws, so the figure does not change in the middle of a frame.
         /// </summary>
-        public object Sync { get; } = new object();
+        internal object Sync { get; } = new object();
 
         /// <summary>Size of the figure in the control, in figure pixels.</summary>
-        public float Width { get; private set; } = 640;
+        internal float Width { get; private set; } = 640;
 
         /// <summary>Size of the figure in the control, in figure pixels.</summary>
-        public float Height { get; private set; } = 480;
+        internal float Height { get; private set; } = 480;
 
         /// <summary>True while an animation is exported: the figure belongs to the export, input is ignored.</summary>
-        public bool IsExporting { get; private set; }
+        internal bool IsExporting { get; private set; }
 
         /// <summary>Raised when the figure has to be drawn again.</summary>
-        public event EventHandler RedrawRequested;
+        internal event EventHandler RedrawRequested;
 
         /// <summary>
         /// Raised with the items of a context menu to show (after every <see cref="UserInputProcessor.ContextMenuRequested"/>
@@ -77,10 +77,10 @@ namespace AtlasPlot.Interactivity
         public event EventHandler<ContextMenuEventArgs> ContextMenuShowing;
 
         /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
-        public event EventHandler<PlayerOverlay> ExportRequested;
+        internal event EventHandler<PlayerOverlay> ExportRequested;
 
         /// <summary>Raised when a player bar's fullscreen button is pressed.</summary>
-        public event EventHandler<PlayerOverlay> FullscreenRequested;
+        internal event EventHandler<PlayerOverlay> FullscreenRequested;
 
         /// <summary>
         /// Items the host adds to every context menu, before the figure's other handlers run (they can remove them):
@@ -90,7 +90,7 @@ namespace AtlasPlot.Interactivity
         public List<FigureMenuItem> MenuItems { get; } = new List<FigureMenuItem>();
 
         /// <summary>The control's size changed.</summary>
-        public void SetSize(float width, float height)
+        internal void SetSize(float width, float height)
         {
             Width = width;
             Height = height;
@@ -108,7 +108,7 @@ namespace AtlasPlot.Interactivity
         /// Processes one user action. Returns true if the figure changed (the host has also raised
         /// <see cref="RedrawRequested"/>); a right click may raise <see cref="ContextMenuShowing"/> afterwards.
         /// </summary>
-        public bool Send(IUserAction action)
+        internal bool Send(IUserAction action)
         {
             if (IsExporting || action == null) return false;
             bool redraw;
@@ -134,7 +134,7 @@ namespace AtlasPlot.Interactivity
         /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
         /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
         /// </summary>
-        public bool Tick()
+        internal bool Tick()
         {
             if (IsExporting) return false;
             bool redraw = false;
@@ -159,7 +159,7 @@ namespace AtlasPlot.Interactivity
         /// is the time it is drawn. Applied on the timer instead, the time shown lagged the drawing by a varying amount
         /// (frames slower than the timer let several ticks pass), and motion looked uneven.
         /// </summary>
-        public void PrepareFrame()
+        internal void PrepareFrame()
         {
             if (IsExporting) return;
             lock (Sync)
@@ -187,7 +187,7 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>Tells every player bar whether the control is fullscreen (their button shows it).</summary>
-        public void SetFullscreen(bool on)
+        internal void SetFullscreen(bool on)
         {
             foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.IsFullscreen = on;
             RequestRedraw();
@@ -199,7 +199,7 @@ namespace AtlasPlot.Interactivity
         /// figure belongs to the export: <see cref="IsExporting"/> is true and input and ticks are ignored; the control
         /// keeps its last frame. <paramref name="post"/> runs an action on the UI thread (the progress goes on the bar).
         /// </summary>
-        public Task ExportAsync(PlayerOverlay overlay, string path, int width, int height, Action<Action> post)
+        internal Task ExportAsync(PlayerOverlay overlay, string path, int width, int height, Action<Action> post)
         {
             if (overlay == null) throw new ArgumentNullException(nameof(overlay));
             if (post == null) throw new ArgumentNullException(nameof(post));

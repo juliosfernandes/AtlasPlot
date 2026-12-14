@@ -70,7 +70,7 @@ namespace AtlasPlot.Cookbook.Pages
 
             var player = new AnimationPlayer(figure, animation) { FrameRate = 10 };
             figure.Add(new PlayerOverlay(player));
-            player.Export(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true);
+            player.ExportAsync(Path.Combine(Path.GetTempPath(), "turn.gif"), 320, 240, includePlayerBar: true).Wait();
             player.Seek(2);
         }
 

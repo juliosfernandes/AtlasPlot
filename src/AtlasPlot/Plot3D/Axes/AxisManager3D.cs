@@ -29,7 +29,7 @@ namespace AtlasPlot.Plot3D
     public struct Padding
     {
         /// <summary>Space on each side, in pixels.</summary>
-        public float Left, Right, Top, Bottom;
+        public readonly float Left, Right, Top, Bottom;
 
         /// <summary>Space of <paramref name="left"/>, <paramref name="right"/>, <paramref name="top"/> and <paramref name="bottom"/> pixels.</summary>
         public Padding(float left, float right, float top, float bottom)

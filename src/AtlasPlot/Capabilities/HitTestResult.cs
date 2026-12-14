@@ -71,7 +71,7 @@ namespace AtlasPlot
         /// The pixel that was tested (the mouse), in the plottable's drawing pixels: figure pixels in 2D, the axes'
         /// viewport pixels in 3D. Set by the axes after the plottable's hit test.
         /// </summary>
-        public Pixel Pixel { get; set; }
+        public Pixel Pixel { get; internal set; }
 
         /// <summary>
         /// Free slot for the plottable that produced the hit: any detail it needs later (when selecting, dragging,

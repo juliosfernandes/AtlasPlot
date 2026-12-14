@@ -8,7 +8,7 @@ namespace AtlasPlot.Animations
     /// install, no ffmpeg. Windows only. "N" editions of Windows need the Media Feature Pack, and Windows Server needs
     /// its Media Foundation feature; <see cref="IsAvailable"/> tells whether it can be used.
     /// </summary>
-    public sealed class MediaFoundationWriter : VideoWriter
+    internal sealed class MediaFoundationWriter : VideoWriter
     {
         private IMFSinkWriter writer;
         private readonly int stream;

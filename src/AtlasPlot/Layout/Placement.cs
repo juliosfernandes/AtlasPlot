@@ -98,9 +98,9 @@ namespace AtlasPlot
     }
 
     /// <summary>One cell of a <see cref="GridSpec"/>, possibly spanning several rows and columns.</summary>
-    public sealed class GridCell : Placement
+    public sealed class GridSpecCell : Placement
     {
-        internal GridCell(GridSpec grid, int row, int column, int rowSpan, int columnSpan)
+        internal GridSpecCell(GridSpec grid, int row, int column, int rowSpan, int columnSpan)
         {
             if (row < 0 || column < 0 || rowSpan < 1 || columnSpan < 1
                 || row + rowSpan > grid.Rows || column + columnSpan > grid.Columns)

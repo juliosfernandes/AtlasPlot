@@ -146,7 +146,7 @@ namespace AtlasPlot.Animations
         public event EventHandler FullscreenRequested;
 
         /// <summary>Set by the host so the button shows the right icon and Escape leaves fullscreen.</summary>
-        public bool IsFullscreen { get; set; }
+        public bool IsFullscreen { get; internal set; }
 
         /// <summary>Element under the mouse (the host may show a hand cursor over buttons).</summary>
         internal PlayerElement Hover { get; set; }

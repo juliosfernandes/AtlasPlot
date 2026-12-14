@@ -72,13 +72,13 @@ namespace AtlasPlot.Plot3D.Rendering
     public struct TextFrame
     {
         /// <summary>Where the text's em box starts, in pixels.</summary>
-        public Pixel Origin;
+        public readonly Pixel Origin;
         /// <summary>One em to the right, as a pixel offset.</summary>
-        public Pixel EmRight;
+        public readonly Pixel EmRight;
         /// <summary>One em down, as a pixel offset.</summary>
-        public Pixel EmDown;
+        public readonly Pixel EmDown;
         /// <summary>NDC depth of the text, for ordering with the scene.</summary>
-        public double Depth;
+        public readonly double Depth;
 
         /// <summary>A frame for text from an origin, the em vectors and a depth.</summary>
         public TextFrame(Pixel origin, Pixel emRight, Pixel emDown, double depth)

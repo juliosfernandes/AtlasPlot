@@ -13,7 +13,7 @@ namespace AtlasPlot.Plot3D.RenderActions
         /// <inheritdoc/>
         public void Render(RenderPack rp)
         {
-            rp.Graphics.Clear(rp.Plot.FigureBackgroundColor);
+            rp.Graphics.Clear(rp.Plot.Background);
         }
     }
 

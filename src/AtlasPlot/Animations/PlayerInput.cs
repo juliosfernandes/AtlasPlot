@@ -94,7 +94,7 @@ namespace AtlasPlot.Animations
                 bool changedRow = row != Overlay.MenuHover;
                 Overlay.MenuHover = row;
                 Overlay.Hover = PlayerElement.Menu;
-                return changedRow ? InputResult.Done : new InputResult { Handled = true };
+                return changedRow ? InputResult.Done : InputResult.Consumed;
             }
             if (Overlay.IsMenuOpen && Overlay.MenuHover >= 0) Overlay.MenuHover = -1;
 
@@ -104,7 +104,7 @@ namespace AtlasPlot.Animations
             bool onBar = Overlay.Hover != PlayerElement.Scene && Overlay.Hover != PlayerElement.None;
             bool redraw = !wasShown || before != Overlay.Hover || Overlay.Hover == PlayerElement.Progress;
             if (sceneDownValid && Distance(p, sceneDown) > 4) sceneDownValid = false;   // a drag, not a click
-            if (onBar) return redraw ? InputResult.Done : new InputResult { Handled = true };
+            if (onBar) return redraw ? InputResult.Done : InputResult.Consumed;
             return redraw ? InputResult.Redraw : InputResult.None;
         }
 
