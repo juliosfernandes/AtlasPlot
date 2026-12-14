@@ -6,6 +6,7 @@ using Color = ScottPlot.Color;
 using Tick = ScottPlot.Tick;
 using LineStyle = ScottPlot.LineStyle;
 using LinePattern = ScottPlot.LinePattern;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D
 {

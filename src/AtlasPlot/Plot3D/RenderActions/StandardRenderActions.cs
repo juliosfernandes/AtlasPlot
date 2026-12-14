@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using PixelSize = ScottPlot.PixelSize;
+using AtlasPlot.Plot3D.Extensibility;
 
 // Render actions named after their ScottPlot 5 counterparts where one exists.
 namespace AtlasPlot.Plot3D.RenderActions

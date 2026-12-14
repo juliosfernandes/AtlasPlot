@@ -8,6 +8,7 @@ using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
 using LegendItem = ScottPlot.LegendItem;
 using MarkerShape = ScottPlot.MarkerShape;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
