@@ -70,6 +70,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
   button, `MenuBar` is a bar of menus. Their items are `FigureMenuItem`s, with check marks (`FigureMenuItem.Check`),
   shortcuts, separators and submenus (`FigureMenuItem.Submenu`); `MenuStyle` (`Light`, `Dark`, `Accent`) is their
   look. The arrow keys move through an open menu, Enter chooses, Escape or a click outside closes it.
+- `HoverPanel` is a button (a gear, or `Tune`, `Menu`, `Dots`, `Info`, `Palette`, or `DrawIcon` for your own picture)
+  that opens a panel of controls when the mouse comes over it; it stays open while the mouse is over the button or
+  the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click
+  outside). On a touch screen a tap opens it and a tap outside closes it. `panel.Add(control)` stacks any element in
+  it; `PanelStyle` (`Light`, `Dark`, `Glass`) is its look, and `Side` where it opens.
 - The context menu is such a menu, the same in every control, with `figure.Input.ContextMenuStyle` as its look.
   Set `figure.Input.DrawsContextMenus = false` for the control's native menu instead.
 
