@@ -1,0 +1,129 @@
+using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using LegendItem = ScottPlot.LegendItem;
+using MarkerShape = ScottPlot.MarkerShape;
+
+namespace AtlasPlot.Plot3D.Plottables
+{
+    /// <summary>
+    /// What every surface has, whatever its grid: <see cref="Surface3D"/> (z over a rectilinear grid),
+    /// <see cref="ParametricSurface3D"/> (a grid of 3D points) and <see cref="TriSurface3D"/> (triangles between
+    /// scattered points). Colors from a colormap or one solid color, lighting, opacity, edges and node markers.
+    /// </summary>
+    public abstract class SurfaceBase3D : Plottable3DBase, IHasMarker, IHasLegendText, IHasColormap, IHasColorAxis, ITransparent, IOccluder
+    {
+        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
+        private Color? solidColor;
+        private CoordinateRange? colormapRange;
+
+        /// <summary>The filled triangles, for <see cref="TryGetFrontDepth"/>.</summary>
+        protected readonly MeshData fillMesh = new MeshData();
+
+        /// <summary>Set by <see cref="Plottable3DBase.BuildGeometry"/> when a vertex color has alpha below 255.</summary>
+        protected bool translucentColors;
+
+        /// <summary>A surface whose edges are shown (<paramref name="showEdges"/>) in black with alpha <paramref name="edgeAlpha"/>.</summary>
+        protected SurfaceBase3D(bool showEdges, byte edgeAlpha)
+        {
+            EdgeLineStyle = new LineStyle { IsVisible = showEdges, Color = new Color(0, 0, 0, edgeAlpha), Width = 1f };
+        }
+
+        /// <summary>Maps values to colors (Viridis by default). Colors are baked into the vertices: setting it rebuilds the geometry once.</summary>
+        public IColormap Colormap
+        {
+            get { return colormap; }
+            set { colormap = value; Invalidate(); }
+        }
+
+        /// <summary>One color for the whole surface instead of the colormap (null: the colormap).</summary>
+        public Color? SolidColor
+        {
+            get { return solidColor; }
+            set { solidColor = value; Invalidate(); }
+        }
+
+        /// <summary>The range of values mapped onto the colormap (null: the range of the data).</summary>
+        public CoordinateRange? ColormapRange
+        {
+            get { return colormapRange; }
+            set { colormapRange = value; Invalidate(); }
+        }
+
+        /// <summary>Opacity, 0 (invisible) to 1 (opaque).</summary>
+        public float Opacity { get; set; } = 1f;
+
+        /// <summary>Fraction of light that does not depend on the face orientation (0 = dark shadows, 1 = no shading).</summary>
+        public float Ambient { get; set; } = 0.35f;
+
+        /// <summary>If false, colors are drawn as they are (no shading): best for reading values against a colorbar.</summary>
+        public bool IsLit { get; set; } = true;
+
+        /// <summary>
+        /// True when <see cref="Opacity"/> is below 1 or any color has alpha below 255 (a translucent solid color,
+        /// colormap or vertex color). Transparent surfaces are drawn after the opaque ones, back to front, without
+        /// writing depth, so they look right from every side.
+        /// </summary>
+        public bool IsTransparent { get { return Opacity < 1f || translucentColors; } }
+
+        /// <summary>Opaque surfaces hide elements behind them from hit tests.</summary>
+        public bool TryGetFrontDepth(Pixel pixel, out double depth)
+        {
+            depth = double.MaxValue;
+            if (!IsVisible || IsTransparent) return false;
+            return TryGetFrontDepth(fillMesh, pixel, out depth);
+        }
+
+        /// <summary>The edges of the cells or triangles. Width in screen pixels.</summary>
+        public LineStyle EdgeLineStyle { get; }
+
+        /// <summary>Shows the edges (a shortcut to <see cref="EdgeLineStyle"/>).</summary>
+        public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
+
+        /// <summary>
+        /// Markers at the nodes (hidden by default). Like scatter markers, their size and stroke are in screen pixels,
+        /// so they keep their size while zooming or rotating.
+        /// </summary>
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
+
+        /// <inheritdoc/>
+        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+
+        /// <inheritdoc/>
+        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
+
+        /// <summary>Marker shape at the nodes (a shortcut to <see cref="MarkerStyle"/>).</summary>
+        public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
+
+        /// <summary>If true (default) markers take the color of their node; otherwise <see cref="MarkerColor"/>.</summary>
+        public bool MarkersUseColormap { get; set; } = true;
+
+        /// <summary>Shows markers at the nodes, with the given shape and size.</summary>
+        public void ShowMarkers(MarkerShape shape = MarkerShape.FilledCircle, float size = 5f)
+        {
+            MarkerStyle.Shape = shape;
+            MarkerStyle.Size = size;
+            MarkerStyle.IsVisible = true;
+        }
+
+        /// <inheritdoc/>
+        public abstract CoordinateRange GetColorRange();
+
+        /// <summary>The color of a value: the solid color, or the colormap over <paramref name="range"/>.</summary>
+        protected Color ColorOf(double value, CoordinateRange range)
+        {
+            return solidColor ?? colormap.ColorAt(range.Normalize(value));
+        }
+
+        /// <inheritdoc/>
+        protected override LegendItem CreateLegendItem()
+        {
+            return new LegendItem { LabelText = LegendText, FillColor = solidColor ?? colormap.ColorAt(0.5) };
+        }
+    }
+}
