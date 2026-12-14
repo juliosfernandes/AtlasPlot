@@ -12,6 +12,7 @@ using Tick = ScottPlot.Tick;
 using LineStyle = ScottPlot.LineStyle;
 using LabelStyle = ScottPlot.LabelStyle;
 using LegendItem = ScottPlot.LegendItem;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.Plottables
 {

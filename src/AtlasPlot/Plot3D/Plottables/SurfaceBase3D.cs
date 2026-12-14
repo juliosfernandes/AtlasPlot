@@ -8,6 +8,7 @@ using LineStyle = ScottPlot.LineStyle;
 using MarkerStyle = ScottPlot.MarkerStyle;
 using LegendItem = ScottPlot.LegendItem;
 using MarkerShape = ScottPlot.MarkerShape;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.Plottables
 {

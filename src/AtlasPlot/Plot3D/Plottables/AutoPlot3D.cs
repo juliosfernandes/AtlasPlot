@@ -8,6 +8,7 @@ using CoordinateRange = ScottPlot.CoordinateRange;
 using IColormap = ScottPlot.IColormap;
 using Colormap = ScottPlot.Colormap;
 using LegendItem = ScottPlot.LegendItem;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.Plottables
 {

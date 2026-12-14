@@ -34,6 +34,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
 | `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |
 | `Plot3D/` | `AtlasPlot.Plot3D…` | the 3D engine behind `Axes3D`: plot, camera, plottables, scene rendering |
+| `Plot3D/Interfaces/Extensibility.cs` | `AtlasPlot.Plot3D.Extensibility` | what a new 3D plottable implements besides `IPlottable3D`: `IPreparable`, `IRenderLast`, `ITransparent`, `IOccluder`, `IGpuResource`, `IReservesPlotArea`, `IManagesAxisLimits` |
 
 ## ScottPlot
 

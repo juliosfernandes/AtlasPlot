@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LegendItem = ScottPlot.LegendItem;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D
 {

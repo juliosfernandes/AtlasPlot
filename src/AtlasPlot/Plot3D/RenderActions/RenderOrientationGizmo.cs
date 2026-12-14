@@ -4,6 +4,7 @@ using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using Pixel = ScottPlot.Pixel;
 using Alignment = ScottPlot.Alignment;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.RenderActions
 {

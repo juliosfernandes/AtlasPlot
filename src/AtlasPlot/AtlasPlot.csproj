@@ -121,14 +121,12 @@
     <Compile Include="Plot3D\Camera.cs" />
     <Compile Include="Plot3D\CameraState.cs" />
     <Compile Include="Plot3D\Grids\DefaultGrid3D.cs" />
+    <Compile Include="Plot3D\Interfaces\Extensibility.cs" />
     <Compile Include="Plot3D\Interfaces\IAxes3D.cs" />
     <Compile Include="Plot3D\Interfaces\IAxis3D.cs" />
-    <Compile Include="Plot3D\Interfaces\IGpuResource.cs" />
     <Compile Include="Plot3D\Interfaces\IPlottable3D.cs" />
     <Compile Include="Plot3D\Interfaces\IRenderAction.cs" />
-    <Compile Include="Plot3D\Interfaces\IRenderable3D.cs" />
     <Compile Include="Plot3D\Interfaces\ITickGenerator.cs" />
-    <Compile Include="Plot3D\Interfaces\ITransparent.cs" />
     <Compile Include="Plot3D\Interfaces\ScottPlotStyleInterfaces.cs" />
     <Compile Include="Plot3D\Legend.cs" />
     <Compile Include="Plot3D\Lighting.cs" />
@@ -141,6 +139,7 @@
     <Compile Include="Plot3D\Plottables\Plottable3DBase.cs" />
     <Compile Include="Plot3D\Plottables\Scatter3D.cs" />
     <Compile Include="Plot3D\Plottables\Surface3D.cs" />
+    <Compile Include="Plot3D\Plottables\SurfaceBase3D.cs" />
     <Compile Include="Plot3D\Plottables\TextPlottables.cs" />
     <Compile Include="Plot3D\Plottables\TriSurface3D.cs" />
     <Compile Include="Plot3D\Primitives\HitEventArgs.cs" />

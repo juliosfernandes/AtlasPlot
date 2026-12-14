@@ -8,6 +8,7 @@ using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using CoordinateRange = ScottPlot.CoordinateRange;
 using LinePattern = ScottPlot.LinePattern;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D
 {

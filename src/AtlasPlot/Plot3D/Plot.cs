@@ -6,6 +6,7 @@ using Colors = ScottPlot.Colors;
 using Pixel = ScottPlot.Pixel;
 using PixelSize = ScottPlot.PixelSize;
 using Alignment = ScottPlot.Alignment;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D
 {

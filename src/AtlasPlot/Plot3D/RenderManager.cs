@@ -4,6 +4,7 @@ using System.Diagnostics;
 using AtlasPlot.Plot3D.RenderActions;
 using AtlasPlot.Plot3D.Rendering;
 using PixelSize = ScottPlot.PixelSize;
+using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D
 {
