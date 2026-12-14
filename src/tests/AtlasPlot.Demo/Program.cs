@@ -48,7 +48,7 @@ namespace AtlasPlot.Demo
     /// the figure drawn by Skia into an image of the same size, and writes the renderer, the last error and the
     /// difference to out.txt. Exit code 1 if the control failed or the capture is far from the Skia image.
     /// </summary>
-    internal static class Smoke
+    internal static partial class Smoke
     {
         public static int Run(string[] args)
         {
@@ -65,7 +65,11 @@ namespace AtlasPlot.Demo
             timer.Tick += (s, e) =>
             {
                 timer.Stop();
-                try { result = Check(form.View, path); }
+                try
+                {
+                    result = Check(form.View, path);
+                    if (InspectorCheck(form.Inspector, path) > 0) result = 1;
+                }
                 catch (Exception ex) { System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"), "smoke test failed: " + ex); }
                 form.Close();
             };
@@ -119,6 +123,12 @@ namespace AtlasPlot.Demo
         private readonly StatusStrip status = new StatusStrip();
         private readonly ToolStripStatusLabel renderer = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         private readonly ToolStripDropDownButton mode = new ToolStripDropDownButton("Renderer");
+        private readonly ToolStripButton properties = new ToolStripButton("Properties") { CheckOnClick = true, Checked = true };
+        private readonly FigureInspector inspector = new FigureInspector { Dock = DockStyle.Right, Width = 400 };
+        private readonly Splitter inspectorSplitter = new Splitter { Dock = DockStyle.Right };
+
+        /// <summary>The property panel.</summary>
+        public FigureInspector Inspector { get { return inspector; } }
         private FigureControl control;
 
         /// <summary>The control showing the figure.</summary>
@@ -152,8 +162,12 @@ namespace AtlasPlot.Demo
                 mode.DropDownItems.Add(v.ToString(), null, (s, e) => { rendering = v; Show((Entry)list.SelectedItem); });
             }
             status.Items.Add(renderer);
+            status.Items.Add(properties);
             status.Items.Add(mode);
+            properties.CheckedChanged += (s, e) => inspector.Visible = inspectorSplitter.Visible = properties.Checked;
 
+            Controls.Add(inspectorSplitter);
+            Controls.Add(inspector);
             Controls.Add(new Splitter { Dock = DockStyle.Left });
             Controls.Add(list);
             Controls.Add(status);
@@ -176,6 +190,8 @@ namespace AtlasPlot.Demo
             }
             try { control.Figure = entry.Create(); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, entry.Name); }
+            inspector.View = control;
+            inspector.Figure = control.Figure;
             UpdateStatus();
         }
 
@@ -189,6 +205,7 @@ namespace AtlasPlot.Demo
         {
             if (control == null) return;
             renderer.Text = control.RendererInfo + (control.LastRenderError != null ? "  ·  " + control.LastRenderError.Message : "");
+            if (inspector.Visible) inspector.RefreshValues();   // the camera turns, animations play
         }
 
         private sealed class Entry
