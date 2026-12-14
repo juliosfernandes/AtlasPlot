@@ -44,6 +44,7 @@ namespace AtlasPlot.Interactivity
                     framesWanted = true;   // the new figure's updates run at least once
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;
+                    Input.DefersMenuActions = true;
                 }
                 RequestRedraw();
             }
@@ -113,15 +114,20 @@ namespace AtlasPlot.Interactivity
             if (IsExporting || action == null) return false;
             bool redraw;
             ContextMenuEventArgs menu;
+            Action[] chosen;
             lock (Sync)
             {
                 pendingMenu = null;
                 redraw = Input.Process(action);
                 menu = pendingMenu;
                 pendingMenu = null;
+                chosen = Input.TakeMenuActions();
             }
             if (redraw) RequestRedraw();
-            if (menu != null)
+            // what an item of a drawn menu does, like a native menu's click: outside the lock
+            foreach (Action run in chosen) run();
+            if (chosen.Length > 0) { redraw = true; RequestRedraw(); }
+            if (menu != null && !menu.Handled)
             {
                 EventHandler<ContextMenuEventArgs> handler = ContextMenuShowing;
                 if (handler != null) handler(this, menu);

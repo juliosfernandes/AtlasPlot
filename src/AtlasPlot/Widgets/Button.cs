@@ -110,7 +110,7 @@ namespace AtlasPlot.Widgets
         void IHoverable.OnPointerExited(ItemPointerEventArgs e) { IsPointerOver = false; }
 
         /// <inheritdoc/>
-        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Text);
         }

@@ -205,6 +205,51 @@ namespace AtlasPlot.Widgets
             };
         }
 
-        private static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
+        internal static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
+
+        /// <summary>An antialiased text paint (font null: the default font).</summary>
+        internal static SKPaint Text(string font, float size, bool bold, Color color, SKTextAlign align = SKTextAlign.Left)
+        {
+            string family = string.IsNullOrEmpty(font) ? ScottPlot.Fonts.Default : font;
+            return new SKPaint
+            {
+                Color = Sk(color), TextSize = size, IsAntialias = true, SubpixelText = true, TextAlign = align,
+                Typeface = ScottPlot.Fonts.GetTypeface(family, bold, false),
+            };
+        }
+
+        /// <summary>A filled antialiased paint, with a soft drop shadow when <paramref name="shadow"/> is visible.</summary>
+        internal static SKPaint Fill(Color color, Color shadow = default(Color), float blur = 0, float dy = 0)
+        {
+            var paint = new SKPaint { Color = Sk(color), Style = SKPaintStyle.Fill, IsAntialias = true };
+            if (shadow.A > 0 && blur > 0) paint.ImageFilter = SKImageFilter.CreateDropShadow(0, dy, blur / 2, blur / 2, Sk(shadow));
+            return paint;
+        }
+
+        /// <summary>An antialiased stroke paint.</summary>
+        internal static SKPaint Stroke(Color color, float width)
+        {
+            return new SKPaint { Color = Sk(color), Style = SKPaintStyle.Stroke, StrokeWidth = width, IsAntialias = true, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round };
+        }
+
+        /// <summary>Text drawn with its middle on <paramref name="midY"/>.</summary>
+        internal static void DrawTextMiddle(SKCanvas canvas, string text, float x, float midY, SKPaint paint)
+        {
+            SKFontMetrics m = paint.FontMetrics;
+            canvas.DrawText(text, x, midY - (m.Ascent + m.Descent) / 2, paint);
+        }
+
+        /// <summary>A check mark in the square <paramref name="box"/>.</summary>
+        internal static void DrawCheck(SKCanvas canvas, SKRect box, Color color, float width)
+        {
+            using (var path = new SKPath())
+            using (SKPaint paint = Stroke(color, width))
+            {
+                path.MoveTo(box.Left + box.Width * 0.2f, box.Top + box.Height * 0.52f);
+                path.LineTo(box.Left + box.Width * 0.42f, box.Top + box.Height * 0.74f);
+                path.LineTo(box.Left + box.Width * 0.8f, box.Top + box.Height * 0.3f);
+                canvas.DrawPath(path, paint);
+            }
+        }
     }
 }
