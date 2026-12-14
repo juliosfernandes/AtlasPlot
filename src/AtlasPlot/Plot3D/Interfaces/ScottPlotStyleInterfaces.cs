@@ -1,4 +1,11 @@
 using System.Collections.Generic;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
 
 namespace AtlasPlot.Plot3D
 {

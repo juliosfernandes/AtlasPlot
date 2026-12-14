@@ -1,4 +1,6 @@
 using System;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Interactivity
 {

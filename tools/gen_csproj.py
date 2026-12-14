@@ -192,14 +192,14 @@ csproj('AtlasPlot', 'src/AtlasPlot', 'Library', SKIA + '\n' + SCOTTPLOT, neutral
        items=SKIA_NATIVE + '\n' + SCOTTPLOT_NATIVE, netstandard=True)
 packages('src/AtlasPlot', PK_SKIA)
 
-csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', SKIA, neutral_sys,
+csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys,
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/AtlasPlot.OpenGL', PK_SKIA)
 
 csproj('AtlasPlot.Vulkan', 'src/AtlasPlot.Vulkan', 'Library', '', neutral_sys,
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True, unsafe=True)
 
-csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA,
+csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj')], netstandard=True)

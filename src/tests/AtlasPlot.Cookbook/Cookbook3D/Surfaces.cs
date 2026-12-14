@@ -1,6 +1,10 @@
 using System;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D;
+using Color = ScottPlot.Color;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using Colormap = ScottPlot.Colormap;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Cookbook.Pages
 {

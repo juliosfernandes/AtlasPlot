@@ -4,6 +4,8 @@ using System.Numerics;
 using AtlasPlot.Animations;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plot3D.Plottables;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook
 {

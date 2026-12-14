@@ -2,8 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using MarkerShape = ScottPlot.MarkerShape;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -39,7 +49,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData hoverEdges = new MeshData();
         private int hoverQuad = -1;
         private bool selectionGeometryDirty = true;
-        private IColormap colormap = global::AtlasPlot.Colormap.Default;
+        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
         private Color? solidColor;
 
         /// <summary>A surface through the grid of points (xs[i, j], ys[i, j], zs[i, j]).</summary>
@@ -118,12 +128,12 @@ namespace AtlasPlot.Plot3D.Plottables
         public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
 
         /// <summary>Markers on the grid nodes (hidden by default). Size in screen pixels.</summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
 
         /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
         /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
 
         /// <summary>Outline of selected quads (screen pixels).</summary>
         public LineStyle SelectionEdgeStyle { get; } = new LineStyle { Color = Colors.Black, Width = 2.5f };
@@ -153,8 +163,8 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
-            var range = CoordinateRange.NotSet;
-            foreach (double z in colorValues ?? Zs) range = range.Expanded(z);
+            var range = CoordinateRange.NoLimits;
+            foreach (double z in colorValues ?? Zs) range = range.Including(z);
             return range;
         }
 
@@ -351,7 +361,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered,
+                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered(),
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -360,10 +370,10 @@ namespace AtlasPlot.Plot3D.Plottables
                     Color = EdgeLineStyle.Color, LineWidth = EdgeLineStyle.Width, Opacity = Opacity, Depth = depth,
                 });
 
-            if (MarkerStyle.CanBeRendered)
+            if (MarkerStyle.CanBeRendered())
                 rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
                 {
-                    Color = MarkerStyle.Color, PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
+                    Color = MarkerStyle.GetColor(), PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
                     PointLineWidth = MarkerStyle.LineWidth, Opacity = Opacity, Depth = depth,
                 });
 

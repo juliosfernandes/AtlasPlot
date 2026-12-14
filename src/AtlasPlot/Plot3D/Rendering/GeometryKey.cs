@@ -1,4 +1,5 @@
 using System;
+using Tick = ScottPlot.Tick;
 
 namespace AtlasPlot.Plot3D.Rendering
 {

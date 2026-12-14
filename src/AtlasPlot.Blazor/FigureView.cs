@@ -14,6 +14,7 @@ using Microsoft.JSInterop;
 using SkiaSharp;
 using SkiaSharp.Views.Blazor;
 using UA = AtlasPlot.Interactivity.UserActions;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Blazor
 {

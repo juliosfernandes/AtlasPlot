@@ -1,4 +1,6 @@
 using System.Numerics;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
 
 namespace AtlasPlot.Plot3D
 {

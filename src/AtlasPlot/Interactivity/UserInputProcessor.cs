@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AtlasPlot.Overlays;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Interactivity
 {

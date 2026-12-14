@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Pixel = ScottPlot.Pixel;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Rendering.Software
 {

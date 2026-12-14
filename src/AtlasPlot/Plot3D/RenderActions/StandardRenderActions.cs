@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using PixelSize = ScottPlot.PixelSize;
 
 // Render actions named after their ScottPlot 5 counterparts where one exists.
 namespace AtlasPlot.Plot3D.RenderActions
@@ -74,7 +75,7 @@ namespace AtlasPlot.Plot3D.RenderActions
 
             rp.Camera = new CameraState(cam);
             Padding padding = axes.GetEffectivePadding();
-            rp.PlotArea = new PixelRect(
+            rp.PlotArea = PrimitiveExtensions.Edges(
                 System.Math.Min(padding.Left, rp.Size.Width * 0.4f),
                 System.Math.Min(padding.Top, rp.Size.Height * 0.4f),
                 rp.Size.Width - System.Math.Min(padding.Right, rp.Size.Width * 0.4f),
@@ -114,7 +115,7 @@ namespace AtlasPlot.Plot3D.RenderActions
         {
             Camera cam = plot.Camera;
             var axes = plot.Axes;
-            Matrix4x4 projection = cam.GetProjectionMatrix(size.AspectRatio);
+            Matrix4x4 projection = cam.GetProjectionMatrix(size.AspectRatio());
             if (axes.FillMode == AxesFillMode.StretchToFill)
                 projection = projection * StretchToFill(cam, axes, size, projection);
             else

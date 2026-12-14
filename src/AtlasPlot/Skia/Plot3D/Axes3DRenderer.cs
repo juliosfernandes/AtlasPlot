@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Skia.Plot3D
 {

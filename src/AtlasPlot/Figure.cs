@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {
@@ -111,7 +115,7 @@ namespace AtlasPlot
         public PixelRect AxesArea(float width, float height)
         {
             float top = string.IsNullOrEmpty(Title) ? 0 : TitleHeight;
-            return new PixelRect(0, top, width, height).Contract(Padding);
+            return PrimitiveExtensions.Edges(0, top, width, height).Contract(Padding);
         }
 
         /// <summary>

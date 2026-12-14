@@ -1,6 +1,7 @@
 using System;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Animations
 {

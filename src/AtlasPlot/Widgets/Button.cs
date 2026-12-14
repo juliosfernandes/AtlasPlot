@@ -2,6 +2,9 @@ using System;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Skia;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Widgets
 {
@@ -33,11 +36,11 @@ namespace AtlasPlot.Widgets
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>Background color.</summary>
-        public Color FillColor { get; set; } = Color.FromRgb(245, 245, 245);
+        public Color FillColor { get; set; } = new Color(245, 245, 245);
         /// <summary>Background color while pressed.</summary>
-        public Color PressedFillColor { get; set; } = Color.FromRgb(210, 225, 245);
+        public Color PressedFillColor { get; set; } = new Color(210, 225, 245);
         /// <summary>Border color.</summary>
-        public Color LineColor { get; set; } = Color.FromRgb(150, 150, 150);
+        public Color LineColor { get; set; } = new Color(150, 150, 150);
         /// <summary>Text color.</summary>
         public Color FontColor { get; set; } = Colors.Black;
         /// <summary>Text size, in pixels.</summary>
@@ -84,7 +87,7 @@ namespace AtlasPlot.Widgets
             using (var border = new SKPaint { Color = new SKColor(LineColor.R, LineColor.G, LineColor.B, LineColor.A), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = true })
                 canvas.DrawRoundRect(r, 4, 4, border);
             if (string.IsNullOrEmpty(Text)) return;
-            Color ink = IsEnabled ? FontColor : Color.FromRgb(150, 150, 150);
+            Color ink = IsEnabled ? FontColor : new Color(150, 150, 150);
             using (var text = new SKPaint { Color = new SKColor(ink.R, ink.G, ink.B, ink.A), TextSize = FontSize, IsAntialias = true, TextAlign = SKTextAlign.Center })
             {
                 SKFontMetrics m = text.FontMetrics;

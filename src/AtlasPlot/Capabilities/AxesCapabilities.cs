@@ -1,3 +1,6 @@
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+
 namespace AtlasPlot
 {
     // What an axes can do when the user (or code) moves its view. Mouse and keyboard actions look for these

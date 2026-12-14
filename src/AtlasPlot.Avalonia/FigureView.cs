@@ -20,6 +20,7 @@ using Avalonia.Skia;
 using Avalonia.Threading;
 using SkiaSharp;
 using UA = AtlasPlot.Interactivity.UserActions;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Avalonia
 {

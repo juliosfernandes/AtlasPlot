@@ -17,6 +17,7 @@
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
     <!-- the GPU path: GlFigureRenderer on WebGL2 (WebGlFunctions) -->
     <ProjectReference Include="..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.11" />

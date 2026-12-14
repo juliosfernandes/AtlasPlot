@@ -1,5 +1,9 @@
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Plot3D.RenderActions
 {
@@ -18,11 +22,11 @@ namespace AtlasPlot.Plot3D.RenderActions
         public float LineWidth { get; set; } = 2f;
 
         /// <summary>Color of the X arrow.</summary>
-        public Color XColor { get; set; } = Colors.Red;
+        public Color XColor { get; set; } = new Color(214, 39, 40);
         /// <summary>Color of the Y arrow.</summary>
-        public Color YColor { get; set; } = Colors.Green;
+        public Color YColor { get; set; } = new Color(44, 160, 44);
         /// <summary>Color of the Z arrow.</summary>
-        public Color ZColor { get; set; } = Colors.Blue;
+        public Color ZColor { get; set; } = new Color(31, 119, 180);
 
         /// <inheritdoc/>
         public void Render(RenderPack rp)
@@ -44,7 +48,7 @@ namespace AtlasPlot.Plot3D.RenderActions
 
             // rotation only, orthographic, drawn in a small bottom-left viewport
             Matrix4x4 mvp = MathUtil.WithoutTranslation(rp.Scene.View) * MathUtil.Orthographic(2.6f, 2.6f, -10f, 10f);
-            int top = rp.Size.Height - MarginPx - SizePx;
+            int top = (int)rp.Size.Height - MarginPx - SizePx;
 
             rp.Graphics.SetViewport(MarginPx, top, SizePx, SizePx);
             rp.Graphics.Draw(mesh, PrimitiveKind.Lines, mvp, new DrawStyle { LineWidth = LineWidth, Depth = DepthMode.Disabled });

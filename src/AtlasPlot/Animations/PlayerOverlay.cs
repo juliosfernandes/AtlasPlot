@@ -7,6 +7,13 @@ using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using LineStyle = ScottPlot.LineStyle;
 
 namespace AtlasPlot.Animations
 {
@@ -674,14 +681,14 @@ namespace AtlasPlot.Animations
             float right = Math.Min(rp.Size.Width - 8, gearRight + 8);
             float left = Math.Max(8, right - width);
             float top = bottom - height;
-            menuPanel = new PixelRect(left, top, right, bottom);
+            menuPanel = PrimitiveExtensions.Edges(left, top, right, bottom);
 
             Fill(rp, px, left, top, right, bottom, new Color(28, 28, 28, 235));
 
             float y = top + 6 - menuScroll;
             if (header)
             {
-                AddRow(rp, px, new PixelRect(left, y, right, y + MenuRowHeight), -1, true, top, bottom);
+                AddRow(rp, px, PrimitiveExtensions.Edges(left, y, right, y + MenuRowHeight), -1, true, top, bottom);
                 if (Visible(y, top, bottom))
                 {
                     Chevron(rp, px, left + MenuPad + 4, y + MenuRowHeight / 2, -1, Colors.White);
@@ -702,7 +709,7 @@ namespace AtlasPlot.Animations
                     continue;
                 }
 
-                AddRow(rp, px, new PixelRect(left, y, right, y + MenuRowHeight), indices[i], enabled[i], top, bottom);
+                AddRow(rp, px, PrimitiveExtensions.Edges(left, y, right, y + MenuRowHeight), indices[i], enabled[i], top, bottom);
                 if (Visible(y, top, bottom))
                 {
                     var c = enabled[i] ? Colors.White : new Color(255, 255, 255, 90);

@@ -1,5 +1,6 @@
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plot3D.Rendering;
+using MarkerShape = ScottPlot.MarkerShape;
 namespace AtlasPlot.OpenGL
 {
     /// <summary>Shading language and feature set the OpenGL backend targets.</summary>
@@ -24,6 +25,30 @@ namespace AtlasPlot.OpenGL
         {
             if (profile != GlProfile.Es30) return source;
             return source.Replace("#version 330 core", "#version 300 es\nprecision highp float;\nprecision highp int;");
+        }
+
+        /// <summary>
+        /// The number <c>markerDistance</c> takes for a marker shape (1 FilledCircle … 10 Eks; 0 = a square). Shapes the
+        /// shader has no outline for are drawn as the nearest one it has.
+        /// </summary>
+        public static int MarkerCode(MarkerShape shape)
+        {
+            switch (shape)
+            {
+                case MarkerShape.FilledCircle: return 1;
+                case MarkerShape.OpenCircle: case MarkerShape.OpenCircleWithDot: case MarkerShape.OpenCircleWithCross:
+                case MarkerShape.OpenCircleWithEks: case MarkerShape.CircleWithLineLeft: case MarkerShape.CircleWithLineRight: return 2;
+                case MarkerShape.FilledSquare: return 3;
+                case MarkerShape.OpenSquare: return 4;
+                case MarkerShape.FilledDiamond: return 5;
+                case MarkerShape.OpenDiamond: return 6;
+                case MarkerShape.FilledTriangleUp: case MarkerShape.FilledTriangleDown: return 7;
+                case MarkerShape.OpenTriangleUp: case MarkerShape.OpenTriangleDown: case MarkerShape.TriangleWithLineLeft:
+                case MarkerShape.TriangleWithLineRight: case MarkerShape.TriUp: case MarkerShape.TriDown: return 8;
+                case MarkerShape.Cross: case MarkerShape.HashTag: case MarkerShape.VerticalBar: case MarkerShape.HorizontalBar: return 9;
+                case MarkerShape.Eks: case MarkerShape.Asterisk: return 10;
+                default: return 0;
+            }
         }
 
         private const string MarkerFunctions = @"

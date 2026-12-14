@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Plottables
 {
@@ -68,7 +72,7 @@ namespace AtlasPlot.Plottables
         public float LineWidth { get; set; }
 
         /// <summary>Color of the ring around selected points.</summary>
-        public Color SelectionColor { get; set; } = Color.FromRgb(255, 130, 0);
+        public Color SelectionColor { get; set; } = new Color(255, 130, 0);
 
         /// <summary>Diameter of the ring around selected points, in pixels.</summary>
         public float SelectionMarkerSize { get; set; } = 11;
@@ -84,7 +88,7 @@ namespace AtlasPlot.Plottables
         }
 
         /// <summary>Color of the point under the mouse.</summary>
-        public Color HighlightColor { get; set; } = Color.FromRgb(255, 190, 0);
+        public Color HighlightColor { get; set; } = new Color(255, 190, 0);
 
         /// <summary>
         /// What a left drag on a point moves: nothing (the default, so the drag zooms), that point, or all the points.
@@ -247,7 +251,7 @@ namespace AtlasPlot.Plottables
             float bestDistance = tolerance;
             for (int i = 0; i < pixels.Length; i++)
             {
-                float d = pixels[i].DistanceTo(pixel);
+                float d = pixels[i].DistanceFrom(pixel);
                 if (d <= bestDistance) { bestDistance = d; best = i; }
             }
             if (best < 0) return null;

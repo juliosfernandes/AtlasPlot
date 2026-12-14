@@ -1,6 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Plot3D
 {
@@ -327,7 +332,7 @@ namespace AtlasPlot.Plot3D
             float a, b;
             if (!SolveScreenPlane(scene, dx, dy, out a, out b))
             {
-                Camera.Pan(dx, dy, scene.Size.Height);
+                Camera.Pan(dx, dy, (int)scene.Size.Height);
                 return;
             }
             // moving the target by +v moves the scene by -J v on screen
@@ -397,7 +402,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Re-centers the camera and fits the axis box in the view, keeping the rotation.</summary>
         public void AutoZoom()
         {
-            AutoZoom(LastRender != null ? LastRender.Size.AspectRatio : 4f / 3f);
+            AutoZoom(LastRender != null ? LastRender.Size.AspectRatio() : 4f / 3f);
         }
 
         /// <summary>Auto-zoom for a view of the given width / height (before a frame of that size has been drawn).</summary>

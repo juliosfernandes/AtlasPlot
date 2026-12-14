@@ -1,6 +1,8 @@
 using System;
 using System.Numerics;
 using AtlasPlot.Plot3D.AxisPanels;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
 
 namespace AtlasPlot.Plot3D
 {
@@ -40,7 +42,7 @@ namespace AtlasPlot.Plot3D
             return new AxisLimits3D(RangeOf(XAxis), RangeOf(YAxis), RangeOf(ZAxis));
         }
 
-        private static CoordinateRange RangeOf(IAxis3D axis) { return axis != null ? axis.Range : CoordinateRange.NotSet; }
+        private static CoordinateRange RangeOf(IAxis3D axis) { return axis != null ? axis.Range : CoordinateRange.NoLimits; }
 
         /// <inheritdoc/>
         public Vector3 DataScale
@@ -112,7 +114,7 @@ namespace AtlasPlot.Plot3D
         }
 
         // unset or degenerate ranges map to [-1, 1] so transforms are always valid
-        private static double SafeSpan(CoordinateRange r) { return r.IsReal && r.Span > 0 ? r.Span : 2.0; }
-        private static double SafeCenter(CoordinateRange r) { return r.IsReal ? r.Center : 0.0; }
+        private static double SafeSpan(CoordinateRange r) { return r.IsReal() && r.Span > 0 ? r.Span : 2.0; }
+        private static double SafeCenter(CoordinateRange r) { return r.IsReal() ? r.Center : 0.0; }
     }
 }

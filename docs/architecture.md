@@ -29,9 +29,8 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
 | `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures, `FigureHost` (what every control does: input, context menu, players, export) |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
-| `Primitives/` | `AtlasPlot` | `Color`, `Pixel`, `PixelRect`, `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `Alignment`, styles, colormap and palette helpers |
+| `Primitives/` | `AtlasPlot` | `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `ViewPreset`, and extension methods for ScottPlot's primitives |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
-| `Colormaps/`, `Palettes/` | `AtlasPlot.Colormaps`, `AtlasPlot.Palettes` | the color sets, shared by 2D and 3D |
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
 | `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |
 | `Plot3D/` | `AtlasPlot.Plot3D…` | the 3D engine behind `Axes3D`: plot, camera, plottables, scene rendering |
@@ -42,6 +41,13 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 cannot compile, so `libs/ScottPlot` holds binaries compiled for .NET Framework 4.6.1 against SkiaSharp 2.88.9, the
 SkiaSharp of `AtlasPlot`: one SkiaSharp for 2D and 3D in the same application. The `scottplot` workflow builds
 them from unchanged upstream sources (`tools/scottplot`), tests them from a C# 7.3 program and commits them.
+
+AtlasPlot has no primitives of its own where ScottPlot has them: colors (`Color`, `Colors`), pixels (`Pixel`,
+`PixelRect`, `PixelSize`), `Alignment`, `CoordinateRange`, `Tick`, the styles (`LineStyle`, `MarkerStyle`,
+`LabelStyle`, `LegendItem`, `MarkerShape`, `LinePattern`), colormaps and palettes are ScottPlot's, in 2D and in 3D,
+so code with `using ScottPlot;` and `using AtlasPlot;` has one type for each. `PrimitiveExtensions` adds the few
+members AtlasPlot needs. Inside the library, files name these types with `using Color = ScottPlot.Color;` aliases
+rather than `using ScottPlot;`, whose `Plot`, `Legend` and `RenderPack` would collide with the 3D engine's.
 
 ## How the documentation is built
 

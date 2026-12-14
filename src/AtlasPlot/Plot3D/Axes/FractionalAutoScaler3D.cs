@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CoordinateRange = ScottPlot.CoordinateRange;
 
 namespace AtlasPlot.Plot3D
 {
@@ -33,16 +34,16 @@ namespace AtlasPlot.Plot3D
 
             foreach (var axis in axes)
             {
-                if (onlyUnset && axis.Range.IsReal) continue;
+                if (onlyUnset && axis.Range.IsReal()) continue;
                 CoordinateRange r;
-                if (ranges.TryGetValue(axis, out r) && r.IsReal) axis.Range = r.WithMargin(Margin);
-                else if (!axis.Range.IsReal) axis.Range = EmptyRange;
+                if (ranges.TryGetValue(axis, out r) && r.IsReal()) axis.Range = r.WithMargin(Margin);
+                else if (!axis.Range.IsReal()) axis.Range = EmptyRange;
             }
         }
 
         private static void Accumulate(Dictionary<IAxis3D, CoordinateRange> ranges, IAxis3D axis, CoordinateRange range)
         {
-            if (axis == null || !range.IsReal) return;
+            if (axis == null || !range.IsReal()) return;
             CoordinateRange existing;
             ranges[axis] = ranges.TryGetValue(axis, out existing) ? existing.Union(range) : range;
         }

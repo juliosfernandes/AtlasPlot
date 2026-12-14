@@ -4,6 +4,8 @@ using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plottables;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {

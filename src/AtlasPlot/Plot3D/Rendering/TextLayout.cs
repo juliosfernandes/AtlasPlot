@@ -1,4 +1,7 @@
 using System;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Plot3D.Rendering
 {
@@ -43,11 +46,11 @@ namespace AtlasPlot.Plot3D.Rendering
         {
             if (!IsMultiline(text)) return measureLine(text, fontSizePx);
             string[] lines = SplitLines(text);
-            int width = 0;
+            float width = 0;
             foreach (string line in lines)
                 if (line.Length > 0) width = Math.Max(width, measureLine(line, fontSizePx).Width);
-            int lineHeight = measureLine("X", fontSizePx).Height;
-            int height = (int)Math.Ceiling((lines.Length - 1) * lineSpacing * fontSizePx) + lineHeight;
+            float lineHeight = measureLine("X", fontSizePx).Height;
+            float height = (float)Math.Ceiling((lines.Length - 1) * lineSpacing * fontSizePx) + lineHeight;
             return new PixelSize(width, height);
         }
 

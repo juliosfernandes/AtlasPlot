@@ -1,5 +1,9 @@
 using System;
 using System.Numerics;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Plot3D.Rendering
 {

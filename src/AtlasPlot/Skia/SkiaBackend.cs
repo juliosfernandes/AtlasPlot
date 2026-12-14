@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Skia
 {

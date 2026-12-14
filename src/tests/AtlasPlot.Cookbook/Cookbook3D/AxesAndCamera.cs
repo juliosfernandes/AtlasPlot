@@ -1,5 +1,7 @@
 using System;
 using AtlasPlot.Plot3D;
+using Color = ScottPlot.Color;
+using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Cookbook.Pages
 {

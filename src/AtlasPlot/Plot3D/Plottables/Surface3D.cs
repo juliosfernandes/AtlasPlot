@@ -1,8 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using LegendItem = ScottPlot.LegendItem;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -30,7 +40,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>The heights: Zs[i, j] at (Xs[i], Ys[j]).</summary>
         public double[,] Zs { get; private set; }
 
-        private IColormap colormap = global::AtlasPlot.Colormap.Default;
+        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 
@@ -96,12 +106,12 @@ namespace AtlasPlot.Plot3D.Plottables
         /// Markers drawn at the grid nodes (hidden by default). Like scatter markers, their size and stroke are in
         /// screen pixels, so they keep their size while zooming or rotating.
         /// </summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
 
         /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
         /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
         /// <summary>Marker shape at the nodes (a shortcut to <see cref="MarkerStyle"/>).</summary>
         public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
@@ -141,8 +151,8 @@ namespace AtlasPlot.Plot3D.Plottables
         public CoordinateRange GetColorRange()
         {
             if (ColormapRange.HasValue) return ColormapRange.Value;
-            var range = CoordinateRange.NotSet;
-            foreach (double z in Zs) range = range.Expanded(z);
+            var range = CoordinateRange.NoLimits;
+            foreach (double z in Zs) range = range.Including(z);
             return range;
         }
 
@@ -181,8 +191,8 @@ namespace AtlasPlot.Plot3D.Plottables
             if (ColormapRange.HasValue) range = ColormapRange.Value;
             else
             {
-                range = CoordinateRange.NotSet;
-                foreach (double z in Zs) range = range.Expanded(z);
+                range = CoordinateRange.NoLimits;
+                foreach (double z in Zs) range = range.Including(z);
             }
 
             int count = nx * ny;
@@ -276,7 +286,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered, // keep lines/markers on top of the fill
+                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered(), // keep lines/markers on top of the fill
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -290,11 +300,11 @@ namespace AtlasPlot.Plot3D.Plottables
                 });
             }
 
-            if (MarkerStyle.CanBeRendered)
+            if (MarkerStyle.CanBeRendered())
             {
                 rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
                 {
-                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.Color,
+                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.GetColor(),
                     PointSize = MarkerStyle.Size,
                     PointShape = MarkerStyle.Shape,
                     PointLineWidth = MarkerStyle.LineWidth,
