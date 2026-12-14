@@ -71,7 +71,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Renders a frame with <see cref="Backend"/>. For OpenGL the context must be current.</summary>
-        public void Render(PixelSize size)
+        internal void Render(PixelSize size)
         {
             if (Backend == null)
                 throw new InvalidOperationException("No on-screen backend: set plot.RenderManager.Backend, or render/export with an explicit backend (SaveSvg, SavePng, Render(backend, w, h)).");
@@ -82,7 +82,7 @@ namespace AtlasPlot.Plot3D
         /// Renders a frame with any backend. Rendering with a backend other than <see cref="Backend"/> (an export)
         /// does not change <see cref="Plot.LastRender"/>, so interactions keep using the on-screen scene.
         /// </summary>
-        public void Render(PixelSize size, IRenderBackend backend)
+        internal void Render(PixelSize size, IRenderBackend backend)
         {
             Render(size, backend, backend == Backend);
         }
@@ -92,7 +92,7 @@ namespace AtlasPlot.Plot3D
         /// the screen with a new backend each frame, such as Blazor or the Skia path of Avalonia), so
         /// <see cref="Plot.LastRender"/> follows it and interactions (zoom at a pixel, pan, hit test) use its size.
         /// </summary>
-        public void Render(PixelSize size, IRenderBackend backend, bool isScreen)
+        internal void Render(PixelSize size, IRenderBackend backend, bool isScreen)
         {
             if (backend == null) throw new ArgumentNullException(nameof(backend));
             if (!EnableRendering || size.IsEmpty()) return;

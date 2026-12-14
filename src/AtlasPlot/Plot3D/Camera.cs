@@ -163,13 +163,13 @@ namespace AtlasPlot.Plot3D
         public Vector3 Up { get { return Vector3.Cross(Right, Forward); } }
 
         /// <summary>The view matrix (world to camera).</summary>
-        public Matrix4x4 GetViewMatrix()
+        internal Matrix4x4 GetViewMatrix()
         {
             return MathUtil.LookAt(Eye, Target, Vector3.UnitZ);
         }
 
         /// <summary>The projection matrix (camera to clip space) for a viewport of the given width/height.</summary>
-        public Matrix4x4 GetProjectionMatrix(float aspectRatio)
+        internal Matrix4x4 GetProjectionMatrix(float aspectRatio)
         {
             float fov = (float)(FieldOfView * Math.PI / 180);
             float distance = (float)Distance;
@@ -182,7 +182,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>World units covered by one pixel at the target depth.</summary>
-        public double WorldUnitsPerPixel(int viewportHeight)
+        internal double WorldUnitsPerPixel(int viewportHeight)
         {
             return 2 * Distance * Math.Tan(FieldOfView * Math.PI / 360) / Math.Max(1, viewportHeight);
         }
@@ -211,7 +211,7 @@ namespace AtlasPlot.Plot3D
         /// Auto-zoom: re-centers on the world origin and chooses the distance so that a sphere of radius
         /// <paramref name="boundingRadius"/> (the normalized data box) fits the view. Keeps the rotation.
         /// </summary>
-        public void FitToBox(float boundingRadius)
+        internal void FitToBox(float boundingRadius)
         {
             Target = Vector3.Zero;
             Distance = boundingRadius / Math.Sin(FieldOfView * Math.PI / 360) * 1.05;
@@ -221,7 +221,7 @@ namespace AtlasPlot.Plot3D
         /// Auto-zoom for a box with the given world half-extents centered at the origin. Orthographic views fit the
         /// box's projection (tight framing for XY/XZ/YZ views); perspective views fit its bounding sphere.
         /// </summary>
-        public void FitToBox(Vector3 halfExtents, float aspectRatio, float margin = 1.35f)
+        internal void FitToBox(Vector3 halfExtents, float aspectRatio, float margin = 1.35f)
         {
             if (!Orthographic)
             {
@@ -263,10 +263,10 @@ namespace AtlasPlot.Plot3D
         /// Distance that means "zoom 1" in <see cref="AxesFillMode.StretchToFill"/>: the box exactly fills the plot area.
         /// Zooming changes <see cref="Distance"/>; the extra magnification is ReferenceDistance / Distance.
         /// </summary>
-        public const double StretchReferenceDistance = 5;
+        internal const double StretchReferenceDistance = 5;
 
         /// <summary>Magnification on top of the stretch-to-fill fit.</summary>
-        public double StretchZoom { get { return StretchReferenceDistance / Distance; } }
+        internal double StretchZoom { get { return StretchReferenceDistance / Distance; } }
 
         /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox(float)"/>).</summary>
         public void Reset()

@@ -78,10 +78,10 @@ namespace AtlasPlot.Plot3D
         #region Rendering
 
         /// <summary>Renders a frame with the on-screen backend. For OpenGL the context must be current.</summary>
-        public void Render(int width, int height) { RenderManager.Render(new PixelSize(width, height)); }
+        internal void Render(int width, int height) { RenderManager.Render(new PixelSize(width, height)); }
 
         /// <summary>Renders a frame of the given size with the current backend.</summary>
-        public void Render(PixelSize size) { RenderManager.Render(size); }
+        internal void Render(PixelSize size) { RenderManager.Render(size); }
 
         internal void ReleasePendingGpuResources()
         {
@@ -162,7 +162,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Renders one frame with any backend (e.g. a <c>SkiaBackend</c>) at the given size.</summary>
-        public void Render(Rendering.IRenderBackend backend, int width, int height)
+        internal void Render(Rendering.IRenderBackend backend, int width, int height)
         {
             RenderManager.Render(new PixelSize(width, height), backend);
         }
@@ -171,7 +171,7 @@ namespace AtlasPlot.Plot3D
         /// Renders the on-screen frame with a backend created by the host (e.g. a new <c>SkiaBackend</c> per frame):
         /// unlike an export, <see cref="LastRender"/> follows it, so zoom, pan and hit testing match what is shown.
         /// </summary>
-        public void RenderScreen(Rendering.IRenderBackend backend, int width, int height)
+        internal void RenderScreen(Rendering.IRenderBackend backend, int width, int height)
         {
             RenderManager.Render(new PixelSize(width, height), backend, true);
         }

@@ -64,10 +64,10 @@ namespace AtlasPlot.Plot3D.Rendering
         }
 
         /// <summary>Advance width of a code point in font units (<see cref="BuiltInTextMetrics.UnitsPerEm"/> per em).</summary>
-        public static int AdvanceUnits(int cp) { return Width(cp); }
+        internal static int AdvanceUnits(int cp) { return Width(cp); }
 
         /// <summary>Distance from the top of a measured box to the baseline, in pixels.</summary>
-        public static float BaselineOffset(float fontSizePx)
+        internal static float BaselineOffset(float fontSizePx)
         {
             return 1 + BuiltInTextMetrics.Ascender * fontSizePx / BuiltInTextMetrics.UnitsPerEm;
         }

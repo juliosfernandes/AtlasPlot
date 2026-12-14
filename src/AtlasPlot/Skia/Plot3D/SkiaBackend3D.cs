@@ -59,7 +59,7 @@ namespace AtlasPlot.Skia.Plot3D
         /// Liberation Sans (SIL OFL 1.1, Arial metrics, the font the layout measures with), embedded in this assembly:
         /// text is drawn even where no font is installed (containers, minimal Linux images).
         /// </summary>
-        public static SKTypeface EmbeddedTypeface
+        internal static SKTypeface EmbeddedTypeface
         {
             get
             {
