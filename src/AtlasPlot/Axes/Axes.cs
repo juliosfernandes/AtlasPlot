@@ -30,6 +30,12 @@ namespace AtlasPlot
 
         /// <summary>Plottables that highlight the item under the mouse.</summary>
         Highlight,
+
+        /// <summary>A plottable that can be pressed and clicked (<see cref="IClickable"/>).</summary>
+        Click,
+
+        /// <summary>A plottable told when the pointer comes over it and leaves (<see cref="IHoverable"/>).</summary>
+        Hover,
     }
 
     /// <summary>

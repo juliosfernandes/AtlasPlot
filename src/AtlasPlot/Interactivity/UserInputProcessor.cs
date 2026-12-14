@@ -70,6 +70,8 @@ namespace AtlasPlot.Interactivity
     public class UserInputProcessor
     {
         private readonly GestureEngine gestures;
+        private readonly ItemClicks clicks = new ItemClicks();
+        private IHoverable pointerOver;
         private IFigureResponse primary;
         private IInputElement captured;
 
@@ -169,6 +171,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>Forgets any gesture in progress (and the keys held).</summary>
         public void Reset()
         {
+            if (primary == clicks) clicks.Reset(this);
             primary = null;
             captured = null;
             Keys.Reset();
@@ -199,9 +202,12 @@ namespace AtlasPlot.Interactivity
                 return own.NeedsRedraw;
             }
 
+            // what is under the pointer is told when it comes and goes (buttons light up)
+            bool redraw = false;
+            if (primary == null && !gestures.IsDragging) redraw |= UpdatePointerOver(action);
+
             // elements that take input themselves (widgets, a player bar) get the actions over them before any gesture:
             // the mouse where it is, the keys where the mouse is, the mouse leaving the control everywhere
-            bool redraw = false;
             if (primary == null && !gestures.IsDragging)
             {
                 IEnumerable<FigureElement> elements =
@@ -241,11 +247,56 @@ namespace AtlasPlot.Interactivity
                     // the others forget the press they saw: they will not see the release
                     foreach (IFigureResponse other in Responses) if (other != response) other.Reset(this);
                     gestures.Reset();
-                    return refresh;
+                    return refresh | redraw;
                 }
-                if (result.Handled) return refresh;
+                if (result.Handled) return refresh | redraw;
+            }
+
+            // a press on a clickable plottable or element is its own, not a gesture's
+            InputResult click = clicks.Execute(this, action);
+            if (click.IsPrimary)
+            {
+                primary = clicks;
+                gestures.Reset();
+                return true;
             }
             return gestures.Execute(action) | refresh | redraw;
+        }
+
+        /// <summary>
+        /// The plottable or element under <paramref name="pixel"/> that takes the pointer: clicks
+        /// (<paramref name="click"/>, an <see cref="IClickable"/>) or hover (an <see cref="IHoverable"/>), with the hit
+        /// for a plottable. The topmost element decides: an axes answers with its hit test and covers what is below.
+        /// </summary>
+        public object PointerTarget(Pixel pixel, bool click, out HitTestResult hit)
+        {
+            hit = null;
+            if (float.IsNaN(pixel.X)) return null;
+            foreach (FigureElement element in Figure.ElementsAt(pixel))
+            {
+                if (click ? element is IClickable : element is IHoverable) return element;
+                var axes = element as Axes;
+                if (axes == null) continue;
+                hit = axes.HitTest(pixel, click ? HitTestPurpose.Click : HitTestPurpose.Hover);
+                return hit == null ? null : hit.Plottable;
+            }
+            return null;
+        }
+
+        // tells the plottable or element under the mouse that it came, and the last one that it left
+        private bool UpdatePointerOver(IUserAction action)
+        {
+            IHoverable now = null;
+            HitTestResult hit = null;
+            Pixel pixel = LastMousePixel;
+            if (action is UserActions.MouseMove) now = PointerTarget(pixel, false, out hit) as IHoverable;
+            else if (!(action is UserActions.MouseLeave)) return false;
+            if (now == pointerOver) return false;
+            IHoverable before = pointerOver;
+            pointerOver = now;
+            if (before != null) before.OnPointerExited(new PointerEventArgs(pixel, null, Keys));
+            if (now != null) now.OnPointerEntered(new PointerEventArgs(pixel, hit, Keys));
+            return true;
         }
 
         /// <summary>
@@ -416,5 +467,49 @@ namespace AtlasPlot.Interactivity
         public Action OnClick { get; set; }
         /// <summary>False to show the item grayed out.</summary>
         public bool IsEnabled { get; set; } = true;
+    }
+
+    /// <summary>
+    /// The clicks of <see cref="IClickable"/> plottables and elements: the press, then everything until the release,
+    /// which is a click when it happens over the same one.
+    /// </summary>
+    internal sealed class ItemClicks : IFigureResponse
+    {
+        private IClickable pressed;
+        private HitTestResult pressedHit;
+
+        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            var button = action as IMouseButtonAction;
+            if (pressed == null)
+            {
+                if (button == null || !button.IsPressed || button.Button != MouseButton.Left) return InputResult.None;
+                HitTestResult hit;
+                var target = input.PointerTarget(button.Pixel, true, out hit) as IClickable;
+                if (target == null) return InputResult.None;
+                pressed = target;
+                pressedHit = hit;
+                target.OnPressed(new PointerEventArgs(button.Pixel, hit, input.Keys));
+                return InputResult.Primary;
+            }
+            if (button != null && !button.IsPressed && button.Button == MouseButton.Left)
+            {
+                HitTestResult hit;
+                bool over = input.PointerTarget(button.Pixel, true, out hit) == pressed;
+                IClickable item = pressed;
+                pressed = null;
+                item.OnReleased(new PointerEventArgs(button.Pixel, over ? hit : pressedHit, input.Keys, over));
+                return InputResult.Done;
+            }
+            return InputResult.Primary;   // pressed: it keeps the pointer until the release
+        }
+
+        public void Reset(UserInputProcessor input)
+        {
+            if (pressed == null) return;
+            IClickable item = pressed;
+            pressed = null;
+            item.OnReleased(new PointerEventArgs(input.LastMousePixel, pressedHit, input.Keys));   // cancelled: no click
+        }
     }
 }

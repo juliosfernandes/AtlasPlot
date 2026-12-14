@@ -18,7 +18,7 @@ namespace AtlasPlot.Plot3D.Plottables
     /// backend-neutral <see cref="MeshData"/> in <see cref="BuildGeometry"/> and draw it through
     /// <c>rp.Graphics</c>, so they work with OpenGL, SVG and Skia alike.
     /// </summary>
-    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource
+    public abstract class Plottable3DBase : IPlottable3D, IPreparable, IGpuResource, IClickable, IHoverable
     {
         private readonly MeshData selectionMesh = new MeshData();
         private readonly MeshData highlightMesh = new MeshData();
@@ -173,6 +173,70 @@ namespace AtlasPlot.Plot3D.Plottables
         /// for its shape should not light up where it is clicked.
         /// </summary>
         public bool IsSelectionEnabled { get; set; }
+
+        #endregion
+
+        #region Pointer: clicks and hover
+
+        /// <summary>
+        /// The left button (or a finger) went down on this plottable. Listening to <see cref="Pressed"/>,
+        /// <see cref="Released"/> or <see cref="Clicked"/> makes it clickable: a press on it no longer starts a gesture.
+        /// </summary>
+        public event EventHandler<PointerEventArgs> Pressed;
+
+        /// <summary>The press ended, over the plottable or not (<see cref="PointerEventArgs.IsClick"/>).</summary>
+        public event EventHandler<PointerEventArgs> Released;
+
+        /// <summary>Pressed and released over this plottable.</summary>
+        public event EventHandler<PointerEventArgs> Clicked;
+
+        /// <summary>The mouse came over this plottable (where nothing in front of it covers it).</summary>
+        public event EventHandler<PointerEventArgs> PointerEntered;
+
+        /// <summary>The mouse left this plottable.</summary>
+        public event EventHandler<PointerEventArgs> PointerExited;
+
+        /// <summary>True while the mouse is over this plottable (when something listens to the pointer events).</summary>
+        public bool IsPointerOver { get; private set; }
+
+        /// <summary>True while this plottable is pressed.</summary>
+        public bool IsPressed { get; private set; }
+
+        /// <summary>Something listens to the press events: the axes offers clicks to this plottable.</summary>
+        public bool WantsClicks { get { return Pressed != null || Released != null || Clicked != null; } }
+
+        /// <summary>Something listens to the hover events: the axes tells this plottable when the mouse comes and goes.</summary>
+        public bool WantsHover { get { return PointerEntered != null || PointerExited != null; } }
+
+        void IClickable.OnPressed(PointerEventArgs e)
+        {
+            IsPressed = true;
+            Raise(Pressed, e);
+        }
+
+        void IClickable.OnReleased(PointerEventArgs e)
+        {
+            IsPressed = false;
+            Raise(Released, e);
+            if (e.IsClick) Raise(Clicked, e);
+        }
+
+        void IHoverable.OnPointerEntered(PointerEventArgs e)
+        {
+            IsPointerOver = true;
+            Raise(PointerEntered, e);
+        }
+
+        void IHoverable.OnPointerExited(PointerEventArgs e)
+        {
+            IsPointerOver = false;
+            Raise(PointerExited, e);
+        }
+
+        private void Raise(EventHandler<PointerEventArgs> handler, PointerEventArgs e)
+        {
+            if (handler != null) handler(this, e);
+        }
 
         #endregion
 

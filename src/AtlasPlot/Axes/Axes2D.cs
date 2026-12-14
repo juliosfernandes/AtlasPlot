@@ -232,6 +232,8 @@ namespace AtlasPlot
                 case HitTestPurpose.Select: return plottable is ISelectable;
                 case HitTestPurpose.Drag: return plottable is IDraggable;
                 case HitTestPurpose.Highlight: return plottable is IHighlightable;
+                case HitTestPurpose.Click: return plottable is IClickable;
+                case HitTestPurpose.Hover: return plottable is IHoverable;
                 default: return true;
             }
         }

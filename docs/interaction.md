@@ -46,6 +46,20 @@ they do. A pen counts as a finger; a mouse keeps its own gestures. `TouchGesture
 
 The page does not scroll or zoom while a finger is on the figure; the context menu stays inside it.
 
+## Controls and clickable plottables
+
+A plottable or an element can react to the pointer itself, like a button. `IClickable` is told when the left button
+(or a finger) goes down on it and comes back up (`IsClick` when over it); while pressed it keeps the pointer, and the
+press does not start a gesture. `IHoverable` is told when the mouse comes over it and leaves. Plottables are found by
+the hit test of their axes, so a 3D object behind another does not get the pointer; elements by their rectangle.
+
+- Every 3D plottable has the events `Pressed`, `Released`, `Clicked`, `PointerEntered` and `PointerExited`: listening
+  to them makes it clickable or hoverable ([Clickable 3D objects](cookbook/controls.md)).
+- `Button2D` is a button on a 2D plot, tied to a point of the data; `Button` is a button placed in the figure.
+- Both are drawn with a `ControlStyle`: corner radius, padding, font, colors for each state (normal, under the mouse,
+  pressed, disabled), border and shadow. The presets `Light`, `Dark`, `Accent(color)` and `Outline(color)` are
+  starting points; `ControlPainter` draws your own controls the same way.
+
 ## Changing the gestures
 
 A gesture is a click, double click, drag, wheel, key or mouse move, with the modifier keys that must be held
