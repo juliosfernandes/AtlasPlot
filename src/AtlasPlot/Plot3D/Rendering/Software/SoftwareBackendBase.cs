@@ -11,7 +11,7 @@ using MarkerShape = ScottPlot.MarkerShape;
 namespace AtlasPlot.Plot3D.Rendering.Software
 {
     /// <summary>What a 2D primitive is.</summary>
-    public enum Primitive2DKind
+    internal enum Primitive2DKind
     {
         /// <summary>A filled triangle.</summary>
         Triangle,
@@ -27,7 +27,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     }
 
     /// <summary>A projected, shaded primitive in pixel space, ready to be painted by a 2D engine.</summary>
-    public sealed class Primitive2D
+    internal sealed class Primitive2D
     {
         /// <summary>What the primitive is.</summary>
         public Primitive2DKind Kind;
@@ -439,7 +439,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         public bool ResolveIntersections { get; set; } = true;
 
         /// <summary>What the last frame spent on intersections.</summary>
-        public IntersectionStats LastIntersectionStats { get; private set; } = new IntersectionStats();
+        internal IntersectionStats LastIntersectionStats { get; private set; } = new IntersectionStats();
 
         private void FlushPending()
         {
@@ -577,7 +577,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         }
 
         /// <summary>Primitives in paint order: background, scene far→near (one z-order after another), overlays, text.</summary>
-        public IEnumerable<Primitive2D> GetSortedPrimitives()
+        internal IEnumerable<Primitive2D> GetSortedPrimitives()
         {
             FlushPending();
             AttachEdgesToFaces();

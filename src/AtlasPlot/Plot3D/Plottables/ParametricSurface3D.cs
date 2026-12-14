@@ -18,7 +18,7 @@ using LegendItem = ScottPlot.LegendItem;
 namespace AtlasPlot.Plot3D.Plottables
 {
     /// <summary>Details stored in <see cref="HitTestResult.Tag"/> by <see cref="ParametricSurface3D"/>.</summary>
-    public sealed class QuadHitInfo
+    internal sealed class QuadHitInfo
     {
         /// <summary>Grid indices of the quad's first corner.</summary>
         public int I, J;
@@ -181,7 +181,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private int Vertex(int i, int j) { return i * Nv + j; }
 
         /// <summary>Grid indices (i, j) of the lower corner of quad <paramref name="quad"/>.</summary>
-        public void GetQuadCorner(int quad, out int i, out int j)
+        internal void GetQuadCorner(int quad, out int i, out int j)
         {
             i = quad / (Nv - 1);
             j = quad % (Nv - 1);

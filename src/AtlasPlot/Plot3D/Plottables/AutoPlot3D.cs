@@ -256,7 +256,7 @@ namespace AtlasPlot.Plot3D.Plottables
         #region Detection
 
         /// <summary>A complete rectangular grid: zs[i, j] is the height at (xs[i], ys[j]).</summary>
-        public sealed class Grid
+        internal sealed class Grid
         {
             /// <summary>The grid's X values.</summary>
             public double[] Xs;
@@ -267,7 +267,7 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
         /// <summary>Decides how a set of points should be drawn (see <see cref="AutoPlot3D"/>).</summary>
-        public static AutoPlotKind Detect(double[] xs, double[] ys, double[] zs, out string reason, out Grid grid)
+        internal static AutoPlotKind Detect(double[] xs, double[] ys, double[] zs, out string reason, out Grid grid)
         {
             grid = null;
             int n = xs.Length;

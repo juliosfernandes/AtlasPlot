@@ -34,7 +34,7 @@ namespace AtlasPlot.Plot3D
         public IRenderBackend Graphics { get; private set; }
 
         /// <summary>Small per-frame lines and triangles built on the fly and sent to <see cref="Graphics"/>.</summary>
-        public PrimitiveRenderer Primitives { get; private set; }
+        internal PrimitiveRenderer Primitives { get; private set; }
 
         /// <summary>Times the render, from its start.</summary>
         public Stopwatch Stopwatch { get; private set; }

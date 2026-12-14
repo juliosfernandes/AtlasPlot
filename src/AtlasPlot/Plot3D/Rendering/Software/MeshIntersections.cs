@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AtlasPlot.Plot3D.Rendering.Software
 {
     /// <summary>Cost and effect of resolving intersections in the last frame of a software backend.</summary>
-    public sealed class IntersectionStats
+    internal sealed class IntersectionStats
     {
         /// <summary>Scene triangles considered.</summary>
         public int Triangles;

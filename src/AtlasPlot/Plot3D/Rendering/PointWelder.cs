@@ -9,7 +9,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// sides of a cell border still meet. Integer keys also avoid string keys, where -0 and 0 format
     /// differently on .NET Core ("-0") and .NET Framework/Mono ("0").
     /// </summary>
-    public static class PointWelder
+    internal static class PointWelder
     {
         private struct Cell : IEquatable<Cell>
         {

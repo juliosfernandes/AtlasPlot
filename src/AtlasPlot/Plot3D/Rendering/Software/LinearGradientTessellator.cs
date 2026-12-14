@@ -10,7 +10,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// A screen triangle filled with a linear gradient (or a flat color), the unit vector formats such as SVG and PDF
     /// can draw. Produced by <see cref="LinearGradientTessellator"/>.
     /// </summary>
-    public struct GradientPiece
+    internal struct GradientPiece
     {
         /// <summary>The triangle's corners, in pixels.</summary>
         public Pixel P0, P1, P2;
@@ -35,7 +35,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// when all channels change along one screen direction; otherwise the triangle is subdivided until the error of
     /// that approximation is small, the pieces are small, or the depth limit is reached.
     /// </summary>
-    public static class LinearGradientTessellator
+    internal static class LinearGradientTessellator
     {
         /// <summary>Splits a smooth triangle into pieces each drawable with a linear gradient, within <paramref name="maxError"/>, and passes them to <paramref name="emit"/>.</summary>
         public static void Tessellate(Pixel[] pts, Vector4[] cols, float maxError, int maxDepth, float minSizePx, Action<GradientPiece> emit)
