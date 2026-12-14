@@ -1,4 +1,5 @@
 using System;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {
@@ -49,7 +50,7 @@ namespace AtlasPlot
             float top = region.Top + row * (cellH + Spacing);
             float width = columnSpan * cellW + (columnSpan - 1) * Spacing;
             float height = rowSpan * cellH + (rowSpan - 1) * Spacing;
-            return PixelRect.FromSize(left, top, Math.Max(0, width), Math.Max(0, height));
+            return PrimitiveExtensions.FromSize(left, top, Math.Max(0, width), Math.Max(0, height));
         }
     }
 }

@@ -1,6 +1,17 @@
 using System;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using LegendItem = ScottPlot.LegendItem;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -17,8 +28,8 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Points at (xs[i], ys[i], zs[i]); the arrays are used, not copied.</summary>
         public Scatter3D(double[] xs, double[] ys, double[] zs)
         {
-            LineStyle = new LineStyle { Width = 1.5f, Color = Colors.Blue };
-            MarkerStyle = new MarkerStyle { Size = 6f, Color = Colors.Blue };
+            LineStyle = new LineStyle { Width = 1.5f, Color = new Color(31, 119, 180) };
+            MarkerStyle = new MarkerStyle { Shape = MarkerShape.FilledCircle, Size = 6f, LineWidth = 1.5f, MarkerColor = new Color(31, 119, 180) };
             SetData(xs, ys, zs);
         }
 
@@ -43,14 +54,14 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
         /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; Invalidate(); } }
+        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; Invalidate(); } }
         /// <summary>Marker shape (a shortcut to <see cref="MarkerStyle"/>).</summary>
         public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
         /// <summary>Sets line and marker color.</summary>
         public Color Color
         {
-            get { return MarkerStyle.Color; }
+            get { return MarkerStyle.GetColor(); }
             set { LineStyle.Color = value; MarkerColor = value; }
         }
 
@@ -62,7 +73,7 @@ namespace AtlasPlot.Plot3D.Plottables
         }
 
         /// <inheritdoc/>
-        public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.Color.A < 255; } }
+        public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.GetColor().A < 255; } }
 
         /// <summary>Replaces the points (the arrays are used, not copied).</summary>
         public void SetData(double[] xs, double[] ys, double[] zs)
@@ -78,8 +89,8 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
-            var range = CoordinateRange.NotSet;
-            foreach (double z in Zs) range = range.Expanded(z);
+            var range = CoordinateRange.NoLimits;
+            foreach (double z in Zs) range = range.Including(z);
             return range;
         }
 
@@ -125,8 +136,8 @@ namespace AtlasPlot.Plot3D.Plottables
             float[] colors = null;
             if (colormap != null)
             {
-                var zRange = CoordinateRange.NotSet;
-                foreach (double z in Zs) zRange = zRange.Expanded(z);
+                var zRange = CoordinateRange.NoLimits;
+                foreach (double z in Zs) zRange = zRange.Including(z);
                 colors = new float[n * 4];
                 for (int i = 0; i < n; i++)
                 {
@@ -158,7 +169,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 });
             }
 
-            if (MarkerStyle.CanBeRendered)
+            if (MarkerStyle.CanBeRendered())
             {
                 rp.Graphics.Draw(mesh, PrimitiveKind.Points, mvp, new DrawStyle
                 {

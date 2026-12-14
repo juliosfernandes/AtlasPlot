@@ -25,6 +25,7 @@
     <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
     <EmbeddedResource Include="FontAtlas.bin" LogicalName="AtlasPlot.OpenGL.FontAtlas.bin" />
     <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
   </ItemGroup>

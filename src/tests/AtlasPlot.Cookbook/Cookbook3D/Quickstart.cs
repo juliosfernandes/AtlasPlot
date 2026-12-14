@@ -1,6 +1,7 @@
 using System;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D;
+using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook.Pages
 {

@@ -1,6 +1,8 @@
 using System.Linq;
 using AtlasPlot.Skia;
 using SkiaSharp;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {

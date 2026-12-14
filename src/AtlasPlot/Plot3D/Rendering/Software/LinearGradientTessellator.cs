@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Plot3D.Rendering.Software
 {
@@ -46,7 +48,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             float dx, dy, error;
             bool hasDirection = GradientDirection(pts, cols, out dx, out dy, out error);
 
-            float diameter = Math.Max(pts[0].DistanceTo(pts[1]), Math.Max(pts[1].DistanceTo(pts[2]), pts[2].DistanceTo(pts[0])));
+            float diameter = Math.Max(pts[0].DistanceFrom(pts[1]), Math.Max(pts[1].DistanceFrom(pts[2]), pts[2].DistanceFrom(pts[0])));
             if (hasDirection && error > maxError && depth < maxDepth && diameter > minSizePx)
             {
                 Pixel m01 = Mid(pts[0], pts[1]), m12 = Mid(pts[1], pts[2]), m20 = Mid(pts[2], pts[0]);
@@ -113,7 +115,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             float len = (float)Math.Sqrt(dx * dx + dy * dy);
             dx /= len; dy /= len;
 
-            float diameter = Math.Max(pts[0].DistanceTo(pts[1]), Math.Max(pts[1].DistanceTo(pts[2]), pts[2].DistanceTo(pts[0])));
+            float diameter = Math.Max(pts[0].DistanceFrom(pts[1]), Math.Max(pts[1].DistanceFrom(pts[2]), pts[2].DistanceFrom(pts[0])));
             for (int k = 0; k < 4; k++)
             {
                 float along = gradients[k, 0] * dx + gradients[k, 1] * dy;

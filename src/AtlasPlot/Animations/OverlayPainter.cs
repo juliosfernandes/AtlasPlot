@@ -3,6 +3,12 @@ using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Skia.Plot3D;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using LineStyle = ScottPlot.LineStyle;
 
 namespace AtlasPlot.Animations
 {

@@ -2,6 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+using LegendItem = ScottPlot.LegendItem;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -399,7 +405,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 if (!c.AreReal) continue;
                 Pixel p;
                 if (!scene.Project(toClip, c.X, c.Y, c.Z, out p)) continue;
-                float d = p.DistanceTo(pixel);
+                float d = p.DistanceFrom(pixel);
                 if (d > bestDistance) continue;
                 Vector4 clip = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), toClip);
                 double depth = clip.Z / clip.W;

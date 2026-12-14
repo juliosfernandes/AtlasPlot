@@ -3,6 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Plot3D.TickGenerators;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+using Alignment = ScottPlot.Alignment;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using Tick = ScottPlot.Tick;
+using LineStyle = ScottPlot.LineStyle;
+using LabelStyle = ScottPlot.LabelStyle;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -35,13 +44,13 @@ namespace AtlasPlot.Plot3D.Plottables
         public AxisLimits3D GetAxisLimits() { return AxisLimits3D.NoLimits; }
 
         /// <summary>Title above the bar (e.g. units).</summary>
-        public LabelStyle Label { get; } = new LabelStyle { Text = string.Empty, FontSize = 14f };
+        public LabelStyle Label { get; } = new LabelStyle { Text = string.Empty, FontSize = 14f, ForeColor = new Color(30, 30, 30) };
 
         /// <summary>Style of the tick labels.</summary>
-        public LabelStyle TickLabelStyle { get; } = new LabelStyle { FontSize = 12f };
+        public LabelStyle TickLabelStyle { get; } = new LabelStyle { FontSize = 12f, ForeColor = new Color(30, 30, 30) };
 
         /// <summary>Style of the bar's border.</summary>
-        public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(38, 38, 38) };
+        public LineStyle BorderStyle { get; } = new LineStyle { Color = new Color(38, 38, 38), Width = 1f };
 
         /// <summary>Gap in pixels between the plot area and the bar.</summary>
         public float Gap { get; set; } = 24f;
@@ -81,7 +90,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             if (Source == null || Source.Colormap == null) return;
             CoordinateRange range = Source.GetColorRange();
-            if (!range.IsReal) return;
+            if (!range.IsReal()) return;
 
             PixelRect area = rp.PlotArea;
             float x0 = area.Right + Gap, x1 = x0 + BarWidth;
@@ -127,7 +136,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 float y = bottom - (float)range.Normalize(tick.Position) * height;
                 rp.Primitives.Line(x1 - TickLength, y, 0, x1, y, 0);
                 if (TickLabelStyle.IsVisible)
-                    rp.DrawText(tick.Label, new Pixel(x1 + TickLabelPadding, y), TickLabelStyle.FontSize, TickLabelStyle.FontColor, Alignment.MiddleLeft);
+                    rp.DrawText(tick.Label, new Pixel(x1 + TickLabelPadding, y), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, Alignment.MiddleLeft);
             }
 
             // border
@@ -138,7 +147,7 @@ namespace AtlasPlot.Plot3D.Plottables
             rp.Primitives.DrawLines(rp, pixelSpace, BorderStyle, DepthMode.Disabled);
 
             if (Label.IsVisible && !string.IsNullOrEmpty(Label.Text))
-                rp.DrawText(Label.Text, new Pixel((x0 + x1) / 2, top - 6), Label.FontSize, Label.FontColor, Alignment.LowerCenter);
+                rp.DrawText(Label.Text, new Pixel((x0 + x1) / 2, top - 6), Label.FontSize, Label.ForeColor, Alignment.LowerCenter);
         }
     }
 }

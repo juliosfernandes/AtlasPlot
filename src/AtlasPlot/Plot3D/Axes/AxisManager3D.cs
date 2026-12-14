@@ -4,6 +4,10 @@ using System.Linq;
 using System.Numerics;
 using AtlasPlot.Plot3D.AxisPanels;
 using AtlasPlot.Plot3D.Grids;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Plot3D
 {
@@ -301,11 +305,11 @@ namespace AtlasPlot.Plot3D
         /// <summary>Unsets the range of every axis; the next render will auto-scale.</summary>
         public void InvalidateLimits()
         {
-            foreach (var axis in GetAllAxes()) axis.Range = CoordinateRange.NotSet;
+            foreach (var axis in GetAllAxes()) axis.Range = CoordinateRange.NoLimits;
         }
 
         /// <summary>True if some axis has no range yet (the next render fits it).</summary>
-        public bool HasUnsetAxes { get { return GetAllAxes().Any(a => !a.Range.IsReal); } }
+        public bool HasUnsetAxes { get { return GetAllAxes().Any(a => !a.Range.IsReal()); } }
 
         /// <summary>Fits every axis to the visible plottables that use it.</summary>
         public void AutoScale()

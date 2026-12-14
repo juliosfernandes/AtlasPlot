@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Alignment = ScottPlot.Alignment;
+using Colormap = ScottPlot.Colormap;
 
 namespace AtlasPlot.Cookbook.Pages
 {

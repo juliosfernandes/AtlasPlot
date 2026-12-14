@@ -329,7 +329,7 @@ namespace AtlasPlot.Animations
         // width / height of the axes' 3D view: the last frame, else the axes' place in the last layout, else 4:3
         private static float ViewAspect(Axes3D axes)
         {
-            if (axes.Plot.LastRender != null) return axes.Plot.LastRender.Size.AspectRatio;
+            if (axes.Plot.LastRender != null) return axes.Plot.LastRender.Size.AspectRatio();
             if (axes.LastRect.Width >= 1 && axes.LastRect.Height >= 1) return axes.LastRect.Width / axes.LastRect.Height;
             return 4f / 3f;
         }

@@ -1,3 +1,7 @@
+using CoordinateRange = ScottPlot.CoordinateRange;
+using LineStyle = ScottPlot.LineStyle;
+using LabelStyle = ScottPlot.LabelStyle;
+
 namespace AtlasPlot.Plot3D
 {
     /// <summary>Which of the three axes.</summary>
@@ -38,7 +42,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Which axis this is.</summary>
         AxisDimension Dimension { get; }
 
-        /// <summary>Visible range in data units. <see cref="CoordinateRange.NotSet"/> until auto-scaled or set.</summary>
+        /// <summary>Visible range in data units. <see cref="CoordinateRange.NoLimits"/> until auto-scaled or set.</summary>
         CoordinateRange Range { get; set; }
 
         /// <summary>Lower limit, in data units.</summary>

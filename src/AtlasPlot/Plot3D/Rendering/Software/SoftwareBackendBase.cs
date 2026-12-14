@@ -1,6 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Rendering.Software
 {
@@ -195,7 +201,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
         /// <inheritdoc/>
         public void ResetViewport()
         {
-            SetViewport(0, 0, CanvasSize.Width, CanvasSize.Height);
+            SetViewport(0, 0, (int)CanvasSize.Width, (int)CanvasSize.Height);
         }
 
         /// <inheritdoc/>

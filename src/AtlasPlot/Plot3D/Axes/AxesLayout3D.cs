@@ -1,4 +1,5 @@
 using System.Numerics;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Plot3D
 {

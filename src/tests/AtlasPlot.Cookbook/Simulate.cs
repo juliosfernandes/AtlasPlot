@@ -1,5 +1,6 @@
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook
 {

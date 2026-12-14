@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PixelSize = ScottPlot.PixelSize;
 
 namespace AtlasPlot.Plot3D.Rendering
 {

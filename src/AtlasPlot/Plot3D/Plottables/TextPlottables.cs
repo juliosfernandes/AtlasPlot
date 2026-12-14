@@ -3,6 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using MarkerShape = ScottPlot.MarkerShape;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -157,10 +166,10 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Background box (only when drawn on top). Transparent = none.</summary>
         public Color FillColor { get; set; } = Colors.Transparent;
         /// <summary>Style of the border (hidden by default).</summary>
-        public LineStyle BorderStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 100) };
+        public LineStyle BorderStyle { get; } = new LineStyle { IsVisible = false, Color = new Color(0, 0, 0, 100), Width = 1f };
 
         /// <summary>Marker at the anchor point (screen pixels).</summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { Size = 6f, Color = new Color(30, 30, 30) };
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { Shape = MarkerShape.FilledCircle, Size = 6f, LineWidth = 1.5f, MarkerColor = new Color(30, 30, 30) };
 
         /// <summary>If true the text and its marker are hidden by nearer geometry; otherwise they are drawn on top.</summary>
         public bool IsOccludable { get; set; }
@@ -187,12 +196,12 @@ namespace AtlasPlot.Plot3D.Plottables
             if (clip.W <= 1e-6f || !Axes.Scene.Project(toClip, Location.X, Location.Y, Location.Z, out anchor)) return;
             double ndcDepth = clip.Z / clip.W;
 
-            if (MarkerStyle.CanBeRendered)
+            if (MarkerStyle.CanBeRendered())
             {
                 point.Set(new[] { (float)Location.X, (float)Location.Y, (float)Location.Z });
                 rp.Graphics.Draw(point, PrimitiveKind.Points, toClip, new DrawStyle
                 {
-                    Color = MarkerStyle.Color, PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
+                    Color = MarkerStyle.GetColor(), PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
                     PointLineWidth = MarkerStyle.LineWidth, Depth = depth,
                 });
             }

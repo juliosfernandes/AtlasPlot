@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
     <ProjectReference Include="..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
     <PackageReference Include="Avalonia" Version="11.2.3" />
     <PackageReference Include="Avalonia.Skia" Version="11.2.3" />

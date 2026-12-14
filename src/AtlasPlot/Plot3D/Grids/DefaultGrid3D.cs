@@ -1,6 +1,11 @@
+using System.Linq;
 using System;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Tick = ScottPlot.Tick;
+using LineStyle = ScottPlot.LineStyle;
+using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Plot3D
 {
@@ -68,15 +73,15 @@ namespace AtlasPlot.Plot3D.Grids
         public bool ZMinor { get; set; }
 
         /// <summary>Major grid lines (MATLAB: solid, alpha 0.15, width 0.5).</summary>
-        public LineStyle MajorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 45) };
+        public LineStyle MajorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 45), Width = 1f };
 
         /// <summary>Minor grid lines (MATLAB: dotted, alpha 0.25, width 0.5).</summary>
-        public LineStyle MinorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 55), Pattern = LinePattern.Dotted };
+        public LineStyle MinorLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 55), Pattern = LinePattern.Dotted, Width = 1f };
 
         /// <summary>Which edges of the box are outlined.</summary>
         public BoxStyle BoxStyle { get; set; } = BoxStyle.Back;
         /// <summary>Style of the box outline.</summary>
-        public LineStyle BoxLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 140) };
+        public LineStyle BoxLineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 140), Width = 1f };
 
         /// <summary>Same as <see cref="BoxLineStyle"/>.</summary>
         public LineStyle PaneEdgeLineStyle { get { return BoxLineStyle; } }
@@ -109,7 +114,7 @@ namespace AtlasPlot.Plot3D.Grids
                 .Add(xt).Add(yt).Add(zt)
                 .Add(scale.X).Add(scale.Y).Add(scale.Z)
                 .Add(XMajor).Add(YMajor).Add(ZMajor).Add(XMinor).Add(YMinor).Add(ZMinor)
-                .Add((long)MajorLineStyle.Pattern).Add((long)MinorLineStyle.Pattern).Add((long)BoxStyle)
+                .Add(PatternKey(MajorLineStyle.Pattern)).Add(PatternKey(MinorLineStyle.Pattern)).Add((long)BoxStyle)
                 .Value;
 
             if (!majorLines.IsValidFor(key)) Rebuild(rp.Primitives, key, l, lay, xt, yt, zt, scale);
@@ -214,17 +219,23 @@ namespace AtlasPlot.Plot3D.Grids
                 }
             }
 
+            // dash and gap lengths (in multiples of the line width; ScottPlot's patterns are in pixels) by pattern name
             private static double[] Pattern(LinePattern pattern)
             {
-                switch (pattern)
+                switch (pattern.Name)
                 {
-                    case LinePattern.Dashed: return new[] { 4.0, 2.5 };
-                    case LinePattern.Dotted: return new[] { 0.6, 1.6 };
-                    case LinePattern.DashDot: return new[] { 4.0, 1.6, 0.6, 1.6 };
-                    default: return null;
+                    case "Solid": return null;
+                    case "Dashed": return new[] { 4.0, 2.5 };
+                    case "Dotted": return new[] { 0.6, 1.6 };
+                    case "DenselyDashed": return new[] { 2.0, 1.5 };
+                    default:
+                        if (pattern.Intervals == null || pattern.Intervals.Length < 2) return null;
+                        return pattern.Intervals.Select(v => Math.Max(0.1, v / 4.0)).ToArray();
                 }
             }
         }
+
+        private static long PatternKey(LinePattern pattern) { return (pattern.Name ?? string.Empty).GetHashCode(); }
 
         /// <inheritdoc/>
         public void ReleaseGpuResources()

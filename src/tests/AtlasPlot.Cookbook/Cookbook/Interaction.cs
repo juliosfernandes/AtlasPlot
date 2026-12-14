@@ -4,6 +4,8 @@ using AtlasPlot.Overlays;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Widgets;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
@@ -179,7 +181,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Bindings.BindFirst(Gesture.Click(MouseButton.Left), toggleLock);
             input.DefaultActions[toggleLock] = e =>
             {
-                if (axes.GetPixel(5, 1.6).DistanceTo(e.Pixel) > 30) return;   // not on the lock
+                if (axes.GetPixel(5, 1.6).DistanceFrom(e.Pixel) > 30) return;   // not on the lock
                 locked = !locked;
                 lockText.LabelText = locked ? "locked" : "unlocked";
                 e.Changed = true;
@@ -227,7 +229,7 @@ namespace AtlasPlot.Cookbook.Pages
             var measure = new FigureIntent("Measure", drag: DragKind.Rectangle);
             var input = new UserInputProcessor(figure);
             input.Bindings.Bind(Gesture.Drag(MouseButton.Left, Modifiers.Shift), measure);
-            input.RectangleStyles[measure] = new RectangleStyle(Color.FromRgb(255, 140, 0, 40), Color.FromRgb(255, 140, 0), 2);
+            input.RectangleStyles[measure] = new RectangleStyle(new Color(255, 140, 0, 40), new Color(255, 140, 0), 2);
             input.DefaultActions[measure] = e =>
             {
                 ScottPlot.Coordinates a = axes.GetCoordinates(new Pixel(e.Rectangle.Left, e.Rectangle.Bottom));

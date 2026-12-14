@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using AtlasPlot.Plot3D.RenderActions;
 using AtlasPlot.Plot3D.Rendering;
+using PixelSize = ScottPlot.PixelSize;
 
 namespace AtlasPlot.Plot3D
 {
@@ -93,7 +94,7 @@ namespace AtlasPlot.Plot3D
         public void Render(PixelSize size, IRenderBackend backend, bool isScreen)
         {
             if (backend == null) throw new ArgumentNullException(nameof(backend));
-            if (!EnableRendering || size.IsEmpty) return;
+            if (!EnableRendering || size.IsEmpty()) return;
 
             lock (plot.Sync)
             {

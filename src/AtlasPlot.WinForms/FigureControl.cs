@@ -12,6 +12,7 @@ using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
 using OpenTK.Graphics;
 using SkiaSharp;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.WinForms
 {

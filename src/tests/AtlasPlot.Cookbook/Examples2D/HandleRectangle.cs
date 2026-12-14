@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Examples2D
 {
@@ -27,8 +30,8 @@ namespace AtlasPlot.Cookbook.Examples2D
         public double Bottom { get; set; }
         public double Top { get; set; }
 
-        public Color FillColor { get; set; } = Color.FromRgb(31, 119, 180).WithAlpha(60);
-        public Color LineColor { get; set; } = Color.FromRgb(31, 119, 180);
+        public Color FillColor { get; set; } = new Color(31, 119, 180).WithAlpha(60);
+        public Color LineColor { get; set; } = new Color(31, 119, 180);
 
         /// <summary>Side of the corner handles, in pixels.</summary>
         public float HandleSize { get; set; } = 9;
@@ -61,7 +64,7 @@ namespace AtlasPlot.Cookbook.Examples2D
         {
             for (Handle h = Handle.BottomLeft; h <= Handle.TopLeft; h++)
             {
-                float d = Corner(h).DistanceTo(pixel);
+                float d = Corner(h).DistanceFrom(pixel);
                 if (d <= tolerance) return new HitTestResult(this, (int)h, new Coordinates3D(0, 0, 0), d, 0, HitElementKind.Part) { Tag = h };
             }
             Pixel a = ToPixel(Left, Top), b = ToPixel(Right, Bottom);
@@ -110,7 +113,7 @@ namespace AtlasPlot.Cookbook.Examples2D
             {
                 Pixel c = Corner(h);
                 float s = HandleSize / 2;
-                using (var fill = Paint(lit == h ? Color.FromRgb(255, 190, 0) : Colors.White, SKPaintStyle.Fill, 0))
+                using (var fill = Paint(lit == h ? new Color(255, 190, 0) : Colors.White, SKPaintStyle.Fill, 0))
                 using (var line = Paint(LineColor, SKPaintStyle.Stroke, 1.5f))
                 {
                     rp.Canvas.DrawRect(c.X - s, c.Y - s, 2 * s, 2 * s, fill);

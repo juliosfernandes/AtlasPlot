@@ -1,4 +1,5 @@
 using System;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {

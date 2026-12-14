@@ -1,13 +1,17 @@
 using System;
 using System.Numerics;
 using AtlasPlot.Animations;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Cookbook.Pages;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plot3D.Plottables;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Cookbook
 {
@@ -193,8 +197,8 @@ namespace AtlasPlot.Cookbook
             Pixel center, edge;
             var c = new Coordinates3D(x, y, Ground(x, y) + Radius * zStretch);
             if (!plot.TryGetPixel(c, out center)) return false;
-            float radius = plot.TryGetPixel(new Coordinates3D(x + Radius, y, c.Z), out edge) ? edge.DistanceTo(center) : 0;
-            return pixel.DistanceTo(center) <= Math.Max(28, radius + 16);   // generous: a finger is wider than the ball
+            float radius = plot.TryGetPixel(new Coordinates3D(x + Radius, y, c.Z), out edge) ? edge.DistanceFrom(center) : 0;
+            return pixel.DistanceFrom(center) <= Math.Max(28, radius + 16);   // generous: a finger is wider than the ball
         }
 
         /// <inheritdoc/>

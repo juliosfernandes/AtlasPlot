@@ -7,6 +7,13 @@ using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Interactivity;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using Alignment = ScottPlot.Alignment;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using MarkerShape = ScottPlot.MarkerShape;
+using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Cookbook.Pages
 {

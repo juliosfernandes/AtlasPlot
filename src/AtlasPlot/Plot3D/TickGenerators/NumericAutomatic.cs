@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using Tick = ScottPlot.Tick;
 
 namespace AtlasPlot.Plot3D.TickGenerators
 {
@@ -63,7 +65,7 @@ namespace AtlasPlot.Plot3D.TickGenerators
         public static Tick[] Generate(CoordinateRange range, int targetCount, Func<double, string> formatter)
         {
             double min = range.Min, max = range.Max;
-            if (!range.IsReal || !(max > min) || double.IsInfinity(max - min) || targetCount < 1)
+            if (!range.IsReal() || !(max > min) || double.IsInfinity(max - min) || targetCount < 1)
                 return new Tick[0];
 
             double step = NiceStep((max - min) / targetCount);

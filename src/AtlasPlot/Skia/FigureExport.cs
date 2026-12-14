@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using AtlasPlot.Skia;
 using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {
@@ -134,14 +135,14 @@ namespace AtlasPlot
         private static PixelRect Region(Figure figure, int width, int height, ExportOptions options)
         {
             FigureElement element = options != null ? options.Element : null;
-            if (element == null) return new PixelRect(0, 0, width, height);
+            if (element == null) return PrimitiveExtensions.Edges(0, 0, width, height);
             if (!System.Linq.Enumerable.Contains(figure.Elements, element)) throw new ArgumentException("the element is not in this figure", nameof(options));
             figure.Layout(width, height);
             PixelRect r = element.LastRect;
             float left = (float)Math.Floor(Math.Max(0, r.Left)), top = (float)Math.Floor(Math.Max(0, r.Top));
             float right = (float)Math.Ceiling(Math.Min(width, r.Right)), bottom = (float)Math.Ceiling(Math.Min(height, r.Bottom));
             if (right - left < 1 || bottom - top < 1) throw new ArgumentException("the element is outside the figure or hidden", nameof(options));
-            return new PixelRect(left, top, right, bottom);
+            return PrimitiveExtensions.Edges(left, top, right, bottom);
         }
 
         private static void Draw(Figure figure, SKCanvas canvas, int width, int height, PixelRect region, SkiaRenderOptions options)

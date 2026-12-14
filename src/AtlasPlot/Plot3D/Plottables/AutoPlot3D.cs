@@ -1,6 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -31,7 +38,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private Plottable3DBase inner;
         private bool dirty = true;
         private AutoPlotKind? requested;
-        private IColormap colormap = global::AtlasPlot.Colormap.Default;
+        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
         private Color lineColor = Colors.Black;
         private float lineWidth = 2;
 

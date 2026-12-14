@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Cookbook.Pages
 {

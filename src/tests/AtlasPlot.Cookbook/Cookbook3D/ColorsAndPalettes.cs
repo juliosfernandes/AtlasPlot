@@ -1,6 +1,14 @@
 using System;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using Alignment = ScottPlot.Alignment;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using IPalette = ScottPlot.IPalette;
+using Colormap = ScottPlot.Colormap;
+using Palette = ScottPlot.Palette;
 
 namespace AtlasPlot.Cookbook.Pages
 {
@@ -58,7 +66,8 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Plot plot = figure.AddAxes3D().Plot;
             var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 150, 150);
-            surface.Colormap = Colormap.FromColors(new[] { "#2b83ba", "#abdda4", "#ffffbf", "#fdae61", "#d7191c" }, smooth: false);
+            Color[] colors = Color.FromHex(new[] { "#2b83ba", "#abdda4", "#ffffbf", "#fdae61", "#d7191c" });
+            surface.Colormap = Colormap.FromColors(colors, smooth: false);
             plot.Add.Colorbar(surface, "z");
         }
 
@@ -73,7 +82,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void UsingAPalette(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
-            plot.Add.Palette = new AtlasPlot.Palettes.Dark();
+            plot.Add.Palette = new ScottPlot.Palettes.Dark();
             for (int k = 0; k < 7; k++)
             {
                 int n = 200;

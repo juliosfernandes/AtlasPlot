@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Numerics;
+using Color = ScottPlot.Color;
+using PixelSize = ScottPlot.PixelSize;
+using LineStyle = ScottPlot.LineStyle;
 
 namespace AtlasPlot.Plot3D.Rendering
 {

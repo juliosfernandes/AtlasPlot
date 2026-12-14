@@ -10,6 +10,7 @@ using AtlasPlot.Cookbook;
 using AtlasPlot.Skia;
 using AtlasPlot.Skia.Plot3D;
 using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Benchmark
 {

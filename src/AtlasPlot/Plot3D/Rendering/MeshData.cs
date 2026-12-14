@@ -1,5 +1,8 @@
 using System;
 using System.Numerics;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Rendering
 {

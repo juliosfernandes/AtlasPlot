@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Skia;
 using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.OpenGL
 {
@@ -185,7 +186,7 @@ namespace AtlasPlot.OpenGL
                 if (GlFrameProfile.Current != null) GlFrameProfile.Current.TextureUpload += GlFrameProfile.Since(upload);
             }
             finally { pin.Free(); }
-            DrawQuad(layerTextures[index], new PixelRect(0, 0, width, height), width, height, false);
+            DrawQuad(layerTextures[index], PrimitiveExtensions.Edges(0, 0, width, height), width, height, false);
         }
 
         // a textured rectangle in figure pixels; GL framebuffer textures have their first row at the bottom
@@ -253,7 +254,7 @@ namespace AtlasPlot.OpenGL
         {
             float left = (float)Math.Max(0, Math.Round(r.Left)), top = (float)Math.Max(0, Math.Round(r.Top));
             float right = (float)Math.Min(width, Math.Round(r.Right)), bottom = (float)Math.Min(height, Math.Round(r.Bottom));
-            return new PixelRect(left, top, Math.Max(left, right), Math.Max(top, bottom));
+            return PrimitiveExtensions.Edges(left, top, Math.Max(left, right), Math.Max(top, bottom));
         }
 
         /// <summary>Frees the GPU resources (with the context current).</summary>

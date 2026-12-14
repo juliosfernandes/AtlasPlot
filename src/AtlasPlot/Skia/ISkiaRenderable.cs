@@ -1,4 +1,5 @@
 using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Skia
 {

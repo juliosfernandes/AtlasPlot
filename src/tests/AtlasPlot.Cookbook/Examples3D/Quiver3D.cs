@@ -1,9 +1,15 @@
 using System;
 using System.Collections.Generic;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Plot3D;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Cookbook
 {
@@ -68,8 +74,8 @@ namespace AtlasPlot.Cookbook
 
         public CoordinateRange GetColorRange()
         {
-            var range = CoordinateRange.NotSet;
-            foreach (var v in vectors) range = range.Expanded(Length(v));
+            var range = CoordinateRange.NoLimits;
+            foreach (var v in vectors) range = range.Including(Length(v));
             return range;
         }
 

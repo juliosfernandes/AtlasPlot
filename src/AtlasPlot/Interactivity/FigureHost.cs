@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
+using Tick = ScottPlot.Tick;
 
 namespace AtlasPlot.Interactivity
 {

@@ -1,4 +1,6 @@
 using System;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 namespace AtlasPlot
 {
     /// <summary>
@@ -187,7 +189,7 @@ namespace AtlasPlot
         public override void SelectRegion(PixelRect rectangle, bool deselect)
         {
             if (!EnsureScene()) return;
-            var local = new PixelRect(rectangle.Left - LastRect.Left, rectangle.Top - LastRect.Top, rectangle.Right - LastRect.Left, rectangle.Bottom - LastRect.Top);
+            var local = PrimitiveExtensions.Edges(rectangle.Left - LastRect.Left, rectangle.Top - LastRect.Top, rectangle.Right - LastRect.Left, rectangle.Bottom - LastRect.Top);
             foreach (object p in Plot.PlottableList)
             {
                 var region = p as ISelectableRegion;

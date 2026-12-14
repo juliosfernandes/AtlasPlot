@@ -2,6 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using Tick = ScottPlot.Tick;
+using LineStyle = ScottPlot.LineStyle;
+using LabelStyle = ScottPlot.LabelStyle;
 
 namespace AtlasPlot.Plot3D.AxisPanels
 {
@@ -19,11 +27,11 @@ namespace AtlasPlot.Plot3D.AxisPanels
         protected Axis3DBase(AxisDimension dimension)
         {
             Dimension = dimension;
-            Range = CoordinateRange.NotSet;
-            Label = new LabelStyle { Text = dimension.ToString(), FontSize = 14f };
-            TickLabelStyle = new LabelStyle { FontSize = 12f };
+            Range = CoordinateRange.NoLimits;
+            Label = new LabelStyle { Text = dimension.ToString(), FontSize = 14f, ForeColor = new Color(30, 30, 30) };
+            TickLabelStyle = new LabelStyle { FontSize = 12f, ForeColor = new Color(30, 30, 30) };
             TickGenerator = new TickGenerators.NumericAutomatic();
-            FrameLineStyle = new LineStyle { Color = new Color(38, 38, 38) };
+            FrameLineStyle = new LineStyle { Color = new Color(38, 38, 38), Width = 1f };
         }
 
         /// <inheritdoc/>
@@ -97,7 +105,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         /// <inheritdoc/>
         public virtual void Render(RenderPack rp, IAxes3D axes, AxesLayout3D layout)
         {
-            if (!IsVisible || !Range.IsReal) return;
+            if (!IsVisible || !Range.IsReal()) return;
 
             // axis line along the box edge
             Coordinates3D a = PointOnEdge(Range.Min, layout);
@@ -107,7 +115,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
 
             Pixel pMin, pMax;
             if (!axes.TryGetPixel(a, out pMin) || !axes.TryGetPixel(b, out pMax)) return;
-            if (pMin.DistanceTo(pMax) < MinVisibleFraction * Math.Min(rp.Size.Width, rp.Size.Height)) return;
+            if (pMin.DistanceFrom(pMax) < MinVisibleFraction * Math.Min(rp.Size.Width, rp.Size.Height)) return;
 
             Vector3d worldDir;
             Pixel dir = TickScreenDirection(axes, layout, out worldDir);
@@ -147,7 +155,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                     Coordinates3D at = PointOnEdge(tick.Position, layout);
                     if (!axes.TryGetPixel(at, out p)) continue;
                     Pixel d = ScreenDirectionAt(axes, at, worldDir, layout, dir);
-                    rp.DrawText(tick.Label, p + d * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.FontColor, alignment);
+                    rp.DrawText(tick.Label, p + d * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, alignment);
                     PixelSize size = rp.Graphics.MeasureText(tick.Label, TickLabelStyle.FontSize);
                     labelExtent = Math.Max(labelExtent, Math.Abs(size.Width * dir.X) + Math.Abs(size.Height * dir.Y));
                 }
@@ -167,11 +175,11 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 float s = Label.FontSize, cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
                 Pixel center = mid + dir * (distance + s * 0.6f);
                 var frame = new TextFrame(center, new Pixel(s * cos, -s * sin), new Pixel(s * sin, s * cos), -1);
-                rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.FontColor, Alignment.MiddleCenter, DepthMode.Disabled);
+                rp.Graphics.DrawTextInFrame(Label.Text, frame, Label.ForeColor, Alignment.MiddleCenter, DepthMode.Disabled);
             }
             else
             {
-                rp.DrawText(Label.Text, mid + dir * distance, Label.FontSize, Label.FontColor, alignment);
+                rp.DrawText(Label.Text, mid + dir * distance, Label.FontSize, Label.ForeColor, alignment);
             }
         }
 
@@ -188,7 +196,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
             Pixel p0, p1;
             if (!axes.TryGetPixel(point, out p0) || !axes.TryGetPixel(step, out p1)) return fallback;
             Pixel v = p1 - p0;
-            return v.Length < 1e-3f ? fallback : v.Normalized();
+            return v.Length() < 1e-3f ? fallback : v.Normalized();
         }
 
         /// <summary>Screen direction (unit) of the tick marks at the middle of the axis: the candidate that looks most horizontal.</summary>
@@ -208,9 +216,9 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 Pixel p1;
                 if (!axes.TryGetPixel(step, out p1)) continue;
                 Pixel v = p1 - p0;
-                if (v.Length < 1e-3f) continue;
+                if (v.Length() < 1e-3f) continue;
                 Pixel u = v.Normalized();
-                float score = Math.Abs(u.X) + 0.25f * v.Length / (v.Length + 1); // prefer horizontal, then longer
+                float score = Math.Abs(u.X) + 0.25f * v.Length() / (v.Length() + 1); // prefer horizontal, then longer
                 if (score > bestScore) { bestScore = score; best = u; worldDirection = d; }
             }
 
@@ -220,7 +228,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                 Pixel center;
                 axes.TryGetPixel(l.CenterCoordinates, out center);
                 best = (p0 - center).Normalized();
-                if (best.Length < 0.5f) best = new Pixel(0, 1);
+                if (best.Length() < 0.5f) best = new Pixel(0, 1);
             }
             return best;
         }
@@ -239,7 +247,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         private static float ProjectedLength(IAxes3D axes, Coordinates3D a, Coordinates3D b)
         {
             Pixel pa, pb;
-            return axes.TryGetPixel(a, out pa) && axes.TryGetPixel(b, out pb) ? pa.DistanceTo(pb) : 0f;
+            return axes.TryGetPixel(a, out pa) && axes.TryGetPixel(b, out pb) ? pa.DistanceFrom(pb) : 0f;
         }
 
         /// <summary>Text alignment so that labels extend away from the axis along <paramref name="dir"/>.</summary>

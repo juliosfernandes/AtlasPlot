@@ -5,6 +5,12 @@ using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Plot3D.Rendering.Software;
 using AtlasPlot.Plot3D;
 using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using MarkerStyle = ScottPlot.MarkerStyle;
 
 namespace AtlasPlot.Skia.Plot3D
 {
@@ -348,7 +354,7 @@ namespace AtlasPlot.Skia.Plot3D
         private static void PaintMarker(SKCanvas canvas, Primitive2D p, SKPaint fill, SKPaint stroke, SKPath path)
         {
             float cx = p.P0.X, cy = p.P0.Y, size = p.Size;
-            bool open = MarkerStyle.IsOpen(p.Shape);
+            bool open = p.Shape.IsOpen();
             SKColor color = ToSk(p.Color);
             stroke.Color = color;
             stroke.StrokeWidth = p.StrokeWidth;

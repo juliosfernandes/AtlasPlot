@@ -1,9 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AtlasPlot.Colormaps;
+using ScottPlot.Colormaps;
 using AtlasPlot.Plot3D.Rendering;
 using AtlasPlot.Triangulation;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using Pixel = ScottPlot.Pixel;
+using CoordinateRange = ScottPlot.CoordinateRange;
+using IColormap = ScottPlot.IColormap;
+using Colormap = ScottPlot.Colormap;
+using LineStyle = ScottPlot.LineStyle;
+using MarkerStyle = ScottPlot.MarkerStyle;
+using LegendItem = ScottPlot.LegendItem;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Plot3D.Plottables
 {
@@ -17,7 +27,7 @@ namespace AtlasPlot.Plot3D.Plottables
         private readonly MeshData fillMesh = new MeshData();
         private readonly MeshData edgeMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
-        private IColormap colormap = global::AtlasPlot.Colormap.Default;
+        private IColormap colormap = new ScottPlot.Colormaps.Viridis();
         private Color? solidColor;
         private CoordinateRange? colormapRange;
 
@@ -99,12 +109,12 @@ namespace AtlasPlot.Plot3D.Plottables
         public bool ShowEdges { get { return EdgeLineStyle.IsVisible; } set { EdgeLineStyle.IsVisible = value; } }
 
         /// <summary>Markers on the sample points (hidden by default). Size in screen pixels.</summary>
-        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Size = 5f, Color = Colors.Black };
+        public MarkerStyle MarkerStyle { get; } = new MarkerStyle { IsVisible = false, Shape = MarkerShape.FilledCircle, Size = 5f, LineWidth = 1.5f, MarkerColor = Colors.Black };
 
         /// <inheritdoc/>
         public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
         /// <inheritdoc/>
-        public Color MarkerColor { get { return MarkerStyle.Color; } set { MarkerStyle.Color = value; } }
+        public Color MarkerColor { get { return MarkerStyle.GetColor(); } set { MarkerStyle.MarkerColor = value; } }
         /// <summary>Marker shape at the vertices (a shortcut to <see cref="MarkerStyle"/>).</summary>
         public MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
 
@@ -157,8 +167,8 @@ namespace AtlasPlot.Plot3D.Plottables
         public CoordinateRange GetColorRange()
         {
             if (colormapRange.HasValue) return colormapRange.Value;
-            var range = CoordinateRange.NotSet;
-            foreach (double z in Zs) range = range.Expanded(z);
+            var range = CoordinateRange.NoLimits;
+            foreach (double z in Zs) range = range.Including(z);
             return range;
         }
 
@@ -190,9 +200,9 @@ namespace AtlasPlot.Plot3D.Plottables
             translucentColors = false;
             int n = Xs.Length;
 
-            CoordinateRange range = colormapRange ?? CoordinateRange.NotSet;
+            CoordinateRange range = colormapRange ?? CoordinateRange.NoLimits;
             if (!colormapRange.HasValue)
-                foreach (double z in Zs) range = range.Expanded(z);
+                foreach (double z in Zs) range = range.Including(z);
 
             var positions = new float[n * 3];
             var colors = new float[n * 4];
@@ -264,7 +274,7 @@ namespace AtlasPlot.Plot3D.Plottables
 
             var mvp = ModelToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
-            bool overlays = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered;
+            bool overlays = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered();
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
             {
@@ -290,11 +300,11 @@ namespace AtlasPlot.Plot3D.Plottables
                 });
             }
 
-            if (MarkerStyle.CanBeRendered)
+            if (MarkerStyle.CanBeRendered())
             {
                 rp.Graphics.Draw(markerMesh, PrimitiveKind.Points, mvp, new DrawStyle
                 {
-                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.Color,
+                    Color = MarkersUseColormap ? (Color?)null : MarkerStyle.GetColor(),
                     PointSize = MarkerStyle.Size,
                     PointShape = MarkerStyle.Shape,
                     PointLineWidth = MarkerStyle.LineWidth,

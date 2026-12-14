@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Overlays;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Interactivity
 {
@@ -191,7 +193,7 @@ namespace AtlasPlot.Interactivity
             bool changed = Run(Gesture.Click(released, pressModifiers), target, button.Pixel, null);
             DateTime now = DateTime.Now;
             bool second = released.Equals(lastClickButton) && (now - lastClickTime).TotalMilliseconds <= input.DoubleClickMilliseconds
-                && lastClickPixel.DistanceTo(button.Pixel) <= input.DragThreshold;
+                && lastClickPixel.DistanceFrom(button.Pixel) <= input.DragThreshold;
             if (second)
             {
                 changed |= Run(Gesture.DoubleClick(released, pressModifiers), target, button.Pixel, null);
@@ -222,10 +224,10 @@ namespace AtlasPlot.Interactivity
         // the rectangle from where the drag began, kept inside the axes it began in
         private PixelRect RectangleFrom(Pixel pixel)
         {
-            var r = new PixelRect(Math.Min(start.X, pixel.X), Math.Min(start.Y, pixel.Y), Math.Max(start.X, pixel.X), Math.Max(start.Y, pixel.Y));
+            var r = PrimitiveExtensions.Edges(Math.Min(start.X, pixel.X), Math.Min(start.Y, pixel.Y), Math.Max(start.X, pixel.X), Math.Max(start.Y, pixel.Y));
             if (target == null) return r;
             PixelRect a = target.LastRect;
-            return new PixelRect(Math.Max(r.Left, a.Left), Math.Max(r.Top, a.Top), Math.Min(r.Right, a.Right), Math.Min(r.Bottom, a.Bottom));
+            return PrimitiveExtensions.Edges(Math.Max(r.Left, a.Left), Math.Max(r.Top, a.Top), Math.Min(r.Right, a.Right), Math.Min(r.Bottom, a.Bottom));
         }
     }
 }

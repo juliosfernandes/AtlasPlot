@@ -1,6 +1,10 @@
 using System;
 using System.Numerics;
 using AtlasPlot.Plot3D.Plottables;
+using Color = ScottPlot.Color;
+using Alignment = ScottPlot.Alignment;
+using IPalette = ScottPlot.IPalette;
+using Palette = ScottPlot.Palette;
 
 namespace AtlasPlot.Plot3D
 {
@@ -20,7 +24,7 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Colors given to new plottables in turn (lines, markers, solid surfaces). Default: Category10.</summary>
-        public IPalette Palette { get; set; } = global::AtlasPlot.Palette.Default;
+        public IPalette Palette { get; set; } = ScottPlot.Palette.Default;
 
         /// <summary>The next palette color (each call advances to the following one).</summary>
         public Color GetNextColor()

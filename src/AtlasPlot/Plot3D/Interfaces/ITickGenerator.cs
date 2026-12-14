@@ -1,3 +1,6 @@
+using CoordinateRange = ScottPlot.CoordinateRange;
+using Tick = ScottPlot.Tick;
+
 namespace AtlasPlot.Plot3D
 {
     /// <summary>Computes tick positions and labels for an axis (like ScottPlot's ITickGenerator).</summary>

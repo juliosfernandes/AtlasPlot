@@ -4,6 +4,11 @@ using System.Linq;
 using System.Numerics;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.OpenGL
 {
@@ -215,7 +220,7 @@ namespace AtlasPlot.OpenGL
         {
             FlushStrokes();
             // GL viewports start at the bottom-left corner
-            GL.Viewport(Device(x), Device(size.Height - y - height), Device(width), Device(height));
+            GL.Viewport(Device(x), Device((int)size.Height - y - height), Device(width), Device(height));
             viewportWidth = width;
             viewportHeight = height;
         }
@@ -224,9 +229,9 @@ namespace AtlasPlot.OpenGL
         public void ResetViewport()
         {
             FlushStrokes();
-            GL.Viewport(0, 0, Device(size.Width), Device(size.Height));
-            viewportWidth = size.Width;
-            viewportHeight = size.Height;
+            GL.Viewport(0, 0, Device((int)size.Width), Device((int)size.Height));
+            viewportWidth = (int)size.Width;
+            viewportHeight = (int)size.Height;
         }
 
         /// <inheritdoc/>
@@ -267,7 +272,7 @@ namespace AtlasPlot.OpenGL
             s.Set("uUseVertexColor", style.Color.HasValue ? 0 : 1);
             s.Set("uColor", style.Color.HasValue ? style.Color.Value.ToVector4() : Vector4.One);
             bool points = kind == PrimitiveKind.Points;
-            s.Set("uPointShape", points && style.PointShape != MarkerShape.None ? (int)style.PointShape : 0);
+            s.Set("uPointShape", points ? GlShaders.MarkerCode(style.PointShape) : 0);
             s.Set("uPointStroke", points && style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f);
             s.Set("uLit", style.Lit && gl.HasNormals ? 1 : 0);
             s.Set("uLightDir", style.LightDirection);
@@ -329,7 +334,7 @@ namespace AtlasPlot.OpenGL
         private static Vector4 StrokeStyle(bool points, DrawStyle style)
         {
             if (!points) return new Vector4(Math.Max(0.1f, style.LineWidth), -1, 0, style.Opacity);
-            return new Vector4(style.PointSize, style.PointShape != MarkerShape.None ? (int)style.PointShape : 0,
+            return new Vector4(style.PointSize, GlShaders.MarkerCode(style.PointShape),
                 style.PointSize > 0 ? MathUtil.Clamp(style.PointLineWidth / style.PointSize, 0.02f, 0.5f) : 0f, style.Opacity);
         }
 

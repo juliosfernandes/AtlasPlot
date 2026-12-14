@@ -1,5 +1,6 @@
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Interactivity.Responses
 {

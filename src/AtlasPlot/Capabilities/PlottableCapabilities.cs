@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
 {

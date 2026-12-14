@@ -2,6 +2,10 @@ using System;
 using System.Collections.Generic;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.OpenGL
 {

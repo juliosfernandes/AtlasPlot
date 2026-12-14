@@ -2,6 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Plot3D.Rendering;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelSize = ScottPlot.PixelSize;
+using Alignment = ScottPlot.Alignment;
+using LineStyle = ScottPlot.LineStyle;
+using LegendItem = ScottPlot.LegendItem;
 
 namespace AtlasPlot.Plot3D
 {
@@ -23,7 +29,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255, 230);
         /// <summary>Style of the border.</summary>
-        public LineStyle OutlineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 120) };
+        public LineStyle OutlineStyle { get; private set; } = new LineStyle { Color = new Color(0, 0, 0, 120), Width = 1f };
         /// <summary>Space between the legend and the plot edge, in pixels.</summary>
         public float Margin { get; set; } = 10f;
         /// <summary>Space between the border and the entries, in pixels.</summary>
@@ -34,7 +40,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>The entries of the visible plottables that have legend text.</summary>
         public IEnumerable<LegendItem> GetItems()
         {
-            return plot.PlottableList.Where(p => p.IsVisible).SelectMany(p => p.LegendItems).Where(i => i.IsVisible);
+            return plot.PlottableList.Where(p => p.IsVisible).SelectMany(p => p.LegendItems).Where(i => i.HasLabel());
         }
 
         /// <summary>Draws the legend.</summary>
