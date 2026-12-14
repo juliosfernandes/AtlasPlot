@@ -78,7 +78,7 @@ Plot plot = figure.AddAxes3D().Plot;
 RaceCircuit circuit = RaceCircuit.Interlagos();
 SampleAnimations.AddCircuit(plot, circuit, heightScale: 1);   // true heights: the hill is hard to see
 
-var palette = new AtlasPlot.Palettes.Category10();
+var palette = new ScottPlot.Palettes.Category10();
 for (int k = 0; k < 6; k++)
 {
     var pose = new Transform3D();
@@ -104,7 +104,7 @@ Plot plot = figure.AddAxes3D().Plot;
 RaceCircuit circuit = RaceCircuit.Interlagos();
 SampleAnimations.AddCircuit(plot, circuit, heightScale: 4);   // sets AxisScale (1, 1, 4)
 
-var palette = new AtlasPlot.Palettes.Category10();
+var palette = new ScottPlot.Palettes.Category10();
 for (int k = 0; k < 6; k++)
 {
     var pose = new Transform3D();
