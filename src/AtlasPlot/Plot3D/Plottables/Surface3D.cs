@@ -176,7 +176,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
         {
-            return new LegendItem { LabelText = LegendText, FillColor = SolidColor ?? Colormap.GetColor(0.5) };
+            return new LegendItem { LabelText = LegendText, FillColor = SolidColor ?? Colormap.ColorAt(0.5) };
         }
 
         private static bool Finite(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
@@ -214,7 +214,7 @@ namespace AtlasPlot.Plot3D.Plottables
                     var n = new Vector3d(-dzdx, -dzdy, 1.0);
                     n = Finite(n.X) && Finite(n.Y) ? n.Normalized() : Vector3d.UnitZ;
 
-                    Color c = SolidColor ?? Colormap.GetColor(range.Normalize(z));
+                    Color c = SolidColor ?? Colormap.ColorAt(range.Normalize(z));
 
                     positions[v * 3] = (float)Xs[i]; positions[v * 3 + 1] = (float)Ys[j]; positions[v * 3 + 2] = Finite(z) ? (float)z : 0f;
                     normals[v * 3] = (float)n.X; normals[v * 3 + 1] = (float)n.Y; normals[v * 3 + 2] = (float)n.Z;
