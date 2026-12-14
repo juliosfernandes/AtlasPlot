@@ -59,17 +59,32 @@ namespace AtlasPlot.Plottables
             if (selected.Count > 0) { selected.Clear(); OnSelectionChanged(); }
         }
 
-        /// <summary>Color of the markers.</summary>
-        public Color MarkerColor { get; set; } = Color.FromHex("#1F77B4");
+        /// <summary>The markers (ScottPlot's style): filled circles of 6 pixels by default.</summary>
+        public ScottPlot.MarkerStyle MarkerStyle { get; } = new ScottPlot.MarkerStyle
+        {
+            Shape = ScottPlot.MarkerShape.FilledCircle, Size = 6, LineWidth = 1.5f, MarkerColor = Color.FromHex("#1F77B4"),
+        };
 
-        /// <summary>Marker diameter in pixels (0: no markers).</summary>
-        public float MarkerSize { get; set; } = 6;
+        /// <summary>The line through the points (ScottPlot's style); not drawn while its width is 0, the default.</summary>
+        public ScottPlot.LineStyle LineStyle { get; } = new ScottPlot.LineStyle { Width = 0, Color = Color.FromHex("#1F77B4") };
 
-        /// <summary>Color of the line through the points (drawn when <see cref="LineWidth"/> is above 0).</summary>
-        public Color LineColor { get; set; } = Color.FromHex("#1F77B4");
+        /// <summary>Color of the markers (<see cref="MarkerStyle"/>).</summary>
+        public Color MarkerColor { get { return MarkerStyle.MarkerColor; } set { MarkerStyle.MarkerColor = value; } }
 
-        /// <summary>Width of the line through the points, in pixels (0, the default: points only).</summary>
-        public float LineWidth { get; set; }
+        /// <summary>Diameter of the markers, in pixels (<see cref="MarkerStyle"/>).</summary>
+        public float MarkerSize { get { return MarkerStyle.Size; } set { MarkerStyle.Size = value; } }
+
+        /// <summary>Shape of the markers (<see cref="MarkerStyle"/>).</summary>
+        public ScottPlot.MarkerShape MarkerShape { get { return MarkerStyle.Shape; } set { MarkerStyle.Shape = value; } }
+
+        /// <summary>Color of the line (<see cref="LineStyle"/>).</summary>
+        public Color LineColor { get { return LineStyle.Color; } set { LineStyle.Color = value; } }
+
+        /// <summary>Width of the line in pixels (<see cref="LineStyle"/>); 0, the default, draws no line.</summary>
+        public float LineWidth { get { return LineStyle.Width; } set { LineStyle.Width = value; } }
+
+        /// <summary>Text of the scatter in the legend (null: not in the legend).</summary>
+        public string LegendText { get; set; }
 
         /// <summary>Color of the ring around selected points.</summary>
         public Color SelectionColor { get; set; } = new Color(255, 130, 0);
@@ -176,7 +191,14 @@ namespace AtlasPlot.Plottables
         public ScottPlot.IAxes Axes { get; set; } = new ScottPlot.Axes();
 
         /// <inheritdoc/>
-        public IEnumerable<ScottPlot.LegendItem> LegendItems { get { return ScottPlot.LegendItem.None; } }
+        public IEnumerable<ScottPlot.LegendItem> LegendItems
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(LegendText)) return ScottPlot.LegendItem.None;
+                return new[] { new ScottPlot.LegendItem { LabelText = LegendText, LineStyle = LineStyle, MarkerStyle = MarkerStyle } };
+            }
+        }
 
         /// <inheritdoc/>
         public ScottPlot.AxisLimits GetAxisLimits()
@@ -203,18 +225,11 @@ namespace AtlasPlot.Plottables
             }
             pixels = drawn;
 
-            if (LineWidth > 0 && drawn.Length > 1)
-                using (var path = new SKPath())
-                using (var line = Paint(LineColor, SKPaintStyle.Stroke, LineWidth))
-                {
-                    path.MoveTo(drawn[0].X, drawn[0].Y);
-                    for (int i = 1; i < drawn.Length; i++) path.LineTo(drawn[i].X, drawn[i].Y);
-                    canvas.DrawPath(path, line);
-                }
+            if (LineStyle.IsVisible && LineStyle.Width > 0 && drawn.Length > 1)
+                ScottPlot.Drawing.DrawLines(canvas, rp.Paint, drawn, LineStyle);
 
-            if (MarkerSize > 0)
-                using (var fill = Paint(MarkerColor, SKPaintStyle.Fill, 0))
-                    foreach (Pixel p in drawn) canvas.DrawCircle(p.X, p.Y, MarkerSize / 2, fill);
+            if (MarkerStyle.IsVisible && MarkerStyle.Size > 0)
+                ScottPlot.Drawing.DrawMarkers(canvas, rp.Paint, drawn, MarkerStyle);
 
             if (selected.Count > 0)
                 using (var halo = Paint(Colors.White, SKPaintStyle.Stroke, 4))

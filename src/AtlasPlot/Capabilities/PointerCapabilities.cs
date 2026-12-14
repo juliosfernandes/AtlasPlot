@@ -14,11 +14,11 @@ namespace AtlasPlot
     public class ItemPointerEventArgs : EventArgs
     {
         /// <summary>The pointer at <paramref name="pixel"/> (figure pixels) over <paramref name="hit"/>.</summary>
-        public ItemPointerEventArgs(Pixel pixel, HitTestResult hit, KeyboardState keys, bool isClick = false)
+        public ItemPointerEventArgs(Pixel pixel, HitTestResult hit, Modifiers modifiers, bool isClick = false)
         {
             Pixel = pixel;
             Hit = hit;
-            Keys = keys;
+            Modifiers = modifiers;
             IsClick = isClick;
         }
 
@@ -28,8 +28,8 @@ namespace AtlasPlot
         /// <summary>What of a plottable is under the pointer (item, coordinates); null for an element.</summary>
         public HitTestResult Hit { get; private set; }
 
-        /// <summary>The keys held (Ctrl, Shift, Alt).</summary>
-        public KeyboardState Keys { get; private set; }
+        /// <summary>The modifier keys held (Ctrl, Shift, Alt), as in <see cref="FigureActionEventArgs.Modifiers"/>.</summary>
+        public Modifiers Modifiers { get; private set; }
 
         /// <summary>On a release: true when it happened over the same plottable or element as the press, a click.</summary>
         public bool IsClick { get; private set; }

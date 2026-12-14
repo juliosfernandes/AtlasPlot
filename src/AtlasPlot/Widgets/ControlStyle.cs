@@ -32,16 +32,16 @@ namespace AtlasPlot.Widgets
         public bool Bold { get; set; }
 
         /// <summary>Background.</summary>
-        public Color Fill { get; set; } = new Color(255, 255, 255);
+        public Color FillColor { get; set; } = new Color(255, 255, 255);
 
         /// <summary>Background under the mouse.</summary>
-        public Color HoverFill { get; set; } = new Color(243, 244, 246);
+        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
 
         /// <summary>Background while pressed.</summary>
-        public Color PressedFill { get; set; } = new Color(229, 231, 235);
+        public Color PressedFillColor { get; set; } = new Color(229, 231, 235);
 
         /// <summary>Background when disabled.</summary>
-        public Color DisabledFill { get; set; } = new Color(249, 250, 251);
+        public Color DisabledFillColor { get; set; } = new Color(249, 250, 251);
 
         /// <summary>Text color.</summary>
         public Color TextColor { get; set; } = new Color(17, 24, 39);
@@ -78,8 +78,8 @@ namespace AtlasPlot.Widgets
         {
             return new ControlStyle
             {
-                Fill = new Color(31, 41, 55), HoverFill = new Color(55, 65, 81), PressedFill = new Color(17, 24, 39),
-                DisabledFill = new Color(31, 41, 55, 140), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
+                FillColor = new Color(31, 41, 55), HoverFillColor = new Color(55, 65, 81), PressedFillColor = new Color(17, 24, 39),
+                DisabledFillColor = new Color(31, 41, 55, 140), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
                 BorderColor = new Color(75, 85, 99), HoverBorderColor = new Color(107, 114, 128), ShadowColor = new Color(0, 0, 0, 80),
             };
         }
@@ -90,7 +90,7 @@ namespace AtlasPlot.Widgets
             Color c = color ?? new Color(37, 99, 235);
             return new ControlStyle
             {
-                Fill = c, HoverFill = Shade(c, 0.88f), PressedFill = Shade(c, 0.76f), DisabledFill = Mix(c, new Color(255, 255, 255), 0.55f),
+                FillColor = c, HoverFillColor = Shade(c, 0.88f), PressedFillColor = Shade(c, 0.76f), DisabledFillColor = Mix(c, new Color(255, 255, 255), 0.55f),
                 TextColor = new Color(255, 255, 255), DisabledTextColor = new Color(255, 255, 255, 200), Bold = true,
                 BorderColor = new Color(0, 0, 0, 0), HoverBorderColor = new Color(0, 0, 0, 0), BorderWidth = 0,
                 ShadowColor = new Color(c.R, c.G, c.B, 90), ShadowBlur = 6, ShadowOffsetY = 2,
@@ -103,8 +103,8 @@ namespace AtlasPlot.Widgets
             Color c = color ?? new Color(37, 99, 235);
             return new ControlStyle
             {
-                Fill = new Color(255, 255, 255, 0), HoverFill = new Color(c.R, c.G, c.B, 20), PressedFill = new Color(c.R, c.G, c.B, 45),
-                DisabledFill = new Color(255, 255, 255, 0), TextColor = c, DisabledTextColor = Mix(c, new Color(255, 255, 255), 0.55f),
+                FillColor = new Color(255, 255, 255, 0), HoverFillColor = new Color(c.R, c.G, c.B, 20), PressedFillColor = new Color(c.R, c.G, c.B, 45),
+                DisabledFillColor = new Color(255, 255, 255, 0), TextColor = c, DisabledTextColor = Mix(c, new Color(255, 255, 255), 0.55f),
                 BorderColor = c, HoverBorderColor = Shade(c, 0.85f), BorderWidth = 1.5f, ShadowColor = new Color(0, 0, 0, 0),
             };
         }
@@ -166,8 +166,8 @@ namespace AtlasPlot.Widgets
             var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f + dy, rect.Right - 0.5f, rect.Bottom - 0.5f + dy);
             float radius = Math.Max(0, Math.Min(style.CornerRadius, Math.Min(r.Width, r.Height) / 2));
 
-            Color fill = state == ControlState.Disabled ? style.DisabledFill
-                : pressed ? style.PressedFill : state == ControlState.Hover ? style.HoverFill : style.Fill;
+            Color fill = state == ControlState.Disabled ? style.DisabledFillColor
+                : pressed ? style.PressedFillColor : state == ControlState.Hover ? style.HoverFillColor : style.FillColor;
             using (var paint = new SKPaint { Color = Sk(fill), Style = SKPaintStyle.Fill, IsAntialias = true })
             {
                 if (!pressed && state != ControlState.Disabled && style.ShadowColor.A > 0)

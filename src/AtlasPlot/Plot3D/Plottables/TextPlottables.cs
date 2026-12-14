@@ -12,6 +12,7 @@ using LineStyle = ScottPlot.LineStyle;
 using MarkerStyle = ScottPlot.MarkerStyle;
 using MarkerShape = ScottPlot.MarkerShape;
 using LegendItem = ScottPlot.LegendItem;
+using LabelStyle = ScottPlot.LabelStyle;
 using AtlasPlot.Plot3D.Extensibility;
 
 namespace AtlasPlot.Plot3D.Plottables
@@ -50,10 +51,16 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Distance in pixels from the canvas edges when anchored to them.</summary>
         public float Margin { get; set; } = 10f;
 
-        /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 14f;
-        /// <summary>Text color.</summary>
-        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>
+        /// The text's style (ScottPlot's, as for axis labels): <c>ForeColor</c> and <c>FontSize</c> are used, other
+        /// properties are ignored by 3D text. <see cref="FontColor"/> and <see cref="FontSize"/> are shortcuts.
+        /// </summary>
+        public LabelStyle LabelStyle { get; } = new LabelStyle { ForeColor = new Color(30, 30, 30), FontSize = 14f };
+
+        /// <summary>Text size, in pixels (<see cref="LabelStyle"/>).</summary>
+        public float FontSize { get { return LabelStyle.FontSize; } set { LabelStyle.FontSize = value; } }
+        /// <summary>Text color (<see cref="LabelStyle"/>).</summary>
+        public Color FontColor { get { return LabelStyle.ForeColor; } set { LabelStyle.ForeColor = value; } }
         /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255, 220);
         /// <summary>Style of the border.</summary>
@@ -154,10 +161,16 @@ namespace AtlasPlot.Plot3D.Plottables
         public string Text { get; set; }
         /// <summary>Where the text is, in data units.</summary>
         public Coordinates3D Location { get; set; }
-        /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 14f;
-        /// <summary>Text color.</summary>
-        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>
+        /// The text's style (ScottPlot's, as for axis labels): <c>ForeColor</c> and <c>FontSize</c> are used, other
+        /// properties are ignored by 3D text. <see cref="FontColor"/> and <see cref="FontSize"/> are shortcuts.
+        /// </summary>
+        public LabelStyle LabelStyle { get; } = new LabelStyle { ForeColor = new Color(30, 30, 30), FontSize = 14f };
+
+        /// <summary>Text size, in pixels (<see cref="LabelStyle"/>).</summary>
+        public float FontSize { get { return LabelStyle.FontSize; } set { LabelStyle.FontSize = value; } }
+        /// <summary>Text color (<see cref="LabelStyle"/>).</summary>
+        public Color FontColor { get { return LabelStyle.ForeColor; } set { LabelStyle.ForeColor = value; } }
         /// <summary>Which point of the text is at <see cref="Location"/>.</summary>
         public Alignment Alignment { get; set; } = Alignment.LowerLeft;
 
@@ -257,8 +270,14 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Em height in data units along <see cref="Up"/>.</summary>
         public double Height { get; set; }
 
-        /// <summary>Text color.</summary>
-        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>
+        /// The text's style (ScottPlot's, as for axis labels): <c>ForeColor</c> is used; the size is <see cref="Height"/>,
+        /// in data units. <see cref="FontColor"/> is a shortcut.
+        /// </summary>
+        public LabelStyle LabelStyle { get; } = new LabelStyle { ForeColor = new Color(30, 30, 30) };
+
+        /// <summary>Text color (<see cref="LabelStyle"/>).</summary>
+        public Color FontColor { get { return LabelStyle.ForeColor; } set { LabelStyle.ForeColor = value; } }
         /// <summary>Which point of the text is at <see cref="Origin"/>.</summary>
         public Alignment Alignment { get; set; } = Alignment.LowerLeft;
 

@@ -8,6 +8,7 @@ using PixelSize = ScottPlot.PixelSize;
 using Alignment = ScottPlot.Alignment;
 using LineStyle = ScottPlot.LineStyle;
 using LegendItem = ScottPlot.LegendItem;
+using LabelStyle = ScottPlot.LabelStyle;
 
 namespace AtlasPlot.Plot3D
 {
@@ -22,10 +23,16 @@ namespace AtlasPlot.Plot3D
         public bool IsVisible { get; set; }
         /// <summary>Which corner of the plot it goes in.</summary>
         public Alignment Alignment { get; set; } = Alignment.UpperRight;
-        /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 12f;
-        /// <summary>Text color.</summary>
-        public Color FontColor { get; set; } = new Color(30, 30, 30);
+        /// <summary>
+        /// The text's style (ScottPlot's, as for axis labels): <c>ForeColor</c> and <c>FontSize</c> are used, other
+        /// properties are ignored by the legend. <see cref="FontColor"/> and <see cref="FontSize"/> are shortcuts.
+        /// </summary>
+        public LabelStyle LabelStyle { get; } = new LabelStyle { ForeColor = new Color(30, 30, 30), FontSize = 12f };
+
+        /// <summary>Text size, in pixels (<see cref="LabelStyle"/>).</summary>
+        public float FontSize { get { return LabelStyle.FontSize; } set { LabelStyle.FontSize = value; } }
+        /// <summary>Text color (<see cref="LabelStyle"/>).</summary>
+        public Color FontColor { get { return LabelStyle.ForeColor; } set { LabelStyle.ForeColor = value; } }
         /// <summary>Background color.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255, 230);
         /// <summary>Style of the border.</summary>
