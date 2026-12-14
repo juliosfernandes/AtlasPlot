@@ -2,7 +2,7 @@
 
 # Cookbook
 
-153 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+155 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -96,7 +96,8 @@
 <table>
 <tr><td align="center" valign="top"><a href="controls.md#controls-button-styles"><img src="../images/cookbook/controls-button-styles.png" width="250" alt="Button styles"><br><sub>Button styles</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-button-on-data"><img src="../images/cookbook/controls-button-on-data.png" width="250" alt="A button on the data"><br><sub>A button on the data</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-clickable3-d"><img src="../images/cookbook/controls-clickable3-d.png" width="250" alt="Clickable 3D objects"><br><sub>Clickable 3D objects</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="controls.md#controls-push-button-and-switch"><img src="../images/cookbook/controls-push-button-and-switch.png" width="250" alt="A 3D push button and switch"><br><sub>A 3D push button and switch</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-toggle-styles"><img src="../images/cookbook/controls-toggle-styles.png" width="250" alt="Toggle styles"><br><sub>Toggle styles</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-sliders"><img src="../images/cookbook/controls-sliders.png" width="250" alt="Sliders"><br><sub>Sliders</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="controls.md#controls-drawn-context-menu"><img src="../images/cookbook/controls-drawn-context-menu.png" width="250" alt="A drawn context menu"><br><sub>A drawn context menu</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-menu-bar-and-dropdown"><img src="../images/cookbook/controls-menu-bar-and-dropdown.png" width="250" alt="A menu bar and a dropdown"><br><sub>A menu bar and a dropdown</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="controls.md#controls-drawn-context-menu"><img src="../images/cookbook/controls-drawn-context-menu.png" width="250" alt="A drawn context menu"><br><sub>A drawn context menu</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-menu-bar-and-dropdown"><img src="../images/cookbook/controls-menu-bar-and-dropdown.png" width="250" alt="A menu bar and a dropdown"><br><sub>A menu bar and a dropdown</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-settings-panel"><img src="../images/cookbook/controls-settings-panel.png" width="250" alt="A settings panel on hover"><br><sub>A settings panel on hover</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="controls.md#controls-panel-styles"><img src="../images/cookbook/controls-panel-styles.png" width="250" alt="Panel styles"><br><sub>Panel styles</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
