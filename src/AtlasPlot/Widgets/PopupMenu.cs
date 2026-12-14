@@ -28,7 +28,7 @@ namespace AtlasPlot.Widgets
     /// takes the mouse and the keys of the whole figure. The context menu of the figure is one
     /// (<see cref="UserInputProcessor.DrawsContextMenus"/>).
     /// </summary>
-    public class PopupMenu : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class PopupMenu : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
     {
         private sealed class Level
         {
@@ -73,6 +73,17 @@ namespace AtlasPlot.Widgets
         public event EventHandler Closed;
 
         internal IMenuOwner Owner { get; set; }
+
+        float IBackdropBlur.BackdropBlur { get { return Style.BackdropBlur; } }
+
+        IEnumerable<SKRoundRect> IBackdropBlur.BackdropShapes
+        {
+            get
+            {
+                Arrange();
+                foreach (Level level in levels) yield return new SKRoundRect(level.Rect, Style.CornerRadius);
+            }
+        }
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 1000; } }
@@ -372,7 +383,9 @@ namespace AtlasPlot.Widgets
         {
             MenuStyle s = Style;
             SKRect panel = level.Rect;
-            using (SKPaint fill = ControlPainter.Fill(s.FillColor, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY))
+            using (var shape = new SKRoundRect(panel, s.CornerRadius))
+                ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY);
+            using (SKPaint fill = ControlPainter.Fill(s.FillColor))
                 canvas.DrawRoundRect(panel, s.CornerRadius, s.CornerRadius, fill);
             if (s.BorderWidth > 0 && s.BorderColor.A > 0)
             {

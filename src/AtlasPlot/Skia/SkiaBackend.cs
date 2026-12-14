@@ -105,18 +105,66 @@ namespace AtlasPlot.Skia
         private static void DrawElements(SKCanvas canvas, IEnumerable<ElementLayout> elements, SkiaRenderOptions options)
         {
             options = options ?? new SkiaRenderOptions();
-            foreach (ElementLayout item in elements)
+            foreach (ElementLayout item in elements) DrawElement(canvas, item, options, true);
+        }
+
+        private static void DrawElement(SKCanvas canvas, ElementLayout item, SkiaRenderOptions options, bool backdrops)
+        {
+            PixelRect r = item.Rect;
+            if (r.Width < 1 || r.Height < 1) return;
+            canvas.Save();
+            canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
+            var frosted = item.Element as IBackdropBlur;
+            if (backdrops && frosted != null && frosted.BackdropBlur > 0 && !options.Vector) DrawBackdrop(canvas, item.Element, frosted, options);
+            var renderable = item.Element as ISkiaRenderable;
+            Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
+            if (renderable != null) renderable.Render(canvas, r, options);
+            else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
+            else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r);
+            canvas.Restore();
+        }
+
+        /// <summary>
+        /// Frosted glass: what lies below <paramref name="element"/> (every element under it in the figure, even the
+        /// ones a GPU draws on another layer), drawn again off screen, blurred and clipped to its shapes. Its own
+        /// translucent fill then goes on top. Not in vector output, where it would be a picture.
+        /// </summary>
+        private static void DrawBackdrop(SKCanvas canvas, FigureElement element, IBackdropBlur frosted, SkiaRenderOptions options)
+        {
+            Figure figure = element.Figure;
+            if (figure == null) return;
+            var below = new List<ElementLayout>();
+            foreach (ElementLayout l in figure.LastLayout)
             {
-                PixelRect r = item.Rect;
-                if (r.Width < 1 || r.Height < 1) continue;
-                canvas.Save();
-                canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
-                var renderable = item.Element as ISkiaRenderable;
-                Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
-                if (renderable != null) renderable.Render(canvas, r, options);
-                else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
-                else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r);
-                canvas.Restore();
+                if (l.Element == element) break;
+                below.Add(l);
+            }
+            float blur = frosted.BackdropBlur;
+            Color bg = figure.Background;
+            foreach (SKRoundRect shape in frosted.BackdropShapes)
+            {
+                SKRect b = shape.Rect;
+                // room around the shape, so its edges blur what is beside them and not a transparent border
+                var area = SKRectI.Round(new SKRect(b.Left - 2 * blur, b.Top - 2 * blur, b.Right + 2 * blur, b.Bottom + 2 * blur));
+                if (area.Width < 1 || area.Height < 1) continue;
+                using (SKSurface surface = SKSurface.Create(new SKImageInfo(area.Width, area.Height)))
+                {
+                    if (surface == null) continue;
+                    SKCanvas c = surface.Canvas;
+                    c.Clear(new SKColor(bg.R, bg.G, bg.B, 255));
+                    c.Translate(-area.Left, -area.Top);
+                    foreach (ElementLayout l in below)
+                        if (l.Rect.Right > area.Left && l.Rect.Left < area.Right && l.Rect.Bottom > area.Top && l.Rect.Top < area.Bottom)
+                            DrawElement(c, l, options, false);
+                    using (SKImage image = surface.Snapshot())
+                    using (var paint = new SKPaint { IsAntialias = true, ImageFilter = SKImageFilter.CreateBlur(blur, blur) })
+                    {
+                        canvas.Save();
+                        canvas.ClipRoundRect(shape, SKClipOperation.Intersect, true);
+                        canvas.DrawImage(image, area.Left, area.Top, paint);
+                        canvas.Restore();
+                    }
+                }
             }
         }
 

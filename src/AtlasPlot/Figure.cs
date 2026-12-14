@@ -17,6 +17,9 @@ namespace AtlasPlot
     {
         private IReadOnlyList<ElementLayout> lastLayout = new ElementLayout[0];
 
+        /// <summary>The visible elements of the last <see cref="Layout"/>, back to front.</summary>
+        internal IReadOnlyList<ElementLayout> LastLayout { get { return lastLayout; } }
+
         private readonly List<FigureElement> elements = new List<FigureElement>();
 
         /// <summary>Title drawn at the top of the figure, over all its axes. Empty: no title and no space for it.</summary>
