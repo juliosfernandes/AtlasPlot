@@ -265,6 +265,64 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(view.ItemRect("Grid")));
         }
 
+        [Recipe("A settings panel on hover", "HoverPanel is a button (a gear here; also Tune, Menu, Dots, Info, Palette, or a picture of your own) that opens a panel of controls when the mouse comes over it. The panel stays open while the mouse is over the button or the panel, and closes shortly after it leaves; on a touch screen a tap opens it and a tap outside closes it. Add any controls: they are stacked one per row.")]
+        public static void SettingsPanel(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] ys = SampleData.Sin(120, amplitude: 2);
+            var line = axes.Plot.Add.Signal(ys);
+            line.LineWidth = 2;
+
+            var panel = new HoverPanel("Plot settings", PanelIcon.Gear);
+            figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+            panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
+            panel.Add(new ToggleSwitch("Markers")).Toggled += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsOn ? 6 : 0;
+            var width = panel.Add(new Slider("Width", 0.5, 6, 2));
+            width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
+            var amplitude = panel.Add(new Slider("Amplitude", 0, 4, 2));
+            amplitude.ValueChanged += (sender, e) =>
+            {
+                double[] fresh = SampleData.Sin(120, amplitude: amplitude.Value);
+                Array.Copy(fresh, ys, ys.Length);
+            };
+            panel.Add(new MenuButton("Color",
+                new FigureMenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
+                new FigureMenuItem("Orange", () => line.Color = new Color(234, 88, 12))));
+            panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));                                   // lays the figure out
+            Simulate.Move(input, Center(panel.LastRect));                            // over the gear: the panel opens
+            Simulate.Move(input, Center(width.LastRect));                            // into the panel: it stays open
+        }
+
+        [Recipe("Panel styles", "PanelStyle presets: Dark (here with dark controls, behind a Tune icon, opening up from the bottom) and Glass, translucent so the plot shows through (behind a Palette icon); any color may have alpha. Side says where the panel opens (Auto: toward the middle of the figure). Both are opened from code with Open.")]
+        public static void PanelStyles(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2, phase: Math.PI / 2));
+
+            var dark = new HoverPanel("Display", PanelIcon.Tune) { Style = PanelStyle.Dark(), ButtonStyle = ControlStyle.Dark() };
+            figure.Add(dark, new FigureRect(0.03, 0.88, 0.065, 0.09));
+            ToggleStyle toggle = ToggleStyle.Ios(new Color(96, 165, 250));
+            toggle.LabelColor = new Color(243, 244, 246);
+            toggle.TrackOffColor = new Color(75, 85, 99);
+            dark.Add(new ToggleSwitch("Legend", true) { Style = toggle });
+            dark.Add(new ToggleSwitch("Crosshair") { Style = toggle });
+            dark.Add(new Slider("Opacity", 0, 1, 0.8) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
+
+            var glass = new HoverPanel("Colors", PanelIcon.Palette) { Style = PanelStyle.Glass(170) };
+            figure.Add(glass, new FigureRect(0.92, 0.02, 0.065, 0.085));
+            glass.Add(new ToggleSwitch("Dark theme") { Style = ToggleStyle.Material() });
+            glass.Add(new Slider("Hue", 0, 360, 220) { Style = SliderStyle.Material(), ValueFormat = "0°" });
+            glass.Add(new Slider("Saturation", 0, 1, 0.6) { Style = SliderStyle.Minimal(), ValueFormat = "0%" });
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            dark.Open();
+            glass.Open();
+        }
+
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
     }
 }

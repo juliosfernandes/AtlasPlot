@@ -56,6 +56,16 @@ namespace AtlasPlot.Interactivity
     /// (<see cref="InputResult.IsPrimary"/>). <see cref="UserActions.MouseLeave"/> reaches every such element. An
     /// action it neither handles nor holds goes on to the elements below and then to the gestures.
     /// </summary>
+    /// <summary>
+    /// An element that sees every action of the figure before it is routed, wherever the pointer is (a panel that
+    /// closes when the mouse leaves it). It only watches: the action goes on as usual.
+    /// </summary>
+    internal interface IPointerWatcher
+    {
+        /// <summary>Looks at <paramref name="action"/>; returns true if the figure must be redrawn.</summary>
+        bool Watch(UserInputProcessor input, IUserAction action);
+    }
+
     public interface IInputElement
     {
         /// <summary>Handles <paramref name="action"/>, which happened over the element or while it holds the mouse.</summary>
@@ -251,6 +261,20 @@ namespace AtlasPlot.Interactivity
         public bool Process(IUserAction action)
         {
             if (!IsEnabled || action == null) return false;
+            // elements that watch the pointer everywhere (a panel that closes when the mouse leaves it) see it first
+            bool watched = false;
+            var watchers = new List<IPointerWatcher>();
+            foreach (FigureElement e in Figure.Elements) { var w = e as IPointerWatcher; if (w != null) watchers.Add(w); }
+            if (watchers.Count > 0)
+            {
+                Figure.Layout(Width, Height);
+                foreach (IPointerWatcher w in watchers) watched |= w.Watch(this, action);
+            }
+            return ProcessAction(action) | watched;
+        }
+
+        private bool ProcessAction(IUserAction action)
+        {
             Keys.Process(action);
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
