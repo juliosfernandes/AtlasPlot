@@ -216,8 +216,7 @@ namespace AtlasPlot.Widgets
 
         #region Input
 
-        /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             Arrange();
             if (levels.Count == 0) { Close(); return InputResult.Done; }
@@ -373,7 +372,7 @@ namespace AtlasPlot.Widgets
         {
             MenuStyle s = Style;
             SKRect panel = level.Rect;
-            using (SKPaint fill = ControlPainter.Fill(s.Fill, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY))
+            using (SKPaint fill = ControlPainter.Fill(s.FillColor, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY))
                 canvas.DrawRoundRect(panel, s.CornerRadius, s.CornerRadius, fill);
             if (s.BorderWidth > 0 && s.BorderColor.A > 0)
             {
@@ -399,7 +398,7 @@ namespace AtlasPlot.Widgets
                     }
                     bool hot = level.Hover == i && item.IsEnabled;
                     if (hot)
-                        using (SKPaint highlight = ControlPainter.Fill(s.HoverFill))
+                        using (SKPaint highlight = ControlPainter.Fill(s.HoverFillColor))
                             canvas.DrawRoundRect(row, s.ItemCornerRadius, s.ItemCornerRadius, highlight);
                     Color color = !item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.TextColor;
                     text.Color = ControlPainter.Sk(color);

@@ -238,8 +238,7 @@ namespace AtlasPlot.Widgets
             get { return sliding != null && double.IsNaN(startTime) ? (isOn ? 1 : 0) : shown; }
         }
 
-        /// <inheritdoc/>
-        public InputResult Execute(UserInputProcessor input, IUserAction action)
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == MouseButton.Left && IsEnabled)
