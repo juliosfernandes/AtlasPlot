@@ -21,14 +21,14 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## A grid of subplots
 
-Subplots2D(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].
+Subplots(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].
 
 <img src="../images/cookbook/layout-subplots.png" alt="A grid of subplots">
 
 <sub>[PNG](../images/cookbook/layout-subplots.png) · [SVG](../images/cookbook/layout-subplots.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Subplots`</sub>
 
 ```cs
-Axes2D[,] axes = figure.Subplots2D(2, 2);
+Axes2D[,] axes = figure.Subplots(2, 2);
 
 axes[0, 0].Plot.Add.Signal(SampleData.Sin(100));
 axes[0, 1].Plot.Add.Signal(SampleData.Sin(100, amplitude: 1, phase: 1.5));
@@ -152,14 +152,14 @@ player.Seek(10);
 
 ## Shared X axes
 
-Subplots2D(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.
+Subplots(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.
 
 <img src="../images/cookbook/layout-shared-x.png" alt="Shared X axes">
 
 <sub>[PNG](../images/cookbook/layout-shared-x.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedX`</sub>
 
 ```cs
-Axes2D[,] axes = figure.Subplots2D(2, 1, shareX: true);
+Axes2D[,] axes = figure.Subplots(2, 1, shareX: true);
 
 double[] xs1 = SampleData.Linspace(0, 6, 61);
 double[] xs2 = SampleData.Linspace(2, 10, 81);

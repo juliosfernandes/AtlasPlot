@@ -27,7 +27,7 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
 HandleRectangle box = axes.Add(new HandleRectangle(20, 40, -1, 1));
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 Simulate.Drag(input, axes.GetPixel(40, 1), axes.GetPixel(65, 1.8));   // the top right corner: resize
 Simulate.Drag(input, axes.GetPixel(35, 0), axes.GetPixel(45, -0.5));  // the body: move
 Simulate.Move(input, axes.GetPixel(box.Left, box.Bottom));             // light the bottom left corner
@@ -45,9 +45,9 @@ The context menu event carries the hit: here a right click on a point adds an it
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2)));
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
 
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 input.ContextMenuRequested += (sender, menu) =>
 {
     HitTestResult hit = menu.Hit;
@@ -71,13 +71,13 @@ e.Hit is filled in before ActionStarting, so a handler sees what the click is ab
 ```cs
 GridSpec grid = figure.Grid(1, 2);
 Axes2D axes2D = figure.AddAxes2D(grid[0, 0]);
-Scatter2D points = axes2D.Add(new Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2)));
+Scatter2D points = axes2D.AddScatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
 Axes3D axes3D = figure.AddAxes3D(grid[0, 1]);
 double[] xs = SampleData.RandomNormal(1, 30), ys = SampleData.RandomNormal(2, 30), zs = SampleData.RandomNormal(3, 30);
 axes3D.Plot.Add.ScatterPoints(xs, ys, zs).IsSelectionEnabled = true;
 
 figure.Title = "Hits:";
-var input = new UserInputProcessor(figure);
+var input = figure.Input;
 input.ActionStarting += (sender, e) =>
 {
     if (e.Intent == FigureIntent.SelectItem && e.Hit != null) figure.Title += string.Format("  {0} #{1}", e.Hit.Kind, e.Hit.Index);
