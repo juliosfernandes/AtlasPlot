@@ -2,7 +2,7 @@
 
 # Cookbook
 
-145 recipes in 26 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+148 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -12,6 +12,7 @@
 - [Dragging](dragging.md) — Plottables that implement IDraggable can be moved with a left drag that starts on them; elsewhere the left drag still zooms. Each plottable decides what a drag moves; Scatter2D moves a point or all of its points, as DragMode says.
 - [Hit tests](hit-tests.md) — A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag where the plottable keeps anything else, such as which part was hit. It is the same in 2D and 3D, reaches the plottable when it is selected, dragged or highlighted, and reaches your code in the interaction events (e.Hit, menu.Hit).
 - [Animations](animations.md) — An Animation is a timeline for a whole figure: the camera of any 3D axes, the limits of 2D axes, transforms, any value and code per frame. AnimationPlayer plays it on the figure, PlayerOverlay is its control bar over the figure, and Export writes the figure as a video.
+- [Controls and clickable plottables](controls.md) — Buttons, and plottables that react to the pointer themselves: IClickable (pressed, released, clicked) and IHoverable (the mouse comes and goes). A ControlStyle gives them a modern look: rounded corners, colors for each state, a border and a soft shadow.
 - [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
 - [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
 - [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
@@ -88,6 +89,12 @@
 <table>
 <tr><td align="center" valign="top"><a href="animations.md#animations-whole-figure"><img src="../images/cookbook/animations-whole-figure.png" width="250" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-interlagos"><img src="../images/cookbook/animations-interlagos.gif" width="250" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-export-video"><img src="../images/cookbook/animations-export-video.png" width="250" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="animations.md#animations-every-frame"><img src="../images/cookbook/animations-every-frame.png" width="250" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
+</table>
+
+## [Controls and clickable plottables](controls.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="controls.md#controls-button-styles"><img src="../images/cookbook/controls-button-styles.png" width="250" alt="Button styles"><br><sub>Button styles</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-button-on-data"><img src="../images/cookbook/controls-button-on-data.png" width="250" alt="A button on the data"><br><sub>A button on the data</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-clickable3-d"><img src="../images/cookbook/controls-clickable3-d.png" width="250" alt="Clickable 3D objects"><br><sub>Clickable 3D objects</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)

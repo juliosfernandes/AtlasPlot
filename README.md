@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-145 recipes in 26 categories. Click a figure to see its code.
+148 recipes in 27 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -97,6 +97,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-whole-figure"><img src="docs/images/cookbook/animations-whole-figure.png" width="200" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-interlagos"><img src="docs/images/cookbook/animations-interlagos.gif" width="200" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-export-video"><img src="docs/images/cookbook/animations-export-video.png" width="200" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-every-frame"><img src="docs/images/cookbook/animations-every-frame.png" width="200" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
+</table>
+
+**[Controls and clickable plottables](docs/cookbook/controls.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-button-styles"><img src="docs/images/cookbook/controls-button-styles.png" width="200" alt="Button styles"><br><sub>Button styles</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-button-on-data"><img src="docs/images/cookbook/controls-button-on-data.png" width="200" alt="A button on the data"><br><sub>A button on the data</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-clickable3-d"><img src="docs/images/cookbook/controls-clickable3-d.png" width="200" alt="Clickable 3D objects"><br><sub>Clickable 3D objects</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**

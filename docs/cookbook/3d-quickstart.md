@@ -111,4 +111,4 @@ plot.Legend.IsVisible = true;
 
 ---
 
-← [Animations](animations.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →
+← [Controls and clickable plottables](controls.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →
