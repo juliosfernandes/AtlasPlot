@@ -134,7 +134,7 @@ namespace AtlasPlot.Plot3D
                     (float)((k & 2) == 0 ? limits.YMin : limits.YMax),
                     (float)((k & 4) == 0 ? limits.ZMin : limits.ZMax));
                 Vector3 p = Vector3.Transform(corner, m);
-                result = result.Expand(p.X, p.Y, p.Z);
+                result = result.Expanded(p.X, p.Y, p.Z);
             }
             return result;
         }

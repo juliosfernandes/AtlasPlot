@@ -196,7 +196,7 @@ namespace AtlasPlot.Plot3D.RenderActions
                 if (sx > sy * m) { sx = sy * m; tx = (ax0 + ax1) / 2 - sx * (minX + maxX) / 2; }
                 else if (sy > sx * m) { sy = sx * m; ty = (ay0 + ay1) / 2 - sy * (minY + maxY) / 2; }
             }
-            float k = cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+            float k = (float)cam.StretchZoom, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
 
             // row-vector convention: x' = x * M00 + w * M30 (works for perspective too, since it acts before the divide)
             return MathUtil.ClipScaleTranslate(k * sx, k * sy, k * (tx - cx) + cx, k * (ty - cy) + cy);
@@ -273,7 +273,7 @@ namespace AtlasPlot.Plot3D.RenderActions
         {
             AxisLimits3D limits = p.GetAxisLimits();
             if (!limits.IsReal) return 0f;
-            Vector3 center = p.Axes.GetWorldPosition(limits.CenterCoordinates);
+            Vector3 center = p.Axes.GetWorldPosition(limits.Center);
             return rp.Camera.DistanceTo(center);
         }
     }

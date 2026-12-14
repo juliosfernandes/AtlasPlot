@@ -134,7 +134,7 @@ namespace AtlasPlot.Skia.Plot3D
                         batch.AddTriangle(p);
                         continue;
                     }
-                    if (p.Kind == Primitive2DKind.Line && BatchLines && Batch.Safe(p))
+                    if (p.Kind == Primitive2DKind.Line && BatchStrokes && Batch.Safe(p))
                     {
                         batch.AddLine(p);
                         continue;
@@ -234,7 +234,7 @@ namespace AtlasPlot.Skia.Plot3D
         }
 
         /// <summary>Draws consecutive lines of the same color and width in one call (default true).</summary>
-        public bool BatchLines { get; set; } = true;
+        public bool BatchStrokes { get; set; } = true;
 
         /// <summary>Whether a flat triangle is painted with anti-aliasing (as a path) rather than in a batch.</summary>
         private bool TriangleAntialias(Primitive2D p)

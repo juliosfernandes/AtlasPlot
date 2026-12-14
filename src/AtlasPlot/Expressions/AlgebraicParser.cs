@@ -13,7 +13,7 @@ namespace AtlasPlot.Expressions
     /// Operators + - * / % ^ (right associative) and unary minus; functions sin cos tan asin acos atan sinh cosh tanh
     /// sqrt abs exp ln log ceil floor sinc, and max min pow atan2 with two arguments; constants pi and e.
     /// </summary>
-    public class AlgebraicParser
+    public static class AlgebraicParser
     {
         private enum TokenType
         {

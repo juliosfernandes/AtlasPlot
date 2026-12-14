@@ -40,13 +40,13 @@ namespace AtlasPlot.Plot3D
         public Vector3 Up { get; private set; }
 
         /// <summary>Azimuth, in degrees.</summary>
-        public float Azimuth { get; private set; }
+        public double Azimuth { get; private set; }
         /// <summary>Elevation, in degrees.</summary>
-        public float Elevation { get; private set; }
+        public double Elevation { get; private set; }
         /// <summary>Distance from the eye to the target.</summary>
-        public float Distance { get; private set; }
+        public double Distance { get; private set; }
         /// <summary>Vertical field of view of the perspective projection, in degrees.</summary>
-        public float FieldOfView { get; private set; }
+        public double FieldOfView { get; private set; }
         /// <summary>True for an orthographic projection.</summary>
         public bool Orthographic { get; private set; }
 

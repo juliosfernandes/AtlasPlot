@@ -6,11 +6,11 @@ namespace AtlasPlot
     public struct Vector3d : IEquatable<Vector3d>
     {
         /// <summary>X component.</summary>
-        public double X;
+        public readonly double X;
         /// <summary>Y component.</summary>
-        public double Y;
+        public readonly double Y;
         /// <summary>Z component.</summary>
-        public double Z;
+        public readonly double Z;
 
         /// <summary>The vector (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>).</summary>
         public Vector3d(double x, double y, double z) { X = x; Y = y; Z = z; }

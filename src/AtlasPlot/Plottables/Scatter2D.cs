@@ -27,7 +27,7 @@ namespace AtlasPlot.Plottables
     /// <summary>
     /// Points (and, optionally, a line through them) in a 2D axes, with the AtlasPlot capabilities that ScottPlot's own
     /// plottables do not have: a click selects a point, a rectangle selects or deselects the points inside it, and the
-    /// point under the mouse is highlighted. Add it like any ScottPlot plottable: <c>axes.Add(new Scatter2D(xs, ys))</c>.
+    /// point under the mouse is highlighted. Add it with <c>axes.AddScatter2D(xs, ys)</c>.
     /// </summary>
     public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, IHighlightable, IDraggable
     {

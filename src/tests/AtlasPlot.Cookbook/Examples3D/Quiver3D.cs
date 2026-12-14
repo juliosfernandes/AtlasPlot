@@ -86,8 +86,8 @@ namespace AtlasPlot.Cookbook
             for (int i = 0; i < origins.Length; i++)
             {
                 Coordinates3D o = origins[i], v = vectors[i];
-                limits = limits.Expand(o.X, o.Y, o.Z);
-                if (SizeMode == ArrowSizeMode.Data) limits = limits.Expand(o.X + v.X * Scale, o.Y + v.Y * Scale, o.Z + v.Z * Scale);
+                limits = limits.Expanded(o.X, o.Y, o.Z);
+                if (SizeMode == ArrowSizeMode.Data) limits = limits.Expanded(o.X + v.X * Scale, o.Y + v.Y * Scale, o.Z + v.Z * Scale);
             }
             return limits;
         }

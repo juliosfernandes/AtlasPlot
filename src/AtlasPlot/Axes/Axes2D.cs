@@ -181,7 +181,6 @@ namespace AtlasPlot
             PushLimits();
         }
 
-        /// <summary>Fits the limits to the data; shared limits fit the data of every axes that shares them.</summary>
         /// <summary>
         /// Adds a plottable (any ScottPlot plottable, or an AtlasPlot one such as <see cref="Plottables.Scatter2D"/>)
         /// and returns it. Plottables that implement the AtlasPlot capabilities (<see cref="ISelectable"/>,
@@ -191,6 +190,15 @@ namespace AtlasPlot
         {
             Plot.Add.Plottable(plottable);
             return plottable;
+        }
+
+        /// <summary>
+        /// Adds AtlasPlot's <see cref="Plottables.Scatter2D"/>: points (and a line) that can be selected, highlighted
+        /// and dragged, which ScottPlot's own scatter cannot. Same as <c>Add(new Scatter2D(xs, ys))</c>.
+        /// </summary>
+        public Plottables.Scatter2D AddScatter2D(double[] xs, double[] ys)
+        {
+            return Add(new Plottables.Scatter2D(xs, ys));
         }
 
         /// <summary>The figure pixel where the data point (<paramref name="x"/>, <paramref name="y"/>) is drawn.</summary>

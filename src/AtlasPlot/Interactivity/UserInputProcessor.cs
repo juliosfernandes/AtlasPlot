@@ -297,7 +297,7 @@ namespace AtlasPlot.Interactivity
             return new Dictionary<FigureIntent, RectangleStyle>
             {
                 { FigureIntent.ZoomToRectangle, RectangleStyle.Zoom },
-                { FigureIntent.AutoScale, RectangleStyle.Reset },
+                { FigureIntent.AutoScale, RectangleStyle.AutoScale },
                 { FigureIntent.SelectRegion, RectangleStyle.Select },
                 { FigureIntent.DeselectRegion, RectangleStyle.Deselect },
             };

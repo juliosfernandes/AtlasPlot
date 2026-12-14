@@ -10,54 +10,54 @@ namespace AtlasPlot.Plot3D
     public class Camera
     {
         /// <summary>Azimuth of the default view, in degrees.</summary>
-        public const float DefaultAzimuth = -60f;
+        public const double DefaultAzimuth = -60;
         /// <summary>Elevation of the default view, in degrees.</summary>
-        public const float DefaultElevation = 30f;
+        public const double DefaultElevation = 30;
 
-        private float azimuth = DefaultAzimuth;
+        private double azimuth = DefaultAzimuth;
 
         /// <summary>
         /// Rotation around the Z axis, in degrees. Kept within <see cref="MinAzimuth"/> and <see cref="MaxAzimuth"/>
         /// when both are set.
         /// </summary>
-        public float Azimuth
+        public double Azimuth
         {
             get { return azimuth; }
             set { azimuth = HasAzimuthLimits ? MathUtil.Clamp(value, minAzimuth, maxAzimuth) : value; }
         }
 
-        private float elevation = DefaultElevation;
+        private double elevation = DefaultElevation;
 
         /// <summary>
         /// Angle above the XY plane, in degrees. Kept within <see cref="MinElevation"/> and <see cref="MaxElevation"/>
         /// (never beyond ±89.9, to keep the up vector valid).
         /// </summary>
-        public float Elevation
+        public double Elevation
         {
             get { return elevation; }
             set
             {
-                float lo = float.IsNaN(minElevation) ? -89.9f : Math.Max(minElevation, -89.9f);
-                float hi = float.IsNaN(maxElevation) ? 89.9f : Math.Min(maxElevation, 89.9f);
+                double lo = double.IsNaN(minElevation) ? -89.9 : Math.Max(minElevation, -89.9);
+                double hi = double.IsNaN(maxElevation) ? 89.9 : Math.Min(maxElevation, 89.9);
                 elevation = MathUtil.Clamp(value, lo, Math.Max(lo, hi));
             }
         }
 
-        private float minElevation = -89.9f, maxElevation = 89.9f;
-        private float minAzimuth = float.NaN, maxAzimuth = float.NaN;
+        private double minElevation = -89.9, maxElevation = 89.9;
+        private double minAzimuth = double.NaN, maxAzimuth = double.NaN;
 
         /// <summary>
         /// Lowest elevation the camera can reach, in degrees (default −89.9: no limit). 0 keeps the camera at or above
         /// the XY plane, so the data is never seen from below. Applies to mouse, touch, keyboard and code alike.
         /// </summary>
-        public float MinElevation
+        public double MinElevation
         {
             get { return minElevation; }
             set { SetLimits(ref minElevation, value, ref maxElevation, false); Elevation = elevation; }
         }
 
         /// <summary>Highest elevation the camera can reach, in degrees (default 89.9: no limit).</summary>
-        public float MaxElevation
+        public double MaxElevation
         {
             get { return maxElevation; }
             set { SetLimits(ref maxElevation, value, ref minElevation, true); Elevation = elevation; }
@@ -68,41 +68,41 @@ namespace AtlasPlot.Plot3D
         /// <see cref="MaxAzimuth"/> are set (NaN, the default, means no limit). The azimuth is not wrapped: give the
         /// limits around the angles you use, such as −150 to 30 around the default −60.
         /// </summary>
-        public float MinAzimuth
+        public double MinAzimuth
         {
             get { return minAzimuth; }
             set { SetLimits(ref minAzimuth, value, ref maxAzimuth, false); Azimuth = azimuth; }
         }
 
         /// <summary>Largest azimuth, in degrees (see <see cref="MinAzimuth"/>).</summary>
-        public float MaxAzimuth
+        public double MaxAzimuth
         {
             get { return maxAzimuth; }
             set { SetLimits(ref maxAzimuth, value, ref minAzimuth, true); Azimuth = azimuth; }
         }
 
-        private bool HasAzimuthLimits { get { return !float.IsNaN(minAzimuth) && !float.IsNaN(maxAzimuth); } }
+        private bool HasAzimuthLimits { get { return !double.IsNaN(minAzimuth) && !double.IsNaN(maxAzimuth); } }
 
         /// <summary>Sets one limit; if it crosses the other one, the other one follows.</summary>
-        private static void SetLimits(ref float limit, float value, ref float other, bool isMax)
+        private static void SetLimits(ref double limit, double value, ref double other, bool isMax)
         {
-            if (float.IsInfinity(value)) value = float.NaN;
+            if (double.IsInfinity(value)) value = double.NaN;
             limit = value;
-            if (float.IsNaN(value) || float.IsNaN(other)) return;
+            if (double.IsNaN(value) || double.IsNaN(other)) return;
             if (isMax ? other > value : other < value) other = value;
         }
 
         /// <summary>Removes every rotation limit.</summary>
         public void ClearRotationLimits()
         {
-            minElevation = -89.9f; maxElevation = 89.9f;
-            minAzimuth = float.NaN; maxAzimuth = float.NaN;
+            minElevation = -89.9; maxElevation = 89.9;
+            minAzimuth = double.NaN; maxAzimuth = double.NaN;
         }
 
-        private float distance = 5f;
+        private double distance = 5;
 
         /// <summary>Distance from the eye to <see cref="Target"/>, in world units.</summary>
-        public float Distance
+        public double Distance
         {
             get { return distance; }
             set { distance = MathUtil.Clamp(value, MinDistance, MaxDistance); }
@@ -117,22 +117,22 @@ namespace AtlasPlot.Plot3D
         public bool Snap { get; set; }
 
         /// <summary>Step of <see cref="Snap"/>, in degrees (default 15). Zero or less disables snapping.</summary>
-        public float SnapAngle { get; set; } = 15f;
+        public double SnapAngle { get; set; } = 15;
 
         /// <summary>The angle rounded to the nearest multiple of <see cref="SnapAngle"/>, if <see cref="Snap"/> is on.</summary>
-        public float SnapToStep(float degrees)
+        public double SnapToStep(double degrees)
         {
             if (!Snap || !(SnapAngle > 0)) return degrees;
-            return (float)(Math.Round(degrees / SnapAngle) * SnapAngle);
+            return Math.Round(degrees / SnapAngle) * SnapAngle;
         }
 
         /// <summary>Closest the camera can zoom, in units of the normalized scene.</summary>
-        public float MinDistance { get; set; } = 0.05f;
+        public double MinDistance { get; set; } = 0.05;
         /// <summary>Farthest the camera can zoom out, in units of the normalized scene.</summary>
-        public float MaxDistance { get; set; } = 200f;
+        public double MaxDistance { get; set; } = 200;
 
         /// <summary>Vertical field of view, in degrees (also used to size the orthographic view).</summary>
-        public float FieldOfView { get; set; } = 35f;
+        public double FieldOfView { get; set; } = 35;
 
         /// <summary>Orthographic projection (default). Set to false for perspective.</summary>
         public bool Orthographic { get; set; } = true;
@@ -145,13 +145,13 @@ namespace AtlasPlot.Plot3D
         {
             get
             {
-                float az = MathUtil.DegreesToRadians(Azimuth);
-                float el = MathUtil.DegreesToRadians(Elevation);
+                double az = Azimuth * Math.PI / 180;
+                double el = Elevation * Math.PI / 180;
                 var dir = new Vector3(
                     (float)(Math.Cos(el) * Math.Cos(az)),
                     (float)(Math.Cos(el) * Math.Sin(az)),
                     (float)Math.Sin(el));
-                return Target + dir * Distance;
+                return Target + dir * (float)Distance;
             }
         }
 
@@ -171,38 +171,38 @@ namespace AtlasPlot.Plot3D
         /// <summary>The projection matrix (camera to clip space) for a viewport of the given width/height.</summary>
         public Matrix4x4 GetProjectionMatrix(float aspectRatio)
         {
-            float fov = MathUtil.DegreesToRadians(FieldOfView);
+            float fov = (float)(FieldOfView * Math.PI / 180);
+            float distance = (float)Distance;
             if (Orthographic)
             {
-                float height = 2f * Distance * (float)Math.Tan(fov / 2);
-                return MathUtil.Orthographic(height * aspectRatio, height, -Distance - 50f, Distance + 50f);
+                float height = 2f * distance * (float)Math.Tan(fov / 2);
+                return MathUtil.Orthographic(height * aspectRatio, height, -distance - 50f, distance + 50f);
             }
             return MathUtil.PerspectiveFieldOfView(fov, aspectRatio, 0.01f, 500f);
         }
 
         /// <summary>World units covered by one pixel at the target depth.</summary>
-        public float WorldUnitsPerPixel(int viewportHeightPx)
+        public double WorldUnitsPerPixel(int viewportHeight)
         {
-            float fov = MathUtil.DegreesToRadians(FieldOfView);
-            return 2f * Distance * (float)Math.Tan(fov / 2) / Math.Max(1, viewportHeightPx);
+            return 2 * Distance * Math.Tan(FieldOfView * Math.PI / 360) / Math.Max(1, viewportHeight);
         }
 
-        /// <summary>Turns the camera around the target by the given degrees; the elevation stays within ±90°.</summary>
-        public void Orbit(float deltaAzimuthDeg, float deltaElevationDeg)
+        /// <summary>Turns the camera around the target by <paramref name="azimuth"/> and <paramref name="elevation"/> degrees; the elevation stays within ±90°.</summary>
+        public void Orbit(double azimuth, double elevation)
         {
-            Azimuth += deltaAzimuthDeg;
-            Elevation += deltaElevationDeg;
+            Azimuth += azimuth;
+            Elevation += elevation;
         }
 
-        /// <summary>Moves the target in the screen plane. Positive dx drags the scene to the right.</summary>
-        public void Pan(float dxPx, float dyPx, int viewportHeightPx)
+        /// <summary>Moves the target in the screen plane by (<paramref name="dx"/>, <paramref name="dy"/>) pixels of a viewport <paramref name="viewportHeight"/> pixels high. Positive dx drags the scene to the right.</summary>
+        public void Pan(double dx, double dy, int viewportHeight)
         {
-            float k = WorldUnitsPerPixel(viewportHeightPx);
-            Target += (-dxPx * Right + dyPx * Up) * k;
+            float k = (float)WorldUnitsPerPixel(viewportHeight);
+            Target += (-(float)dx * Right + (float)dy * Up) * k;
         }
 
         /// <summary>Multiplies the distance by <paramref name="factor"/> (&lt; 1 zooms in).</summary>
-        public void Zoom(float factor)
+        public void Zoom(double factor)
         {
             Distance *= factor;
         }
@@ -214,8 +214,7 @@ namespace AtlasPlot.Plot3D
         public void FitToBox(float boundingRadius)
         {
             Target = Vector3.Zero;
-            float fov = MathUtil.DegreesToRadians(FieldOfView);
-            Distance = boundingRadius / (float)Math.Sin(fov / 2) * 1.05f;
+            Distance = boundingRadius / Math.Sin(FieldOfView * Math.PI / 360) * 1.05;
         }
 
         /// <summary>
@@ -245,8 +244,7 @@ namespace AtlasPlot.Plot3D
 
             // margin leaves room around the box for tick labels and axis titles
             float half = Math.Max(halfHeight, halfWidth / Math.Max(aspectRatio, 0.1f)) * margin;
-            float fov = MathUtil.DegreesToRadians(FieldOfView);
-            Distance = half / (float)Math.Tan(fov / 2);
+            Distance = half / Math.Tan(FieldOfView * Math.PI / 360);
         }
 
         /// <summary>Sets the orientation; the projection (<see cref="Orthographic"/>) is left unchanged.</summary>
@@ -254,9 +252,9 @@ namespace AtlasPlot.Plot3D
         {
             switch (preset)
             {
-                case ViewPreset.XY: Azimuth = -90f; Elevation = 89.9f; break;
-                case ViewPreset.XZ: Azimuth = -90f; Elevation = 0f; break;
-                case ViewPreset.YZ: Azimuth = 0f; Elevation = 0f; break;
+                case ViewPreset.XY: Azimuth = -90; Elevation = 89.9; break;
+                case ViewPreset.XZ: Azimuth = -90; Elevation = 0; break;
+                case ViewPreset.YZ: Azimuth = 0; Elevation = 0; break;
                 default: Azimuth = DefaultAzimuth; Elevation = DefaultElevation; break;
             }
         }
@@ -265,10 +263,10 @@ namespace AtlasPlot.Plot3D
         /// Distance that means "zoom 1" in <see cref="AxesFillMode.StretchToFill"/>: the box exactly fills the plot area.
         /// Zooming changes <see cref="Distance"/>; the extra magnification is ReferenceDistance / Distance.
         /// </summary>
-        public const float StretchReferenceDistance = 5f;
+        public const double StretchReferenceDistance = 5;
 
         /// <summary>Magnification on top of the stretch-to-fill fit.</summary>
-        public float StretchZoom { get { return StretchReferenceDistance / Distance; } }
+        public double StretchZoom { get { return StretchReferenceDistance / Distance; } }
 
         /// <summary>Restores the default orientation and target (distance is set by <see cref="FitToBox(float)"/>).</summary>
         public void Reset()

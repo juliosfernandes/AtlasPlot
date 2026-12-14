@@ -90,7 +90,7 @@ namespace AtlasPlot.Avalonia.Tests
             Dispatcher.UIThread.RunJobs();
             window.CaptureRenderedFrame();
 
-            float azimuth = surface.Plot.Camera.Azimuth;
+            double azimuth = surface.Plot.Camera.Azimuth;
             var start = new Point(Width * 0.75, Height * 0.5);
             window.MouseDown(start, MouseButton.Right);
             for (int i = 1; i <= 5; i++) window.MouseMove(start + new Vector(10 * i, 0), RawInputModifiers.RightMouseButton);

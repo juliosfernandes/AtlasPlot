@@ -27,7 +27,7 @@ namespace AtlasPlot.Animations
         private sealed class CameraBase
         {
             public bool HasBase;
-            public float Azimuth, Elevation, Distance, ReferenceDistance;
+            public double Azimuth, Elevation, Distance, ReferenceDistance;
             public System.Numerics.Vector3 Target, ReferenceTarget;
         }
 
@@ -276,8 +276,8 @@ namespace AtlasPlot.Animations
                 {
                     // zoom 1 is the fitted view, for the orientation the animation starts with
                     CameraPose start = track.Evaluate(track.Keys[0].Time);
-                    camera.Azimuth = (float)start.Azimuth;
-                    camera.Elevation = (float)start.Elevation;
+                    camera.Azimuth = start.Azimuth;
+                    camera.Elevation = start.Elevation;
                     axes.Plot.AutoZoom(ViewAspect(axes));
                     axes.AutoZoomOnRender = false;
                 }
@@ -286,7 +286,7 @@ namespace AtlasPlot.Animations
             }
 
             // what the user changed since the last frame we set
-            float offAzimuth = 0, offElevation = 0, zoomRatio = 1;
+            double offAzimuth = 0, offElevation = 0, zoomRatio = 1;
             System.Numerics.Vector3 offTarget = System.Numerics.Vector3.Zero;
             if (b.HasBase)
             {
@@ -298,7 +298,7 @@ namespace AtlasPlot.Animations
 
             b.Azimuth = (float)pose.Azimuth;
             b.Elevation = (float)pose.Elevation;
-            b.Distance = b.ReferenceDistance / (float)Math.Max(1e-3, pose.Zoom);
+            b.Distance = b.ReferenceDistance / Math.Max(1e-3, pose.Zoom);
             b.Target = pose.Target.HasValue ? TargetToWorld(axes, pose.Target.Value) : b.ReferenceTarget;
             b.HasBase = true;
 
@@ -344,13 +344,13 @@ namespace AtlasPlot.Animations
                 KeyframeTrack<CameraPose> track;
                 if (!b.HasBase || !Animation.Cameras.TryGetValue(axes, out track) || track.Keys.Count == 0) continue;
                 Camera camera = axes.Plot.Camera;
-                float az = camera.Azimuth, el = camera.Elevation, distance = camera.Distance;
+                double az = camera.Azimuth, el = camera.Elevation, distance = camera.Distance;
                 System.Numerics.Vector3 target = camera.Target;
                 CameraPose start = track.Evaluate(track.Keys[0].Time);
-                camera.Azimuth = (float)start.Azimuth;
-                camera.Elevation = (float)start.Elevation;
+                camera.Azimuth = start.Azimuth;
+                camera.Elevation = start.Elevation;
                 axes.Plot.AutoZoom(ViewAspect(axes));
-                float k = b.ReferenceDistance > 0 ? camera.Distance / b.ReferenceDistance : 1;
+                double k = b.ReferenceDistance > 0 ? camera.Distance / b.ReferenceDistance : 1;
                 b.ReferenceDistance = camera.Distance;
                 b.Distance *= k;
                 camera.Azimuth = az;

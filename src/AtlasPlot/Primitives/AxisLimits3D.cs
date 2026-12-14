@@ -31,8 +31,6 @@ namespace AtlasPlot
         /// <summary>The Z range.</summary>
         public CoordinateRange ZRange { get { return new CoordinateRange(ZMin, ZMax); } }
 
-        /// <summary>The center of the box, as coordinates.</summary>
-        public Coordinates3D CenterCoordinates { get { return new Coordinates3D((XMin + XMax) / 2, (YMin + YMax) / 2, (ZMin + ZMax) / 2); } }
 
         /// <summary>Limits that contain nothing. Union with any real limits yields those limits.</summary>
         public static readonly AxisLimits3D NoLimits = new AxisLimits3D(
@@ -46,7 +44,7 @@ namespace AtlasPlot
         public double ZSpan { get { return ZMax - ZMin; } }
 
         /// <summary>The center of the box, as a vector.</summary>
-        public Vector3d Center { get { return new Vector3d((XMin + XMax) / 2, (YMin + YMax) / 2, (ZMin + ZMax) / 2); } }
+        public Coordinates3D Center { get { return new Coordinates3D((XMin + XMax) / 2, (YMin + YMax) / 2, (ZMin + ZMax) / 2); } }
 
         /// <summary>True if every limit is a finite number.</summary>
         public bool IsReal
@@ -65,7 +63,7 @@ namespace AtlasPlot
         }
 
         /// <summary>The limits grown to include the point.</summary>
-        public AxisLimits3D Expand(double x, double y, double z)
+        public AxisLimits3D Expanded(double x, double y, double z)
         {
             if (!IsFinite(x) || !IsFinite(y) || !IsFinite(z)) return this;
             return new AxisLimits3D(

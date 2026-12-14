@@ -146,7 +146,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public AxisLimits3D GetAxisLimits()
         {
-            return AxisLimits3D.NoLimits.Expand(Location.X, Location.Y, Location.Z);
+            return AxisLimits3D.NoLimits.Expanded(Location.X, Location.Y, Location.Z);
         }
 
         /// <summary>The text.</summary>
@@ -269,8 +269,8 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             Vector3d up = Up.LengthSquared > 0 ? Up.Normalized() * Height : Vector3d.Zero;
             return AxisLimits3D.NoLimits
-                .Expand(Origin.X, Origin.Y, Origin.Z)
-                .Expand(Origin.X + up.X, Origin.Y + up.Y, Origin.Z + up.Z);
+                .Expanded(Origin.X, Origin.Y, Origin.Z)
+                .Expanded(Origin.X + up.X, Origin.Y + up.Y, Origin.Z + up.Z);
         }
 
         /// <inheritdoc/>

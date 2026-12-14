@@ -98,7 +98,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
-            for (int i = 0; i < Xs.Length; i++) limits = limits.Expand(Xs[i], Ys[i], Zs[i]);
+            for (int i = 0; i < Xs.Length; i++) limits = limits.Expanded(Xs[i], Ys[i], Zs[i]);
             return ToAxes(limits);   // the data is in the body frame
         }
 

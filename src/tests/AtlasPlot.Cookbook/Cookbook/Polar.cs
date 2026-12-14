@@ -5,7 +5,7 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(3, "polar", "Polar axes", "Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.")]
     public static class Polar
     {
-        [Recipe("A polar curve", "AddLine takes radii and angles in degrees. Here a rose, r = cos(3θ).", Svg = true)]
+        [Recipe("A polar curve", "ToCoordinates turns radii and angles in degrees into points for any ScottPlot plottable. Here a rose, r = cos(3θ).", Svg = true)]
         public static void Rose(Figure figure)
         {
             double[] degrees = SampleData.Linspace(0, 180, 361);
@@ -14,7 +14,7 @@ namespace AtlasPlot.Cookbook.Pages
                 radii[i] = Math.Cos(3 * degrees[i] * Math.PI / 180);
 
             AxesPolar axes = figure.AddAxesPolar();
-            axes.AddLine(radii, degrees);
+            axes.Plot.Add.ScatterLine(axes.ToCoordinates(radii, degrees));
         }
 
         [Recipe("Polar and Cartesian side by side", "Axes of any coordinate system share a figure: the same signal as a function of angle, in a Cartesian and in a polar axes.")]
@@ -33,7 +33,7 @@ namespace AtlasPlot.Cookbook.Pages
 
             AxesPolar polar = figure.AddAxesPolar(grid[0, 1]);
             polar.SetRadius(3, circles: 3);
-            polar.AddLine(radii, degrees);
+            polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
         }
     }
 }

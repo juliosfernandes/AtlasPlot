@@ -4,12 +4,12 @@ namespace AtlasPlot
 {
     /// <summary>
     /// A polar axes: data given as (radius, angle in degrees), drawn by ScottPlot's polar axis (circles and spokes)
-    /// with equal scales, so circles stay round. Add curves with <see cref="AddLine"/>, or convert points with
-    /// <see cref="ToCoordinates"/> and use any ScottPlot plottable on <see cref="Axes2D.Plot"/>.
+    /// with equal scales, so circles stay round. Convert points with <see cref="ToCoordinates"/> and use any ScottPlot
+    /// plottable on <see cref="Axes2D.Plot"/>: <c>axes.Plot.Add.ScatterLine(axes.ToCoordinates(radii, degrees))</c>.
     /// </summary>
     public class AxesPolar : Axes2D
     {
-        /// <summary>An empty polar axes; set its size with <see cref="SetRadius"/> and add lines with <see cref="AddLine"/>.</summary>
+        /// <summary>An empty polar axes; set its size with <see cref="SetRadius"/>.</summary>
         public AxesPolar()
         {
             PolarAxis = Plot.Add.PolarAxis();
@@ -37,14 +37,6 @@ namespace AtlasPlot
             var points = new ScottPlot.Coordinates[radii.Length];
             for (int i = 0; i < radii.Length; i++) points[i] = PolarAxis.GetCoordinates(radii[i], degrees[i]);
             return points;
-        }
-
-        /// <summary>Adds a line through points given as radius and angle (degrees).</summary>
-        public ScottPlot.Plottables.Scatter AddLine(double[] radii, double[] degrees)
-        {
-            ScottPlot.Plottables.Scatter line = Plot.Add.Scatter(ToCoordinates(radii, degrees));
-            line.MarkerSize = 0;
-            return line;
         }
     }
 }

@@ -130,7 +130,7 @@ namespace AtlasPlot.Plot3D.Plottables
             var limits = AxisLimits3D.NoLimits;
             for (int i = 0; i < Nu; i++)
                 for (int j = 0; j < Nv; j++)
-                    limits = limits.Expand(Xs[i, j], Ys[i, j], Zs[i, j]);
+                    limits = limits.Expanded(Xs[i, j], Ys[i, j], Zs[i, j]);
             return ToAxes(limits);   // the data is in the body frame
         }
 
