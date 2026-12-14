@@ -10,6 +10,10 @@ Recipes on this page:
 - [A button on the data](#controls-button-on-data)
 - [Clickable 3D objects](#controls-clickable3-d)
 - [A 3D push button and switch](#controls-push-button-and-switch)
+- [Toggle styles](#controls-toggle-styles)
+- [Sliders](#controls-sliders)
+- [A drawn context menu](#controls-drawn-context-menu)
+- [A menu bar and a dropdown](#controls-menu-bar-and-dropdown)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -168,6 +172,165 @@ show();
 var input = figure.Input;
 Simulate.Click(input, axes.GetPixel(new Coordinates3D(3.4, 0, 0.6)));                    // switch on
 input.Process(new LeftMouseDown(axes.GetPixel(new Coordinates3D(0, 0, 0.8))));           // the button held down
+```
+
+<a id="controls-toggle-styles"></a>
+
+## Toggle styles
+
+ToggleSwitch is an on/off control; its ToggleStyle presets are different designs: Ios, Material, Fluent, Square, Labeled and Checkbox, each off (left) and on (right). A click on the switch or its label flips IsOn and raises Toggled; the knob slides. The mouse has just clicked the Fluent switch on (its knob grows under the mouse), and the last row is disabled.
+
+<img src="../images/cookbook/controls-toggle-styles.png" alt="Toggle styles">
+
+<sub>[PNG](../images/cookbook/controls-toggle-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ToggleStyles`</sub>
+
+```cs
+figure.Title = "Toggles";
+var styles = new[]
+{
+    Tuple.Create("iOS", ToggleStyle.Ios()),
+    Tuple.Create("Material", ToggleStyle.Material()),
+    Tuple.Create("Fluent", ToggleStyle.Fluent()),
+    Tuple.Create("Square", ToggleStyle.Square()),
+    Tuple.Create("Labeled", ToggleStyle.Labeled()),
+    Tuple.Create("Checkbox", ToggleStyle.Checkbox()),
+};
+for (int i = 0; i < styles.Length; i++)
+    for (int on = 0; on < 2; on++)
+    {
+        var toggle = new ToggleSwitch(styles[i].Item1 + (on == 1 ? " (on)" : ""), on == 1) { Style = styles[i].Item2 };
+        toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Text + (((ToggleSwitch)sender).IsOn ? " on" : " off");
+        figure.Add(toggle, new FigureRect(0.08 + 0.46 * on, 0.03 + 0.125 * i, 0.4, 0.1));
+    }
+figure.Add(new ToggleSwitch("Disabled") { IsEnabled = false }, new FigureRect(0.08, 0.03 + 0.125 * 6, 0.4, 0.1));
+figure.Add(new ToggleSwitch("Disabled (on)", true) { IsEnabled = false, Style = ToggleStyle.Checkbox() }, new FigureRect(0.54, 0.03 + 0.125 * 6, 0.4, 0.1));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out: the toggles know where they are
+ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Text == "Fluent");
+var onFluent = new Pixel(fluent.LastRect.Left + 20, (fluent.LastRect.Top + fluent.LastRect.Bottom) / 2);
+Simulate.Move(input, onFluent);
+Simulate.Click(input, onFluent);   // flips it on: the title says so
+```
+
+<a id="controls-sliders"></a>
+
+## Sliders
+
+A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Modern, Material, Minimal and Bar (with a Step and ticks), and a vertical one. The frequency slider is being dragged.
+
+<img src="../images/cookbook/controls-sliders.png" alt="Sliders">
+
+<sub>[PNG](../images/cookbook/controls-sliders.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Sliders`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.86, 0.56));
+double[] ys = new double[400];
+ScottPlot.Plottables.Signal signal = axes.Plot.Add.Signal(ys, 0.025);
+axes.Plot.Axes.SetLimits(0, 10, -3.2, 3.2);
+
+var amplitude = new Slider("Amplitude", 0, 3, 2) { Style = SliderStyle.Modern() };
+var frequency = new Slider("Frequency", 0.1, 3, 1) { Style = SliderStyle.Material() };
+var phase = new Slider("Phase", 0, 6.28, 0) { Style = SliderStyle.Minimal() };
+var harmonics = new Slider("Harmonics", 1, 7, 1) { Step = 1, TickCount = 7, Style = SliderStyle.Bar() };
+var offset = new Slider("Offset", -1, 1, 0) { IsVertical = true, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
+Action update = () =>
+{
+    for (int i = 0; i < ys.Length; i++)
+    {
+        double x = i * 0.025, y = 0;
+        for (int k = 1; k <= (int)harmonics.Value; k += 2) y += Math.Sin(k * (frequency.Value * x + phase.Value)) / k;
+        ys[i] = amplitude.Value * y + offset.Value;
+    }
+};
+Slider[] all = { amplitude, frequency, phase, harmonics, offset };
+foreach (Slider slider in all) slider.ValueChanged += (sender, e) => update();
+update();
+
+for (int i = 0; i < 4; i++) figure.Add(all[i], new FigureRect(0.06, 0.6 + 0.1 * i, 0.8, 0.09));
+figure.Add(offset, new FigureRect(0.88, 0.02, 0.1, 0.54));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+float y0 = (frequency.LastRect.Top + frequency.LastRect.Bottom) / 2;
+input.Process(new LeftMouseDown(new Pixel(frequency.LastRect.Left + 0.45f * frequency.LastRect.Width, y0)));
+input.Process(new MouseMove(new Pixel(frequency.LastRect.Left + 0.62f * frequency.LastRect.Width, y0)));   // still held: dragging
+```
+
+<a id="controls-drawn-context-menu"></a>
+
+## A drawn context menu
+
+The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (FigureMenuItem.Check), shortcuts, separators and submenus (FigureMenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.
+
+<img src="../images/cookbook/controls-drawn-context-menu.png" alt="A drawn context menu">
+
+<sub>[PNG](../images/cookbook/controls-drawn-context-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DrawnContextMenu`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var input = figure.Input;
+input.ContextMenuStyle = MenuStyle.Accent();
+bool grid = true;
+input.ContextMenuRequested += (sender, menu) =>
+{
+    menu.Items.Add(FigureMenuItem.Separator());
+    menu.Items.Add(FigureMenuItem.Check("Show grid", grid, on => { grid = on; axes.Plot.Grid.IsVisible = on; }));
+    menu.Items.Add(FigureMenuItem.Submenu("Line color",
+        new FigureMenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
+        new FigureMenuItem("Red", () => line.Color = new Color(220, 38, 38)),
+        new FigureMenuItem("Green", () => line.Color = new Color(22, 163, 74))));
+    menu.Items.Add(FigureMenuItem.Separator());
+    menu.Items.Add(new FigureMenuItem("Copy image", null) { Shortcut = "Ctrl+C" });
+    menu.Items.Add(new FigureMenuItem("Delete", null) { Shortcut = "Del", IsEnabled = false });
+};
+
+Simulate.RightClick(input, new Pixel(200, 140));
+PopupMenu popup = figure.Elements.OfType<PopupMenu>().First();
+Simulate.Move(input, Center(popup.ItemRect("Line color")));   // opens the submenu
+Simulate.Move(input, Center(popup.ItemRect("Red")));
+```
+
+<a id="controls-menu-bar-and-dropdown"></a>
+
+## A menu bar and a dropdown
+
+MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle; here the View menu is open and the mouse is on Grid.
+
+<img src="../images/cookbook/controls-menu-bar-and-dropdown.png" alt="A menu bar and a dropdown">
+
+<sub>[PNG](../images/cookbook/controls-menu-bar-and-dropdown.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarAndDropdown`</sub>
+
+```cs
+var bar = new MenuBar(
+    FigureMenuItem.Submenu("File",
+        new FigureMenuItem("New", null) { Shortcut = "Ctrl+N" },
+        new FigureMenuItem("Open…", null) { Shortcut = "Ctrl+O" },
+        FigureMenuItem.Separator(),
+        FigureMenuItem.Submenu("Export", new FigureMenuItem("PNG", null), new FigureMenuItem("SVG", null), new FigureMenuItem("PDF", null))),
+    FigureMenuItem.Submenu("Edit", new FigureMenuItem("Undo", null) { Shortcut = "Ctrl+Z" }, new FigureMenuItem("Redo", null) { Shortcut = "Ctrl+Y", IsEnabled = false }),
+    FigureMenuItem.Submenu("View",
+        FigureMenuItem.Check("Grid", true, null),
+        FigureMenuItem.Check("Legend", false, null),
+        FigureMenuItem.Separator(),
+        new FigureMenuItem("Autoscale", null) { Shortcut = "Home" }),
+    FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
+figure.Add(bar, new FigureRect(0, 0, 1, 0.075));
+
+Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0.08, 1, 0.92));
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var colormap = new MenuButton("Colormap", new FigureMenuItem("Viridis", null), new FigureMenuItem("Turbo", null), new FigureMenuItem("Gray", null))
+{
+    Style = ControlStyle.Accent(),
+    MenuStyle = MenuStyle.Accent(),
+};
+figure.Add(colormap, new FigureRect(0.76, 0.12, 0.2, 0.075));
+
+var input = figure.Input;
+input.Process(new MouseMove(new Pixel(1, 1)));   // lays the figure out
+PopupMenu view = bar.OpenMenu(2);                // what a click on "View" does
+Simulate.Move(input, Center(view.ItemRect("Grid")));
 ```
 
 ---
