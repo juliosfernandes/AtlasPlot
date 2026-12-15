@@ -182,6 +182,30 @@ namespace AtlasPlot.Blazor
         }
 
         private ElementReference textInput;
+        private string textRectsSent = "";
+
+        /// <summary>
+        /// Tells atlasplot.js where the figure's text fields are: a tap on one focuses the invisible input inside the
+        /// touch itself, the only moment a phone (iOS above all) opens its keyboard.
+        /// </summary>
+        private void SyncTextRects()
+        {
+            if (module == null || host.Figure == null) return;
+            var rects = new List<float>();
+            foreach (ElementLayout item in host.Figure.LastLayout)
+            {
+                var field = item.Element as AtlasPlot.Widgets.TextField;
+                if (field == null || !field.IsEnabled) continue;
+                rects.Add(item.Rect.Left);
+                rects.Add(item.Rect.Top);
+                rects.Add(item.Rect.Width);
+                rects.Add(item.Rect.Height);
+            }
+            string key = string.Join(",", rects);
+            if (key == textRectsSent) return;
+            textRectsSent = key;
+            var task = module.InvokeVoidAsync("setTextRects", element, rects.ToArray());
+        }
         private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
 
         private void FocusText(bool on)
@@ -286,6 +310,7 @@ namespace AtlasPlot.Blazor
                 LastRenderError = ex;
                 Console.WriteLine("AtlasPlot: frame failed: " + ex);
             }
+            SyncTextRects();
             EventHandler handler = FrameDrawn;
             if (handler != null) handler(this, EventArgs.Empty);
         }
@@ -371,6 +396,7 @@ namespace AtlasPlot.Blazor
                 FallBackToSkia(ex);
                 return;
             }
+            SyncTextRects();
             EventHandler handler = FrameDrawn;
             if (handler != null) handler(this, EventArgs.Empty);
         }

@@ -72,11 +72,30 @@ export function initText(element, input, view) {
         byKey = false;
         reset();
     });
+    // a tap on a text field of the figure focuses the input inside the touch itself (touchstart's default is
+    // prevented, so no click follows): a focus later, from .NET, would not open a phone's keyboard
+    element.addEventListener('touchend', e => {
+        const t = e.changedTouches && e.changedTouches[0];
+        const rects = element._textRects;
+        if (!t || !rects || rects.length === 0) return;
+        const box = element.getBoundingClientRect();
+        const x = t.clientX - box.left, y = t.clientY - box.top;
+        for (let i = 0; i + 3 < rects.length; i += 4) {
+            if (x >= rects[i] && x <= rects[i] + rects[i + 2] && y >= rects[i + 1] && y <= rects[i + 1] + rects[i + 3]) {
+                reset();
+                input.focus({ preventScroll: true });
+                try { input.setSelectionRange(2, 2); } catch (err) { }
+                return;
+            }
+        }
+    });
     // the view loses the keyboard only when it goes outside it (not to its own input)
     element.addEventListener('focusout', e => {
         if (!e.relatedTarget || !element.contains(e.relatedTarget)) view.invokeMethodAsync('OnFocusLost');
     });
 }
+
+export function setTextRects(element, rects) { element._textRects = rects; }
 
 export function focusText(input, on) {
     if (!input) return;
