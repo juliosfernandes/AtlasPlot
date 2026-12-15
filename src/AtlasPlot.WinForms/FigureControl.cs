@@ -373,6 +373,11 @@ namespace AtlasPlot.WinForms
                 Key key = ToKey(e.KeyCode);
                 if (key != null) Send(new UA.KeyDown(key));
             };
+            c.KeyPress += (s, e) =>
+            {
+                // the typed character, after the keyboard layout: for a text box in the figure
+                if (!char.IsControl(e.KeyChar)) Send(new UA.TextInput(e.KeyChar.ToString()));
+            };
             c.KeyUp += (s, e) =>
             {
                 Key key = ToKey(e.KeyCode);

@@ -1,0 +1,339 @@
+using System;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Skia;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Widgets
+{
+    /// <summary>
+    /// A one-line text field drawn in the figure. A click puts the caret in it (it takes the keyboard:
+    /// <see cref="UserInputProcessor.KeyboardFocus"/>), and a click elsewhere or Escape leaves it. It handles typing,
+    /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, and a drag to select with the mouse;
+    /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
+    /// <see cref="ControlStyle"/>, with a <see cref="FocusColor"/> ring while it is edited.
+    /// </summary>
+    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
+    {
+        private string text = "";
+        private int caret, anchor;
+        private float scroll;
+        private bool selecting;
+
+        /// <summary>A text box labeled <paramref name="label"/> holding <paramref name="text"/>.</summary>
+        public TextField(string label = null, string text = "")
+        {
+            Label = label;
+            this.text = text ?? "";
+            caret = anchor = this.text.Length;
+        }
+
+        /// <summary>The text before the box (null: none).</summary>
+        public string Label { get; set; }
+
+        /// <summary>Shown in gray while the box is empty.</summary>
+        public string Placeholder { get; set; }
+
+        /// <summary>The most characters it takes (0: no limit).</summary>
+        public int MaxLength { get; set; }
+
+        /// <summary>The look of the box.</summary>
+        public ControlStyle Style { get; set; } = ControlStyle.Light();
+
+        /// <summary>The ring around the box while it is edited.</summary>
+        public Color FocusColor { get; set; } = new Color(37, 99, 235);
+
+        /// <summary>The selection highlight.</summary>
+        public Color SelectionColor { get; set; } = new Color(37, 99, 235, 60);
+
+        /// <summary>Color of the label.</summary>
+        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+
+        /// <summary>False to show it faded and ignore the mouse and the keys.</summary>
+        public bool IsEnabled { get; set; } = true;
+
+        /// <summary>True while the mouse is over it.</summary>
+        public bool IsPointerOver { get; private set; }
+
+        /// <summary>True while it is being edited (it has the keyboard).</summary>
+        public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
+
+        /// <summary>Raised when the text changes (typing or code).</summary>
+        public event EventHandler TextChanged;
+
+        /// <summary>Raised when Enter is pressed in it.</summary>
+        public event EventHandler Submitted;
+
+        /// <inheritdoc/>
+        protected override int DefaultZOrder { get { return 100; } }
+
+        /// <summary>The text.</summary>
+        public string Text
+        {
+            get { return text; }
+            set
+            {
+                string v = value ?? "";
+                if (MaxLength > 0 && v.Length > MaxLength) v = v.Substring(0, MaxLength);
+                if (v == text) return;
+                text = v;
+                caret = Math.Min(caret, text.Length);
+                anchor = Math.Min(anchor, text.Length);
+                EventHandler handler = TextChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>Where the caret is, in characters.</summary>
+        public int CaretIndex { get { return caret; } set { caret = anchor = Math.Max(0, Math.Min(text.Length, value)); } }
+
+        /// <summary>The selected text ("" when none).</summary>
+        public string SelectedText { get { return text.Substring(Math.Min(caret, anchor), Math.Abs(caret - anchor)); } }
+
+        /// <summary>Selects characters <paramref name="start"/> to <paramref name="start"/> + <paramref name="length"/>.</summary>
+        public void Select(int start, int length)
+        {
+            anchor = Math.Max(0, Math.Min(text.Length, start));
+            caret = Math.Max(0, Math.Min(text.Length, start + length));
+        }
+
+        /// <summary>Starts editing (takes the keyboard).</summary>
+        public void Focus()
+        {
+            if (Figure != null && IsEnabled) Figure.Input.KeyboardFocus = this;
+        }
+
+        /// <summary>Stops editing.</summary>
+        public void Unfocus()
+        {
+            if (IsFocused) Figure.Input.KeyboardFocus = null;
+            anchor = caret;
+        }
+
+        #region Geometry
+
+        private SKRect Box(PixelRect rect)
+        {
+            float left = rect.Left;
+            if (!string.IsNullOrEmpty(Label))
+                using (SKPaint paint = ControlPainter.Text(Style.FontName, Style.FontSize, false, LabelColor))
+                    left += paint.MeasureText(Label) + 12;
+            return new SKRect(left, rect.Top, rect.Right, rect.Bottom);
+        }
+
+        private SKRect TextArea(SKRect box) { return new SKRect(box.Left + Style.PaddingX * 0.75f, box.Top, box.Right - Style.PaddingX * 0.75f, box.Bottom); }
+
+        private SKPaint Paint() { return ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, Style.TextColor); }
+
+        private float XOf(SKPaint paint, int index) { return paint.MeasureText(text.Substring(0, Math.Max(0, Math.Min(text.Length, index)))); }
+
+        private int IndexAt(float x)
+        {
+            SKRect area = TextArea(Box(LastRect));
+            float local = x - area.Left + scroll;
+            using (SKPaint paint = Paint())
+            {
+                for (int i = 0; i < text.Length; i++)
+                {
+                    float a = XOf(paint, i), b = XOf(paint, i + 1);
+                    if (local < (a + b) / 2) return i;
+                }
+            }
+            return text.Length;
+        }
+
+        /// <summary>Scrolls the text so that the caret is in view.</summary>
+        private void KeepCaretVisible()
+        {
+            SKRect area = TextArea(Box(LastRect));
+            using (SKPaint paint = Paint())
+            {
+                float x = XOf(paint, caret), width = paint.MeasureText(text);
+                if (x - scroll > area.Width - 2) scroll = x - area.Width + 2;
+                if (x - scroll < 0) scroll = x;
+                scroll = Math.Max(0, Math.Min(scroll, Math.Max(0, width - area.Width + 2)));
+            }
+        }
+
+        #endregion
+
+        #region Input
+
+        private void Insert(string s)
+        {
+            int start = Math.Min(caret, anchor), length = Math.Abs(caret - anchor);
+            string next = text.Remove(start, length).Insert(start, s);
+            if (MaxLength > 0 && next.Length > MaxLength) return;
+            text = next;
+            caret = anchor = start + s.Length;
+            EventHandler handler = TextChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        private static bool IsWordChar(char c) { return char.IsLetterOrDigit(c) || c == '_'; }
+
+        private int WordJump(int from, int direction)
+        {
+            int i = from;
+            if (direction < 0)
+            {
+                while (i > 0 && !IsWordChar(text[i - 1])) i--;
+                while (i > 0 && IsWordChar(text[i - 1])) i--;
+            }
+            else
+            {
+                while (i < text.Length && !IsWordChar(text[i])) i++;
+                while (i < text.Length && IsWordChar(text[i])) i++;
+            }
+            return i;
+        }
+
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
+        {
+            if (!IsEnabled) return InputResult.None;
+            var mouse = action as IMouseAction;
+            var button = mouse as IMouseButtonAction;
+            if (button != null && button.Button == MouseButton.Left)
+            {
+                if (button.IsPressed)
+                {
+                    if (!Box(LastRect).Contains(button.Pixel.X, button.Pixel.Y)) { Focus(); return InputResult.Done; }   // the label
+                    Focus();
+                    caret = IndexAt(button.Pixel.X);
+                    if ((input.Keys.Modifiers & Modifiers.Shift) == 0) anchor = caret;
+                    selecting = true;
+                    return InputResult.Primary;
+                }
+                selecting = false;
+                return InputResult.Done;
+            }
+            if (selecting)
+            {
+                if (mouse is MouseMove) { caret = IndexAt(mouse.Pixel.X); KeepCaretVisible(); }
+                return InputResult.Primary;
+            }
+            if (mouse is MouseMove) return InputResult.Consumed;
+            if (!IsFocused) return InputResult.None;
+
+            var typed = action as TextInput;
+            if (typed != null)
+            {
+                var clean = new System.Text.StringBuilder();
+                foreach (char c in typed.Text) if (!char.IsControl(c)) clean.Append(c);
+                if (clean.Length > 0) { Insert(clean.ToString()); KeepCaretVisible(); }
+                return InputResult.Done;
+            }
+            var key = action as KeyDown;
+            if (key == null) return action is IKeyboardAction ? InputResult.Consumed : InputResult.None;
+            bool shift = (input.Keys.Modifiers & Modifiers.Shift) != 0, ctrl = (input.Keys.Modifiers & Modifiers.Control) != 0;
+            Key k = key.Key;
+            if (k.Equals(Key.Left) || k.Equals(Key.Right))
+            {
+                int dir = k.Equals(Key.Left) ? -1 : 1;
+                if (!shift && caret != anchor) caret = dir < 0 ? Math.Min(caret, anchor) : Math.Max(caret, anchor);
+                else caret = ctrl ? WordJump(caret, dir) : Math.Max(0, Math.Min(text.Length, caret + dir));
+                if (!shift) anchor = caret;
+            }
+            else if (k.Equals(Key.Home)) { caret = 0; if (!shift) anchor = caret; }
+            else if (k.Equals(Key.End)) { caret = text.Length; if (!shift) anchor = caret; }
+            else if (k.Equals(Key.Back))
+            {
+                if (caret == anchor && caret > 0) anchor = ctrl ? WordJump(caret, -1) : caret - 1;
+                if (caret != anchor) Insert("");
+            }
+            else if (k.Equals(Key.Delete))
+            {
+                if (caret == anchor && caret < text.Length) anchor = ctrl ? WordJump(caret, 1) : caret + 1;
+                if (caret != anchor) Insert("");
+            }
+            else if (ctrl && k.Equals(Key.Character('A'))) Select(0, text.Length);
+            else if (k.Equals(Key.Enter))
+            {
+                EventHandler handler = Submitted;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+            else if (k.Equals(Key.Escape)) Unfocus();
+            else return InputResult.Consumed;   // other keys are typing: no shortcut of the figure runs
+            KeepCaretVisible();
+            return InputResult.Done;
+        }
+
+        bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
+        {
+            // a press elsewhere ends the editing
+            var button = action as IMouseButtonAction;
+            if (button == null || !button.IsPressed || !IsFocused || LastRect.Contains(button.Pixel)) return false;
+            Unfocus();
+            return true;
+        }
+
+        void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }
+
+        void IHoverable.OnPointerExited(ItemPointerEventArgs e) { IsPointerOver = false; }
+
+        #endregion
+
+        /// <inheritdoc/>
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            ControlStyle s = Style;
+            SKRect box = Box(rect);
+            bool focused = IsFocused && !options.Vector;
+            if (!string.IsNullOrEmpty(Label))
+                using (SKPaint paint = ControlPainter.Text(s.FontName, s.FontSize, false, IsEnabled ? LabelColor : s.DisabledTextColor))
+                    ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, box.MidY, paint);
+
+            ControlStyle look = s;
+            if (focused)
+            {
+                look = s.Clone();
+                look.BorderColor = look.HoverBorderColor = FocusColor;
+                look.BorderWidth = Math.Max(1.5f, s.BorderWidth);
+            }
+            ControlPainter.Draw(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), look,
+                !IsEnabled ? ControlState.Disabled : IsPointerOver && !focused && !options.Vector ? ControlState.Hover : ControlState.Normal, null);
+            if (focused)
+                using (SKPaint ring = ControlPainter.Stroke(FocusColor.WithAlpha(50), 3))
+                {
+                    SKRect r = box;
+                    r.Inflate(1.5f, 1.5f);
+                    float radius = Math.Min(s.CornerRadius + 1.5f, r.Height / 2);
+                    canvas.DrawRoundRect(r, radius, radius, ring);
+                }
+
+            SKRect area = TextArea(box);
+            canvas.Save();
+            canvas.ClipRect(area);
+            using (SKPaint paint = Paint())
+            {
+                float x0 = area.Left - scroll;
+                if (text.Length == 0 && !string.IsNullOrEmpty(Placeholder) && !focused)
+                {
+                    paint.Color = ControlPainter.Sk(s.DisabledTextColor);
+                    ControlPainter.DrawTextMiddle(canvas, Placeholder, area.Left, area.MidY, paint);
+                }
+                else
+                {
+                    if (focused && caret != anchor)
+                    {
+                        float a = x0 + XOf(paint, Math.Min(caret, anchor)), b = x0 + XOf(paint, Math.Max(caret, anchor));
+                        using (SKPaint sel = ControlPainter.Fill(SelectionColor))
+                            canvas.DrawRect(new SKRect(a, area.MidY - s.FontSize * 0.75f, b, area.MidY + s.FontSize * 0.75f), sel);
+                    }
+                    paint.Color = ControlPainter.Sk(IsEnabled ? s.TextColor : s.DisabledTextColor);
+                    ControlPainter.DrawTextMiddle(canvas, text, x0, area.MidY, paint);
+                }
+                if (focused)
+                {
+                    float x = (float)Math.Round(x0 + XOf(paint, caret)) + 0.5f;
+                    using (SKPaint bar = ControlPainter.Stroke(FocusColor, 1.5f))
+                        canvas.DrawLine(x, area.MidY - s.FontSize * 0.7f, x, area.MidY + s.FontSize * 0.7f, bar);
+                }
+            }
+            canvas.Restore();
+        }
+    }
+}

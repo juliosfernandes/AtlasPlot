@@ -185,6 +185,7 @@
     <Compile Include="Skia\SvgTextOutlines.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
     <Compile Include="Widgets\Button.cs" />
+    <Compile Include="Widgets\ColorPicker.cs" />
     <Compile Include="Widgets\ComboBox.cs" />
     <Compile Include="Widgets\ControlStyle.cs" />
     <Compile Include="Widgets\HoverPanel.cs" />
@@ -198,6 +199,7 @@
     <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\Slider.cs" />
+    <Compile Include="Widgets\TextField.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
     <Compile Include="Widgets\Tooltips.cs" />
     <Compile Include="Widgets\ViewItem.cs" />
