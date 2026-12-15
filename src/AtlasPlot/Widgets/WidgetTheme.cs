@@ -73,7 +73,7 @@ namespace AtlasPlot.Widgets
                 }
                 else if (e is StatusBar) { var s = (StatusBar)e; s.FillColor = dark ? new Color(17, 24, 39) : new Color(249, 250, 251); s.TextColor = soft; s.LineColor = line; }
                 else if (e is NavigationPad) { var n = (NavigationPad)e; n.FillColor = face.WithAlpha(220); n.InkColor = soft; n.BorderColor = line; }
-                else if (e is ViewCube) { var v = (ViewCube)e; v.FaceColor = dark ? new Color(55, 65, 81) : new Color(243, 244, 246); v.EdgeColor = soft; }
+                else if (e is ViewCube) { var v = (ViewCube)e; v.FaceColor = dark ? new Color(55, 65, 81) : new Color(243, 244, 246); v.EdgeColor = soft; v.InnerEdgeColor = soft.WithAlpha((byte)110); }
                 else if (e is ColorRangeBar) ((ColorRangeBar)e).InkColor = soft;
                 else if (e is Toasts) ((Toasts)e).Style = dark ? ToastStyle.Dark() : ToastStyle.Light();
                 else if (e is Tooltips) ((Tooltips)e).Style = dark ? TooltipStyle.Light() : TooltipStyle.Dark();

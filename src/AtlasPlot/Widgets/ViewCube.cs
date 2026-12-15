@@ -44,6 +44,7 @@ namespace AtlasPlot.Widgets
 
         private readonly List<Region> regions = new List<Region>();
         private readonly SKPoint[][] outlines = new SKPoint[6][];   // the corners of each visible face, null when hidden
+        private readonly SKPoint[][] innerLines = new SKPoint[6][]; // the lines between the parts of each visible face
         private int hover = -1;
         private bool hoverHome;
         private IFrameUpdate turning;
@@ -66,6 +67,10 @@ namespace AtlasPlot.Widgets
         public Color HoverColor { get; set; } = new Color(96, 165, 250, 220);
         /// <summary>Color of the edges and the names.</summary>
         public Color EdgeColor { get; set; } = new Color(75, 85, 99);
+        /// <summary>Whether the lines between the parts of each face (its corners, edges and center) are drawn.</summary>
+        public bool ShowInnerEdges { get; set; } = true;
+        /// <summary>Color of the lines between the parts of each face.</summary>
+        public Color InnerEdgeColor { get; set; } = new Color(75, 85, 99, 110);
         /// <summary>Seconds the camera takes to turn (0: at once).</summary>
         public double AnimationSeconds { get; set; } = 0.35;
 
@@ -119,12 +124,20 @@ namespace AtlasPlot.Widgets
             {
                 Vec n = Normals[f];
                 outlines[f] = null;
+                innerLines[f] = null;
                 if (n.Dot(view) <= 0.01) continue;   // facing away
                 // two axes along the face
                 Vec a = Math.Abs(n.Z) > 0.5 ? new Vec(1, 0, 0) : new Vec(0, 0, 1);
                 Vec b = new Vec(n.Y * a.Z - n.Z * a.Y, n.Z * a.X - n.X * a.Z, n.X * a.Y - n.Y * a.X);
                 outlines[f] = new[] { project(n + a * -1 + b * -1), project(n + a + b * -1), project(n + a + b), project(n + a * -1 + b) };
                 double[] cuts = { -1, -0.45, 0.45, 1 };
+                innerLines[f] = new[]
+                {
+                    project(n + a * cuts[1] + b * -1), project(n + a * cuts[1] + b),
+                    project(n + a * cuts[2] + b * -1), project(n + a * cuts[2] + b),
+                    project(n + a * -1 + b * cuts[1]), project(n + a + b * cuts[1]),
+                    project(n + a * -1 + b * cuts[2]), project(n + a + b * cuts[2]),
+                };
                 for (int i = 0; i < 3; i++)
                     for (int j = 0; j < 3; j++)
                     {
@@ -252,6 +265,19 @@ namespace AtlasPlot.Widgets
                         canvas.DrawPath(path, hot);
                     }
             }
+            // the lines between the corners, edges and center of each face
+            if (ShowInnerEdges)
+                using (SKPaint inner = ControlPainter.Stroke(InnerEdgeColor, 0.8f))
+                using (var lines = new SKPath())
+                {
+                    foreach (int f in faces)
+                        for (int k = 0; k < innerLines[f].Length; k += 2)
+                        {
+                            lines.MoveTo(innerLines[f][k]);
+                            lines.LineTo(innerLines[f][k + 1]);
+                        }
+                    canvas.DrawPath(lines, inner);
+                }
             // the names, squeezed with their face as it turns away, then the edges over everything
             using (SKPaint text = ControlPainter.Text(null, Math.Max(8, CubeArea(rect).Width * 0.11f), true, EdgeColor, SKTextAlign.Center))
                 foreach (Region r in regions)
