@@ -62,6 +62,7 @@ namespace AtlasPlot.Shapes
                 case "BlockArrow": return new BlockArrowShape();
                 case "Callout": return new CalloutShape();
                 case "Image": return new ImageShape();
+                case "Icon": return new IconShape();
                 default: return null;
             }
         }
@@ -100,6 +101,19 @@ namespace AtlasPlot.Shapes
                 if (image.Image != null)
                     using (SkiaSharp.SKData data = image.Image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
                         d["image"] = Convert.ToBase64String(data.ToArray());
+            }
+            var icon = s as IconShape;
+            if (icon != null && icon.Icon != null)
+            {
+                d["color"] = icon.Color.ToHex();
+                d["monochrome"] = icon.Icon.Monochrome;
+                var svg = icon.Icon as Icons.SvgIcon;
+                if (svg != null) d["svg"] = svg.Svg;
+                else
+                    // an image or a drawing is kept as a picture of it
+                    using (SkiaSharp.SKImage picture = Rasterize(icon.Icon))
+                    using (SkiaSharp.SKData data = picture.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                        d["icon"] = Convert.ToBase64String(data.ToArray());
             }
             var path = s as PathShape;
             if (path != null)
@@ -176,6 +190,15 @@ namespace AtlasPlot.Shapes
                 image.LockAspect = Bool(d, "lockAspect", true);
                 string data = Str(d, "image");
                 if (data != null) image.Image = SkiaSharp.SKImage.FromEncodedData(Convert.FromBase64String(data));
+            }
+            var icon = s as IconShape;
+            if (icon != null)
+            {
+                string svg = Str(d, "svg"), png = Str(d, "icon"), color = Str(d, "color");
+                if (svg != null) icon.Icon = Icons.IconSource.FromSvg(svg);
+                else if (png != null) icon.Icon = Icons.IconSource.FromImage(SkiaSharp.SKImage.FromEncodedData(Convert.FromBase64String(png)));
+                if (icon.Icon != null) icon.Icon.Monochrome = Bool(d, "monochrome", false);
+                if (color != null) icon.Color = ScottPlot.Color.FromHex(color);
             }
             var path = s as PathShape;
             object nodes;
@@ -383,5 +406,21 @@ namespace AtlasPlot.Shapes
         }
 
         #endregion
+
+        private static SkiaSharp.SKImage Rasterize(Icons.IconSource icon)
+        {
+            const int size = 256;
+            float aspect = icon.AspectRatio > 0 ? icon.AspectRatio : 1;
+            int w = aspect >= 1 ? size : Math.Max(1, (int)(size * aspect)), h = aspect >= 1 ? Math.Max(1, (int)(size / aspect)) : size;
+            using (var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(w, h)))
+            {
+                surface.Canvas.Clear(SkiaSharp.SKColors.Transparent);
+                bool mono = icon.Monochrome;
+                icon.Monochrome = false;
+                icon.Draw(surface.Canvas, new SkiaSharp.SKRect(0, 0, w, h), ScottPlot.Colors.Black);
+                icon.Monochrome = mono;
+                return surface.Snapshot();
+            }
+        }
     }
 }

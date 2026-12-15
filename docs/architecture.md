@@ -27,6 +27,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Widgets/` | `AtlasPlot.Overlays`, `AtlasPlot.Widgets` | elements drawn over the axes (drag rectangle) and controls (`Button`) |
+| `Icons/` | `AtlasPlot.Icons` | `IconSource`: pictures for buttons, menus, toolbars and shapes, from SVG (text, file, embedded resource), images or code; `SvgIcon` draws the shapes of icon sets through Skia |
 | `Shapes/` | `AtlasPlot.Shapes` | shapes the user draws and edits in a 2D axes as in PowerPoint (`axes.Shapes`, a `ShapeLayer`): `Shape2D` and its kinds, handles, undo, `Changing`/`Changed`, JSON |
 | `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures, `FigureHost` (what every control does: input, context menu, players, export) |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |

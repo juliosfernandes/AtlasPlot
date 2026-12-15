@@ -27,7 +27,7 @@ Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md),
 
 | Control | What it is | Main members | Events | In other libraries |
 |---|---|---|---|---|
-| `Button` | a push button (in the figure) | `Text`, `Style` | `Clicked` | Button |
+| `Button` | a push button (in the figure) | `Text`, `Icon`, `IconPlacement`, `Style` | `Clicked` | Button |
 | `Button2D` | a button tied to a point of a 2D plot | `Text`, `Position`, `Alignment` | `Clicked` | — |
 | `MenuButton` | a button that drops a menu | `Items`, `MenuStyle` | (the items' `OnClick`) | DropDownButton, SplitButton |
 | `ToggleSwitch` | on/off: a switch or a check box | `IsOn`, `Label`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `Toggled` | ToggleSwitch, CheckBox |

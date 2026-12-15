@@ -5,6 +5,7 @@ using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Shapes;
 using AtlasPlot.Skia;
+using AtlasPlot.Icons;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
@@ -210,6 +211,25 @@ namespace AtlasPlot.Widgets
             }
         }
 
+        private readonly Dictionary<ShapeTool, IconSource> toolIcons = new Dictionary<ShapeTool, IconSource>();
+        private readonly Dictionary<ShapeToolbarCommand, IconSource> commandIcons = new Dictionary<ShapeToolbarCommand, IconSource>();
+
+        /// <summary>
+        /// Shows <paramref name="icon"/> (an SVG, an image or a drawing; see <see cref="IconSource"/>) on the button of
+        /// <paramref name="tool"/> instead of the drawn shape; null goes back to the drawn shape. The icon takes the
+        /// style's <see cref="ShapeToolbarStyle.IconLine"/> color where its SVG says <c>currentColor</c>.
+        /// </summary>
+        public void SetIcon(ShapeTool tool, IconSource icon)
+        {
+            if (icon == null) toolIcons.Remove(tool); else toolIcons[tool] = icon;
+        }
+
+        /// <summary>Shows <paramref name="icon"/> on the button of <paramref name="command"/> (null: the drawn one).</summary>
+        public void SetIcon(ShapeToolbarCommand command, IconSource icon)
+        {
+            if (icon == null) commandIcons.Remove(command); else commandIcons[command] = icon;
+        }
+
         /// <summary>Where the button of <paramref name="tool"/> is, in figure pixels, as last laid out (empty if it has none).</summary>
         public PixelRect ButtonRect(ShapeTool tool)
         {
@@ -361,7 +381,11 @@ namespace AtlasPlot.Widgets
                     using (var p = new SKPaint { Color = Sk(st.HoverFill), IsAntialias = true }) canvas.DrawRoundRect(cell, 3, 3, p);
                 bool enabled = IsEnabled && (!item.Command.HasValue || CommandEnabled(item.Command.Value));
                 var icon = SKRect.Inflate(c, -6, -6);
-                if (item.Tool.HasValue) DrawToolIcon(canvas, item.Tool.Value, icon, st, enabled);
+                IconSource custom;
+                if (item.Tool.HasValue && toolIcons.TryGetValue(item.Tool.Value, out custom)
+                    || item.Command.HasValue && commandIcons.TryGetValue(item.Command.Value, out custom))
+                    custom.Draw(canvas, icon, enabled ? st.IconLine : st.DisabledLine);
+                else if (item.Tool.HasValue) DrawToolIcon(canvas, item.Tool.Value, icon, st, enabled);
                 else DrawCommandIcon(canvas, item.Command.Value, icon, enabled ? st.IconLine : st.DisabledLine);
             }
         }

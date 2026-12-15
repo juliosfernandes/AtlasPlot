@@ -166,6 +166,16 @@ namespace AtlasPlot.Shapes
             return Add(new TextBoxShape(center, width, height, text));
         }
 
+        /// <summary>
+        /// Adds <paramref name="icon"/> (an SVG, an image or a drawing; see <see cref="Icons.IconSource"/>) as a shape
+        /// <paramref name="width"/> wide, its height from the icon's proportions (null: the same).
+        /// </summary>
+        public IconShape AddIcon(Icons.IconSource icon, Coordinates center, double width, double? height = null)
+        {
+            double h = height ?? (icon != null && icon.AspectRatio > 0 ? width / icon.AspectRatio : width);
+            return Add(new IconShape(center, width, h, icon));
+        }
+
         /// <summary>Removes <paramref name="shape"/> (not recorded for undo).</summary>
         public void Remove(Shape2D shape)
         {
