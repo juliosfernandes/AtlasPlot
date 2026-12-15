@@ -73,6 +73,14 @@ namespace AtlasPlot.Widgets
         public float TitleFontSize { get; set; } = 14;
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
+        /// <summary>Text of the tabs.</summary>
+        public Color TabTextColor { get; set; } = new Color(107, 114, 128);
+        /// <summary>Text and underline of the chosen tab.</summary>
+        public Color TabAccentColor { get; set; } = new Color(37, 99, 235);
+        /// <summary>Line under the tabs.</summary>
+        public Color TabLineColor { get; set; } = new Color(229, 231, 235);
+        /// <summary>Height of the row of tabs.</summary>
+        public float TabHeight { get; set; } = 30;
         /// <summary>Shadow under the panel (transparent: none).</summary>
         public Color ShadowColor { get; set; } = new Color(0, 0, 0, 45);
         /// <summary>Blur of the shadow.</summary>
@@ -98,7 +106,8 @@ namespace AtlasPlot.Widgets
             return new PanelStyle
             {
                 FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TitleColor = new Color(243, 244, 246),
-                ShadowColor = new Color(0, 0, 0, 90),
+                ShadowColor = new Color(0, 0, 0, 90), TabTextColor = new Color(156, 163, 175), TabAccentColor = new Color(96, 165, 250),
+                TabLineColor = new Color(55, 65, 81),
             };
         }
 
@@ -114,6 +123,7 @@ namespace AtlasPlot.Widgets
             PanelStyle s = Dark();
             s.FillColor = new Color(17, 24, 39, 150);
             s.BorderColor = new Color(255, 255, 255, 40);
+            s.TabLineColor = new Color(255, 255, 255, 40);
             s.BackdropBlur = 16;
             return s;
         }
@@ -137,6 +147,7 @@ namespace AtlasPlot.Widgets
         {
             public FigureElement Element;
             public float Height;
+            public int Tab;
         }
 
         /// <summary>The panel's background: it takes the clicks between the controls so they do not reach the plot.</summary>
@@ -158,7 +169,15 @@ namespace AtlasPlot.Widgets
             {
                 // the margin around the panel is only room for its shadow
                 var mouse = action as IMouseAction;
-                return mouse != null && !(action is MouseMove) && owner.panelRect.Contains(mouse.Pixel) ? InputResult.Consumed : InputResult.None;
+                if (mouse == null || action is MouseMove || !owner.panelRect.Contains(mouse.Pixel)) return InputResult.None;
+                var button = action as IMouseButtonAction;
+                int tab = owner.TabAt(mouse.Pixel);
+                if (button != null && button.IsPressed && button.Button == MouseButton.Left && tab >= 0)
+                {
+                    owner.SelectedTab = tab;
+                    return InputResult.Done;
+                }
+                return InputResult.Consumed;
             }
             void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
             void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
@@ -218,6 +237,66 @@ namespace AtlasPlot.Widgets
         /// <summary>Raised when the panel closes.</summary>
         public event EventHandler Closed;
 
+        private int selectedTab;
+
+        /// <summary>The tabs (none: one page of controls). <see cref="AddTab"/> adds one.</summary>
+        public List<string> Tabs { get; } = new List<string>();
+
+        /// <summary>Raised when another tab is chosen.</summary>
+        public event EventHandler TabChanged;
+
+        /// <summary>
+        /// Adds a tab: the controls added after it (<see cref="Add"/>) go in it. The row of tabs shows under the title;
+        /// a click on a tab shows its controls, and the panel takes their height.
+        /// </summary>
+        public void AddTab(string name)
+        {
+            Tabs.Add(name);
+        }
+
+        /// <summary>The index of the tab shown.</summary>
+        public int SelectedTab
+        {
+            get { return selectedTab; }
+            set
+            {
+                int v = Math.Max(0, Math.Min(Tabs.Count - 1, value));
+                if (v == selectedTab) return;
+                selectedTab = v;
+                ShowRows();
+                if (Figure != null) { Place(Figure.Input.Width, Figure.Input.Height); Figure.Layout(Figure.Input.Width, Figure.Input.Height); }
+                EventHandler handler = TabChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        private int CurrentTab { get { return Math.Max(0, Tabs.Count - 1); } }
+
+        private bool Shown(Row row) { return Tabs.Count == 0 || row.Tab == selectedTab; }
+
+        private void ShowRows()
+        {
+            foreach (Row row in rows) row.Element.IsVisible = IsOpen && Shown(row);
+        }
+
+        private SKRect TabStrip
+        {
+            get
+            {
+                PixelRect p = panelRect;
+                float top = p.Top + Style.Padding + TitleHeight - (string.IsNullOrEmpty(Title) ? 4 : 2);
+                return new SKRect(p.Left + Style.Padding, top, p.Right - Style.Padding, top + Style.TabHeight);
+            }
+        }
+
+        private int TabAt(Pixel pixel)
+        {
+            if (Tabs.Count == 0) return -1;
+            SKRect strip = TabStrip;
+            if (!strip.Contains(pixel.X, pixel.Y)) return -1;
+            return Math.Max(0, Math.Min(Tabs.Count - 1, (int)((pixel.X - strip.Left) / (strip.Width / Tabs.Count))));
+        }
+
         /// <summary>The controls of the panel, top to bottom.</summary>
         public IEnumerable<FigureElement> Controls { get { return rows.Select(r => r.Element); } }
 
@@ -236,9 +315,10 @@ namespace AtlasPlot.Widgets
             if (control == null) throw new ArgumentNullException(nameof(control));
             var slider = control as Slider;
             if (height <= 0) height = slider != null ? (slider.IsVertical ? 140 : 34) : control is ToggleSwitch ? 32 : 34;
-            rows.Add(new Row { Element = control, Height = height });
+            var row = new Row { Element = control, Height = height, Tab = CurrentTab };
+            rows.Add(row);
             control.ZOrder = 950;
-            control.IsVisible = IsOpen;
+            control.IsVisible = IsOpen && Shown(row);
             if (Figure != null) Attach(Figure);
             return control;
         }
@@ -258,7 +338,7 @@ namespace AtlasPlot.Widgets
             Attach(Figure);
             Place(Figure.Input.Width, Figure.Input.Height);
             surface.IsVisible = true;
-            foreach (Row row in rows) row.Element.IsVisible = true;
+            ShowRows();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
             EventHandler handler = Opened;
             if (handler != null) handler(this, EventArgs.Empty);
@@ -283,7 +363,9 @@ namespace AtlasPlot.Widgets
             PanelStyle s = Style;
             PixelRect b = LastRect;
             float w = s.Width;
-            float h = 2 * s.Padding + TitleHeight + rows.Sum(r => r.Height) + s.Gap * Math.Max(0, rows.Count - 1);
+            List<Row> shown = rows.Where(Shown).ToList();
+            float tabs = Tabs.Count > 0 ? s.TabHeight + s.Gap + (string.IsNullOrEmpty(Title) ? -4 : -2) : 0;
+            float h = 2 * s.Padding + TitleHeight + tabs + shown.Sum(r => r.Height) + s.Gap * Math.Max(0, shown.Count - 1);
             PanelSide side = Side;
             if (side == PanelSide.Auto)
             {
@@ -310,8 +392,8 @@ namespace AtlasPlot.Widgets
             float m = (float)Math.Ceiling(s.ShadowBlur * 1.5f + Math.Abs(s.ShadowOffsetY));   // room for the shadow
             surface.Placement = new PixelPlacement(new PixelRect(x - m, x + w + m, y + h + m, y - m));
 
-            float top = y + s.Padding + TitleHeight;
-            foreach (Row row in rows)
+            float top = y + s.Padding + TitleHeight + tabs;
+            foreach (Row row in shown)
             {
                 row.Element.Placement = new PixelPlacement(new PixelRect(x + s.Padding, x + w - s.Padding, top + row.Height, top));
                 top += row.Height + s.Gap;
@@ -427,6 +509,23 @@ namespace AtlasPlot.Widgets
             if (!string.IsNullOrEmpty(Title))
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.TitleFontSize, true, s.TitleColor))
                     ControlPainter.DrawTextMiddle(canvas, Title, r.Left + s.Padding, r.Top + s.Padding + (TitleHeight - 6) / 2, text);
+            if (Tabs.Count > 0)
+            {
+                SKRect strip = TabStrip;
+                float w = strip.Width / Tabs.Count;
+                using (var line = new SKPaint { Color = ControlPainter.Sk(s.TabLineColor), StrokeWidth = 1 })
+                    canvas.DrawLine(strip.Left, (float)Math.Round(strip.Bottom) - 0.5f, strip.Right, (float)Math.Round(strip.Bottom) - 0.5f, line);
+                for (int i = 0; i < Tabs.Count; i++)
+                {
+                    bool chosen = i == selectedTab;
+                    var cell = SKRect.Create(strip.Left + i * w, strip.Top, w, strip.Height);
+                    using (SKPaint text = ControlPainter.Text(s.FontName, s.TitleFontSize - 1, chosen, chosen ? s.TabAccentColor : s.TabTextColor, SKTextAlign.Center))
+                        ControlPainter.DrawTextMiddle(canvas, Tabs[i], cell.MidX, cell.MidY - 1, text);
+                    if (chosen)
+                        using (SKPaint bar = ControlPainter.Fill(s.TabAccentColor))
+                            canvas.DrawRoundRect(new SKRect(cell.Left + 6, strip.Bottom - 2.5f, cell.Right - 6, strip.Bottom + 0.5f), 1.5f, 1.5f, bar);
+                }
+            }
         }
 
         /// <summary>Draws one of the built-in icons in <paramref name="box"/>.</summary>

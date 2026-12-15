@@ -48,6 +48,8 @@ namespace AtlasPlot.Interactivity
         public static readonly Key Space = new Key("Space");
         /// <summary>Home.</summary>
         public static readonly Key Home = new Key("Home");
+        /// <summary>End.</summary>
+        public static readonly Key End = new Key("End");
         /// <summary>Delete.</summary>
         public static readonly Key Delete = new Key("Delete");
         /// <summary>Backspace.</summary>

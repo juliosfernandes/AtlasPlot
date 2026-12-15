@@ -249,6 +249,15 @@ namespace AtlasPlot.Avalonia
         }
 
         /// <inheritdoc/>
+        protected override void OnTextInput(TextInputEventArgs e)
+        {
+            base.OnTextInput(e);
+            if (string.IsNullOrEmpty(e.Text)) return;
+            host.Send(new UA.TextInput(e.Text));   // for a text box in the figure
+            e.Handled = true;
+        }
+
+        /// <inheritdoc/>
         protected override void OnKeyUp(KeyEventArgs e)
         {
             base.OnKeyUp(e);

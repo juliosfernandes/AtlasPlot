@@ -84,6 +84,13 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
   move the range), in a `SliderStyle`. `NumericBox` steps a number with − and +, the wheel, the arrow keys or a
   sideways drag (`ValueChanged`).
+- `TextField` is a one-line text field: a click gives it the keyboard (`figure.Input.KeyboardFocus`), a click elsewhere
+  or Escape takes it away; typing, Backspace, Delete, the arrows, Home, End, Shift to select, Ctrl+A
+  (`TextChanged`, `Submitted` on Enter). The controls send the typed text as `TextInput` actions. A phone's on-screen
+  keyboard does not open for it.
+- `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
+  and swatches (`ColorChanged`, live while dragging).
+- `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`

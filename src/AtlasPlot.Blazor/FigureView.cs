@@ -133,7 +133,12 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(5, "onmousemove", EventCallback.Factory.Create<MouseEventArgs>(this, OnMouseMove));
             b.AddAttribute(6, "onmouseleave", EventCallback.Factory.Create<MouseEventArgs>(this, e => host.Send(new UA.MouseLeave())));
             b.AddAttribute(7, "onwheel", EventCallback.Factory.Create<WheelEventArgs>(this, OnWheel));
-            b.AddAttribute(9, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyDown(ToKey(e.Key)))));
+            b.AddAttribute(9, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, e =>
+            {
+                host.Send(new UA.KeyDown(ToKey(e.Key)));
+                // a printable key is also text, for a text box in the figure
+                if (e.Key != null && e.Key.Length == 1 && !e.CtrlKey && !e.MetaKey && !e.AltKey) host.Send(new UA.TextInput(e.Key));
+            }));
             b.AddAttribute(10, "onkeyup", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyUp(ToKey(e.Key)))));
             b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => host.Input.Reset()));
             b.AddAttribute(14, "onpointerdown", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerDown));

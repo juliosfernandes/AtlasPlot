@@ -273,9 +273,25 @@ namespace AtlasPlot.Interactivity
             return ProcessAction(action) | watched;
         }
 
+        /// <summary>
+        /// The element that gets the keys and the typed text first, wherever the mouse is (a text box being edited),
+        /// or null. An element sets it on itself when clicked and clears it when done.
+        /// </summary>
+        public IInputElement KeyboardFocus { get; set; }
+
         private bool ProcessAction(IUserAction action)
         {
             Keys.Process(action);
+            if (KeyboardFocus != null && (action is IKeyboardAction || action is UserActions.TextInput))
+            {
+                var element = KeyboardFocus as FigureElement;
+                if (element != null && element.Figure != Figure) KeyboardFocus = null;   // removed from the figure
+                else
+                {
+                    InputResult own = KeyboardFocus.Execute(this, action);
+                    if (own.Handled) return own.NeedsRedraw;
+                }
+            }
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it

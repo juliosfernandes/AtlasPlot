@@ -164,4 +164,20 @@ namespace AtlasPlot.Interactivity.UserActions
             return action;
         }
     }
+
+    /// <summary>
+    /// Text typed (one or more characters, after the keyboard layout and dead keys did their work): what a text box
+    /// inserts. Controls send it besides the key presses.
+    /// </summary>
+    public class TextInput : IUserAction
+    {
+        /// <summary><paramref name="text"/> typed.</summary>
+        public TextInput(string text) { Text = text ?? ""; DateTime = DateTime.Now; }
+        /// <summary>The characters typed.</summary>
+        public string Text { get; private set; }
+        /// <inheritdoc/>
+        public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
+        public string Description { get { return "text \"" + Text + "\""; } }
+    }
 }
