@@ -20,6 +20,12 @@ Where each axes goes in its figure is its `Placement`:
   (`CellAlignment.Stretch`) or sits in it at its desired size (`Start`, `Center`, `End`). `Region` places the whole
   table (any placement, an anchor too); `ColumnSpacing`, `RowSpacing` and `Padding` set the gaps. `TextLabel` is a
   line of text for the labels of a form.
+- **containers**: a `ContainerElement` holds other elements (`container.Add(child, height)`): they are placed by it
+  (`ContainerSlot`), clipped to its viewport, drawn above it, and hidden with it or while it is collapsed. Children
+  added before the container is in a figure join it with the container. `ScrollPanel` stacks its children and
+  scrolls them; `GroupBox` is a titled card; `Expander` folds its children away (same `Group`: an accordion);
+  `FloatingWindow` is a window with a title bar that drags it; `Dialog` is modal. Placed by their desired size
+  (an anchor without a height, an Auto table row, another stack) they grow and shrink with their children.
 - **z-order**: an axes with a higher `ZOrder` is drawn over the ones below and receives input first. A 2D inset over a
   3D view, or a 3D view inside a 2D plot, is an axes with a higher z-order and its own axis lines.
 - **linked axes**: `axes.ShareX(other)` / `ShareY(other)` (or `Subplots(rows, columns, shareX: true)`) share the limits

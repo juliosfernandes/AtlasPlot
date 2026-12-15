@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Skia;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Widgets
+{
+    /// <summary>
+    /// A modal dialog drawn in the figure: the figure is dimmed and takes no input while it is open; a card in the
+    /// middle shows a title, a message, any controls added to it, and a row of buttons. Enter presses the first button
+    /// (the default, drawn in the accent color), Escape closes it with no result. <see cref="Closed"/> tells which
+    /// button closed it (<see cref="Result"/>).
+    /// </summary>
+    public class Dialog : StackContainer
+    {
+        private const float ButtonHeight = 32;
+        private readonly Backdrop backdrop;
+        private int hover = -1, pressed = -1;
+
+        /// <summary>A dialog titled <paramref name="title"/> with <paramref name="message"/> and <paramref name="buttons"/> (default: OK).</summary>
+        public Dialog(string title, string message = null, params string[] buttons)
+        {
+            Title = title;
+            Message = message;
+            Buttons = new List<string>(buttons != null && buttons.Length > 0 ? buttons : new[] { "OK" });
+            backdrop = new Backdrop(this);
+            PreferredWidth = 360;
+            Placement = new AnchorPlacement(AnchorEdges.None);   // centered, at its desired size
+            Style = PanelStyle.Light();
+            Style.ShadowBlur = 30;
+            Style.ShadowColor = new Color(0, 0, 0, 70);
+        }
+
+        /// <summary>The title.</summary>
+        public string Title { get; set; }
+        /// <summary>The message under the title (wrapped; null: none).</summary>
+        public string Message { get; set; }
+        /// <summary>The buttons, left to right in reading order; the first is the default (Enter).</summary>
+        public List<string> Buttons { get; private set; }
+        /// <summary>The button that closed it, or null (Escape).</summary>
+        public string Result { get; private set; }
+        /// <summary>How dark the figure gets behind it.</summary>
+        public Color BackdropColor { get; set; } = new Color(17, 24, 39, 110);
+        /// <summary>The look of the default button.</summary>
+        public ControlStyle DefaultButtonStyle { get; set; } = ControlStyle.Accent();
+        /// <summary>The look of the other buttons.</summary>
+        public ControlStyle ButtonStyle { get; set; } = ControlStyle.Light();
+
+        /// <summary>Raised when it closes; <see cref="Result"/> says how.</summary>
+        public event EventHandler Closed;
+
+        /// <inheritdoc/>
+        protected override int DefaultZOrder { get { return 3000; } }
+
+        /// <summary>True while it is shown.</summary>
+        public bool IsOpen { get { return Figure != null; } }
+
+        /// <summary>Shows a dialog in <paramref name="figure"/> and returns it.</summary>
+        public static Dialog Show(Figure figure, string title, string message = null, params string[] buttons)
+        {
+            var dialog = new Dialog(title, message, buttons);
+            dialog.Show(figure);
+            return dialog;
+        }
+
+        /// <summary>Shows this dialog in <paramref name="figure"/>: it takes the keyboard and all the input.</summary>
+        public void Show(Figure figure)
+        {
+            if (figure == null) throw new ArgumentNullException(nameof(figure));
+            Result = null;
+            figure.Add(backdrop, new PixelPlacement(new PixelRect(-100000, 100000, 100000, -100000)));   // all of the figure
+            figure.Add(this, Placement);
+            figure.Input.KeyboardFocus = this;
+            figure.Layout(figure.Input.Width, figure.Input.Height);
+        }
+
+        /// <summary>Closes it with <paramref name="result"/> (a button's text, or null).</summary>
+        public void Close(string result = null)
+        {
+            Figure figure = Figure;
+            if (figure == null) return;
+            Result = result;
+            if (figure.Input.KeyboardFocus == this) figure.Input.KeyboardFocus = null;
+            figure.Remove(this);
+            figure.Remove(backdrop);
+            EventHandler handler = Closed;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        private float MessageHeight
+        {
+            get { return string.IsNullOrEmpty(Message) ? 0 : Lines().Count * Style.TitleFontSize * 1.4f + 6; }
+        }
+
+        private List<string> Lines()
+        {
+            var lines = new List<string>();
+            float max = PreferredWidth - 2 * Style.Padding - 8;
+            using (SKPaint p = ControlPainter.Text(Style.FontName, Style.TitleFontSize - 1, false, Style.TitleColor))
+                foreach (string paragraph in (Message ?? "").Split('\n'))
+                {
+                    string line = "";
+                    foreach (string word in paragraph.Split(' '))
+                    {
+                        string next = line.Length == 0 ? word : line + " " + word;
+                        if (line.Length > 0 && p.MeasureText(next) > max) { lines.Add(line); line = word; }
+                        else line = next;
+                    }
+                    lines.Add(line);
+                }
+            return lines;
+        }
+
+        /// <inheritdoc/>
+        protected override float HeaderHeight { get { return Style.Padding + Style.TitleFontSize + 14 + MessageHeight; } }
+
+        /// <inheritdoc/>
+        protected override float FooterHeight { get { return ButtonHeight + 2 * Style.Padding; } }
+
+        /// <inheritdoc/>
+        public override ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float body = Children.Any(c => c.IsVisible) ? ContentHeight + Style.Padding : 0;
+                return new ScottPlot.PixelSize(PreferredWidth, HeaderHeight + body + FooterHeight);
+            }
+        }
+
+        private SKRect ButtonRect(PixelRect r, int i)
+        {
+            // right-aligned, the default one last (at the right, where the eye ends)
+            float x = r.Right - Style.Padding, y = r.Bottom - Style.Padding - ButtonHeight;
+            for (int k = 0; k < Buttons.Count; k++)
+            {
+                ControlStyle st = k == 0 ? DefaultButtonStyle : ButtonStyle;
+                float w = Math.Max(80, ControlPainter.Measure(Buttons[k], st).Width);
+                if (k == i) return new SKRect(x - w, y, x, y + ButtonHeight);
+                x -= w + 8;
+            }
+            return SKRect.Empty;
+        }
+
+        private int ButtonAt(Pixel p)
+        {
+            for (int i = 0; i < Buttons.Count; i++) if (ButtonRect(LastRect, i).Contains(p.X, p.Y)) return i;
+            return -1;
+        }
+
+        /// <inheritdoc/>
+        protected override InputResult OnFooterInput(UserInputProcessor input, IUserAction action, Pixel pixel)
+        {
+            var button = action as IMouseButtonAction;
+            if (button == null || button.Button != MouseButton.Left) return InputResult.Consumed;
+            int at = ButtonAt(pixel);
+            if (button.IsPressed) { pressed = at; return InputResult.Done; }
+            int was = pressed;
+            pressed = -1;
+            if (was >= 0 && was == at) Close(Buttons[at]);
+            return InputResult.Done;
+        }
+
+        /// <inheritdoc/>
+        protected override bool OnHover(Pixel? pixel)
+        {
+            int now = pixel.HasValue ? ButtonAt(pixel.Value) : -1;
+            if (now == hover) return false;
+            hover = now;
+            return true;
+        }
+
+        /// <inheritdoc/>
+        protected override InputResult OnKey(UserInputProcessor input, Key key)
+        {
+            if (key.Equals(Key.Enter)) { Close(Buttons[0]); return InputResult.Done; }
+            if (key.Equals(Key.Escape)) { Close(null); return InputResult.Done; }
+            return InputResult.Consumed;
+        }
+
+        /// <inheritdoc/>
+        protected override InputResult Execute(UserInputProcessor input, IUserAction action)
+        {
+            if (action is IKeyboardAction && !(action is KeyDown)) return InputResult.Consumed;
+            InputResult r = base.Execute(input, action);
+            // a controller of the dialog (a text field) may take the keyboard; when it lets it go, the dialog takes it back
+            if (Figure != null && input.KeyboardFocus == null) input.KeyboardFocus = this;
+            return r.Handled ? r : InputResult.Consumed;
+        }
+
+        /// <inheritdoc/>
+        protected override void DrawHeader(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            PanelStyle s = Style;
+            float top = rect.Top + s.Padding;
+            DrawTitle(canvas, Title, rect.Left + s.Padding, top + (s.TitleFontSize + 10) / 2, rect.Right - s.Padding);
+            if (string.IsNullOrEmpty(Message)) return;
+            float y = top + s.TitleFontSize + 14 + s.TitleFontSize * 0.7f;
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.TitleFontSize - 1, false, s.TitleColor.WithAlpha(200)))
+                foreach (string line in Lines())
+                {
+                    ControlPainter.DrawTextMiddle(canvas, line, rect.Left + s.Padding, y, text);
+                    y += s.TitleFontSize * 1.4f;
+                }
+        }
+
+        /// <inheritdoc/>
+        protected override void DrawFooter(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            for (int i = 0; i < Buttons.Count; i++)
+            {
+                SKRect b = ButtonRect(rect, i);
+                ControlState state = pressed == i ? ControlState.Pressed : hover == i && !options.Vector ? ControlState.Hover : ControlState.Normal;
+                ControlPainter.Draw(canvas, new PixelRect(b.Left, b.Right, b.Bottom, b.Top), i == 0 ? DefaultButtonStyle : ButtonStyle, state, Buttons[i]);
+            }
+        }
+
+        /// <summary>The dimmed figure behind a dialog: it takes every click, so nothing below reacts.</summary>
+        private sealed class Backdrop : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+        {
+            private readonly Dialog dialog;
+            public Backdrop(Dialog dialog) { this.dialog = dialog; }
+            protected override int DefaultZOrder { get { return dialog.ZOrder - 1; } }
+            public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+            {
+                using (SKPaint fill = ControlPainter.Fill(dialog.BackdropColor))
+                    canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom), fill);
+            }
+            InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action) { return InputResult.Consumed; }
+            void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
+            void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
+        }
+    }
+}

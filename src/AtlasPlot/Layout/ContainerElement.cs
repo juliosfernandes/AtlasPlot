@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot
+{
+    /// <summary>
+    /// An element that holds other elements and places them (a scroll panel, a group box, a floating window, a
+    /// dialog). Its children are elements of the figure like any other, but their place comes from the container
+    /// (<see cref="ContainerSlot"/>), they are clipped to its <see cref="Viewport"/>, drawn above it, and hidden with
+    /// it (or while it is collapsed). Children added before the container is in a figure join it when it is added.
+    /// </summary>
+    public abstract class ContainerElement : FigureElement
+    {
+        private readonly List<FigureElement> children = new List<FigureElement>();
+        private readonly Dictionary<FigureElement, float> heights = new Dictionary<FigureElement, float>();
+
+        /// <summary>The children, in order.</summary>
+        public IReadOnlyList<FigureElement> Children { get { return children; } }
+
+        /// <summary>Adds <paramref name="child"/>, <paramref name="height"/> pixels high (0: its desired height). Returns it.</summary>
+        public T Add<T>(T child, float height = 0) where T : FigureElement
+        {
+            if (child == null) throw new ArgumentNullException(nameof(child));
+            if (!children.Contains(child)) children.Add(child);
+            if (height > 0) heights[child] = height; else heights.Remove(child);
+            child.Placement = new ContainerSlot(this);
+            if (Figure != null) Figure.Add(child, child.Placement);
+            return child;
+        }
+
+        /// <summary>Removes <paramref name="child"/> (from the figure too).</summary>
+        public bool Remove(FigureElement child)
+        {
+            if (!children.Remove(child)) return false;
+            heights.Remove(child);
+            if (child.Figure != null) child.Figure.Remove(child);
+            return true;
+        }
+
+        /// <summary>The height given to <paramref name="child"/>, or 0 (its desired height).</summary>
+        protected float FixedHeight(FigureElement child)
+        {
+            float h;
+            return heights.TryGetValue(child, out h) ? h : 0;
+        }
+
+        /// <summary>The children join <paramref name="figure"/> (the container was just added to it).</summary>
+        internal void AttachChildren(Figure figure)
+        {
+            foreach (FigureElement child in children.ToArray())
+                if (child.Figure == null) figure.Add(child, child.Placement);
+        }
+
+        /// <summary>The rectangle of <paramref name="child"/>, given the container's <paramref name="rect"/>.</summary>
+        protected internal abstract PixelRect ChildRect(FigureElement child, PixelRect rect);
+
+        /// <summary>The part of <paramref name="rect"/> the children are seen in (they are clipped to it).</summary>
+        protected internal virtual PixelRect Viewport(PixelRect rect) { return rect; }
+
+        /// <summary>False while the children are hidden (a collapsed expander or window).</summary>
+        protected internal virtual bool ShowsChildren { get { return true; } }
+    }
+
+    /// <summary>The place of a child in a <see cref="ContainerElement"/>: the container decides it.</summary>
+    public sealed class ContainerSlot : Placement
+    {
+        internal ContainerSlot(ContainerElement container) { Container = container; }
+
+        /// <summary>The container.</summary>
+        public ContainerElement Container { get; private set; }
+
+        /// <inheritdoc/>
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return default(PixelRect); }
+
+        /// <inheritdoc/>
+        public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
+        {
+            return Container.ChildRect(element, rectOf(Container));
+        }
+    }
+}

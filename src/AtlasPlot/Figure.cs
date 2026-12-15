@@ -82,6 +82,8 @@ namespace AtlasPlot
             element.Placement = placement;
             element.Figure = this;
             if (!elements.Contains(element)) elements.Add(element);
+            var container = element as ContainerElement;
+            if (container != null) container.AttachChildren(this);
             return element;
         }
 
@@ -91,6 +93,9 @@ namespace AtlasPlot
             if (element == null || !elements.Remove(element)) return false;
             element.Figure = null;
             foreach (FigureElement child in elements.Where(e => e.Placement is InsetRect && ((InsetRect)e.Placement).Parent == element).ToList())
+                Remove(child);
+            // a container's children leave with it (they stay its children, and come back if it is added again)
+            foreach (FigureElement child in elements.Where(e => e.Placement is ContainerSlot && ((ContainerSlot)e.Placement).Container == element).ToList())
                 Remove(child);
             return true;
         }
@@ -150,17 +155,51 @@ namespace AtlasPlot
                 return rect;
             };
 
+            // a child of a container is shown while the container is, and clipped to its viewport
+            Func<FigureElement, bool> shown = null;
+            shown = e =>
+            {
+                if (!e.IsVisible) return false;
+                var slot = e.Placement as ContainerSlot;
+                return slot == null || (slot.Container.ShowsChildren && slot.Container.Figure == this && shown(slot.Container));
+            };
+            var clips = new Dictionary<FigureElement, PixelRect>();
+            Func<FigureElement, PixelRect> clipOf = null;
+            clipOf = e =>
+            {
+                PixelRect clip;
+                if (clips.TryGetValue(e, out clip)) return clip;
+                var slot = e.Placement as ContainerSlot;
+                clip = slot == null ? Unbounded : Intersect(slot.Container.Viewport(rectOf(slot.Container)), clipOf(slot.Container));
+                clips[e] = clip;
+                return clip;
+            };
+
             var result = new List<ElementLayout>();
             for (int i = 0; i < elements.Count; i++)
             {
                 FigureElement e = elements[i];
                 PixelRect rect = rectOf(e);
                 e.LastRect = rect;
-                if (e.IsVisible) result.Add(new ElementLayout(e, rect, i));
+                if (shown(e)) result.Add(new ElementLayout(e, rect, i, clipOf(e)));
             }
             result.Sort((x, y) => x.Element.ZOrder != y.Element.ZOrder ? x.Element.ZOrder.CompareTo(y.Element.ZOrder) : x.Index.CompareTo(y.Index));
             lastLayout = result;
             return result;
+        }
+
+        private static readonly PixelRect Unbounded = new PixelRect(-1e7f, 1e7f, 1e7f, -1e7f);
+
+        private static PixelRect Intersect(PixelRect a, PixelRect b)
+        {
+            float left = Math.Max(a.Left, b.Left), right = Math.Min(a.Right, b.Right);
+            float top = Math.Max(a.Top, b.Top), bottom = Math.Min(a.Bottom, b.Bottom);
+            return new PixelRect(left, Math.Max(left, right), Math.Max(top, bottom), top);
+        }
+
+        private static bool Hits(ElementLayout item, Pixel pixel)
+        {
+            return item.Element.IsHitTestVisible && item.Rect.Contains(pixel) && item.Clip.Contains(pixel);
         }
 
         /// <summary>
@@ -170,7 +209,7 @@ namespace AtlasPlot
         public FigureElement ElementAt(Pixel pixel)
         {
             for (int i = lastLayout.Count - 1; i >= 0; i--)
-                if (lastLayout[i].Element.IsHitTestVisible && lastLayout[i].Rect.Contains(pixel)) return lastLayout[i].Element;
+                if (Hits(lastLayout[i], pixel)) return lastLayout[i].Element;
             return null;
         }
 
@@ -181,7 +220,7 @@ namespace AtlasPlot
         {
             var found = new List<FigureElement>();
             for (int i = lastLayout.Count - 1; i >= 0; i--)
-                if (lastLayout[i].Element.IsHitTestVisible && lastLayout[i].Rect.Contains(pixel)) found.Add(lastLayout[i].Element);
+                if (Hits(lastLayout[i], pixel)) found.Add(lastLayout[i].Element);
             return found;
         }
 
@@ -200,10 +239,13 @@ namespace AtlasPlot
     /// <summary>An element and the rectangle it occupies in a figure, as <see cref="Figure.Layout"/> returns them.</summary>
     public sealed class ElementLayout
     {
-        internal ElementLayout(FigureElement element, PixelRect rect, int index)
+        internal ElementLayout(FigureElement element, PixelRect rect, int index, PixelRect clip)
         {
-            Element = element; Rect = rect; Index = index;
+            Element = element; Rect = rect; Index = index; Clip = clip;
         }
+
+        /// <summary>Where it can be seen, in figure pixels: the viewport of the containers it is in (unbounded otherwise).</summary>
+        public PixelRect Clip { get; private set; }
 
         /// <summary>The element.</summary>
         public FigureElement Element { get; private set; }
