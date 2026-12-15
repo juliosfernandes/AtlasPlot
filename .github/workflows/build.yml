@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+# a newer push to the same branch cancels the run still going: only the last commit is built, tested and published
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -107,8 +112,6 @@ jobs:
 
   linux:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write   # publishes the Blazor demo to the gh-pages branch on main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -152,10 +155,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # tested without AOT (minutes faster); the site on GitHub Pages is published with AOT by the pages job
       - name: Blazor demo in a headless browser
         run: |
           dotnet workload install wasm-tools-net8 > /dev/null
-          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal
+          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal -p:RunAOTCompilation=false
           dotnet build src/examples/AtlasPlot.Examples.Blazor -c Release -v:minimal
           (cd blazor-out/wwwroot && nohup python3 -m http.server 8000 > /dev/null 2>&1 &)
           pip install -q playwright pillow
@@ -166,11 +170,48 @@ jobs:
         run: |
           test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
           test -f blazor-phone.png && base64 -w 4000 blazor-phone.png | sed 's/^/BP:/' || true
-      # the demo on GitHub Pages: the published site, force-pushed alone to the gh-pages branch, served at /AtlasPlot/
-      - name: Publish the Blazor demo to GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gl-output
+          path: |
+            gl-output
+            avalonia-output
+            blazor.png
+
+  # the site on GitHub Pages, compiled with AOT (the slow part, ~4 min) beside the tests, published when they pass
+  pages-build:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish the Blazor demo with AOT
         run: |
-          site=blazor-out/wwwroot
+          dotnet workload install wasm-tools-net8 > /dev/null
+          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: blazor-out/wwwroot
+          retention-days: 1
+
+  pages:
+    needs: [windows, linux, pages-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # force-pushes the site to the gh-pages branch
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      # the published site alone, force-pushed to the gh-pages branch, served at /AtlasPlot/
+      - name: Publish the Blazor demo to GitHub Pages
+        run: |
+          site=site
           sed -i 's#<base href="/" />#<base href="/AtlasPlot/" />#' $site/index.html
           touch $site/.nojekyll
           cp $site/index.html $site/404.html
@@ -181,11 +222,3 @@ jobs:
           git add -A
           git commit -q -m "Blazor demo from ${GITHUB_SHA}"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: gl-output
-          path: |
-            gl-output
-            avalonia-output
-            blazor.png
