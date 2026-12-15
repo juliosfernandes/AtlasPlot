@@ -155,12 +155,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # tested without AOT (minutes faster); the site on GitHub Pages is published with AOT by the pages job
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}
+      # tested without AOT and with a quick native link (minutes faster); the site on GitHub Pages is published with
+      # AOT and -Oz by the pages jobs
       - name: Blazor demo in a headless browser
+        env:
+          QUICK: -p:EmccCompileOptimizationFlag=-O1 -p:EmccLinkOptimizationFlag=-O1
         run: |
           dotnet workload install wasm-tools-net8 > /dev/null
-          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal -p:RunAOTCompilation=false
-          dotnet build src/examples/AtlasPlot.Examples.Blazor -c Release -v:minimal
+          dotnet publish src/tests/AtlasPlot.Blazor.Demo -c Release -o blazor-out -v:minimal -p:RunAOTCompilation=false $QUICK
+          dotnet build src/examples/AtlasPlot.Examples.Blazor -c Release -v:minimal $QUICK
           (cd blazor-out/wwwroot && nohup python3 -m http.server 8000 > /dev/null 2>&1 &)
           pip install -q playwright pillow
           python3 -m playwright install --with-deps chromium > /dev/null
