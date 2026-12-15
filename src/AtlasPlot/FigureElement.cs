@@ -50,6 +50,12 @@ namespace AtlasPlot
         /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for widgets and overlays.</summary>
         protected virtual int DefaultZOrder { get { return 0; } }
 
+        /// <summary>
+        /// Pixels around the element's rectangle that its drawing may cover, such as a shadow or a focus ring: it is
+        /// clipped to its rectangle grown by them (and still to the viewport of its containers). Input uses the rectangle.
+        /// </summary>
+        protected internal virtual float InkOverflow { get { return 0; } }
+
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
         public bool IsVisible { get; set; } = true;
 

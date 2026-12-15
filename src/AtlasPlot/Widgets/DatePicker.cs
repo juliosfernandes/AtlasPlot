@@ -56,6 +56,8 @@ namespace AtlasPlot.Widgets
         public CultureInfo Culture { get; set; }
         /// <summary>The look of the panel.</summary>
         public PanelStyle Style { get; set; } = PanelStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
         /// <summary>The chosen day's fill.</summary>
         public Color AccentColor { get; set; } = new Color(37, 99, 235);
 

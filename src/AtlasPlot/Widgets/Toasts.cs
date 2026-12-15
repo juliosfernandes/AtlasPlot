@@ -139,6 +139,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look.</summary>
         public ToastStyle Style { get; set; } = ToastStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, 16, 4); } }
 
         /// <summary>Where they stack.</summary>
         public ToastPosition Position { get; set; } = ToastPosition.TopRight;

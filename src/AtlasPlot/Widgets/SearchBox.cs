@@ -139,6 +139,11 @@ namespace AtlasPlot.Widgets
             private readonly SearchBox box;
             private int hover = -1;
 
+            protected internal override float InkOverflow
+            {
+                get { return ControlPainter.ShadowRoom(box.ListStyle.ShadowColor, box.ListStyle.ShadowBlur, box.ListStyle.ShadowOffsetY); }
+            }
+
             public SuggestionList(SearchBox box)
             {
                 this.box = box;

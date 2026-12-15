@@ -59,6 +59,8 @@ namespace AtlasPlot.Widgets
         public string Unit { get; set; }
         /// <summary>The look of the box.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get; set; } = new Color(17, 24, 39);
         /// <summary>Raised when the value changes (from the mouse or from code).</summary>

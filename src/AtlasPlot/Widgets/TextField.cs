@@ -57,6 +57,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look of the box.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return Math.Max(ControlPainter.ShadowRoom(Style), 3); } }
 
         /// <summary>The ring around the box while it is edited.</summary>
         public Color FocusColor { get; set; } = new Color(37, 99, 235);

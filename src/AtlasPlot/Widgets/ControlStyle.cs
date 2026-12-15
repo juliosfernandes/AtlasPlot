@@ -207,6 +207,18 @@ namespace AtlasPlot.Widgets
 
         internal static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
 
+        /// <summary>Pixels a shadow reaches past its shape (for <see cref="FigureElement.InkOverflow"/>).</summary>
+        internal static float ShadowRoom(Color shadow, float blur, float dy)
+        {
+            return shadow.A == 0 || blur <= 0 ? 0 : (float)Math.Ceiling(blur * 1.5f + Math.Abs(dy)) + 1;
+        }
+
+        /// <summary>Pixels the shadow of a control drawn with <paramref name="style"/> reaches past it.</summary>
+        internal static float ShadowRoom(ControlStyle style)
+        {
+            return style == null ? 0 : ShadowRoom(style.ShadowColor, style.ShadowBlur, style.ShadowOffsetY);
+        }
+
         /// <summary>An antialiased text paint (font null: the default font).</summary>
         internal static SKPaint Text(string font, float size, bool bold, Color color, SKTextAlign align = SKTextAlign.Left)
         {

@@ -57,6 +57,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look of the box.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
 
         /// <summary>The look of the panel.</summary>
         public PanelStyle PanelStyle { get; set; } = PanelStyle.Light();
@@ -290,6 +292,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look (background, border, corners, shadow, frosted glass).</summary>
         public PanelStyle Style { get; set; } = PanelStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
 
         /// <summary>Raised when the color changes (live while dragging, and from code).</summary>
         public event EventHandler ColorChanged;

@@ -42,6 +42,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look.</summary>
         public ListStyle Style { get; set; } = ListStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, 2); } }
 
         /// <summary>Which items can be selected.</summary>
         public SelectionMode SelectionMode { get; set; } = SelectionMode.Single;

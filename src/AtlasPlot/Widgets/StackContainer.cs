@@ -25,6 +25,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look of the panel.</summary>
         public PanelStyle Style { get; set; } = PanelStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return DrawsPanel ? ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY) : 0; } }
 
         /// <summary>Width it wants when placed by its desired size, in pixels.</summary>
         public float PreferredWidth { get; set; } = 260;
