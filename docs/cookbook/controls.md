@@ -21,6 +21,7 @@ Recipes on this page:
 - [A long list](#controls-long-list)
 - [The figure as a tree](#controls-figure-tree)
 - [Choices: segmented, combo box, radio](#controls-choices)
+- [Tooltips, a range and a number](#controls-tooltips-range-number)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -635,6 +636,49 @@ Simulate.Click(input, new Pixel(i.Left + 12, i.Top + 28 + 14));                 
 Simulate.Click(input, Center(colormap.LastRect));                                                  // opens the combo box
 PopupMenu menu = figure.Elements.OfType<PopupMenu>().First();
 Simulate.Move(input, Center(menu.ItemRect("Turbo")));
+```
+
+<a id="controls-tooltips-range-number"></a>
+
+## Tooltips, a range and a number
+
+figure.Tooltips() shows a short text where the mouse rests: Set gives one to an element, and Providers give one anywhere (here the coordinates under the mouse in the plot). RangeSlider sets a range with two thumbs (here the X limits; drag between the thumbs to move it). NumericBox steps a number with − and +, the wheel or the arrow keys, or a sideways drag (here the frequency). The mouse rests on the frequency box.
+
+<img src="../images/cookbook/controls-tooltips-range-number.png" alt="Tooltips, a range and a number">
+
+<sub>[PNG](../images/cookbook/controls-tooltips-range-number.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TooltipsRangeNumber`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.74));
+double[] ys = new double[500];
+axes.Plot.Add.Signal(ys, 0.2);
+var frequency = new NumericBox("Frequency", 2, 0.5, 10, 0.5) { Unit = " Hz" };
+Action fill = () => { for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(i * 0.2 * frequency.Value * 0.1); };
+frequency.ValueChanged += (sender, e) => fill();
+fill();
+
+var range = new RangeSlider("X", 0, 100) { Step = 1, MinimumRange = 5, ValueFormat = "0" };
+range.RangeChanged += (sender, e) => axes.Plot.Axes.SetLimitsX(range.LowerValue, range.UpperValue);
+range.SetRange(20, 70);
+figure.Add(range, new FigureRect(0.04, 0.78, 0.92, 0.09));
+figure.Add(frequency, new FigureRect(0.04, 0.89, 0.42, 0.09));
+
+Tooltips tips = figure.Tooltips();
+tips.Delay = 0;   // at once in the picture; half a second by default
+tips.Set(range, "The X limits: drag a thumb, or the part between them");
+tips.Set(frequency, "Frequency of the wave: −/+, the wheel, the arrow keys, or drag sideways");
+tips.Providers.Add(p =>
+{
+    if (!axes.LastRect.Contains(p)) return null;
+    ScottPlot.Coordinates c = axes.GetCoordinates(p);
+    return string.Format("x = {0:0.0}\ny = {1:0.00}", c.X, c.Y);
+});
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+ScottPlot.PixelRect box = frequency.LastRect;
+Simulate.Click(input, new Pixel(box.Right - 10, (box.Top + box.Bottom) / 2));   // + : 2.5 Hz
+Simulate.Move(input, new Pixel((box.Left + box.Right) / 2 + 40, (box.Top + box.Bottom) / 2));
 ```
 
 ---

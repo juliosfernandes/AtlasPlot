@@ -2,7 +2,7 @@
 
 # Cookbook
 
-160 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+161 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -99,6 +99,7 @@
 <tr><td align="center" valign="top"><a href="controls.md#controls-drawn-context-menu"><img src="../images/cookbook/controls-drawn-context-menu.png" width="250" alt="A drawn context menu"><br><sub>A drawn context menu</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-menu-bar-and-dropdown"><img src="../images/cookbook/controls-menu-bar-and-dropdown.png" width="250" alt="A menu bar and a dropdown"><br><sub>A menu bar and a dropdown</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-settings-panel"><img src="../images/cookbook/controls-settings-panel.png" width="250" alt="A settings panel on hover"><br><sub>A settings panel on hover</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="controls.md#controls-panel-styles"><img src="../images/cookbook/controls-panel-styles.png" width="250" alt="Panel styles"><br><sub>Panel styles</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-frosted-glass"><img src="../images/cookbook/controls-frosted-glass.png" width="250" alt="Frosted glass"><br><sub>Frosted glass</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-interactive-legend"><img src="../images/cookbook/controls-interactive-legend.png" width="250" alt="An interactive legend"><br><sub>An interactive legend</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="controls.md#controls-long-list"><img src="../images/cookbook/controls-long-list.png" width="250" alt="A long list"><br><sub>A long list</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-figure-tree"><img src="../images/cookbook/controls-figure-tree.png" width="250" alt="The figure as a tree"><br><sub>The figure as a tree</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-choices"><img src="../images/cookbook/controls-choices.png" width="250" alt="Choices: segmented, combo box, radio"><br><sub>Choices: segmented, combo box, radio</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="controls.md#controls-tooltips-range-number"><img src="../images/cookbook/controls-tooltips-range-number.png" width="250" alt="Tooltips, a range and a number"><br><sub>Tooltips, a range and a number</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
