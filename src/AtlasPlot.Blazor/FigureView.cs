@@ -239,7 +239,8 @@ namespace AtlasPlot.Blazor
             if (firstRender)
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
-                await module.InvokeVoidAsync("init", element);
+                if (self == null) self = DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("init", element, self);
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
                 if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }
@@ -265,7 +266,7 @@ namespace AtlasPlot.Blazor
             glStarted = true;
             try
             {
-                self = DotNetObjectReference.Create(this);
+                if (self == null) self = DotNetObjectReference.Create(this);
                 glContext = glModule.Invoke<IJSInProcessObjectReference>("create", glCanvas, self);
                 glFunctions = new WebGlFunctions(glContext);
                 GL.Use(glFunctions);
@@ -274,6 +275,10 @@ namespace AtlasPlot.Blazor
             }
             catch (Exception ex) { FallBackToSkia(ex); }
         }
+
+        /// <summary>The element changed size (called by atlasplot.js): draws a frame at the new size.</summary>
+        [JSInvokable]
+        public void OnResized() { host.RequestRedraw(); }
 
         /// <summary>
         /// Draws a WebGL2 frame of <paramref name="w"/> × <paramref name="h"/> CSS pixels, <paramref name="scale"/>
@@ -334,8 +339,6 @@ namespace AtlasPlot.Blazor
             if (glFunctions != null) glFunctions.Dispose();
             glFunctions = null;
             glContext = null;
-            if (self != null) self.Dispose();
-            self = null;
         }
 
         // events do not re-render the component (the canvas redraws itself when asked); only the menu does
@@ -358,9 +361,15 @@ namespace AtlasPlot.Blazor
             }
             if (module != null)
             {
+                try { await module.InvokeVoidAsync("dispose", element); }
+                catch (JSDisconnectedException) { }
+                catch (JSException) { }
                 try { await module.DisposeAsync(); }
                 catch (JSDisconnectedException) { }
             }
+            // after the resize observer and the WebGL context are gone: nothing calls back into this view any more
+            if (self != null) self.Dispose();
+            self = null;
         }
 
         #endregion
