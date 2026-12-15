@@ -30,6 +30,12 @@ namespace AtlasPlot.Widgets
         /// <summary>The look of the menu.</summary>
         public MenuStyle MenuStyle { get; set; } = MenuStyle.Light();
 
+        /// <summary>True: the menu is at least as wide as the button (a combo box).</summary>
+        public bool MenuMatchesWidth { get; set; }
+
+        /// <summary>Called right before the menu opens: a subclass can fill <see cref="Items"/> then.</summary>
+        protected virtual void OnOpening() { }
+
         /// <summary>True while its menu is open.</summary>
         public bool IsOpen { get { return open != null && open.IsOpen; } }
 
@@ -37,7 +43,14 @@ namespace AtlasPlot.Widgets
         public PopupMenu Open()
         {
             if (Figure == null) return null;
-            open = new PopupMenu(Items, MenuStyle)
+            OnOpening();
+            MenuStyle style = MenuStyle;
+            if (MenuMatchesWidth)
+            {
+                style = style.Clone();
+                style.MinWidth = LastRect.Width;
+            }
+            open = new PopupMenu(Items, style)
             {
                 Anchor = new Pixel(LastRect.Left, LastRect.Bottom + 4),
                 FlipTop = LastRect.Top - 4,

@@ -75,6 +75,9 @@ the hit test of their axes, so a 3D object behind another does not get the point
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click
   outside). On a touch screen a tap opens it and a tap outside closes it. `panel.Add(control)` stacks any element in
   it; `PanelStyle` (`Light`, `Dark`, `Glass`) is its look, and `Side` where it opens.
+- Choosing one option: `SegmentedControl` (a row of segments with a sliding thumb; `SegmentedStyle` presets `Ios`,
+  `Accent`, `Outline`, `Dark`), `ComboBox` (the chosen option, with a menu of the others) and `RadioGroup` (radio
+  buttons, in a column or a row; `RadioStyle`). Each raises `SelectionChanged`.
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`

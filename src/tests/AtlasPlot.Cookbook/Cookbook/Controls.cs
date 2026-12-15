@@ -462,6 +462,51 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
         }
 
+        [Recipe("Choices: segmented, combo box, radio", "Three ways to choose one option. SegmentedControl is a row of segments with a thumb that slides to the chosen one (SegmentedStyle presets Ios, Accent, Outline, Dark). ComboBox shows the chosen option and drops a menu of the others (here the colormap; the mouse is on Turbo). RadioGroup is a column (or row) of radio buttons (here the interpolation). Each raises SelectionChanged.")]
+        public static void Choices(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0.14, 0.66, 0.86));
+            var data = new double[30, 40];
+            for (int r = 0; r < 30; r++)
+                for (int c = 0; c < 40; c++)
+                    data[r, c] = Math.Sin(c / 5.0) * Math.Cos(r / 4.0);
+            var heatmap = axes.Plot.Add.Heatmap(data);
+            axes.Plot.Axes.Margins(0, 0);
+
+            var tool = new SegmentedControl("Pan", "Zoom", "Select");
+            tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedSegment;
+            figure.Add(tool, new FigureRect(0.02, 0.01, 0.42, 0.08));
+            figure.Add(new SegmentedControl("2D", "3D") { Style = SegmentedStyle.Accent() }, new FigureRect(0.47, 0.01, 0.2, 0.08));
+            figure.Add(new SegmentedControl("Day", "Week", "Month") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 }, new FigureRect(0.7, 0.01, 0.28, 0.08));
+
+            var colormap = new ComboBox("Viridis", "Turbo", "Inferno", "Balance");
+            colormap.SelectionChanged += (sender, e) =>
+            {
+                switch (colormap.SelectedOption)
+                {
+                    case "Turbo": heatmap.Colormap = new ScottPlot.Colormaps.Turbo(); break;
+                    case "Inferno": heatmap.Colormap = new ScottPlot.Colormaps.Inferno(); break;
+                    case "Balance": heatmap.Colormap = new ScottPlot.Colormaps.Balance(); break;
+                    default: heatmap.Colormap = new ScottPlot.Colormaps.Viridis(); break;
+                }
+            };
+            figure.Add(colormap, new FigureRect(0.7, 0.18, 0.28, 0.075));
+
+            var interpolation = new RadioGroup("Nearest", "Smooth");
+            interpolation.SelectionChanged += (sender, e) => heatmap.Smooth = interpolation.SelectedIndex == 1;
+            figure.Add(interpolation, new FigureRect(0.7, 0.62, 0.28, 0.2));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            ScottPlot.PixelRect t = tool.LastRect;
+            Simulate.Click(input, new Pixel(t.Left + 3 + 1.5f * (t.Width - 6) / 3, (t.Top + t.Bottom) / 2));   // "Zoom"
+            ScottPlot.PixelRect i = interpolation.LastRect;
+            Simulate.Click(input, new Pixel(i.Left + 12, i.Top + 28 + 14));                                    // "Smooth"
+            Simulate.Click(input, Center(colormap.LastRect));                                                  // opens the combo box
+            PopupMenu menu = figure.Elements.OfType<PopupMenu>().First();
+            Simulate.Move(input, Center(menu.ItemRect("Turbo")));
+        }
+
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
     }
 }
