@@ -67,6 +67,8 @@ namespace AtlasPlot.WinForms
             host.RedrawRequested += (s, e) => { if (surface != null) surface.Invalidate(); };
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
             host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
+            host.TextEditStarted += (s, session) => BeginNativeEdit(session);
+            host.RedrawRequested += (s, e) => PlaceNativeEdit();
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
@@ -210,6 +212,69 @@ namespace AtlasPlot.WinForms
             HookInput(surface);
             Controls.Add(surface);
         }
+
+        #region Native text editing
+
+        private TextBox nativeBox;
+        private Widgets.TextEditSession nativeSession;
+
+        /// <summary>
+        /// A text field of the figure is being edited: a borderless Windows text box over its text, in its font and
+        /// colors, does the editing (selection, input methods, the clipboard), and hands the text back.
+        /// </summary>
+        private void BeginNativeEdit(Widgets.TextEditSession session)
+        {
+            EndNativeEdit();
+            ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
+            Font font;
+            try { font = new Font(session.FontName, session.FontSize, session.Bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); }
+            catch (ArgumentException) { font = new Font(FontFamily.GenericSansSerif, session.FontSize, GraphicsUnit.Pixel); }
+            var box = new TextBox
+            {
+                BorderStyle = BorderStyle.None,
+                Font = font,
+                Text = session.Text,
+                ForeColor = System.Drawing.Color.FromArgb(fore.R, fore.G, fore.B),
+                BackColor = System.Drawing.Color.FromArgb(back.R, back.G, back.B),   // a Windows text box is opaque
+            };
+            box.TextChanged += (s, e) => session.SetText(box.Text);
+            box.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Escape) { session.End(); e.SuppressKeyPress = true; }
+            };
+            box.LostFocus += (s, e) => session.End();
+            session.Ended += (s, e) => BeginInvoke((Action)(() => { if (nativeSession == session) EndNativeEdit(); }));
+            nativeBox = box;
+            nativeSession = session;
+            PlaceNativeEdit();
+            surface.Controls.Add(box);
+            box.BringToFront();
+            box.Focus();
+            box.Select(Math.Min(session.SelectionStart, box.TextLength), session.SelectionLength);
+        }
+
+        private void PlaceNativeEdit()
+        {
+            if (nativeBox == null || nativeSession == null) return;
+            ScottPlot.PixelRect r = nativeSession.Rect;
+            int h = nativeBox.PreferredHeight;
+            var bounds = new Rectangle((int)Math.Round(r.Left), (int)Math.Round((r.Top + r.Bottom) / 2 - h / 2f), Math.Max(10, (int)Math.Round(r.Width)), h);
+            if (nativeBox.Bounds != bounds) nativeBox.Bounds = bounds;
+        }
+
+        private void EndNativeEdit()
+        {
+            TextBox box = nativeBox;
+            nativeBox = null;
+            nativeSession = null;
+            if (box == null) return;
+            if (box.Parent != null) box.Parent.Controls.Remove(box);
+            box.Dispose();
+            surface.Focus();
+        }
+
+        #endregion
 
         private void FallBackToSkia(Exception reason)
         {

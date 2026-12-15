@@ -103,6 +103,24 @@ namespace AtlasPlot.Widgets
             caret = Math.Max(0, Math.Min(text.Length, start + length));
         }
 
+        /// <summary>The native editing in progress (null: the field edits itself).</summary>
+        internal TextEditSession Session { get; set; }
+
+        /// <summary>The other end of the selection.</summary>
+        internal int SelectionAnchor { get { return anchor; } }
+
+        /// <summary>Where the text is drawn, in figure pixels.</summary>
+        internal PixelRect TextRect
+        {
+            get { SKRect a = TextArea(Box(LastRect)); return new PixelRect(a.Left, a.Right, a.Bottom, a.Top); }
+        }
+
+        internal void RaiseSubmitted()
+        {
+            EventHandler handler = Submitted;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
         /// <summary>Starts editing (takes the keyboard).</summary>
         public void Focus()
         {
@@ -220,6 +238,7 @@ namespace AtlasPlot.Widgets
             }
             if (mouse is MouseMove) return InputResult.Consumed;
             if (!IsFocused) return InputResult.None;
+            if (Session != null) return InputResult.Consumed;   // the native box edits; nothing typed reaches the figure
 
             var typed = action as TextInput;
             if (typed != null)
@@ -307,6 +326,7 @@ namespace AtlasPlot.Widgets
                     canvas.DrawRoundRect(r, radius, radius, ring);
                 }
 
+            if (Session != null && !options.Vector) return;   // a native box shows the text being edited
             SKRect area = TextArea(box);
             canvas.Save();
             canvas.ClipRect(area);
@@ -339,7 +359,7 @@ namespace AtlasPlot.Widgets
         /// <summary>The caret, while the field is edited and the blink is on: drawn alone over a kept frame when the control can.</summary>
         private void DrawCaret(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            if (!IsFocused || !caretOn || options.Vector) return;
+            if (!IsFocused || !caretOn || options.Vector || Session != null) return;
             ControlStyle s = Style;
             SKRect area = TextArea(Box(rect));
             canvas.Save();

@@ -84,11 +84,12 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
   move the range), in a `SliderStyle`. `NumericBox` steps a number with − and +, the wheel, the arrow keys or a
   sideways drag (`ValueChanged`).
-- `TextField` is a one-line text field: a click gives it the keyboard (`figure.Input.KeyboardFocus`), a click elsewhere
-  or Escape takes it away; typing, Backspace, Delete, the arrows, Home, End, Shift to select, Ctrl+A
-  (`TextChanged`, `Submitted` on Enter). The controls send the typed text as `TextInput` actions; in the browser a
-  phone's keyboard opens for it. Its caret blinks: the Skia controls keep the last frame and draw only the caret on
-  it, so the figure is not drawn again for the blink (the GPU paths draw the frame, twice a second, while editing).
+- `TextField` is a one-line text field. In a control (WinForms, Avalonia, the browser) the system edits it: while it
+  has the keyboard, a borderless native text box sits over its text in its font and colors, so selection, input
+  methods, the clipboard and a phone's keyboard behave as everywhere else (`FigureHost.TextEditStarted`,
+  `TextEditSession`); the figure draws the field's box and focus ring. Without a control (an image, a test) the
+  field edits itself: caret, selection, Backspace, Delete, the arrows, Home, End, Ctrl+A. `TextChanged`, and
+  `Submitted` on Enter; a click elsewhere or Escape ends the editing.
 - `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
   and swatches (`ColorChanged`, live while dragging).
 - `ColorPanel` is the chooser itself, as an element that stays in place (`PreferredSize`, `ColorChanged`): a figure

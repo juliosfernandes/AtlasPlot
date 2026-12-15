@@ -67,6 +67,8 @@ namespace AtlasPlot.Avalonia
             host.RedrawRequested += (s, e) => Redraw();
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationWithDialogAsync(overlay); };
+            host.TextEditStarted += (s, session) => Dispatcher.UIThread.Post(() => BeginNativeEdit(session));
+            host.RedrawRequested += (s, e) => Dispatcher.UIThread.Post(PlaceNativeEdit);
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
@@ -154,6 +156,85 @@ namespace AtlasPlot.Avalonia
             Redraw();
         }
 
+        #region Native text editing
+
+        private Panel root;
+        private Canvas editLayer;
+        private TextBox nativeBox;
+        private Widgets.TextEditSession nativeSession;
+
+        /// <summary>Figure pixels per Avalonia unit: the GPU surface counts device pixels.</summary>
+        private double FigureScale { get { return surface is GlSurface ? Scaling : 1; } }
+
+        /// <summary>
+        /// A text field of the figure is being edited: a borderless Avalonia text box over its text, in its font and
+        /// colors, does the editing (selection, input methods, the clipboard), and hands the text back.
+        /// </summary>
+        private void BeginNativeEdit(Widgets.TextEditSession session)
+        {
+            EndNativeEdit();
+            if (!session.IsActive || editLayer == null) return;
+            ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
+            double k = FigureScale;
+            var box = new TextBox
+            {
+                Text = session.Text,
+                FontFamily = new FontFamily(session.FontName),
+                FontSize = session.FontSize / k,
+                FontWeight = session.Bold ? FontWeight.Bold : FontWeight.Normal,
+                Foreground = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(fore.A, fore.R, fore.G, fore.B)),
+                Background = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(back.A, back.R, back.G, back.B)),
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                MinHeight = 0,
+                VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
+            };
+            // no hover or focus look of the theme: the figure draws the field's box and ring
+            box.Resources["TextControlBackgroundPointerOver"] = box.Background;
+            box.Resources["TextControlBackgroundFocused"] = box.Background;
+            box.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(0);
+            box.TextChanged += (s, e) => session.SetText(box.Text);
+            box.KeyDown += (s, e) =>
+            {
+                if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
+                else if (e.Key == global::Avalonia.Input.Key.Escape) { session.End(); e.Handled = true; }
+            };
+            box.LostFocus += (s, e) => session.End();
+            session.Ended += (s, e) => Dispatcher.UIThread.Post(() => { if (nativeSession == session) EndNativeEdit(); });
+            nativeBox = box;
+            nativeSession = session;
+            editLayer.Children.Add(box);
+            PlaceNativeEdit();
+            box.Focus();
+            int start = Math.Min(session.SelectionStart, (session.Text ?? "").Length);
+            box.SelectionStart = start;
+            box.SelectionEnd = start + session.SelectionLength;
+        }
+
+        private void PlaceNativeEdit()
+        {
+            if (nativeBox == null || nativeSession == null) return;
+            ScottPlot.PixelRect r = nativeSession.Rect;
+            double k = FigureScale;
+            double h = Math.Ceiling(nativeSession.FontSize / k * 1.5);
+            Canvas.SetLeft(nativeBox, r.Left / k);
+            Canvas.SetTop(nativeBox, (r.Top + r.Bottom) / 2 / k - h / 2);
+            nativeBox.Width = Math.Max(10, r.Width / k);
+            nativeBox.Height = h;
+        }
+
+        private void EndNativeEdit()
+        {
+            TextBox box = nativeBox;
+            nativeBox = null;
+            nativeSession = null;
+            if (box == null) return;
+            editLayer.Children.Remove(box);
+            Focus();
+        }
+
+        #endregion
+
         private double Scaling
         {
             get { TopLevel top = TopLevel.GetTopLevel(this); return top != null ? top.RenderScaling : 1; }
@@ -162,7 +243,16 @@ namespace AtlasPlot.Avalonia
         private void UseSurface(Control newSurface)
         {
             surface = newSurface;
-            Content = newSurface;
+            // the surface, with a layer above it for the native text box of a text field being edited
+            if (root == null)
+            {
+                root = new Panel();
+                editLayer = new Canvas { ClipToBounds = true };
+                root.Children.Add(newSurface);
+                root.Children.Add(editLayer);
+                Content = root;
+            }
+            else root.Children[0] = newSurface;
             float k = surface is GlSurface ? (float)Scaling : 1f;
             host.SetSize((float)Bounds.Width * k, (float)Bounds.Height * k);
             Redraw();

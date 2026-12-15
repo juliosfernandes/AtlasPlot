@@ -201,6 +201,7 @@
     <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\Slider.cs" />
+    <Compile Include="Widgets\TextEditSession.cs" />
     <Compile Include="Widgets\TextField.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
     <Compile Include="Widgets\Tooltips.cs" />
