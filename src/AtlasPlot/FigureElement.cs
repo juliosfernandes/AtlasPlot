@@ -59,6 +59,31 @@ namespace AtlasPlot
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
         public bool IsVisible { get; set; } = true;
 
+        /// <summary>
+        /// False: the element is drawn on screen but left out of what is saved (PNG, JPEG, SVG and PDF files, the image
+        /// copied to the clipboard) and of the frames of exported videos. The rest of the figure keeps its place, as on
+        /// screen. The elements in a container that is not exported are not exported either. True by default; false for
+        /// the animation player bar, tooltips, toasts and popup menus.
+        /// </summary>
+        public bool IsExported { get; set; } = true;
+
+        /// <summary>False when this element or a container it is in is not exported (<see cref="IsExported"/>).</summary>
+        internal bool IsExportedWithContainers
+        {
+            get
+            {
+                for (FigureElement e = this; e != null; )
+                {
+                    if (!e.IsExported) return false;
+                    var slot = e.Placement as ContainerSlot;
+                    FigureElement next = slot != null ? slot.Container : null;
+                    if (next == e) break;
+                    e = next;
+                }
+                return true;
+            }
+        }
+
         /// <summary>False for elements the mouse goes through (overlays), so the element under them gets the input.</summary>
         public virtual bool IsHitTestVisible { get { return true; } }
 

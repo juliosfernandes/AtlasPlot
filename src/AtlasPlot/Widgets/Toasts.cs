@@ -135,7 +135,7 @@ namespace AtlasPlot.Widgets
         private bool hovered;
         private int hoverPart = -1;   // index * 2 (+1: the action)
 
-        internal Toasts() { Placement = new StackPlacement(this); }
+        internal Toasts() { Placement = new StackPlacement(this); IsExported = false; }
 
         /// <summary>The look.</summary>
         public ToastStyle Style { get; set; } = ToastStyle.Light();

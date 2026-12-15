@@ -50,6 +50,7 @@ namespace AtlasPlot.Widgets
             Items = new List<FigureMenuItem>(items ?? Enumerable.Empty<FigureMenuItem>());
             Style = style ?? MenuStyle.Light();
             Placement = FigureRect.Full;   // it takes the whole figure: a click anywhere else closes it
+            IsExported = false;
         }
 
         /// <summary>The items.</summary>

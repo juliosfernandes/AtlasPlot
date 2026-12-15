@@ -25,6 +25,15 @@ namespace AtlasPlot
 
         /// <summary>Raster files only: drawn at this many times the size and scaled down, for smooth edges. Default 2.</summary>
         public int Supersampling { get; set; } = 2;
+
+        /// <summary>
+        /// Draws the elements that are not exported too (<see cref="FigureElement.IsExported"/> false, such as the
+        /// animation player bar or an open menu): a picture of the figure as it is on screen, for documentation.
+        /// Default false.
+        /// </summary>
+        public bool IncludeAllElements { get; set; }
+
+        internal static bool Exporting(ExportOptions options) { return options == null || !options.IncludeAllElements; }
     }
 
     /// <summary>
@@ -57,7 +66,7 @@ namespace AtlasPlot
             using (var big = SKSurface.Create(new SKImageInfo(w * k, h * k, SKColorType.Rgba8888, SKAlphaType.Premul)))
             {
                 big.Canvas.Scale(k, k);
-                Draw(figure, big.Canvas, width, height, region, new SkiaRenderOptions());
+                Draw(figure, big.Canvas, width, height, region, new SkiaRenderOptions { Export = ExportOptions.Exporting(options) });
                 big.Canvas.Flush();
                 if (k == 1) return big.Snapshot();
                 using (SKImage hi = big.Snapshot())
@@ -110,7 +119,7 @@ namespace AtlasPlot
             {
                 // the SVG is written when the canvas is disposed, so it is disposed before the stream is read
                 using (SKCanvas canvas = SKSvgCanvas.Create(SKRect.Create(region.Width, region.Height), stream))
-                    Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true });
+                    Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true, Export = ExportOptions.Exporting(options) });
                 svg = System.Text.Encoding.UTF8.GetString(stream.ToArray());
             }
             return options != null && options.TextAsPaths ? SvgTextOutlines.Convert(svg) : svg;
@@ -125,7 +134,7 @@ namespace AtlasPlot
             using (SKDocument document = SKDocument.CreatePdf(stream))
             {
                 SKCanvas canvas = document.BeginPage(region.Width, region.Height);
-                Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true });
+                Draw(figure, canvas, width, height, region, new SkiaRenderOptions { Vector = true, Export = ExportOptions.Exporting(options) });
                 document.EndPage();
                 document.Close();
             }

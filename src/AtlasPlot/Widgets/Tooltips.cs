@@ -75,6 +75,7 @@ namespace AtlasPlot.Widgets
         internal Tooltips()
         {
             Placement = FigureRect.Full;
+            IsExported = false;
         }
 
         /// <summary>The look.</summary>
