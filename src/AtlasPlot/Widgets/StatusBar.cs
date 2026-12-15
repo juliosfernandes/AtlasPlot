@@ -26,7 +26,7 @@ namespace AtlasPlot.Widgets
         public bool ShowsPointer { get; set; } = true;
         /// <summary>How coordinates are shown (a .NET number format).</summary>
         public string NumberFormat { get; set; } = "0.###";
-        /// <summary>Makes the text for <paramref name="pixel"/> (null: the default, the coordinates there).</summary>
+        /// <summary>Makes the text for the pixel under the mouse (null: the default, the coordinates there).</summary>
         public Func<Pixel, string> PointerText { get; set; }
         /// <summary>Background.</summary>
         public Color FillColor { get; set; } = new Color(249, 250, 251);

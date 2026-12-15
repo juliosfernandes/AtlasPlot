@@ -241,6 +241,8 @@ namespace AtlasPlot.WinForms
             box.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
+                else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Escape) { session.End(); e.SuppressKeyPress = true; }
             };
             box.LostFocus += (s, e) => session.End();

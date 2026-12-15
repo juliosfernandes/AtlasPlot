@@ -189,14 +189,18 @@
     <Compile Include="Skia\SvgTextOutlines.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
     <Compile Include="Widgets\Button.cs" />
+    <Compile Include="Widgets\ChipGroup.cs" />
     <Compile Include="Widgets\ColorPicker.cs" />
     <Compile Include="Widgets\ColorRangeBar.cs" />
     <Compile Include="Widgets\ComboBox.cs" />
     <Compile Include="Widgets\ControlStyle.cs" />
+    <Compile Include="Widgets\DataGrid.cs" />
+    <Compile Include="Widgets\DatePicker.cs" />
     <Compile Include="Widgets\Dialog.cs" />
     <Compile Include="Widgets\FloatingWindow.cs" />
     <Compile Include="Widgets\HoverPanel.cs" />
     <Compile Include="Widgets\ItemsView.cs" />
+    <Compile Include="Widgets\Knob.cs" />
     <Compile Include="Widgets\LegendView.cs" />
     <Compile Include="Widgets\MenuBar.cs" />
     <Compile Include="Widgets\MenuButton.cs" />
@@ -208,6 +212,7 @@
     <Compile Include="Widgets\ProgressBar.cs" />
     <Compile Include="Widgets\RadioGroup.cs" />
     <Compile Include="Widgets\RangeSlider.cs" />
+    <Compile Include="Widgets\SearchBox.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\Slider.cs" />
     <Compile Include="Widgets\StackContainer.cs" />

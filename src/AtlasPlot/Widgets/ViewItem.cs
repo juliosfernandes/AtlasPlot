@@ -77,6 +77,9 @@ namespace AtlasPlot.Widgets
 
         /// <summary>True to align the texts to the right (numbers).</summary>
         public bool AlignRight { get; set; }
+
+        /// <summary>True when a <see cref="DataGrid"/> does not edit this column.</summary>
+        public bool IsReadOnly { get; set; }
     }
 
     /// <summary>Which items can be selected.</summary>

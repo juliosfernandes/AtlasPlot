@@ -197,6 +197,8 @@ namespace AtlasPlot.Avalonia
             box.KeyDown += (s, e) =>
             {
                 if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
+                else if (e.Key == global::Avalonia.Input.Key.Up && session.SendKey(AtlasPlot.Interactivity.Key.Up)) e.Handled = true;
+                else if (e.Key == global::Avalonia.Input.Key.Down && session.SendKey(AtlasPlot.Interactivity.Key.Down)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Escape) { session.End(); e.Handled = true; }
             };
             box.LostFocus += (s, e) => session.End();
