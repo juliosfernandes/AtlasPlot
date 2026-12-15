@@ -625,6 +625,19 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new ProgressBar("Loading") { IsIndeterminate = true, Style = ProgressStyle.Ring(null, 4) }, new FigureRect(0.68, 0.45, 0.25, 0.45));
         }
 
+        [Recipe("A color panel", "ColorPanel is the color chooser itself, as an element that stays in place: the ColorPicker opens one, and a figure holding only a panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one). PreferredSize gives the size it wants; ColorChanged tells each change, live.")]
+        public static void ColorPanelRecipe(Figure figure)
+        {
+            ScottPlot.PixelSize size = ColorPanel.PreferredSize();
+            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 1));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            line.LineWidth = 3;
+            var panel = new ColorPanel(new Color(22, 163, 74));
+            panel.ColorChanged += (sender, e) => line.Color = panel.Color;
+            line.Color = panel.Color;
+            figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
+        }
+
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
     }
 }

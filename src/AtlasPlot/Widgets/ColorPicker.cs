@@ -17,12 +17,11 @@ namespace AtlasPlot.Widgets
     /// <see cref="Swatches"/>. Dragging in the panel changes the color live (<see cref="ColorChanged"/>); a click outside
     /// or Escape closes it. The box looks the way <see cref="Style"/> says, the panel the way <see cref="PanelStyle"/> says.
     /// </summary>
-    public class ColorPicker : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class ColorPicker : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
     {
         private Color color;
-        private double hue, saturation, brightness;   // kept apart, so a gray keeps its hue while it is dragged
         private bool pressed;
-        private ColorPopup open;
+        private ColorPanel open;
 
         /// <summary>A picker labeled <paramref name="label"/> showing <paramref name="color"/>.</summary>
         public ColorPicker(string label = null, Color? color = null)
@@ -87,26 +86,11 @@ namespace AtlasPlot.Widgets
 
         private void SetColor(Color c, bool fromRgb)
         {
-            if (fromRgb)
-            {
-                double h, sat, v;
-                ToHsv(c, out h, out sat, out v);
-                if (sat > 0) hue = h;
-                saturation = sat;
-                brightness = v;
-            }
+            if (open != null && fromRgb) open.Color = c;   // the open panel follows a color set from code
             if (c.R == color.R && c.G == color.G && c.B == color.B && c.A == color.A) return;
             color = c;
             EventHandler handler = ColorChanged;
             if (handler != null) handler(this, EventArgs.Empty);
-        }
-
-        private void SetHsv(double h, double sat, double v, byte alpha)
-        {
-            hue = h;
-            saturation = Math.Max(0, Math.Min(1, sat));
-            brightness = Math.Max(0, Math.Min(1, v));
-            SetColor(FromHsv(hue, saturation, brightness, alpha), false);
         }
 
         internal static void ToHsv(Color c, out double h, out double s, out double v)
@@ -140,14 +124,41 @@ namespace AtlasPlot.Widgets
         public void Open()
         {
             if (Figure == null) return;
-            foreach (ColorPopup other in Figure.Elements.OfType<ColorPopup>().ToArray()) other.Close();
-            open = new ColorPopup(this);
-            Figure.Add(open, FigureRect.Full);
+            Close();
+            var panel = new ColorPanel(color) { ShowAlpha = ShowAlpha, Style = PanelStyle };
+            panel.Swatches.Clear();
+            panel.Swatches.AddRange(Swatches);
+            ScottPlot.PixelSize size = panel.Size;
+            // below the box, its right edges aligned (above it when there is no room), kept in the figure
+            float fw = Figure.Input.Width, fh = Figure.Input.Height;
+            float x = Math.Max(2, Math.Min(fw - size.Width - 2, LastRect.Right - size.Width));
+            float y = LastRect.Bottom + 6;
+            if (y + size.Height > fh - 2) y = Math.Max(2, LastRect.Top - 6 - size.Height);
+            x = (float)Math.Round(x);
+            y = (float)Math.Round(y);
+            panel.ColorChanged += (sender, e) => SetColor(panel.Color, false);
+            panel.CloseRequested += (sender, e) => Close();
+            open = panel;
+            Figure.Add(panel, new PixelPlacement(new PixelRect(x, x + size.Width, y + size.Height, y)));
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
         }
 
         /// <summary>Closes the panel.</summary>
-        public void Close() { if (open != null) open.Close(); }
+        public void Close()
+        {
+            if (open != null && open.Figure != null) open.Figure.Remove(open);
+            open = null;
+        }
+
+        bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
+        {
+            // a press outside the panel and the box closes the panel (and goes on to what it was for)
+            var button = action as IMouseButtonAction;
+            if (!IsOpen || button == null || !button.IsPressed) return false;
+            if (open.LastRect.Contains(button.Pixel) || LastRect.Contains(button.Pixel)) return false;
+            Close();
+            return true;
+        }
 
         private SKRect Box(PixelRect rect)
         {
@@ -226,198 +237,249 @@ namespace AtlasPlot.Widgets
                         canvas.DrawRect(new SKRect(x, y, Math.Min(r.Right, x + cell), Math.Min(r.Bottom, y + cell)), dark);
             }
         }
+    }
 
-        /// <summary>The panel of a <see cref="ColorPicker"/>.</summary>
-        private sealed class ColorPopup : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    /// <summary>
+    /// The color chooser itself, as an element: a saturation and brightness square, a hue bar, an opacity bar
+    /// (<see cref="ShowAlpha"/>) and a row of <see cref="Swatches"/>, filling its rectangle (see
+    /// <see cref="PreferredSize"/>). Dragging changes <see cref="Color"/> live (<see cref="ColorChanged"/>); Escape
+    /// raises <see cref="CloseRequested"/>. A <see cref="ColorPicker"/> opens one; a figure of its own holding only a
+    /// panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one).
+    /// </summary>
+    public class ColorPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    {
+        private const float Pad = 12, SquareHeight = 140, BarHeight = 12, SwatchSize = 18;
+        private Color color;
+        private double hue, saturation, brightness;   // kept apart, so a gray keeps its hue while it is dragged
+        private int dragging = -1;                     // 0 square, 1 hue, 2 alpha
+
+        /// <summary>A panel showing <paramref name="color"/>.</summary>
+        public ColorPanel(Color? color = null)
         {
-            private const float Width = 232, Pad = 12, BarHeight = 12, SwatchSize = 18;
-            private readonly ColorPicker owner;
-            private int dragging = -1;   // 0 square, 1 hue, 2 alpha
+            SetColor(color ?? new Color(37, 99, 235), true);
+        }
 
-            public ColorPopup(ColorPicker owner)
+        /// <summary>Shows the opacity bar.</summary>
+        public bool ShowAlpha { get; set; } = true;
+
+        /// <summary>Ready-made colors (default: ten bright colors and gray).</summary>
+        public List<Color> Swatches { get; } = new List<Color>
+        {
+            new Color(239, 68, 68), new Color(249, 115, 22), new Color(234, 179, 8), new Color(34, 197, 94), new Color(20, 184, 166),
+            new Color(59, 130, 246), new Color(99, 102, 241), new Color(168, 85, 247), new Color(236, 72, 153), new Color(107, 114, 128),
+        };
+
+        /// <summary>The look (background, border, corners, shadow, frosted glass).</summary>
+        public PanelStyle Style { get; set; } = PanelStyle.Light();
+
+        /// <summary>Raised when the color changes (live while dragging, and from code).</summary>
+        public event EventHandler ColorChanged;
+
+        /// <summary>Raised when Escape is pressed over it: whoever opened it may close it.</summary>
+        public event EventHandler CloseRequested;
+
+        /// <inheritdoc/>
+        protected override int DefaultZOrder { get { return 1000; } }
+
+        /// <summary>The color.</summary>
+        public Color Color
+        {
+            get { return color; }
+            set { SetColor(value, true); }
+        }
+
+        /// <summary>The size the panel wants, in pixels.</summary>
+        public static ScottPlot.PixelSize PreferredSize(bool showAlpha = true, int swatches = 10)
+        {
+            int rows = (swatches + 9) / 10;
+            float h = Pad + SquareHeight + 10 + BarHeight + (showAlpha ? 10 + BarHeight : 0) + (swatches > 0 ? 12 + rows * (SwatchSize + 4) - 4 : 0) + Pad;
+            return new ScottPlot.PixelSize(232, h);
+        }
+
+        /// <summary>The size this panel wants, in pixels.</summary>
+        public ScottPlot.PixelSize Size { get { return PreferredSize(ShowAlpha, Swatches.Count); } }
+
+        private void SetColor(Color c, bool fromRgb)
+        {
+            if (fromRgb)
             {
-                this.owner = owner;
-                Placement = FigureRect.Full;
+                double h, sat, v;
+                ColorPicker.ToHsv(c, out h, out sat, out v);
+                if (sat > 0 && v > 0) hue = h;
+                saturation = sat;
+                brightness = v;
             }
+            if (c.R == color.R && c.G == color.G && c.B == color.B && c.A == color.A) return;
+            color = c;
+            EventHandler handler = ColorChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
 
-            protected override int DefaultZOrder { get { return 1000; } }
+        private void SetHsv(double h, double sat, double v, byte alpha)
+        {
+            hue = h;
+            saturation = Math.Max(0, Math.Min(1, sat));
+            brightness = Math.Max(0, Math.Min(1, v));
+            SetColor(ColorPicker.FromHsv(hue, saturation, brightness, alpha), false);
+        }
 
-            public void Close()
+        private SKRect Panel { get { PixelRect r = LastRect; return new SKRect(r.Left, r.Top, r.Right, r.Bottom); } }
+        private int SwatchRows { get { return (Swatches.Count + 9) / 10; } }
+        private SKRect Square(SKRect p) { return SKRect.Create(p.Left + Pad, p.Top + Pad, p.Width - 2 * Pad, SquareHeight); }
+        private SKRect HueBar(SKRect p) { SKRect q = Square(p); return SKRect.Create(q.Left, q.Bottom + 10, q.Width, BarHeight); }
+        private SKRect AlphaBar(SKRect p) { SKRect h = HueBar(p); return SKRect.Create(h.Left, h.Bottom + 10, h.Width, BarHeight); }
+        private SKRect SwatchRect(SKRect p, int i)
+        {
+            float top = (ShowAlpha ? AlphaBar(p) : HueBar(p)).Bottom + 12;
+            float step = (p.Width - 2 * Pad - SwatchSize) / 9;
+            return SKRect.Create(p.Left + Pad + (i % 10) * step, top + (i / 10) * (SwatchSize + 4), SwatchSize, SwatchSize);
+        }
+
+        private void DragTo(Pixel p)
+        {
+            SKRect panel = Panel;
+            byte alpha = color.A;
+            if (dragging == 0)
             {
-                if (Figure != null) Figure.Remove(this);
-            }
-
-            private int SwatchRows { get { return (owner.Swatches.Count + 9) / 10; } }
-
-            private SKRect Panel
-            {
-                get
-                {
-                    float h = Pad + 140 + 10 + BarHeight + (owner.ShowAlpha ? 10 + BarHeight : 0) + (owner.Swatches.Count > 0 ? 12 + SwatchRows * (SwatchSize + 4) - 4 : 0) + Pad;
-                    PixelRect b = owner.LastRect, area = LastRect;
-                    float x = Math.Max(area.Left + 2, Math.Min(area.Right - Width - 2, b.Right - Width));
-                    float y = b.Bottom + 6;
-                    if (y + h > area.Bottom - 2) y = Math.Max(area.Top + 2, b.Top - 6 - h);
-                    return SKRect.Create((float)Math.Round(x), (float)Math.Round(y), Width, h);
-                }
-            }
-
-            private SKRect Square(SKRect p) { return SKRect.Create(p.Left + Pad, p.Top + Pad, p.Width - 2 * Pad, 140); }
-            private SKRect HueBar(SKRect p) { SKRect q = Square(p); return SKRect.Create(q.Left, q.Bottom + 10, q.Width, BarHeight); }
-            private SKRect AlphaBar(SKRect p) { SKRect h = HueBar(p); return SKRect.Create(h.Left, h.Bottom + 10, h.Width, BarHeight); }
-            private SKRect SwatchRect(SKRect p, int i)
-            {
-                float top = (owner.ShowAlpha ? AlphaBar(p) : HueBar(p)).Bottom + 12;
-                float step = (p.Width - 2 * Pad - SwatchSize) / 9;
-                return SKRect.Create(p.Left + Pad + (i % 10) * step, top + (i / 10) * (SwatchSize + 4), SwatchSize, SwatchSize);
-            }
-
-            private void DragTo(Pixel p)
-            {
-                SKRect panel = Panel;
-                byte alpha = owner.color.A;
-                if (dragging == 0)
-                {
-                    SKRect q = Square(panel);
-                    owner.SetHsv(owner.hue, (p.X - q.Left) / q.Width, 1 - (p.Y - q.Top) / q.Height, alpha);
-                }
-                else if (dragging == 1)
-                {
-                    SKRect h = HueBar(panel);
-                    owner.SetHsv(Math.Max(0, Math.Min(359.9, (p.X - h.Left) / h.Width * 360)), owner.saturation, owner.brightness, alpha);
-                }
-                else if (dragging == 2)
-                {
-                    SKRect a = AlphaBar(panel);
-                    double f = Math.Max(0, Math.Min(1, (p.X - a.Left) / a.Width));
-                    owner.SetHsv(owner.hue, owner.saturation, owner.brightness, (byte)Math.Round(f * 255));
-                }
-            }
-
-            InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
-            {
-                var key = action as KeyDown;
-                if (key != null && key.Key.Equals(Key.Escape)) { Close(); return InputResult.Done; }
-                var mouse = action as IMouseAction;
-                if (mouse == null) return action is IKeyboardAction ? InputResult.Consumed : InputResult.None;
-                var button = mouse as IMouseButtonAction;
-                SKRect panel = Panel;
-                if (button != null && button.Button == MouseButton.Left)
-                {
-                    if (!button.IsPressed)
-                    {
-                        if (dragging < 0) return InputResult.Consumed;
-                        dragging = -1;
-                        return InputResult.Done;
-                    }
-                    Pixel p = button.Pixel;
-                    if (!panel.Contains(p.X, p.Y))
-                    {
-                        Close();
-                        // a press on the picker's own box only closes; elsewhere it goes on to what is there
-                        return owner.LastRect.Contains(p) ? InputResult.Done : InputResult.Redraw;
-                    }
-                    SKRect q = Square(panel), h = HueBar(panel), a = AlphaBar(panel);
-                    q.Inflate(4, 4); h.Inflate(0, 4); a.Inflate(0, 4);
-                    if (q.Contains(p.X, p.Y)) dragging = 0;
-                    else if (h.Contains(p.X, p.Y)) dragging = 1;
-                    else if (owner.ShowAlpha && a.Contains(p.X, p.Y)) dragging = 2;
-                    else
-                    {
-                        for (int i = 0; i < owner.Swatches.Count; i++)
-                            if (SwatchRect(panel, i).Contains(p.X, p.Y)) { owner.SetColor(owner.Swatches[i], true); return InputResult.Done; }
-                        return InputResult.Consumed;
-                    }
-                    DragTo(p);
-                    return InputResult.Primary;
-                }
-                if (dragging >= 0)
-                {
-                    if (mouse is MouseMove) DragTo(mouse.Pixel);
-                    return InputResult.Primary;
-                }
-                return panel.Contains(mouse.Pixel.X, mouse.Pixel.Y) ? InputResult.Consumed : InputResult.None;
-            }
-
-            void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
-            void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
-
-            float IBackdropBlur.BackdropBlur { get { return owner.PanelStyle.BackdropBlur; } }
-
-            IEnumerable<SKRoundRect> IBackdropBlur.BackdropShapes { get { yield return new SKRoundRect(Panel, owner.PanelStyle.CornerRadius); } }
-
-            public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
-            {
-                PanelStyle s = owner.PanelStyle;
-                SKRect panel = Panel;
-                using (var shape = new SKRoundRect(panel, s.CornerRadius))
-                {
-                    ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY);
-                    using (SKPaint fill = ControlPainter.Fill(s.FillColor)) canvas.DrawRoundRect(shape, fill);
-                    if (s.BorderColor.A > 0)
-                        using (SKPaint border = ControlPainter.Stroke(s.BorderColor, s.BorderWidth)) canvas.DrawRoundRect(shape, border);
-                }
-
-                // saturation (across) and brightness (down) at this hue
                 SKRect q = Square(panel);
-                using (var clip = new SKRoundRect(q, 6))
+                SetHsv(hue, (p.X - q.Left) / q.Width, 1 - (p.Y - q.Top) / q.Height, alpha);
+            }
+            else if (dragging == 1)
+            {
+                SKRect h = HueBar(panel);
+                SetHsv(Math.Max(0, Math.Min(359.9, (p.X - h.Left) / h.Width * 360)), saturation, brightness, alpha);
+            }
+            else if (dragging == 2)
+            {
+                SKRect a = AlphaBar(panel);
+                double f = Math.Max(0, Math.Min(1, (p.X - a.Left) / a.Width));
+                SetHsv(hue, saturation, brightness, (byte)Math.Round(f * 255));
+            }
+        }
+
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
+        {
+            var key = action as KeyDown;
+            if (key != null && key.Key.Equals(Key.Escape))
+            {
+                EventHandler handler = CloseRequested;
+                if (handler != null) handler(this, EventArgs.Empty);
+                return InputResult.Done;
+            }
+            var mouse = action as IMouseAction;
+            if (mouse == null) return action is IKeyboardAction ? InputResult.Consumed : InputResult.None;
+            var button = mouse as IMouseButtonAction;
+            SKRect panel = Panel;
+            if (button != null && button.Button == MouseButton.Left)
+            {
+                if (!button.IsPressed)
+                {
+                    if (dragging < 0) return InputResult.Consumed;
+                    dragging = -1;
+                    return InputResult.Done;
+                }
+                Pixel p = button.Pixel;
+                SKRect q = Square(panel), h = HueBar(panel), a = AlphaBar(panel);
+                q.Inflate(4, 4); h.Inflate(0, 4); a.Inflate(0, 4);
+                if (q.Contains(p.X, p.Y)) dragging = 0;
+                else if (h.Contains(p.X, p.Y)) dragging = 1;
+                else if (ShowAlpha && a.Contains(p.X, p.Y)) dragging = 2;
+                else
+                {
+                    for (int i = 0; i < Swatches.Count; i++)
+                        if (SwatchRect(panel, i).Contains(p.X, p.Y)) { SetColor(Swatches[i], true); return InputResult.Done; }
+                    return InputResult.Consumed;
+                }
+                DragTo(p);
+                return InputResult.Primary;
+            }
+            if (dragging >= 0)
+            {
+                if (mouse is MouseMove) DragTo(mouse.Pixel);
+                return InputResult.Primary;
+            }
+            return InputResult.Consumed;   // the wheel and the moves over the panel go nowhere else
+        }
+
+        void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
+        void IHoverable.OnPointerExited(ItemPointerEventArgs e) { }
+
+        float IBackdropBlur.BackdropBlur { get { return Style.BackdropBlur; } }
+
+        IEnumerable<SKRoundRect> IBackdropBlur.BackdropShapes { get { yield return new SKRoundRect(Panel, Style.CornerRadius); } }
+
+        /// <inheritdoc/>
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            PanelStyle s = Style;
+            SKRect panel = Panel;
+            using (var shape = new SKRoundRect(panel, s.CornerRadius))
+            {
+                ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, s.ShadowBlur, s.ShadowOffsetY);
+                using (SKPaint fill = ControlPainter.Fill(s.FillColor)) canvas.DrawRoundRect(shape, fill);
+                if (s.BorderColor.A > 0 && s.BorderWidth > 0)
+                    using (SKPaint border = ControlPainter.Stroke(s.BorderColor, s.BorderWidth)) canvas.DrawRoundRect(shape, border);
+            }
+
+            // saturation (across) and brightness (down) at this hue
+            SKRect q = Square(panel);
+            using (var clip = new SKRoundRect(q, 6))
+            {
+                canvas.Save();
+                canvas.ClipRoundRect(clip, SKClipOperation.Intersect, true);
+                Color pure = ColorPicker.FromHsv(hue, 1, 1);
+                using (var across = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(q.Left, 0), new SKPoint(q.Right, 0), new[] { SKColors.White, ControlPainter.Sk(pure) }, SKShaderTileMode.Clamp) })
+                    canvas.DrawRect(q, across);
+                using (var down = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, q.Top), new SKPoint(0, q.Bottom), new[] { SKColors.Transparent, SKColors.Black }, SKShaderTileMode.Clamp) })
+                    canvas.DrawRect(q, down);
+                canvas.Restore();
+            }
+            DrawHandle(canvas, q.Left + (float)saturation * q.Width, q.Top + (float)(1 - brightness) * q.Height, color.WithAlpha(255));
+
+            SKRect h = HueBar(panel);
+            var hues = new SKColor[7];
+            for (int i = 0; i < 7; i++) hues[i] = ControlPainter.Sk(ColorPicker.FromHsv(Math.Min(359.9, i * 60), 1, 1));
+            using (var paint = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(h.Left, 0), new SKPoint(h.Right, 0), hues, SKShaderTileMode.Clamp) })
+                canvas.DrawRoundRect(h, h.Height / 2, h.Height / 2, paint);
+            DrawHandle(canvas, h.Left + (float)(hue / 360) * h.Width, h.MidY, ColorPicker.FromHsv(hue, 1, 1));
+
+            if (ShowAlpha)
+            {
+                SKRect a = AlphaBar(panel);
+                using (var clip = new SKRoundRect(a, a.Height / 2))
                 {
                     canvas.Save();
                     canvas.ClipRoundRect(clip, SKClipOperation.Intersect, true);
-                    Color pure = FromHsv(owner.hue, 1, 1);
-                    using (var across = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(q.Left, 0), new SKPoint(q.Right, 0), new[] { SKColors.White, ControlPainter.Sk(pure) }, SKShaderTileMode.Clamp) })
-                        canvas.DrawRect(q, across);
-                    using (var down = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, q.Top), new SKPoint(0, q.Bottom), new[] { SKColors.Transparent, SKColors.Black }, SKShaderTileMode.Clamp) })
-                        canvas.DrawRect(q, down);
+                    ColorPicker.DrawChecker(canvas, a);
+                    SKColor solid = ControlPainter.Sk(color.WithAlpha(255));
+                    using (var paint = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(a.Left, 0), new SKPoint(a.Right, 0), new[] { solid.WithAlpha(0), solid }, SKShaderTileMode.Clamp) })
+                        canvas.DrawRect(a, paint);
                     canvas.Restore();
                 }
-                DrawHandle(canvas, q.Left + (float)owner.saturation * q.Width, q.Top + (float)(1 - owner.brightness) * q.Height, owner.color.WithAlpha(255));
-
-                SKRect h = HueBar(panel);
-                var hues = new SKColor[7];
-                for (int i = 0; i < 7; i++) hues[i] = ControlPainter.Sk(FromHsv(Math.Min(359.9, i * 60), 1, 1));
-                using (var paint = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(h.Left, 0), new SKPoint(h.Right, 0), hues, SKShaderTileMode.Clamp) })
-                    canvas.DrawRoundRect(h, h.Height / 2, h.Height / 2, paint);
-                DrawHandle(canvas, h.Left + (float)(owner.hue / 360) * h.Width, h.MidY, FromHsv(owner.hue, 1, 1));
-
-                if (owner.ShowAlpha)
-                {
-                    SKRect a = AlphaBar(panel);
-                    using (var clip = new SKRoundRect(a, a.Height / 2))
-                    {
-                        canvas.Save();
-                        canvas.ClipRoundRect(clip, SKClipOperation.Intersect, true);
-                        DrawChecker(canvas, a);
-                        SKColor solid = ControlPainter.Sk(owner.color.WithAlpha(255));
-                        using (var paint = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(a.Left, 0), new SKPoint(a.Right, 0), new[] { solid.WithAlpha(0), solid }, SKShaderTileMode.Clamp) })
-                            canvas.DrawRect(a, paint);
-                        canvas.Restore();
-                    }
-                    DrawHandle(canvas, a.Left + owner.color.A / 255f * a.Width, a.MidY, owner.color);
-                }
-
-                for (int i = 0; i < owner.Swatches.Count; i++)
-                {
-                    SKRect r = SwatchRect(panel, i);
-                    DrawSwatch(canvas, r, owner.Swatches[i], 5);
-                    Color c = owner.Swatches[i];
-                    if (c.R == owner.color.R && c.G == owner.color.G && c.B == owner.color.B)
-                        using (SKPaint ring = ControlPainter.Stroke(s.TitleColor, 1.5f))
-                        {
-                            SKRect o = r;
-                            o.Inflate(2.5f, 2.5f);
-                            canvas.DrawRoundRect(o, 7, 7, ring);
-                        }
-                }
+                DrawHandle(canvas, a.Left + color.A / 255f * a.Width, a.MidY, color);
             }
 
-            private static void DrawHandle(SKCanvas canvas, float x, float y, Color fill)
+            for (int i = 0; i < Swatches.Count; i++)
             {
-                using (var shadow = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.5f) })
-                    canvas.DrawCircle(x, y + 1, 8, shadow);
-                using (SKPaint white = ControlPainter.Fill(new Color(255, 255, 255))) canvas.DrawCircle(x, y, 8, white);
-                using (SKPaint inner = ControlPainter.Fill(fill)) canvas.DrawCircle(x, y, 5.5f, inner);
+                SKRect r = SwatchRect(panel, i);
+                ColorPicker.DrawSwatch(canvas, r, Swatches[i], 5);
+                Color c = Swatches[i];
+                if (c.R == color.R && c.G == color.G && c.B == color.B)
+                    using (SKPaint ring = ControlPainter.Stroke(s.TitleColor, 1.5f))
+                    {
+                        SKRect o = r;
+                        o.Inflate(2.5f, 2.5f);
+                        canvas.DrawRoundRect(o, 7, 7, ring);
+                    }
             }
+        }
+
+        private static void DrawHandle(SKCanvas canvas, float x, float y, Color fill)
+        {
+            using (var shadow = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.5f) })
+                canvas.DrawCircle(x, y + 1, 8, shadow);
+            using (SKPaint white = ControlPainter.Fill(new Color(255, 255, 255))) canvas.DrawCircle(x, y, 8, white);
+            using (SKPaint inner = ControlPainter.Fill(fill)) canvas.DrawCircle(x, y, 5.5f, inner);
         }
     }
 }
