@@ -20,6 +20,9 @@ Recipes on this page:
 - [Elbow connectors](#shapes-elbow-connectors)
 - [Edit points](#shapes-edit-points-recipe)
 - [The points' context menu](#shapes-points-context-menu)
+- [The shape gallery](#shapes-gallery)
+- [Scribble](#shapes-scribble)
+- [Pictures](#shapes-pictures)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -372,6 +375,93 @@ Simulate.Move(input, new Pixel(1, 1));
 PathShape path = shapes.EditPoints(ellipse);
 Simulate.Drag(input, axes.GetPixel(6, 3), axes.GetPixel(7.5, 3.4));   // the right node
 Simulate.RightClick(input, axes.GetPixel(7.5, 3.4));
+```
+
+<a id="shapes-gallery"></a>
+
+## The shape gallery
+
+Besides rectangles, ellipses and diamonds: triangles (isosceles and right), parallelogram, trapezoid, pentagon, hexagon, octagon, star, arc, pie, block arrow and callout, each with its tool. The yellow handles change their geometry: here every shape is selected to show them.
+
+<img src="../images/cookbook/shapes-gallery.png" alt="The shape gallery">
+
+<sub>[PNG](../images/cookbook/shapes-gallery.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Gallery`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 12, 0, 8);
+ShapeLayer shapes = axes.Shapes;
+Func<double, double, Coordinates> at = (column, row) => new Coordinates(1.5 + 3 * column, 6.8 - 2.4 * row);
+shapes.Add(new TriangleShape(at(0, 0), 2, 1.6));
+shapes.Add(new TriangleShape(at(1, 0), 2, 1.6) { IsRight = true });
+shapes.Add(new ParallelogramShape(at(2, 0), 2.4, 1.4));
+shapes.Add(new TrapezoidShape(at(3, 0), 2.4, 1.4));
+shapes.Add(new RegularPolygonShape(at(0, 1), 2, 1.6, 5));
+shapes.Add(new RegularPolygonShape(at(1, 1), 2.2, 1.6, 6));
+shapes.Add(new RegularPolygonShape(at(2, 1), 2, 1.8, 8));
+shapes.Add(new StarShape(at(3, 1), 2, 1.9));
+shapes.Add(new ArcShape(at(0, 2), 2, 1.8));
+shapes.Add(new PieShape(at(1, 2), 2, 1.8));
+shapes.Add(new BlockArrowShape(at(2, 2), 2.4, 1.4));
+shapes.Add(new CalloutShape(at(3, 2) + new Coordinates(0, 0.3), 2.4, 1.2) { Text = "Hello" });
+shapes.SelectAll();
+```
+
+<a id="shapes-scribble"></a>
+
+## Scribble
+
+The Scribble tool draws by hand while the button is held, as a path simplified to the fewest points that keep the stroke; a scribble that ends where it began is closed.
+
+<img src="../images/cookbook/shapes-scribble.png" alt="Scribble">
+
+<sub>[PNG](../images/cookbook/shapes-scribble.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Scribble`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+UserInputProcessor input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+
+shapes.Tool = ShapeTool.Scribble;
+input.Process(new LeftMouseDown(axes.GetPixel(1, 3)));
+for (int i = 1; i <= 80; i++)   // a spiral drawn by hand
+{
+    double t = i / 80.0 * 4 * Math.PI, r = 0.3 + 0.18 * t;
+    input.Process(new MouseMove(axes.GetPixel(5 + r * Math.Cos(t) - 4 * (1 - i / 80.0), 3 + r * Math.Sin(t))));
+}
+input.Process(new LeftMouseUp(axes.GetPixel(7, 3)));
+```
+
+<a id="shapes-pictures"></a>
+
+## Pictures
+
+ImageShape shows an image (an SKImage, or ImageShape.FromFile) stretched to its box; its corner handles keep its proportions (Shift does not), as pictures in PowerPoint. It turns, flips and saves to JSON (as a PNG) like any shape.
+
+<img src="../images/cookbook/shapes-pictures.png" alt="Pictures">
+
+<sub>[PNG](../images/cookbook/shapes-pictures.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Pictures`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+SkiaSharp.SKImage image;
+using (SkiaSharp.SKSurface surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(160, 100)))
+{
+    using (var paint = new SkiaSharp.SKPaint())
+    {
+        paint.Shader = SkiaSharp.SKShader.CreateLinearGradient(new SkiaSharp.SKPoint(0, 0), new SkiaSharp.SKPoint(160, 100),
+            new[] { new SkiaSharp.SKColor(255, 180, 60), new SkiaSharp.SKColor(200, 40, 120) }, SkiaSharp.SKShaderTileMode.Clamp);
+        surface.Canvas.DrawRect(0, 0, 160, 100, paint);
+    }
+    using (var sun = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.White, IsAntialias = true })
+        surface.Canvas.DrawCircle(110, 40, 18, sun);
+    image = surface.Snapshot();
+}
+ImageShape picture = axes.Shapes.Add(new ImageShape(new Coordinates(5, 3), 4, 2.5, image) { Rotation = -6 });
+axes.Shapes.Select(picture);
 ```
 
 ---
