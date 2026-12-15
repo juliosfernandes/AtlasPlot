@@ -1,0 +1,168 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Containers
+
+Elements that hold other elements: their children are placed by them, clipped to them, and hidden with them. Scroll panels, group boxes and expanders, floating windows, dialogs, and toasts.
+
+Recipes on this page:
+
+- [A scroll panel](#containers-scroll-panel-recipe)
+- [Group boxes and expanders](#containers-expanders)
+- [Floating windows](#containers-floating-windows)
+- [A dialog](#containers-dialog-recipe)
+- [Toasts](#containers-toasts-recipe)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="containers-scroll-panel-recipe"></a>
+
+## A scroll panel
+
+ScrollPanel stacks controls, each as wide as the panel and as high as it wants (or as given), and scrolls them when they do not fit: the wheel, a drag on the panel (a finger) or its scroll bar. Here a side panel anchored to the right, scrolled down a little.
+
+<img src="../images/cookbook/containers-scroll-panel-recipe.png" alt="A scroll panel">
+
+<sub>[PNG](../images/cookbook/containers-scroll-panel-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ScrollPanelRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginRight = 250;
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var panel = new ScrollPanel();
+figure.Add(panel, AnchorPlacement.Right(236, 6));
+panel.Add(new TextLabel("Display") { Bold = true });
+panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
+panel.Add(new ToggleSwitch("Markers"));
+panel.Add(new ToggleSwitch("Legend"));
+panel.Add(new TextLabel("Line") { Bold = true });
+panel.Add(new Slider("Width", 0.5, 6, 1.5)).ValueChanged += (sender, e) => line.LineWidth = (float)((Slider)sender).Value;
+panel.Add(new ColorPicker("Color", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
+panel.Add(new SegmentedControl("Solid", "Dash", "Dot"));
+panel.Add(new TextLabel("Axes") { Bold = true });
+panel.Add(new NumericBox("Ticks", 5, 2, 12));
+panel.Add(new ComboBox("Linear", "Log", "Symlog"));
+panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+Pixel over = new Pixel(panel.LastRect.Left + 40, panel.LastRect.Top + 120);
+input.Process(new MouseWheelDown(over));   // scrolled down a little
+```
+
+<a id="containers-expanders"></a>
+
+## Group boxes and expanders
+
+GroupBox is a card with a title over the controls it stacks. Expander folds its controls away: a click on its header opens or closes it; expanders with the same Group form an accordion (opening one closes the others). Placed by their desired size (here in a ScrollPanel, or an anchor without a height) they shrink to their header when closed.
+
+<img src="../images/cookbook/containers-expanders.png" alt="Group boxes and expanders">
+
+<sub>[PNG](../images/cookbook/containers-expanders.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.Expanders`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginLeft = 270;
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var side = new ScrollPanel { Style = PanelStyle.Light() };
+side.Style.FillColor = new Color(249, 250, 251);
+figure.Add(side, AnchorPlacement.Left(260, 6));
+
+var info = side.Add(new GroupBox("Series"));
+info.Add(new TextLabel("200 points, sine, amplitude 3"));
+var line = side.Add(new Expander("Line", isExpanded: true) { Group = "settings" });
+line.Add(new Slider("Width", 0.5, 6, 2));
+line.Add(new ColorPicker("Color"));
+var markers = side.Add(new Expander("Markers") { Group = "settings" });
+markers.Add(new ToggleSwitch("Show"));
+markers.Add(new NumericBox("Size", 5, 1, 20));
+var axesBox = side.Add(new Expander("Axes") { Group = "settings" });
+axesBox.Add(new ToggleSwitch("Grid", true));
+axesBox.Add(new SegmentedControl("Linear", "Log"));
+foreach (GroupBox box in new GroupBox[] { info, line, markers, axesBox }) box.Style.ShadowColor = ScottPlot.Colors.Transparent;
+```
+
+<a id="containers-floating-windows"></a>
+
+## Floating windows
+
+FloatingWindow is a window drawn in the figure: its title bar drags it (it stays inside the figure), its buttons collapse it to the title bar and close it, and a press brings it in front. Its controls scroll when they do not fit. Add it with figure.Add(window). Here a tool palette was dragged to the right, and a second window is collapsed.
+
+<img src="../images/cookbook/containers-floating-windows.png" alt="Floating windows">
+
+<sub>[PNG](../images/cookbook/containers-floating-windows.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.FloatingWindows`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+
+var tools = new FloatingWindow("Tools", 20, 20, 220, 0);
+tools.Add(new SegmentedControl("Rotate", "Pan", "Zoom"));
+tools.Add(new Slider("Light", 0, 1, 0.7));
+tools.Add(new ToggleSwitch("Edges"));
+tools.Add(new Button("Reset view"));
+figure.Add(tools);
+
+var info = new FloatingWindow("Info", 20, 260, 220, 120) { IsCollapsed = true };
+info.Add(new TextLabel("sin(x) · cos(y)"));
+figure.Add(info);
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+var title = new Pixel(tools.LastRect.Left + 50, tools.LastRect.Top + 16);
+input.Process(new MouseMove(title));
+input.Process(new LeftMouseDown(title));
+input.Process(new MouseMove(new Pixel(title.X + 200, title.Y + 30)));
+input.Process(new MouseMove(new Pixel(title.X + 380, title.Y + 40)));
+input.Process(new LeftMouseUp(new Pixel(title.X + 380, title.Y + 40)));
+```
+
+<a id="containers-dialog-recipe"></a>
+
+## A dialog
+
+Dialog.Show(figure, title, message, buttons) shows a modal dialog: the figure dims and takes no input; Enter presses the first button (the default), Escape closes it with no result; Closed and Result tell which. Controls added to it go between the message and the buttons. The mouse is over Save.
+
+<img src="../images/cookbook/containers-dialog-recipe.png" alt="A dialog">
+
+<sub>[PNG](../images/cookbook/containers-dialog-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DialogRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var dialog = new Dialog("Save the figure", "Choose a name and a format. The image is saved at the size of the figure.", "Save", "Cancel");
+dialog.Add(new TextField("Name", "figure-1"));
+dialog.Add(new SegmentedControl("PNG", "SVG", "PDF"));
+dialog.Closed += (sender, e) => axes.Plot.Title(dialog.Result == null ? "cancelled" : dialog.Result + "d");
+dialog.Show(figure);
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+ScottPlot.PixelRect r = dialog.LastRect;
+Simulate.Move(input, new Pixel(r.Right - 12 - 40, r.Bottom - 12 - 16));   // over Save
+```
+
+<a id="containers-toasts-recipe"></a>
+
+## Toasts
+
+figure.Toasts().Show(message, kind, seconds, actionText, action) shows a notification in a corner: the icon and color of its kind (Info, Success, Warning, Error), a close button, and an action such as Undo. Toasts fade in and go away after their time; the mouse over them pauses it. Position and ToastStyle (Light, Dark, Frosted) change where and how.
+
+<img src="../images/cookbook/containers-toasts-recipe.png" alt="Toasts">
+
+<sub>[PNG](../images/cookbook/containers-toasts-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ToastsRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+Toasts toasts = figure.Toasts();
+toasts.Show("Figure saved as figure-1.png", ToastKind.Success);
+toasts.Show("3 points deleted", ToastKind.Info, 8, "Undo", () => axes.Plot.Title("undone"));
+toasts.Show("The data has gaps: they are drawn as breaks in the line.", ToastKind.Warning);
+toasts.Show("Could not reach the server", ToastKind.Error, 0, "Retry", null);
+```
+
+---
+
+← [Controls and clickable plottables](controls.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
