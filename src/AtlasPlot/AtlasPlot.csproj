@@ -192,11 +192,14 @@
     <Compile Include="Widgets\MenuBar.cs" />
     <Compile Include="Widgets\MenuButton.cs" />
     <Compile Include="Widgets\MenuStyle.cs" />
+    <Compile Include="Widgets\NumericBox.cs" />
     <Compile Include="Widgets\PopupMenu.cs" />
     <Compile Include="Widgets\RadioGroup.cs" />
+    <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\Slider.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
+    <Compile Include="Widgets\Tooltips.cs" />
     <Compile Include="Widgets\ViewItem.cs" />
   </ItemGroup>
   <ItemGroup>

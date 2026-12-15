@@ -507,6 +507,41 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(menu.ItemRect("Turbo")));
         }
 
+        [Recipe("Tooltips, a range and a number", "figure.Tooltips() shows a short text where the mouse rests: Set gives one to an element, and Providers give one anywhere (here the coordinates under the mouse in the plot). RangeSlider sets a range with two thumbs (here the X limits; drag between the thumbs to move it). NumericBox steps a number with − and +, the wheel or the arrow keys, or a sideways drag (here the frequency). The mouse rests on the frequency box.")]
+        public static void TooltipsRangeNumber(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.74));
+            double[] ys = new double[500];
+            axes.Plot.Add.Signal(ys, 0.2);
+            var frequency = new NumericBox("Frequency", 2, 0.5, 10, 0.5) { Unit = " Hz" };
+            Action fill = () => { for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(i * 0.2 * frequency.Value * 0.1); };
+            frequency.ValueChanged += (sender, e) => fill();
+            fill();
+
+            var range = new RangeSlider("X", 0, 100) { Step = 1, MinimumRange = 5, ValueFormat = "0" };
+            range.RangeChanged += (sender, e) => axes.Plot.Axes.SetLimitsX(range.LowerValue, range.UpperValue);
+            range.SetRange(20, 70);
+            figure.Add(range, new FigureRect(0.04, 0.78, 0.92, 0.09));
+            figure.Add(frequency, new FigureRect(0.04, 0.89, 0.42, 0.09));
+
+            Tooltips tips = figure.Tooltips();
+            tips.Delay = 0;   // at once in the picture; half a second by default
+            tips.Set(range, "The X limits: drag a thumb, or the part between them");
+            tips.Set(frequency, "Frequency of the wave: −/+, the wheel, the arrow keys, or drag sideways");
+            tips.Providers.Add(p =>
+            {
+                if (!axes.LastRect.Contains(p)) return null;
+                ScottPlot.Coordinates c = axes.GetCoordinates(p);
+                return string.Format("x = {0:0.0}\ny = {1:0.00}", c.X, c.Y);
+            });
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            ScottPlot.PixelRect box = frequency.LastRect;
+            Simulate.Click(input, new Pixel(box.Right - 10, (box.Top + box.Bottom) / 2));   // + : 2.5 Hz
+            Simulate.Move(input, new Pixel((box.Left + box.Right) / 2 + 40, (box.Top + box.Bottom) / 2));
+        }
+
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
     }
 }
