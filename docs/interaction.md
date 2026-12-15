@@ -91,6 +91,8 @@ the hit test of their axes, so a 3D object behind another does not get the point
   it, so the figure is not drawn again for the blink (the GPU paths draw the frame, twice a second, while editing).
 - `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
   and swatches (`ColorChanged`, live while dragging).
+- `ColorPanel` is the chooser itself, as an element that stays in place (`PreferredSize`, `ColorChanged`): a figure
+  holding only one makes a color chooser for any application, as the WinForms and Blazor property inspectors do.
 - `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
 - `ProgressBar` shows how much is done (`Value`) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
   segment along it, or spins the ring, while a control shows the figure.

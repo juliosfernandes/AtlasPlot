@@ -330,32 +330,36 @@ namespace AtlasPlot.Blazor
                     b.AddContent(77, " auto");
                     b.CloseElement();
                 }
-                b.OpenElement(78, "input");
-                b.AddAttribute(79, "type", "color");
-                b.AddAttribute(80, "value", "#" + rgba[0].ToString("x2") + rgba[1].ToString("x2") + rgba[2].ToString("x2"));
-                b.AddAttribute(81, "disabled", isNull);
-                b.AddAttribute(82, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e =>
-                {
-                    string hex = ((string)e.Value ?? "#000000").TrimStart('#');
-                    if (hex.Length != 6) return Task.CompletedTask;
-                    byte r = Convert.ToByte(hex.Substring(0, 2), 16), g = Convert.ToByte(hex.Substring(2, 2), 16), bl = Convert.ToByte(hex.Substring(4, 2), 16);
-                    return Set(node, p, MakeColor(u, new[] { r, g, bl, rgba[3] }));
-                }));
+                // a swatch and the hex code; a click drops AtlasPlot's own color chooser (a ColorPanel) below
+                bool open = colorNode == node && colorProp == p;
+                string css = string.Format(CultureInfo.InvariantCulture, "rgba({0},{1},{2},{3:0.###})", rgba[0], rgba[1], rgba[2], rgba[3] / 255.0);
+                b.OpenElement(200, "button");
+                b.AddAttribute(201, "class", "ai-swatch");
+                b.AddAttribute(202, "disabled", isNull);
+                b.AddAttribute(203, "title", "Choose a color");
+                b.AddAttribute(204, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => ToggleChooser(node, p, u, rgba)));
+                b.OpenElement(205, "span");
+                b.AddAttribute(206, "style", "background:" + css);
                 b.CloseElement();
-                b.OpenElement(83, "input");
-                b.AddAttribute(84, "type", "number");
-                b.AddAttribute(85, "min", "0");
-                b.AddAttribute(86, "max", "255");
-                b.AddAttribute(87, "title", "opacity (0-255)");
-                b.AddAttribute(88, "value", rgba[3].ToString(CultureInfo.InvariantCulture));
-                b.AddAttribute(89, "disabled", isNull);
-                b.AddAttribute(90, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e =>
-                {
-                    int a;
-                    if (!int.TryParse((string)e.Value, out a)) return Task.CompletedTask;
-                    return Set(node, p, MakeColor(u, new[] { rgba[0], rgba[1], rgba[2], (byte)Math.Max(0, Math.Min(255, a)) }));
-                }));
                 b.CloseElement();
+                b.OpenElement(207, "span");
+                b.AddAttribute(208, "class", "ai-hex");
+                b.AddContent(209, isNull ? "auto" : "#" + rgba[0].ToString("X2") + rgba[1].ToString("X2") + rgba[2].ToString("X2") + (rgba[3] < 255 ? rgba[3].ToString("X2") : ""));
+                b.CloseElement();
+                if (open && colorFigure != null)
+                {
+                    ScottPlot.PixelSize size = AtlasPlot.Widgets.ColorPanel.PreferredSize();
+                    b.OpenElement(210, "div");
+                    b.AddAttribute(211, "class", "ai-chooser");
+                    b.OpenComponent<FigureView>(212);
+                    b.SetKey(colorFigure);
+                    b.AddAttribute(213, "Figure", colorFigure);
+                    b.AddAttribute(214, "Rendering", FigureRendering.Skia);
+                    b.AddAttribute(215, "ShowContextMenu", false);
+                    b.AddAttribute(216, "Style", string.Format(CultureInfo.InvariantCulture, "width:{0}px;height:{1}px", Math.Ceiling(size.Width), Math.Ceiling(size.Height)));
+                    b.CloseComponent();
+                    b.CloseElement();
+                }
                 b.CloseElement();
             }
             else if (IsNumber(u))
@@ -530,6 +534,40 @@ namespace AtlasPlot.Blazor
             return Set(node, p, boxed);
         }
 
+        private Node colorNode;
+        private PropertyInfo colorProp;
+        private Figure colorFigure;
+
+        /// <summary>Opens AtlasPlot's color chooser for property <paramref name="p"/> of <paramref name="node"/> (or closes it).</summary>
+        private void ToggleChooser(Node node, PropertyInfo p, Type type, byte[] rgba)
+        {
+            if (colorNode == node && colorProp == p) { CloseChooser(); return; }
+            var panel = new AtlasPlot.Widgets.ColorPanel(new Color(rgba[0], rgba[1], rgba[2], rgba[3]));
+            panel.Style.ShadowColor = ScottPlot.Colors.Transparent;
+            panel.Style.CornerRadius = 8;
+            ScottPlot.PixelSize size = panel.Size;
+            var figure = new Figure { Padding = 0 };
+            figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(0, size.Width, size.Height, 0)));
+            figure.Input.DrawsContextMenus = false;
+            // live: each change of the panel is set on the property, as the color is dragged
+            panel.ColorChanged += (s, e) =>
+            {
+                Color c = panel.Color;
+                var task = InvokeAsync(() => Set(node, p, MakeColor(type, new[] { c.R, c.G, c.B, c.A })));
+            };
+            panel.CloseRequested += (s, e) => { var task = InvokeAsync(() => { CloseChooser(); StateHasChanged(); }); };
+            colorNode = node;
+            colorProp = p;
+            colorFigure = figure;
+        }
+
+        private void CloseChooser()
+        {
+            colorNode = null;
+            colorProp = null;
+            colorFigure = null;
+        }
+
         private async Task Set(Node node, PropertyInfo p, object value)
         {
             try { p.SetValue(node.Target, value); }
@@ -565,9 +603,13 @@ namespace AtlasPlot.Blazor
 .ai-editor{flex:1;min-width:0;display:flex;align-items:center}
 .ai-editor input[type=number],.ai-editor input[type=text],.ai-editor select{width:100%;min-width:0;font-size:16px;padding:6px;box-sizing:border-box;border:1px solid #ccc;border-radius:6px;background:#fff}
 .ai-editor input[type=checkbox]{width:22px;height:22px}
-.ai-color{display:flex;align-items:center;gap:6px;width:100%}
-.ai-color input[type=color]{width:44px;height:32px;padding:0;border:1px solid #ccc;border-radius:6px;background:#fff}
-.ai-color input[type=number]{width:70px}
+.ai-color{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+.ai-swatch{width:44px;height:30px;padding:3px;border:1px solid #ccc;border-radius:6px;cursor:pointer;
+background:repeating-conic-gradient(#ccc 0% 25%,#fff 0% 50%) 50%/10px 10px}
+.ai-swatch span{display:block;width:100%;height:100%;border-radius:3px}
+.ai-swatch:disabled{opacity:.4;cursor:default}
+.ai-hex{font:12px ui-monospace,monospace;color:#555}
+.ai-chooser{flex-basis:100%;margin:6px 0 4px;border:1px solid #e5e7eb;border-radius:9px;overflow:hidden;width:max-content;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .ai-fields{display:flex;gap:4px;width:100%}
 .ai-fields input{flex:1}
 @media (min-width:1000px){.ai{font-size:13px}.ai-node{min-height:26px}.ai-row{min-height:32px}

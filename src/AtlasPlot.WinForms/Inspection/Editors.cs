@@ -9,20 +9,49 @@ using System.Windows.Forms;
 
 namespace AtlasPlot.WinForms.Inspection
 {
-    /// <summary>ScottPlot colors: a swatch (over a checkerboard, for the alpha) and the color dialog, which keeps the alpha.</summary>
+    /// <summary>
+    /// ScottPlot colors: a swatch (over a checkerboard, for the alpha), and AtlasPlot's own color chooser
+    /// (<see cref="AtlasPlot.Widgets.ColorPanel"/>) dropped down below the row: a saturation and brightness square, hue
+    /// and opacity bars and swatches. The color is kept when the drop-down closes; Escape keeps the old one.
+    /// </summary>
     internal sealed class ColorEditor : UITypeEditor
     {
-        public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext context) { return UITypeEditorEditStyle.Modal; }
+        public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext context) { return UITypeEditorEditStyle.DropDown; }
 
         public override object EditValue(ITypeDescriptorContext context, IServiceProvider provider, object value)
         {
+            var service = provider == null ? null : provider.GetService(typeof(System.Windows.Forms.Design.IWindowsFormsEditorService)) as System.Windows.Forms.Design.IWindowsFormsEditorService;
+            if (service == null) return value;
             ScottPlot.Color current = value is ScottPlot.Color ? (ScottPlot.Color)value : new ScottPlot.Color(0, 0, 0, 255);
-            using (var dialog = new ColorDialog { FullOpen = true, AnyColor = true, Color = Color.FromArgb(current.R, current.G, current.B) })
+            bool cancelled = false;
+            using (FigureControl chooser = MakeChooser(current, () => { cancelled = true; service.CloseDropDown(); }))
             {
-                if (dialog.ShowDialog() != DialogResult.OK) return value;
-                Color c = dialog.Color;
-                return new ScottPlot.Color(c.R, c.G, c.B, current.A);
+                service.DropDownControl(chooser);
+                if (cancelled) return value;
+                var panel = chooser.Figure.Elements.OfType<AtlasPlot.Widgets.ColorPanel>().First();
+                return panel.Color;
             }
+        }
+
+        /// <summary>A small figure holding only a color panel, the size it wants.</summary>
+        internal static FigureControl MakeChooser(ScottPlot.Color color, Action cancel)
+        {
+            var panel = new AtlasPlot.Widgets.ColorPanel(color);
+            panel.Style.CornerRadius = 0;
+            panel.Style.BorderWidth = 0;
+            panel.Style.ShadowColor = ScottPlot.Colors.Transparent;
+            panel.CloseRequested += (s, e) => cancel();
+            ScottPlot.PixelSize size = panel.Size;
+            var figure = new Figure { Padding = 0 };
+            figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(0, size.Width, size.Height, 0)));
+            figure.Input.DrawsContextMenus = false;
+            var control = new FigureControl(FigureRendering.Skia)
+            {
+                Figure = figure,
+                ShowContextMenu = false,
+                Size = new Size((int)Math.Ceiling(size.Width), (int)Math.Ceiling(size.Height)),
+            };
+            return control;
         }
 
         public override bool GetPaintValueSupported(ITypeDescriptorContext context) { return true; }
