@@ -339,7 +339,7 @@ namespace AtlasPlot.Shapes
 
         #region creating
 
-        private static Shape2D NewShape(ShapeTool tool)
+        internal static Shape2D NewShape(ShapeTool tool)
         {
             switch (tool)
             {
