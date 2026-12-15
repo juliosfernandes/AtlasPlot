@@ -97,6 +97,19 @@ namespace AtlasPlot
 
         private double rawAzimuth, rawElevation, snappedAzimuth = float.NaN, snappedElevation = float.NaN;
 
+        /// <summary>
+        /// Turns the camera to <paramref name="azimuth"/> and <paramref name="elevation"/> (degrees), keeping its zoom and
+        /// target; views shared with other axes follow.
+        /// </summary>
+        public void SetOrientation(double azimuth, double elevation)
+        {
+            EnsureFitted();
+            Plot.Camera.Azimuth = azimuth;
+            Plot.Camera.Elevation = elevation;
+            AutoZoomOnRender = false;
+            PushView();
+        }
+
         /// <inheritdoc/>
         public void Pan(float dx, float dy)
         {

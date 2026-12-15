@@ -102,6 +102,13 @@ the hit test of their axes, so a 3D object behind another does not get the point
   Escape, `Closed` and `Result`).
 - `figure.Toasts().Show(message, kind, seconds, actionText, action)` shows a notification in a corner (`Position`,
   `ToastStyle`), with the icon of its kind, a close button and an optional action; the mouse over it pauses its time.
+- For plots: `ViewCube.AddTo(axes3d)` (the CAD navigation cube: click a face, an edge or a corner to look from
+  there), `NavigationPad.AddTo(axes)` (joystick, arrows, zoom and home buttons for a touch screen),
+  `OverviewNavigator.AddTo(main, overview)` (a window over an overview plot that sets the main plot's X range),
+  `StatusBar.AddTo(figure)` (what is under the mouse, and the application's `Items`), `ColorRangeBar` (an
+  interactive colorbar: drag its handles to set the range the colors spread over), `ColormapPicker` (a combo box of
+  colormaps with their gradients; menu items take an `Icon`), and `LegendView(axes)` (the legend as a list: check
+  boxes show and hide plottables, `PlottableHovered`).
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`

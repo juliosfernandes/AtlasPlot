@@ -89,6 +89,7 @@
     <Compile Include="Cookbook3D\Transforms.cs" />
     <Compile Include="Cookbook3D\TriSurfacesAndScatter.cs" />
     <Compile Include="Cookbook\Animations.cs" />
+    <Compile Include="Cookbook\Containers.cs" />
     <Compile Include="Cookbook\Controls.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
     <Compile Include="Cookbook\HitTests.cs" />

@@ -68,6 +68,9 @@ namespace AtlasPlot.Widgets
             }
         }
 
+        /// <summary>Room before the text in the box, for a picture a subclass draws there.</summary>
+        protected virtual float TextIndent { get { return 0; } }
+
         /// <inheritdoc/>
         protected override void OnOpening()
         {
@@ -91,7 +94,7 @@ namespace AtlasPlot.Widgets
             {
                 canvas.Save();
                 canvas.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right - Style.PaddingX - 12, rect.Bottom));
-                ControlPainter.DrawTextMiddle(canvas, text, rect.Left + Style.PaddingX, midY, paint);
+                ControlPainter.DrawTextMiddle(canvas, text, rect.Left + Style.PaddingX + TextIndent, midY, paint);
                 canvas.Restore();
             }
             float cx = rect.Right - Style.PaddingX + 2;

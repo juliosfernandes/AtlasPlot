@@ -591,6 +591,15 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public bool? IsChecked { get; set; }
 
+        /// <summary>
+        /// A picture drawn before the text in drawn menus (a colormap's gradient, a color, an icon): the canvas and the
+        /// square to fill. Null: none. Native menus show no picture.
+        /// </summary>
+        public Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> Icon { get; set; }
+
+        /// <summary>Width of the <see cref="Icon"/> in drawn menus, in pixels (0: a square).</summary>
+        public float IconWidth { get; set; }
+
         /// <summary>Items of a submenu that opens beside this one (drawn menus), or null.</summary>
         public List<FigureMenuItem> Items { get; set; }
 

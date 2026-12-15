@@ -103,7 +103,7 @@ namespace AtlasPlot.Widgets
             {
                 bool changed = ClearSelection(value);
                 if (value != null && !value.IsSelected) { value.IsSelected = true; changed = true; }
-                Refresh();
+                RefreshRows();
                 int row = IndexOf(value);
                 focus = anchor = row;
                 if (row >= 0) ScrollIntoView(value);
@@ -125,7 +125,7 @@ namespace AtlasPlot.Widgets
         {
             if (item == null) return;
             if (IsTree) foreach (ViewItem parent in PathTo(item).Where(p => p != item)) parent.IsExpanded = true;
-            Refresh();
+            RefreshRows();
             int row = IndexOf(item);
             if (row < 0) return;
             SKRect content = Content(LastRect);
@@ -138,7 +138,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Where <paramref name="item"/>'s row is, in figure pixels (empty when it is not shown): for tests and recipes.</summary>
         public PixelRect ItemRect(ViewItem item)
         {
-            Refresh();
+            RefreshRows();
             int i = IndexOf(item);
             if (i < 0) return default(PixelRect);
             SKRect r = RowRect(Content(LastRect), i);
@@ -147,7 +147,7 @@ namespace AtlasPlot.Widgets
 
         #region Rows and geometry
 
-        private void Refresh()
+        private void RefreshRows()
         {
             rows.Clear();
             foreach (ViewItem item in Items) AddRows(item, 0);
@@ -270,7 +270,7 @@ namespace AtlasPlot.Widgets
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
-            Refresh();
+            RefreshRows();
             var mouse = action as IMouseAction;
             var button = mouse as IMouseButtonAction;
 
@@ -379,7 +379,7 @@ namespace AtlasPlot.Widgets
         {
             item.IsExpanded = !item.IsExpanded;
             OnExpandedChanged(item);
-            Refresh();
+            RefreshRows();
         }
 
         /// <summary>Called when a node is expanded or collapsed (by the user).</summary>
@@ -481,9 +481,9 @@ namespace AtlasPlot.Widgets
         #region Drawing
 
         /// <inheritdoc/>
-        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            Refresh();
+            RefreshRows();
             ListStyle s = Style;
             SKRect box = Box(rect);
             using (var shape = new SKRoundRect(box, s.CornerRadius))
