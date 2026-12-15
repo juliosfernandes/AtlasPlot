@@ -54,6 +54,16 @@ namespace AtlasPlot.OpenGL
         /// <summary>A new frame: batches are matched with last frame's from the first one again.</summary>
         public void BeginFrame() { nextSlot = 0; pending.Clear(); pendingQuads = 0; }
 
+        /// <summary>
+        /// True if <paramref name="quads"/> waits in the pending batch: its vertices are read when the batch is taken,
+        /// so it must not be uploaded again before.
+        /// </summary>
+        public bool Contains(GlStrokeMesh quads)
+        {
+            foreach (Entry e in pending) if (ReferenceEquals(e.Quads, quads)) return true;
+            return false;
+        }
+
         /// <summary>True if <paramref name="quads"/> can join the pending batch (else take the batch first).</summary>
         public bool Fits(GlStrokeMesh quads, Matrix4x4 toClip, Vector2 viewport, DepthMode depth)
         {

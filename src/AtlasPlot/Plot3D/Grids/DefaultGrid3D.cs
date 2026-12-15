@@ -139,7 +139,14 @@ namespace AtlasPlot.Plot3D.Grids
 
         private static DrawStyle Lines(LineStyle style, bool background)
         {
-            return new DrawStyle { Color = style.Color, LineWidth = style.Width, Background = background };
+            // the grid and the back edges are tested against the panes but write no depth: a grid line at a limit lies
+            // on a box edge, and the two, rasterized as different quads, fought for the same depth on GPUs (dashed
+            // edges). The data drawn after them still covers them
+            return new DrawStyle
+            {
+                Color = style.Color, LineWidth = style.Width, Background = background,
+                Depth = background ? DepthMode.ReadOnly : DepthMode.Normal,
+            };
         }
 
         private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout3D lay, Tick[] xt, Tick[] yt, Tick[] zt, Vector3 scale)

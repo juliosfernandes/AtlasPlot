@@ -61,7 +61,7 @@ namespace AtlasPlot.Widgets
         public string[] FaceNames { get; set; } = { "Top", "Bottom", "Front", "Back", "Right", "Left" };
 
         /// <summary>Color of the faces.</summary>
-        public Color FaceColor { get; set; } = new Color(243, 244, 246, 235);
+        public Color FaceColor { get; set; } = new Color(243, 244, 246);
         /// <summary>Color of the part under the mouse.</summary>
         public Color HoverColor { get; set; } = new Color(96, 165, 250, 220);
         /// <summary>Color of the edges and the names.</summary>
@@ -227,21 +227,32 @@ namespace AtlasPlot.Widgets
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             Build(rect);
-            using (SKPaint face = ControlPainter.Fill(FaceColor))
-            using (SKPaint hot = ControlPainter.Fill(HoverColor))
-            using (SKPaint thin = ControlPainter.Stroke(EdgeColor.WithAlpha(60), 0.8f))
+            Vec view, right, up;
+            Basis(out view, out right, out up);
+            // each visible face is filled whole (no seams between its parts), shaded by how much it turns away
+            var faces = new List<int>();
+            for (int f = 0; f < 6; f++) if (outlines[f] != null) faces.Add(f);
+            faces.Sort((x, y) => Normals[x].Dot(view).CompareTo(Normals[y].Dot(view)));
             using (var path = new SKPath())
+            using (SKPaint fill = ControlPainter.Fill(FaceColor))
             {
-                for (int i = 0; i < regions.Count; i++)
+                foreach (int f in faces)
                 {
+                    float shade = (float)(0.86 + 0.14 * Normals[f].Dot(view));
+                    fill.Color = new SKColor((byte)(FaceColor.R * shade), (byte)(FaceColor.G * shade), (byte)(FaceColor.B * shade), FaceColor.A);
                     path.Reset();
-                    path.AddPoly(regions[i].Corners, true);
-                    canvas.DrawPath(path, i == hover && !options.Vector ? hot : face);
-                    canvas.DrawPath(path, thin);
+                    path.AddPoly(outlines[f], true);
+                    canvas.DrawPath(path, fill);
                 }
+                if (hover >= 0 && hover < regions.Count && !options.Vector)
+                    using (SKPaint hot = ControlPainter.Fill(HoverColor))
+                    {
+                        path.Reset();
+                        path.AddPoly(regions[hover].Corners, true);
+                        canvas.DrawPath(path, hot);
+                    }
             }
-            // the outline of each visible face, and its name
-            using (SKPaint edge = ControlPainter.Stroke(EdgeColor, 1.2f))
+            // the names, squeezed with their face as it turns away, then the edges over everything
             using (SKPaint text = ControlPainter.Text(null, Math.Max(8, CubeArea(rect).Width * 0.11f), true, EdgeColor, SKTextAlign.Center))
                 foreach (Region r in regions)
                 {
@@ -249,24 +260,21 @@ namespace AtlasPlot.Widgets
                     float sx = 0, sy = 0;
                     foreach (SKPoint p in r.Corners) { sx += p.X; sy += p.Y; }
                     SKPoint c = new SKPoint(sx / 4, sy / 4);
-                    // the name, squeezed with the face as it turns away
                     float w = Math.Abs(r.Corners[1].X - r.Corners[0].X) + Math.Abs(r.Corners[3].X - r.Corners[0].X);
-                    if (w > 6)
-                    {
-                        canvas.Save();
-                        canvas.Translate(c.X, c.Y);
-                        float squeeze = Math.Min(1, w / Math.Max(1, text.MeasureText(FaceNames[r.Face]) * 0.9f));
-                        canvas.Scale(squeeze, 1);
-                        ControlPainter.DrawTextMiddle(canvas, FaceNames[r.Face], 0, 0, text);
-                        canvas.Restore();
-                    }
-                    if (outlines[r.Face] != null)
-                        using (var outline = new SKPath())
-                        {
-                            outline.AddPoly(outlines[r.Face], true);
-                            canvas.DrawPath(outline, edge);
-                        }
+                    if (w <= 6) continue;
+                    canvas.Save();
+                    canvas.Translate(c.X, c.Y);
+                    float squeeze = Math.Min(1, w / Math.Max(1, text.MeasureText(FaceNames[r.Face]) * 0.9f));
+                    canvas.Scale(squeeze, 1);
+                    ControlPainter.DrawTextMiddle(canvas, FaceNames[r.Face], 0, 0, text);
+                    canvas.Restore();
                 }
+            using (SKPaint edge = ControlPainter.Stroke(EdgeColor, 1.2f))
+            using (var outline = new SKPath())
+            {
+                foreach (int f in faces) outline.AddPoly(outlines[f], true);
+                canvas.DrawPath(outline, edge);
+            }
             // the house button
             SKRect home = HomeButton(rect);
             if (hoverHome && !options.Vector)

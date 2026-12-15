@@ -306,6 +306,11 @@ namespace AtlasPlot.OpenGL
             if (!cache.TryGetValue(mesh, out quads)) { quads = new GlStrokeMesh(); cache[mesh] = quads; }
             if (quads.UploadedVersion != mesh.Version)
             {
+                // the same mesh object can come back with new vertices in one frame (the scratch mesh of axis lines,
+                // tick marks and legend boxes): draw what the pending batch holds of it before it is overwritten.
+                // Otherwise the earlier strokes were lost and the new ones drawn twice, once with the earlier
+                // transform, as stray short lines (or, matched with last frame's batch, last frame's ticks).
+                if (strokes.Contains(quads)) FlushStrokes();
                 long start = GlFrameProfile.Now();
                 quads.Upload(mesh, kind);
                 UploadCount++;
