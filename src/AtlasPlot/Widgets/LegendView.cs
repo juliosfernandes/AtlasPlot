@@ -78,7 +78,7 @@ namespace AtlasPlot.Widgets
             return item.MarkerFillColor;
         }
 
-        private static bool IsVisible(object plottable)
+        private static bool IsShown(object plottable)
         {
             var p2 = plottable as ScottPlot.IPlottable;
             var p3 = plottable as IPlottable3D;
@@ -95,7 +95,7 @@ namespace AtlasPlot.Widgets
             {
                 ViewItem row = Add(entry.Value.LabelText);
                 row.Swatch = ColorOf(entry.Value);
-                row.IsChecked = IsVisible(entry.Key);
+                row.IsChecked = IsShown(entry.Key);
                 row.Tag = entry.Key;
             }
         }
@@ -112,7 +112,7 @@ namespace AtlasPlot.Widgets
                 for (int i = 0; i < Items.Count && i < entries.Count; i++)
                 {
                     Items[i].Swatch = ColorOf(entries[i].Value);
-                    Items[i].IsChecked = IsVisible(entries[i].Key);
+                    Items[i].IsChecked = IsShown(entries[i].Key);
                 }
             }
             base.Render(canvas, rect, options);

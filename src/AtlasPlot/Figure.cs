@@ -84,6 +84,7 @@ namespace AtlasPlot
             if (!elements.Contains(element)) elements.Add(element);
             var container = element as ContainerElement;
             if (container != null) container.AttachChildren(this);
+            element.OnAdded();
             return element;
         }
 

@@ -68,6 +68,9 @@ namespace AtlasPlot.Widgets
         /// <summary>A copy to change without touching this one.</summary>
         public SliderStyle Clone() { return (SliderStyle)MemberwiseClone(); }
 
+        /// <summary>The default look on a light background (<see cref="Modern"/>).</summary>
+        public static SliderStyle Light() { return Modern(); }
+
         /// <summary>A white thumb ringed in <paramref name="color"/> (default blue).</summary>
         public static SliderStyle Modern(Color? color = null)
         {
@@ -127,7 +130,7 @@ namespace AtlasPlot.Widgets
     /// move it too while the mouse is over it. <see cref="ValueChanged"/> tells when it changes. Horizontal, the label
     /// is at the left and the value at the right; vertical, above and below. Its look is a <see cref="SliderStyle"/>.
     /// </summary>
-    public class Slider : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class Slider : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -179,14 +182,14 @@ namespace AtlasPlot.Widgets
         /// <summary>How the value is shown (a .NET format, "0.##" by default; "0%" shows 0.5 as 50%).</summary>
         public string ValueFormat { get; set; } = "0.##";
 
-        /// <summary>True for a vertical slider (the minimum at the bottom).</summary>
-        public bool IsVertical { get; set; }
+        /// <summary>Horizontal (the default) or vertical (the minimum at the bottom).</summary>
+        public Orientation Orientation { get; set; }
+
+        private bool IsVertical { get { return Orientation == Orientation.Vertical; } }
 
         /// <summary>The look.</summary>
         public SliderStyle Style { get; set; } = SliderStyle.Modern();
 
-        /// <summary>False to show it faded and ignore the mouse.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }

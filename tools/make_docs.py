@@ -39,6 +39,7 @@ PAGES = [
     ('layout.md', 'Layout'),
     ('plottables.md', 'Plottables'),
     ('interaction.md', 'Interaction'),
+    ('controls.md', 'Controls'),
     ('colors-and-themes.md', 'Colors & themes'),
     ('rendering.md', 'Rendering & export'),
     ('architecture.md', 'Architecture'),

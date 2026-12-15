@@ -90,6 +90,20 @@ namespace AtlasPlot.Widgets
         /// <summary>A copy to change without touching this one.</summary>
         public ToggleStyle Clone() { return (ToggleStyle)MemberwiseClone(); }
 
+        /// <summary>The default look on a light background (<see cref="Ios"/>).</summary>
+        public static ToggleStyle Light() { return Ios(); }
+
+        /// <summary>The default look on a dark background.</summary>
+        public static ToggleStyle Dark()
+        {
+            ToggleStyle s = Ios(new Color(48, 209, 88));
+            s.TrackOffColor = new Color(75, 85, 99);
+            s.LabelColor = new Color(243, 244, 246);
+            s.OffTextColor = new Color(209, 213, 219);
+            s.HoverOverlay = new Color(255, 255, 255, 18);
+            return s;
+        }
+
         /// <summary>A round switch, green when on, with a white knob that fills the track (as on iOS).</summary>
         public static ToggleStyle Ios(Color? onColor = null)
         {
@@ -160,7 +174,7 @@ namespace AtlasPlot.Widgets
     /// it or its label flips <see cref="IsOn"/> and raises <see cref="Toggled"/>; the knob slides. Its look is a
     /// <see cref="ToggleStyle"/> (<see cref="ToggleStyle.Ios"/> by default).
     /// </summary>
-    public class ToggleSwitch : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class ToggleSwitch : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -168,8 +182,8 @@ namespace AtlasPlot.Widgets
             get
             {
                 float w = Style.Kind == ToggleKind.Checkbox ? Style.Height : Style.Width;
-                if (!string.IsNullOrEmpty(Text))
-                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor)) w += Style.LabelGap + p.MeasureText(Text);
+                if (!string.IsNullOrEmpty(Label))
+                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor)) w += Style.LabelGap + p.MeasureText(Label);
                 return new ScottPlot.PixelSize((float)Math.Ceiling(w + 4), Math.Max(Style.Height, Style.FontSize * 1.6f) + 4);
             }
         }
@@ -180,22 +194,20 @@ namespace AtlasPlot.Widgets
         private double startTime = double.NaN;
         private IFrameUpdate sliding;
 
-        /// <summary>A switch labeled <paramref name="text"/>.</summary>
-        public ToggleSwitch(string text = null, bool isOn = false)
+        /// <summary>A switch labeled <paramref name="label"/>.</summary>
+        public ToggleSwitch(string label = null, bool isOn = false)
         {
-            Text = text;
+            Label = label;
             this.isOn = isOn;
             shown = isOn ? 1 : 0;
         }
 
         /// <summary>The label beside it (null: none).</summary>
-        public string Text { get; set; }
+        public string Label { get; set; }
 
         /// <summary>The look.</summary>
         public ToggleStyle Style { get; set; } = ToggleStyle.Ios();
 
-        /// <summary>False to show it faded and ignore clicks.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -284,9 +296,9 @@ namespace AtlasPlot.Widgets
             if (s.Kind == ToggleKind.Checkbox) DrawCheckbox(canvas, box, s, p, hover);
             else DrawSwitch(canvas, box, s, p, hover);
 
-            if (!string.IsNullOrEmpty(Text))
+            if (!string.IsNullOrEmpty(Label))
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.LabelColor))
-                    ControlPainter.DrawTextMiddle(canvas, Text, box.Right + s.LabelGap, box.MidY, text);
+                    ControlPainter.DrawTextMiddle(canvas, Label, box.Right + s.LabelGap, box.MidY, text);
             if (!IsEnabled) canvas.Restore();
         }
 

@@ -13,7 +13,7 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// A container that stacks its children top to bottom, each as wide as it and as high as asked (or as it wants),
-    /// on a panel in the look of a <see cref="PanelStyle"/> (its Padding and Gap are the spacing). Subclasses add a
+    /// on a panel in the look of a <see cref="PanelStyle"/> (its Padding and Spacing are the spacing). Subclasses add a
     /// header (a title, a title bar), a footer, collapsing, and scrolling when the children do not fit.
     /// </summary>
     public abstract class StackContainer : ContainerElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur
@@ -66,7 +66,7 @@ namespace AtlasPlot.Widgets
             get
             {
                 var list = Stacked.ToList();
-                return list.Sum(HeightOf) + Style.Gap * Math.Max(0, list.Count - 1);
+                return list.Sum(HeightOf) + Style.Spacing * Math.Max(0, list.Count - 1);
             }
         }
 
@@ -94,7 +94,7 @@ namespace AtlasPlot.Widgets
             {
                 float h = HeightOf(c);
                 if (c == child) return new PixelRect(content.Left, content.Right, (float)Math.Round(y + h), (float)Math.Round(y));
-                y += h + Style.Gap;
+                y += h + Style.Spacing;
             }
             return new PixelRect(content.Left, content.Right, y, y);   // hidden: no room
         }

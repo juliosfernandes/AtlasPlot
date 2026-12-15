@@ -81,7 +81,7 @@ namespace AtlasPlot.Cookbook.Pages
             var bar = new ColorRangeBar(picker.Colormap, -10, 16) { Label = "value" };
             figure.Add(bar, new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right | AnchorEdges.Bottom, 96) { MarginTop = 46, MarginRight = 6, MarginBottom = 10 });
             picker.SelectionChanged += (sender, e) => { heatmap.Colormap = picker.Colormap; bar.Colormap = picker.Colormap; };
-            bar.RangeChanged += (sender, e) => heatmap.ManualRange = new ScottPlot.Range(bar.Low, bar.High);
+            bar.RangeChanged += (sender, e) => heatmap.ManualRange = new ScottPlot.Range(bar.LowerValue, bar.UpperValue);
             bar.SetRange(-4, 9);
         }
 

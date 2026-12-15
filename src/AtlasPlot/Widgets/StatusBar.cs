@@ -16,16 +16,16 @@ namespace AtlasPlot.Widgets
     /// the mouse (the coordinates in a 2D axes, the point hit in a 3D axes), at the right the texts of
     /// <see cref="Items"/> (a tool, a count, a mode), which the application keeps up to date.
     /// </summary>
-    public class StatusBar : FigureElement, ISkiaRenderable, IPointerWatcher, IDesiredSize
+    public class StatusBar : Widget, ISkiaRenderable, IPointerWatcher, IDesiredSize
     {
         private string pointer = "";
 
         /// <summary>The texts at the right, left to right.</summary>
         public List<string> Items { get; } = new List<string>();
         /// <summary>Shows what is under the mouse at the left.</summary>
-        public bool ShowsPointer { get; set; } = true;
+        public bool ShowPointer { get; set; } = true;
         /// <summary>How coordinates are shown (a .NET number format).</summary>
-        public string NumberFormat { get; set; } = "0.###";
+        public string ValueFormat { get; set; } = "0.###";
         /// <summary>Makes the text for the pixel under the mouse (null: the default, the coordinates there).</summary>
         public Func<Pixel, string> PointerText { get; set; }
         /// <summary>Background.</summary>
@@ -65,7 +65,7 @@ namespace AtlasPlot.Widgets
             if (axes2 != null)
             {
                 ScottPlot.Coordinates c = axes2.GetCoordinates(p);
-                return "x = " + c.X.ToString(NumberFormat, CultureInfo.CurrentCulture) + "   y = " + c.Y.ToString(NumberFormat, CultureInfo.CurrentCulture);
+                return "x = " + c.X.ToString(ValueFormat, CultureInfo.CurrentCulture) + "   y = " + c.Y.ToString(ValueFormat, CultureInfo.CurrentCulture);
             }
             var axes3 = axes as Axes3D;
             if (axes3 != null)
@@ -74,14 +74,14 @@ namespace AtlasPlot.Widgets
                 if (hit == null) return "";
                 Coordinates3D c = hit.Coordinates;
                 return string.Format(CultureInfo.CurrentCulture, "x = {0}   y = {1}   z = {2}",
-                    c.X.ToString(NumberFormat), c.Y.ToString(NumberFormat), c.Z.ToString(NumberFormat));
+                    c.X.ToString(ValueFormat), c.Y.ToString(ValueFormat), c.Z.ToString(ValueFormat));
             }
             return "";
         }
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
         {
-            if (!ShowsPointer) return false;
+            if (!ShowPointer) return false;
             string now = pointer;
             var move = action as MouseMove;
             if (move != null) now = Describe(move.Pixel);
@@ -101,7 +101,7 @@ namespace AtlasPlot.Widgets
                 canvas.DrawLine(band.Left, band.Top + 0.5f, band.Right, band.Top + 0.5f, line);
                 using (SKPaint text = ControlPainter.Text(FontName, FontSize, false, TextColor))
                 {
-                    if (ShowsPointer && !options.Vector) ControlPainter.DrawTextMiddle(canvas, pointer, band.Left + 10, band.MidY, text);
+                    if (ShowPointer && !options.Vector) ControlPainter.DrawTextMiddle(canvas, pointer, band.Left + 10, band.MidY, text);
                     text.TextAlign = SKTextAlign.Right;
                     float x = band.Right - 10;
                     for (int i = Items.Count - 1; i >= 0; i--)

@@ -15,7 +15,7 @@ namespace AtlasPlot.Widgets
     /// or drag the part between them to move the whole range; a click on the track moves the nearest thumb there.
     /// <see cref="RangeChanged"/> tells when it changes. Its look is a <see cref="SliderStyle"/>.
     /// </summary>
-    public class RangeSlider : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class RangeSlider : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -63,8 +63,6 @@ namespace AtlasPlot.Widgets
         public string ValueFormat { get; set; } = "0.##";
         /// <summary>The look.</summary>
         public SliderStyle Style { get; set; } = SliderStyle.Modern();
-        /// <summary>False to show it faded and ignore the mouse.</summary>
-        public bool IsEnabled { get; set; } = true;
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
         /// <summary>Raised when the range changes (from the mouse or from code).</summary>

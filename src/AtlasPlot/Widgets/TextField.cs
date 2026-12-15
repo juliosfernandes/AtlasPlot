@@ -16,7 +16,7 @@ namespace AtlasPlot.Widgets
     /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a <see cref="FocusColor"/> ring while it is edited.
     /// </summary>
-    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
+    public class TextField : Widget, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -67,8 +67,6 @@ namespace AtlasPlot.Widgets
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get; set; } = new Color(17, 24, 39);
 
-        /// <summary>False to show it faded and ignore the mouse and the keys.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }

@@ -51,6 +51,9 @@ namespace AtlasPlot.Widgets
         /// <summary>A copy to change without touching this one.</summary>
         public SegmentedStyle Clone() { return (SegmentedStyle)MemberwiseClone(); }
 
+        /// <summary>The default look on a light background (<see cref="Ios"/>).</summary>
+        public static SegmentedStyle Light() { return Ios(); }
+
         /// <summary>A white thumb on a gray track (as on iOS).</summary>
         public static SegmentedStyle Ios() { return new SegmentedStyle(); }
 
@@ -91,7 +94,7 @@ namespace AtlasPlot.Widgets
     /// the thumb slides to it; the Left and Right keys move it while the mouse is over it.
     /// <see cref="SelectionChanged"/> tells when the choice changes. Its look is a <see cref="SegmentedStyle"/>.
     /// </summary>
-    public class SegmentedControl : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class SegmentedControl : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -100,7 +103,7 @@ namespace AtlasPlot.Widgets
             {
                 float w = 2 * Style.Padding;
                 using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, Style.SelectedBold, Style.TextColor))
-                    foreach (string s in Segments) w += Math.Max(48, p.MeasureText(s ?? "") + 28);
+                    foreach (string s in Options) w += Math.Max(48, p.MeasureText(s ?? "") + 28);
                 return new ScottPlot.PixelSize((float)Math.Ceiling(w), (float)Math.Ceiling(Style.FontSize * 2.4f));
             }
         }
@@ -110,20 +113,18 @@ namespace AtlasPlot.Widgets
         private double shown, from, startTime = double.NaN;
         private IFrameUpdate sliding;
 
-        /// <summary>A control with the <paramref name="segments"/>, the first one chosen.</summary>
-        public SegmentedControl(params string[] segments)
+        /// <summary>A control with the <paramref name="options"/>, the first one chosen.</summary>
+        public SegmentedControl(params string[] options)
         {
-            Segments = new List<string>(segments);
+            Options = new List<string>(options);
         }
 
         /// <summary>The texts of the segments.</summary>
-        public List<string> Segments { get; private set; }
+        public List<string> Options { get; private set; }
 
         /// <summary>The look.</summary>
         public SegmentedStyle Style { get; set; } = SegmentedStyle.Ios();
 
-        /// <summary>False to show it faded and ignore clicks.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>Raised when the chosen segment changes (from a click or from code).</summary>
         public event EventHandler SelectionChanged;
@@ -137,7 +138,7 @@ namespace AtlasPlot.Widgets
             get { return selected; }
             set
             {
-                int v = Math.Max(0, Math.Min(Segments.Count - 1, value));
+                int v = Math.Max(0, Math.Min(Options.Count - 1, value));
                 if (v == selected) return;
                 from = Position;
                 selected = v;
@@ -148,7 +149,7 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text of the chosen segment.</summary>
-        public string SelectedSegment { get { return selected >= 0 && selected < Segments.Count ? Segments[selected] : null; } }
+        public string SelectedOption { get { return selected >= 0 && selected < Options.Count ? Options[selected] : null; } }
 
         // where the thumb is drawn, in segments: sliding while a control runs frames, at its end when none does
         private double Position { get { return sliding != null && double.IsNaN(startTime) ? selected : sliding != null ? shown : selected; } }
@@ -172,14 +173,14 @@ namespace AtlasPlot.Widgets
             Figure.FrameUpdates.Add(sliding);
         }
 
-        private float SegmentWidth(PixelRect r) { return Segments.Count == 0 ? 0 : (r.Width - 2 * Style.Padding) / Segments.Count; }
+        private float SegmentWidth(PixelRect r) { return Options.Count == 0 ? 0 : (r.Width - 2 * Style.Padding) / Options.Count; }
 
         private int SegmentAt(Pixel p)
         {
             PixelRect r = LastRect;
-            if (!r.Contains(p) || Segments.Count == 0) return -1;
+            if (!r.Contains(p) || Options.Count == 0) return -1;
             int i = (int)Math.Floor((p.X - r.Left - Style.Padding) / SegmentWidth(r));
-            return Math.Max(0, Math.Min(Segments.Count - 1, i));
+            return Math.Max(0, Math.Min(Options.Count - 1, i));
         }
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
@@ -220,7 +221,7 @@ namespace AtlasPlot.Widgets
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             SegmentedStyle s = Style;
-            if (Segments.Count == 0) return;
+            if (Options.Count == 0) return;
             var box = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f);
             float radius = s.CornerRadius < 0 ? box.Height / 2 : s.CornerRadius;
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, 115) });
@@ -242,7 +243,7 @@ namespace AtlasPlot.Widgets
 
             if (s.DividerColor.A > 0)
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.DividerColor), StrokeWidth = 1 })
-                    for (int i = 1; i < Segments.Count; i++)
+                    for (int i = 1; i < Options.Count; i++)
                     {
                         float x = (float)Math.Round(box.Left + pad + i * w) + 0.5f;
                         canvas.DrawLine(x, box.Top, x, box.Bottom, line);
@@ -250,7 +251,7 @@ namespace AtlasPlot.Widgets
             if (s.BorderColor.A > 0)
                 using (SKPaint border = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawRoundRect(box, radius, radius, border);
 
-            for (int i = 0; i < Segments.Count; i++)
+            for (int i = 0; i < Options.Count; i++)
             {
                 bool chosen = i == selected;
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, chosen && s.SelectedBold, chosen ? s.SelectedTextColor : s.TextColor, SKTextAlign.Center))
@@ -258,7 +259,7 @@ namespace AtlasPlot.Widgets
                     var cell = SKRect.Create(box.Left + pad + i * w, box.Top, w, box.Height);
                     canvas.Save();
                     canvas.ClipRect(cell);
-                    ControlPainter.DrawTextMiddle(canvas, Segments[i], cell.MidX, cell.MidY, text);
+                    ControlPainter.DrawTextMiddle(canvas, Options[i], cell.MidX, cell.MidY, text);
                     canvas.Restore();
                 }
             }
