@@ -37,7 +37,9 @@ namespace AtlasPlot
             {
                 if (zOrder.HasValue) return zOrder.Value;
                 var inset = Placement as InsetRect;
-                return inset != null && inset.Parent != null && inset.Parent != this ? inset.Parent.ZOrder + 1 : DefaultZOrder;
+                if (inset != null && inset.Parent != null && inset.Parent != this) return inset.Parent.ZOrder + 1;
+                var slot = Placement as ContainerSlot;
+                return slot != null && slot.Container != this ? slot.Container.ZOrder + 1 : DefaultZOrder;
             }
             set { zOrder = value; }
         }

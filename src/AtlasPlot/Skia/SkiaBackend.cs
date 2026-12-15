@@ -129,6 +129,8 @@ namespace AtlasPlot.Skia
             if (r.Width < 1 || r.Height < 1) return;
             canvas.Save();
             canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
+            PixelRect c = item.Clip;
+            canvas.ClipRect(new SKRect(c.Left, c.Top, c.Right, c.Bottom));   // the viewport of its containers
             var frosted = item.Element as IBackdropBlur;
             if (backdrops && frosted != null && frosted.BackdropBlur > 0 && !options.Vector) DrawBackdrop(canvas, item.Element, frosted, options);
             var renderable = item.Element as ISkiaRenderable;

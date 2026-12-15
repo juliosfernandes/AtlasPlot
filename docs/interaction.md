@@ -97,6 +97,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
 - `ProgressBar` shows how much is done (`Value`) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
   segment along it, or spins the ring, while a control shows the figure.
+- Containers (see [Layout](layout.md)): `ScrollPanel`, `GroupBox`, `Expander`, `FloatingWindow` (drag its title bar;
+  collapse and close buttons) and `Dialog` (modal: `Dialog.Show(figure, title, message, buttons)`, Enter and
+  Escape, `Closed` and `Result`).
+- `figure.Toasts().Show(message, kind, seconds, actionText, action)` shows a notification in a corner (`Position`,
+  `ToastStyle`), with the icon of its kind, a close button and an optional action; the mouse over it pauses its time.
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`

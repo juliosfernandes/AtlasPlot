@@ -112,6 +112,7 @@
     <Compile Include="Interactivity\UserActions\UserActions.cs" />
     <Compile Include="Interactivity\UserInputProcessor.cs" />
     <Compile Include="Layout\AnchorPlacement.cs" />
+    <Compile Include="Layout\ContainerElement.cs" />
     <Compile Include="Layout\GridSpec.cs" />
     <Compile Include="Layout\Placement.cs" />
     <Compile Include="Layout\TableLayout.cs" />
@@ -191,6 +192,8 @@
     <Compile Include="Widgets\ColorPicker.cs" />
     <Compile Include="Widgets\ComboBox.cs" />
     <Compile Include="Widgets\ControlStyle.cs" />
+    <Compile Include="Widgets\Dialog.cs" />
+    <Compile Include="Widgets\FloatingWindow.cs" />
     <Compile Include="Widgets\HoverPanel.cs" />
     <Compile Include="Widgets\ItemsView.cs" />
     <Compile Include="Widgets\MenuBar.cs" />
@@ -203,9 +206,11 @@
     <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\Slider.cs" />
+    <Compile Include="Widgets\StackContainer.cs" />
     <Compile Include="Widgets\TextEditSession.cs" />
     <Compile Include="Widgets\TextField.cs" />
     <Compile Include="Widgets\TextLabel.cs" />
+    <Compile Include="Widgets\Toasts.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
     <Compile Include="Widgets\Tooltips.cs" />
     <Compile Include="Widgets\ViewItem.cs" />
