@@ -2,7 +2,7 @@
 
 # Cookbook
 
-153 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+162 recipes in 28 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -31,6 +31,7 @@
 - [3D: Moving and rotating](3d-transform.md) — Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
 - [3D: Games](3d-games.md) — Small games made of plottables: a response for the mouse and touch, and a frame update (figure.FrameUpdates) for what moves between frames.
+- [Shapes](shapes.md) — Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.
 
 ## [Quickstart](quickstart.md)
 
@@ -226,4 +227,12 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="3d-games.md#3d-games-golf"><img src="../images/cookbook/3d-games-golf.png" width="250" alt="Golf on a surface"><br><sub>Golf on a surface</sub></a></td></tr>
+</table>
+
+## [Shapes](shapes.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="shapes.md#shapes-shapes-in-axes"><img src="../images/cookbook/shapes-shapes-in-axes.png" width="250" alt="Shapes in an axes"><br><sub>Shapes in an axes</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-draw-with-tool"><img src="../images/cookbook/shapes-draw-with-tool.png" width="250" alt="Draw with a tool"><br><sub>Draw with a tool</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-move-resize-turn"><img src="../images/cookbook/shapes-move-resize-turn.png" width="250" alt="Move, resize and turn"><br><sub>Move, resize and turn</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="shapes.md#shapes-yellow-handle"><img src="../images/cookbook/shapes-yellow-handle.png" width="250" alt="The yellow handle"><br><sub>The yellow handle</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-changing-and-changed"><img src="../images/cookbook/shapes-changing-and-changed.png" width="250" alt="Changing and Changed"><br><sub>Changing and Changed</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-undo-redo"><img src="../images/cookbook/shapes-undo-redo.png" width="250" alt="Undo and redo"><br><sub>Undo and redo</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="shapes.md#shapes-type-in-shape"><img src="../images/cookbook/shapes-type-in-shape.png" width="250" alt="Type in a shape"><br><sub>Type in a shape</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-select-with-rectangle"><img src="../images/cookbook/shapes-select-with-rectangle.png" width="250" alt="Select with a rectangle"><br><sub>Select with a rectangle</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-view-mode-and-json"><img src="../images/cookbook/shapes-view-mode-and-json.png" width="250" alt="View mode, JSON and locked shapes"><br><sub>View mode, JSON and locked shapes</sub></a></td></tr>
 </table>

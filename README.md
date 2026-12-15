@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-153 recipes in 27 categories. Click a figure to see its code.
+162 recipes in 28 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -225,6 +225,14 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/3d-games.md#3d-games-golf"><img src="docs/images/cookbook/3d-games-golf.png" width="200" alt="Golf on a surface"><br><sub>Golf on a surface</sub></a></td></tr>
+</table>
+
+**[Shapes](docs/cookbook/shapes.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-shapes-in-axes"><img src="docs/images/cookbook/shapes-shapes-in-axes.png" width="200" alt="Shapes in an axes"><br><sub>Shapes in an axes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-draw-with-tool"><img src="docs/images/cookbook/shapes-draw-with-tool.png" width="200" alt="Draw with a tool"><br><sub>Draw with a tool</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-move-resize-turn"><img src="docs/images/cookbook/shapes-move-resize-turn.png" width="200" alt="Move, resize and turn"><br><sub>Move, resize and turn</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-yellow-handle"><img src="docs/images/cookbook/shapes-yellow-handle.png" width="200" alt="The yellow handle"><br><sub>The yellow handle</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-changing-and-changed"><img src="docs/images/cookbook/shapes-changing-and-changed.png" width="200" alt="Changing and Changed"><br><sub>Changing and Changed</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-undo-redo"><img src="docs/images/cookbook/shapes-undo-redo.png" width="200" alt="Undo and redo"><br><sub>Undo and redo</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-type-in-shape"><img src="docs/images/cookbook/shapes-type-in-shape.png" width="200" alt="Type in a shape"><br><sub>Type in a shape</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-select-with-rectangle"><img src="docs/images/cookbook/shapes-select-with-rectangle.png" width="200" alt="Select with a rectangle"><br><sub>Select with a rectangle</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-view-mode-and-json"><img src="docs/images/cookbook/shapes-view-mode-and-json.png" width="200" alt="View mode, JSON and locked shapes"><br><sub>View mode, JSON and locked shapes</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->
