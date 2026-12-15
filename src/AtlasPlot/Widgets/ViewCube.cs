@@ -81,7 +81,7 @@ namespace AtlasPlot.Widgets
         public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(120, 120); } }
 
         /// <summary>Puts a cube in the top right corner of <paramref name="axes"/> and returns it.</summary>
-        public static ViewCube AddTo(Axes3D axes, float size = 110)
+        public static ViewCube AddTo(Axes3D axes, float size = 120)
         {
             if (axes.Figure == null) throw new InvalidOperationException("add the axes to a figure first");
             var cube = new ViewCube(axes);
