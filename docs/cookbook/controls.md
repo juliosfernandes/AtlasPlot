@@ -26,6 +26,7 @@ Recipes on this page:
 - [A color picker](#controls-color-picker-recipe)
 - [Text fields](#controls-text-fields)
 - [Progress](#controls-progress)
+- [A color panel](#controls-color-panel-recipe)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -798,6 +799,27 @@ figure.Add(new ProgressBar("Waiting") { IsIndeterminate = true, Style = Progress
 figure.Add(new ProgressBar("Upload", 0.62) { Style = ProgressStyle.Ring() }, new FigureRect(0.08, 0.45, 0.25, 0.45));
 figure.Add(new ProgressBar("Render", 0.9) { Style = new ProgressStyle { Kind = ProgressKind.Ring, Thickness = 9, FillColor = new Color(234, 88, 12), FillEndColor = new Color(250, 204, 21) } }, new FigureRect(0.38, 0.45, 0.25, 0.45));
 figure.Add(new ProgressBar("Loading") { IsIndeterminate = true, Style = ProgressStyle.Ring(null, 4) }, new FigureRect(0.68, 0.45, 0.25, 0.45));
+```
+
+<a id="controls-color-panel-recipe"></a>
+
+## A color panel
+
+ColorPanel is the color chooser itself, as an element that stays in place: the ColorPicker opens one, and a figure holding only a panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one). PreferredSize gives the size it wants; ColorChanged tells each change, live.
+
+<img src="../images/cookbook/controls-color-panel-recipe.png" alt="A color panel">
+
+<sub>[PNG](../images/cookbook/controls-color-panel-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPanelRecipe`</sub>
+
+```cs
+ScottPlot.PixelSize size = ColorPanel.PreferredSize();
+Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 1));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+line.LineWidth = 3;
+var panel = new ColorPanel(new Color(22, 163, 74));
+panel.ColorChanged += (sender, e) => line.Color = panel.Color;
+line.Color = panel.Color;
+figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
 ```
 
 ---
