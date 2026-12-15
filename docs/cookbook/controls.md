@@ -824,4 +824,4 @@ figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Wid
 
 ---
 
-← [Animations](animations.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Animations](animations.md) · [Cookbook index](README.md) · [Containers](containers.md) →

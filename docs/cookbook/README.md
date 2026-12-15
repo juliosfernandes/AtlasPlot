@@ -2,7 +2,7 @@
 
 # Cookbook
 
-168 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+173 recipes in 28 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -13,6 +13,7 @@
 - [Hit tests](hit-tests.md) — A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag where the plottable keeps anything else, such as which part was hit. It is the same in 2D and 3D, reaches the plottable when it is selected, dragged or highlighted, and reaches your code in the interaction events (e.Hit, menu.Hit).
 - [Animations](animations.md) — An Animation is a timeline for a whole figure: the camera of any 3D axes, the limits of 2D axes, transforms, any value and code per frame. AnimationPlayer plays it on the figure, PlayerOverlay is its control bar over the figure, and Export writes the figure as a video.
 - [Controls and clickable plottables](controls.md) — Buttons, and plottables that react to the pointer themselves: IClickable (pressed, released, clicked) and IHoverable (the mouse comes and goes). A ControlStyle gives them a modern look: rounded corners, colors for each state, a border and a soft shadow.
+- [Containers](containers.md) — Elements that hold other elements: their children are placed by them, clipped to them, and hidden with them. Scroll panels, group boxes and expanders, floating windows, dialogs, and toasts.
 - [3D: Quickstart](3d-quickstart.md) — The simplest plots: a surface, a line, a point cloud, and several things together.
 - [3D: Surfaces z = f(x, y)](3d-surfaces.md) — Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
 - [3D: Parametric surfaces](3d-parametric.md) — ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.
@@ -102,6 +103,13 @@
 <tr><td align="center" valign="top"><a href="controls.md#controls-long-list"><img src="../images/cookbook/controls-long-list.png" width="250" alt="A long list"><br><sub>A long list</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-figure-tree"><img src="../images/cookbook/controls-figure-tree.png" width="250" alt="The figure as a tree"><br><sub>The figure as a tree</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-choices"><img src="../images/cookbook/controls-choices.png" width="250" alt="Choices: segmented, combo box, radio"><br><sub>Choices: segmented, combo box, radio</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="controls.md#controls-tooltips-range-number"><img src="../images/cookbook/controls-tooltips-range-number.png" width="250" alt="Tooltips, a range and a number"><br><sub>Tooltips, a range and a number</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-panel-tabs"><img src="../images/cookbook/controls-panel-tabs.png" width="250" alt="Tabs in a panel"><br><sub>Tabs in a panel</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-color-picker-recipe"><img src="../images/cookbook/controls-color-picker-recipe.png" width="250" alt="A color picker"><br><sub>A color picker</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="controls.md#controls-text-fields"><img src="../images/cookbook/controls-text-fields.png" width="250" alt="Text fields"><br><sub>Text fields</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-progress"><img src="../images/cookbook/controls-progress.png" width="250" alt="Progress"><br><sub>Progress</sub></a></td><td align="center" valign="top"><a href="controls.md#controls-color-panel-recipe"><img src="../images/cookbook/controls-color-panel-recipe.png" width="250" alt="A color panel"><br><sub>A color panel</sub></a></td></tr>
+</table>
+
+## [Containers](containers.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="containers.md#containers-scroll-panel-recipe"><img src="../images/cookbook/containers-scroll-panel-recipe.png" width="250" alt="A scroll panel"><br><sub>A scroll panel</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-expanders"><img src="../images/cookbook/containers-expanders.png" width="250" alt="Group boxes and expanders"><br><sub>Group boxes and expanders</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-floating-windows"><img src="../images/cookbook/containers-floating-windows.png" width="250" alt="Floating windows"><br><sub>Floating windows</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="containers.md#containers-dialog-recipe"><img src="../images/cookbook/containers-dialog-recipe.png" width="250" alt="A dialog"><br><sub>A dialog</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-toasts-recipe"><img src="../images/cookbook/containers-toasts-recipe.png" width="250" alt="Toasts"><br><sub>Toasts</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)

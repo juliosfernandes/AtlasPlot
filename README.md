@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-168 recipes in 27 categories. Click a figure to see its code.
+173 recipes in 28 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -109,6 +109,13 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-long-list"><img src="docs/images/cookbook/controls-long-list.png" width="200" alt="A long list"><br><sub>A long list</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-figure-tree"><img src="docs/images/cookbook/controls-figure-tree.png" width="200" alt="The figure as a tree"><br><sub>The figure as a tree</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-choices"><img src="docs/images/cookbook/controls-choices.png" width="200" alt="Choices: segmented, combo box, radio"><br><sub>Choices: segmented, combo box, radio</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-tooltips-range-number"><img src="docs/images/cookbook/controls-tooltips-range-number.png" width="200" alt="Tooltips, a range and a number"><br><sub>Tooltips, a range and a number</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-panel-tabs"><img src="docs/images/cookbook/controls-panel-tabs.png" width="200" alt="Tabs in a panel"><br><sub>Tabs in a panel</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-color-picker-recipe"><img src="docs/images/cookbook/controls-color-picker-recipe.png" width="200" alt="A color picker"><br><sub>A color picker</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-text-fields"><img src="docs/images/cookbook/controls-text-fields.png" width="200" alt="Text fields"><br><sub>Text fields</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-progress"><img src="docs/images/cookbook/controls-progress.png" width="200" alt="Progress"><br><sub>Progress</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/controls.md#controls-color-panel-recipe"><img src="docs/images/cookbook/controls-color-panel-recipe.png" width="200" alt="A color panel"><br><sub>A color panel</sub></a></td></tr>
+</table>
+
+**[Containers](docs/cookbook/containers.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/containers.md#containers-scroll-panel-recipe"><img src="docs/images/cookbook/containers-scroll-panel-recipe.png" width="200" alt="A scroll panel"><br><sub>A scroll panel</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/containers.md#containers-expanders"><img src="docs/images/cookbook/containers-expanders.png" width="200" alt="Group boxes and expanders"><br><sub>Group boxes and expanders</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/containers.md#containers-floating-windows"><img src="docs/images/cookbook/containers-floating-windows.png" width="200" alt="Floating windows"><br><sub>Floating windows</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/containers.md#containers-dialog-recipe"><img src="docs/images/cookbook/containers-dialog-recipe.png" width="200" alt="A dialog"><br><sub>A dialog</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/containers.md#containers-toasts-recipe"><img src="docs/images/cookbook/containers-toasts-recipe.png" width="200" alt="Toasts"><br><sub>Toasts</sub></a></td></tr>
 </table>
 
 **[3D: Quickstart](docs/cookbook/3d-quickstart.md)**
