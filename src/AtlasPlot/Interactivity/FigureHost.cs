@@ -78,10 +78,34 @@ namespace AtlasPlot.Interactivity
         public event EventHandler<ContextMenuEventArgs> ContextMenuShowing;
 
         /// <summary>
-        /// Raised (with true) when an element of the figure takes the keyboard (a text field being edited) and (false)
-        /// when it lets it go: a control on a touch screen shows its on-screen keyboard meanwhile.
+        /// Raised when a <see cref="Widgets.TextField"/> starts being edited, for a control that edits text with a
+        /// native box of its own (see <see cref="Widgets.TextEditSession"/>). Without a handler the field edits itself.
         /// </summary>
-        internal event EventHandler<bool> KeyboardFocusChanged;
+        public event EventHandler<Widgets.TextEditSession> TextEditStarted;
+
+        private Widgets.TextEditSession textEditing;
+
+        /// <summary>The native text editing in progress, or null.</summary>
+        public Widgets.TextEditSession TextEditing { get { return textEditing; } }
+
+        internal void EndTextEditing(Widgets.TextEditSession session)
+        {
+            if (textEditing == session) textEditing = null;
+        }
+
+        /// <summary>Starts or ends the native editing as the keyboard moves to a text field or away from it.</summary>
+        internal void SyncTextEditing()
+        {
+            Widgets.TextField field;
+            lock (Sync) field = Input.KeyboardFocus as Widgets.TextField;
+            if (textEditing != null && textEditing.Field != field) textEditing.End();
+            EventHandler<Widgets.TextEditSession> handler = TextEditStarted;
+            if (field == null || textEditing != null || handler == null) return;
+            var session = new Widgets.TextEditSession(field, this);
+            lock (Sync) field.Session = session;
+            textEditing = session;
+            handler(this, session);
+        }
 
         /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
         internal event EventHandler<PlayerOverlay> ExportRequested;
@@ -123,13 +147,10 @@ namespace AtlasPlot.Interactivity
             bool redraw;
             ContextMenuEventArgs menu;
             Action[] chosen;
-            bool hadFocus, hasFocus;
             lock (Sync)
             {
                 pendingMenu = null;
-                hadFocus = Input.KeyboardFocus != null;
                 redraw = Input.Process(action);
-                hasFocus = Input.KeyboardFocus != null;
                 // typing or clicking shows the caret at once, and the blink starts again
                 var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
                 if (caret != null && (action is IKeyboardAction || action is UserActions.TextInput || action is IMouseButtonAction))
@@ -143,7 +164,7 @@ namespace AtlasPlot.Interactivity
                 chosen = Input.TakeMenuActions();
             }
             if (redraw) RequestRedraw();
-            if (hadFocus != hasFocus && KeyboardFocusChanged != null) KeyboardFocusChanged(this, hasFocus);
+            SyncTextEditing();
             // what an item of a drawn menu does, like a native menu's click: outside the lock
             foreach (Action run in chosen) run();
             if (chosen.Length > 0) { redraw = true; RequestRedraw(); }
@@ -196,6 +217,7 @@ namespace AtlasPlot.Interactivity
         {
             if (IsExporting) return false;
             bool redraw = false;
+            SyncTextEditing();   // a text field focused from code
             lock (Sync) Blink();
             lock (Sync)
             {

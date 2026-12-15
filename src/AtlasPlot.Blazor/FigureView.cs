@@ -164,8 +164,8 @@ namespace AtlasPlot.Blazor
                 b.CloseComponent();
             }
 
-            // an invisible text input: focused while a text field of the figure is edited, so that a phone shows its
-            // keyboard; what is typed on it comes back through atlasplot.js (OnSoftText, OnSoftKey)
+            // the native text box: hidden until a text field of the figure is edited, then placed over the field's text
+            // by atlasplot.js (beginEdit), so the browser does the editing
             b.OpenElement(50, "input");
             b.AddAttribute(51, "type", "text");
             b.AddAttribute(52, "autocomplete", "off");
@@ -173,7 +173,7 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(54, "spellcheck", "false");
             b.AddAttribute(55, "aria-hidden", "true");
             b.AddAttribute(56, "tabindex", "-1");
-            b.AddAttribute(57, "style", "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none");
+            b.AddAttribute(57, "style", "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;background:transparent;outline:none;pointer-events:none");
             b.AddElementReferenceCapture(58, r => textInput = r);
             b.CloseElement();
 
@@ -201,6 +201,17 @@ namespace AtlasPlot.Blazor
                 rects.Add(item.Rect.Width);
                 rects.Add(item.Rect.Height);
             }
+            if (nativeSession != null && nativeSession.IsActive)
+            {
+                ScottPlot.PixelRect r = nativeSession.Rect;
+                string at = RectKey(r);
+                if (at != nativeRectSent)
+                {
+                    nativeRectSent = at;
+                    float h = (float)Math.Ceiling(nativeSession.FontSize * 1.5);
+                    var move = module.InvokeVoidAsync("moveEdit", textInput, r.Left, (r.Top + r.Bottom) / 2 - h / 2, Math.Max(10, r.Width), h);
+                }
+            }
             string key = string.Join(",", rects);
             if (key == textRectsSent) return;
             textRectsSent = key;
@@ -208,36 +219,56 @@ namespace AtlasPlot.Blazor
         }
         private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
 
-        private void FocusText(bool on)
+        private Widgets.TextEditSession nativeSession;
+        private string nativeRectSent = "";
+
+        /// <summary>A text field is being edited: the browser's input, over the field's text, does the editing.</summary>
+        private void BeginNativeEdit(Widgets.TextEditSession session)
         {
             if (module == null) return;
-            // at once, inside the tap: a phone opens its keyboard only for a focus during a user's gesture
+            nativeSession = session;
+            ScottPlot.PixelRect r = session.Rect;
+            nativeRectSent = RectKey(r);
+            ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
+            float h = (float)Math.Ceiling(session.FontSize * 1.5);
+            Invoke("beginEdit", textInput, r.Left, (r.Top + r.Bottom) / 2 - h / 2, Math.Max(10, r.Width), h, session.Text, session.FontName,
+                session.FontSize, session.Bold, Css(fore), Css(back.WithAlpha(255)), session.SelectionStart, session.SelectionLength);
+            session.Ended += (s, e) => { if (nativeSession == session) { nativeSession = null; Invoke("endEdit", textInput); } };
+        }
+
+        private static string RectKey(ScottPlot.PixelRect r) { return r.Left + "," + r.Top + "," + r.Width + "," + r.Height; }
+
+        private static string Css(ScottPlot.Color c)
+        {
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "rgba({0},{1},{2},{3:0.###})", c.R, c.G, c.B, c.A / 255.0);
+        }
+
+        /// <summary>Calls atlasplot.js at once when the runtime allows it (inside the user's gesture), otherwise soon.</summary>
+        private void Invoke(string name, params object[] args)
+        {
             var inProcess = module as IJSInProcessObjectReference;
-            if (inProcess != null) inProcess.InvokeVoid("focusText", textInput, on);
-            else { var task = module.InvokeVoidAsync("focusText", textInput, on); }
+            if (inProcess != null) inProcess.InvokeVoid(name, args);
+            else { var task = module.InvokeVoidAsync(name, args); }
         }
 
-        /// <summary>Text typed on a phone's keyboard (called by atlasplot.js).</summary>
+        /// <summary>The native box's text (called by atlasplot.js).</summary>
         [JSInvokable]
-        public void OnSoftText(string text)
-        {
-            if (!string.IsNullOrEmpty(text)) host.Send(new UA.TextInput(text));
-        }
+        public void OnNativeText(string text) { if (nativeSession != null) nativeSession.SetText(text); }
 
-        /// <summary>A key of a phone's keyboard that is not text, such as Backspace (called by atlasplot.js).</summary>
+        /// <summary>Enter in the native box (called by atlasplot.js).</summary>
         [JSInvokable]
-        public void OnSoftKey(string key)
-        {
-            Key k = ToKey(key);
-            host.Send(new UA.KeyDown(k));
-            host.Send(new UA.KeyUp(k));
-        }
+        public void OnNativeSubmit() { if (nativeSession != null) nativeSession.Submit(); }
+
+        /// <summary>The native box lost the focus, or Escape (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnNativeEnd() { if (nativeSession != null) nativeSession.End(); }
 
         /// <summary>The keyboard focus left the view (called by atlasplot.js): keys held are forgotten, editing ends.</summary>
         [JSInvokable]
         public void OnFocusLost()
         {
             host.Input.Reset();
+            if (nativeSession != null) return;   // the native box has the keyboard: it ends the editing itself
             if (host.Input.KeyboardFocus != null)
             {
                 host.Input.KeyboardFocus = null;
@@ -324,7 +355,7 @@ namespace AtlasPlot.Blazor
                 if (self == null) self = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("init", element, self);
                 await module.InvokeVoidAsync("initText", element, textInput, self);
-                host.KeyboardFocusChanged += (s, on) => FocusText(on);
+                host.TextEditStarted += (s, session) => BeginNativeEdit(session);
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
                 if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }
