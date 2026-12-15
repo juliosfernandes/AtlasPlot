@@ -50,6 +50,8 @@ namespace AtlasPlot.Shapes
                 case "Diamond": return new DiamondShape();
                 case "TextBox": return new TextBoxShape();
                 case "Line": return new LineShape();
+                case "Elbow": return new ElbowLineShape();
+                case "Path": return new PathShape();
                 default: return null;
             }
         }
@@ -75,6 +77,12 @@ namespace AtlasPlot.Shapes
             if (rect != null) d["rounded"] = rect.IsRounded;
             var box = s as TextBoxShape;
             if (box != null) d["autoHeight"] = box.AutoHeight;
+            var path = s as PathShape;
+            if (path != null)
+            {
+                d["closed"] = path.IsClosed;
+                d["nodes"] = path.Nodes.Select(n => (object)new List<object> { n.X, n.Y, n.InX, n.InY, n.OutX, n.OutY, n.Type.ToString() }).ToList();
+            }
             var line = s as LineShape;
             if (line != null)
             {
@@ -132,6 +140,20 @@ namespace AtlasPlot.Shapes
             s.Name = Str(d, "name");
             var box = s as TextBoxShape;
             if (box != null) box.AutoHeight = Bool(d, "autoHeight", true);
+            var path = s as PathShape;
+            object nodes;
+            if (path != null && d.TryGetValue("nodes", out nodes) && nodes is List<object>)
+            {
+                path.IsClosed = Bool(d, "closed", false);
+                foreach (List<object> n in ((List<object>)nodes).OfType<List<object>>())
+                {
+                    if (n.Count < 6) continue;
+                    Func<int, double> v = k => n[k] is double ? (double)n[k] : 0;
+                    PathNodeType type;
+                    if (n.Count < 7 || !(n[6] is string) || !System.Enum.TryParse((string)n[6], out type)) type = PathNodeType.Corner;
+                    path.Nodes.Add(new PathNode(v(0), v(1), type) { InX = v(2), InY = v(3), OutX = v(4), OutY = v(5) });
+                }
+            }
             return s;
         }
 

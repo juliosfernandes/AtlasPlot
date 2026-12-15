@@ -12,7 +12,10 @@ namespace AtlasPlot.Shapes
     public class LineShape : Shape2D
     {
         /// <summary>A line from <paramref name="start"/> to <paramref name="end"/>.</summary>
-        public LineShape(Coordinates start, Coordinates end)
+        public LineShape(Coordinates start, Coordinates end) : this(start, end, 0) { }
+
+        /// <summary>A line with <paramref name="adjustments"/> yellow handles (for kinds of lines that bend).</summary>
+        protected LineShape(Coordinates start, Coordinates end, int adjustments) : base(adjustments)
         {
             Start = start; End = end;
             FillStyle.IsVisible = false;
@@ -107,25 +110,42 @@ namespace AtlasPlot.Shapes
             path.LineTo(hw, 0);
         }
 
+        /// <summary>The points of the line on screen, from <see cref="Start"/> to <see cref="End"/>.</summary>
+        internal virtual Pixel[] Points(ShapeMap map)
+        {
+            return new[] { map.ToPixel(Start, Units), map.ToPixel(End, Units) };
+        }
+
+        internal override SKPath OutlineOnScreen(ShapeMap map)
+        {
+            Pixel[] p = Points(map);
+            var path = new SKPath();
+            path.MoveTo(p[0].X, p[0].Y);
+            for (int i = 1; i < p.Length; i++) path.LineTo(p[i].X, p[i].Y);
+            return path;
+        }
+
         internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
         {
-            Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
-            if (!LineStyle.IsVisible || LineStyle.Width <= 0) return;
+            Pixel[] p = Points(map);
+            if (!LineStyle.IsVisible || LineStyle.Width <= 0 || p.Length < 2) return;
             float size = Math.Max(8, LineStyle.Width * 4);
             // the line stops at the base of an arrowhead, so its square end does not poke out of the point
-            Pixel from = Shorten(a, b, StartCap == LineCap.Arrow ? size * 0.8f : 0);
-            Pixel to = Shorten(b, a, EndCap == LineCap.Arrow ? size * 0.8f : 0);
+            int n = p.Length;
+            Pixel from = Shorten(p[0], p[1], StartCap == LineCap.Arrow ? size * 0.8f : 0);
+            Pixel to = Shorten(p[n - 1], p[n - 2], EndCap == LineCap.Arrow ? size * 0.8f : 0);
             using (var path = new SKPath())
             using (var paint = ScottPlot.Paint.NewDisposablePaint())
             {
                 path.MoveTo(from.X, from.Y);
+                for (int i = 1; i < n - 1; i++) path.LineTo(p[i].X, p[i].Y);
                 path.LineTo(to.X, to.Y);
                 LineStyle.Render(canvas, path, paint);
             }
             using (var fill = new SKPaint { Color = Sk(LineStyle.Color), IsAntialias = true, Style = SKPaintStyle.Fill })
             {
-                DrawCap(canvas, StartCap, a, b, size, fill);
-                DrawCap(canvas, EndCap, b, a, size, fill);
+                DrawCap(canvas, StartCap, p[0], p[1], size, fill);
+                DrawCap(canvas, EndCap, p[n - 1], p[n - 2], size, fill);
             }
         }
 
@@ -152,6 +172,51 @@ namespace AtlasPlot.Shapes
                 path.Close();
                 canvas.DrawPath(path, fill);
             }
+        }
+    }
+}
+
+namespace AtlasPlot.Shapes
+{
+    /// <summary>
+    /// An elbow connector: from <see cref="LineShape.Start"/> across, down (or up) and across to
+    /// <see cref="LineShape.End"/>. Its yellow handle moves the middle segment (<see cref="Bend"/>).
+    /// </summary>
+    public class ElbowLineShape : LineShape
+    {
+        /// <summary>An elbow from <paramref name="start"/> to <paramref name="end"/>, bent halfway.</summary>
+        public ElbowLineShape(Coordinates start, Coordinates end) : base(start, end, 1) { Bend = 0.5; }
+
+        /// <summary>An elbow from (0, 0) to (1, 1).</summary>
+        public ElbowLineShape() : this(new Coordinates(0, 0), new Coordinates(1, 1)) { }
+
+        /// <inheritdoc/>
+        public override string Kind { get { return "Elbow"; } }
+
+        /// <summary>Where the middle segment is, from the start (0) to the end (1); outside that range it goes past them.</summary>
+        public double Bend
+        {
+            get { return Adjustments[0]; }
+            set { Adjustments[0] = value; }
+        }
+
+        internal override Pixel[] Points(ShapeMap map)
+        {
+            Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
+            float x = (float)(a.X + (b.X - a.X) * Bend);
+            return new[] { a, new Pixel(x, a.Y), new Pixel(x, b.Y), b };
+        }
+
+        internal override Pixel[] AdjustHandlesOnScreen(ShapeMap map)
+        {
+            Pixel[] p = Points(map);
+            return new[] { new Pixel(p[1].X, (p[1].Y + p[2].Y) / 2) };
+        }
+
+        internal override void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
+        {
+            Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
+            if (Math.Abs(b.X - a.X) >= 1) Bend = (pixel.X - a.X) / (b.X - a.X);
         }
     }
 }

@@ -42,6 +42,12 @@ namespace AtlasPlot.Shapes
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             if (mode == ShapeLayerMode.View) return InputResult.None;
+            if (drawing != null) return DrawingExecute(input, action);
+            if (pointsShape != null)
+            {
+                InputResult points = PointsExecute(input, action);
+                if (points.Handled) return points;
+            }
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == MouseButton.Left)
                 return button.IsPressed ? LeftDown(input, button.Pixel) : LeftUp(input, button.Pixel);
@@ -80,6 +86,7 @@ namespace AtlasPlot.Shapes
             gestureMap = map;
             startStates.Clear();
 
+            if (Tool == ShapeTool.Curve || Tool == ShapeTool.Freeform) return StartDrawing(p, map, (mods & Modifiers.Alt) != 0);
             if (Tool != ShapeTool.Select)
             {
                 EndTextEditing();
@@ -121,6 +128,12 @@ namespace AtlasPlot.Shapes
                 // a second click (not a drag) on the same shape, soon and at the same place
                 bool doubleClick = hit == lastClickShape && (DateTime.Now - lastClick).TotalMilliseconds < 500 && Distance(lastClickPixel, p) < 5;
                 lastClickShape = null;
+                var open = hit as PathShape;
+                if (doubleClick && open != null && !open.IsClosed && !hit.IsLocked)
+                {
+                    EditPoints(hit);
+                    return InputResult.Done;
+                }
                 if (doubleClick && hit.HasText && !hit.IsLocked)
                 {
                     lastClickShape = null;
@@ -188,12 +201,7 @@ namespace AtlasPlot.Shapes
                     Propose(grabbed, ShapeChange.Rotate, x => Rotate(x, p, shift, map));
                     break;
                 case Grab.Adjust:
-                    Propose(grabbed, ShapeChange.Adjust, x =>
-                    {
-                        ShapeFrame fr = x.GetFrame(map);
-                        Pixel local = Unflip(fr.ToLocal(p), fr);
-                        x.SetAdjustment(handle, local, fr.Width / 2, fr.Height / 2);
-                    });
+                    Propose(grabbed, ShapeChange.Adjust, x => x.AdjustOnScreen(handle, p, map));
                     break;
                 case Grab.LineEnd:
                     Propose(grabbed, ShapeChange.Resize, x => MoveLineEnd((LineShape)x, p, shift, alt, map));
@@ -221,7 +229,7 @@ namespace AtlasPlot.Shapes
                         {
                             if (!s.IsVisible) continue;
                             SKRect b;
-                            using (SKPath path = s.Outline(s.GetFrame(map))) b = path.Bounds;
+                            using (SKPath path = s.OutlineOnScreen(map)) b = path.Bounds;
                             if (b.Left >= r.Left && b.Right <= r.Right && b.Top >= r.Top && b.Bottom <= r.Bottom && !IsSelected(s)) selection.Add(s);
                         }
                         OnSelectionChanged();
@@ -339,6 +347,7 @@ namespace AtlasPlot.Shapes
                 case ShapeTool.Ellipse: return new EllipseShape();
                 case ShapeTool.Diamond: return new DiamondShape();
                 case ShapeTool.TextBox: return new TextBoxShape();
+                case ShapeTool.Elbow: return new ElbowLineShape { EndCap = LineCap.Arrow };
                 default: return new RectangleShape();
             }
         }
@@ -434,10 +443,7 @@ namespace AtlasPlot.Shapes
             return f.ToWorld(new Pixel(0, -f.Height / 2 - HandleStyle.RotateOffset));
         }
 
-        private Pixel[] AdjustHandles(Shape2D s, ShapeFrame f)
-        {
-            return s.GetAdjustHandles(f.Width / 2, f.Height / 2).Select(l => f.ToWorld(Unflip(l, f))).ToArray();
-        }
+
 
         private Grab HandleAt(Shape2D s, Pixel p, ShapeMap map, out int index)
         {
@@ -448,10 +454,12 @@ namespace AtlasPlot.Shapes
             {
                 Pixel[] ends = ResizeHandles(s, f);
                 for (int i = 0; i < 2; i++) if (Distance(ends[i], p) <= r) { index = i; return Grab.LineEnd; }
+                Pixel[] bends = s.AdjustHandlesOnScreen(map);
+                for (int i = 0; i < bends.Length; i++) if (Distance(bends[i], p) <= r) { index = i; return Grab.Adjust; }
                 return Grab.None;
             }
             if (Distance(RotateHandle(f), p) <= HandleStyle.RotateSize / 2 + 3) return Grab.Rotate;
-            Pixel[] adjust = AdjustHandles(s, f);
+            Pixel[] adjust = s.AdjustHandlesOnScreen(map);
             for (int i = 0; i < adjust.Length; i++) if (Distance(adjust[i], p) <= r) { index = i; return Grab.Adjust; }
             Pixel[] sides = ResizeHandles(s, f);
             for (int i = 0; i < sides.Length; i++) if (Distance(sides[i], p) <= r) { index = i; return Grab.Resize; }
@@ -779,13 +787,13 @@ namespace AtlasPlot.Shapes
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             if (options.Export || mode == ShapeLayerMode.View) return;
-            if (preview == null && selection.Count == 0 && grab != Grab.Lasso && editing == null) return;
+            if (preview == null && selection.Count == 0 && grab != Grab.Lasso && editing == null && drawing == null && pointsShape == null) return;
             ShapeMap map = Map();
             PixelRect data = map.DataRect;
             canvas.Save();
             canvas.ClipRect(new SKRect(data.Left - 1, data.Top - 1, data.Right + 1, data.Bottom + 1));
             if (preview != null && dragged) preview.Draw(canvas, map, true);
-            foreach (Shape2D s in selection) if (s.Layer == this && s.IsVisible) DrawSelected(canvas, s, map);
+            foreach (Shape2D s in selection) if (s.Layer == this && s.IsVisible && s != pointsShape) DrawSelected(canvas, s, map);
             if (grab == Grab.Lasso && dragged)
             {
                 PixelRect r = Lasso();
@@ -798,6 +806,8 @@ namespace AtlasPlot.Shapes
                 }
             }
             if (editing != null && editing.Layer == this) DrawCaret(canvas, editing, map);
+            if (drawing != null) DrawDrawing(canvas, map);
+            DrawPoints(canvas, map);
             canvas.Restore();
         }
 
@@ -815,9 +825,8 @@ namespace AtlasPlot.Shapes
                 }
             if (s.IsLocked) return;
             foreach (Pixel h in ResizeHandles(s, f)) DrawHandle(canvas, h, st.HandleFill, st.HandleLine);
-            if (s is LineShape) return;
-            DrawRotateHandle(canvas, RotateHandle(f));
-            foreach (Pixel h in AdjustHandles(s, f)) DrawHandle(canvas, h, st.AdjustFill, st.AdjustLine);
+            if (!(s is LineShape)) DrawRotateHandle(canvas, RotateHandle(f));
+            foreach (Pixel h in s.AdjustHandlesOnScreen(map)) DrawHandle(canvas, h, st.AdjustFill, st.AdjustLine);
         }
 
         private void DrawHandle(SKCanvas canvas, Pixel at, ScottPlot.Color fill, ScottPlot.Color line)
