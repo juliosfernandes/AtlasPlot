@@ -15,7 +15,17 @@ namespace AtlasPlot
         public Figure Figure { get; internal set; }
 
         /// <summary>Where the element sits: a grid cell, a rectangle of the figure, an inset of another element, or fixed pixels.</summary>
-        public Placement Placement { get; set; } = FigureRect.Full;
+        public Placement Placement
+        {
+            get { return placement; }
+            set
+            {
+                placement = value ?? FigureRect.Full;
+                placement.OnAttached(this);
+            }
+        }
+
+        private Placement placement = FigureRect.Full;
 
         /// <summary>
         /// Drawing order: an element with a higher z-order is drawn over the ones below and gets the mouse first. Unless

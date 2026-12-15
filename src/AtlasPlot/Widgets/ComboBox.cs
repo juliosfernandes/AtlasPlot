@@ -56,6 +56,19 @@ namespace AtlasPlot.Widgets
         }
 
         /// <inheritdoc/>
+        public override ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                // the longest option, so the box does not change size with the choice
+                float widest = 0;
+                foreach (string o in Options) widest = Math.Max(widest, ControlPainter.Measure(o, Style).Width);
+                widest = Math.Max(widest, ControlPainter.Measure(Placeholder, Style).Width);
+                return new ScottPlot.PixelSize((float)Math.Ceiling(widest + 16), (float)Math.Ceiling(ControlPainter.Measure("Ag", Style).Height));
+            }
+        }
+
+        /// <inheritdoc/>
         protected override void OnOpening()
         {
             Items.Clear();

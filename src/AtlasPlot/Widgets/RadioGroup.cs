@@ -61,8 +61,24 @@ namespace AtlasPlot.Widgets
     /// <see cref="IsHorizontal"/>). A click on a circle or its label chooses it; the Up and Down keys move the choice
     /// while the mouse is over it. <see cref="SelectionChanged"/> tells when the choice changes.
     /// </summary>
-    public class RadioGroup : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class RadioGroup : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor))
+                {
+                    float widest = 0, all = 0;
+                    foreach (string o in Options) { float w = Style.Size + Style.LabelGap + p.MeasureText(o ?? ""); widest = Math.Max(widest, w); all += w + Style.RowHeight; }
+                    return IsHorizontal
+                        ? new ScottPlot.PixelSize((float)Math.Ceiling(all), Style.RowHeight)
+                        : new ScottPlot.PixelSize((float)Math.Ceiling(widest + 4), Style.RowHeight * Math.Max(1, Options.Count));
+                }
+            }
+        }
+
         private int selected, hover = -1, pressed = -1;
         private readonly List<SKRect> hitRects = new List<SKRect>();
 

@@ -14,8 +14,18 @@ namespace AtlasPlot.Widgets
     /// <see cref="Style"/> says (<see cref="ControlStyle.Light"/> by default: rounded, a soft shadow). Place it like any
     /// element (a <see cref="FigureRect"/>, an inset of an axes, ...).
     /// </summary>
-    public class Button : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class Button : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public virtual ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                SKSize s = ControlPainter.Measure(Text, Style);
+                return new ScottPlot.PixelSize((float)Math.Ceiling(s.Width), (float)Math.Ceiling(s.Height));
+            }
+        }
+
         /// <summary>A button with no text.</summary>
         public Button() { }
 

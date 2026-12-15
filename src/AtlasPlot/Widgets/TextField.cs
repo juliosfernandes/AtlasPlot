@@ -16,8 +16,20 @@ namespace AtlasPlot.Widgets
     /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a <see cref="FocusColor"/> ring while it is edited.
     /// </summary>
-    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret
+    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = 180;
+                if (!string.IsNullOrEmpty(Label))
+                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor)) w += p.MeasureText(Label) + 12;
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), (float)Math.Ceiling(Style.FontSize + 2 * Style.PaddingY + 6));
+            }
+        }
+
         bool IBlinkingCaret.CaretVisible { get { return caretOn; } set { caretOn = value; } }
 
         private bool caretOn = true;

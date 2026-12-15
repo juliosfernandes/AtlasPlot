@@ -141,8 +141,17 @@ namespace AtlasPlot.Widgets
     /// while the mouse is over the button or the panel, and closes shortly after it leaves (a tap outside closes it on
     /// a touch screen). Add the controls with <see cref="Add"/>: they are stacked from the top, one per row.
     /// </summary>
-    public class HoverPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
+    public class HoverPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                return new ScottPlot.PixelSize(36, 36);
+            }
+        }
+
         private sealed class Row
         {
             public FigureElement Element;

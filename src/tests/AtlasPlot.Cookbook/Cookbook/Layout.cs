@@ -1,5 +1,7 @@
 using AtlasPlot.Animations;
+using System;
 using System.Linq;
+using AtlasPlot.Widgets;
 namespace AtlasPlot.Cookbook.Pages
 {
     [CookbookCategory(2, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
@@ -134,6 +136,68 @@ namespace AtlasPlot.Cookbook.Pages
             front.Plot.Add.Signal(SampleData.RandomNormal(5, 100));
             back.Plot.Title("z-order 0");
             front.Plot.Title("z-order 1, drawn on top");
+        }
+    
+        [Recipe("Anchored controls", "An AnchorPlacement holds an element at given distances from edges, as WinForms anchors do: held at one edge of a direction it keeps its size, at both it stretches, at neither it is centered. Here the tool selector stays in the top left and the buttons in the top right at their own size (IDesiredSize), the slider stretches along the bottom, and the axes fills what is left. Resize the figure and nothing stretches that should not.")]
+        public static void AnchoredControls(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+            ((AnchorPlacement)axes.Placement).MarginTop = 48;
+            ((AnchorPlacement)axes.Placement).MarginBottom = 44;
+            double[] ys = SampleData.Sin(200, amplitude: 3);
+            axes.Plot.Add.Signal(ys);
+
+            figure.Add(new SegmentedControl("Pan", "Zoom", "Select"), AnchorPlacement.TopLeft(margin: 6));
+            figure.Add(new Button("Export") { Style = ControlStyle.Accent() }, AnchorPlacement.TopRight(margin: 6));
+            var reset = new Button("Reset");
+            reset.Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+            var beside = AnchorPlacement.TopRight(margin: 6);
+            beside.MarginRight = 96;   // left of Export
+            figure.Add(reset, beside);
+            var amplitude = new Slider("Amplitude", 0, 5, 3);
+            amplitude.ValueChanged += (sender, e) => Array.Copy(SampleData.Sin(200, amplitude: amplitude.Value), ys, ys.Length);
+            figure.Add(amplitude, AnchorPlacement.Bottom(36, 6));
+        }
+
+        [Recipe("A table layout", "A TableLayout sizes its columns and rows each its own way: Auto (as large as their elements want), Pixels, a Fraction of the region, or a Star share of what is left. Elements go in cells, which may span rows and columns, and fill them or sit aligned at their desired size. Here a form: a column of labels (Auto), a column of controls (200 pixels), and the plot in a Star column spanning every row.")]
+        public static void TableForm(Figure figure)
+        {
+            var table = new TableLayout(
+                new[] { TableSize.Auto, TableSize.Pixels(200), TableSize.Star() },
+                new[] { TableSize.Auto, TableSize.Auto, TableSize.Auto, TableSize.Auto, TableSize.Auto, TableSize.Star() })
+            {
+                ColumnSpacing = 12,
+                RowSpacing = 8,
+            };
+            Axes2D axes = figure.AddAxes2D(table.Cell(0, 2, rowSpan: 6));
+            double[] ys = new double[300];
+            var line = axes.Plot.Add.Signal(ys, 0.05);
+            line.LineWidth = 2;
+
+            var amplitude = new Slider(null, 0, 4, 2) { ShowValue = true };
+            var frequency = new NumericBox(null, 1, 0.5, 6, 0.5) { Unit = " Hz" };
+            var color = new ColorPicker(null, line.Color);
+            var grid = new ToggleSwitch(null, true);
+            var style = new SegmentedControl("Line", "Steps");
+            Action update = () =>
+            {
+                for (int i = 0; i < ys.Length; i++) ys[i] = amplitude.Value * Math.Sin(i * 0.05 * frequency.Value);
+            };
+            amplitude.ValueChanged += (sender, e) => update();
+            frequency.ValueChanged += (sender, e) => update();
+            color.ColorChanged += (sender, e) => line.Color = color.Color;
+            grid.Toggled += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsOn;
+            update();
+
+            string[] labels = { "Amplitude", "Frequency", "Color", "Grid", "Style" };
+            FigureElement[] controls = { amplitude, frequency, color, grid, style };
+            for (int r = 0; r < labels.Length; r++)
+            {
+                figure.Add(new TextLabel(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
+                // a toggle keeps its size; the others fill the column
+                CellAlignment across = controls[r] is ToggleSwitch ? CellAlignment.Start : CellAlignment.Stretch;
+                figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
+            }
         }
     }
 }

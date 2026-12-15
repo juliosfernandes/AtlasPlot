@@ -160,8 +160,20 @@ namespace AtlasPlot.Widgets
     /// it or its label flips <see cref="IsOn"/> and raises <see cref="Toggled"/>; the knob slides. Its look is a
     /// <see cref="ToggleStyle"/> (<see cref="ToggleStyle.Ios"/> by default).
     /// </summary>
-    public class ToggleSwitch : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class ToggleSwitch : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = Style.Kind == ToggleKind.Checkbox ? Style.Height : Style.Width;
+                if (!string.IsNullOrEmpty(Text))
+                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor)) w += Style.LabelGap + p.MeasureText(Text);
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w + 4), Math.Max(Style.Height, Style.FontSize * 1.6f) + 4);
+            }
+        }
+
         private bool isOn;
         private double shown;            // where the knob is drawn, 0 (off) to 1 (on)
         private double from;             // where it started sliding
