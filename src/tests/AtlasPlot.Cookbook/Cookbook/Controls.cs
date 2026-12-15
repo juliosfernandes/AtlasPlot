@@ -12,7 +12,7 @@ using Pixel = ScottPlot.Pixel;
 namespace AtlasPlot.Cookbook.Pages
 {
     [CookbookCategory(9, "controls", "Controls and clickable plottables", "Buttons, and plottables that react to the pointer themselves: IClickable (pressed, released, clicked) and IHoverable (the mouse comes and goes). A ControlStyle gives them a modern look: rounded corners, colors for each state, a border and a soft shadow.")]
-    public static class Controls
+    public static partial class Controls
     {
         [Recipe("Button styles", "Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down.")]
         public static void ButtonStyles(Figure figure)

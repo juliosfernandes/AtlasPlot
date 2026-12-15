@@ -37,6 +37,7 @@ namespace AtlasPlot.Widgets
             public float[] Tops;
             public int Hover = -1;
             public bool HasChecks;
+            public float IconWidth;
         }
 
         private readonly List<Level> levels = new List<Level>();
@@ -152,6 +153,7 @@ namespace AtlasPlot.Widgets
         private Level Measure(List<FigureMenuItem> items)
         {
             var level = new Level { Items = items, Tops = new float[items.Count + 1], HasChecks = items.Any(i => i != null && i.IsChecked.HasValue) };
+            level.IconWidth = items.Where(i => i != null && i.Icon != null).Select(i => i.IconWidth > 0 ? i.IconWidth : Style.ItemHeight - 12).DefaultIfEmpty(0).Max();
             float width = 0, y = Style.Inset;
             bool arrows = items.Any(i => i != null && i.Items != null);
             using (SKPaint text = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
@@ -168,7 +170,7 @@ namespace AtlasPlot.Widgets
                 }
             }
             level.Tops[items.Count] = y;
-            float left = level.HasChecks ? Style.ItemHeight - 6 : 0;
+            float left = (level.HasChecks ? Style.ItemHeight - 6 : 0) + (level.IconWidth > 0 ? level.IconWidth + 8 : 0);
             float right = arrows ? 18 : 0;
             float total = Math.Max(Style.MinWidth, width + left + right + 2 * Style.PaddingX + 2 * Style.Inset);
             level.Rect = SKRect.Create(0, 0, (float)Math.Ceiling(total), y + Style.Inset);
@@ -422,7 +424,21 @@ namespace AtlasPlot.Widgets
                         var box = SKRect.Create(x - 2, row.MidY - size / 2, size, size);
                         ControlPainter.DrawCheck(canvas, box, hot ? s.HoverTextColor : item.IsEnabled ? s.CheckColor : s.DisabledTextColor, 2);
                     }
-                    ControlPainter.DrawTextMiddle(canvas, item.Text, x + checkColumn, row.MidY, text);
+                    float textX = x + checkColumn;
+                    if (level.IconWidth > 0)
+                    {
+                        if (item.Icon != null)
+                        {
+                            float iw = item.IconWidth > 0 ? item.IconWidth : s.ItemHeight - 12;
+                            var icon = SKRect.Create(textX, row.MidY - (s.ItemHeight - 12) / 2, iw, s.ItemHeight - 12);
+                            canvas.Save();
+                            canvas.ClipRect(icon);
+                            item.Icon(canvas, icon);
+                            canvas.Restore();
+                        }
+                        textX += level.IconWidth + 8;
+                    }
+                    ControlPainter.DrawTextMiddle(canvas, item.Text, textX, row.MidY, text);
                     Color secondary = !item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.ShortcutColor;
                     shortcut.Color = ControlPainter.Sk(secondary);
                     if (item.Items != null)
