@@ -10,6 +10,7 @@ Recipes on this page:
 - [One 2D axes](#quickstart-one-axes)
 - [Save to a file](#quickstart-save-to-file)
 - [Save one axes](#quickstart-save-one-axes)
+- [Leave elements out of the file](#quickstart-leave-elements-out)
 - [SVG text as outlines](#quickstart-svg-text-as-paths)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -92,6 +93,31 @@ string folder = System.IO.Path.GetTempPath();
 figure.SaveSvg(System.IO.Path.Combine(folder, "surface.svg"), 800, 480, options);
 figure.SavePdf(System.IO.Path.Combine(folder, "surface.pdf"), 800, 480, options);
 figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options);
+```
+
+<a id="quickstart-leave-elements-out"></a>
+
+## Leave elements out of the file
+
+An element with IsExported = false is drawn on screen but left out of saved images, of the image copied to the clipboard and of exported videos; the rest of the figure keeps its place. Here the two buttons are not exported, and the picture is the saved PNG: on screen they are over the top right corner. The animation player bar, tooltips, toasts and open menus are not exported by default; ExportOptions.IncludeAllElements draws them too.
+
+<img src="../images/cookbook/quickstart-leave-elements-out.png" alt="Leave elements out of the file">
+
+<sub>[PNG](../images/cookbook/quickstart-leave-elements-out.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.LeaveElementsOut`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100));
+axes.Plot.Title("Saved without the buttons");
+
+var reset = new Button("Reset") { IsExported = false };
+reset.Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+figure.Add(reset, AnchorPlacement.TopRight(margin: 6));
+var save = new Button("Save") { IsExported = false, Style = ControlStyle.Accent() };
+save.Clicked += (sender, e) => figure.SavePng(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "figure.png"), 640, 480);
+var beside = AnchorPlacement.TopRight(margin: 6);
+beside.MarginRight = 80;   // left of Reset
+figure.Add(save, beside);
 ```
 
 <a id="quickstart-svg-text-as-paths"></a>
