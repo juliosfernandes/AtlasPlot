@@ -140,7 +140,6 @@ namespace AtlasPlot.Blazor
                 if (e.Key != null && e.Key.Length == 1 && !e.CtrlKey && !e.MetaKey && !e.AltKey) host.Send(new UA.TextInput(e.Key));
             }));
             b.AddAttribute(10, "onkeyup", EventCallback.Factory.Create<KeyboardEventArgs>(this, e => host.Send(new UA.KeyUp(ToKey(e.Key)))));
-            b.AddAttribute(11, "onblur", EventCallback.Factory.Create<FocusEventArgs>(this, e => host.Input.Reset()));
             b.AddAttribute(14, "onpointerdown", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerDown));
             b.AddAttribute(15, "onpointermove", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerMove));
             b.AddAttribute(16, "onpointerup", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
@@ -165,8 +164,60 @@ namespace AtlasPlot.Blazor
                 b.CloseComponent();
             }
 
+            // an invisible text input: focused while a text field of the figure is edited, so that a phone shows its
+            // keyboard; what is typed on it comes back through atlasplot.js (OnSoftText, OnSoftKey)
+            b.OpenElement(50, "input");
+            b.AddAttribute(51, "type", "text");
+            b.AddAttribute(52, "autocomplete", "off");
+            b.AddAttribute(53, "autocapitalize", "off");
+            b.AddAttribute(54, "spellcheck", "false");
+            b.AddAttribute(55, "aria-hidden", "true");
+            b.AddAttribute(56, "tabindex", "-1");
+            b.AddAttribute(57, "style", "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none");
+            b.AddElementReferenceCapture(58, r => textInput = r);
+            b.CloseElement();
+
             if (menu != null) BuildMenu(b);
             b.CloseElement();
+        }
+
+        private ElementReference textInput;
+
+        private void FocusText(bool on)
+        {
+            if (module == null) return;
+            // at once, inside the tap: a phone opens its keyboard only for a focus during a user's gesture
+            var inProcess = module as IJSInProcessObjectReference;
+            if (inProcess != null) inProcess.InvokeVoid("focusText", textInput, on);
+            else { var task = module.InvokeVoidAsync("focusText", textInput, on); }
+        }
+
+        /// <summary>Text typed on a phone's keyboard (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnSoftText(string text)
+        {
+            if (!string.IsNullOrEmpty(text)) host.Send(new UA.TextInput(text));
+        }
+
+        /// <summary>A key of a phone's keyboard that is not text, such as Backspace (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnSoftKey(string key)
+        {
+            Key k = ToKey(key);
+            host.Send(new UA.KeyDown(k));
+            host.Send(new UA.KeyUp(k));
+        }
+
+        /// <summary>The keyboard focus left the view (called by atlasplot.js): keys held are forgotten, editing ends.</summary>
+        [JSInvokable]
+        public void OnFocusLost()
+        {
+            host.Input.Reset();
+            if (host.Input.KeyboardFocus != null)
+            {
+                host.Input.KeyboardFocus = null;
+                host.RequestRedraw();
+            }
         }
 
         private void BuildMenu(RenderTreeBuilder b)
@@ -246,6 +297,8 @@ namespace AtlasPlot.Blazor
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot.js");
                 if (self == null) self = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("init", element, self);
+                await module.InvokeVoidAsync("initText", element, textInput, self);
+                host.KeyboardFocusChanged += (s, on) => FocusText(on);
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
                 if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }
