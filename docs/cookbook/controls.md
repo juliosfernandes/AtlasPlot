@@ -25,6 +25,7 @@ Recipes on this page:
 - [Tabs in a panel](#controls-panel-tabs)
 - [A color picker](#controls-color-picker-recipe)
 - [Text fields](#controls-text-fields)
+- [Progress](#controls-progress)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -777,6 +778,26 @@ input.Process(new TextInput("Sensor data"));
 Simulate.Key(input, Key.Enter, Center(title.LastRect));                // the title
 Simulate.Click(input, Center(search.LastRect));
 foreach (char c in "te") input.Process(new TextInput(c.ToString()));   // filters as it is typed
+```
+
+<a id="controls-progress"></a>
+
+## Progress
+
+ProgressBar shows how much of a task is done (Value, 0 to 1) as a bar or a ring (ProgressStyle.Ring), with a label and the percentage; FillEndColor fades the fill to a second color. IsIndeterminate, for a task whose end is not known, runs a segment along the bar or spins the ring while a control shows the figure.
+
+<img src="../images/cookbook/controls-progress.png" alt="Progress">
+
+<sub>[PNG](../images/cookbook/controls-progress.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Progress`</sub>
+
+```cs
+figure.Title = "Progress";
+figure.Add(new ProgressBar("Download", 0.35), new FigureRect(0.05, 0.05, 0.9, 0.08));
+figure.Add(new ProgressBar("Export", 0.8) { Style = new ProgressStyle { FillColor = new Color(124, 58, 237), FillEndColor = new Color(236, 72, 153), Thickness = 10 } }, new FigureRect(0.05, 0.17, 0.9, 0.08));
+figure.Add(new ProgressBar("Waiting") { IsIndeterminate = true, Style = ProgressStyle.Light(new Color(22, 163, 74)) }, new FigureRect(0.05, 0.29, 0.9, 0.08));
+figure.Add(new ProgressBar("Upload", 0.62) { Style = ProgressStyle.Ring() }, new FigureRect(0.08, 0.45, 0.25, 0.45));
+figure.Add(new ProgressBar("Render", 0.9) { Style = new ProgressStyle { Kind = ProgressKind.Ring, Thickness = 9, FillColor = new Color(234, 88, 12), FillEndColor = new Color(250, 204, 21) } }, new FigureRect(0.38, 0.45, 0.25, 0.45));
+figure.Add(new ProgressBar("Loading") { IsIndeterminate = true, Style = ProgressStyle.Ring(null, 4) }, new FigureRect(0.68, 0.45, 0.25, 0.45));
 ```
 
 ---
