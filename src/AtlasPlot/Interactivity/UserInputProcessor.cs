@@ -138,6 +138,12 @@ namespace AtlasPlot.Interactivity
         /// <summary>The last mouse position, in figure pixels.</summary>
         public Pixel LastMousePixel { get; private set; }
 
+        /// <summary>
+        /// The mouse cursor the figure asks for (the shapes set it over their handles); the controls show it. Set it
+        /// while handling an action; <see cref="FigureCursor.Default"/> lets the control show its usual arrow.
+        /// </summary>
+        public FigureCursor Cursor { get; set; }
+
         /// <summary>Which gesture performs which intent. Starts with the AtlasPlot defaults.</summary>
         public InputBindings Bindings { get; private set; }
 

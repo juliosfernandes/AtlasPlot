@@ -70,6 +70,7 @@ namespace AtlasPlot.WinForms
             host.TextEditStarted += (s, session) => BeginNativeEdit(session);
             host.RedrawRequested += (s, e) => PlaceNativeEdit();
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.CursorChanged += (s, cursor) => { if (surface != null) surface.Cursor = ToCursor(cursor); };
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
@@ -519,6 +520,23 @@ namespace AtlasPlot.WinForms
             {
                 if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
                 SaveImage(dialog.FileName);
+            }
+        }
+
+        private static Cursor ToCursor(FigureCursor cursor)
+        {
+            switch (cursor)
+            {
+                case FigureCursor.Cross: return Cursors.Cross;
+                case FigureCursor.Move: return Cursors.SizeAll;
+                case FigureCursor.SizeNS: return Cursors.SizeNS;
+                case FigureCursor.SizeWE: return Cursors.SizeWE;
+                case FigureCursor.SizeNWSE: return Cursors.SizeNWSE;
+                case FigureCursor.SizeNESW: return Cursors.SizeNESW;
+                case FigureCursor.Rotate: return Cursors.Hand;
+                case FigureCursor.Text: return Cursors.IBeam;
+                case FigureCursor.Hand: return Cursors.Hand;
+                default: return Cursors.Default;
             }
         }
 
