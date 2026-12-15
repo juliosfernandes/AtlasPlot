@@ -71,6 +71,11 @@ namespace AtlasPlot.Interactivity
         /// <summary>Raised when the figure has to be drawn again.</summary>
         internal event EventHandler RedrawRequested;
 
+        /// <summary>The figure asks for another mouse cursor (<see cref="UserInputProcessor.Cursor"/>).</summary>
+        internal event EventHandler<FigureCursor> CursorChanged;
+
+        private bool cursorChanged;
+
         /// <summary>
         /// Raised with the items of a context menu to show (after every <see cref="UserInputProcessor.ContextMenuRequested"/>
         /// handler had its say): the control shows them at <see cref="ContextMenuEventArgs.Pixel"/>.
@@ -150,7 +155,9 @@ namespace AtlasPlot.Interactivity
             lock (Sync)
             {
                 pendingMenu = null;
+                FigureCursor before = Input.Cursor;
                 redraw = Input.Process(action);
+                if (Input.Cursor != before) cursorChanged = true;
                 // typing or clicking shows the caret at once, and the blink starts again
                 var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
                 if (caret != null && (action is IKeyboardAction || action is UserActions.TextInput || action is IMouseButtonAction))
@@ -164,6 +171,12 @@ namespace AtlasPlot.Interactivity
                 chosen = Input.TakeMenuActions();
             }
             if (redraw) RequestRedraw();
+            if (cursorChanged)
+            {
+                cursorChanged = false;
+                EventHandler<FigureCursor> cursor = CursorChanged;
+                if (cursor != null) cursor(this, Input.Cursor);
+            }
             SyncTextEditing();
             // what an item of a drawn menu does, like a native menu's click: outside the lock
             foreach (Action run in chosen) run();

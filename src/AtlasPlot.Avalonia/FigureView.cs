@@ -70,6 +70,7 @@ namespace AtlasPlot.Avalonia
             host.TextEditStarted += (s, session) => Dispatcher.UIThread.Post(() => BeginNativeEdit(session));
             host.RedrawRequested += (s, e) => Dispatcher.UIThread.Post(PlaceNativeEdit);
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
             timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
@@ -626,5 +627,22 @@ namespace AtlasPlot.Avalonia
         }
 
         #endregion
+
+        private static StandardCursorType ToCursor(FigureCursor cursor)
+        {
+            switch (cursor)
+            {
+                case FigureCursor.Cross: return StandardCursorType.Cross;
+                case FigureCursor.Move: return StandardCursorType.SizeAll;
+                case FigureCursor.SizeNS: return StandardCursorType.SizeNorthSouth;
+                case FigureCursor.SizeWE: return StandardCursorType.SizeWestEast;
+                case FigureCursor.SizeNWSE: return StandardCursorType.TopLeftCorner;
+                case FigureCursor.SizeNESW: return StandardCursorType.TopRightCorner;
+                case FigureCursor.Text: return StandardCursorType.Ibeam;
+                case FigureCursor.Rotate:
+                case FigureCursor.Hand: return StandardCursorType.Hand;
+                default: return StandardCursorType.Arrow;
+            }
+        }
     }
 }

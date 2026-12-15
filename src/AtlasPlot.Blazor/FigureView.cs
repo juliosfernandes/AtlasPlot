@@ -58,6 +58,7 @@ namespace AtlasPlot.Blazor
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) { menu = e; shouldRender = true; } };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, "animation.gif"); };
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
+            host.CursorChanged += (s, c) => { cursorCss = ToCss(c); shouldRender = true; StateHasChanged(); };
             host.MenuItems.Add(new FigureMenuItem("Save image (PNG)", () => { var task = DownloadImageAsync("figure.png"); }));
             host.MenuItems.Add(new FigureMenuItem("Save image (SVG)", () => { var task = DownloadImageAsync("figure.svg"); }));
         }
@@ -122,12 +123,31 @@ namespace AtlasPlot.Blazor
         protected override bool ShouldRender() { return shouldRender; }
 
         /// <inheritdoc/>
+        private string cursorCss = "default";
+
+        private static string ToCss(FigureCursor cursor)
+        {
+            switch (cursor)
+            {
+                case FigureCursor.Cross: return "crosshair";
+                case FigureCursor.Move: return "move";
+                case FigureCursor.SizeNS: return "ns-resize";
+                case FigureCursor.SizeWE: return "ew-resize";
+                case FigureCursor.SizeNWSE: return "nwse-resize";
+                case FigureCursor.SizeNESW: return "nesw-resize";
+                case FigureCursor.Rotate: return "grab";
+                case FigureCursor.Text: return "text";
+                case FigureCursor.Hand: return "pointer";
+                default: return "default";
+            }
+        }
+
         protected override void BuildRenderTree(RenderTreeBuilder b)
         {
             shouldRender = false;
             b.OpenElement(0, "div");
             b.AddAttribute(1, "tabindex", "0");
-            b.AddAttribute(2, "style", "position:relative;outline:none;overflow:hidden;user-select:none;touch-action:none;" + Style);
+            b.AddAttribute(2, "style", "position:relative;outline:none;overflow:hidden;user-select:none;touch-action:none;cursor:" + cursorCss + ";" + Style);
             b.AddAttribute(3, "onmousedown", EventCallback.Factory.Create<MouseEventArgs>(this, OnMouseDown));
             b.AddAttribute(4, "onmouseup", EventCallback.Factory.Create<MouseEventArgs>(this, OnMouseUp));
             b.AddAttribute(5, "onmousemove", EventCallback.Factory.Create<MouseEventArgs>(this, OnMouseMove));

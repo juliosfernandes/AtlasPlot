@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AtlasPlot.Skia;
 using SkiaSharp;
@@ -144,7 +145,7 @@ namespace AtlasPlot
         private static bool Close(float a, float b) { return System.Math.Abs(a - b) < 0.5f; }
 
         // pixel conversions need a layout at the current rectangle: compute one (without drawing) if the last render was elsewhere
-        private void EnsureLaidOut()
+        internal void EnsureLaidOut()
         {
             if (LastRect.Width < 1 || LastRect.Height < 1) return;
             var last = Plot.RenderManager.LastRender;
@@ -215,6 +216,25 @@ namespace AtlasPlot
             EnsureLaidOut();
             return Plot.GetCoordinates(pixel);
         }
+
+        /// <summary>
+        /// The shapes of the axes (lines, rectangles, ellipses, text boxes...) and their editing with the mouse, as in
+        /// PowerPoint. Made on first use, over the axes in the figure.
+        /// </summary>
+        public Shapes.ShapeLayer Shapes
+        {
+            get
+            {
+                if (shapes == null)
+                {
+                    if (Figure == null) throw new InvalidOperationException("add the axes to a figure before using its shapes");
+                    shapes = Figure.Add(new Shapes.ShapeLayer(this));
+                }
+                return shapes;
+            }
+        }
+
+        private Shapes.ShapeLayer shapes;
 
         /// <summary>Distance, in pixels, within which a click or the mouse reaches a point.</summary>
         public float HitTolerance { get; set; } = 8;
