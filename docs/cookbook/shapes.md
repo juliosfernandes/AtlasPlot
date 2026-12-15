@@ -15,6 +15,11 @@ Recipes on this page:
 - [Type in a shape](#shapes-type-in-shape)
 - [Select with a rectangle](#shapes-select-with-rectangle)
 - [View mode, JSON and locked shapes](#shapes-view-mode-and-json)
+- [Draw a curve](#shapes-draw-curve)
+- [Draw a freeform](#shapes-draw-freeform)
+- [Elbow connectors](#shapes-elbow-connectors)
+- [Edit points](#shapes-edit-points-recipe)
+- [The points' context menu](#shapes-points-context-menu)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -248,6 +253,125 @@ string json = shapes.ToJson();
 shapes.Clear();
 shapes.LoadJson(json);
 shapes.Mode = ShapeLayerMode.View;
+```
+
+<a id="shapes-draw-curve"></a>
+
+## Draw a curve
+
+The Curve tool draws a smooth path through the points clicked, as PowerPoint's: a double click or Enter ends it open, a click on the first point closes it, Backspace takes back the last point and Esc cancels.
+
+<img src="../images/cookbook/shapes-draw-curve.png" alt="Draw a curve">
+
+<sub>[PNG](../images/cookbook/shapes-draw-curve.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawCurve`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+UserInputProcessor input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+
+shapes.Tool = ShapeTool.Curve;
+foreach (Coordinates c in new[] { new Coordinates(1, 1), new Coordinates(3, 5), new Coordinates(5, 2), new Coordinates(7, 5) })
+    Simulate.Click(input, axes.GetPixel(c.X, c.Y));
+Simulate.Click(input, axes.GetPixel(9, 1.5));
+Simulate.Click(input, axes.GetPixel(9, 1.5));   // a double click ends the curve
+```
+
+<a id="shapes-draw-freeform"></a>
+
+## Draw a freeform
+
+The Freeform tool draws straight segments between clicks and by hand while the button is held; here three clicks, a stroke by hand, and a click on the first point to close it.
+
+<img src="../images/cookbook/shapes-draw-freeform.png" alt="Draw a freeform">
+
+<sub>[PNG](../images/cookbook/shapes-draw-freeform.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawFreeform`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+UserInputProcessor input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+
+shapes.Tool = ShapeTool.Freeform;
+Simulate.Click(input, axes.GetPixel(2, 1));
+Simulate.Click(input, axes.GetPixel(2, 4.5));
+input.Process(new LeftMouseDown(axes.GetPixel(4, 5)));
+for (int i = 1; i <= 30; i++)   // by hand: a wave
+    input.Process(new MouseMove(axes.GetPixel(4 + 4.0 * i / 30, 5 - 0.6 * Math.Sin(i / 30.0 * 2 * Math.PI))));
+input.Process(new LeftMouseUp(axes.GetPixel(8, 5)));
+Simulate.Click(input, axes.GetPixel(8, 1));
+Simulate.Click(input, axes.GetPixel(2, 1));   // on the first point: closed
+```
+
+<a id="shapes-elbow-connectors"></a>
+
+## Elbow connectors
+
+An elbow connector goes across, up or down and across; its yellow handle moves the middle segment. Draw it with ShapeTool.Elbow or add it with AddElbow.
+
+<img src="../images/cookbook/shapes-elbow-connectors.png" alt="Elbow connectors">
+
+<sub>[PNG](../images/cookbook/shapes-elbow-connectors.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ElbowConnectors`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+shapes.AddRectangle(new Coordinates(2, 4.5), 2.4, 1.2).Text = "Start";
+shapes.AddEllipse(new Coordinates(8, 1.5), 2.4, 1.4).Text = "End";
+ElbowLineShape link = shapes.AddElbow(new Coordinates(3.2, 4.5), new Coordinates(6.8, 1.5));
+link.Bend = 0.3;
+shapes.Select(link);
+```
+
+<a id="shapes-edit-points-recipe"></a>
+
+## Edit points
+
+EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents.
+
+<img src="../images/cookbook/shapes-edit-points-recipe.png" alt="Edit points">
+
+<sub>[PNG](../images/cookbook/shapes-edit-points-recipe.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.EditPointsRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+RectangleShape box = shapes.AddRectangle(new Coordinates(5, 3), 5, 3);
+UserInputProcessor input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+
+shapes.EditPoints(box);
+Simulate.Drag(input, axes.GetPixel(7.5, 4.5), axes.GetPixel(8.8, 5.6));   // the top right node
+Simulate.Drag(input, axes.GetPixel(5, 1.5), axes.GetPixel(5, 0.6));       // the bottom segment: a new node
+```
+
+<a id="shapes-points-context-menu"></a>
+
+## The points' context menu
+
+In the Edit Points mode a right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path. Here the ellipse became a path, its right node was dragged, and a right click on it opened the menu.
+
+<img src="../images/cookbook/shapes-points-context-menu.png" alt="The points' context menu">
+
+<sub>[PNG](../images/cookbook/shapes-points-context-menu.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.PointsContextMenu`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+ShapeLayer shapes = axes.Shapes;
+EllipseShape ellipse = shapes.AddEllipse(new Coordinates(4, 3), 4, 3);
+UserInputProcessor input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+
+PathShape path = shapes.EditPoints(ellipse);
+Simulate.Drag(input, axes.GetPixel(6, 3), axes.GetPixel(7.5, 3.4));   // the right node
+Simulate.RightClick(input, axes.GetPixel(7.5, 3.4));
 ```
 
 ---
