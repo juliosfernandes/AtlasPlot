@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AtlasPlot.Icons;
 using AtlasPlot.Widgets;
 using SkiaSharp;
 using Pixel = ScottPlot.Pixel;
@@ -23,8 +24,24 @@ namespace AtlasPlot.Plottables
             Position = new ScottPlot.Coordinates(x, y);
         }
 
+        /// <summary>A button showing <paramref name="icon"/> (and <paramref name="text"/>, if given) at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+        public Button2D(IconSource icon, double x, double y, string text = "")
+            : this(text, x, y)
+        {
+            Icon = icon;
+        }
+
         /// <summary>The text on the button.</summary>
         public string Text { get; set; }
+
+        /// <summary>A picture on the button, beside or instead of its text (an SVG, an image or a drawing; see <see cref="IconSource"/>).</summary>
+        public IconSource Icon { get; set; }
+
+        /// <summary>Height of the <see cref="Icon"/>, in pixels (16 by default).</summary>
+        public float IconSize { get; set; } = 16;
+
+        /// <summary>Where the <see cref="Icon"/> goes, next to the text.</summary>
+        public IconPlacement IconPlacement { get; set; } = IconPlacement.Left;
 
         /// <summary>The point of the data the button is tied to.</summary>
         public ScottPlot.Coordinates Position { get; set; }
@@ -100,13 +117,14 @@ namespace AtlasPlot.Plottables
         public void Render(ScottPlot.RenderPack rp)
         {
             drawn = Place();
-            ControlPainter.Draw(rp.Canvas, drawn, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver), Text);
+            ControlPainter.Draw(rp.Canvas, drawn, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver), Text,
+                Icon, IconSize, IconPlacement);
         }
 
         /// <summary>Where the button is with the axes' current view, in figure pixels.</summary>
         public PixelRect Place()
         {
-            SKSize size = ControlPainter.Measure(Text, Style);
+            SKSize size = ControlPainter.Measure(Text, Style, Icon, IconSize, IconPlacement);
             float w = Width > 0 ? Width : size.Width, h = Height > 0 ? Height : size.Height;
             ScottPlot.Pixel p = Axes.GetPixel(Position);
             float x = p.X + OffsetX, y = p.Y + OffsetY;

@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Skia;
 using SkiaSharp;
@@ -21,7 +22,7 @@ namespace AtlasPlot.Widgets
         {
             get
             {
-                SKSize s = ControlPainter.Measure(Text, Style);
+                SKSize s = ControlPainter.Measure(Text, Style, Icon, IconSize, IconPlacement);
                 return new ScottPlot.PixelSize((float)Math.Ceiling(s.Width), (float)Math.Ceiling(s.Height));
             }
         }
@@ -35,8 +36,27 @@ namespace AtlasPlot.Widgets
             Text = text;
         }
 
+        /// <summary>A button showing <paramref name="icon"/> and, if given, <paramref name="text"/>.</summary>
+        public Button(IconSource icon, string text = "")
+        {
+            Icon = icon;
+            Text = text ?? "";
+        }
+
         /// <summary>The text on the button.</summary>
         public string Text { get; set; } = "";
+
+        /// <summary>
+        /// A picture on the button, beside or instead of its text: an SVG (<see cref="IconSource.FromSvg"/>, a file or an
+        /// embedded resource), an image or a drawing. It takes the text color where its SVG says <c>currentColor</c>.
+        /// </summary>
+        public IconSource Icon { get; set; }
+
+        /// <summary>Height of the <see cref="Icon"/>, in pixels (16 by default).</summary>
+        public float IconSize { get; set; } = 16;
+
+        /// <summary>Where the <see cref="Icon"/> goes, next to the text (left by default).</summary>
+        public IconPlacement IconPlacement { get; set; } = IconPlacement.Left;
 
         /// <summary>Pressed and released over the button (as <see cref="Plottables.Button2D.Clicked"/> and the 3D plottables' Clicked).</summary>
         public event EventHandler<ItemPointerEventArgs> Clicked;
@@ -122,7 +142,8 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Text);
+            ControlPainter.Draw(canvas, rect, Style, ControlPainter.StateOf(IsEnabled, IsPressed, IsPointerOver && !options.Vector), Text,
+                Icon, IconSize, IconPlacement);
         }
     }
 }

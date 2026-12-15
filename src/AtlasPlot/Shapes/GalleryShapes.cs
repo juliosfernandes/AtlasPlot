@@ -543,4 +543,44 @@ namespace AtlasPlot.Shapes
             base.Draw(canvas, map, false);
         }
     }
+
+    /// <summary>
+    /// An icon as a shape (PowerPoint's Insert &gt; Icons): an SVG drawing, an image or a drawing of an
+    /// <see cref="Icons.IconSource"/>, in <see cref="Color"/> where the SVG says <c>currentColor</c> (or everywhere when
+    /// the icon is <see cref="Icons.IconSource.Monochrome"/>). It moves, turns and resizes like a picture.
+    /// </summary>
+    public class IconShape : ImageShape
+    {
+        /// <summary>An icon of <paramref name="icon"/> in the box of <paramref name="width"/> × <paramref name="height"/>.</summary>
+        public IconShape(Coordinates center, double width, double height, Icons.IconSource icon) : base(center, width, height, null)
+        {
+            Icon = icon;
+        }
+
+        /// <summary>An empty icon centered on (0, 0), 1 × 1.</summary>
+        public IconShape() : this(new Coordinates(0, 0), 1, 1, null) { }
+
+        /// <inheritdoc/>
+        public override string Kind { get { return "Icon"; } }
+
+        /// <summary>The icon drawn.</summary>
+        public Icons.IconSource Icon { get; set; }
+
+        /// <summary>The icon's color where its SVG says <c>currentColor</c> (Office's dark gray by default).</summary>
+        public ScottPlot.Color Color { get; set; } = new ScottPlot.Color(64, 64, 64);
+
+        internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
+        {
+            ShapeFrame f = GetFrame(map);
+            if (Icon != null)
+            {
+                canvas.Save();
+                SKMatrix toWorld = f.LocalToWorld();
+                canvas.Concat(ref toWorld);
+                Icon.Draw(canvas, new SKRect(-f.Width / 2, -f.Height / 2, f.Width / 2, f.Height / 2), Color);
+                canvas.Restore();
+            }
+            base.Draw(canvas, map, false);
+        }
+    }
 }

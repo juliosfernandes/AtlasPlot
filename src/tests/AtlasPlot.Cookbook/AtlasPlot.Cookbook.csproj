@@ -93,6 +93,7 @@
     <Compile Include="Cookbook\Controls.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
     <Compile Include="Cookbook\HitTests.cs" />
+    <Compile Include="Cookbook\Icons.cs" />
     <Compile Include="Cookbook\InputControls.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
@@ -117,6 +118,24 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets\icon-folder.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-folder.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\icon-gear.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-gear.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\icon-play.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-play.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\icon-save.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-save.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\icon-trash.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-trash.svg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\icon-weather.svg">
+      <LogicalName>AtlasPlot.Cookbook.Assets.icon-weather.svg</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Assets\interlagos.csv">
       <LogicalName>AtlasPlot.Cookbook.Assets.interlagos.csv</LogicalName>
     </EmbeddedResource>

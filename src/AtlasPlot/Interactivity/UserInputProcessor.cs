@@ -615,6 +615,18 @@ namespace AtlasPlot.Interactivity
         /// <summary>Width of the <see cref="Icon"/> in drawn menus, in pixels (0: a square).</summary>
         public float IconWidth { get; set; }
 
+        /// <summary>
+        /// Shows <paramref name="icon"/> (an SVG, an image or a drawing; see <see cref="Icons.IconSource"/>) before the
+        /// text, in <paramref name="color"/> where its SVG says <c>currentColor</c> (default: dark gray). Returns this item.
+        /// </summary>
+        public FigureMenuItem SetIcon(Icons.IconSource icon, ScottPlot.Color? color = null)
+        {
+            if (icon == null) { Icon = null; return this; }
+            Icon = icon.ToDrawing(color ?? new ScottPlot.Color(64, 64, 64));
+            IconWidth = 0;
+            return this;
+        }
+
         /// <summary>Items of a submenu that opens beside this one (drawn menus), or null.</summary>
         public List<FigureMenuItem> Items { get; set; }
 

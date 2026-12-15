@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Icons;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using PixelRect = ScottPlot.PixelRect;
@@ -148,16 +149,50 @@ namespace AtlasPlot.Widgets
         /// <summary>Width and height a control needs for <paramref name="text"/> with <paramref name="style"/>'s font and padding.</summary>
         public static SKSize Measure(string text, ControlStyle style)
         {
+            return Measure(text, style, null, 0, IconPlacement.Left);
+        }
+
+        /// <summary>
+        /// Width and height a control needs for <paramref name="text"/> and an <paramref name="icon"/> of
+        /// <paramref name="iconSize"/> pixels high placed as <paramref name="placement"/> says (no icon: null).
+        /// </summary>
+        public static SKSize Measure(string text, ControlStyle style, IconSource icon, float iconSize, IconPlacement placement)
+        {
+            if (style == null) style = ControlStyle.Light();
             using (SKPaint paint = TextPaint(style, style.TextColor))
             {
-                float width = string.IsNullOrEmpty(text) ? 0 : paint.MeasureText(text);
+                bool hasText = !string.IsNullOrEmpty(text);
+                float tw = hasText ? paint.MeasureText(text) : 0;
                 SKFontMetrics m = paint.FontMetrics;
-                return new SKSize(width + 2 * style.PaddingX, (m.Descent - m.Ascent) + 2 * style.PaddingY);
+                float th = m.Descent - m.Ascent;
+                if (icon == null || iconSize <= 0) return new SKSize(tw + 2 * style.PaddingX, th + 2 * style.PaddingY);
+                float iw = IconWidth(icon, iconSize), gap = hasText ? IconGap(style) : 0;
+                bool across = placement == IconPlacement.Left || placement == IconPlacement.Right;
+                float w = across ? iw + gap + tw : Math.Max(iw, tw);
+                float h = across ? Math.Max(iconSize, hasText ? th : 0) : iconSize + (hasText ? gap + th : 0);
+                // an icon alone keeps a square-ish button
+                float padX = hasText ? style.PaddingX : style.PaddingY;
+                return new SKSize(w + 2 * padX, h + 2 * style.PaddingY);
             }
         }
 
+        private static float IconWidth(IconSource icon, float size) { return size * (icon.AspectRatio > 0 ? icon.AspectRatio : 1); }
+
+        private static float IconGap(ControlStyle style) { return Math.Max(4, style.FontSize * 0.4f); }
+
         /// <summary>Draws the background, border, shadow and centered <paramref name="text"/> of a control in <paramref name="rect"/>.</summary>
         public static void Draw(SKCanvas canvas, PixelRect rect, ControlStyle style, ControlState state, string text)
+        {
+            Draw(canvas, rect, style, state, text, null, 0, IconPlacement.Left);
+        }
+
+        /// <summary>
+        /// Draws the background, border and shadow of a control in <paramref name="rect"/>, then its
+        /// <paramref name="icon"/> (<paramref name="iconSize"/> pixels high, in the text color) and <paramref name="text"/>,
+        /// centered together, the icon on the side <paramref name="placement"/> says.
+        /// </summary>
+        public static void Draw(SKCanvas canvas, PixelRect rect, ControlStyle style, ControlState state, string text,
+            IconSource icon, float iconSize, IconPlacement placement)
         {
             if (style == null) style = ControlStyle.Light();
             bool pressed = state == ControlState.Pressed;
@@ -184,13 +219,39 @@ namespace AtlasPlot.Widgets
                     canvas.DrawRoundRect(b, radius, radius, paint);
             }
 
-            if (string.IsNullOrEmpty(text)) return;
-            using (SKPaint paint = TextPaint(style, state == ControlState.Disabled ? style.DisabledTextColor : style.TextColor))
+            bool hasText = !string.IsNullOrEmpty(text);
+            bool hasIcon = icon != null && iconSize > 0;
+            if (!hasText && !hasIcon) return;
+            Color color = state == ControlState.Disabled ? style.DisabledTextColor : style.TextColor;
+            using (SKPaint paint = TextPaint(style, color))
             {
                 SKFontMetrics m = paint.FontMetrics;
                 canvas.Save();
                 canvas.ClipRect(r);
-                canvas.DrawText(text, r.MidX, r.MidY - (m.Ascent + m.Descent) / 2, paint);
+                float tw = hasText ? paint.MeasureText(text) : 0, th = m.Descent - m.Ascent;
+                float tx = r.MidX, tcy = r.MidY;   // text center
+                if (hasIcon)
+                {
+                    float iw = IconWidth(icon, iconSize), gap = hasText ? IconGap(style) : 0;
+                    // an icon too big for the control shrinks to fit
+                    float room = Math.Max(1, Math.Min(r.Height - 2, placement == IconPlacement.Top || placement == IconPlacement.Bottom
+                        ? r.Height - 2 - (hasText ? gap + th : 0) : r.Height - 2));
+                    if (iconSize > room) { iw *= room / iconSize; iconSize = room; }
+                    float ix, iy;
+                    switch (placement)
+                    {
+                        case IconPlacement.Right:
+                            { float total = tw + gap + iw, left = r.MidX - total / 2; tx = left + tw / 2; ix = left + tw + gap; iy = r.MidY - iconSize / 2; break; }
+                        case IconPlacement.Top:
+                            { float total = iconSize + gap + (hasText ? th : 0), top = r.MidY - total / 2; ix = r.MidX - iw / 2; iy = top; tcy = top + iconSize + gap + th / 2; break; }
+                        case IconPlacement.Bottom:
+                            { float total = iconSize + gap + (hasText ? th : 0), top = r.MidY - total / 2; tcy = top + th / 2; ix = r.MidX - iw / 2; iy = top + (hasText ? th + gap : 0); break; }
+                        default:
+                            { float total = iw + gap + tw, left = r.MidX - total / 2; ix = left; tx = left + iw + gap + tw / 2; iy = r.MidY - iconSize / 2; break; }
+                    }
+                    icon.Draw(canvas, SKRect.Create(ix, iy, iw, iconSize), color);
+                }
+                if (hasText) canvas.DrawText(text, tx, tcy - (m.Ascent + m.Descent) / 2, paint);
                 canvas.Restore();
             }
         }

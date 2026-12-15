@@ -156,7 +156,7 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
 '''
     # embedded data: files next to the project, and the cookbook's Assets folder (logical name: Project.Folder.file)
     resources = sorted(os.path.relpath(p, folder).replace('/', '\\') for p in glob.glob(folder + '/*.bin') + glob.glob(folder + '/*.ttf')
-                       + glob.glob(folder + '/Assets/*.stl') + glob.glob(folder + '/Assets/*.csv'))
+                       + glob.glob(folder + '/Assets/*.stl') + glob.glob(folder + '/Assets/*.csv') + glob.glob(folder + '/Assets/*.svg'))
     if resources:
         text += '  <ItemGroup>\n' + ''.join(
             f'    <EmbeddedResource Include="{r}">\n      <LogicalName>{name}.{r.replace(chr(92), ".")}</LogicalName>\n    </EmbeddedResource>\n'

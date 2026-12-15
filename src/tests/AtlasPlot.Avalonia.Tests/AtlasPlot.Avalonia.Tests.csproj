@@ -17,7 +17,7 @@
     <Compile Include="*.cs" />
     <Compile Include="..\AtlasPlot.Cookbook\Recipe.cs;..\AtlasPlot.Cookbook\SampleData.cs;..\AtlasPlot.Cookbook\Simulate.cs" />
     <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
-    <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv;..\AtlasPlot.Cookbook\Assets\*.svg" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\AtlasPlot.Avalonia\AtlasPlot.Avalonia.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="11.2.3" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
