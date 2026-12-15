@@ -22,6 +22,9 @@ Recipes on this page:
 - [The figure as a tree](#controls-figure-tree)
 - [Choices: segmented, combo box, radio](#controls-choices)
 - [Tooltips, a range and a number](#controls-tooltips-range-number)
+- [Tabs in a panel](#controls-panel-tabs)
+- [A color picker](#controls-color-picker-recipe)
+- [Text fields](#controls-text-fields)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -679,6 +682,101 @@ Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 ScottPlot.PixelRect box = frequency.LastRect;
 Simulate.Click(input, new Pixel(box.Right - 10, (box.Top + box.Bottom) / 2));   // + : 2.5 Hz
 Simulate.Move(input, new Pixel((box.Left + box.Right) / 2 + 40, (box.Top + box.Bottom) / 2));
+```
+
+<a id="controls-panel-tabs"></a>
+
+## Tabs in a panel
+
+AddTab splits a HoverPanel into tabs: the controls added after it go in that tab, a click on a tab shows them, and the panel takes their height. Here the Axes tab is shown.
+
+<img src="../images/cookbook/controls-panel-tabs.png" alt="Tabs in a panel">
+
+<sub>[PNG](../images/cookbook/controls-panel-tabs.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PanelTabs`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var panel = new HoverPanel("Settings");
+figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+panel.AddTab("Line");
+var width = panel.Add(new Slider("Width", 0.5, 6, 2));
+width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
+panel.Add(new ToggleSwitch("Markers"));
+panel.AddTab("Axes");
+panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
+panel.Add(new SegmentedControl("Linear", "Log"));
+panel.Add(new NumericBox("Ticks", 5, 2, 12, 1));
+panel.AddTab("Colors");
+panel.Add(new ColorPicker("Line", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+panel.Open();
+panel.SelectedTab = 1;                            // what a click on "Axes" does
+```
+
+<a id="controls-color-picker-recipe"></a>
+
+## A color picker
+
+ColorPicker shows a color and its hex code; a click opens a panel with a saturation and brightness square, a hue bar, an opacity bar (ShowAlpha) and Swatches. Dragging changes the color live (ColorChanged): here the line follows it. PanelStyle sets the panel's look (Frosted here).
+
+<img src="../images/cookbook/controls-color-picker-recipe.png" alt="A color picker">
+
+<sub>[PNG](../images/cookbook/controls-color-picker-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPickerRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.86));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+line.LineWidth = 3;
+var picker = new ColorPicker("Line color", new Color(234, 88, 12, 220)) { PanelStyle = PanelStyle.Frosted() };
+picker.ColorChanged += (sender, e) => line.Color = picker.Color;
+line.Color = picker.Color;
+figure.Add(picker, new FigureRect(0.03, 0.89, 0.4, 0.09));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the panel above the box
+```
+
+<a id="controls-text-fields"></a>
+
+## Text fields
+
+TextField is a one-line text field: a click puts the caret in it (it takes the keyboard), a click elsewhere or Escape leaves it. Typing, Backspace, Delete, the arrows, Home, End, Shift to select and Ctrl+A work; TextChanged and Submitted (Enter) tell what happened. Here the first box filters a list as it is typed into, and the second sets the title on Enter.
+
+<img src="../images/cookbook/controls-text-fields.png" alt="Text fields">
+
+<sub>[PNG](../images/cookbook/controls-text-fields.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TextFields`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(new FigureRect(0.42, 0, 0.58, 1));
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2));
+string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity", "Vorticity", "Volume" };
+var list = new ListView();
+Action filter = null;
+var search = new TextField(null) { Placeholder = "Filter…" };
+filter = () =>
+{
+    list.Items.Clear();
+    foreach (string name in names)
+        if (name.IndexOf(search.Text, StringComparison.OrdinalIgnoreCase) >= 0) list.Add(name);
+};
+search.TextChanged += (sender, e) => filter();
+filter();
+var title = new TextField("Title") { Placeholder = "Type and press Enter" };
+title.Submitted += (sender, e) => axes.Plot.Title(title.Text);
+figure.Add(search, new FigureRect(0.02, 0.02, 0.38, 0.08));
+figure.Add(list, new FigureRect(0.02, 0.12, 0.38, 0.5));
+figure.Add(title, new FigureRect(0.02, 0.66, 0.38, 0.08));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+Simulate.Click(input, Center(title.LastRect));
+input.Process(new TextInput("Sensor data"));
+Simulate.Key(input, Key.Enter, Center(title.LastRect));                // the title
+Simulate.Click(input, Center(search.LastRect));
+foreach (char c in "te") input.Process(new TextInput(c.ToString()));   // filters as it is typed
 ```
 
 ---
