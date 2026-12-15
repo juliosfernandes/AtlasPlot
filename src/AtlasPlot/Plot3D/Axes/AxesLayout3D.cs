@@ -49,16 +49,19 @@ namespace AtlasPlot.Plot3D
             // panning moves the target and the eye with it, and a close perspective eye can sit beside the box, yet
             // the same azimuth and elevation must always give the same panes.
             Vector3 eye = axes.Scene.ViewDirection;   // unit vector from the target towards the camera
+            // a level camera (elevation 0, give or take rounding) counts as above: the X and Y labels go to the top
+            // edges only when the camera looks from below
+            bool above = eye.Z > -1e-6f;
 
             var layout = new AxesLayout3D
             {
                 Limits = l,
                 IsCameraOnPositiveX = eye.X > 0,
                 IsCameraOnPositiveY = eye.Y > 0,
-                IsCameraAbove = eye.Z > 0,
+                IsCameraAbove = above,
                 BackX = eye.X > 0 ? l.XMin : l.XMax,
                 BackY = eye.Y > 0 ? l.YMin : l.YMax,
-                BackZ = eye.Z > 0 ? l.ZMin : l.ZMax,
+                BackZ = above ? l.ZMin : l.ZMax,
             };
             layout.FrontX = eye.X > 0 ? l.XMax : l.XMin;
             layout.FrontY = eye.Y > 0 ? l.YMax : l.YMin;
