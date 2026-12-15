@@ -16,8 +16,11 @@ namespace AtlasPlot.Widgets
     /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a <see cref="FocusColor"/> ring while it is edited.
     /// </summary>
-    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
+    public class TextField : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret
     {
+        bool IBlinkingCaret.CaretVisible { get { return caretOn; } set { caretOn = value; } }
+
+        private bool caretOn = true;
         private string text = "";
         private int caret, anchor;
         private float scroll;
@@ -326,12 +329,26 @@ namespace AtlasPlot.Widgets
                     paint.Color = ControlPainter.Sk(IsEnabled ? s.TextColor : s.DisabledTextColor);
                     ControlPainter.DrawTextMiddle(canvas, text, x0, area.MidY, paint);
                 }
-                if (focused)
-                {
-                    float x = (float)Math.Round(x0 + XOf(paint, caret)) + 0.5f;
-                    using (SKPaint bar = ControlPainter.Stroke(FocusColor, 1.5f))
-                        canvas.DrawLine(x, area.MidY - s.FontSize * 0.7f, x, area.MidY + s.FontSize * 0.7f, bar);
-                }
+            }
+            canvas.Restore();
+            if (!options.SkipOverlays) DrawCaret(canvas, rect, options);
+        }
+
+        void IFrameOverlay.RenderOverlay(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options) { DrawCaret(canvas, rect, options); }
+
+        /// <summary>The caret, while the field is edited and the blink is on: drawn alone over a kept frame when the control can.</summary>
+        private void DrawCaret(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            if (!IsFocused || !caretOn || options.Vector) return;
+            ControlStyle s = Style;
+            SKRect area = TextArea(Box(rect));
+            canvas.Save();
+            canvas.ClipRect(area);
+            using (SKPaint paint = Paint())
+            {
+                float x = (float)Math.Round(area.Left - scroll + XOf(paint, caret)) + 0.5f;
+                using (SKPaint bar = ControlPainter.Stroke(FocusColor, 1.5f))
+                    canvas.DrawLine(x, area.MidY - s.FontSize * 0.7f, x, area.MidY + s.FontSize * 0.7f, bar);
             }
             canvas.Restore();
         }

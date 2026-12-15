@@ -11,6 +11,29 @@ namespace AtlasPlot.Skia
         /// shortcuts.
         /// </summary>
         public bool Vector { get; set; }
+
+        /// <summary>
+        /// True when the frame is kept to be drawn again under a fresh overlay (a blinking caret): elements leave out
+        /// what they draw as an overlay (<see cref="IFrameOverlay"/>), which is drawn on top afterwards.
+        /// </summary>
+        internal bool SkipOverlays { get; set; }
+    }
+
+    /// <summary>
+    /// An element with a small, often changing part (a blinking caret) that can be drawn alone on top of a kept copy
+    /// of the last frame, instead of drawing the whole figure again.
+    /// </summary>
+    internal interface IFrameOverlay
+    {
+        /// <summary>Draws the overlay part, in the element's rectangle (the canvas is clipped to it).</summary>
+        void RenderOverlay(SKCanvas canvas, ScottPlot.PixelRect rect, SkiaRenderOptions options);
+    }
+
+    /// <summary>A caret that the host blinks while its element has the keyboard.</summary>
+    internal interface IBlinkingCaret
+    {
+        /// <summary>True in the "on" half of the blink.</summary>
+        bool CaretVisible { get; set; }
     }
 
     /// <summary>

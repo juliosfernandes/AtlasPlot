@@ -86,11 +86,14 @@ the hit test of their axes, so a 3D object behind another does not get the point
   sideways drag (`ValueChanged`).
 - `TextField` is a one-line text field: a click gives it the keyboard (`figure.Input.KeyboardFocus`), a click elsewhere
   or Escape takes it away; typing, Backspace, Delete, the arrows, Home, End, Shift to select, Ctrl+A
-  (`TextChanged`, `Submitted` on Enter). The controls send the typed text as `TextInput` actions. A phone's on-screen
-  keyboard does not open for it.
+  (`TextChanged`, `Submitted` on Enter). The controls send the typed text as `TextInput` actions; in the browser a
+  phone's keyboard opens for it. Its caret blinks: the Skia controls keep the last frame and draw only the caret on
+  it, so the figure is not drawn again for the blink (the GPU paths draw the frame, twice a second, while editing).
 - `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
   and swatches (`ColorChanged`, live while dragging).
 - `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
+- `ProgressBar` shows how much is done (`Value`) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
+  segment along it, or spins the ring, while a control shows the figure.
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`
