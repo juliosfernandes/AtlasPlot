@@ -109,6 +109,10 @@ the hit test of their axes, so a 3D object behind another does not get the point
   interactive colorbar: drag its handles to set the range the colors spread over), `ColormapPicker` (a combo box of
   colormaps with their gradients; menu items take an `Icon`), and `LegendView(axes)` (the legend as a list: check
   boxes show and hide plottables, `PlottableHovered`).
+- Values and input: `Knob` (rotary; drag, wheel, keys; double click resets), `Gauge` (a dial with `Zones`, a needle
+  or a filled arc), `SearchBox` (a text field with suggestions from `Items` or `SuggestionProvider`; ↑ ↓ Enter,
+  `SuggestionChosen`), `ChipGroup` (chips that select and remove), `DatePicker` (a date and time with a
+  `CalendarPanel`), and `DataGrid` (a list whose cells are edited in place; `CellEditing` can refuse, `CellEdited`).
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`

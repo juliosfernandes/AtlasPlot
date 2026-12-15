@@ -95,6 +95,7 @@
     <Compile Include="Cookbook\HitTests.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
+    <Compile Include="Cookbook\PlotControls.cs" />
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
     <Compile Include="Cookbook\Selection.cs" />

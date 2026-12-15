@@ -1,0 +1,118 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Widgets;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+
+namespace AtlasPlot.Cookbook.Pages
+{
+    public static partial class Controls
+    {
+        [Recipe("Knobs and gauges", "Knob is a rotary control: drag it up or down, or use the wheel and the arrow keys; a double click goes back to DefaultValue. Gauge shows a value on a dial with colored Zones and a needle (ShowsNeedle false fills the arc instead). Here the knobs drive the gauges.")]
+        public static void KnobsAndGauges(Figure figure)
+        {
+            var table = new TableLayout(new[] { TableSize.Star(), TableSize.Star(), TableSize.Star() }, new[] { TableSize.Star(), TableSize.Star() });
+            var speed = new Gauge("speed", 0, 240, 0) { Unit = " km/h" };
+            speed.Zones.Add(new GaugeZone(0, 160, new Color(34, 197, 94)));
+            speed.Zones.Add(new GaugeZone(160, 200, new Color(234, 179, 8)));
+            speed.Zones.Add(new GaugeZone(200, 240, new Color(239, 68, 68)));
+            var load = new Gauge("load", 0, 100, 0) { Unit = "%", ShowsNeedle = false, NeedleColor = new Color(37, 99, 235), TickCount = 5 };
+            var temperature = new Gauge("temperature", -20, 120, 0) { Unit = " °C" };
+            temperature.Zones.Add(new GaugeZone(90, 120, new Color(239, 68, 68)));
+            figure.Add(speed, table.Cell(0, 0));
+            figure.Add(load, table.Cell(0, 1));
+            figure.Add(temperature, table.Cell(0, 2));
+
+            var throttle = new Knob("Throttle", 0, 240, 150) { Unit = "" };
+            var cpu = new Knob("CPU", 0, 100, 64) { Step = 1, Unit = "%", FillColor = new Color(124, 58, 237) };
+            var heat = new Knob("Heat", -20, 120, 72) { Step = 1, Unit = "°", FillColor = new Color(234, 88, 12) };
+            throttle.ValueChanged += (s, e) => speed.Value = throttle.Value;
+            cpu.ValueChanged += (s, e) => load.Value = cpu.Value;
+            heat.ValueChanged += (s, e) => temperature.Value = heat.Value;
+            speed.Value = throttle.Value; load.Value = cpu.Value; temperature.Value = heat.Value;
+            figure.Add(throttle, table.Cell(1, 0, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+            figure.Add(cpu, table.Cell(1, 1, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+            figure.Add(heat, table.Cell(1, 2, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+        }
+
+        [Recipe("A search box", "SearchBox suggests as it is typed in (autocomplete): the Items that contain the text, matching part in bold, or what SuggestionProvider returns. ↑ and ↓ move through the list, Enter or a click chooses (SuggestionChosen), Escape closes it; the × clears the text. Here \"te\" was typed and ↓ pressed twice.")]
+        public static void SearchBoxRecipe(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+            ((AnchorPlacement)axes.Placement).MarginTop = 48;
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var search = new SearchBox("Find a series…");
+            search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity", "Vorticity", "Volume", "Water content" });
+            search.SuggestionChosen += (s, e) => axes.Plot.Title(e.Suggestion);
+            figure.Add(search, AnchorPlacement.TopLeft(260, 34, 6));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));
+            Simulate.Click(input, Center(search.LastRect));
+            input.Process(new TextInput("t"));
+            input.Process(new TextInput("e"));
+            Simulate.Key(input, Key.Down, Center(search.LastRect));
+            Simulate.Key(input, Key.Down, Center(search.LastRect));
+        }
+
+        [Recipe("Chips", "ChipGroup shows chips (tags, filters) that flow in rows: a click selects or unselects one (SelectionMode), the × of a removable one removes it; SelectionChanged and ChipRemoved tell what happened. Here filters with colored dots select which series show, and removable tags below.")]
+        public static void ChipsRecipe(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+            ((AnchorPlacement)axes.Placement).MarginTop = 92;
+            var filters = new ChipGroup();
+            for (int k = 0; k < 4; k++)
+            {
+                var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + k * 0.6, phase: k * 0.7));
+                Chip chip = filters.Add("Sensor " + (k + 1));
+                chip.Swatch = signal.Color;
+                chip.Tag = signal;
+                chip.IsSelected = k != 1;
+                signal.IsVisible = chip.IsSelected;
+            }
+            filters.SelectionChanged += (s, e) => { foreach (Chip c in filters.Chips) ((ScottPlot.IPlottable)c.Tag).IsVisible = c.IsSelected; };
+            figure.Add(filters, AnchorPlacement.Top(float.NaN, 8));
+            var tags = new ChipGroup { SelectionMode = SelectionMode.None };
+            foreach (string t in new[] { "calibrated", "2026", "lab B", "draft" }) tags.Add(t, canRemove: true);
+            var below = AnchorPlacement.Top(float.NaN, 8);
+            below.MarginTop = 48;
+            figure.Add(tags, below);
+        }
+
+        [Recipe("A date picker", "DatePicker shows a date (and with ShowsTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (ValueChanged); the arrow keys move the day. CalendarPanel is the calendar alone, to keep in a figure.")]
+        public static void DatePickerRecipe(Figure figure)
+        {
+            var picker = new DatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowsTime = true };
+            figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
+            var calendar = new CalendarPanel(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
+            figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
+        }
+
+        [Recipe("An editable grid", "DataGrid is a ListView whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditing can check it first (here a value must be a number) or refuse it; CellEdited tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.")]
+        public static void DataGridRecipe(Figure figure)
+        {
+            var grid = new DataGrid(
+                new ViewColumn("Parameter", 150) { IsReadOnly = true },
+                new ViewColumn("Value", 110, alignRight: true),
+                new ViewColumn("Unit"));
+            grid.Add("Span", "12.5", "m");
+            grid.Add("Chord", "1.2", "m");
+            grid.Add("Speed", "38", "m/s");
+            grid.Add("Density", "1.225", "kg/m³");
+            grid.Add("Angle of attack", "4", "°");
+            grid.CellEditing += (s, e) =>
+            {
+                double v;
+                if (e.Column == 1 && !double.TryParse(e.NewText, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) e.Cancel = true;
+            };
+            figure.Add(grid, AnchorPlacement.Fill(10));
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            grid.BeginEdit(grid.Items[1], 1);
+        }
+    }
+}

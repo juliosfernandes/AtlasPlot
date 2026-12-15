@@ -82,6 +82,36 @@ namespace AtlasPlot.Widgets
         /// <summary>Raised when Enter is pressed in it.</summary>
         public event EventHandler Submitted;
 
+        /// <summary>Raised when it starts being edited (it takes the keyboard).</summary>
+        public event EventHandler GotFocus;
+
+        /// <summary>Raised when the editing ends (a click elsewhere, Escape, the native box losing the focus).</summary>
+        public event EventHandler LostFocus;
+
+        private bool editing;
+
+        internal void RaiseLostFocus()
+        {
+            if (!editing) return;
+            editing = false;
+            EventHandler handler = LostFocus;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>A key, before the field edits with it (also from a native box: ↑, ↓, Enter). Return true when handled.</summary>
+        protected virtual bool HandleKey(Key key) { return false; }
+
+        internal bool OnNativeKey(Key key) { return HandleKey(key); }
+
+        /// <summary>Room left of the text, inside the box (for an icon a subclass draws).</summary>
+        protected virtual float TextIndentLeft { get { return 0; } }
+
+        /// <summary>Room right of the text, inside the box.</summary>
+        protected virtual float TextIndentRight { get { return 0; } }
+
+        /// <summary>Draws what a subclass adds to the box (an icon), after the box and before the text.</summary>
+        protected virtual void DrawAdornments(SKCanvas canvas, SKRect box, SkiaRenderOptions options) { }
+
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
 
@@ -136,7 +166,12 @@ namespace AtlasPlot.Widgets
         /// <summary>Starts editing (takes the keyboard).</summary>
         public void Focus()
         {
-            if (Figure != null && IsEnabled) Figure.Input.KeyboardFocus = this;
+            if (Figure == null || !IsEnabled) return;
+            Figure.Input.KeyboardFocus = this;
+            if (editing) return;
+            editing = true;
+            EventHandler handler = GotFocus;
+            if (handler != null) handler(this, EventArgs.Empty);
         }
 
         /// <summary>Stops editing.</summary>
@@ -144,6 +179,7 @@ namespace AtlasPlot.Widgets
         {
             if (IsFocused) Figure.Input.KeyboardFocus = null;
             anchor = caret;
+            RaiseLostFocus();
         }
 
         #region Geometry
@@ -157,7 +193,7 @@ namespace AtlasPlot.Widgets
             return new SKRect(left, rect.Top, rect.Right, rect.Bottom);
         }
 
-        private SKRect TextArea(SKRect box) { return new SKRect(box.Left + Style.PaddingX * 0.75f, box.Top, box.Right - Style.PaddingX * 0.75f, box.Bottom); }
+        private SKRect TextArea(SKRect box) { return new SKRect(box.Left + Style.PaddingX * 0.75f + TextIndentLeft, box.Top, box.Right - Style.PaddingX * 0.75f - TextIndentRight, box.Bottom); }
 
         private SKPaint Paint() { return ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, Style.TextColor); }
 
@@ -250,6 +286,8 @@ namespace AtlasPlot.Widgets
             }
             if (mouse is MouseMove) return InputResult.Consumed;
             if (!IsFocused) return InputResult.None;
+            var pressedKey = action as KeyDown;
+            if (pressedKey != null && HandleKey(pressedKey.Key)) return InputResult.Done;
             if (Session != null) return InputResult.Consumed;   // the native box edits; nothing typed reaches the figure
 
             var typed = action as TextInput;
@@ -338,6 +376,7 @@ namespace AtlasPlot.Widgets
                     canvas.DrawRoundRect(r, radius, radius, ring);
                 }
 
+            DrawAdornments(canvas, box, options);
             if (Session != null && !options.Vector) return;   // a native box shows the text being edited
             SKRect area = TextArea(box);
             canvas.Save();

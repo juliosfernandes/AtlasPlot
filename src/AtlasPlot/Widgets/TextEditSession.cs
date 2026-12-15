@@ -72,8 +72,21 @@ namespace AtlasPlot.Widgets
         public void Submit()
         {
             if (!IsActive) return;
-            lock (host.Sync) Field.RaiseSubmitted();
+            lock (host.Sync) if (!Field.OnNativeKey(Key.Enter)) Field.RaiseSubmitted();
             host.RequestRedraw();
+        }
+
+        /// <summary>
+        /// A key the native box does not need (↑ and ↓ in a one-line box): the field may use it (a search box moves
+        /// through its suggestions). Returns true when it did, so the box can ignore the key.
+        /// </summary>
+        public bool SendKey(Key key)
+        {
+            if (!IsActive) return false;
+            bool handled;
+            lock (host.Sync) handled = Field.OnNativeKey(key);
+            if (handled) host.RequestRedraw();
+            return handled;
         }
 
         /// <summary>The editing ends (the native box lost the focus, or Escape): the field lets the keyboard go.</summary>
@@ -85,6 +98,7 @@ namespace AtlasPlot.Widgets
             {
                 Field.Session = null;
                 if (host.Input.KeyboardFocus == Field) host.Input.KeyboardFocus = null;
+                Field.RaiseLostFocus();
             }
             host.EndTextEditing(this);
             EventHandler handler = Ended;

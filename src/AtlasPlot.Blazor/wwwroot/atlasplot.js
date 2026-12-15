@@ -56,6 +56,7 @@ export function initText(element, input, view) {
         if (!editing) return;
         if (e.key === 'Enter') { e.preventDefault(); view.invokeMethodAsync('OnNativeSubmit'); }
         else if (e.key === 'Escape') { e.preventDefault(); view.invokeMethodAsync('OnNativeEnd'); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); view.invokeMethodAsync('OnNativeKey', e.key); }
     });
     input.addEventListener('keyup', e => e.stopPropagation());
     input.addEventListener('input', () => { if (editing) view.invokeMethodAsync('OnNativeText', input.value); });

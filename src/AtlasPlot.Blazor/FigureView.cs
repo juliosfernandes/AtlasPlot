@@ -259,6 +259,10 @@ namespace AtlasPlot.Blazor
         [JSInvokable]
         public void OnNativeSubmit() { if (nativeSession != null) nativeSession.Submit(); }
 
+        /// <summary>↑ or ↓ in the native box (called by atlasplot.js): a search box moves through its suggestions.</summary>
+        [JSInvokable]
+        public void OnNativeKey(string key) { if (nativeSession != null) nativeSession.SendKey(ToKey(key)); }
+
         /// <summary>The native box lost the focus, or Escape (called by atlasplot.js).</summary>
         [JSInvokable]
         public void OnNativeEnd() { if (nativeSession != null) nativeSession.End(); }

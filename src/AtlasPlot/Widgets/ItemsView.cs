@@ -270,6 +270,45 @@ namespace AtlasPlot.Widgets
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
+            float before = offset;
+            InputResult result = ExecuteCore(input, action);
+            if (offset != before) OnScrolled();
+            return result;
+        }
+
+        /// <summary>The rows scrolled (a subclass ends what it placed over a cell).</summary>
+        protected virtual void OnScrolled() { }
+
+        /// <summary>The column at <paramref name="x"/> (figure pixels), or 0.</summary>
+        private int ColumnAt(float x)
+        {
+            float[] edges = ColumnEdges(Content(LastRect));
+            for (int c = 0; c + 1 < edges.Length; c++) if (x >= edges[c] && x < edges[c + 1]) return c;
+            return 0;
+        }
+
+        /// <summary>Where the cell of <paramref name="item"/> in <paramref name="column"/> is, in figure pixels (empty when not shown).</summary>
+        public PixelRect CellRect(ViewItem item, int column)
+        {
+            RefreshRows();
+            int i = IndexOf(item);
+            if (i < 0) return default(PixelRect);
+            SKRect content = Content(LastRect);
+            SKRect row = RowRect(content, i);
+            float[] edges = ColumnEdges(content);
+            column = Math.Max(0, Math.Min(edges.Length - 2, column));
+            float left = edges[column];
+            if (column == 0)
+            {
+                SKRect expander, check;
+                Parts(row, i, out expander, out check, out left);
+                left -= Style.PaddingX * 0.5f;
+            }
+            return new PixelRect(left, edges[column + 1], row.Bottom, row.Top);
+        }
+
+        private InputResult ExecuteCore(UserInputProcessor input, IUserAction action)
+        {
             RefreshRows();
             var mouse = action as IMouseAction;
             var button = mouse as IMouseButtonAction;
@@ -372,7 +411,7 @@ namespace AtlasPlot.Widgets
             bool twice = item == lastClicked && (time - lastClickTime).TotalMilliseconds < 450;
             lastClicked = twice ? null : item;
             lastClickTime = time;
-            if (twice) Activate(item);
+            if (twice) OnItemActivated(item, ColumnAt(pixel.X));
         }
 
         private void Toggle(ViewItem item)
@@ -384,6 +423,12 @@ namespace AtlasPlot.Widgets
 
         /// <summary>Called when a node is expanded or collapsed (by the user).</summary>
         protected virtual void OnExpandedChanged(ViewItem item) { }
+
+        /// <summary>
+        /// A double click (in <paramref name="column"/>) or Enter (column -1) on <paramref name="item"/>: raises
+        /// <see cref="ItemActivated"/>; a subclass may do more (a grid edits the cell).
+        /// </summary>
+        protected virtual void OnItemActivated(ViewItem item, int column) { Activate(item); }
 
         private void Activate(ViewItem item)
         {
@@ -457,7 +502,7 @@ namespace AtlasPlot.Widgets
                 return InputResult.Done;
             }
             if (key.Equals(Key.Space) && item.IsChecked.HasValue && item.IsEnabled) { SetChecked(item, !item.IsChecked.Value); return InputResult.Done; }
-            if (key.Equals(Key.Enter)) { Activate(item); return InputResult.Done; }
+            if (key.Equals(Key.Enter)) { OnItemActivated(item, -1); return InputResult.Done; }
             return InputResult.None;
         }
 
