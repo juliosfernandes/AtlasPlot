@@ -122,7 +122,6 @@ namespace AtlasPlot.Blazor
         /// <inheritdoc/>
         protected override bool ShouldRender() { return shouldRender; }
 
-        /// <inheritdoc/>
         private string cursorCss = "default";
 
         private static string ToCss(FigureCursor cursor)
@@ -142,6 +141,7 @@ namespace AtlasPlot.Blazor
             }
         }
 
+        /// <inheritdoc/>
         protected override void BuildRenderTree(RenderTreeBuilder b)
         {
             shouldRender = false;
