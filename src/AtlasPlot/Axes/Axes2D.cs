@@ -145,6 +145,19 @@ namespace AtlasPlot
         private static bool Close(float a, float b) { return System.Math.Abs(a - b) < 0.5f; }
 
         // pixel conversions need a layout at the current rectangle: compute one (without drawing) if the last render was elsewhere
+        /// <summary>The data area if the axes were laid out in <paramref name="rect"/> (laid out without drawing when needed).</summary>
+        internal PixelRect DataAreaIn(PixelRect rect)
+        {
+            if (rect.Width < 1 || rect.Height < 1) return rect;
+            var last = Plot.RenderManager.LastRender;
+            if (!(last.Count > 0 && Close(last.FigureRect.Left, rect.Left) && Close(last.FigureRect.Top, rect.Top)
+                  && Close(last.FigureRect.Right, rect.Right) && Close(last.FigureRect.Bottom, rect.Bottom)))
+                using (var canvas = new SKNoDrawCanvas((int)rect.Right + 1, (int)rect.Bottom + 1))
+                    Render(canvas, rect, new SkiaRenderOptions());
+            ScottPlot.PixelRect d = Plot.RenderManager.LastRender.DataRect;
+            return new PixelRect(d.Left, d.Right, d.Bottom, d.Top);
+        }
+
         internal void EnsureLaidOut()
         {
             if (LastRect.Width < 1 || LastRect.Height < 1) return;

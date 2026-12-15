@@ -227,6 +227,7 @@
     <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SearchBox.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
+    <Compile Include="Widgets\ShapeToolbar.cs" />
     <Compile Include="Widgets\Slider.cs" />
     <Compile Include="Widgets\StackContainer.cs" />
     <Compile Include="Widgets\StatusBar.cs" />

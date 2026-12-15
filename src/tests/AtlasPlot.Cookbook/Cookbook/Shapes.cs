@@ -27,6 +27,22 @@ namespace AtlasPlot.Cookbook.Pages
             shapes.Select(rounded);
         }
 
+        [Recipe("A toolbar of shapes", "ShapeToolbar.AddTo(axes) puts PowerPoint's shapes gallery in a corner of the axes: a click on a button starts drawing that shape, a double click keeps the tool for several shapes, and undo, redo and delete follow. Here the star was chosen and drawn.")]
+        public static void Toolbar(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Axes.SetLimits(0, 10, 0, 6);
+            Widgets.ShapeToolbar toolbar = Widgets.ShapeToolbar.AddTo(axes);
+            UserInputProcessor input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+
+            ScottPlot.PixelRect star = toolbar.ButtonRect(ShapeTool.Star);
+            Simulate.Click(input, new Pixel(star.HorizontalCenter, star.VerticalCenter));
+            Simulate.Drag(input, axes.GetPixel(4, 5), axes.GetPixel(7, 2));
+            ScottPlot.PixelRect hexagon = toolbar.ButtonRect(ShapeTool.Hexagon);
+            Simulate.Move(input, new Pixel(hexagon.HorizontalCenter, hexagon.VerticalCenter));   // the next one, under the mouse
+        }
+
         [Recipe("Draw with a tool", "shapes.Tool says what the next left drag draws; Shift keeps a square (or a line at steps of 15°) and Ctrl draws from the center. The new shape is selected and the tool goes back to Select (KeepTool keeps it). A click draws the default size.")]
         public static void DrawWithTool(Figure figure)
         {
