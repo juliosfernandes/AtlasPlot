@@ -75,6 +75,12 @@ the hit test of their axes, so a 3D object behind another does not get the point
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click
   outside). On a touch screen a tap opens it and a tap outside closes it. `panel.Add(control)` stacks any element in
   it; `PanelStyle` (`Light`, `Dark`, `Glass`) is its look, and `Side` where it opens.
+- `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
+  the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
+  a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`
+  (`None`, `Single`, `Multiple` with Ctrl and Shift); the arrow keys, Space (check) and Enter (activate) work while
+  the mouse is over them. Events: `SelectionChanged`, `ItemChecked`, `ItemHovered`, `ItemActivated` (a double
+  click), `ItemExpanded`. `ListStyle` presets: `Light`, `Dark`, `Frosted`, `FrostedDark`.
 - Frosted glass: `BackdropBlur` in a `PanelStyle` or a `MenuStyle` blurs what lies below, under a translucent fill
   (presets `Frosted` and `FrostedDark`). The plot below is drawn again, blurred, only where the glass is, also over
   a GPU-drawn 3D axes; SVG and PDF leave the blur out.

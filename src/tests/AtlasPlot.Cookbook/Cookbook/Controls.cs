@@ -3,6 +3,7 @@ using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
+using AtlasPlot.Plot3D;
 using AtlasPlot.Plottables;
 using AtlasPlot.Widgets;
 using Color = ScottPlot.Color;
@@ -352,6 +353,113 @@ namespace AtlasPlot.Cookbook.Pages
                 FigureMenuItem.Separator(),
                 new FigureMenuItem("Save image…", null) { Shortcut = "Ctrl+S" },
             }, new Pixel(70, 160), MenuStyle.Frosted());
+        }
+
+        [Recipe("An interactive legend", "A ListView of the series: each item has a check box (IsChecked) and a color swatch (Swatch), and its Tag is the plottable. ItemChecked shows and hides the series; ItemHovered makes the series under the mouse thicker. The second series was just unchecked and the mouse is over the fourth.")]
+        public static void InteractiveLegend(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.74, 1));
+            var legend = new ListView { SelectionMode = SelectionMode.None };
+            for (int k = 0; k < 5; k++)
+            {
+                var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + 0.5 * k, phase: k * 0.6));
+                signal.LineWidth = 1.5f;
+                ViewItem item = legend.Add("Series " + (k + 1));
+                item.IsChecked = true;
+                item.Swatch = signal.Color;
+                item.Tag = signal;
+            }
+            legend.ItemChecked += (sender, e) => ((ScottPlot.IPlottable)e.Item.Tag).IsVisible = e.Item.IsChecked == true;
+            legend.ItemHovered += (sender, e) =>
+            {
+                foreach (ViewItem item in legend.Items)
+                    ((ScottPlot.Plottables.Signal)item.Tag).LineWidth = item == e.Item ? 4 : 1.5f;
+            };
+            figure.Add(legend, new FigureRect(0.76, 0.03, 0.22, 0.4));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            ScottPlot.PixelRect second = legend.ItemRect(legend.Items[1]);
+            Simulate.Click(input, new Pixel(second.Left + 16, (second.Top + second.Bottom) / 2));   // its check box
+            Simulate.Move(input, Center(legend.ItemRect(legend.Items[3])));
+        }
+
+        [Recipe("A long list", "Only the rows in view are drawn, so a ListView can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.")]
+        public static void LongList(Figure figure)
+        {
+            var list = new ListView { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
+            list.Columns.Add(new ViewColumn("#", 70, alignRight: true));
+            list.Columns.Add(new ViewColumn("Name"));
+            list.Columns.Add(new ViewColumn("Value", 110, alignRight: true));
+            var random = new Random(3);
+            for (int i = 0; i < 10000; i++)
+                list.Add((i + 1).ToString(), "sample " + (i + 1), (random.NextDouble() * 1000).ToString("0.00"));   // Text, then the Values of the other columns
+            figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.92));
+            figure.Background = new Color(17, 24, 39);
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            var over = Center(list.LastRect);
+            for (int k = 0; k < 4; k++) input.Process(new MouseWheelDown(over));   // 4 × 3 rows down
+            Simulate.Click(input, Center(list.ItemRect(list.Items[14])));
+            input.Process(new KeyDown(Key.Shift));
+            Simulate.Click(input, Center(list.ItemRect(list.Items[18])));
+            input.Process(new KeyUp(Key.Shift));
+            Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
+        }
+
+        [Recipe("The figure as a tree", "A TreeView of the figure: its axes, and in each axes its plottables, with columns for the type and a check box that shows and hides each one. Nodes open and close with their arrow, a double click or the Left and Right keys; ExpandAll opens them all. ListStyle.Frosted is frosted glass over the plot.")]
+        public static void FigureTree(Figure figure)
+        {
+            Axes2D plane = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 0.5));
+            plane.Plot.Add.Signal(SampleData.Sin(100, amplitude: 2));
+            plane.Plot.Add.Signal(SampleData.Sin(100, amplitude: 1, phase: 1));
+            Axes3D space = figure.AddAxes3D(new FigureRect(0, 0.5, 1, 0.5));
+            space.Plot.Add.Sphere(new Coordinates3D(0, 0, 0), 1, 32, 20).LegendText = "Ball";
+            space.Plot.Add.Cylinder(new Coordinates3D(3, 0, -1), 0.6, 2).LegendText = "Post";
+
+            var tree = new TreeView { Style = ListStyle.Frosted() };
+            tree.Columns.Add(new ViewColumn("Element"));
+            tree.Columns.Add(new ViewColumn("Type", 120));
+            ViewItem root = tree.Add("Figure", "Figure");
+            int n = 0;
+            foreach (FigureElement element in figure.Elements)
+            {
+                ViewItem node = root.Add("Axes " + ++n, element.GetType().Name);
+                var axes2 = element as Axes2D;
+                var axes3 = element as Axes3D;
+                if (axes2 != null)
+                    foreach (ScottPlot.IPlottable p in axes2.Plot.GetPlottables())
+                    {
+                        ViewItem leaf = node.Add(p.GetType().Name.ToLowerInvariant(), p.GetType().Name);
+                        leaf.IsChecked = p.IsVisible;
+                        leaf.Tag = p;
+                    }
+                if (axes3 != null)
+                    foreach (IPlottable3D p in axes3.Plot.GetPlottables())
+                    {
+                        var b = p as Plottable3DBase;
+                        ViewItem leaf = node.Add(b != null && b.LegendText != null ? b.LegendText : p.GetType().Name, p.GetType().Name);
+                        leaf.IsChecked = p.IsVisible;
+                        leaf.Tag = p;
+                    }
+            }
+            tree.ItemChecked += (sender, e) =>
+            {
+                var p2 = e.Item.Tag as ScottPlot.IPlottable;
+                var p3 = e.Item.Tag as IPlottable3D;
+                if (p2 != null) p2.IsVisible = e.Item.IsChecked == true;
+                if (p3 != null) p3.IsVisible = e.Item.IsChecked == true;
+            };
+            tree.ExpandAll();
+            figure.Add(tree, new FigureRect(0.62, 0.02, 0.36, 0.62));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            ViewItem post = root.Children[1].Children[1];
+            ScottPlot.PixelRect r = tree.ItemRect(post);
+            Simulate.Click(input, Center(r));                                               // selects "Post"
+            Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
         }
 
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
