@@ -363,7 +363,7 @@ var line = axes.Plot.Add.Signal(ys);
 line.LineWidth = 2;
 
 var panel = new HoverPanel("Plot settings", PanelIcon.Gear);
-figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+figure.Add(panel, AnchorPlacement.TopRight(36, 36));
 panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
 panel.Add(new ToggleSwitch("Markers")).Toggled += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsOn ? 6 : 0;
 var width = panel.Add(new Slider("Width", 0.5, 6, 2));
@@ -401,7 +401,7 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2, phase: Math.PI / 2));
 
 var dark = new HoverPanel("Display", PanelIcon.Tune) { Style = PanelStyle.Dark(), ButtonStyle = ControlStyle.Dark() };
-figure.Add(dark, new FigureRect(0.03, 0.88, 0.065, 0.09));
+figure.Add(dark, AnchorPlacement.BottomLeft(36, 36));
 ToggleStyle toggle = ToggleStyle.Ios(new Color(96, 165, 250));
 toggle.LabelColor = new Color(243, 244, 246);
 toggle.TrackOffColor = new Color(75, 85, 99);
@@ -410,7 +410,7 @@ dark.Add(new ToggleSwitch("Crosshair") { Style = toggle });
 dark.Add(new Slider("Opacity", 0, 1, 0.8) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
 
 var glass = new HoverPanel("Colors", PanelIcon.Palette) { Style = PanelStyle.Glass(170) };
-figure.Add(glass, new FigureRect(0.92, 0.02, 0.065, 0.085));
+figure.Add(glass, AnchorPlacement.TopRight(36, 36));
 glass.Add(new ToggleSwitch("Dark theme") { Style = ToggleStyle.Material() });
 glass.Add(new Slider("Hue", 0, 360, 220) { Style = SliderStyle.Material(), ValueFormat = "0°" });
 glass.Add(new Slider("Saturation", 0, 1, 0.6) { Style = SliderStyle.Minimal(), ValueFormat = "0%" });
@@ -440,7 +440,7 @@ axes.Plot.Add.Heatmap(data);
 axes.Plot.Axes.Margins(0, 0);
 
 var panel = new HoverPanel("Layers", PanelIcon.Tune) { Style = PanelStyle.FrostedDark(), ButtonStyle = ControlStyle.Dark() };
-figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+figure.Add(panel, AnchorPlacement.TopRight(36, 36));
 ToggleStyle toggle = ToggleStyle.Ios();
 toggle.LabelColor = new Color(243, 244, 246);
 toggle.TrackOffColor = new Color(255, 255, 255, 60);
@@ -701,7 +701,7 @@ Axes2D axes = figure.AddAxes2D();
 var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 var panel = new HoverPanel("Settings");
-figure.Add(panel, new FigureRect(0.92, 0.02, 0.065, 0.085));
+figure.Add(panel, AnchorPlacement.TopRight(36, 36));
 panel.AddTab("Line");
 var width = panel.Add(new Slider("Width", 0.5, 6, 2));
 width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
