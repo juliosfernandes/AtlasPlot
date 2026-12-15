@@ -2,7 +2,7 @@
 
 # Cookbook
 
-152 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+153 recipes in 27 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -36,7 +36,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="quickstart.md#quickstart-empty-figure"><img src="../images/cookbook/quickstart-empty-figure.png" width="250" alt="An empty figure"><br><sub>An empty figure</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-one-axes"><img src="../images/cookbook/quickstart-one-axes.png" width="250" alt="One 2D axes"><br><sub>One 2D axes</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-save-to-file"><img src="../images/cookbook/quickstart-save-to-file.png" width="250" alt="Save to a file"><br><sub>Save to a file</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="quickstart.md#quickstart-save-one-axes"><img src="../images/cookbook/quickstart-save-one-axes.png" width="250" alt="Save one axes"><br><sub>Save one axes</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-svg-text-as-paths"><img src="../images/cookbook/quickstart-svg-text-as-paths.png" width="250" alt="SVG text as outlines"><br><sub>SVG text as outlines</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="quickstart.md#quickstart-save-one-axes"><img src="../images/cookbook/quickstart-save-one-axes.png" width="250" alt="Save one axes"><br><sub>Save one axes</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-leave-elements-out"><img src="../images/cookbook/quickstart-leave-elements-out.png" width="250" alt="Leave elements out of the file"><br><sub>Leave elements out of the file</sub></a></td><td align="center" valign="top"><a href="quickstart.md#quickstart-svg-text-as-paths"><img src="../images/cookbook/quickstart-svg-text-as-paths.png" width="250" alt="SVG text as outlines"><br><sub>SVG text as outlines</sub></a></td></tr>
 </table>
 
 ## [Layout](layout.md)
