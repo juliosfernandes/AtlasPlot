@@ -78,7 +78,7 @@ namespace AtlasPlot.Widgets
         protected override int DefaultZOrder { get { return Axes.ZOrder + 50; } }
 
         /// <inheritdoc/>
-        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(110, 110); } }
+        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(120, 120); } }
 
         /// <summary>Puts a cube in the top right corner of <paramref name="axes"/> and returns it.</summary>
         public static ViewCube AddTo(Axes3D axes, float size = 110)
@@ -117,8 +117,10 @@ namespace AtlasPlot.Widgets
             Vec view, right, up;
             Basis(out view, out right, out up);
             SKRect area = CubeArea(rect);
-            float scale = area.Width * 0.3f;
-            float cx = area.MidX, cy = area.MidY + 4;
+            // a corner reaches √3 half-sides from the middle (an isometric view): the cube fits in its area at any angle
+            const float drop = 2;   // a little below the middle, away from the house button
+            float scale = (area.Width / 2 - drop - 2) / (float)Math.Sqrt(3);
+            float cx = area.MidX, cy = area.MidY + drop;
             Func<Vec, SKPoint> project = p => new SKPoint(cx + (float)p.Dot(right) * scale, cy - (float)p.Dot(up) * scale);
             for (int f = 0; f < 6; f++)
             {
@@ -279,7 +281,7 @@ namespace AtlasPlot.Widgets
                     canvas.DrawPath(lines, inner);
                 }
             // the names, squeezed with their face as it turns away, then the edges over everything
-            using (SKPaint text = ControlPainter.Text(null, Math.Max(8, CubeArea(rect).Width * 0.11f), true, EdgeColor, SKTextAlign.Center))
+            using (SKPaint text = ControlPainter.Text(null, Math.Max(8, CubeArea(rect).Width * 0.1f), true, EdgeColor, SKTextAlign.Center))
                 foreach (Region r in regions)
                 {
                     if (!r.IsCenter) continue;
