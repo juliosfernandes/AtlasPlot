@@ -91,8 +91,20 @@ namespace AtlasPlot.Widgets
     /// the thumb slides to it; the Left and Right keys move it while the mouse is over it.
     /// <see cref="SelectionChanged"/> tells when the choice changes. Its look is a <see cref="SegmentedStyle"/>.
     /// </summary>
-    public class SegmentedControl : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class SegmentedControl : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = 2 * Style.Padding;
+                using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, Style.SelectedBold, Style.TextColor))
+                    foreach (string s in Segments) w += Math.Max(48, p.MeasureText(s ?? "") + 28);
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), (float)Math.Ceiling(Style.FontSize * 2.4f));
+            }
+        }
+
         private int selected;
         private int hover = -1, pressed = -1;
         private double shown, from, startTime = double.NaN;

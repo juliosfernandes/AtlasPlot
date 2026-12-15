@@ -144,7 +144,7 @@ namespace AtlasPlot
                 PixelRect rect;
                 if (rects.TryGetValue(e, out rect)) return rect;
                 if (!resolving.Add(e)) throw new InvalidOperationException("insets form a loop: " + e);
-                rect = e.Placement.Resolve(area, rectOf);
+                rect = e.Placement.ResolveFor(e, area, rectOf);
                 resolving.Remove(e);
                 rects[e] = rect;
                 return rect;

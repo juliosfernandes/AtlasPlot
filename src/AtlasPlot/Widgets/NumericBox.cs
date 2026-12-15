@@ -14,8 +14,20 @@ namespace AtlasPlot.Widgets
     /// the Up and Down keys too, while the mouse is over it; dragging the number sideways changes it continuously.
     /// <see cref="ValueChanged"/> tells when it changes. Its look is a <see cref="ControlStyle"/>.
     /// </summary>
-    public class NumericBox : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class NumericBox : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = 120;
+                if (!string.IsNullOrEmpty(Label))
+                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor)) w += p.MeasureText(Label) + 12;
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), (float)Math.Ceiling(Style.FontSize + 2 * Style.PaddingY + 6));
+            }
+        }
+
         private double value;
         private int pressed = -2;    // -1 minus, 1 plus, 0 the number, -2 nothing
         private int hover = -2;

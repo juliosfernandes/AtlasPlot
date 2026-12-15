@@ -127,8 +127,24 @@ namespace AtlasPlot.Widgets
     /// move it too while the mouse is over it. <see cref="ValueChanged"/> tells when it changes. Horizontal, the label
     /// is at the left and the value at the right; vertical, above and below. Its look is a <see cref="SliderStyle"/>.
     /// </summary>
-    public class Slider : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class Slider : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                if (IsVertical) return new ScottPlot.PixelSize(Math.Max(40, Style.ThumbSize + 16), 160);
+                float w = 160 + Style.ThumbSize;
+                using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor))
+                {
+                    if (!string.IsNullOrEmpty(Label)) w += p.MeasureText(Label) + 12;
+                    if (ShowValue) w += Math.Max(p.MeasureText(Minimum.ToString(ValueFormat)), p.MeasureText(Maximum.ToString(ValueFormat))) + 12;
+                }
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), Math.Max(Style.ThumbSize + 10, 30));
+            }
+        }
+
         private double value;
         private bool dragging;
         private SKRect track;   // where the thumb's center runs, from the last drawing

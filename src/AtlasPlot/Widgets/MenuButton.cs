@@ -30,6 +30,12 @@ namespace AtlasPlot.Widgets
         /// <summary>The look of the menu.</summary>
         public MenuStyle MenuStyle { get; set; } = MenuStyle.Light();
 
+        /// <inheritdoc/>
+        public override ScottPlot.PixelSize DesiredSize
+        {
+            get { ScottPlot.PixelSize s = base.DesiredSize; return new ScottPlot.PixelSize(s.Width + 16, s.Height); }   // the chevron
+        }
+
         /// <summary>True: the menu is at least as wide as the button (a combo box).</summary>
         public bool MenuMatchesWidth { get; set; }
 

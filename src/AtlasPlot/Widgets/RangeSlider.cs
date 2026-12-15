@@ -15,8 +15,23 @@ namespace AtlasPlot.Widgets
     /// or drag the part between them to move the whole range; a click on the track moves the nearest thumb there.
     /// <see cref="RangeChanged"/> tells when it changes. Its look is a <see cref="SliderStyle"/>.
     /// </summary>
-    public class RangeSlider : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class RangeSlider : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = 160 + Style.ThumbSize;
+                using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.LabelColor))
+                {
+                    if (!string.IsNullOrEmpty(Label)) w += p.MeasureText(Label) + 12;
+                    if (ShowValue) w += p.MeasureText(Maximum.ToString(ValueFormat) + " – " + Maximum.ToString(ValueFormat)) + 12;
+                }
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), Math.Max(Style.ThumbSize + 10, 30));
+            }
+        }
+
         private double lower, upper;
         private int dragging = -1;   // 0 lower, 1 upper, 2 both
         private double grabLower, grabUpper, grabValue;

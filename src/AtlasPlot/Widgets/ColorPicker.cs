@@ -17,8 +17,20 @@ namespace AtlasPlot.Widgets
     /// <see cref="Swatches"/>. Dragging in the panel changes the color live (<see cref="ColorChanged"/>); a click outside
     /// or Escape closes it. The box looks the way <see cref="Style"/> says, the panel the way <see cref="PanelStyle"/> says.
     /// </summary>
-    public class ColorPicker : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
+    public class ColorPicker : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                float w = 130;
+                if (!string.IsNullOrEmpty(Label))
+                    using (SKPaint p = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor)) w += p.MeasureText(Label) + 12;
+                return new ScottPlot.PixelSize((float)Math.Ceiling(w), (float)Math.Ceiling(Style.FontSize + 2 * Style.PaddingY + 6));
+            }
+        }
+
         private Color color;
         private bool pressed;
         private ColorPanel open;
@@ -246,8 +258,17 @@ namespace AtlasPlot.Widgets
     /// raises <see cref="CloseRequested"/>. A <see cref="ColorPicker"/> opens one; a figure of its own holding only a
     /// panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one).
     /// </summary>
-    public class ColorPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    public class ColorPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IDesiredSize
     {
+        /// <inheritdoc/>
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                return Size;
+            }
+        }
+
         private const float Pad = 12, SquareHeight = 140, BarHeight = 12, SwatchSize = 18;
         private Color color;
         private double hue, saturation, brightness;   // kept apart, so a gray keeps its hue while it is dragged

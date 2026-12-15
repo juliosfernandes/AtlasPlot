@@ -14,6 +14,29 @@ namespace AtlasPlot
         /// (<paramref name="area"/>) and the rectangles of the other elements (<paramref name="rectOf"/>).
         /// </summary>
         public abstract PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf);
+
+        /// <summary>
+        /// The rectangle of <paramref name="element"/>: what <see cref="Resolve"/> gives, unless the placement depends
+        /// on the element itself (its <see cref="IDesiredSize"/>), as anchors and table cells do.
+        /// </summary>
+        public virtual PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
+        {
+            return Resolve(area, rectOf);
+        }
+
+        /// <summary>Called when the placement is given to <paramref name="element"/> (a table learns its cells' elements).</summary>
+        protected internal virtual void OnAttached(FigureElement element) { }
+    }
+
+    /// <summary>
+    /// An element that knows the size it would like (a button: its text and padding), used by placements that size
+    /// elements themselves: an <see cref="AnchorPlacement"/> without a size, a <see cref="TableLayout"/>'s auto rows
+    /// and columns and its aligned cells.
+    /// </summary>
+    public interface IDesiredSize
+    {
+        /// <summary>The size it would like, in pixels.</summary>
+        ScottPlot.PixelSize DesiredSize { get; }
     }
 
     /// <summary>
