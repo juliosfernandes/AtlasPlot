@@ -180,11 +180,13 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Shapes\BoxShapes.cs" />
     <Compile Include="Shapes\LineShape.cs" />
+    <Compile Include="Shapes\PathShape.cs" />
     <Compile Include="Shapes\Shape2D.cs" />
     <Compile Include="Shapes\ShapeEditor.cs" />
     <Compile Include="Shapes\ShapeHandleStyle.cs" />
     <Compile Include="Shapes\ShapeJson.cs" />
     <Compile Include="Shapes\ShapeLayer.cs" />
+    <Compile Include="Shapes\ShapePointsEditor.cs" />
     <Compile Include="Shapes\ShapeTypes.cs" />
     <Compile Include="Skia\EmbeddedFonts.cs" />
     <Compile Include="Skia\FigureExport.cs" />

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Coordinates = ScottPlot.Coordinates;
 
 namespace AtlasPlot.Shapes
@@ -42,6 +43,21 @@ namespace AtlasPlot.Shapes
 
         /// <summary>Draws a <see cref="TextBoxShape"/> and starts typing in it.</summary>
         TextBox,
+
+        /// <summary>Draws an <see cref="ElbowLineShape"/>.</summary>
+        Elbow,
+
+        /// <summary>
+        /// Draws a smooth <see cref="PathShape"/> through the points clicked; a double click or Enter ends it, a click on
+        /// the first point closes it.
+        /// </summary>
+        Curve,
+
+        /// <summary>
+        /// Draws a <see cref="PathShape"/> of straight segments between the points clicked, and by hand while the
+        /// button is held; a double click or Enter ends it, a click on the first point closes it.
+        /// </summary>
+        Freeform,
     }
 
     /// <summary>Whether the user edits the shapes of a <see cref="ShapeLayer"/>.</summary>
@@ -94,6 +110,9 @@ namespace AtlasPlot.Shapes
         /// <summary>Its text was edited.</summary>
         Text,
 
+        /// <summary>Its points or tangents were edited (Edit Points), or it became a path.</summary>
+        Points,
+
         /// <summary>Several properties changed at once (undo, redo, <see cref="ShapeLayer.Edit"/>).</summary>
         Other,
     }
@@ -134,11 +153,18 @@ namespace AtlasPlot.Shapes
         /// <summary>The text inside the shape.</summary>
         public string Text { get; set; } = "";
 
+        /// <summary>A path's nodes (paths only; copies).</summary>
+        public PathNode[] Nodes { get; set; }
+
+        /// <summary>A path's last node joins its first (paths only).</summary>
+        public bool IsClosed { get; set; }
+
         /// <summary>A copy.</summary>
         public ShapeState Clone()
         {
             var copy = (ShapeState)MemberwiseClone();
             copy.Adjustments = (double[])Adjustments.Clone();
+            if (Nodes != null) copy.Nodes = Nodes.Select(n => n.Clone()).ToArray();
             return copy;
         }
 
@@ -149,6 +175,12 @@ namespace AtlasPlot.Shapes
             if (FlipH != o.FlipH || FlipV != o.FlipV || !Start.Equals(o.Start) || !End.Equals(o.End) || Text != o.Text) return false;
             if (Adjustments.Length != o.Adjustments.Length) return false;
             for (int i = 0; i < Adjustments.Length; i++) if (Adjustments[i] != o.Adjustments[i]) return false;
+            if (IsClosed != o.IsClosed || (Nodes == null) != (o.Nodes == null)) return false;
+            if (Nodes != null)
+            {
+                if (Nodes.Length != o.Nodes.Length) return false;
+                for (int i = 0; i < Nodes.Length; i++) if (!Nodes[i].SameAs(o.Nodes[i])) return false;
+            }
             return true;
         }
     }

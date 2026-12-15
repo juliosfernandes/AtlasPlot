@@ -39,7 +39,7 @@ namespace AtlasPlot.Shapes
             set
             {
                 if (value == mode) return;
-                if (value == ShapeLayerMode.View) { EndTextEditing(); CancelGesture(); ClearSelection(); }
+                if (value == ShapeLayerMode.View) { EndTextEditing(); CancelGesture(); ExitEditPoints(); CancelDrawing(); ClearSelection(); }
                 mode = value;
             }
         }
@@ -138,6 +138,28 @@ namespace AtlasPlot.Shapes
             return Add(new LineShape(start, end) { EndCap = LineCap.Arrow });
         }
 
+        /// <summary>Adds an elbow connector from <paramref name="start"/> to <paramref name="end"/>, with an arrowhead at its end.</summary>
+        public ElbowLineShape AddElbow(Coordinates start, Coordinates end)
+        {
+            return Add(new ElbowLineShape(start, end) { EndCap = LineCap.Arrow });
+        }
+
+        /// <summary>
+        /// Adds a path through <paramref name="points"/> (data units): straight segments, or a smooth curve through them;
+        /// closed or open (an open path has no fill).
+        /// </summary>
+        public PathShape AddPath(IList<Coordinates> points, bool closed, bool smooth)
+        {
+            PathShape path = PathShape.Through(points, closed, smooth);
+            if (!closed)
+            {
+                path.FillStyle.IsVisible = false;
+                path.LineStyle.Color = Shape2D.DefaultFillColor;
+                path.LineStyle.Width = 1.5f;
+            }
+            return Add(path);
+        }
+
         /// <summary>Adds a text box.</summary>
         public TextBoxShape AddTextBox(Coordinates center, double width, double height, string text)
         {
@@ -149,6 +171,7 @@ namespace AtlasPlot.Shapes
         {
             if (shape == null || shape.Layer != this) return;
             if (editing == shape) EndTextEditing();
+            if (pointsShape == shape) ExitEditPoints();
             Deselect(shape);
             Axes.Plot.Remove(shape);
             shape.Layer = null;
@@ -249,7 +272,7 @@ namespace AtlasPlot.Shapes
         {
             if (Figure == null) return;
             UserInputProcessor input = Figure.Input;
-            bool want = selection.Count > 0 || editing != null;
+            bool want = selection.Count > 0 || editing != null || drawing != null || pointsShape != null;
             if (want) input.KeyboardFocus = this;
             else if (input.KeyboardFocus == this) input.KeyboardFocus = null;
         }

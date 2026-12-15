@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AtlasPlot.Widgets;
 using SkiaSharp;
 using Color = ScottPlot.Color;
@@ -194,7 +195,26 @@ namespace AtlasPlot.Shapes
         /// <summary>The outline in figure pixels, as the shape was last drawn (empty before it was drawn).</summary>
         public SKPath GetOutline()
         {
-            return lastMap == null ? new SKPath() : Outline(GetFrame(lastMap));
+            return lastMap == null ? new SKPath() : OutlineOnScreen(lastMap);
+        }
+
+        /// <summary>The outline in figure pixels with <paramref name="map"/>.</summary>
+        internal virtual SKPath OutlineOnScreen(ShapeMap map) { return Outline(GetFrame(map)); }
+
+        /// <summary>The yellow handles in figure pixels.</summary>
+        internal virtual Pixel[] AdjustHandlesOnScreen(ShapeMap map)
+        {
+            ShapeFrame f = GetFrame(map);
+            Pixel[] local = GetAdjustHandles(f.Width / 2, f.Height / 2);
+            return local.Select(l => f.ToWorld(new Pixel(f.FlipH ? -l.X : l.X, f.FlipV ? -l.Y : l.Y))).ToArray();
+        }
+
+        /// <summary>Moves yellow handle <paramref name="index"/> to <paramref name="pixel"/> (figure pixels).</summary>
+        internal virtual void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
+        {
+            ShapeFrame f = GetFrame(map);
+            Pixel l = f.ToLocal(pixel);
+            SetAdjustment(index, new Pixel(f.FlipH ? -l.X : l.X, f.FlipV ? -l.Y : l.Y), f.Width / 2, f.Height / 2);
         }
 
         internal SKPath Outline(ShapeFrame frame)
@@ -316,7 +336,7 @@ namespace AtlasPlot.Shapes
         {
             if (!IsVisible || lastMap == null) return null;
             ShapeFrame frame = GetFrame(lastMap);
-            using (SKPath path = Outline(frame))
+            using (SKPath path = OutlineOnScreen(lastMap))
             {
                 bool inside = (HitsInside || (FillStyle.IsVisible && FillStyle.Color.A > 0)) && path.Contains(pixel.X, pixel.Y);
                 bool onLine = false;
