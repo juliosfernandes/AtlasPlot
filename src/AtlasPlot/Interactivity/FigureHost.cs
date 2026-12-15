@@ -99,6 +99,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>The control's size changed.</summary>
         internal void SetSize(float width, float height)
         {
+            fullFrame = true;
             Width = width;
             Height = height;
             lock (Sync) Input.SetSize(width, height);
@@ -107,6 +108,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>Asks the control to draw again.</summary>
         public void RequestRedraw()
         {
+            fullFrame = true;
             EventHandler handler = RedrawRequested;
             if (handler != null) handler(this, EventArgs.Empty);
         }
@@ -128,6 +130,14 @@ namespace AtlasPlot.Interactivity
                 hadFocus = Input.KeyboardFocus != null;
                 redraw = Input.Process(action);
                 hasFocus = Input.KeyboardFocus != null;
+                // typing or clicking shows the caret at once, and the blink starts again
+                var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
+                if (caret != null && (action is IKeyboardAction || action is UserActions.TextInput || action is IMouseButtonAction))
+                {
+                    blinking = caret;
+                    blinkStart = clock.Elapsed.TotalSeconds;
+                    if (!caret.CaretVisible) { caret.CaretVisible = true; redraw = true; }
+                }
                 menu = pendingMenu;
                 pendingMenu = null;
                 chosen = Input.TakeMenuActions();
@@ -150,10 +160,43 @@ namespace AtlasPlot.Interactivity
         /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
         /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
         /// </summary>
+        private volatile bool fullFrame = true;
+        private Skia.IBlinkingCaret blinking;
+        private double blinkStart;
+
+        /// <summary>Asks for a frame where only the overlays changed (a caret blinking): a control may draw them over its kept frame.</summary>
+        internal void RequestOverlayFrame()
+        {
+            EventHandler handler = RedrawRequested;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>True when the next frame must draw the whole figure (and forgets it): false when only overlays changed.</summary>
+        internal bool TakeFullFrame()
+        {
+            bool full = fullFrame;
+            fullFrame = false;
+            return full;
+        }
+
+        /// <summary>Blinks the caret of the element that has the keyboard: on and off every 0.53 s, on again after each key.</summary>
+        private void Blink()
+        {
+            var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
+            double now = clock.Elapsed.TotalSeconds;
+            if (caret == null) { blinking = null; return; }
+            if (caret != blinking) { blinking = caret; blinkStart = now; caret.CaretVisible = true; return; }
+            bool on = (now - blinkStart) % 1.06 < 0.53;
+            if (on == caret.CaretVisible) return;
+            caret.CaretVisible = on;
+            RequestOverlayFrame();
+        }
+
         internal bool Tick()
         {
             if (IsExporting) return false;
             bool redraw = false;
+            lock (Sync) Blink();
             lock (Sync)
             {
                 foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>())

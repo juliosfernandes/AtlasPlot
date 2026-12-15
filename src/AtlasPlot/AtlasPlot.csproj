@@ -182,6 +182,7 @@
     <Compile Include="Skia\Plot3D\Axes3DRenderer.cs" />
     <Compile Include="Skia\Plot3D\SkiaBackend3D.cs" />
     <Compile Include="Skia\SkiaBackend.cs" />
+    <Compile Include="Skia\SkiaFrameCache.cs" />
     <Compile Include="Skia\SvgTextOutlines.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
     <Compile Include="Widgets\Button.cs" />
@@ -195,6 +196,7 @@
     <Compile Include="Widgets\MenuStyle.cs" />
     <Compile Include="Widgets\NumericBox.cs" />
     <Compile Include="Widgets\PopupMenu.cs" />
+    <Compile Include="Widgets\ProgressBar.cs" />
     <Compile Include="Widgets\RadioGroup.cs" />
     <Compile Include="Widgets\RangeSlider.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />

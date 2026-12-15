@@ -238,7 +238,7 @@ namespace AtlasPlot.WinForms
                     using (SKSurface skia = SKSurface.Create(info, bits.Scan0, bits.Stride))
                     {
                         host.PrepareFrame();
-                        SkiaBackend.Render(Figure, skia.Canvas, w, h);
+                        frameCache.Render(host, skia.Canvas, w, h);   // a blinking caret alone redraws only the caret
                         skia.Canvas.Flush();
                     }
                 }
@@ -253,6 +253,8 @@ namespace AtlasPlot.WinForms
                 System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex);
             }
         }
+
+        private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
 
         private void PaintOpenGL(GlSurface gl)
         {

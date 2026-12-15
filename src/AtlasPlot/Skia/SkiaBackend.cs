@@ -85,6 +85,21 @@ namespace AtlasPlot.Skia
             DrawElements(canvas, elements, options);
         }
 
+        /// <summary>Draws the overlays (<see cref="IFrameOverlay"/>) of the last layout of <paramref name="figure"/>, each clipped to its element.</summary>
+        internal static void RenderOverlays(Figure figure, SKCanvas canvas, SkiaRenderOptions options)
+        {
+            foreach (ElementLayout item in figure.LastLayout)
+            {
+                var overlay = item.Element as IFrameOverlay;
+                if (overlay == null) continue;
+                PixelRect r = item.Rect;
+                canvas.Save();
+                canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
+                overlay.RenderOverlay(canvas, r, options);
+                canvas.Restore();
+            }
+        }
+
         private static void DrawBackground(Figure figure, SKCanvas canvas, int width, int height, bool fill, bool title = true)
         {
             if (fill)

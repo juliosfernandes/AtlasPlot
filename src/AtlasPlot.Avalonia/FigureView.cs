@@ -45,6 +45,8 @@ namespace AtlasPlot.Avalonia
     /// </summary>
     public class FigureView : UserControl
     {
+        private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
+
         private readonly FigureHost host = new FigureHost(new Figure());
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
         private Control surface;
@@ -461,7 +463,8 @@ namespace AtlasPlot.Avalonia
                     try
                     {
                         view.host.PrepareFrame();
-                        lock (view.host.Sync) SkiaBackend.Render(view.host.Figure, canvas, w, h);
+                        // a blinking caret alone redraws only the caret, over a kept frame at the screen's resolution
+                        lock (view.host.Sync) view.frameCache.Render(view.host, canvas, w, h, Math.Max(1, canvas.TotalMatrix.ScaleX));
                         view.FrameDone();
                     }
                     catch (Exception ex) { view.LastRenderError = ex; }

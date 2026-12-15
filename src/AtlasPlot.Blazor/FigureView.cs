@@ -182,6 +182,7 @@ namespace AtlasPlot.Blazor
         }
 
         private ElementReference textInput;
+        private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
 
         private void FocusText(bool on)
         {
@@ -275,7 +276,7 @@ namespace AtlasPlot.Blazor
             try
             {
                 host.PrepareFrame();   // the animation at the instant of this frame
-                lock (host.Sync) SkiaBackend.Render(host.Figure, e.Surface.Canvas, w, h);
+                lock (host.Sync) frameCache.Render(host, e.Surface.Canvas, w, h);   // a blinking caret alone redraws only the caret
                 FrameCount++;
                 LastRenderError = null;
                 RendererInfo = "Skia (CPU)";
@@ -425,6 +426,7 @@ namespace AtlasPlot.Blazor
                 try { await module.DisposeAsync(); }
                 catch (JSDisconnectedException) { }
             }
+            frameCache.Dispose();
             // after the resize observer and the WebGL context are gone: nothing calls back into this view any more
             if (self != null) self.Dispose();
             self = null;
