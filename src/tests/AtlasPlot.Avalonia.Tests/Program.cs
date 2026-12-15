@@ -51,7 +51,7 @@ namespace AtlasPlot.Avalonia.Tests
                         string line = "ok    " + recipe.Slug;
                         // the reference: the same recipe saved by Skia on this machine (same fonts)
                         string expected = Path.Combine(output, recipe.Slug + ".skia.png");
-                        recipe.CreateFigure().SavePng(expected, Width, Height);
+                        recipe.CreateFigure().SavePng(expected, Width, Height, new ExportOptions { IncludeAllElements = true });
                         {
                             double difference = MeanDifference(png, expected);
                             line += string.Format(System.Globalization.CultureInfo.InvariantCulture, "  (differs from SavePng by {0:0.0})", difference);

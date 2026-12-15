@@ -1,3 +1,4 @@
+using AtlasPlot.Widgets;
 namespace AtlasPlot.Cookbook.Pages
 {
     // How to write a recipe (see CONTRIBUTING.md, "Documentation"):
@@ -55,6 +56,23 @@ namespace AtlasPlot.Cookbook.Pages
             figure.SaveSvg(System.IO.Path.Combine(folder, "surface.svg"), 800, 480, options);
             figure.SavePdf(System.IO.Path.Combine(folder, "surface.pdf"), 800, 480, options);
             figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options);
+        }
+
+        [Recipe("Leave elements out of the file", "An element with IsExported = false is drawn on screen but left out of saved images, of the image copied to the clipboard and of exported videos; the rest of the figure keeps its place. Here the two buttons are not exported, and the picture is the saved PNG: on screen they are over the top right corner. The animation player bar, tooltips, toasts and open menus are not exported by default; ExportOptions.IncludeAllElements draws them too.", AsSaved = true)]
+        public static void LeaveElementsOut(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(100));
+            axes.Plot.Title("Saved without the buttons");
+
+            var reset = new Button("Reset") { IsExported = false };
+            reset.Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+            figure.Add(reset, AnchorPlacement.TopRight(margin: 6));
+            var save = new Button("Save") { IsExported = false, Style = ControlStyle.Accent() };
+            save.Clicked += (sender, e) => figure.SavePng(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "figure.png"), 640, 480);
+            var beside = AnchorPlacement.TopRight(margin: 6);
+            beside.MarginRight = 80;   // left of Reset
+            figure.Add(save, beside);
         }
 
         [Recipe("SVG text as outlines", "With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts. The SVG link below is such a file.", Svg = true, SvgTextAsPaths = true)]

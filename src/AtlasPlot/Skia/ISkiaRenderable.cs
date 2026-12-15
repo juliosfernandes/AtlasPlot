@@ -13,6 +13,12 @@ namespace AtlasPlot.Skia
         public bool Vector { get; set; }
 
         /// <summary>
+        /// True when the figure is drawn to be saved (an image or vector file, a video frame) rather than shown: the
+        /// elements whose <see cref="FigureElement.IsExported"/> is false are left out.
+        /// </summary>
+        public bool Export { get; set; }
+
+        /// <summary>
         /// True when the frame is kept to be drawn again under a fresh overlay (a blinking caret): elements leave out
         /// what they draw as an overlay (<see cref="IFrameOverlay"/>), which is drawn on top afterwards.
         /// </summary>

@@ -25,6 +25,12 @@ the size and scaled down, for smooth 3D surfaces. Exporting is always done on th
 - `TextAsPaths` (SVG): text written as glyph outlines instead of `<text>`, so the file looks the same on every machine,
   with or without its fonts. PDF files always embed their fonts.
 - `Supersampling` (PNG, JPEG): how many times larger the image is drawn before it is scaled down (2 by default).
+- `IncludeAllElements`: also draw the elements that are not exported (below), for a picture of the screen.
+
+An element with `IsExported = false` is drawn on screen but left out of every saved file, of the image copied to the
+clipboard and of exported videos; the rest of the figure keeps its place, and the elements in a container that is not
+exported are left out with it. The animation player bar, tooltips, toasts and open popup menus are not exported by
+default. Recipe: [Leave elements out of the file](cookbook/quickstart.md).
 
 SVG export goes through the same Skia drawing code as the screen, through Skia's SVG canvas, so the file matches the
 figure: lines, markers and text stay vector shapes, and images inside the figure (heatmaps, textures) are embedded.
@@ -43,8 +49,8 @@ when a frame takes longer than the timer (a host of its own calls `Update()` jus
 without a player, such as a simulation or a game, go in `figure.FrameUpdates` (or `figure.OnEachFrame(time => ...)`):
 `PrepareFrame()` runs them before each frame, and the controls keep drawing while one of them returns true. `PlayerOverlay` is
 its control bar, a figure element over all the axes that takes the mouse and the player keys itself.
-`player.ExportAsync(path, width, height)` writes the whole figure as an MP4 or a GIF, without the bar, or with it drawn
-playing when `includePlayerBar` is true. GIF frames store only the rectangle that changed.
+`player.ExportAsync(path, width, height)` writes the whole figure as an MP4 or a GIF, without the elements that are
+not exported: without the bar, or with it drawn playing when `includePlayerBar` is true. GIF frames store only the rectangle that changed.
 Recipes: [Animations](cookbook/animations.md).
 
 ## Controls

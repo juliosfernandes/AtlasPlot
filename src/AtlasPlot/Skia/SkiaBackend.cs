@@ -127,6 +127,7 @@ namespace AtlasPlot.Skia
         {
             PixelRect r = item.Rect;
             if (r.Width < 1 || r.Height < 1) return;
+            if (options.Export && !item.Element.IsExportedWithContainers) return;
             canvas.Save();
             float ink = Math.Max(0, item.Element.InkOverflow);   // room for a shadow or a focus ring
             canvas.ClipRect(new SKRect(r.Left - ink, r.Top - ink, r.Right + ink, r.Bottom + ink));

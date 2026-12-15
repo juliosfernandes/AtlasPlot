@@ -70,6 +70,7 @@ namespace AtlasPlot.Animations
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
             Placement = FigureRect.Full;
+            IsExported = false;   // AnimationPlayer.Export draws it only when asked (includePlayerBar)
             input = new PlayerInput(this);
         }
 

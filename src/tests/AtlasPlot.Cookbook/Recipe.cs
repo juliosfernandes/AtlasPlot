@@ -51,6 +51,12 @@ namespace AtlasPlot.Cookbook
         /// PlayerOverlay to the figure, and the GIF is its player's Export with the player bar drawn.
         /// </summary>
         public bool Gif { get; set; }
+
+        /// <summary>
+        /// The picture in the docs is the figure as saved, without the elements that are not exported; other recipes
+        /// show the figure as it is on screen (ExportOptions.IncludeAllElements).
+        /// </summary>
+        public bool AsSaved { get; set; }
     }
 
     /// <summary>One recipe, ready to run.</summary>
@@ -65,6 +71,7 @@ namespace AtlasPlot.Cookbook
             Svg = attribute.Svg;
             Gif = attribute.Gif;
             SvgTextAsPaths = attribute.SvgTextAsPaths;
+            AsSaved = attribute.AsSaved;
             Build = (Action<Figure>)Delegate.CreateDelegate(typeof(Action<Figure>), method);
             Slug = category.Slug + "-" + Regex.Replace(method.Name, "(?<=[a-z0-9])([A-Z])", "-$1").ToLowerInvariant();
         }
@@ -79,6 +86,7 @@ namespace AtlasPlot.Cookbook
         public bool Svg { get; private set; }
         public bool Gif { get; private set; }
         public bool SvgTextAsPaths { get; private set; }
+        public bool AsSaved { get; private set; }
         public Action<Figure> Build { get; private set; }
 
         /// <summary>A new figure with the recipe applied, as the documentation shows it.</summary>

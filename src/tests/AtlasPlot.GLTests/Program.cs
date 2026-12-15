@@ -81,7 +81,7 @@ namespace AtlasPlot.GLTests
 
         private static byte[] SkiaImage(Recipe recipe)
         {
-            using (SkiaSharp.SKImage image = recipe.CreateFigure().GetImage(Width, Height))
+            using (SkiaSharp.SKImage image = recipe.CreateFigure().GetImage(Width, Height, new ExportOptions { IncludeAllElements = true }))
             using (SkiaSharp.SKBitmap bitmap = SkiaSharp.SKBitmap.FromImage(image))
             {
                 var rgba = new byte[Width * Height * 4];

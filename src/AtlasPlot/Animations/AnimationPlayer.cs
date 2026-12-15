@@ -218,9 +218,9 @@ namespace AtlasPlot.Animations
         /// <summary>
         /// Writes the whole figure as a video of <paramref name="width"/> × <paramref name="height"/> pixels at
         /// <see cref="FrameRate"/>: MP4 (H.264, with Media Foundation on Windows, else ffmpeg) or GIF, by the file extension.
-        /// Player bars in the figure are hidden while the frames are drawn, unless <paramref name="includePlayerBar"/>
-        /// is true: then they are drawn in every frame, playing, at the frame's time (a video that shows the player, for
-        /// documentation). <paramref name="progress"/> gets the fraction done (0 to 1). The player's time is left as it was.
+        /// Elements that are not exported (<see cref="FigureElement.IsExported"/>) are left out of the frames, as the
+        /// player bars are by default; with <paramref name="includePlayerBar"/> true the bars are drawn in every frame,
+        /// playing, at the frame's time (a video that shows the player, for documentation). <paramref name="progress"/> gets the fraction done (0 to 1). The player's time is left as it was.
         /// The frames are drawn on a background thread: leave the figure alone until the task completes. In a control,
         /// use its ExportAnimationAsync, which keeps the control from drawing meanwhile.
         /// </summary>
@@ -233,9 +233,10 @@ namespace AtlasPlot.Animations
         internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
-            List<PlayerOverlay> bars = includePlayerBar ? new List<PlayerOverlay>()
-                : Figure.Elements.OfType<PlayerOverlay>().Where(o => o.IsVisible).ToList();
-            foreach (PlayerOverlay bar in bars) bar.IsVisible = false;
+            // the bars are not exported (IsExported), unless asked for
+            List<PlayerOverlay> bars = includePlayerBar
+                ? Figure.Elements.OfType<PlayerOverlay>().Where(o => !o.IsExported).ToList() : new List<PlayerOverlay>();
+            foreach (PlayerOverlay bar in bars) bar.IsExported = true;
             try
             {
                 double fps = Math.Max(1, FrameRate);
@@ -267,7 +268,7 @@ namespace AtlasPlot.Animations
             }
             finally
             {
-                foreach (PlayerOverlay bar in bars) bar.IsVisible = true;
+                foreach (PlayerOverlay bar in bars) bar.IsExported = false;
                 ExportFrameTime = null;
                 ApplyAt(time);
             }
