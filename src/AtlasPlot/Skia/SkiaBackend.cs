@@ -128,7 +128,8 @@ namespace AtlasPlot.Skia
             PixelRect r = item.Rect;
             if (r.Width < 1 || r.Height < 1) return;
             canvas.Save();
-            canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, r.Bottom));
+            float ink = Math.Max(0, item.Element.InkOverflow);   // room for a shadow or a focus ring
+            canvas.ClipRect(new SKRect(r.Left - ink, r.Top - ink, r.Right + ink, r.Bottom + ink));
             PixelRect c = item.Clip;
             canvas.ClipRect(new SKRect(c.Left, c.Top, c.Right, c.Bottom));   // the viewport of its containers
             var frosted = item.Element as IBackdropBlur;

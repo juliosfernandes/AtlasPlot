@@ -43,6 +43,7 @@ namespace AtlasPlot.Widgets
         };
 
         private readonly List<Region> regions = new List<Region>();
+        private readonly SKPoint[][] outlines = new SKPoint[6][];   // the corners of each visible face, null when hidden
         private int hover = -1;
         private bool hoverHome;
         private IFrameUpdate turning;
@@ -117,10 +118,12 @@ namespace AtlasPlot.Widgets
             for (int f = 0; f < 6; f++)
             {
                 Vec n = Normals[f];
+                outlines[f] = null;
                 if (n.Dot(view) <= 0.01) continue;   // facing away
                 // two axes along the face
                 Vec a = Math.Abs(n.Z) > 0.5 ? new Vec(1, 0, 0) : new Vec(0, 0, 1);
                 Vec b = new Vec(n.Y * a.Z - n.Z * a.Y, n.Z * a.X - n.X * a.Z, n.X * a.Y - n.Y * a.X);
+                outlines[f] = new[] { project(n + a * -1 + b * -1), project(n + a + b * -1), project(n + a + b), project(n + a * -1 + b) };
                 double[] cuts = { -1, -0.45, 0.45, 1 };
                 for (int i = 0; i < 3; i++)
                     for (int j = 0; j < 3; j++)
@@ -243,10 +246,6 @@ namespace AtlasPlot.Widgets
                 foreach (Region r in regions)
                 {
                     if (!r.IsCenter) continue;
-                    var faceCorners = new List<SKPoint>();
-                    foreach (Region other in regions)
-                        if (other.Face == r.Face && !other.IsCenter && Math.Abs(other.Direction.Dot(Normals[r.Face])) > 0 && IsCorner(other, r.Face))
-                            faceCorners.Add(Far(other, r));
                     float sx = 0, sy = 0;
                     foreach (SKPoint p in r.Corners) { sx += p.X; sy += p.Y; }
                     SKPoint c = new SKPoint(sx / 4, sy / 4);
@@ -261,10 +260,10 @@ namespace AtlasPlot.Widgets
                         ControlPainter.DrawTextMiddle(canvas, FaceNames[r.Face], 0, 0, text);
                         canvas.Restore();
                     }
-                    if (faceCorners.Count == 4)
+                    if (outlines[r.Face] != null)
                         using (var outline = new SKPath())
                         {
-                            outline.AddPoly(Hull(faceCorners), true);
+                            outline.AddPoly(outlines[r.Face], true);
                             canvas.DrawPath(outline, edge);
                         }
                 }
@@ -280,39 +279,6 @@ namespace AtlasPlot.Widgets
                 house.MoveTo(x - 4, y - 1); house.LineTo(x - 4, y + 6); house.LineTo(x + 4, y + 6); house.LineTo(x + 4, y - 1);
                 canvas.DrawPath(house, ink);
             }
-        }
-
-        private static bool IsCorner(Region r, int face)
-        {
-            // a corner part has a direction with three non-zero parts
-            Vec d = r.Direction;
-            int n = (Math.Abs(d.X) > 1e-9 ? 1 : 0) + (Math.Abs(d.Y) > 1e-9 ? 1 : 0) + (Math.Abs(d.Z) > 1e-9 ? 1 : 0);
-            return n == 3;
-        }
-
-        // the corner of a corner part farthest from the face's center: a corner of the face
-        private static SKPoint Far(Region corner, Region center)
-        {
-            float sx = 0, sy = 0;
-            foreach (SKPoint p in center.Corners) { sx += p.X; sy += p.Y; }
-            var c = new SKPoint(sx / 4, sy / 4);
-            SKPoint best = corner.Corners[0];
-            float bestD = -1;
-            foreach (SKPoint p in corner.Corners)
-            {
-                float d = (p.X - c.X) * (p.X - c.X) + (p.Y - c.Y) * (p.Y - c.Y);
-                if (d > bestD) { bestD = d; best = p; }
-            }
-            return best;
-        }
-
-        private static SKPoint[] Hull(List<SKPoint> points)
-        {
-            float cx = 0, cy = 0;
-            foreach (SKPoint p in points) { cx += p.X; cy += p.Y; }
-            cx /= points.Count; cy /= points.Count;
-            points.Sort((a, b) => Math.Atan2(a.Y - cy, a.X - cx).CompareTo(Math.Atan2(b.Y - cy, b.X - cx)));
-            return points.ToArray();
         }
     }
 }

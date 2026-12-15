@@ -56,6 +56,8 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();
+        /// <inheritdoc/>
+        protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
 
         /// <summary>Background color (<see cref="ControlStyle.FillColor"/> of <see cref="Style"/>).</summary>
         public Color FillColor { get { return Style.FillColor; } set { Style.FillColor = value; } }
