@@ -76,7 +76,10 @@ namespace AtlasPlot.Shapes
         private InputResult LeftDown(UserInputProcessor input, Pixel p)
         {
             ShapeMap map = Map();
-            if (!InData(p, map)) return InputResult.None;
+            // the handles of a shape near the edge may stand outside the data area
+            int outsideIndex;
+            bool onHandle = selection.Any(s => !s.IsLocked && HandleAt(s, p, map, out outsideIndex) != Grab.None);
+            if (!InData(p, map) && !onHandle) return InputResult.None;
             Modifiers mods = input.Keys.Modifiers;
             down = current = p;
             dragged = false;
@@ -86,7 +89,7 @@ namespace AtlasPlot.Shapes
             gestureMap = map;
             startStates.Clear();
 
-            if (Tool == ShapeTool.Curve || Tool == ShapeTool.Freeform) return StartDrawing(p, map, (mods & Modifiers.Alt) != 0);
+            if (Tool == ShapeTool.Curve || Tool == ShapeTool.Freeform || Tool == ShapeTool.Scribble) return StartDrawing(p, map, (mods & Modifiers.Alt) != 0);
             if (Tool != ShapeTool.Select)
             {
                 EndTextEditing();
@@ -348,6 +351,18 @@ namespace AtlasPlot.Shapes
                 case ShapeTool.Diamond: return new DiamondShape();
                 case ShapeTool.TextBox: return new TextBoxShape();
                 case ShapeTool.Elbow: return new ElbowLineShape { EndCap = LineCap.Arrow };
+                case ShapeTool.Triangle: return new TriangleShape();
+                case ShapeTool.RightTriangle: return new TriangleShape { IsRight = true };
+                case ShapeTool.Parallelogram: return new ParallelogramShape();
+                case ShapeTool.Trapezoid: return new TrapezoidShape();
+                case ShapeTool.Pentagon: return new RegularPolygonShape(new Coordinates(0, 0), 1, 1, 5);
+                case ShapeTool.Hexagon: return new RegularPolygonShape(new Coordinates(0, 0), 1, 1, 6);
+                case ShapeTool.Octagon: return new RegularPolygonShape(new Coordinates(0, 0), 1, 1, 8);
+                case ShapeTool.Star: return new StarShape();
+                case ShapeTool.Arc: return new ArcShape();
+                case ShapeTool.Pie: return new PieShape();
+                case ShapeTool.BlockArrow: return new BlockArrowShape();
+                case ShapeTool.Callout: return new CalloutShape();
                 default: return new RectangleShape();
             }
         }
@@ -405,7 +420,7 @@ namespace AtlasPlot.Shapes
             RaiseChanged(new ShapeChangedEventArgs(shape, ShapeChange.Create, null, shape.GetState(), true));
             if (!KeepTool) Tool = ShapeTool.Select;
             Select(shape);
-            if (shape is TextBoxShape) StartTextEditing(shape, shape.Text.Length);
+            if (shape is TextBoxShape || shape is CalloutShape) StartTextEditing(shape, shape.Text.Length);
         }
 
         #endregion
@@ -482,9 +497,9 @@ namespace AtlasPlot.Shapes
         private FigureCursor CursorAt(Pixel p)
         {
             ShapeMap map = Map();
-            if (!InData(p, map)) return FigureCursor.Default;
-            if (Tool != ShapeTool.Select) return FigureCursor.Cross;
-            if (editing != null && HitShape(editing, p)) return FigureCursor.Text;
+            bool inData = InData(p, map);
+            if (Tool != ShapeTool.Select) return inData ? FigureCursor.Cross : FigureCursor.Default;
+            if (inData && editing != null && HitShape(editing, p)) return FigureCursor.Text;
             foreach (Shape2D s in selection.AsEnumerable().Reverse())
             {
                 if (s.IsLocked) continue;
@@ -495,6 +510,7 @@ namespace AtlasPlot.Shapes
                 if (g == Grab.LineEnd) return FigureCursor.Cross;
                 if (g == Grab.Resize) return SizeCursor(s.GetFrame(map), index);
             }
+            if (!inData) return FigureCursor.Default;
             Shape2D hit = ShapeAt(p);
             return hit == null ? FigureCursor.Default : hit.IsLocked ? FigureCursor.Default : FigureCursor.Move;
         }
@@ -527,6 +543,8 @@ namespace AtlasPlot.Shapes
             float ax = -sx * hw, ay = -sy * hh;          // the handle across stays where it is
             float w = sx == 0 ? 2 * hw : ctrl ? 2 * m.X * sx : (m.X - ax) * sx;
             float h = sy == 0 ? 2 * hh : ctrl ? 2 * m.Y * sy : (m.Y - ay) * sy;
+            var picture = s as ImageShape;
+            if (picture != null && picture.LockAspect) shift = !shift;   // pictures keep their proportions unless Shift
             if (shift && sx != 0 && sy != 0 && hw > 0 && hh > 0)
             {
                 float k = Math.Max(Math.Abs(w) / (2 * hw), Math.Abs(h) / (2 * hh));
@@ -791,8 +809,12 @@ namespace AtlasPlot.Shapes
             ShapeMap map = Map();
             PixelRect data = map.DataRect;
             canvas.Save();
-            canvas.ClipRect(new SKRect(data.Left - 1, data.Top - 1, data.Right + 1, data.Bottom + 1));
+            canvas.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));   // handles may stand outside the data area
+            canvas.Save();
+            canvas.ClipRect(new SKRect(data.Left, data.Top, data.Right, data.Bottom));
             if (preview != null && dragged) preview.Draw(canvas, map, true);
+            if (drawing != null) DrawDrawing(canvas, map);
+            canvas.Restore();
             foreach (Shape2D s in selection) if (s.Layer == this && s.IsVisible && s != pointsShape) DrawSelected(canvas, s, map);
             if (grab == Grab.Lasso && dragged)
             {
@@ -806,7 +828,6 @@ namespace AtlasPlot.Shapes
                 }
             }
             if (editing != null && editing.Layer == this) DrawCaret(canvas, editing, map);
-            if (drawing != null) DrawDrawing(canvas, map);
             DrawPoints(canvas, map);
             canvas.Restore();
         }

@@ -58,6 +58,45 @@ namespace AtlasPlot.Shapes
         /// button is held; a double click or Enter ends it, a click on the first point closes it.
         /// </summary>
         Freeform,
+
+        /// <summary>Draws a <see cref="PathShape"/> by hand while the button is held (closed when it ends where it began).</summary>
+        Scribble,
+
+        /// <summary>Draws an isosceles <see cref="TriangleShape"/>.</summary>
+        Triangle,
+
+        /// <summary>Draws a right <see cref="TriangleShape"/>.</summary>
+        RightTriangle,
+
+        /// <summary>Draws a <see cref="ParallelogramShape"/>.</summary>
+        Parallelogram,
+
+        /// <summary>Draws a <see cref="TrapezoidShape"/>.</summary>
+        Trapezoid,
+
+        /// <summary>Draws a pentagon (<see cref="RegularPolygonShape"/>).</summary>
+        Pentagon,
+
+        /// <summary>Draws a hexagon (<see cref="RegularPolygonShape"/>).</summary>
+        Hexagon,
+
+        /// <summary>Draws an octagon (<see cref="RegularPolygonShape"/>).</summary>
+        Octagon,
+
+        /// <summary>Draws a five-pointed <see cref="StarShape"/>.</summary>
+        Star,
+
+        /// <summary>Draws an <see cref="ArcShape"/>.</summary>
+        Arc,
+
+        /// <summary>Draws a <see cref="PieShape"/>.</summary>
+        Pie,
+
+        /// <summary>Draws a <see cref="BlockArrowShape"/>.</summary>
+        BlockArrow,
+
+        /// <summary>Draws a <see cref="CalloutShape"/> and starts typing in it.</summary>
+        Callout,
     }
 
     /// <summary>Whether the user edits the shapes of a <see cref="ShapeLayer"/>.</summary>
