@@ -77,6 +77,12 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public event EventHandler<ContextMenuEventArgs> ContextMenuShowing;
 
+        /// <summary>
+        /// Raised (with true) when an element of the figure takes the keyboard (a text field being edited) and (false)
+        /// when it lets it go: a control on a touch screen shows its on-screen keyboard meanwhile.
+        /// </summary>
+        internal event EventHandler<bool> KeyboardFocusChanged;
+
         /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
         internal event EventHandler<PlayerOverlay> ExportRequested;
 
@@ -115,15 +121,19 @@ namespace AtlasPlot.Interactivity
             bool redraw;
             ContextMenuEventArgs menu;
             Action[] chosen;
+            bool hadFocus, hasFocus;
             lock (Sync)
             {
                 pendingMenu = null;
+                hadFocus = Input.KeyboardFocus != null;
                 redraw = Input.Process(action);
+                hasFocus = Input.KeyboardFocus != null;
                 menu = pendingMenu;
                 pendingMenu = null;
                 chosen = Input.TakeMenuActions();
             }
             if (redraw) RequestRedraw();
+            if (hadFocus != hasFocus && KeyboardFocusChanged != null) KeyboardFocusChanged(this, hasFocus);
             // what an item of a drawn menu does, like a native menu's click: outside the lock
             foreach (Action run in chosen) run();
             if (chosen.Length > 0) { redraw = true; RequestRedraw(); }

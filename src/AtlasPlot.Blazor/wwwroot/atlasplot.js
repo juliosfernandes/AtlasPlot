@@ -43,3 +43,48 @@ export function init(element, view) {
     element.addEventListener('touchmove', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
     element.addEventListener('contextmenu', e => e.preventDefault());
 }
+
+// the invisible input of the view: focused while a text field in the figure is edited, so a phone shows its keyboard.
+// A real keyboard's keys reach the view's own key handlers (the events bubble up); text from an on-screen keyboard
+// (which sends no usable key codes) is read from the input and sent on. The input keeps two characters, so that
+// Backspace always has something to delete and is seen.
+const SENTINEL = '  ';
+export function initText(element, input, view) {
+    if (!input) return;
+    const reset = () => { input.value = SENTINEL; try { input.setSelectionRange(2, 2); } catch (e) { } };
+    reset();
+    let byKey = false;
+    input.addEventListener('keydown', e => {
+        byKey = !!e.key && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter');
+    });
+    input.addEventListener('compositionend', e => {
+        if (e.data) view.invokeMethodAsync('OnSoftText', e.data);
+        byKey = false;
+        reset();
+    });
+    input.addEventListener('input', e => {
+        if (e.isComposing || e.inputType === 'insertCompositionText') return;   // a word being composed: wait for its end
+        if (!byKey) {
+            if (e.inputType && e.inputType.startsWith('delete')) view.invokeMethodAsync('OnSoftKey', 'Backspace');
+            else if (e.data) view.invokeMethodAsync('OnSoftText', e.data);
+            else if (input.value.length > SENTINEL.length) view.invokeMethodAsync('OnSoftText', input.value.substring(SENTINEL.length));
+        }
+        byKey = false;
+        reset();
+    });
+    // the view loses the keyboard only when it goes outside it (not to its own input)
+    element.addEventListener('focusout', e => {
+        if (!e.relatedTarget || !element.contains(e.relatedTarget)) view.invokeMethodAsync('OnFocusLost');
+    });
+}
+
+export function focusText(input, on) {
+    if (!input) return;
+    if (on) {
+        input.value = SENTINEL;
+        input.focus({ preventScroll: true });
+        try { input.setSelectionRange(2, 2); } catch (e) { }
+    } else if (document.activeElement === input) {
+        input.parentElement.focus({ preventScroll: true });   // back to the view: its keys still work
+    }
+}
