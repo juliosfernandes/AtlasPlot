@@ -52,6 +52,16 @@ namespace AtlasPlot.Shapes
                 case "Line": return new LineShape();
                 case "Elbow": return new ElbowLineShape();
                 case "Path": return new PathShape();
+                case "Triangle": return new TriangleShape();
+                case "Parallelogram": return new ParallelogramShape();
+                case "Trapezoid": return new TrapezoidShape();
+                case "Polygon": return new RegularPolygonShape();
+                case "Star": return new StarShape();
+                case "Arc": return new ArcShape();
+                case "Pie": return new PieShape();
+                case "BlockArrow": return new BlockArrowShape();
+                case "Callout": return new CalloutShape();
+                case "Image": return new ImageShape();
                 default: return null;
             }
         }
@@ -77,6 +87,20 @@ namespace AtlasPlot.Shapes
             if (rect != null) d["rounded"] = rect.IsRounded;
             var box = s as TextBoxShape;
             if (box != null) d["autoHeight"] = box.AutoHeight;
+            var triangle = s as TriangleShape;
+            if (triangle != null) d["right"] = triangle.IsRight;
+            var polygon = s as RegularPolygonShape;
+            if (polygon != null) d["sides"] = (double)polygon.Sides;
+            var star = s as StarShape;
+            if (star != null) d["points"] = (double)star.Points;
+            var image = s as ImageShape;
+            if (image != null)
+            {
+                d["lockAspect"] = image.LockAspect;
+                if (image.Image != null)
+                    using (SkiaSharp.SKData data = image.Image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                        d["image"] = Convert.ToBase64String(data.ToArray());
+            }
             var path = s as PathShape;
             if (path != null)
             {
@@ -140,6 +164,19 @@ namespace AtlasPlot.Shapes
             s.Name = Str(d, "name");
             var box = s as TextBoxShape;
             if (box != null) box.AutoHeight = Bool(d, "autoHeight", true);
+            var triangle = s as TriangleShape;
+            if (triangle != null) triangle.IsRight = Bool(d, "right", false);
+            var polygon = s as RegularPolygonShape;
+            if (polygon != null) polygon.Sides = (int)Num(d, "sides", 6);
+            var star = s as StarShape;
+            if (star != null) star.Points = (int)Num(d, "points", 5);
+            var image = s as ImageShape;
+            if (image != null)
+            {
+                image.LockAspect = Bool(d, "lockAspect", true);
+                string data = Str(d, "image");
+                if (data != null) image.Image = SkiaSharp.SKImage.FromEncodedData(Convert.FromBase64String(data));
+            }
             var path = s as PathShape;
             object nodes;
             if (path != null && d.TryGetValue("nodes", out nodes) && nodes is List<object>)

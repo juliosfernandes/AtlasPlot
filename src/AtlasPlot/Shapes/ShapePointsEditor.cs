@@ -42,7 +42,13 @@ namespace AtlasPlot.Shapes
             if (button != null && button.Button == MouseButton.Left)
             {
                 Pixel p = button.Pixel;
-                if (!button.IsPressed) { drawingHeld = false; return InputResult.Primary; }
+                if (!button.IsPressed)
+                {
+                    drawingHeld = false;
+                    // a scribble ends with the stroke, closed when it ends where it began
+                    if (drawingTool == ShapeTool.Scribble) return FinishDrawing(map, drawing.Count > 3 && Distance(p, drawing[0]) <= CloseDistance);
+                    return InputResult.Primary;
+                }
                 bool again = (DateTime.Now - drawingLastDown).TotalMilliseconds < 500 && Distance(p, drawingLastPixel) < 5;
                 drawingLastDown = DateTime.Now;
                 drawingLastPixel = p;
@@ -57,7 +63,7 @@ namespace AtlasPlot.Shapes
             {
                 drawingMouse = move.Pixel;
                 // the Freeform tool draws by hand while the button is held
-                if (drawingHeld && drawingTool == ShapeTool.Freeform && Distance(move.Pixel, drawing[drawing.Count - 1]) >= 3) drawing.Add(move.Pixel);
+                if (drawingHeld && drawingTool != ShapeTool.Curve && Distance(move.Pixel, drawing[drawing.Count - 1]) >= 3) drawing.Add(move.Pixel);
                 input.Cursor = drawing.Count >= 3 && Distance(move.Pixel, drawing[0]) <= CloseDistance ? FigureCursor.Hand : FigureCursor.Cross;
                 return InputResult.Primary;
             }
@@ -87,6 +93,7 @@ namespace AtlasPlot.Shapes
             List<Pixel> points = drawing;
             CancelDrawing();
             if (drawingTool == ShapeTool.Freeform) points = Simplify(points, 1.0f);
+            if (drawingTool == ShapeTool.Scribble) points = Simplify(points, 1.5f);
             if (points.Count < 2) return InputResult.Done;
             PathShape path = PathFromPixels(points, closed, drawingTool == ShapeTool.Curve, map);
             Insert(path, -1);

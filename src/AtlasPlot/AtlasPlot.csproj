@@ -179,6 +179,7 @@
     <Compile Include="Primitives\ViewPreset.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Shapes\BoxShapes.cs" />
+    <Compile Include="Shapes\GalleryShapes.cs" />
     <Compile Include="Shapes\LineShape.cs" />
     <Compile Include="Shapes\PathShape.cs" />
     <Compile Include="Shapes\Shape2D.cs" />
