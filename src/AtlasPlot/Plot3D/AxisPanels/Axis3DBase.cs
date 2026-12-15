@@ -118,8 +118,12 @@ namespace AtlasPlot.Plot3D.AxisPanels
             if (pMin.DistanceFrom(pMax) < MinVisibleFraction * Math.Min(rp.Size.Width, rp.Size.Height)) return;
 
             Vector3d worldDir;
-            Pixel dir = TickScreenDirection(axes, layout, out worldDir);
-            float majorLength = TickLength * LongestAxisPx(axes, layout);
+            Pixel along = (pMax - pMin).Normalized();
+            Pixel dir = AwayFromAxis(TickScreenDirection(axes, layout, out worldDir), along);
+            // MATLAB normalizes the tick length by the longest axis; zoomed in, or in a long box with equal scale, that
+            // axis runs far past the canvas, so it counts at most as long as the canvas
+            float reference = Math.Min(LongestAxisPx(axes, layout), Math.Max(rp.Size.Width, rp.Size.Height));
+            float majorLength = TickLength * reference;
             float minorLength = majorLength * MinorTickLengthRatio;
             var pixelSpace = PrimitiveRenderer.PixelProjection(rp.Size);
 
@@ -134,7 +138,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                     if (!axes.TryGetPixel(at, out p)) continue;
                     float length = tick.IsMajor ? majorLength : minorLength;
                     // in perspective the direction on screen changes along the axis: follow it at each tick
-                    Pixel d = ScreenDirectionAt(axes, at, worldDir, layout, dir);
+                    Pixel d = AwayFromAxis(ScreenDirectionAt(axes, at, worldDir, layout, dir), along);
                     Pixel from = TickDirection == TickDirection.Out ? p : p - d * length;
                     Pixel to = TickDirection == TickDirection.In ? p : p + d * length;
                     rp.Primitives.Line(from.X, from.Y, 0, to.X, to.Y, 0);
@@ -154,7 +158,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
                     Pixel p;
                     Coordinates3D at = PointOnEdge(tick.Position, layout);
                     if (!axes.TryGetPixel(at, out p)) continue;
-                    Pixel d = ScreenDirectionAt(axes, at, worldDir, layout, dir);
+                    Pixel d = AwayFromAxis(ScreenDirectionAt(axes, at, worldDir, layout, dir), along);
                     rp.DrawText(tick.Label, p + d * (outer + TickLabelPadding), TickLabelStyle.FontSize, TickLabelStyle.ForeColor, alignment);
                     PixelSize size = rp.Graphics.MeasureText(tick.Label, TickLabelStyle.FontSize);
                     labelExtent = Math.Max(labelExtent, Math.Abs(size.Width * dir.X) + Math.Abs(size.Height * dir.Y));
@@ -167,7 +171,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
             Coordinates3D middle = PointOnEdge(Range.Center, layout);
             Pixel mid;
             if (!axes.TryGetPixel(middle, out mid)) mid = (pMin + pMax) * 0.5f;
-            dir = ScreenDirectionAt(axes, middle, worldDir, layout, dir);
+            dir = AwayFromAxis(ScreenDirectionAt(axes, middle, worldDir, layout, dir), along);
             float distance = outer + TickLabelPadding + labelExtent + LabelPadding;
             if (LabelRotation != 0)
             {
@@ -197,6 +201,22 @@ namespace AtlasPlot.Plot3D.AxisPanels
             if (!axes.TryGetPixel(point, out p0) || !axes.TryGetPixel(step, out p1)) return fallback;
             Pixel v = p1 - p0;
             return v.Length() < 1e-3f ? fallback : v.Normalized();
+        }
+
+        /// <summary>
+        /// <paramref name="d"/>, or, when it runs almost along the axis on screen (a thin box seen at a grazing angle),
+        /// the perpendicular to the axis on the same side, so ticks and labels never lie on the axis line.
+        /// </summary>
+        private static Pixel AwayFromAxis(Pixel d, Pixel along)
+        {
+            if (along.Length() < 0.5f) return d;
+            float dot = d.X * along.X + d.Y * along.Y;
+            const float MaxDot = 0.866f;   // within 30° of the axis
+            if (Math.Abs(dot) < MaxDot) return d;
+            var normal = new Pixel(-along.Y, along.X);
+            float side = d.X * normal.X + d.Y * normal.Y;
+            if (Math.Abs(side) < 1e-4f) side = normal.Y >= 0 ? 1 : -1;   // exactly along: below or right of the axis
+            return side > 0 ? normal : new Pixel(-normal.X, -normal.Y);
         }
 
         /// <summary>Screen direction (unit) of the tick marks at the middle of the axis: the candidate that looks most horizontal.</summary>

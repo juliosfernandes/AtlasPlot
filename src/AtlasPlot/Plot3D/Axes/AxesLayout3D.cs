@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Pixel = ScottPlot.Pixel;
 
@@ -62,19 +63,55 @@ namespace AtlasPlot.Plot3D
             layout.FrontX = eye.X > 0 ? l.XMax : l.XMin;
             layout.FrontY = eye.Y > 0 ? l.YMax : l.YMin;
 
-            // Z labels go on one of the two "side" vertical edges: the one further left on screen.
-            layout.ZEdgeX = layout.FrontX;
-            layout.ZEdgeY = layout.BackY;
+            // Z labels go on one of the two "side" vertical edges: the one further left on screen, unless the labeled
+            // X or Y edge that meets it at the bottom (top, seen from below) corner looks almost along it, as when the
+            // camera looks along X or Y, or close in perspective: the two columns of labels would then overlap.
+            var left = new Coordinates3D(layout.FrontX, layout.BackY, 0);   // meets the Y axis edge
+            var right = new Coordinates3D(layout.BackX, layout.FrontY, 0);  // meets the X axis edge
             double zMid = (l.ZMin + l.ZMax) / 2;
             Pixel a, b;
-            bool okA = axes.TryGetPixel(new Coordinates3D(layout.FrontX, layout.BackY, zMid), out a);
-            bool okB = axes.TryGetPixel(new Coordinates3D(layout.BackX, layout.FrontY, zMid), out b);
-            if (okA && okB && b.X < a.X)
+            if (axes.TryGetPixel(new Coordinates3D(right.X, right.Y, zMid), out b)
+                && axes.TryGetPixel(new Coordinates3D(left.X, left.Y, zMid), out a) && b.X < a.X)
             {
-                layout.ZEdgeX = layout.BackX;
-                layout.ZEdgeY = layout.FrontY;
+                Coordinates3D swap = left;
+                left = right;
+                right = swap;
             }
+            bool leftClear = IsClear(axes, layout, left), rightClear = IsClear(axes, layout, right);
+            Coordinates3D edge = leftClear || !rightClear ? left : right;
+            layout.ZEdgeX = edge.X;
+            layout.ZEdgeY = edge.Y;
             return layout;
+        }
+
+        /// <summary>
+        /// The smallest angle on screen, in degrees, between a Z edge and the labeled X or Y edge it meets, under which
+        /// their tick labels run into each other.
+        /// </summary>
+        private const double MinCornerAngle = 40;
+
+        /// <summary>
+        /// True when the Z edge at <paramref name="edge"/> (X, Y) is not drawn almost along the labeled X or Y edge that
+        /// meets it at the back Z (or when that edge is too short on screen to carry labels).
+        /// </summary>
+        private static bool IsClear(IAxes3D axes, AxesLayout3D layout, Coordinates3D edge)
+        {
+            AxisLimits3D l = layout.Limits;
+            var corner = new Coordinates3D(edge.X, edge.Y, layout.BackZ);
+            var zEnd = new Coordinates3D(edge.X, edge.Y, layout.BackZ == l.ZMin ? l.ZMax : l.ZMin);
+            // the Y axis edge (at FrontX) or the X axis edge (at FrontY): it runs along the other horizontal axis
+            Coordinates3D axisEnd = edge.X == layout.FrontX
+                ? new Coordinates3D(edge.X, edge.Y == l.YMin ? l.YMax : l.YMin, layout.BackZ)
+                : new Coordinates3D(edge.X == l.XMin ? l.XMax : l.XMin, edge.Y, layout.BackZ);
+            Pixel c, z, e;
+            if (!axes.TryGetPixel(corner, out c) || !axes.TryGetPixel(zEnd, out z) || !axes.TryGetPixel(axisEnd, out e)) return true;
+            Pixel u = z - c, v = e - c;
+            double lu = u.Length(), lv = v.Length();
+            if (lu < 1 || lv < 0.12 * lu) return true;   // a Z or an axis seen end-on carries no labels
+            // a much longer axis spreads its labels: only its first one is near the corner
+            if (lv > 4 * lu) return true;
+            double cos = Math.Abs(u.X * v.X + u.Y * v.Y) / (lu * lv);
+            return cos < Math.Cos(MinCornerAngle * Math.PI / 180);
         }
     }
 }
