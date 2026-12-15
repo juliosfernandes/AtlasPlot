@@ -78,6 +78,12 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - Choosing one option: `SegmentedControl` (a row of segments with a sliding thumb; `SegmentedStyle` presets `Ios`,
   `Accent`, `Outline`, `Dark`), `ComboBox` (the chosen option, with a menu of the others) and `RadioGroup` (radio
   buttons, in a column or a row; `RadioStyle`). Each raises `SelectionChanged`.
+- `figure.Tooltips()` shows a short text where the mouse rests (after `Delay`): `Set(element, text)` gives an element
+  one, and `Providers` give one anywhere else (such as the coordinates or the point under the mouse).
+  `TooltipStyle` presets: `Dark`, `Light`, `Frosted`.
+- `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
+  move the range), in a `SliderStyle`. `NumericBox` steps a number with − and +, the wheel, the arrow keys or a
+  sideways drag (`ValueChanged`).
 - `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`
