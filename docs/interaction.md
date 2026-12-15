@@ -49,6 +49,8 @@ The page does not scroll or zoom while a finger is on the figure; the context me
 
 ## Controls and clickable plottables
 
+The whole list of controls, what they share and their names in other libraries: [Controls](controls.md).
+
 A plottable or an element can react to the pointer itself, like a button. `IClickable` is told when the left button
 (or a finger) goes down on it and comes back up (`IsClick` when over it); while pressed it keeps the pointer, and the
 press does not start a gesture. `IHoverable` is told when the mouse comes over it and leaves. Plottables are found by

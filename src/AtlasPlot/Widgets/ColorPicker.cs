@@ -17,7 +17,7 @@ namespace AtlasPlot.Widgets
     /// <see cref="Swatches"/>. Dragging in the panel changes the color live (<see cref="ColorChanged"/>); a click outside
     /// or Escape closes it. The box looks the way <see cref="Style"/> says, the panel the way <see cref="PanelStyle"/> says.
     /// </summary>
-    public class ColorPicker : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
+    public class ColorPicker : Widget, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -64,8 +64,6 @@ namespace AtlasPlot.Widgets
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get; set; } = new Color(17, 24, 39);
 
-        /// <summary>False to show it faded and ignore clicks.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -258,7 +256,7 @@ namespace AtlasPlot.Widgets
     /// raises <see cref="CloseRequested"/>. A <see cref="ColorPicker"/> opens one; a figure of its own holding only a
     /// panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one).
     /// </summary>
-    public class ColorPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IDesiredSize
+    public class ColorPanel : Widget, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize

@@ -14,7 +14,7 @@ namespace AtlasPlot.Widgets
     /// the Up and Down keys too, while the mouse is over it; dragging the number sideways changes it continuously.
     /// <see cref="ValueChanged"/> tells when it changes. Its look is a <see cref="ControlStyle"/>.
     /// </summary>
-    public class NumericBox : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class NumericBox : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -61,8 +61,6 @@ namespace AtlasPlot.Widgets
         public ControlStyle Style { get; set; } = ControlStyle.Light();
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get; set; } = new Color(17, 24, 39);
-        /// <summary>False to show it faded and ignore the mouse.</summary>
-        public bool IsEnabled { get; set; } = true;
         /// <summary>Raised when the value changes (from the mouse or from code).</summary>
         public event EventHandler ValueChanged;
 

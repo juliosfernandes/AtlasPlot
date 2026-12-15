@@ -43,7 +43,7 @@ namespace AtlasPlot.Widgets
     /// removes it (<see cref="Chip.CanRemove"/>). <see cref="SelectionChanged"/> and <see cref="ChipRemoved"/> tell what
     /// happened. Its desired height is the rows its chips need at <see cref="PreferredWidth"/>.
     /// </summary>
-    public class ChipGroup : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class ChipGroup : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         private int hover = -1;
         private bool hoverClose;
@@ -63,7 +63,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Height of a chip.</summary>
         public float ChipHeight { get; set; } = 28;
         /// <summary>Space between chips.</summary>
-        public float Gap { get; set; } = 6;
+        public float Spacing { get; set; } = 6;
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 13;
         /// <summary>A chip.</summary>
@@ -112,10 +112,10 @@ namespace AtlasPlot.Widgets
                 foreach (Chip chip in Chips)
                 {
                     float w = text.MeasureText(chip.Text ?? "") + 24 + (chip.Swatch.HasValue ? 14 : 0) + (chip.CanRemove ? 18 : 0);
-                    if (x > left && x + w > left + width) { x = left; y += ChipHeight + Gap; }
+                    if (x > left && x + w > left + width) { x = left; y += ChipHeight + Spacing; }
                     chip.Rect = SKRect.Create(x, y, w, ChipHeight);
                     chip.Close = chip.CanRemove ? SKRect.Create(chip.Rect.Right - 24, y + (ChipHeight - 18) / 2, 18, 18) : SKRect.Empty;
-                    x += w + Gap;
+                    x += w + Spacing;
                 }
             return Chips.Count == 0 ? ChipHeight : y - top + ChipHeight;
         }

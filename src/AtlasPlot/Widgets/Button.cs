@@ -14,7 +14,7 @@ namespace AtlasPlot.Widgets
     /// <see cref="Style"/> says (<see cref="ControlStyle.Light"/> by default: rounded, a soft shadow). Place it like any
     /// element (a <see cref="FigureRect"/>, an inset of an axes, ...).
     /// </summary>
-    public class Button : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class Button : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public virtual ScottPlot.PixelSize DesiredSize
@@ -53,8 +53,6 @@ namespace AtlasPlot.Widgets
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
 
-        /// <summary>False to show the button grayed out and ignore clicks.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
         public ControlStyle Style { get; set; } = ControlStyle.Light();

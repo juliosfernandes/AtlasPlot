@@ -44,6 +44,9 @@ namespace AtlasPlot
             set { zOrder = value; }
         }
 
+        /// <summary>Called when the element has been added to <see cref="Figure"/>.</summary>
+        protected internal virtual void OnAdded() { }
+
         /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for widgets and overlays.</summary>
         protected virtual int DefaultZOrder { get { return 0; } }
 

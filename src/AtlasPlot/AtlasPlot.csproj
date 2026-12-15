@@ -207,6 +207,7 @@
     <Compile Include="Widgets\MenuStyle.cs" />
     <Compile Include="Widgets\NavigationPad.cs" />
     <Compile Include="Widgets\NumericBox.cs" />
+    <Compile Include="Widgets\Orientation.cs" />
     <Compile Include="Widgets\OverviewNavigator.cs" />
     <Compile Include="Widgets\PopupMenu.cs" />
     <Compile Include="Widgets\ProgressBar.cs" />
@@ -225,6 +226,8 @@
     <Compile Include="Widgets\Tooltips.cs" />
     <Compile Include="Widgets\ViewCube.cs" />
     <Compile Include="Widgets\ViewItem.cs" />
+    <Compile Include="Widgets\Widget.cs" />
+    <Compile Include="Widgets\WidgetTheme.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

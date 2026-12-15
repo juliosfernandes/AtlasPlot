@@ -17,7 +17,7 @@ namespace AtlasPlot.Widgets
     /// or use the wheel and the arrow keys over it; a double click goes back to <see cref="DefaultValue"/>.
     /// <see cref="ValueChanged"/> tells when it changes.
     /// </summary>
-    public class Knob : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class Knob : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         private double value;
         private bool dragging, hover;
@@ -63,8 +63,6 @@ namespace AtlasPlot.Widgets
         public float Thickness { get; set; } = 6;
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 12;
-        /// <summary>False to show it faded and ignore the mouse.</summary>
-        public bool IsEnabled { get; set; } = true;
 
         /// <summary>Raised when the value changes.</summary>
         public event EventHandler ValueChanged;
@@ -193,9 +191,9 @@ namespace AtlasPlot.Widgets
     /// <summary>
     /// A dial that shows a value (it takes no input): an arc from <see cref="Minimum"/> to <see cref="Maximum"/> with
     /// colored <see cref="Zones"/> (green, amber, red), a needle at <see cref="Value"/>, the value in figures and ticks.
-    /// <see cref="ShowsNeedle"/> false fills the arc up to the value instead.
+    /// <see cref="ShowNeedle"/> false fills the arc up to the value instead.
     /// </summary>
-    public class Gauge : FigureElement, ISkiaRenderable, IDesiredSize
+    public class Gauge : Widget, ISkiaRenderable, IDesiredSize
     {
         /// <summary>A gauge labeled <paramref name="label"/> from <paramref name="minimum"/> to <paramref name="maximum"/>.</summary>
         public Gauge(string label = null, double minimum = 0, double maximum = 100, double value = 0)
@@ -220,7 +218,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Number of major ticks (0: none).</summary>
         public int TickCount { get; set; } = 6;
         /// <summary>True: a needle. False: the arc filled up to the value.</summary>
-        public bool ShowsNeedle { get; set; } = true;
+        public bool ShowNeedle { get; set; } = true;
         /// <summary>The dial's track.</summary>
         public Color TrackColor { get; set; } = new Color(229, 231, 235);
         /// <summary>The needle, or the filled arc.</summary>
@@ -258,7 +256,7 @@ namespace AtlasPlot.Widgets
                     float a = Angle(z.From), b = Angle(z.To);
                     canvas.DrawArc(oval, a, b - a, false, band);
                 }
-            if (!ShowsNeedle)
+            if (!ShowNeedle)
                 using (SKPaint fill = ControlPainter.Stroke(NeedleColor, Thickness * 0.6f)) canvas.DrawArc(oval, 150, Angle(Value) - 150, false, fill);
             using (SKPaint tick = ControlPainter.Stroke(TextColor, 1.2f))
             using (SKPaint label = ControlPainter.Text(null, Math.Max(8, radius * 0.16f), false, TextColor, SKTextAlign.Center))
@@ -271,7 +269,7 @@ namespace AtlasPlot.Widgets
                     canvas.DrawLine(c.X + cos * r0, c.Y + sin * r0, c.X + cos * r1, c.Y + sin * r1, tick);
                     ControlPainter.DrawTextMiddle(canvas, v.ToString("0.##", CultureInfo.CurrentCulture), c.X + cos * rl, c.Y + sin * rl, label);
                 }
-            if (ShowsNeedle)
+            if (ShowNeedle)
             {
                 double a = Angle(Value) * Math.PI / 180;
                 float len = radius - Thickness / 2 - 4;

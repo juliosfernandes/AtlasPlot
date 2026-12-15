@@ -156,7 +156,7 @@ namespace AtlasPlot.Cookbook.Pages
                 for (int on = 0; on < 2; on++)
                 {
                     var toggle = new ToggleSwitch(styles[i].Item1 + (on == 1 ? " (on)" : ""), on == 1) { Style = styles[i].Item2 };
-                    toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Text + (((ToggleSwitch)sender).IsOn ? " on" : " off");
+                    toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Label + (((ToggleSwitch)sender).IsOn ? " on" : " off");
                     figure.Add(toggle, new FigureRect(0.08 + 0.46 * on, 0.03 + 0.125 * i, 0.4, 0.1));
                 }
             figure.Add(new ToggleSwitch("Disabled") { IsEnabled = false }, new FigureRect(0.08, 0.03 + 0.125 * 6, 0.4, 0.1));
@@ -164,7 +164,7 @@ namespace AtlasPlot.Cookbook.Pages
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out: the toggles know where they are
-            ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Text == "Fluent");
+            ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Label == "Fluent");
             var onFluent = new Pixel(fluent.LastRect.Left + 20, (fluent.LastRect.Top + fluent.LastRect.Bottom) / 2);
             Simulate.Move(input, onFluent);
             Simulate.Click(input, onFluent);   // flips it on: the title says so
@@ -182,7 +182,7 @@ namespace AtlasPlot.Cookbook.Pages
             var frequency = new Slider("Frequency", 0.1, 3, 1) { Style = SliderStyle.Material() };
             var phase = new Slider("Phase", 0, 6.28, 0) { Style = SliderStyle.Minimal() };
             var harmonics = new Slider("Harmonics", 1, 7, 1) { Step = 1, TickCount = 7, Style = SliderStyle.Bar() };
-            var offset = new Slider("Offset", -1, 1, 0) { IsVertical = true, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
+            var offset = new Slider("Offset", -1, 1, 0) { Orientation = Orientation.Vertical, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
             Action update = () =>
             {
                 for (int i = 0; i < ys.Length; i++)
@@ -474,7 +474,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.Margins(0, 0);
 
             var tool = new SegmentedControl("Pan", "Zoom", "Select");
-            tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedSegment;
+            tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedOption;
             figure.Add(tool, new FigureRect(0.02, 0.01, 0.42, 0.08));
             figure.Add(new SegmentedControl("2D", "3D") { Style = SegmentedStyle.Accent() }, new FigureRect(0.47, 0.01, 0.2, 0.08));
             figure.Add(new SegmentedControl("Day", "Week", "Month") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 }, new FigureRect(0.7, 0.01, 0.28, 0.08));
@@ -636,6 +636,34 @@ namespace AtlasPlot.Cookbook.Pages
             panel.ColorChanged += (sender, e) => line.Color = panel.Color;
             line.Color = panel.Color;
             figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
+        }
+
+        [Recipe("A dark theme and tooltips", "figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.")]
+        public static void DarkTheme(Figure figure)
+        {
+            figure.Background = new Color(17, 24, 39);
+            var table = new TableLayout(new[] { TableSize.Auto, TableSize.Pixels(240) }, Enumerable.Repeat(TableSize.Auto, 7).ToArray()) { Padding = 16, RowSpacing = 10 };
+            string[] labels = { "Grid", "Width", "Mode", "Color", "Name", "Units", "Export" };
+            FigureElement[] controls =
+            {
+                new ToggleSwitch(null, true),
+                new Slider(null, 0, 10, 4) { ToolTip = "The line width, in pixels" },
+                new SegmentedControl("Line", "Area", "Bars"),
+                new ColorPicker(null, new Color(96, 165, 250)),
+                new TextField(null, "Pressure"),
+                new ComboBox("SI", "Imperial"),
+                new Button("Export…") { IsEnabled = false, ToolTip = "Nothing to export yet" },
+            };
+            for (int r = 0; r < labels.Length; r++)
+            {
+                figure.Add(new TextLabel(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
+                CellAlignment across = controls[r] is ToggleSwitch ? CellAlignment.Start : CellAlignment.Stretch;
+                figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
+            }
+            figure.ApplyWidgetTheme(WidgetTheme.Dark);
+            figure.Tooltips().Delay = 0;   // at once in the picture
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            Simulate.Move(figure.Input, Center(controls[1].LastRect));
         }
 
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }

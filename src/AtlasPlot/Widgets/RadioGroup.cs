@@ -58,10 +58,10 @@ namespace AtlasPlot.Widgets
 
     /// <summary>
     /// Radio buttons drawn in the figure: options of which one is chosen, one below the other (or side by side with
-    /// <see cref="IsHorizontal"/>). A click on a circle or its label chooses it; the Up and Down keys move the choice
+    /// <see cref="Orientation"/>). A click on a circle or its label chooses it; the Up and Down keys move the choice
     /// while the mouse is over it. <see cref="SelectionChanged"/> tells when the choice changes.
     /// </summary>
-    public class RadioGroup : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class RadioGroup : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -94,11 +94,11 @@ namespace AtlasPlot.Widgets
         /// <summary>The look.</summary>
         public RadioStyle Style { get; set; } = RadioStyle.Light();
 
-        /// <summary>True: side by side. False: one below the other.</summary>
-        public bool IsHorizontal { get; set; }
+        /// <summary>Vertical (the default: one below the other) or horizontal (side by side).</summary>
+        public Orientation Orientation { get; set; } = Orientation.Vertical;
 
-        /// <summary>False to show it faded and ignore clicks.</summary>
-        public bool IsEnabled { get; set; } = true;
+        private bool IsHorizontal { get { return Orientation == Orientation.Horizontal; } }
+
 
         /// <summary>Raised when the choice changes (from a click or from code).</summary>
         public event EventHandler SelectionChanged;

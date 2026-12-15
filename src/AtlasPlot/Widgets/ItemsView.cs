@@ -17,7 +17,7 @@ namespace AtlasPlot.Widgets
     /// swatches, selection, a scroll bar. The wheel, a drag on the rows (a finger) or the scroll bar scroll it; the
     /// arrow keys, Space and Enter work while the mouse is over it; a double click activates an item.
     /// </summary>
-    public abstract class ItemsView : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    public abstract class ItemsView : Widget, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
     {
         private struct Row
         {

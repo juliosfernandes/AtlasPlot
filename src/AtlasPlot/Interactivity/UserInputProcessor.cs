@@ -319,6 +319,13 @@ namespace AtlasPlot.Interactivity
                     : new FigureElement[0];
                 foreach (FigureElement e in elements)
                 {
+                    var disabled = e as Widgets.Widget;
+                    if (disabled != null && !disabled.IsEnabled)
+                    {
+                        // a disabled control does nothing, and what is below it gets no click or wheel either
+                        if (action is IMouseButtonAction || action is UserActions.MouseWheelUp || action is UserActions.MouseWheelDown) return redraw;
+                        continue;
+                    }
                     var element = e as IInputElement;
                     if (element == null) continue;
                     InputResult own = element.Execute(this, action);
@@ -376,6 +383,8 @@ namespace AtlasPlot.Interactivity
             if (float.IsNaN(pixel.X)) return null;
             foreach (FigureElement element in Figure.ElementsAt(pixel))
             {
+                var widget = element as Widgets.Widget;
+                if (widget != null && !widget.IsEnabled) return null;   // no hover or click on a disabled control, nor below it
                 if (click ? element is IClickable : element is IHoverable) return element;
                 var axes = element as Axes;
                 if (axes == null) continue;

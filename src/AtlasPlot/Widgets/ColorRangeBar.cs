@@ -13,11 +13,11 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// An interactive colorbar: the <see cref="Colormap"/> along a bar for the data from <see cref="Minimum"/> to
-    /// <see cref="Maximum"/>, the colors spread between <see cref="Low"/> and <see cref="High"/> (held at the end colors
+    /// <see cref="Maximum"/>, the colors spread between <see cref="LowerValue"/> and <see cref="UpperValue"/> (held at the end colors
     /// beyond them), as a heatmap with a manual range shows. Drag the handles to change the range, the part between
     /// them to move it; a double click resets it to the whole data. <see cref="RangeChanged"/> tells when it changes.
     /// </summary>
-    public class ColorRangeBar : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class ColorRangeBar : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         private enum Grab { None, Low, High, Both }
 
@@ -42,8 +42,10 @@ namespace AtlasPlot.Widgets
         public double Minimum { get; set; }
         /// <summary>The largest value of the data.</summary>
         public double Maximum { get; set; }
-        /// <summary>True: the bar runs up (the maximum at the top). False: to the right.</summary>
-        public bool IsVertical { get; set; } = true;
+        /// <summary>Vertical (the default: the maximum at the top) or horizontal.</summary>
+        public Orientation Orientation { get; set; } = Orientation.Vertical;
+
+        private bool IsVertical { get { return Orientation == Orientation.Vertical; } }
         /// <summary>How the values are shown.</summary>
         public string ValueFormat { get; set; } = "0.##";
         /// <summary>A title next to the bar (null: none).</summary>
@@ -55,7 +57,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 12;
 
-        /// <summary>Raised when <see cref="Low"/> or <see cref="High"/> changes.</summary>
+        /// <summary>Raised when <see cref="LowerValue"/> or <see cref="UpperValue"/> changes.</summary>
         public event EventHandler RangeChanged;
 
         /// <inheritdoc/>
@@ -65,9 +67,9 @@ namespace AtlasPlot.Widgets
         public ScottPlot.PixelSize DesiredSize { get { return IsVertical ? new ScottPlot.PixelSize(Thickness + 60, 240) : new ScottPlot.PixelSize(300, Thickness + 40); } }
 
         /// <summary>Where the colors start (the first color below it).</summary>
-        public double Low { get { return low; } set { SetRange(value, high); } }
+        public double LowerValue { get { return low; } set { SetRange(value, high); } }
         /// <summary>Where the colors end (the last color above it).</summary>
-        public double High { get { return high; } set { SetRange(low, value); } }
+        public double UpperValue { get { return high; } set { SetRange(low, value); } }
 
         /// <summary>Sets both ends (kept in order and inside the data).</summary>
         public void SetRange(double from, double to)

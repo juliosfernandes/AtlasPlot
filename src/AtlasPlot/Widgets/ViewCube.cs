@@ -17,7 +17,7 @@ namespace AtlasPlot.Widgets
     /// The camera turns there smoothly while a control shows the figure. The small house button goes back to the
     /// default view. <see cref="AddTo"/> puts one in the top right corner of an axes.
     /// </summary>
-    public class ViewCube : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class ViewCube : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         private struct Region
         {

@@ -60,7 +60,7 @@ namespace AtlasPlot.Widgets
     /// percentage. When <see cref="IsIndeterminate"/> (the end is not known) a segment runs along the bar, or the ring
     /// spins, while a control shows the figure.
     /// </summary>
-    public class ProgressBar : FigureElement, ISkiaRenderable, IDesiredSize
+    public class ProgressBar : Widget, ISkiaRenderable, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize

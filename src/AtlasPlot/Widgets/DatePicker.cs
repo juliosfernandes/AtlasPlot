@@ -12,11 +12,11 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// A month calendar as an element: the month and year with arrows to the months before and after, the days of the
-    /// week, and the days; today is ringed, the chosen day filled. With <see cref="ShowsTime"/>, a row of hours and
+    /// week, and the days; today is ringed, the chosen day filled. With <see cref="ShowTime"/>, a row of hours and
     /// minutes (− and +, or the wheel over them). A click on a day chooses it (<see cref="ValueChanged"/>, then
     /// <see cref="DayChosen"/>). A <see cref="DatePicker"/> opens one; it can also stay in a figure on its own.
     /// </summary>
-    public class CalendarPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur
+    public class CalendarPanel : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur
     {
         private const float Pad = 12, Cell = 32, HeaderH = 34, WeekH = 22, TimeH = 40;
         private DateTime value, shown;   // the chosen date and time; the month shown
@@ -49,7 +49,7 @@ namespace AtlasPlot.Widgets
         /// <summary>The latest date that can be chosen (null: none).</summary>
         public DateTime? Maximum { get; set; }
         /// <summary>Shows hours and minutes under the days.</summary>
-        public bool ShowsTime { get; set; }
+        public bool ShowTime { get; set; }
         /// <summary>Minutes a click on the minutes' − or + moves.</summary>
         public int MinuteStep { get; set; } = 5;
         /// <summary>The culture of the names of the months and days and of the first day of the week (null: the current one).</summary>
@@ -70,7 +70,7 @@ namespace AtlasPlot.Widgets
         protected override int DefaultZOrder { get { return 1000; } }
 
         /// <summary>The size it wants.</summary>
-        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(2 * Pad + 7 * Cell, 2 * Pad + HeaderH + WeekH + 6 * Cell + (ShowsTime ? TimeH : 0)); } }
+        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(2 * Pad + 7 * Cell, 2 * Pad + HeaderH + WeekH + 6 * Cell + (ShowTime ? TimeH : 0)); } }
 
         private CultureInfo C { get { return Culture ?? CultureInfo.CurrentCulture; } }
 
@@ -119,7 +119,7 @@ namespace AtlasPlot.Widgets
             if (Arrow(r, false).Contains(p.X, p.Y)) return 100;
             if (Arrow(r, true).Contains(p.X, p.Y)) return 101;
             for (int i = 0; i < 42; i++) if (DayRect(r, i).Contains(p.X, p.Y)) return i;
-            if (ShowsTime) for (int k = 0; k < 4; k++) if (Stepper(r, k).Contains(p.X, p.Y)) return 200 + k;
+            if (ShowTime) for (int k = 0; k < 4; k++) if (Stepper(r, k).Contains(p.X, p.Y)) return 200 + k;
             return -1;
         }
 
@@ -238,7 +238,7 @@ namespace AtlasPlot.Widgets
                     day.FakeBoldText = chosen;
                     ControlPainter.DrawTextMiddle(canvas, d.Day.ToString(C), cell.MidX, cell.MidY, day);
                 }
-            if (ShowsTime)
+            if (ShowTime)
             {
                 float y = rect.Bottom - Pad - TimeH + 20, mid = (rect.Left + rect.Right) / 2;
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.TabLineColor), StrokeWidth = 1 })
@@ -294,8 +294,8 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>Shows and sets hours and minutes too.</summary>
-        public bool ShowsTime { get; set; }
-        /// <summary>How the date is shown (null: the culture's short date, and short time with <see cref="ShowsTime"/>).</summary>
+        public bool ShowTime { get; set; }
+        /// <summary>How the date is shown (null: the culture's short date, and short time with <see cref="ShowTime"/>).</summary>
         public string Format { get; set; }
         /// <summary>The earliest date (null: none).</summary>
         public DateTime? Minimum { get; set; }
@@ -322,7 +322,7 @@ namespace AtlasPlot.Widgets
         private string Display(DateTime v)
         {
             if (Format != null) return v.ToString(Format, CultureInfo.CurrentCulture);
-            return ShowsTime ? v.ToString("g", CultureInfo.CurrentCulture) : v.ToString("d", CultureInfo.CurrentCulture);
+            return ShowTime ? v.ToString("g", CultureInfo.CurrentCulture) : v.ToString("d", CultureInfo.CurrentCulture);
         }
 
         /// <summary>Opens the calendar below the box (above when there is no room).</summary>
@@ -330,14 +330,14 @@ namespace AtlasPlot.Widgets
         {
             if (Figure == null) return;
             Close();
-            var panel = new CalendarPanel(value) { ShowsTime = ShowsTime, Minimum = Minimum, Maximum = Maximum, Style = PanelStyle };
+            var panel = new CalendarPanel(value) { ShowTime = ShowTime, Minimum = Minimum, Maximum = Maximum, Style = PanelStyle };
             ScottPlot.PixelSize size = panel.DesiredSize;
             float fw = Figure.Input.Width, fh = Figure.Input.Height;
             float x = Math.Max(2, Math.Min(fw - size.Width - 2, LastRect.Left));
             float y = LastRect.Bottom + 6;
             if (y + size.Height > fh - 2) y = Math.Max(2, LastRect.Top - 6 - size.Height);
             panel.ValueChanged += (s, e) => Value = panel.Value;
-            panel.DayChosen += (s, e) => { if (!ShowsTime) Close(); };
+            panel.DayChosen += (s, e) => { if (!ShowTime) Close(); };
             panel.CloseRequested += (s, e) => Close();
             open = panel;
             Figure.Add(panel, new PixelPlacement(new PixelRect((float)Math.Round(x), (float)Math.Round(x) + size.Width, (float)Math.Round(y) + size.Height, (float)Math.Round(y))));

@@ -15,7 +15,7 @@ namespace AtlasPlot.Widgets
     /// change it, or click beside it to jump there; panning or zooming the main axes moves the window. What lies
     /// outside the range is shaded. <see cref="AddTo"/> puts one over the overview axes.
     /// </summary>
-    public class OverviewNavigator : FigureElement, ISkiaRenderable, IInputElement, IHoverable
+    public class OverviewNavigator : Widget, ISkiaRenderable, IInputElement, IHoverable
     {
         private enum Grab { None, Move, Left, Right }
 

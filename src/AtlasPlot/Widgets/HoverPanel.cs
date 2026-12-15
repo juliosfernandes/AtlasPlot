@@ -62,7 +62,7 @@ namespace AtlasPlot.Widgets
         /// <summary>Space between the panel's edge and its controls.</summary>
         public float Padding { get; set; } = 12;
         /// <summary>Space between two controls.</summary>
-        public float Gap { get; set; } = 4;
+        public float Spacing { get; set; } = 4;
         /// <summary>Space between the button and the panel.</summary>
         public float Offset { get; set; } = 6;
         /// <summary>Width of the panel.</summary>
@@ -141,7 +141,7 @@ namespace AtlasPlot.Widgets
     /// while the mouse is over the button or the panel, and closes shortly after it leaves (a tap outside closes it on
     /// a touch screen). Add the controls with <see cref="Add"/>: they are stacked from the top, one per row.
     /// </summary>
-    public class HoverPanel : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
+    public class HoverPanel : Widget, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -323,7 +323,7 @@ namespace AtlasPlot.Widgets
         {
             if (control == null) throw new ArgumentNullException(nameof(control));
             var slider = control as Slider;
-            if (height <= 0) height = slider != null ? (slider.IsVertical ? 140 : 34) : control is ToggleSwitch ? 32 : 34;
+            if (height <= 0) height = slider != null ? (slider.Orientation == Orientation.Vertical ? 140 : 34) : control is ToggleSwitch ? 32 : 34;
             var row = new Row { Element = control, Height = height, Tab = CurrentTab };
             rows.Add(row);
             control.ZOrder = 950;
@@ -373,8 +373,8 @@ namespace AtlasPlot.Widgets
             PixelRect b = LastRect;
             float w = s.Width;
             List<Row> shown = rows.Where(Shown).ToList();
-            float tabs = Tabs.Count > 0 ? s.TabHeight + s.Gap + (string.IsNullOrEmpty(Title) ? -4 : -2) : 0;
-            float h = 2 * s.Padding + TitleHeight + tabs + shown.Sum(r => r.Height) + s.Gap * Math.Max(0, shown.Count - 1);
+            float tabs = Tabs.Count > 0 ? s.TabHeight + s.Spacing + (string.IsNullOrEmpty(Title) ? -4 : -2) : 0;
+            float h = 2 * s.Padding + TitleHeight + tabs + shown.Sum(r => r.Height) + s.Spacing * Math.Max(0, shown.Count - 1);
             PanelSide side = Side;
             if (side == PanelSide.Auto)
             {
@@ -405,7 +405,7 @@ namespace AtlasPlot.Widgets
             foreach (Row row in shown)
             {
                 row.Element.Placement = new PixelPlacement(new PixelRect(x + s.Padding, x + w - s.Padding, top + row.Height, top));
-                top += row.Height + s.Gap;
+                top += row.Height + s.Spacing;
             }
         }
 

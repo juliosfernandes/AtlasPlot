@@ -11,7 +11,7 @@ namespace AtlasPlot.Cookbook.Pages
 {
     public static partial class Controls
     {
-        [Recipe("Knobs and gauges", "Knob is a rotary control: drag it up or down, or use the wheel and the arrow keys; a double click goes back to DefaultValue. Gauge shows a value on a dial with colored Zones and a needle (ShowsNeedle false fills the arc instead). Here the knobs drive the gauges.")]
+        [Recipe("Knobs and gauges", "Knob is a rotary control: drag it up or down, or use the wheel and the arrow keys; a double click goes back to DefaultValue. Gauge shows a value on a dial with colored Zones and a needle (ShowNeedle false fills the arc instead). Here the knobs drive the gauges.")]
         public static void KnobsAndGauges(Figure figure)
         {
             var table = new TableLayout(new[] { TableSize.Star(), TableSize.Star(), TableSize.Star() }, new[] { TableSize.Star(), TableSize.Star() });
@@ -19,7 +19,7 @@ namespace AtlasPlot.Cookbook.Pages
             speed.Zones.Add(new GaugeZone(0, 160, new Color(34, 197, 94)));
             speed.Zones.Add(new GaugeZone(160, 200, new Color(234, 179, 8)));
             speed.Zones.Add(new GaugeZone(200, 240, new Color(239, 68, 68)));
-            var load = new Gauge("load", 0, 100, 0) { Unit = "%", ShowsNeedle = false, NeedleColor = new Color(37, 99, 235), TickCount = 5 };
+            var load = new Gauge("load", 0, 100, 0) { Unit = "%", ShowNeedle = false, NeedleColor = new Color(37, 99, 235), TickCount = 5 };
             var temperature = new Gauge("temperature", -20, 120, 0) { Unit = " °C" };
             temperature.Zones.Add(new GaugeZone(90, 120, new Color(239, 68, 68)));
             figure.Add(speed, table.Cell(0, 0));
@@ -82,10 +82,10 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(tags, below);
         }
 
-        [Recipe("A date picker", "DatePicker shows a date (and with ShowsTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (ValueChanged); the arrow keys move the day. CalendarPanel is the calendar alone, to keep in a figure.")]
+        [Recipe("A date picker", "DatePicker shows a date (and with ShowTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (ValueChanged); the arrow keys move the day. CalendarPanel is the calendar alone, to keep in a figure.")]
         public static void DatePickerRecipe(Figure figure)
         {
-            var picker = new DatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowsTime = true };
+            var picker = new DatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowTime = true };
             figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
             var calendar = new CalendarPanel(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
             figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));

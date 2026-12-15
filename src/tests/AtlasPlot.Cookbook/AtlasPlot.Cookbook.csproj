@@ -93,6 +93,7 @@
     <Compile Include="Cookbook\Controls.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
     <Compile Include="Cookbook\HitTests.cs" />
+    <Compile Include="Cookbook\InputControls.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
     <Compile Include="Cookbook\PlotControls.cs" />

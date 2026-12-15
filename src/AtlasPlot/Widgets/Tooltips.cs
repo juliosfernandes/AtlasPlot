@@ -118,6 +118,8 @@ namespace AtlasPlot.Widgets
             {
                 Func<string> f;
                 if (texts.TryGetValue(e, out f)) return f();
+                var widget = e as Widget;
+                if (widget != null && !string.IsNullOrEmpty(widget.ToolTip)) return widget.ToolTip;
                 if (e is PopupMenu) return null;   // nothing under an open menu
             }
             foreach (Func<Pixel, string> provider in Providers)

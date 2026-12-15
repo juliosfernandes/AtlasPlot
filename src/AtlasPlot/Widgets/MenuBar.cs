@@ -14,7 +14,7 @@ namespace AtlasPlot.Widgets
     /// <see cref="FigureMenuItem.Items"/> open below it; a title without items runs its action. While a menu is open,
     /// moving over another title opens that one. The bar and its menus take their colors from <see cref="Style"/>.
     /// </summary>
-    public class MenuBar : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IMenuOwner
+    public class MenuBar : Widget, ISkiaRenderable, IInputElement, IHoverable, IMenuOwner
     {
         private readonly List<float> lefts = new List<float>();
         private int hover = -1, opened = -1;

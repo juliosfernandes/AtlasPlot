@@ -17,7 +17,7 @@ namespace AtlasPlot.Widgets
     /// with any axes through its capabilities (<see cref="IRotatable"/>, <see cref="IPannable"/>,
     /// <see cref="IZoomable"/>, <see cref="IAutoScalable"/>). <see cref="AddTo"/> puts one in a corner of an axes.
     /// </summary>
-    public class NavigationPad : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
+    public class NavigationPad : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         private enum Part { None, Stick, Up, Down, Left, Right, ZoomIn, ZoomOut, Home }
 
