@@ -2,7 +2,7 @@
 
 # Cookbook
 
-171 recipes in 28 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+174 recipes in 29 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -32,6 +32,7 @@
 - [3D: Typed functions](3d-expression.md) — ExpressionSurface3D: z = f(x, y) written as text ('sinc(sqrt(x^2 + y^2))') and compiled by AlgebraicParser; the expression, domain and resolution stay editable.
 - [3D: Games](3d-games.md) — Small games made of plottables: a response for the mouse and touch, and a frame update (figure.FrameUpdates) for what moves between frames.
 - [Shapes](shapes.md) — Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.
+- [Icons](icons.md) — An IconSource is a picture for a button, a menu item, a toolbar or a shape: an SVG drawing (SVG text, a file, or a resource embedded in the assembly), an image, or code that draws. It is fitted into its place keeping its proportions, and takes the control's text color where the SVG says currentColor, so one icon follows every style and state.
 
 ## [Quickstart](quickstart.md)
 
@@ -238,4 +239,10 @@
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-view-mode-and-json"><img src="../images/cookbook/shapes-view-mode-and-json.png" width="250" alt="View mode, JSON and locked shapes"><br><sub>View mode, JSON and locked shapes</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-draw-curve"><img src="../images/cookbook/shapes-draw-curve.png" width="250" alt="Draw a curve"><br><sub>Draw a curve</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-draw-freeform"><img src="../images/cookbook/shapes-draw-freeform.png" width="250" alt="Draw a freeform"><br><sub>Draw a freeform</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-elbow-connectors"><img src="../images/cookbook/shapes-elbow-connectors.png" width="250" alt="Elbow connectors"><br><sub>Elbow connectors</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-edit-points-recipe"><img src="../images/cookbook/shapes-edit-points-recipe.png" width="250" alt="Edit points"><br><sub>Edit points</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-points-context-menu"><img src="../images/cookbook/shapes-points-context-menu.png" width="250" alt="The points' context menu"><br><sub>The points' context menu</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-gallery"><img src="../images/cookbook/shapes-gallery.png" width="250" alt="The shape gallery"><br><sub>The shape gallery</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-scribble"><img src="../images/cookbook/shapes-scribble.png" width="250" alt="Scribble"><br><sub>Scribble</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-pictures"><img src="../images/cookbook/shapes-pictures.png" width="250" alt="Pictures"><br><sub>Pictures</sub></a></td></tr>
+</table>
+
+## [Icons](icons.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="icons.md#icons-icons-on-buttons"><img src="../images/cookbook/icons-icons-on-buttons.png" width="250" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-icons-from-svg-text"><img src="../images/cookbook/icons-icons-from-svg-text.png" width="250" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-icons-in-toolbar-and-menus"><img src="../images/cookbook/icons-icons-in-toolbar-and-menus.png" width="250" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
 </table>

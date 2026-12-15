@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-171 recipes in 28 categories. Click a figure to see its code.
+174 recipes in 29 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -235,6 +235,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-select-with-rectangle"><img src="docs/images/cookbook/shapes-select-with-rectangle.png" width="200" alt="Select with a rectangle"><br><sub>Select with a rectangle</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-view-mode-and-json"><img src="docs/images/cookbook/shapes-view-mode-and-json.png" width="200" alt="View mode, JSON and locked shapes"><br><sub>View mode, JSON and locked shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-draw-curve"><img src="docs/images/cookbook/shapes-draw-curve.png" width="200" alt="Draw a curve"><br><sub>Draw a curve</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-draw-freeform"><img src="docs/images/cookbook/shapes-draw-freeform.png" width="200" alt="Draw a freeform"><br><sub>Draw a freeform</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-elbow-connectors"><img src="docs/images/cookbook/shapes-elbow-connectors.png" width="200" alt="Elbow connectors"><br><sub>Elbow connectors</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-edit-points-recipe"><img src="docs/images/cookbook/shapes-edit-points-recipe.png" width="200" alt="Edit points"><br><sub>Edit points</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-points-context-menu"><img src="docs/images/cookbook/shapes-points-context-menu.png" width="200" alt="The points' context menu"><br><sub>The points' context menu</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-gallery"><img src="docs/images/cookbook/shapes-gallery.png" width="200" alt="The shape gallery"><br><sub>The shape gallery</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-scribble"><img src="docs/images/cookbook/shapes-scribble.png" width="200" alt="Scribble"><br><sub>Scribble</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/shapes.md#shapes-pictures"><img src="docs/images/cookbook/shapes-pictures.png" width="200" alt="Pictures"><br><sub>Pictures</sub></a></td></tr>
+</table>
+
+**[Icons](docs/cookbook/icons.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-on-buttons"><img src="docs/images/cookbook/icons-icons-on-buttons.png" width="200" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-from-svg-text"><img src="docs/images/cookbook/icons-icons-from-svg-text.png" width="200" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-in-toolbar-and-menus"><img src="docs/images/cookbook/icons-icons-in-toolbar-and-menus.png" width="200" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->
