@@ -187,12 +187,14 @@
     <Compile Include="Widgets\Button.cs" />
     <Compile Include="Widgets\ControlStyle.cs" />
     <Compile Include="Widgets\HoverPanel.cs" />
+    <Compile Include="Widgets\ItemsView.cs" />
     <Compile Include="Widgets\MenuBar.cs" />
     <Compile Include="Widgets\MenuButton.cs" />
     <Compile Include="Widgets\MenuStyle.cs" />
     <Compile Include="Widgets\PopupMenu.cs" />
     <Compile Include="Widgets\Slider.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
+    <Compile Include="Widgets\ViewItem.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

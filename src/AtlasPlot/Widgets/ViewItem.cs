@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using Color = ScottPlot.Color;
+
+namespace AtlasPlot.Widgets
+{
+    /// <summary>
+    /// A row of a <see cref="ListView"/>, or a node of a <see cref="TreeView"/> (with <see cref="Children"/>): its text,
+    /// an optional check box and color swatch, and the values of the other columns.
+    /// </summary>
+    public class ViewItem
+    {
+        /// <summary>An item showing <paramref name="text"/> (and <paramref name="values"/> in the other columns).</summary>
+        public ViewItem(string text, params string[] values)
+        {
+            Text = text;
+            Values = values ?? new string[0];
+        }
+
+        /// <summary>The text of the first column.</summary>
+        public string Text { get; set; }
+
+        /// <summary>The texts of the other columns, in order.</summary>
+        public string[] Values { get; set; }
+
+        /// <summary>Null: no check box. True or false: a check box, which a click flips.</summary>
+        public bool? IsChecked { get; set; }
+
+        /// <summary>A small square of this color before the text (null: none), such as a series' color in a legend.</summary>
+        public Color? Swatch { get; set; }
+
+        /// <summary>Anything of yours: the plottable, the file... the item stands for.</summary>
+        public object Tag { get; set; }
+
+        /// <summary>False to show it grayed out; it cannot be selected or checked.</summary>
+        public bool IsEnabled { get; set; } = true;
+
+        /// <summary>The child nodes (in a <see cref="TreeView"/>).</summary>
+        public List<ViewItem> Children { get; } = new List<ViewItem>();
+
+        /// <summary>True when its children are shown (in a <see cref="TreeView"/>).</summary>
+        public bool IsExpanded { get; set; }
+
+        /// <summary>True when it is selected.</summary>
+        public bool IsSelected { get; internal set; }
+
+        /// <summary>Adds a child and returns it.</summary>
+        public ViewItem Add(ViewItem child)
+        {
+            Children.Add(child ?? throw new ArgumentNullException(nameof(child)));
+            return child;
+        }
+
+        /// <summary>Adds a child showing <paramref name="text"/> and returns it.</summary>
+        public ViewItem Add(string text, params string[] values) { return Add(new ViewItem(text, values)); }
+
+        /// <inheritdoc/>
+        public override string ToString() { return Text; }
+    }
+
+    /// <summary>A column of a <see cref="ListView"/> or a <see cref="TreeView"/>.</summary>
+    public class ViewColumn
+    {
+        /// <summary>A column titled <paramref name="header"/>, <paramref name="width"/> pixels wide (0: what is left).</summary>
+        public ViewColumn(string header, float width = 0, bool alignRight = false)
+        {
+            Header = header;
+            Width = width;
+            AlignRight = alignRight;
+        }
+
+        /// <summary>The title in the header.</summary>
+        public string Header { get; set; }
+
+        /// <summary>Width in pixels (0: the room the fixed columns leave, shared by the other such columns).</summary>
+        public float Width { get; set; }
+
+        /// <summary>True to align the texts to the right (numbers).</summary>
+        public bool AlignRight { get; set; }
+    }
+
+    /// <summary>Which items can be selected.</summary>
+    public enum SelectionMode
+    {
+        /// <summary>None: clicks only check, expand and activate.</summary>
+        None,
+        /// <summary>One item at a time.</summary>
+        Single,
+        /// <summary>Several, with Ctrl (add or remove one) and Shift (a range).</summary>
+        Multiple,
+    }
+
+    /// <summary>An item of a list or a tree, in an event.</summary>
+    public class ViewItemEventArgs : EventArgs
+    {
+        /// <summary>For <paramref name="item"/> (null: none, such as the mouse leaving the rows).</summary>
+        public ViewItemEventArgs(ViewItem item) { Item = item; }
+
+        /// <summary>The item.</summary>
+        public ViewItem Item { get; private set; }
+    }
+
+    /// <summary>
+    /// The look of a <see cref="ListView"/> or <see cref="TreeView"/>. Presets: <see cref="Light"/>, <see cref="Dark"/>,
+    /// <see cref="Frosted"/> and <see cref="FrostedDark"/> (frosted glass over the plot).
+    /// </summary>
+    public class ListStyle
+    {
+        /// <summary>Background.</summary>
+        public Color FillColor { get; set; } = new Color(255, 255, 255);
+        /// <summary>Border (transparent: none).</summary>
+        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        /// <summary>Border width.</summary>
+        public float BorderWidth { get; set; } = 1;
+        /// <summary>Corner radius of the box.</summary>
+        public float CornerRadius { get; set; } = 10;
+        /// <summary>Corner radius of the highlight of a row.</summary>
+        public float RowCornerRadius { get; set; } = 6;
+        /// <summary>Height of a row.</summary>
+        public float RowHeight { get; set; } = 28;
+        /// <summary>Space between the box's edge and the rows.</summary>
+        public float Inset { get; set; } = 4;
+        /// <summary>Space before a row's content and between its parts.</summary>
+        public float PaddingX { get; set; } = 8;
+        /// <summary>Indent of each level of a tree.</summary>
+        public float Indent { get; set; } = 16;
+        /// <summary>Font family (null: the default font).</summary>
+        public string FontName { get; set; }
+        /// <summary>Text size, in pixels.</summary>
+        public float FontSize { get; set; } = 13;
+        /// <summary>Text of the first column.</summary>
+        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        /// <summary>Text of the other columns.</summary>
+        public Color SecondaryTextColor { get; set; } = new Color(107, 114, 128);
+        /// <summary>Text of a disabled item.</summary>
+        public Color DisabledTextColor { get; set; } = new Color(176, 181, 189);
+        /// <summary>Highlight of the row under the mouse.</summary>
+        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
+        /// <summary>Highlight of a selected row.</summary>
+        public Color SelectedFillColor { get; set; } = new Color(219, 234, 254);
+        /// <summary>Text of a selected row.</summary>
+        public Color SelectedTextColor { get; set; } = new Color(30, 64, 175);
+        /// <summary>Check boxes when checked.</summary>
+        public Color CheckColor { get; set; } = new Color(37, 99, 235);
+        /// <summary>Border of an empty check box.</summary>
+        public Color CheckBorderColor { get; set; } = new Color(156, 163, 175);
+        /// <summary>The tree's expand arrows.</summary>
+        public Color ExpanderColor { get; set; } = new Color(107, 114, 128);
+        /// <summary>Background of the column headers.</summary>
+        public Color HeaderFillColor { get; set; } = new Color(249, 250, 251);
+        /// <summary>Text of the column headers.</summary>
+        public Color HeaderTextColor { get; set; } = new Color(75, 85, 99);
+        /// <summary>Lines between rows (transparent: none).</summary>
+        public Color GridLineColor { get; set; } = ScottPlot.Colors.Transparent;
+        /// <summary>The scroll bar's thumb.</summary>
+        public Color ScrollbarColor { get; set; } = new Color(0, 0, 0, 70);
+        /// <summary>Shadow under the box (transparent: none).</summary>
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 25);
+        /// <summary>Blur of the shadow.</summary>
+        public float ShadowBlur { get; set; } = 10;
+        /// <summary>Frosted glass: blur of what lies below (0: none), with a translucent <see cref="FillColor"/>.</summary>
+        public float BackdropBlur { get; set; }
+
+        /// <summary>A copy to change without touching this one.</summary>
+        public ListStyle Clone() { return (ListStyle)MemberwiseClone(); }
+
+        /// <summary>White, with a light blue selection.</summary>
+        public static ListStyle Light() { return new ListStyle(); }
+
+        /// <summary>Dark gray, with light text.</summary>
+        public static ListStyle Dark()
+        {
+            return new ListStyle
+            {
+                FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TextColor = new Color(243, 244, 246),
+                SecondaryTextColor = new Color(156, 163, 175), DisabledTextColor = new Color(107, 114, 128),
+                HoverFillColor = new Color(55, 65, 81), SelectedFillColor = new Color(30, 58, 138), SelectedTextColor = new Color(255, 255, 255),
+                CheckColor = new Color(96, 165, 250), CheckBorderColor = new Color(107, 114, 128), ExpanderColor = new Color(156, 163, 175),
+                HeaderFillColor = new Color(17, 24, 39), HeaderTextColor = new Color(209, 213, 219), ScrollbarColor = new Color(255, 255, 255, 80),
+                ShadowColor = new Color(0, 0, 0, 80),
+            };
+        }
+
+        /// <summary>Frosted glass: translucent white over the blurred plot.</summary>
+        public static ListStyle Frosted()
+        {
+            return new ListStyle
+            {
+                FillColor = new Color(255, 255, 255, 140), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 14,
+                HoverFillColor = new Color(0, 0, 0, 20), SelectedFillColor = new Color(37, 99, 235, 50), HeaderFillColor = new Color(255, 255, 255, 90),
+            };
+        }
+
+        /// <summary>Dark frosted glass: translucent dark gray over the blurred plot.</summary>
+        public static ListStyle FrostedDark()
+        {
+            ListStyle s = Dark();
+            s.FillColor = new Color(17, 24, 39, 150);
+            s.BorderColor = new Color(255, 255, 255, 40);
+            s.HoverFillColor = new Color(255, 255, 255, 30);
+            s.SelectedFillColor = new Color(96, 165, 250, 70);
+            s.HeaderFillColor = new Color(0, 0, 0, 60);
+            s.BackdropBlur = 14;
+            return s;
+        }
+    }
+}
