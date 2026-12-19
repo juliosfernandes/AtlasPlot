@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-174 recipes in 29 categories. Click a figure to see its code.
+181 recipes in 30 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -56,7 +56,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-subplots"><img src="docs/images/cookbook/layout-subplots.png" width="200" alt="A grid of subplots"><br><sub>A grid of subplots</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-spans"><img src="docs/images/cookbook/layout-spans.png" width="200" alt="Cells that span rows or columns"><br><sub>Cells that span rows or columns</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-inset"><img src="docs/images/cookbook/layout-inset.png" width="200" alt="An inset"><br><sub>An inset</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-mixed3-d2-d"><img src="docs/images/cookbook/layout-mixed3-d2-d.png" width="200" alt="3D and 2D in one figure"><br><sub>3D and 2D in one figure</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-insets-both-ways"><img src="docs/images/cookbook/layout-insets-both-ways.png" width="200" alt="Subplots and insets of every kind"><br><sub>Subplots and insets of every kind</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-shared-x"><img src="docs/images/cookbook/layout-shared-x.png" width="200" alt="Shared X axes"><br><sub>Shared X axes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-shared-view"><img src="docs/images/cookbook/layout-shared-view.png" width="200" alt="Shared 3D view"><br><sub>Shared 3D view</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-free-rectangles"><img src="docs/images/cookbook/layout-free-rectangles.png" width="200" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-anchored-controls"><img src="docs/images/cookbook/layout-anchored-controls.png" width="200" alt="Anchored controls"><br><sub>Anchored controls</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-table-form"><img src="docs/images/cookbook/layout-table-form.png" width="200" alt="A table layout"><br><sub>A table layout</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-anchored-controls"><img src="docs/images/cookbook/layout-anchored-controls.png" width="200" alt="Anchored controls"><br><sub>Anchored controls</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-table-form"><img src="docs/images/cookbook/layout-table-form.png" width="200" alt="A table layout"><br><sub>A table layout</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/layout.md#layout-docked"><img src="docs/images/cookbook/layout-docked.png" width="200" alt="Docked elements"><br><sub>Docked elements</sub></a></td></tr>
 </table>
 
 **[Polar axes](docs/cookbook/polar.md)**
@@ -111,6 +111,13 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/3d-quickstart.md#3d-quickstart-surface-from-function"><img src="docs/images/cookbook/3d-quickstart-surface-from-function.png" width="200" alt="Surface from a function"><br><sub>Surface from a function</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-quickstart.md#3d-quickstart-line"><img src="docs/images/cookbook/3d-quickstart-line.png" width="200" alt="3D line"><br><sub>3D line</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-quickstart.md#3d-quickstart-point-cloud"><img src="docs/images/cookbook/3d-quickstart-point-cloud.png" width="200" alt="Point cloud"><br><sub>Point cloud</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/3d-quickstart.md#3d-quickstart-combined"><img src="docs/images/cookbook/3d-quickstart-combined.png" width="200" alt="Several plottables, labels and a legend"><br><sub>Several plottables, labels and a legend</sub></a></td></tr>
+</table>
+
+**[Ribbon](docs/cookbook/ribbon.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-ribbon-recipe"><img src="docs/images/cookbook/ribbon-ribbon-recipe.png" width="200" alt="A ribbon"><br><sub>A ribbon</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-commands"><img src="docs/images/cookbook/ribbon-commands.png" width="200" alt="Commands everywhere"><br><sub>Commands everywhere</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-narrow-ribbon"><img src="docs/images/cookbook/ribbon-narrow-ribbon.png" width="200" alt="A narrow ribbon"><br><sub>A narrow ribbon</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-galleries"><img src="docs/images/cookbook/ribbon-galleries.png" width="200" alt="Galleries"><br><sub>Galleries</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-contextual-and-key-tips"><img src="docs/images/cookbook/ribbon-contextual-and-key-tips.png" width="200" alt="Contextual tabs, key tips and a dark ribbon"><br><sub>Contextual tabs, key tips and a dark ribbon</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/ribbon.md#ribbon-minimized-ribbon"><img src="docs/images/cookbook/ribbon-minimized-ribbon.png" width="200" alt="A minimized ribbon"><br><sub>A minimized ribbon</sub></a></td></tr>
 </table>
 
 **[3D: Surfaces z = f(x, y)](docs/cookbook/3d-surfaces.md)**
