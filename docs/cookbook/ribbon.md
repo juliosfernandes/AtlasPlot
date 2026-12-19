@@ -1,0 +1,252 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Ribbon
+
+Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.
+
+Recipes on this page:
+
+- [A ribbon](#ribbon-ribbon-recipe)
+- [Commands everywhere](#ribbon-commands)
+- [A narrow ribbon](#ribbon-narrow-ribbon)
+- [Galleries](#ribbon-galleries)
+- [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
+- [A minimized ribbon](#ribbon-minimized-ribbon)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="ribbon-ribbon-recipe"></a>
+
+## A ribbon
+
+A Ribbon docked along the top (DockPlacement.Top) takes its height from the figure and the axes take the rest. Tabs hold groups; a group holds large buttons (an icon over the text), medium ones (icon and text in a row) and small ones (icon only), three rows to a column, and any control of the figure (AddControl, here a combo box and a numeric box). Buttons run FigureCommands: the grid toggle is on, and its button shows it. The File button opens ApplicationMenu; QuickAccess puts commands at the right of the tabs. Here the mouse rests on Zoom in.
+
+<img src="../images/cookbook/ribbon-ribbon-recipe.png" alt="A ribbon">
+
+<sub>[PNG](../images/cookbook/ribbon-ribbon-recipe.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonRecipe`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+var sine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
+var zoomIn = new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon) { Shortcut = "Ctrl+Up" };
+var zoomOut = new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon) { Shortcut = "Ctrl+Down" };
+var fit = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon) { Shortcut = "Ctrl+0" };
+var undo = new FigureCommand("Undo", null, UndoIcon) { Shortcut = "Ctrl+Z", CanExecute = false };
+var redo = new FigureCommand("Redo", null, RedoIcon) { Shortcut = "Ctrl+Y", CanExecute = false };
+
+ribbon.ApplicationMenu.Add(new FigureMenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
+ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null) { Shortcut = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+ribbon.QuickAccess.Add(undo);
+ribbon.QuickAccess.Add(redo);
+
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup view = home.AddGroup("View");
+view.AddLarge(fit);
+view.AddMedium(zoomIn);
+view.AddMedium(zoomOut);
+view.AddMedium(grid);
+RibbonGroup line = home.AddGroup("Line", LineIcon);
+line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
+    new FigureMenuItem("Solid", null), new FigureMenuItem("Dashed", null), new FigureMenuItem("Dotted", null));
+var width = line.AddControl(new NumericBox(null, 1.5, 0.5, 8) { Style = Compact(), Step = 0.5 }, 90, "Width");
+width.ValueChanged += (sender, e) => sine.LineWidth = (float)width.Value;
+var scale = line.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 90, "Scale");
+line.Launcher = () => { };
+RibbonGroup show = home.AddGroup("Show");
+show.Add(new RibbonButton(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon), RibbonItemSize.Large));
+show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new FigureMenuItem("PNG", null), new FigureMenuItem("SVG", null));
+ribbon.AddTab("Insert");
+ribbon.AddTab("View");
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Simulate.Move(figure.Input, new Pixel(70, 40));
+```
+
+<a id="ribbon-commands"></a>
+
+## Commands everywhere
+
+A FigureCommand is written once and used by a ribbon button, a menu item (new FigureMenuItem(command)), a quick access button and a keyboard shortcut. They share its state: CanExecute grays them all out, and a toggle command (FigureCommand.Toggle) shows the same check everywhere. A ribbon binds the shortcuts of its commands in the whole figure: here Ctrl+G turned the grid off, and the menu opened from code shows it unchecked, with the shortcut at the right.
+
+<img src="../images/cookbook/ribbon-commands.png" alt="Commands everywhere">
+
+<sub>[PNG](../images/cookbook/ribbon-commands.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Commands`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
+grid.Shortcut = "Ctrl+G";
+var fit = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon) { Shortcut = "Ctrl+0" };
+var clear = new FigureCommand("Clear", () => axes.Plot.Clear(), Asset("icon-trash.svg")) { CanExecute = false };
+
+RibbonGroup group = ribbon.AddTab("Home").AddGroup("View");
+group.AddLarge(grid);
+group.AddLarge(fit);
+group.AddLarge(clear);
+ribbon.QuickAccess.Add(grid);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+figure.Input.Process(new KeyDown(Key.Control));
+Simulate.Key(figure.Input, Key.Character('G'), new Pixel(300, 300));   // Ctrl+G: the grid goes off
+figure.Input.Process(new KeyUp(Key.Control));
+PopupMenu.Show(figure, new[] { new FigureMenuItem(grid), new FigureMenuItem(fit), new FigureMenuItem(clear) }, new Pixel(330, 220));
+```
+
+<a id="ribbon-narrow-ribbon"></a>
+
+## A narrow ribbon
+
+When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 290 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.
+
+<img src="../images/cookbook/ribbon-narrow-ribbon.png" alt="A narrow ribbon">
+
+<sub>[PNG](../images/cookbook/ribbon-narrow-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.NarrowRibbon`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var ribbon = new Ribbon();
+figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.45, 0.27));
+
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup view = home.AddGroup("View");
+view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
+RibbonGroup plots = home.AddGroup("Plots", LineIcon);
+plots.AddLarge("Line", LineIcon);
+plots.AddLarge("Bars", BarsIcon);
+plots.AddLarge("Image", ImageIcon);
+RibbonGroup style = home.AddGroup("Style", PaletteIcon);
+style.ReductionPriority = 1;
+style.AddLarge("Colors", PaletteIcon);
+style.AddLarge("Legend", LegendIcon);
+style.AddMedium("Light theme");
+style.AddMedium("Dark theme");
+ribbon.AddTab("View");
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenGroup(style);
+```
+
+<a id="ribbon-galleries"></a>
+
+## Galleries
+
+A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined and SelectionChanged tells when it changes. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
+
+<img src="../images/cookbook/ribbon-galleries.png" alt="Galleries">
+
+<sub>[PNG](../images/cookbook/ribbon-galleries.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Galleries`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+var data = new double[40, 60];
+for (int r = 0; r < 40; r++)
+    for (int c = 0; c < 60; c++)
+        data[r, c] = Math.Sin(c / 7.0) * Math.Cos(r / 5.0);
+var heatmap = axes.Plot.Add.Heatmap(data);
+
+RibbonGroup group = ribbon.AddTab("Colors").AddGroup("Colormap", PaletteIcon);
+RibbonGallery gallery = group.AddGallery("Colormap", PaletteIcon);
+ScottPlot.IColormap[] maps =
+{
+    new ScottPlot.Colormaps.Viridis(), new ScottPlot.Colormaps.Turbo(), new ScottPlot.Colormaps.Inferno(),
+    new ScottPlot.Colormaps.Balance(), new ScottPlot.Colormaps.Haline(), new ScottPlot.Colormaps.Grayscale(),
+    new ScottPlot.Colormaps.Thermal(), new ScottPlot.Colormaps.Magma(), new ScottPlot.Colormaps.Algae(),
+};
+string[] names = { "Viridis", "Turbo", "Inferno", "Balance", "Haline", "Gray", "Thermal", "Magma", "Algae" };
+for (int k = 0; k < maps.Length; k++)
+{
+    ScottPlot.IColormap m = maps[k];
+    gallery.Add(names[k], (canvas, rect) =>
+    {
+        for (int i = 0; i < (int)rect.Width; i++)
+            using (var paint = new SKPaint { Color = ToSk(m.GetColor(i / rect.Width)) })
+                canvas.DrawRect(rect.Left + i, rect.Top, 1.5f, rect.Height, paint);
+    });
+}
+gallery.SelectionChanged += (sender, e) => heatmap.Colormap = maps[gallery.SelectedIndex];
+gallery.SelectedIndex = 0;
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+```
+
+<a id="ribbon-contextual-and-key-tips"></a>
+
+## Contextual tabs, key tips and a dark ribbon
+
+A tab with a RibbonContextualGroup shows only while the group's IsVisible is set (Office's Picture Tools when a picture is selected), tinted with its color. Alt (or F10) shows key tips: a letter selects a tab, then a letter runs an item; KeyTip sets the letters, or they come from the text. figure.ApplyWidgetTheme(WidgetTheme.Dark) gives the ribbon its dark style with every other control.
+
+<img src="../images/cookbook/ribbon-contextual-and-key-tips.png" alt="Contextual tabs, key tips and a dark ribbon">
+
+<sub>[PNG](../images/cookbook/ribbon-contextual-and-key-tips.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ContextualAndKeyTips`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 40, 40);
+
+ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null));
+RibbonGroup view = ribbon.AddTab("Home").AddGroup("View");
+view.AddLarge(new FigureCommand("Reset", null, FitIcon));
+view.AddLarge(new FigureCommand("Grid", null, GridIcon));
+ribbon.AddTab("Insert").AddGroup("Plots").AddLarge("Surface", CubeIcon);
+var tools = new RibbonContextualGroup("Surface tools", new Color(217, 119, 6)) { IsVisible = true };
+RibbonGroup surface = ribbon.AddTab("Surface", tools).AddGroup("Surface");
+surface.AddLarge(new FigureCommand("Colors", null, PaletteIcon));
+surface.AddLarge(FigureCommand.Toggle("Wireframe", false, on => { }, GridIcon));
+surface.AddMedium("Smooth");
+surface.AddMedium("Flat");
+figure.ApplyWidgetTheme(WidgetTheme.Dark);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // no key tips yet: nothing happens
+Simulate.Key(figure.Input, Key.Alt, new Pixel(300, 300));              // Alt: the key tips of the tabs
+Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // S: the Surface tab, and its items' tips
+```
+
+<a id="ribbon-minimized-ribbon"></a>
+
+## A minimized ribbon
+
+IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.
+
+<img src="../images/cookbook/ribbon-minimized-ribbon.png" alt="A minimized ribbon">
+
+<sub>[PNG](../images/cookbook/ribbon-minimized-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedRibbon`</sub>
+
+```cs
+var ribbon = new Ribbon { IsMinimized = true, Style = RibbonStyle.Office() };
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup view = home.AddGroup("View");
+view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+home.AddGroup("Plots").AddLarge("Line", LineIcon);
+ribbon.AddTab("View");
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
+```
+
+---
+
+← [3D: Quickstart](3d-quickstart.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →
