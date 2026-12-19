@@ -128,11 +128,50 @@ namespace AtlasPlot
             return result;
         }
 
-        /// <summary>The area left for axes in a figure of the given size: inside the padding, under the title.</summary>
+        /// <summary>
+        /// The area left for axes in a figure of the given size: what docked elements (<see cref="DockPlacement"/>)
+        /// leave, inside the padding, under the title.
+        /// </summary>
         public PixelRect AxesArea(float width, float height)
         {
+            PixelRect content = ContentArea(width, height);
             float top = string.IsNullOrEmpty(Title) ? 0 : TitleHeight;
-            return PrimitiveExtensions.Edges(0, top, width, height).Contract(Padding);
+            return PrimitiveExtensions.Edges(content.Left, content.Top + top, content.Right, content.Bottom).Contract(Padding);
+        }
+
+        /// <summary>
+        /// What docked elements (<see cref="DockPlacement"/>) leave of a figure of the given size: the title, the padding
+        /// and the axes are inside it.
+        /// </summary>
+        public PixelRect ContentArea(float width, float height)
+        {
+            Dictionary<FigureElement, PixelRect> docked;
+            return Dock(width, height, out docked);
+        }
+
+        // the docked elements take their strips in the order they were added, each from what the others left
+        private PixelRect Dock(float width, float height, out Dictionary<FigureElement, PixelRect> docked)
+        {
+            docked = new Dictionary<FigureElement, PixelRect>();
+            float left = 0, top = 0, right = width, bottom = height;
+            foreach (FigureElement e in elements)
+            {
+                var dock = e.Placement as DockPlacement;
+                if (dock == null) continue;
+                bool across = dock.Side == DockSide.Top || dock.Side == DockSide.Bottom;
+                float size = dock.Size;
+                var desired = e as IDesiredSize;
+                if (size <= 0 && desired != null) size = across ? desired.DesiredSize.Height : desired.DesiredSize.Width;
+                if (!e.IsVisible) size = 0;
+                switch (dock.Side)
+                {
+                    case DockSide.Top: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, top + size, top); top += size; break;
+                    case DockSide.Bottom: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, bottom, bottom - size); bottom -= size; break;
+                    case DockSide.Left: size = Math.Min(size, right - left); docked[e] = new PixelRect(left, left + size, bottom, top); left += size; break;
+                    default: size = Math.Min(size, right - left); docked[e] = new PixelRect(right - size, right, bottom, top); right -= size; break;
+                }
+            }
+            return new PixelRect(left, right, bottom, top);
         }
 
         /// <summary>
@@ -142,7 +181,9 @@ namespace AtlasPlot
         public IReadOnlyList<ElementLayout> Layout(float width, float height)
         {
             PixelRect area = AxesArea(width, height);
-            var rects = new Dictionary<FigureElement, PixelRect>();
+            Dictionary<FigureElement, PixelRect> docked;
+            Dock(width, height, out docked);
+            var rects = new Dictionary<FigureElement, PixelRect>(docked);
             var resolving = new HashSet<FigureElement>();
             Func<FigureElement, PixelRect> rectOf = null;
             rectOf = e =>
@@ -162,7 +203,7 @@ namespace AtlasPlot
             {
                 if (!e.IsVisible) return false;
                 var slot = e.Placement as ContainerSlot;
-                return slot == null || (slot.Container.ShowsChildren && slot.Container.Figure == this && shown(slot.Container));
+                return slot == null || (slot.Container.ShowsChildren && slot.Container.ShowsChild(e) && slot.Container.Figure == this && shown(slot.Container));
             };
             var clips = new Dictionary<FigureElement, PixelRect>();
             Func<FigureElement, PixelRect> clipOf = null;

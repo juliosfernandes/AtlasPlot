@@ -73,6 +73,16 @@ namespace AtlasPlot.Interactivity
     }
 
     /// <summary>
+    /// An element that may take an action before it is routed, wherever the pointer is (a ribbon's shortcuts and key
+    /// tips). It is asked after the watchers, and not while an element has the keyboard focus.
+    /// </summary>
+    internal interface IActionFilter
+    {
+        /// <summary>Takes <paramref name="action"/> or not; a handled result stops it there.</summary>
+        InputResult Filter(UserInputProcessor input, IUserAction action);
+    }
+
+    /// <summary>
     /// Mouse and keyboard input for a whole figure: one processor per figure. Each action goes through these steps,
     /// and each can be changed:
     /// <list type="number">
@@ -276,6 +286,17 @@ namespace AtlasPlot.Interactivity
                 Figure.Layout(Width, Height);
                 foreach (IPointerWatcher w in watchers) watched |= w.Watch(this, action);
             }
+            // with an element holding the keyboard (a text field being edited), the keys go to it, not to the filters
+            bool typing = KeyboardFocus != null && (action is IKeyboardAction || action is UserActions.TextInput)
+                && (!(KeyboardFocus is FigureElement) || ((FigureElement)KeyboardFocus).Figure == Figure);
+            if (!typing)
+                foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
+                {
+                    var filter = e as IActionFilter;
+                    if (filter == null || !e.IsVisible) continue;
+                    InputResult own = filter.Filter(this, action);
+                    if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
+                }
             return ProcessAction(action) | watched;
         }
 
@@ -590,21 +611,66 @@ namespace AtlasPlot.Interactivity
             OnClick = onClick;
         }
 
+        /// <summary>An item for <paramref name="command"/>: its text, icon, shortcut, state and action.</summary>
+        public FigureMenuItem(FigureCommand command)
+        {
+            Command = command;
+            if (command != null && command.Icon != null) SetIcon(command.Icon);
+        }
+
+        private string text, shortcut;
+        private bool isEnabled = true;
+        private bool? isChecked;
+
+        /// <summary>
+        /// The command this item shows and runs, or null. Its text, shortcut, enabled and checked state are used where
+        /// the item's own are not set, and choosing the item runs it.
+        /// </summary>
+        public FigureCommand Command { get; set; }
+
         /// <summary>The text shown.</summary>
-        public string Text { get; set; }
-        /// <summary>What the item does when chosen.</summary>
+        public string Text { get { return text ?? (Command != null ? Command.Text : null); } set { text = value; } }
+
+        /// <summary>What the item does when chosen (with a <see cref="Command"/> and no action, the command runs).</summary>
         public Action OnClick { get; set; }
+
         /// <summary>False to show the item grayed out.</summary>
-        public bool IsEnabled { get; set; } = true;
+        public bool IsEnabled { get { return isEnabled && (Command == null || Command.CanExecute); } set { isEnabled = value; } }
 
         /// <summary>A key or shortcut shown at the right ("Ctrl+S"); only shown, it does not bind the key.</summary>
-        public string Shortcut { get; set; }
+        public string Shortcut { get { return shortcut ?? (Command != null ? Command.Shortcut : null); } set { shortcut = value; } }
 
         /// <summary>
         /// Null: a plain item. True or false: an item with a check mark, which a drawn menu flips before
         /// <see cref="OnClick"/> runs.
         /// </summary>
-        public bool? IsChecked { get; set; }
+        public bool? IsChecked
+        {
+            get { return Command != null && Command.IsChecked.HasValue ? Command.IsChecked : isChecked; }
+            set { if (Command != null && Command.IsChecked.HasValue) Command.IsChecked = value; else isChecked = value; }
+        }
+
+        /// <summary>
+        /// Chooses the item from code, as a native menu does: runs <see cref="OnClick"/>, or else the command (flipping
+        /// its checked state).
+        /// </summary>
+        public void Invoke()
+        {
+            if (OnClick != null) OnClick();
+            else if (Command != null) Command.Run(false);
+        }
+
+        /// <summary>What choosing the item runs: <see cref="OnClick"/>, or the command (its check already flipped).</summary>
+        internal Action Action
+        {
+            get
+            {
+                if (OnClick != null) return OnClick;
+                if (Command == null) return null;
+                FigureCommand command = Command;
+                return () => command.Run(true);
+            }
+        }
 
         /// <summary>
         /// A picture drawn before the text in drawn menus (a colormap's gradient, a color, an icon): the canvas and the

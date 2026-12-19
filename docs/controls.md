@@ -4,7 +4,8 @@
 
 Controls are drawn in the figure, by the same Skia canvas as the plots: they look the same in WinForms, Avalonia,
 the browser and in exported images, and they can sit over a plot, in a panel, or anywhere a placement puts them.
-Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Layout](cookbook/layout.md).
+Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
+[Layout](cookbook/layout.md).
 
 ## What every control has
 
@@ -50,7 +51,10 @@ Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md),
 | `ProgressBar` | progress, a bar or a ring | `Value`, `IsIndeterminate` | — | ProgressBar |
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
 | `TextLabel` | a line of text | `Text`, `Alignment` | — | Label |
-| `PopupMenu`, `MenuBar` | drawn menus; the context menu is one | `Items` (`FigureMenuItem`) | `Closed` | ContextMenu, MenuStrip |
+| `PopupMenu`, `MenuBar` | drawn menus; the context menu is one | `Items` (`FigureMenuItem`, `Command`) | `Closed` | ContextMenu, MenuStrip |
+| `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
+| `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group | `Command`, `Size`, `Kind`, `IsChecked`, `Items`, `SelectedIndex` | `Clicked`, `SelectionChanged` | RibbonButton, RibbonSplitButton, RibbonGallery |
+| `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollPanel`, `GroupBox`, `Expander` | containers that stack controls | `Add`, `Title`, `IsExpanded`, `Group` | `ExpandedChanged` | ScrollViewer, GroupBox, Expander |
 | `FloatingWindow` | a window in the figure | `Title`, `X`, `Y`, `IsCollapsed` | `Closed` | tool window |

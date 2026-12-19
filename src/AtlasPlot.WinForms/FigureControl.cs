@@ -499,7 +499,7 @@ namespace AtlasPlot.WinForms
                 var entry = new ToolStripMenuItem(item.Text) { Enabled = item.IsEnabled };
                 entry.Click += (s, a) =>
                 {
-                    if (captured.OnClick != null) captured.OnClick();
+                    captured.Invoke();
                     surface.Invalidate();
                 };
                 menu.Items.Add(entry);

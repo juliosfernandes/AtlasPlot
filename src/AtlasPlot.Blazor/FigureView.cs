@@ -332,7 +332,7 @@ namespace AtlasPlot.Blazor
                         b.AddAttribute(45, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e =>
                         {
                             CloseMenu();
-                            if (captured.OnClick != null) captured.OnClick();
+                            captured.Invoke();
                             host.RequestRedraw();
                         }));
                     b.AddContent(46, item.Text);

@@ -345,7 +345,7 @@ namespace AtlasPlot.Widgets
             if (!CanUse(item)) return;
             Close();
             if (item.IsChecked.HasValue) item.IsChecked = !item.IsChecked.Value;
-            input.RunMenuAction(item.OnClick);
+            input.RunMenuAction(item.Action);
         }
 
         /// <summary>Highlights the item at <paramref name="pixel"/> (opening its submenu) as if the mouse were there: for tests and recipes.</summary>

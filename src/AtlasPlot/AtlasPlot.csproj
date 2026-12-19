@@ -104,6 +104,7 @@
     <Compile Include="Icons\IconSource.cs" />
     <Compile Include="Icons\SvgIcon.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
+    <Compile Include="Interactivity\FigureCommand.cs" />
     <Compile Include="Interactivity\FigureCursor.cs" />
     <Compile Include="Interactivity\FigureHost.cs" />
     <Compile Include="Interactivity\Gesture.cs" />
@@ -116,6 +117,7 @@
     <Compile Include="Interactivity\UserInputProcessor.cs" />
     <Compile Include="Layout\AnchorPlacement.cs" />
     <Compile Include="Layout\ContainerElement.cs" />
+    <Compile Include="Layout\DockPlacement.cs" />
     <Compile Include="Layout\GridSpec.cs" />
     <Compile Include="Layout\Placement.cs" />
     <Compile Include="Layout\TableLayout.cs" />
@@ -227,6 +229,9 @@
     <Compile Include="Widgets\ProgressBar.cs" />
     <Compile Include="Widgets\RadioGroup.cs" />
     <Compile Include="Widgets\RangeSlider.cs" />
+    <Compile Include="Widgets\Ribbon.cs" />
+    <Compile Include="Widgets\RibbonItems.cs" />
+    <Compile Include="Widgets\RibbonStyle.cs" />
     <Compile Include="Widgets\SearchBox.cs" />
     <Compile Include="Widgets\SegmentedControl.cs" />
     <Compile Include="Widgets\ShapeToolbar.cs" />

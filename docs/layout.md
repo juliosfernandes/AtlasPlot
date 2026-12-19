@@ -14,6 +14,10 @@ Where each axes goes in its figure is its `Placement`:
   neither it is centered. `TopRight(width, height, margin)`, `Bottom(height)`, `Fill(margin)` and the others are
   shortcuts. Without a size it takes the element's `IDesiredSize` (every control knows the size it would like), so
   a button keeps its size in its corner whatever the figure's size.
+- **docking**: a `DockPlacement` (`Top`, `Bottom`, `Left`, `Right`, with a thickness or the element's desired size)
+  keeps an element along one side of the figure and takes that strip from it, as WinForms' `Dock` and WPF's
+  `DockPanel`: the title, the axes and every other placement share what is left, so a ribbon, a toolbar or a status
+  line never covers a plot. Docked elements take their strips in the order they were added.
 - **tables**: a `TableLayout` has columns and rows sized each its own way: `TableSize.Pixels(n)`,
   `Fraction(f)` of its region, `Star(weight)` (a share of what is left) or `Auto` (as large as its elements want).
   `table.Cell(row, column, rowSpan, columnSpan, horizontal, vertical)` is a placement: the element fills the cell

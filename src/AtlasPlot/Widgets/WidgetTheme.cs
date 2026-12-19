@@ -56,6 +56,7 @@ namespace AtlasPlot.Widgets
                 else if (e is HoverPanel) { var h = (HoverPanel)e; h.Style = Panel(); h.ButtonStyle = Control(); }
                 else if (e is Dialog) { var d = (Dialog)e; d.Style = Panel(); d.ButtonStyle = Control(); }
                 else if (e is StackContainer) ((StackContainer)e).Style = Panel();
+                else if (e is Ribbon) { var r = (Ribbon)e; r.Style = dark ? RibbonStyle.Dark() : RibbonStyle.Light(); r.MenuStyle = Menu(); }
                 else if (e is MenuBar) ((MenuBar)e).Style = Menu();
                 else if (e is PopupMenu) ((PopupMenu)e).Style = Menu();
                 else if (e is TextLabel) ((TextLabel)e).TextColor = soft;
