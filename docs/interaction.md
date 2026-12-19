@@ -72,6 +72,14 @@ the hit test of their axes, so a 3D object behind another does not get the point
   button, `MenuBar` is a bar of menus. Their items are `FigureMenuItem`s, with check marks (`FigureMenuItem.Check`),
   shortcuts, separators and submenus (`FigureMenuItem.Submenu`); `MenuStyle` (`Light`, `Dark`, `Accent`) is their
   look. The arrow keys move through an open menu, Enter chooses, Escape or a click outside closes it.
+- A `FigureCommand` describes once what the user can do: its text, icon, shortcut, action, whether it can run
+  (`CanExecute`) and an on/off state (`IsChecked`, or `FigureCommand.Toggle`). Ribbon buttons, menu items
+  (`new FigureMenuItem(command)`) and quick access buttons show and run it, all grayed out or checked together, and
+  a `Ribbon` binds the shortcuts of its commands in the whole figure.
+- `Ribbon` is Office's ribbon: tabs of groups of large, medium and small buttons (plain, toggle, drop-down, split),
+  galleries and any control of the figure, an application menu and quick access buttons. Docked along the top, its
+  groups shrink and then fold into buttons when the figure is narrow; it minimizes to its tabs, has contextual tabs,
+  and shows key tips with Alt. See [Ribbon](cookbook/ribbon.md).
 - `HoverPanel` is a button (a gear, or `Tune`, `Menu`, `Dots`, `Info`, `Palette`, or `DrawIcon` for your own picture)
   that opens a panel of controls when the mouse comes over it; it stays open while the mouse is over the button or
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click

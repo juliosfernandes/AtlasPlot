@@ -100,6 +100,7 @@
     <Compile Include="Cookbook\PlotControls.cs" />
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
+    <Compile Include="Cookbook\Ribbon.cs" />
     <Compile Include="Cookbook\Selection.cs" />
     <Compile Include="Cookbook\Shapes.cs" />
     <Compile Include="Examples2D\HandleRectangle.cs" />

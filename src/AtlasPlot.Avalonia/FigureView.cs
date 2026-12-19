@@ -408,7 +408,7 @@ namespace AtlasPlot.Avalonia
                 var entry = new MenuItem { Header = item.Text, IsEnabled = item.IsEnabled };
                 entry.Click += (s, a) =>
                 {
-                    if (captured.OnClick != null) captured.OnClick();
+                    captured.Invoke();
                     Redraw();
                 };
                 menu.Items.Add(entry);

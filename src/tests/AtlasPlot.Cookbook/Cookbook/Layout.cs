@@ -199,5 +199,22 @@ namespace AtlasPlot.Cookbook.Pages
                 figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
             }
         }
+
+        [Recipe("Docked elements", "A DockPlacement keeps an element along one side of the figure and takes that strip from it, as WinForms' Dock and WPF's DockPanel: the title, the axes and every other placement share what is left, so nothing covers a plot. Docked elements take their strips in the order they were added, each as thick as given or as the element wants. Here a toolbar row along the top, a side panel on the left and a status line along the bottom.")]
+        public static void Docked(Figure figure)
+        {
+            var top = new TextLabel("  Toolbar (docked along the top)") { Bold = true };
+            figure.Add(top, new DockPlacement(DockSide.Top, 32));
+            var side = new ScrollPanel();
+            figure.Add(side, new DockPlacement(DockSide.Left, 170));
+            side.Add(new TextLabel("Side panel") { Bold = true });
+            side.Add(new ToggleSwitch("Grid", true));
+            side.Add(new Slider("Width", 0.5, 6, 2));
+            figure.Add(new TextLabel("  Status: ready (docked along the bottom)"), new DockPlacement(DockSide.Bottom, 26));
+            figure.Title = "The axes take what is left";
+
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+        }
     }
 }

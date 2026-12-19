@@ -1,0 +1,234 @@
+using System;
+using AtlasPlot.Icons;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Widgets;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
+
+namespace AtlasPlot.Cookbook.Pages
+{
+    [CookbookCategory(11, "ribbon", "Ribbon", "Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.")]
+    public static class RibbonPage
+    {
+        // small line icons in the style of the cookbook's SVG assets, drawn with the item's text color
+        private static IconSource Svg(string body)
+        {
+            return IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' " +
+                "stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + body + "</svg>");
+        }
+
+        private static IconSource Asset(string name) { return IconSource.FromResource(typeof(SampleData).Assembly, name); }
+
+        private static readonly IconSource GridIcon = Svg("<rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18M3 15h18M9 3v18M15 3v18'/>");
+        private static readonly IconSource ZoomInIcon = Svg("<circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3M11 8v6M8 11h6'/>");
+        private static readonly IconSource ZoomOutIcon = Svg("<circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3M8 11h6'/>");
+        private static readonly IconSource FitIcon = Svg("<path d='M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'/>");
+        private static readonly IconSource LineIcon = Svg("<path d='M3 3v18h18'/><path d='M7 15l4-4 3 3 5-6'/>");
+        private static readonly IconSource BarsIcon = Svg("<path d='M3 3v18h18'/><path d='M8 17v-6M13 17V7M18 17v-4'/>");
+        private static readonly IconSource LegendIcon = Svg("<path d='M10 6h11M10 12h11M10 18h11M4 6h2M4 12h2M4 18h2'/>");
+        private static readonly IconSource UndoIcon = Svg("<path d='M9 14L4 9l5-5'/><path d='M4 9h11a5 5 0 0 1 0 10h-3'/>");
+        private static readonly IconSource RedoIcon = Svg("<path d='M15 14l5-5-5-5'/><path d='M20 9H9a5 5 0 0 0 0 10h3'/>");
+        private static readonly IconSource ImageIcon = Svg("<rect x='3' y='3' width='18' height='18' rx='2'/><circle cx='9' cy='9' r='2'/><path d='M21 15l-5-5L5 21'/>");
+        private static readonly IconSource PaletteIcon = Svg("<circle cx='12' cy='12' r='9'/><circle cx='8' cy='10' r='1'/><circle cx='12' cy='7' r='1'/><circle cx='16' cy='10' r='1'/>");
+        private static readonly IconSource CubeIcon = Svg("<path d='M12 2l9 5v10l-9 5-9-5V7z'/><path d='M12 22V12M3 7l9 5 9-5'/>");
+
+        // a smaller control style for controls inside a ribbon row
+        private static ControlStyle Compact()
+        {
+            ControlStyle style = ControlStyle.Light();
+            style.PaddingY = 2;
+            style.FontSize = 12;
+            style.CornerRadius = 4;
+            style.ShadowColor = ScottPlot.Colors.Transparent;
+            return style;
+        }
+
+        [Recipe("A ribbon", "A Ribbon docked along the top (DockPlacement.Top) takes its height from the figure and the axes take the rest. Tabs hold groups; a group holds large buttons (an icon over the text), medium ones (icon and text in a row) and small ones (icon only), three rows to a column, and any control of the figure (AddControl, here a combo box and a numeric box). Buttons run FigureCommands: the grid toggle is on, and its button shows it. The File button opens ApplicationMenu; QuickAccess puts commands at the right of the tabs. Here the mouse rests on Zoom in.")]
+        public static void RibbonRecipe(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            var sine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
+            var zoomIn = new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon) { Shortcut = "Ctrl+Up" };
+            var zoomOut = new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon) { Shortcut = "Ctrl+Down" };
+            var fit = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon) { Shortcut = "Ctrl+0" };
+            var undo = new FigureCommand("Undo", null, UndoIcon) { Shortcut = "Ctrl+Z", CanExecute = false };
+            var redo = new FigureCommand("Redo", null, RedoIcon) { Shortcut = "Ctrl+Y", CanExecute = false };
+
+            ribbon.ApplicationMenu.Add(new FigureMenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
+            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null) { Shortcut = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+            ribbon.QuickAccess.Add(undo);
+            ribbon.QuickAccess.Add(redo);
+
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(fit);
+            view.AddMedium(zoomIn);
+            view.AddMedium(zoomOut);
+            view.AddMedium(grid);
+            RibbonGroup line = home.AddGroup("Line", LineIcon);
+            line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
+                new FigureMenuItem("Solid", null), new FigureMenuItem("Dashed", null), new FigureMenuItem("Dotted", null));
+            var width = line.AddControl(new NumericBox(null, 1.5, 0.5, 8) { Style = Compact(), Step = 0.5 }, 90, "Width");
+            width.ValueChanged += (sender, e) => sine.LineWidth = (float)width.Value;
+            var scale = line.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 90, "Scale");
+            line.Launcher = () => { };
+            RibbonGroup show = home.AddGroup("Show");
+            show.Add(new RibbonButton(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon), RibbonItemSize.Large));
+            show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new FigureMenuItem("PNG", null), new FigureMenuItem("SVG", null));
+            ribbon.AddTab("Insert");
+            ribbon.AddTab("View");
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            Simulate.Move(figure.Input, new Pixel(70, 40));
+        }
+
+        [Recipe("Commands everywhere", "A FigureCommand is written once and used by a ribbon button, a menu item (new FigureMenuItem(command)), a quick access button and a keyboard shortcut. They share its state: CanExecute grays them all out, and a toggle command (FigureCommand.Toggle) shows the same check everywhere. A ribbon binds the shortcuts of its commands in the whole figure: here Ctrl+G turned the grid off, and the menu opened from code shows it unchecked, with the shortcut at the right.")]
+        public static void Commands(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
+            grid.Shortcut = "Ctrl+G";
+            var fit = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon) { Shortcut = "Ctrl+0" };
+            var clear = new FigureCommand("Clear", () => axes.Plot.Clear(), Asset("icon-trash.svg")) { CanExecute = false };
+
+            RibbonGroup group = ribbon.AddTab("Home").AddGroup("View");
+            group.AddLarge(grid);
+            group.AddLarge(fit);
+            group.AddLarge(clear);
+            ribbon.QuickAccess.Add(grid);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            figure.Input.Process(new KeyDown(Key.Control));
+            Simulate.Key(figure.Input, Key.Character('G'), new Pixel(300, 300));   // Ctrl+G: the grid goes off
+            figure.Input.Process(new KeyUp(Key.Control));
+            PopupMenu.Show(figure, new[] { new FigureMenuItem(grid), new FigureMenuItem(fit), new FigureMenuItem(clear) }, new Pixel(330, 220));
+        }
+
+        [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 290 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.")]
+        public static void NarrowRibbon(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.45, 0.27));
+
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+            view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+            view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+            view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
+            RibbonGroup plots = home.AddGroup("Plots", LineIcon);
+            plots.AddLarge("Line", LineIcon);
+            plots.AddLarge("Bars", BarsIcon);
+            plots.AddLarge("Image", ImageIcon);
+            RibbonGroup style = home.AddGroup("Style", PaletteIcon);
+            style.ReductionPriority = 1;
+            style.AddLarge("Colors", PaletteIcon);
+            style.AddLarge("Legend", LegendIcon);
+            style.AddMedium("Light theme");
+            style.AddMedium("Dark theme");
+            ribbon.AddTab("View");
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenGroup(style);
+        }
+
+        [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined and SelectionChanged tells when it changes. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
+        public static void Galleries(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            var data = new double[40, 60];
+            for (int r = 0; r < 40; r++)
+                for (int c = 0; c < 60; c++)
+                    data[r, c] = Math.Sin(c / 7.0) * Math.Cos(r / 5.0);
+            var heatmap = axes.Plot.Add.Heatmap(data);
+
+            RibbonGroup group = ribbon.AddTab("Colors").AddGroup("Colormap", PaletteIcon);
+            RibbonGallery gallery = group.AddGallery("Colormap", PaletteIcon);
+            ScottPlot.IColormap[] maps =
+            {
+                new ScottPlot.Colormaps.Viridis(), new ScottPlot.Colormaps.Turbo(), new ScottPlot.Colormaps.Inferno(),
+                new ScottPlot.Colormaps.Balance(), new ScottPlot.Colormaps.Haline(), new ScottPlot.Colormaps.Grayscale(),
+                new ScottPlot.Colormaps.Thermal(), new ScottPlot.Colormaps.Magma(), new ScottPlot.Colormaps.Algae(),
+            };
+            string[] names = { "Viridis", "Turbo", "Inferno", "Balance", "Haline", "Gray", "Thermal", "Magma", "Algae" };
+            for (int k = 0; k < maps.Length; k++)
+            {
+                ScottPlot.IColormap m = maps[k];
+                gallery.Add(names[k], (canvas, rect) =>
+                {
+                    for (int i = 0; i < (int)rect.Width; i++)
+                        using (var paint = new SKPaint { Color = ToSk(m.GetColor(i / rect.Width)) })
+                            canvas.DrawRect(rect.Left + i, rect.Top, 1.5f, rect.Height, paint);
+                });
+            }
+            gallery.SelectionChanged += (sender, e) => heatmap.Colormap = maps[gallery.SelectedIndex];
+            gallery.SelectedIndex = 0;
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+        }
+
+        private static SKColor ToSk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
+
+        [Recipe("Contextual tabs, key tips and a dark ribbon", "A tab with a RibbonContextualGroup shows only while the group's IsVisible is set (Office's Picture Tools when a picture is selected), tinted with its color. Alt (or F10) shows key tips: a letter selects a tab, then a letter runs an item; KeyTip sets the letters, or they come from the text. figure.ApplyWidgetTheme(WidgetTheme.Dark) gives the ribbon its dark style with every other control.")]
+        public static void ContextualAndKeyTips(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 40, 40);
+
+            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null));
+            RibbonGroup view = ribbon.AddTab("Home").AddGroup("View");
+            view.AddLarge(new FigureCommand("Reset", null, FitIcon));
+            view.AddLarge(new FigureCommand("Grid", null, GridIcon));
+            ribbon.AddTab("Insert").AddGroup("Plots").AddLarge("Surface", CubeIcon);
+            var tools = new RibbonContextualGroup("Surface tools", new Color(217, 119, 6)) { IsVisible = true };
+            RibbonGroup surface = ribbon.AddTab("Surface", tools).AddGroup("Surface");
+            surface.AddLarge(new FigureCommand("Colors", null, PaletteIcon));
+            surface.AddLarge(FigureCommand.Toggle("Wireframe", false, on => { }, GridIcon));
+            surface.AddMedium("Smooth");
+            surface.AddMedium("Flat");
+            figure.ApplyWidgetTheme(WidgetTheme.Dark);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // no key tips yet: nothing happens
+            Simulate.Key(figure.Input, Key.Alt, new Pixel(300, 300));              // Alt: the key tips of the tabs
+            Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // S: the Surface tab, and its items' tips
+        }
+
+        [Recipe("A minimized ribbon", "IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.")]
+        public static void MinimizedRibbon(Figure figure)
+        {
+            var ribbon = new Ribbon { IsMinimized = true, Style = RibbonStyle.Office() };
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+            view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+            view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+            home.AddGroup("Plots").AddLarge("Line", LineIcon);
+            ribbon.AddTab("View");
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
+        }
+    }
+}

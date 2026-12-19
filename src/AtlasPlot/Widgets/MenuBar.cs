@@ -74,7 +74,7 @@ namespace AtlasPlot.Widgets
             opened = -1;
             if (Figure == null || index < 0 || index >= Items.Count || Items[index] == null || !Items[index].IsEnabled) return null;
             FigureMenuItem item = Items[index];
-            if (item.Items == null) { if (item.OnClick != null) Figure.Input.RunMenuAction(item.OnClick); return null; }
+            if (item.Items == null) { if (item.Action != null) Figure.Input.RunMenuAction(item.Action); return null; }
             Arrange(LastRect);
             SKRect title = TitleRect(index);
             opened = index;

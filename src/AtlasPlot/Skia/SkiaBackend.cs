@@ -112,8 +112,9 @@ namespace AtlasPlot.Skia
             }
             if (title && !string.IsNullOrEmpty(figure.Title))
             {
+                PixelRect content = figure.ContentArea(width, height);
                 using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, TextSize = 22, TextAlign = SKTextAlign.Center })
-                    canvas.DrawText(figure.Title, width / 2f, figure.Padding + figure.TitleHeight / 2 + 8, paint);
+                    canvas.DrawText(figure.Title, (content.Left + content.Right) / 2, content.Top + figure.Padding + figure.TitleHeight / 2 + 8, paint);
             }
         }
 

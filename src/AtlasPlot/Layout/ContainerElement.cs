@@ -60,6 +60,9 @@ namespace AtlasPlot
 
         /// <summary>False while the children are hidden (a collapsed expander or window).</summary>
         protected internal virtual bool ShowsChildren { get { return true; } }
+
+        /// <summary>False while <paramref name="child"/> is hidden by the container (a ribbon's other tabs).</summary>
+        protected internal virtual bool ShowsChild(FigureElement child) { return true; }
     }
 
     /// <summary>The place of a child in a <see cref="ContainerElement"/>: the container decides it.</summary>
