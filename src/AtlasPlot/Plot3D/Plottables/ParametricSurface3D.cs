@@ -156,6 +156,9 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Quad center (used for legends of selections and as a generic element position).</summary>
         protected override Coordinates3D GetElementCoordinates(int quad)
         {
+            int qi, qj;
+            GetQuadCorner(quad, out qi, out qj);
+            if (!CellInRange(qi, qj)) return new Coordinates3D(double.NaN, double.NaN, double.NaN);   // not drawn: not hit nor selected
             Coordinates3D[] c = GetQuadCorners(quad);
             return new Coordinates3D(
                 (c[0].X + c[1].X + c[2].X + c[3].X) / 4,
@@ -254,6 +257,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 {
                     int a = Vertex(i, j), b = Vertex(i + 1, j), c = Vertex(i + 1, j + 1), d = Vertex(i, j + 1);
                     if (!Finite(Zs[i, j]) || !Finite(Zs[i + 1, j]) || !Finite(Zs[i + 1, j + 1]) || !Finite(Zs[i, j + 1])) continue;
+                    if (!CellInRange(i, j)) continue;
 
                     // face normal (same orientation for every cell, so averaging is consistent)
                     Vector3d pa = ToVec(i, j), pb = ToVec(i + 1, j), pc = ToVec(i + 1, j + 1), pd = ToVec(i, j + 1);
@@ -280,7 +284,22 @@ namespace AtlasPlot.Plot3D.Plottables
 
             fillMesh.Set(positions, colors, normals, triangles.ToArray());
             edgeMesh.Set(positions, null, null, edgeIndices.ToArray());
-            markerMesh.Set(positions, colors);
+            if (HasRenderRange)
+            {
+                // the markers of the nodes drawn only
+                var markerPositions = new List<float>();
+                var markerColors = new List<float>();
+                for (int i = 0; i < nu; i++)
+                    for (int j = 0; j < nv; j++)
+                    {
+                        if (!NodeInRange(i, j)) continue;
+                        int v = Vertex(i, j);
+                        for (int k = 0; k < 3; k++) markerPositions.Add(positions[v * 3 + k]);
+                        for (int k = 0; k < 4; k++) markerColors.Add(colors[v * 4 + k]);
+                    }
+                markerMesh.Set(markerPositions.ToArray(), markerColors.ToArray());
+            }
+            else markerMesh.Set(positions, colors);
             selectionGeometryDirty = true;
         }
 
@@ -447,7 +466,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 for (int j = 0; j < nv - 1; j++)
                 {
                     int a = Vertex(i, j), b = Vertex(i + 1, j), c = Vertex(i + 1, j + 1), d = Vertex(i, j + 1);
-                    if (!ok[a] || !ok[b] || !ok[c] || !ok[d]) continue;
+                    if (!ok[a] || !ok[b] || !ok[c] || !ok[d] || !CellInRange(i, j)) continue;
 
                     double w0, w1, w2;
                     int[] tri = null;

@@ -84,6 +84,7 @@ namespace AtlasPlot.Plot3D.Plottables
         protected override Coordinates3D GetElementCoordinates(int index)
         {
             int i = index / Ys.Length, j = index % Ys.Length;
+            if (!NodeInRange(i, j)) return new Coordinates3D(double.NaN, double.NaN, double.NaN);   // not drawn: not hit nor selected
             return new Coordinates3D(Xs[i], Ys[j], Zs[i, j]);
         }
 
@@ -140,12 +141,12 @@ namespace AtlasPlot.Plot3D.Plottables
                     uint a = (uint)(i * ny + j);
                     uint b = (uint)((i + 1) * ny + j);
                     uint d = (uint)(i * ny + j + 1);
-                    bool za = Finite(Zs[i, j]);
+                    bool za = Finite(Zs[i, j]) && NodeInRange(i, j);
 
-                    if (i < nx - 1 && za && Finite(Zs[i + 1, j])) { lines.Add(a); lines.Add(b); }
-                    if (j < ny - 1 && za && Finite(Zs[i, j + 1])) { lines.Add(a); lines.Add(d); }
+                    if (i < nx - 1 && za && Finite(Zs[i + 1, j]) && NodeInRange(i + 1, j)) { lines.Add(a); lines.Add(b); }
+                    if (j < ny - 1 && za && Finite(Zs[i, j + 1]) && NodeInRange(i, j + 1)) { lines.Add(a); lines.Add(d); }
 
-                    if (i < nx - 1 && j < ny - 1)
+                    if (i < nx - 1 && j < ny - 1 && CellInRange(i, j))
                     {
                         uint c = (uint)((i + 1) * ny + j + 1);
                         if (za && Finite(Zs[i + 1, j]) && Finite(Zs[i + 1, j + 1]) && Finite(Zs[i, j + 1]))
@@ -166,7 +167,7 @@ namespace AtlasPlot.Plot3D.Plottables
             {
                 for (int j = 0; j < ny; j += markerEvery)
                 {
-                    if (!Finite(Zs[i, j])) continue;
+                    if (!Finite(Zs[i, j]) || !NodeInRange(i, j)) continue;
                     int v = i * ny + j;
                     for (int c = 0; c < 3; c++) markerPositions.Add(positions[v * 3 + c]);
                     for (int c = 0; c < 4; c++) markerColors.Add(colors[v * 4 + c]);

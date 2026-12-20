@@ -37,3 +37,12 @@ tests twice. Your code sees it too: `e.Hit` in the interaction events and `menu.
 Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); the 3D
 plottables are hit-testable, selectable and highlight under the mouse, and `Scatter3D` also selects regions.
 Recipes: [Selection and highlight](cookbook/selection.md), [Dragging](cookbook/dragging.md).
+
+## Drawing a part of the data
+
+`Scatter3D` (3D lines and point clouds) draws only the points from `MinRenderIndex` to `MaxRenderIndex`, and the
+surfaces (`Surface3D`, `ParametricSurface3D`) only the part of their grid from `MinRenderRow` to `MaxRenderRow` and
+`MinRenderColumn` to `MaxRenderColumn` (rows and columns are the indices of `Zs[row, column]`), without changing their
+data, as ScottPlot's signal plots do with their render indices. Null means the first or the last. A path grows up to
+where it is in an animation, a window slides along a long record; the parts left out are not hit or selected, the
+colormap keeps the range of all the data, and so do the axes. Recipe: [Draw a part of the data](cookbook/animations.md).

@@ -106,8 +106,28 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         protected override Coordinates3D GetElementCoordinates(int index)
         {
+            if (index < FirstDrawn || index > LastDrawn) return new Coordinates3D(double.NaN, double.NaN, double.NaN);   // not drawn: not hit nor selected
             return new Coordinates3D(Xs[index], Ys[index], Zs[index]);
         }
+
+        private int? minRenderIndex, maxRenderIndex;
+
+        /// <summary>
+        /// The first point drawn, or null for the first one. With <see cref="MaxRenderIndex"/> it draws only a part of
+        /// the points without changing the data, as ScottPlot's signal plots do: a path that grows in an animation (the
+        /// trajectory up to where the plane is), a window that slides along a long record. The points left out are not
+        /// hit or selected, the colormap keeps the range of all the data, and so do the axes.
+        /// </summary>
+        public int? MinRenderIndex { get { return minRenderIndex; } set { if (minRenderIndex != value) { minRenderIndex = value; Invalidate(); } } }
+
+        /// <summary>The last point drawn, or null for the last one (see <see cref="MinRenderIndex"/>).</summary>
+        public int? MaxRenderIndex { get { return maxRenderIndex; } set { if (maxRenderIndex != value) { maxRenderIndex = value; Invalidate(); } } }
+
+        private int FirstDrawn { get { return Math.Max(0, minRenderIndex ?? 0); } }
+
+        private int LastDrawn { get { return Math.Min(Xs.Length - 1, maxRenderIndex ?? Xs.Length - 1); } }
+
+        private int DrawnCount { get { return Math.Max(0, LastDrawn - FirstDrawn + 1); } }
 
         /// <inheritdoc/>
         protected override LegendItem CreateLegendItem()
@@ -125,13 +145,13 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         protected override void BuildGeometry()
         {
-            int n = Xs.Length;
+            int first = FirstDrawn, n = DrawnCount;
             var positions = new float[n * 3];
             for (int i = 0; i < n; i++)
             {
-                positions[i * 3] = (float)Xs[i];
-                positions[i * 3 + 1] = (float)Ys[i];
-                positions[i * 3 + 2] = (float)Zs[i];
+                positions[i * 3] = (float)Xs[first + i];
+                positions[i * 3 + 1] = (float)Ys[first + i];
+                positions[i * 3 + 2] = (float)Zs[first + i];
             }
 
             float[] colors = null;
@@ -142,7 +162,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 colors = new float[n * 4];
                 for (int i = 0; i < n; i++)
                 {
-                    Vector4 c = colormap.ColorAt(zRange.Normalize(Zs[i])).WithAlpha(MarkerColor.A).ToVector4();
+                    Vector4 c = colormap.ColorAt(zRange.Normalize(Zs[first + i])).WithAlpha(MarkerColor.A).ToVector4();
                     colors[i * 4] = c.X; colors[i * 4 + 1] = c.Y; colors[i * 4 + 2] = c.Z; colors[i * 4 + 3] = c.W;
                 }
             }
@@ -153,13 +173,13 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public override void Render(RenderPack rp)
         {
-            if (Xs.Length == 0) return;
+            if (DrawnCount == 0) return;
             Prepare(rp); // no-op unless the data changed
 
             var mvp = ModelToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
-            if (LineStyle.CanBeRendered && Xs.Length > 1)
+            if (LineStyle.CanBeRendered && DrawnCount > 1)
             {
                 // with a colormap the line follows the vertex colors, otherwise it uses LineColor
                 rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
@@ -189,7 +209,7 @@ namespace AtlasPlot.Plot3D.Plottables
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
             var mvp = ModelToClip;
-            if (Xs.Length > 1)
+            if (DrawnCount > 1)
                 rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
                 {
                     Color = HighlightColor, LineWidth = Math.Max(LineWidth, 1f) + 3f, Depth = DepthMode.Disabled,
