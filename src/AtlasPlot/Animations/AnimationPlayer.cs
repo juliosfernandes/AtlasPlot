@@ -333,10 +333,13 @@ namespace AtlasPlot.Animations
         /// <summary>
         /// The export one frame at a time, on one thread (a browser): each step draws and encodes a frame and gives the
         /// part done (0 to 1), so the caller can let the page breathe between frames. <paramref name="maxFrameRate"/>
-        /// caps the frame rate (0: <see cref="FrameRate"/>). Run it to the end, or dispose it to stop.
+        /// caps the frame rate (0: <see cref="FrameRate"/>). <paramref name="writerFactory"/> makes the encoder from
+        /// the size and frame rate (by default the one of <paramref name="path"/>'s extension). Run it to the end, or
+        /// dispose it to stop.
         /// </summary>
         internal IEnumerable<double> ExportSteps(string path, int width, int height, bool includePlayerBar = false, ExportStats stats = null,
-            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null, double maxFrameRate = 0)
+            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null, double maxFrameRate = 0,
+            Func<int, int, double, VideoWriter> writerFactory = null)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
             List<PlayerOverlay> bars = includePlayerBar
@@ -355,7 +358,7 @@ namespace AtlasPlot.Animations
                 using (Figure.GetImage(width, height, 1)) { }
                 RefitCameras();
                 var clock = System.Diagnostics.Stopwatch.StartNew();
-                using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
+                using (VideoWriter writer = writerFactory != null ? writerFactory(width, height, fps) : VideoWriter.Create(path, width, height, fps))
                 using (IExportFrameRenderer renderer = CreateRenderer(rendererFactory, width, height))
                 {
                     if (stats != null) { stats.Encoder = writer.GetType().Name + ", " + renderer.Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }

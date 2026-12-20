@@ -17,7 +17,8 @@ with sync_playwright() as p:
     # WebGL2 without a GPU: SwiftShader, Chromium's software implementation
     browser = p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     page = browser.new_page(viewport={'width': 1300, 'height': 850})
-    page.on('console', lambda m: print('console:', m.text) if m.type in ('error', 'warning') else None)
+    page.on('console', lambda m: print('console:', m.text)
+            if m.type in ('error', 'warning') or 'AtlasPlot: exported' in m.text else None)
     page.goto(url)
     page.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
                            timeout=180000)
@@ -93,7 +94,8 @@ with sync_playwright() as p:
     # a phone
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
                                 device_scale_factor=2).new_page()
-    phone.on('console', lambda m: print('phone console:', m.text) if m.type in ('error', 'warning') else None)
+    phone.on('console', lambda m: print('phone console:', m.text)
+             if m.type in ('error', 'warning') or 'AtlasPlot: exported' in m.text else None)
     phone.goto(url)
     phone.wait_for_function("document.querySelector('#frames') && +document.querySelector('#frames').textContent > 0",
                             timeout=180000)
@@ -115,14 +117,14 @@ with sync_playwright() as p:
         with phone.expect_download(timeout=300000) as download:
             phone.tap('canvas', position={'x': pbox['width'] - 62, 'y': pbox['height'] - 18})
             try:
-                phone.wait_for_selector('text=Exporting GIF', timeout=20000)
+                phone.wait_for_selector('text=Exporting', timeout=20000)
                 progress_seen = True
             except Exception:
                 pass
         size = os.path.getsize(download.value.path())
         phone_export = size > 1000
-        print('phone export of the first page: %d bytes in %.0f s; progress %s' % (
-            size, time.time() - t0, 'shown' if progress_seen else 'NOT shown'))
+        print('phone export of the first page: %s, %d bytes in %.0f s; progress %s' % (
+            download.value.suggested_filename, size, time.time() - t0, 'shown' if progress_seen else 'NOT shown'))
     except Exception as e:
         print('phone export: no file was downloaded (%s)' % str(e).splitlines()[0])
     failed = failed or not phone_export or not progress_seen

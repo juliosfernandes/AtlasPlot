@@ -88,8 +88,12 @@ most 2 there). The OpenGL calls of
 `GlFigureRenderer` go to WebGL2 through an `IGlFunctions` (`GL.Use`), written into a command buffer that JavaScript
 runs once per frame. Without WebGL2, or if it fails, everything is drawn with Skia on the CPU, as in the image
 files; the `Rendering` parameter chooses (`Auto`, `WebGL`, `Skia`), `RendererInfo` says what draws and
-`FallbackReason` why WebGL2 was given up. The context menu saves PNG or SVG files and exports animations as GIFs,
-which the browser downloads; those are always drawn with Skia. Call
+`FallbackReason` why WebGL2 was given up. The context menu saves PNG or SVG files (always drawn with Skia), which
+the browser downloads. Animations are exported as MP4 by the browser's own video encoder (WebCodecs: H.264, or VP9
+where there is no H.264 encoder), or as GIF when it has none or `ExportGif` is set; the frames are drawn with WebGL2
+when the view uses it. The browser has one thread, so the export draws a frame at a time, shows its progress and keeps
+the page alive; `VideoMaxSize`, `VideoMaxFrameRate`, `GifMaxSize` and `GifMaxFrameRate` cap its size (1280 and 30 for a
+video, 640 and 15 for a GIF, encoded in .NET), and `LastExport` says what the last one made. Call
 `EmbeddedFonts.UseForScottPlot()` once at startup, since a browser has no fonts for the 2D axes (3D axes always use
 the embedded Liberation Sans).
 
