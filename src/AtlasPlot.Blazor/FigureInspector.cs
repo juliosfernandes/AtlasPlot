@@ -81,7 +81,8 @@ namespace AtlasPlot.Blazor
         {
             var visited = new HashSet<object>(ReferenceEqualityComparer.Instance) { figure };
             var r = new Node { Label = "Figure", Target = figure, Expanded = true };
-            foreach (FigureElement element in figure.Elements)
+            // a copy: reading a property may add an element (a lazily made part)
+            foreach (FigureElement element in new List<FigureElement>(figure.Elements))
             {
                 if (!visited.Add(element)) continue;
                 var n = new Node { Label = Label(element), Target = element, Parent = r, Expanded = figure.Elements.Count <= 2 };
