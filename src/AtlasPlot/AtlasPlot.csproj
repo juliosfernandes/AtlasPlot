@@ -87,10 +87,12 @@
     <Compile Include="Animations\PlayerMenu.cs" />
     <Compile Include="Animations\PlayerOverlay.cs" />
     <Compile Include="Animations\VideoWriters.cs" />
+    <Compile Include="Axes\AlignedAutoScaler.cs" />
     <Compile Include="Axes\Axes.cs" />
     <Compile Include="Axes\Axes2D.cs" />
     <Compile Include="Axes\Axes3D.cs" />
     <Compile Include="Axes\AxesLink.cs" />
+    <Compile Include="Axes\AxesPart.cs" />
     <Compile Include="Axes\AxesPolar.cs" />
     <Compile Include="Axes\FigureExtensions2D.cs" />
     <Compile Include="Axes\FigureExtensions3D.cs" />

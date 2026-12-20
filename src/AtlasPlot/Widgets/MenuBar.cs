@@ -14,7 +14,7 @@ namespace AtlasPlot.Widgets
     /// <see cref="FigureMenuItem.Items"/> open below it; a title without items runs its action. While a menu is open,
     /// moving over another title opens that one. The bar and its menus take their colors from <see cref="Style"/>.
     /// </summary>
-    public class MenuBar : Widget, ISkiaRenderable, IInputElement, IHoverable, IMenuOwner
+    public class MenuBar : Widget, ISkiaRenderable, IInputElement, IHoverable, IMenuOwner, IDesiredSize
     {
         private readonly List<float> lefts = new List<float>();
         private int hover = -1, opened = -1;
@@ -28,6 +28,12 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The titles, each with the items of its menu.</summary>
         public List<FigureMenuItem> Items { get; private set; }
+
+        /// <summary>
+        /// The size it would like: as wide as the figure, one menu item high. Dock it along the top
+        /// (<c>figure.Add(bar, DockPlacement.Top)</c>) so the axes, the windows and the other controls stay below it.
+        /// </summary>
+        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(400, Style.ItemHeight + 2); } }
 
         /// <summary>The look of the bar (its background, text and highlight) and of its menus.</summary>
         public MenuStyle Style { get; set; } = MenuStyle.Light();

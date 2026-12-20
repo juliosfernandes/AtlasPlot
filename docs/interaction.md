@@ -18,7 +18,7 @@ defaults in every figure, 2D or 3D.
 | right click | `ContextMenu` | raises `ContextMenuRequested` with the menu items |
 | middle drag | `Pan` | moves the view |
 | middle click | `AutoScale` | fits the view to the content |
-| wheel | `Zoom` | zooms at the cursor |
+| wheel | `Zoom` | zooms at the cursor; over an axis of a 2D axes (its tick labels or label), that axis only |
 | moving the mouse | `Hover` | highlights the item under the mouse |
 | A, Delete, Escape | `AutoScale`, `Delete`, `ClearSelection` | Delete does nothing until the application says what it deletes |
 | 0, 1, 2, 3 | `SetView` | shows a 3D axes isometric, from Z (XY), from Y (XZ), from X (YZ) |
@@ -28,7 +28,14 @@ as a 2D axes ignores Rotate. Selection, hover and dragging are methods of every 
 plottables ([Plottables](plottables.md#capabilities)). The built-in 3D plottables select only when
 `IsSelectionEnabled` is true and highlight what is under the mouse only when `IsHighlightEnabled` is true (both off
 by default: a click or a tap on a surface does not light up a node or a face). In 3D, zooming to a rectangle centers the view on it and fits
-its larger side to the view. The recipe [The gestures and their intents](cookbook/interaction.md) prints the table.
+its larger side to the view. While a selection rectangle is dragged, the plottables that can (`ISelectionPreview`:
+`Scatter2D` and the 3D scatter) show what it would select or deselect before the button is released. The recipe
+[The gestures and their intents](cookbook/interaction.md) prints the table.
+
+An axes can turn gestures off: `axes.Disable(FigureIntent.Pan, FigureIntent.Zoom)` (and `Enable`), or
+`IsInteractive = false` for every gesture but the context menu, as MATLAB's `disableDefaultInteractivity`; code can
+still change it. `axes.PartAt(pixel)` tells which part of an axes is under a pixel: the data area, the tick labels or
+the label of an axis (and which axis), the title, or a margin.
 
 ## Touch (Blazor)
 

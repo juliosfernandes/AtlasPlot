@@ -445,6 +445,12 @@ namespace AtlasPlot.Interactivity
         public bool Perform(FigureActionEventArgs action)
         {
             // what is under the mouse, for the intents that act on an item: before the handlers, so they can see it
+            // an axes can turn some or all gestures off
+            if (action.Target != null && ((!action.Target.IsInteractive && action.Intent != FigureIntent.ContextMenu) || !action.Target.IsEnabled(action.Intent)))
+            {
+                action.Cancel = true;
+                return false;
+            }
             HitTestPurpose purpose;
             if (action.Hit == null && action.Target != null && NeedsHit(action, out purpose))
                 action.Hit = action.Target.HitTest(action.Pixel, purpose);

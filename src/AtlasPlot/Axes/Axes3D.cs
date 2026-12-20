@@ -217,6 +217,28 @@ namespace AtlasPlot
             }
         }
 
+        /// <inheritdoc/>
+        public override void PreviewSelectRegion(PixelRect rectangle, bool deselect)
+        {
+            if (!EnsureScene()) return;
+            var local = PrimitiveExtensions.Edges(rectangle.Left - LastRect.Left, rectangle.Top - LastRect.Top, rectangle.Right - LastRect.Left, rectangle.Bottom - LastRect.Top);
+            foreach (object p in Plot.PlottableList)
+            {
+                var preview = p as ISelectionPreview;
+                if (preview != null && SelectionEnabled(p)) preview.PreviewRegion(local, deselect);
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void EndSelectionPreview()
+        {
+            foreach (object p in Plot.PlottableList)
+            {
+                var preview = p as ISelectionPreview;
+                if (preview != null) preview.EndPreview();
+            }
+        }
+
         /// <summary>
         /// The figure pixel where the data point <paramref name="point"/> is drawn (NaN when it is behind the camera).
         /// </summary>

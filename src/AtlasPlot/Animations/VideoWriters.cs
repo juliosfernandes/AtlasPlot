@@ -103,11 +103,11 @@ namespace AtlasPlot.Animations
         private readonly System.Text.StringBuilder errors = new System.Text.StringBuilder();
 
         /// <summary>Writes a video with ffmpeg (from <paramref name="ffmpegPath"/>, or found on the PATH); <paramref name="quality"/> is the x264 CRF (lower is better).</summary>
-        public FfmpegWriter(string path, int width, int height, double fps, string ffmpegPath = null, int quality = 18)
+        public FfmpegWriter(string path, int width, int height, double fps, string ffmpegPath = null, int quality = 23)
             : base(width, height, fps)
         {
             bool webm = Path.GetExtension(path).ToLowerInvariant() == ".webm";
-            string codec = webm ? "-c:v libvpx-vp9 -b:v 0 -crf 32" : "-c:v libx264 -preset medium -crf " + quality + " -pix_fmt yuv420p -movflags +faststart";
+            string codec = webm ? "-c:v libvpx-vp9 -b:v 0 -crf 36 -deadline realtime -cpu-used 8 -row-mt 1" : "-c:v libx264 -preset veryfast -tune animation -crf " + quality + " -pix_fmt yuv420p -movflags +faststart";
             string args = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "-y -loglevel error -f rawvideo -pix_fmt rgba -s {0}x{1} -r {2} -i - {3} \"{4}\"", width, height, fps, codec, path);
             var info = new ProcessStartInfo(string.IsNullOrEmpty(ffmpegPath) ? "ffmpeg" : ffmpegPath, args)

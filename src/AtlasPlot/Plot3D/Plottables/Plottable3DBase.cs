@@ -403,6 +403,40 @@ namespace AtlasPlot.Plot3D.Plottables
             if (changed) OnSelectionChanged();
         }
 
+        private HashSet<int> previewBase;   // the selection before the rectangle being dragged
+
+        /// <summary>
+        /// Shows the selection as if the elements inside <paramref name="region"/> (viewport pixels) were selected or
+        /// deselected, without changing it (see <see cref="global::AtlasPlot.ISelectionPreview"/>).
+        /// </summary>
+        protected void PreviewElementsInRegion(PixelRect region, bool deselect, int count)
+        {
+            if (Axes == null || Axes.Scene == null) return;
+            if (previewBase == null) previewBase = new HashSet<int>(Selected);
+            Selected.Clear();
+            Selected.UnionWith(previewBase);
+            var toClip = ModelToClip;
+            for (int i = 0; i < count; i++)
+            {
+                Coordinates3D c = GetElementCoordinates(i);
+                if (!c.AreReal) continue;
+                Pixel p;
+                if (!Axes.Scene.Project(toClip, c.X, c.Y, c.Z, out p) || !region.Contains(p)) continue;
+                if (deselect) Selected.Remove(i); else Selected.Add(i);
+            }
+            selectionDirty = true;
+        }
+
+        /// <summary>Shows the selection as it is again, after <see cref="PreviewElementsInRegion"/>.</summary>
+        protected void EndElementPreview()
+        {
+            if (previewBase == null) return;
+            Selected.Clear();
+            Selected.UnionWith(previewBase);
+            previewBase = null;
+            selectionDirty = true;
+        }
+
         /// <summary>Data-space position of element <paramref name="index"/>, used to draw the selection highlight.</summary>
         protected abstract Coordinates3D GetElementCoordinates(int index);
 

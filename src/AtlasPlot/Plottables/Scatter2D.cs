@@ -29,7 +29,7 @@ namespace AtlasPlot.Plottables
     /// plottables do not have: a click selects a point, a rectangle selects or deselects the points inside it, and the
     /// point under the mouse is highlighted. Add it with <c>axes.AddScatter2D(xs, ys)</c>.
     /// </summary>
-    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, IHighlightable, IDraggable
+    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, ISelectionPreview, IHighlightable, IDraggable
     {
         private readonly SortedSet<int> selected = new SortedSet<int>();
         private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
@@ -309,6 +309,30 @@ namespace AtlasPlot.Plottables
                 changed |= deselect ? selected.Remove(i) : selected.Add(i);
             }
             if (changed) OnSelectionChanged();
+        }
+
+        private SortedSet<int> previewBase;   // the selection before the rectangle being dragged
+
+        /// <inheritdoc/>
+        public void PreviewRegion(PixelRect region, bool deselect)
+        {
+            if (previewBase == null) previewBase = new SortedSet<int>(selected);
+            selected.Clear();
+            selected.UnionWith(previewBase);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (!region.Contains(pixels[i])) continue;
+                if (deselect) selected.Remove(i); else selected.Add(i);
+            }
+        }
+
+        /// <inheritdoc/>
+        public void EndPreview()
+        {
+            if (previewBase == null) return;
+            selected.Clear();
+            selected.UnionWith(previewBase);
+            previewBase = null;
         }
 
         /// <inheritdoc/>

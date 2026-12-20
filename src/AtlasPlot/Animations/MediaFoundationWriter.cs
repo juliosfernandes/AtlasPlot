@@ -21,13 +21,13 @@ namespace AtlasPlot.Animations
         /// <param name="width">Frame width, in pixels.</param>
         /// <param name="height">Frame height, in pixels.</param>
         /// <param name="fps">Frames per second.</param>
-        /// <param name="bitrate">Bits per second; 0 picks one from the size and frame rate (about 0.15 bit per pixel per frame).</param>
+        /// <param name="bitrate">Bits per second; 0 picks one from the size and frame rate (about 0.07 bit per pixel per frame: plots are mostly flat colors).</param>
         public MediaFoundationWriter(string path, int width, int height, double fps, int bitrate = 0)
             : base(width & ~1, height & ~1, fps)
         {
             if (!IsWindows) throw new PlatformNotSupportedException("Media Foundation is only available on Windows.");
             bgra = new byte[Width * Height * 4];
-            if (bitrate <= 0) bitrate = (int)Math.Min(int.MaxValue, Math.Max(500000, Width * (double)Height * fps * 0.15));
+            if (bitrate <= 0) bitrate = (int)Math.Min(int.MaxValue, Math.Max(400000, Width * (double)Height * fps * 0.07));
 
             Check(Native.MFStartup(MfVersion, 0), "MFStartup");
             IntPtr attributes = IntPtr.Zero, output = IntPtr.Zero, input = IntPtr.Zero, sink = IntPtr.Zero;

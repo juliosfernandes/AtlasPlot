@@ -121,5 +121,19 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Drag(input, new Pixel(250, 150), new Pixel(420, 320), Key.Control);   // select
             Simulate.Key(input, Key.Delete, new Pixel(320, 240));                          // delete
         }
+
+        [Recipe("A preview while dragging", "While the selection rectangle is dragged, the points it would select already look selected (and, dragged from right to left, the points it would deselect already look deselected): Scatter2D and the 3D scatter show the preview (ISelectionPreview), and nothing is selected until the button is released. Here the button is still down.")]
+        public static void SelectionPreview(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            axes.Plot.Title("dragging: " + points.SelectedIndices.Count + " selected so far");
+
+            var input = figure.Input;
+            input.Process(new KeyDown(Key.Control));
+            input.Process(new LeftMouseDown(new Pixel(250, 150)));
+            input.Process(new MouseMove(new Pixel(330, 230)));
+            input.Process(new MouseMove(new Pixel(430, 330)));   // still held: the preview shows
+        }
     }
 }
