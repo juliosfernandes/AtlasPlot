@@ -61,6 +61,12 @@ namespace AtlasPlot.Animations
         /// <summary>Starts again from the beginning at the end (default false: stops at the end).</summary>
         public bool Loop { get; set; }
 
+        /// <summary>
+        /// How many times larger each frame of a video export is drawn before it is scaled down (default 1). 2 smooths
+        /// thin lines and small text a little more, at four times the drawing time.
+        /// </summary>
+        public int ExportSupersampling { get; set; } = 1;
+
         /// <summary>Playback rate: 1 is real time, 0.5 half speed, 2 double.</summary>
         public double Speed
         {
@@ -247,37 +253,65 @@ namespace AtlasPlot.Animations
                 // the video plays at the player's speed: twice as fast is half as long, with half the frames to draw
                 double speed = Speed > 0 ? Speed : 1;
                 int frames = Math.Max(1, (int)Math.Ceiling(Duration / speed * fps) + 1);
-                var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-                var rgba = new byte[width * height * 4];
                 // the 3D views take their export size (the axes' rectangles, then a first frame) before the cameras are fitted
                 Figure.Layout(width, height);
                 ApplyAt(0);
-                using (Figure.GetImage(width, height)) { }
+                using (Figure.GetImage(width, height, 1)) { }
                 RefitCameras();
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
+                using (var renderer = new FigureExport.FrameRenderer(Figure, width, height, ExportSupersampling))
                 {
                     if (stats != null) { stats.Encoder = writer.GetType().Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
-                    for (int i = 0; i < frames; i++)
+                    SKColorType format = writer.PixelFormat;
+                    // the frames are drawn here and encoded on another thread meanwhile, through a few buffers
+                    var free = new System.Collections.Concurrent.BlockingCollection<byte[]>();
+                    var drawn = new System.Collections.Concurrent.BlockingCollection<byte[]>();
+                    for (int b = 0; b < 3; b++) free.Add(new byte[width * height * 4]);
+                    Exception encodeError = null;
+                    var encoder = System.Threading.Tasks.Task.Factory.StartNew(() =>
                     {
-                        long t0 = clock.ElapsedTicks;
-                        double t = Math.Min(Duration, i * speed / fps);
-                        ApplyAt(t);
-                        if (includePlayerBar) ExportFrameTime = t;
-                        long t1 = clock.ElapsedTicks;
-                        using (SKImage image = Figure.GetImage(width, height))
+                        try
                         {
-                            long t2 = clock.ElapsedTicks;
-                            var handle = System.Runtime.InteropServices.GCHandle.Alloc(rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
-                            try { image.ReadPixels(info, handle.AddrOfPinnedObject(), width * 4, 0, 0); }
-                            finally { handle.Free(); }
-                            if (stats != null) { stats.Prepare += t1 - t0; stats.Render += t2 - t1; stats.Read += clock.ElapsedTicks - t2; }
+                            foreach (byte[] frame in drawn.GetConsumingEnumerable())
+                            {
+                                long e0 = clock.ElapsedTicks;
+                                writer.AddFrame(frame);
+                                if (stats != null) System.Threading.Interlocked.Add(ref stats.Encode, clock.ElapsedTicks - e0);
+                                free.Add(frame);
+                            }
                         }
-                        long t3 = clock.ElapsedTicks;
-                        writer.AddFrame(rgba);
-                        if (stats != null) { stats.Encode += clock.ElapsedTicks - t3; stats.Frames++; }
-                        if (progress != null) progress((i + 1.0) / frames);
+                        catch (Exception ex)
+                        {
+                            encodeError = ex;
+                            free.CompleteAdding();   // the drawing loop stops waiting for buffers
+                        }
+                    }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+                    try
+                    {
+                        for (int i = 0; i < frames && encodeError == null; i++)
+                        {
+                            long t0 = clock.ElapsedTicks;
+                            byte[] buffer;
+                            if (!free.TryTake(out buffer, System.Threading.Timeout.Infinite)) break;
+                            long t1 = clock.ElapsedTicks;
+                            double t = Math.Min(Duration, i * speed / fps);
+                            ApplyAt(t);
+                            if (includePlayerBar) ExportFrameTime = t;
+                            long t2 = clock.ElapsedTicks;
+                            renderer.Render(buffer, format);
+                            if (stats != null) { stats.Wait += t1 - t0; stats.Prepare += t2 - t1; stats.Render += clock.ElapsedTicks - t2; stats.Frames++; }
+                            drawn.Add(buffer);
+                            if (progress != null) progress((i + 1.0) / frames);
+                        }
                     }
+                    finally
+                    {
+                        drawn.CompleteAdding();
+                        encoder.Wait();
+                    }
+                    if (encodeError != null) throw new InvalidOperationException("The video could not be encoded: " + encodeError.Message, encodeError);
+                    if (stats != null) stats.Wall = clock.ElapsedTicks;
                 }
             }
             finally
