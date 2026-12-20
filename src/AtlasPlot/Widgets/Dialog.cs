@@ -93,6 +93,24 @@ namespace AtlasPlot.Widgets
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        // PreferredWidth, or narrower in a narrow figure (a phone), with a margin on each side
+        private float Width
+        {
+            get
+            {
+                float figure = Figure != null ? Figure.LastWidth : 0;
+                return figure > 0 ? Math.Max(120, Math.Min(PreferredWidth, figure - 24)) : PreferredWidth;
+            }
+        }
+
+        /// <inheritdoc/>
+        protected internal override PixelRect Viewport(PixelRect rect)
+        {
+            // the children are seen down to the buttons: the last one's border and focus ring are not cut
+            PixelRect r = base.Viewport(rect);
+            return new PixelRect(r.Left, r.Right, Math.Min(rect.Bottom, rect.Bottom - FooterHeight + Style.Padding), r.Top);
+        }
+
         private float MessageHeight
         {
             get { return string.IsNullOrEmpty(Message) ? 0 : Lines().Count * Style.TitleFontSize * 1.4f + 6; }
@@ -101,7 +119,7 @@ namespace AtlasPlot.Widgets
         private List<string> Lines()
         {
             var lines = new List<string>();
-            float max = PreferredWidth - 2 * Style.Padding - 8;
+            float max = Width - 2 * Style.Padding - 8;
             using (SKPaint p = ControlPainter.Text(Style.FontName, Style.TitleFontSize - 1, false, Style.TitleColor))
                 foreach (string paragraph in (Message ?? "").Split('\n'))
                 {
@@ -129,7 +147,7 @@ namespace AtlasPlot.Widgets
             get
             {
                 float body = Children.Any(c => c.IsVisible) ? ContentHeight + Style.Padding : 0;
-                return new ScottPlot.PixelSize(PreferredWidth, HeaderHeight + body + FooterHeight);
+                return new ScottPlot.PixelSize(Width, HeaderHeight + body + FooterHeight);
             }
         }
 
