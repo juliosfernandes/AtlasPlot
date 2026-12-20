@@ -232,7 +232,7 @@ namespace AtlasPlot.Animations
         }
 
         // the export itself, on the caller's thread (FigureHost runs it on its own background task)
-        internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false)
+        internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false, ExportStats stats = null)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
             // the bars are not exported (IsExported), unless asked for
@@ -254,26 +254,35 @@ namespace AtlasPlot.Animations
                 ApplyAt(0);
                 using (Figure.GetImage(width, height)) { }
                 RefitCameras();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
                 {
+                    if (stats != null) { stats.Encoder = writer.GetType().Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
                     for (int i = 0; i < frames; i++)
                     {
+                        long t0 = clock.ElapsedTicks;
                         double t = Math.Min(Duration, i * speed / fps);
                         ApplyAt(t);
                         if (includePlayerBar) ExportFrameTime = t;
+                        long t1 = clock.ElapsedTicks;
                         using (SKImage image = Figure.GetImage(width, height))
                         {
+                            long t2 = clock.ElapsedTicks;
                             var handle = System.Runtime.InteropServices.GCHandle.Alloc(rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
                             try { image.ReadPixels(info, handle.AddrOfPinnedObject(), width * 4, 0, 0); }
                             finally { handle.Free(); }
+                            if (stats != null) { stats.Prepare += t1 - t0; stats.Render += t2 - t1; stats.Read += clock.ElapsedTicks - t2; }
                         }
+                        long t3 = clock.ElapsedTicks;
                         writer.AddFrame(rgba);
+                        if (stats != null) { stats.Encode += clock.ElapsedTicks - t3; stats.Frames++; }
                         if (progress != null) progress((i + 1.0) / frames);
                     }
                 }
             }
             finally
             {
+                if (stats != null && System.IO.File.Exists(path)) stats.Bytes = new System.IO.FileInfo(path).Length;
                 foreach (PlayerOverlay bar in bars) bar.IsExported = false;
                 ExportFrameTime = null;
                 ApplyAt(time);
