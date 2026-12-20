@@ -249,4 +249,4 @@ Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
 
 ---
 
-← [3D: Quickstart](3d-quickstart.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →
+← [Icons](icons.md) · [Cookbook index](README.md)

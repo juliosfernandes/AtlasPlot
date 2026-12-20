@@ -118,4 +118,4 @@ Simulate.Move(input, new Pixel(save.HorizontalCenter, save.VerticalCenter));
 
 ---
 
-← [Shapes](shapes.md) · [Cookbook index](README.md)
+← [Shapes](shapes.md) · [Cookbook index](README.md) · [Ribbon](ribbon.md) →

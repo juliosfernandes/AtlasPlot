@@ -171,4 +171,4 @@ surface.Colormap = new Viridis();
 
 ---
 
-← [Ribbon](ribbon.md) · [Cookbook index](README.md) · [3D: Parametric surfaces](3d-parametric.md) →
+← [3D: Quickstart](3d-quickstart.md) · [Cookbook index](README.md) · [3D: Parametric surfaces](3d-parametric.md) →
