@@ -50,8 +50,22 @@ namespace AtlasPlot
             Apply(second, best.Min2, best.Step2, best.Intervals);
         }
 
-        // the best aligned scales of the first two Y axes with data, or null
-        private Scale Align(IEnumerable<ScottPlot.IPlottable> list, out ScottPlot.IYAxis first, out ScottPlot.IYAxis second)
+        /// <summary>
+        /// Aligns the first two Y axes with data from the limits they show now (after a zoom to a rectangle): each gets
+        /// nice limits around its range with the same number of intervals.
+        /// </summary>
+        public void AlignLimits(ScottPlot.Plot plot)
+        {
+            ScottPlot.IYAxis first, second;
+            Scale best = Align(plot.PlottableList, out first, out second, true);
+            if (best == null) return;
+            Apply(first, best.Min1, best.Step1, best.Intervals);
+            Apply(second, best.Min2, best.Step2, best.Intervals);
+        }
+
+        // the best aligned scales of the first two Y axes with data, or null: around their data, or around the limits
+        // they show (shown)
+        private Scale Align(IEnumerable<ScottPlot.IPlottable> list, out ScottPlot.IYAxis first, out ScottPlot.IYAxis second, bool shown = false)
         {
             first = second = null;
             // the data range of each Y axis, without the margins the inner scaler adds
@@ -70,6 +84,8 @@ namespace AtlasPlot
             if (axes.Count < 2) return null;
             first = axes[0];
             second = axes[1];
+            if (shown)
+                return Best(Math.Min(first.Min, first.Max), Math.Max(first.Min, first.Max), Math.Min(second.Min, second.Max), Math.Max(second.Min, second.Max));
             return Best(ranges[first][0], ranges[first][1], ranges[second][0], ranges[second][1]);
         }
 
@@ -82,8 +98,14 @@ namespace AtlasPlot
 
         private void SetTicks(ScottPlot.IYAxis axis, double step)
         {
+            var aligned = axis.TickGenerator as AlignedTicks;
+            if (aligned != null) { aligned.Interval = step; return; }
             if (!replaced.ContainsKey(axis)) replaced[axis] = axis.TickGenerator;
-            axis.TickGenerator = new ScottPlot.TickGenerators.NumericFixedInterval(step);
+            // the minor ticks the axis had (they place the minor grid lines), between the aligned major ones
+            var automatic = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
+            ScottPlot.IMinorTickGenerator minor = automatic != null && automatic.MinorTickGenerator != null
+                ? automatic.MinorTickGenerator : new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
+            axis.TickGenerator = new AlignedTicks(step, minor);
         }
 
         /// <summary>Gives the axes back the tick generators they had.</summary>
@@ -161,6 +183,35 @@ namespace AtlasPlot
                 min -= pad;
                 max += pad;
             }
+        }
+    }
+
+    /// <summary>Major ticks every <see cref="Interval"/> (on its multiples), and minor ones between them.</summary>
+    internal sealed class AlignedTicks : ScottPlot.ITickGenerator
+    {
+        private readonly ScottPlot.TickGenerators.NumericFixedInterval major;
+        private readonly ScottPlot.IMinorTickGenerator minor;
+
+        public AlignedTicks(double interval, ScottPlot.IMinorTickGenerator minor)
+        {
+            major = new ScottPlot.TickGenerators.NumericFixedInterval(interval);
+            this.minor = minor;
+        }
+
+        public double Interval { get { return major.Interval; } set { major.Interval = value; } }
+
+        public ScottPlot.Tick[] Ticks { get; set; } = new ScottPlot.Tick[0];
+
+        public int MaxTickCount { get { return major.MaxTickCount; } set { major.MaxTickCount = value; } }
+
+        public void Regenerate(ScottPlot.CoordinateRange range, ScottPlot.Edge edge, ScottPlot.PixelLength size, ScottPlot.Paint paint, ScottPlot.LabelStyle labelStyle)
+        {
+            major.Regenerate(range, edge, size, paint, labelStyle);
+            ScottPlot.Tick[] majors = major.Ticks;
+            if (minor == null || majors.Length == 0) { Ticks = majors; return; }
+            double[] positions = majors.Select(t => t.Position).ToArray();
+            IEnumerable<ScottPlot.Tick> minors = minor.GetMinorTicks(positions, range).Select(p => ScottPlot.Tick.Minor(p));
+            Ticks = majors.Concat(minors).ToArray();
         }
     }
 }

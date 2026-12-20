@@ -249,7 +249,8 @@ namespace AtlasPlot
         /// <summary>
         /// Keeps the grid lines of the left and right Y axes on the same lines, as MATLAB's <c>plotyy</c>: when the axes
         /// scale themselves to their data, both get nice limits with the same number of intervals (3 to 10), each a nice
-        /// step (1, 2, 2.5 or 5 × a power of ten), chosen to waste the least room. Off by default.
+        /// step (1, 2, 2.5 or 5 × a power of ten), chosen to waste the least room; a zoom to a rectangle aligns them again
+        /// around what it shows. The minor grid stays, between the aligned lines. Off by default.
         /// </summary>
         public bool AlignYAxes
         {
@@ -271,9 +272,24 @@ namespace AtlasPlot
         public void ZoomTo(PixelRect rectangle)
         {
             EnsureLaidOut();
-            ScottPlot.Coordinates a = Plot.GetCoordinates(rectangle.Left, rectangle.Bottom);
-            ScottPlot.Coordinates b = Plot.GetCoordinates(rectangle.Right, rectangle.Top);
-            Plot.Axes.SetLimits(a.X, b.X, a.Y, b.Y);
+            // every axis shows what the rectangle covers on it (a right Y axis too)
+            foreach (ScottPlot.IXAxis x in Plot.Axes.GetXAxes())
+            {
+                ScottPlot.Coordinates a = Plot.GetCoordinates(rectangle.Left, rectangle.Bottom, x, Plot.Axes.Left);
+                ScottPlot.Coordinates b = Plot.GetCoordinates(rectangle.Right, rectangle.Top, x, Plot.Axes.Left);
+                x.Min = a.X;
+                x.Max = b.X;
+            }
+            foreach (ScottPlot.IYAxis y in Plot.Axes.GetYAxes())
+            {
+                ScottPlot.Coordinates a = Plot.GetCoordinates(rectangle.Left, rectangle.Bottom, Plot.Axes.Bottom, y);
+                ScottPlot.Coordinates b = Plot.GetCoordinates(rectangle.Right, rectangle.Top, Plot.Axes.Bottom, y);
+                y.Min = a.Y;
+                y.Max = b.Y;
+            }
+            // aligned Y axes stay aligned: nice limits around what was chosen, the same number of intervals
+            var aligned = Plot.Axes.AutoScaler as AlignedAutoScaler;
+            if (aligned != null) aligned.AlignLimits(Plot);
             PushLimits();
         }
 
