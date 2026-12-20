@@ -133,10 +133,21 @@ namespace AtlasPlot
                 foreach (double basis in NiceBases)
                 {
                     double step = basis * Math.Pow(10, power);
-                    double lo = Math.Floor(min / step + 1e-9) * step;
-                    int n = (int)Math.Ceiling((max - lo) / step - 1e-9);
-                    if (n < MinIntervals || n > MaxIntervals) continue;
-                    list.Add(new Candidate { Min = lo, Step = step, Intervals = n, Waste = (n * step - span) / (n * step) });
+                    double lo0 = Math.Floor(min / step + 1e-9) * step;
+                    int n0 = (int)Math.Ceiling((max - lo0) / step - 1e-9);
+                    if (n0 > MaxIntervals) continue;
+                    // more intervals than the data needs, added below and above, so that the other axis can match
+                    for (int n = Math.Max(n0, MinIntervals); n <= MaxIntervals; n++)
+                    {
+                        int extra = n - n0;
+                        for (int below = 0; below <= extra; below++)
+                        {
+                            double lo = lo0 - below * step;
+                            // the least room wasted, then the data most centered
+                            double waste = (n * step - span) / (n * step) + 1e-6 * Math.Abs(below - extra / 2.0);
+                            list.Add(new Candidate { Min = lo, Step = step, Intervals = n, Waste = waste });
+                        }
+                    }
                 }
             return list;
         }
