@@ -9,6 +9,7 @@ Recipes on this page:
 - [A ribbon](#ribbon-ribbon-recipe)
 - [Commands everywhere](#ribbon-commands)
 - [A narrow ribbon](#ribbon-narrow-ribbon)
+- [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
 - [A minimized ribbon](#ribbon-minimized-ribbon)
@@ -114,7 +115,7 @@ When there is not room for every group, the ribbon shrinks them one step at a ti
 Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var ribbon = new Ribbon();
-figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.36, 0.26));
+figure.Add(ribbon, AnchorPlacement.TopLeft(230, 125, 10));   // 230 pixels on any screen
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
@@ -136,6 +137,44 @@ ribbon.AddTab("View");
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGroup(style);
+```
+
+<a id="ribbon-groups-with-no-room"></a>
+
+## Groups with no room
+
+When even folded the groups do not fit, those on the right go behind a » button at the end of the groups; it lists them (also its tooltip), and a choice opens the group below the ribbon. OpenOverflow opens that list as a click on the button does. Here a ribbon 150 pixels wide: only View fits.
+
+<img src="../images/cookbook/ribbon-groups-with-no-room.png" alt="Groups with no room">
+
+<sub>[PNG](../images/cookbook/ribbon-groups-with-no-room.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GroupsWithNoRoom`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var ribbon = new Ribbon();
+figure.Add(ribbon, AnchorPlacement.TopLeft(150, 125, 10));
+
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup view = home.AddGroup("View");
+view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
+RibbonGroup plots = home.AddGroup("Plots", LineIcon);
+plots.AddLarge("Line", LineIcon);
+plots.AddLarge("Bars", BarsIcon);
+plots.AddLarge("Image", ImageIcon);
+RibbonGroup style = home.AddGroup("Style", PaletteIcon);
+style.ReductionPriority = 1;
+style.AddLarge("Colors", PaletteIcon);
+style.AddLarge("Legend", LegendIcon);
+style.AddMedium("Light theme");
+style.AddMedium("Dark theme");
+ribbon.AddTab("View");
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenOverflow();
 ```
 
 <a id="ribbon-galleries"></a>
