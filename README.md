@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-185 recipes in 30 categories. Click a figure to see its code.
+186 recipes in 30 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -99,6 +99,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-whole-figure"><img src="docs/images/cookbook/animations-whole-figure.png" width="200" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-interlagos"><img src="docs/images/cookbook/animations-interlagos.gif" width="200" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-export-video"><img src="docs/images/cookbook/animations-export-video.png" width="200" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-every-frame"><img src="docs/images/cookbook/animations-every-frame.png" width="200" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/animations.md#animations-part-of-the-data"><img src="docs/images/cookbook/animations-part-of-the-data.gif" width="200" alt="Draw a part of the data"><br><sub>Draw a part of the data</sub></a></td></tr>
 </table>
 
 **[Containers](docs/cookbook/containers.md)**

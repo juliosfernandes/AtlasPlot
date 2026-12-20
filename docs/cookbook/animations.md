@@ -10,6 +10,7 @@ Recipes on this page:
 - [Two laps of Interlagos](#animations-interlagos)
 - [Export the figure as a video](#animations-export-video)
 - [Code before every frame, without a player](#animations-every-frame)
+- [Draw a part of the data](#animations-part-of-the-data)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -125,6 +126,43 @@ figure.OnEachFrame(time =>
     axes.Plot.Camera.Azimuth = (float)(-60 + 20 * (time - start));   // 20 degrees a second
     return true;                                                     // keep the frames coming
 });
+```
+
+<a id="animations-part-of-the-data"></a>
+
+## Draw a part of the data
+
+MinRenderIndex and MaxRenderIndex draw only some points of a 3D line or scatter, and MinRenderRow, MaxRenderRow, MinRenderColumn and MaxRenderColumn only a part of a surface's grid, without changing the data, as ScottPlot's signal plots do. A path grows up to where it is (a flight up to the plane), a surface fills in row by row; the parts left out are not hit or selected, and the axes keep the limits of all the data, so they do not move.
+
+<img src="../images/cookbook/animations-part-of-the-data.gif" alt="Draw a part of the data">
+
+<sub>[PNG](../images/cookbook/animations-part-of-the-data.png) · [GIF](../images/cookbook/animations-part-of-the-data.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.PartOfTheData`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+int n = 400;
+double[] xs = new double[n], ys = new double[n], zs = new double[n];
+for (int i = 0; i < n; i++)
+{
+    double t = i * 6 * Math.PI / (n - 1);
+    xs[i] = Math.Cos(t) * (1 + t / 10);
+    ys[i] = Math.Sin(t) * (1 + t / 10);
+    zs[i] = t / 6;
+}
+var path = axes.Plot.Add.ScatterLine(xs, ys, zs);
+path.LineWidth = 3;
+var surface = axes.Plot.Add.Function((x, y) => -0.6 + 0.15 * Math.Sin(x * 2) * Math.Cos(y * 2), -3, 3, -3, 3, 40, 40);
+
+var animation = new Animation { Duration = 4 };
+animation.OnFrame(t =>
+{
+    double f = Math.Min(1, t / animation.Duration);
+    path.MaxRenderIndex = (int)(f * (n - 1));   // the path up to where it is now
+    surface.MaxRenderRow = (int)(f * 39);         // the surface filled in row by row
+});
+var player = new AnimationPlayer(figure, animation) { FrameRate = 15, Loop = true };
+figure.Add(new PlayerOverlay(player));
+player.Seek(2.6);
 ```
 
 ---

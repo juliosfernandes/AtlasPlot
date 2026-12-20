@@ -2,7 +2,7 @@
 
 # Cookbook
 
-185 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+186 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -93,7 +93,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="animations.md#animations-whole-figure"><img src="../images/cookbook/animations-whole-figure.png" width="250" alt="Animate a whole figure"><br><sub>Animate a whole figure</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-interlagos"><img src="../images/cookbook/animations-interlagos.gif" width="250" alt="Two laps of Interlagos"><br><sub>Two laps of Interlagos</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-export-video"><img src="../images/cookbook/animations-export-video.png" width="250" alt="Export the figure as a video"><br><sub>Export the figure as a video</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="animations.md#animations-every-frame"><img src="../images/cookbook/animations-every-frame.png" width="250" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="animations.md#animations-every-frame"><img src="../images/cookbook/animations-every-frame.png" width="250" alt="Code before every frame, without a player"><br><sub>Code before every frame, without a player</sub></a></td><td align="center" valign="top"><a href="animations.md#animations-part-of-the-data"><img src="../images/cookbook/animations-part-of-the-data.gif" width="250" alt="Draw a part of the data"><br><sub>Draw a part of the data</sub></a></td></tr>
 </table>
 
 ## [Containers](containers.md)
