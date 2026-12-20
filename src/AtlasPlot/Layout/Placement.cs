@@ -26,6 +26,13 @@ namespace AtlasPlot
 
         /// <summary>Called when the placement is given to <paramref name="element"/> (a table learns its cells' elements).</summary>
         protected internal virtual void OnAttached(FigureElement element) { }
+
+        /// <summary>
+        /// The element this placement puts its element in (an inset's or an anchor's parent, a container), or null. The
+        /// element goes with its host: it is drawn above it, shown only while the host is, clipped to the containers
+        /// the host is in, and it leaves the figure with the host and comes back with it.
+        /// </summary>
+        public virtual FigureElement Host { get { return null; } }
     }
 
     /// <summary>
@@ -93,6 +100,9 @@ namespace AtlasPlot
         public double Width { get; private set; }
         /// <summary>Height, as a fraction of the parent's height.</summary>
         public double Height { get; private set; }
+
+        /// <inheritdoc/>
+        public override FigureElement Host { get { return Parent; } }
 
         /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)

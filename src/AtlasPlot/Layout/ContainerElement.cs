@@ -74,6 +74,9 @@ namespace AtlasPlot
         public ContainerElement Container { get; private set; }
 
         /// <inheritdoc/>
+        public override FigureElement Host { get { return Container; } }
+
+        /// <inheritdoc/>
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return default(PixelRect); }
 
         /// <inheritdoc/>

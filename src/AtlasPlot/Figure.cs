@@ -91,6 +91,11 @@ namespace AtlasPlot
             var container = element as ContainerElement;
             if (container != null) container.AttachChildren(this);
             element.OnAdded();
+            // what left with it comes back (when nothing else was done with it meanwhile)
+            List<FigureElement> hosted = element.Hosted.ToList();
+            element.Hosted.Clear();
+            foreach (FigureElement h in hosted)
+                if (h.Figure == null && h.Placement != null && h.Placement.Host == element) Add(h, h.Placement);
             return element;
         }
 
@@ -99,11 +104,13 @@ namespace AtlasPlot
         {
             if (element == null || !elements.Remove(element)) return false;
             element.Figure = null;
-            foreach (FigureElement child in elements.Where(e => e.Placement is InsetRect && ((InsetRect)e.Placement).Parent == element).ToList())
-                Remove(child);
-            // a container's children leave with it (they stay its children, and come back if it is added again)
-            foreach (FigureElement child in elements.Where(e => e.Placement is ContainerSlot && ((ContainerSlot)e.Placement).Container == element).ToList())
-                Remove(child);
+            // what it hosts leaves with it (insets, a view cube, a container's children) and comes back when it is added
+            // again: a container's children as its children, the others remembered here
+            foreach (FigureElement hosted in elements.Where(e => e.Placement != null && e.Placement.Host == element).ToList())
+            {
+                Remove(hosted);
+                if (!(hosted.Placement is ContainerSlot) && !element.Hosted.Contains(hosted)) element.Hosted.Add(hosted);
+            }
             return true;
         }
 
@@ -203,13 +210,27 @@ namespace AtlasPlot
                 return rect;
             };
 
-            // a child of a container is shown while the container is, and clipped to its viewport
+            // a child of a container is shown while the container is, and clipped to its viewport; an element hosted
+            // by another (an inset, a view cube in an axes) is shown with its host and clipped as the host is
+            var visited = new Dictionary<FigureElement, bool>();
             Func<FigureElement, bool> shown = null;
             shown = e =>
             {
-                if (!e.IsVisible) return false;
-                var slot = e.Placement as ContainerSlot;
-                return slot == null || (slot.Container.ShowsChildren && slot.Container.ShowsChild(e) && slot.Container.Figure == this && shown(slot.Container));
+                bool known;
+                if (visited.TryGetValue(e, out known)) return known;
+                visited[e] = false;   // a loop of hosts shows nothing
+                bool isShown = e.IsVisible;
+                if (isShown)
+                {
+                    var slot = e.Placement as ContainerSlot;
+                    FigureElement host = e.Placement != null ? e.Placement.Host : null;
+                    if (slot != null)
+                        isShown = slot.Container.ShowsChildren && slot.Container.ShowsChild(e) && slot.Container.Figure == this && shown(slot.Container);
+                    else if (host != null && host != e)
+                        isShown = host.Figure == this && shown(host);
+                }
+                visited[e] = isShown;
+                return isShown;
             };
             var clips = new Dictionary<FigureElement, PixelRect>();
             Func<FigureElement, PixelRect> clipOf = null;
@@ -217,8 +238,11 @@ namespace AtlasPlot
             {
                 PixelRect clip;
                 if (clips.TryGetValue(e, out clip)) return clip;
+                clips[e] = Unbounded;   // a loop of hosts clips nothing
                 var slot = e.Placement as ContainerSlot;
-                clip = slot == null ? Unbounded : Intersect(slot.Container.Viewport(rectOf(slot.Container)), clipOf(slot.Container));
+                FigureElement host = e.Placement != null ? e.Placement.Host : null;
+                clip = slot != null ? Intersect(slot.Container.Viewport(rectOf(slot.Container)), clipOf(slot.Container))
+                    : host != null && host != e && host.Figure == this ? clipOf(host) : Unbounded;
                 clips[e] = clip;
                 return clip;
             };
@@ -278,7 +302,7 @@ namespace AtlasPlot
             for (int i = lastLayout.Count - 1; i >= 0; i--)
             {
                 var axes = lastLayout[i].Element as Axes;
-                if (axes != null && lastLayout[i].Rect.Contains(pixel)) return axes;
+                if (axes != null && lastLayout[i].Rect.Contains(pixel) && lastLayout[i].Clip.Contains(pixel)) return axes;
             }
             return null;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
@@ -37,10 +38,12 @@ namespace AtlasPlot
             get
             {
                 if (zOrder.HasValue) return zOrder.Value;
-                var inset = Placement as InsetRect;
-                if (inset != null && inset.Parent != null && inset.Parent != this) return inset.Parent.ZOrder + 1;
-                var slot = Placement as ContainerSlot;
-                return slot != null && slot.Container != this ? slot.Container.ZOrder + 1 : DefaultZOrder;
+                FigureElement host = Placement != null ? Placement.Host : null;
+                if (host == null || host == this) return DefaultZOrder;
+                // an inset and a container's child sit just above their host; an element anchored in one (a view
+                // cube in an axes) keeps its own z-order, raised above the host when the host is higher (in a dialog)
+                if (Placement is InsetRect || Placement is ContainerSlot) return host.ZOrder + 1;
+                return Math.Max(DefaultZOrder, host.ZOrder + 1);
             }
             set { zOrder = value; }
         }
@@ -56,6 +59,21 @@ namespace AtlasPlot
         /// (and takes the mouse) above that control, even when the control sits in a dialog.
         /// </summary>
         internal FigureElement Opener { get; set; }
+
+        /// <summary>The elements it hosted that left the figure with it (see <see cref="AtlasPlot.Placement.Host"/>).</summary>
+        internal List<FigureElement> Hosted { get; } = new List<FigureElement>();
+
+        /// <summary>
+        /// Adds <paramref name="element"/> at <paramref name="placement"/> (hosted by this one) to this element's figure,
+        /// or, before this element is in a figure (an axes in a dialog not shown yet), when it joins one.
+        /// </summary>
+        internal T AddHosted<T>(T element, Placement placement) where T : FigureElement
+        {
+            element.Placement = placement;
+            if (Figure != null) return Figure.Add(element, placement);
+            if (!Hosted.Contains(element)) Hosted.Add(element);
+            return element;
+        }
 
         /// <summary>The z-order of a popup: 1000, or above its <see cref="Opener"/> when that one is higher (in a dialog).</summary>
         internal int PopupZOrder { get { return Opener == null || Opener == this ? 1000 : Math.Max(1000, Opener.ZOrder + 1); } }

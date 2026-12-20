@@ -56,6 +56,9 @@ namespace AtlasPlot
         /// <summary>The element whose rectangle it is anchored in (null: the figure's axes area).</summary>
         public FigureElement Parent { get; set; }
 
+        /// <inheritdoc/>
+        public override FigureElement Host { get { return Parent; } }
+
         /// <summary>The part of the figure's area it is anchored in, in fractions (when <see cref="Parent"/> is null).</summary>
         public FigureRect Region { get; set; } = FigureRect.Full;
 

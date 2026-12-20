@@ -125,9 +125,8 @@ namespace AtlasPlot.Widgets
         public static ShapeToolbar AddTo(Axes2D axes, int columns = 3)
         {
             if (axes == null) throw new ArgumentNullException(nameof(axes));
-            if (axes.Figure == null) throw new InvalidOperationException("add the axes to a figure first");
             var toolbar = new ShapeToolbar(axes.Shapes) { Columns = columns };
-            axes.Figure.Add(toolbar, new DataAreaCorner(axes, 6));
+            axes.AddHosted(toolbar, new DataAreaCorner(axes, 6));
             return toolbar;
         }
 
@@ -543,6 +542,8 @@ namespace AtlasPlot.Widgets
         private readonly float margin;
 
         public DataAreaCorner(Axes2D axes, float margin) { this.axes = axes; this.margin = margin; }
+
+        public override FigureElement Host { get { return axes; } }
 
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return ResolveFor(null, area, rectOf); }
 

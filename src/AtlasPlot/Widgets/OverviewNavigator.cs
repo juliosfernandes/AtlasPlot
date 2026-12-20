@@ -49,9 +49,8 @@ namespace AtlasPlot.Widgets
         /// <summary>Puts a navigator over <paramref name="overview"/>, linked to <paramref name="main"/>, and returns it.</summary>
         public static OverviewNavigator AddTo(Axes2D main, Axes2D overview)
         {
-            if (overview.Figure == null) throw new InvalidOperationException("add the axes to a figure first");
             var navigator = new OverviewNavigator(main, overview);
-            overview.Figure.Add(navigator, new AnchorPlacement(AnchorEdges.All) { Parent = overview });
+            overview.AddHosted(navigator, new AnchorPlacement(AnchorEdges.All) { Parent = overview });
             return navigator;
         }
 

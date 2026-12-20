@@ -56,30 +56,7 @@ namespace AtlasPlot.RenderTests
                 }
             }
             Console.WriteLine(Recipes.All.Count + " recipes, " + failed + " failed");
-            ExportBenchmark();
             return failed;
-        }
-
-        // the MP4 export through Windows' Media Foundation, stage by stage (the linux job measures GIF and ffmpeg)
-        private static void ExportBenchmark()
-        {
-            foreach (string slug in new[] { "animations-interlagos", "animations-whole-figure" })
-                foreach (int[] size in new[] { new[] { 1280, 720 }, new[] { 1920, 1080 } })
-                    try
-                    {
-                        Recipe recipe = System.Linq.Enumerable.First(Recipes.All, r => r.Slug == slug);
-                        Figure figure = recipe.CreateFigure();
-                        Animations.AnimationPlayer player = System.Linq.Enumerable.First(
-                            System.Linq.Enumerable.OfType<Animations.PlayerOverlay>(figure.Elements)).Player;
-                        var stats = new Animations.ExportStats();
-                        string path = Path.Combine(Path.GetTempPath(), slug + "-" + size[0] + ".mp4");
-                        player.Export(path, size[0], size[1], null, false, stats);
-                        Console.WriteLine("export " + slug + " (" + player.Duration.ToString("0.0") + " s of animation): " + stats);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine("export " + slug + " " + size[0] + ": " + ex.Message);
-                    }
         }
     }
 }

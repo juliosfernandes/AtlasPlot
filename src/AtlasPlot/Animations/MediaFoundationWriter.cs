@@ -11,7 +11,9 @@ namespace AtlasPlot.Animations
     internal sealed class MediaFoundationWriter : VideoWriter
     {
         private IMFSinkWriter writer;
-        private readonly int stream;private long frameIndex;
+        private readonly int stream;
+        private readonly byte[] bgra;
+        private long frameIndex;
         private bool finished;
 
         /// <summary>Writes an MP4 (H.264) video with Windows Media Foundation.</summary>
@@ -24,6 +26,7 @@ namespace AtlasPlot.Animations
             : base(width & ~1, height & ~1, fps)
         {
             if (!IsWindows) throw new PlatformNotSupportedException("Media Foundation is only available on Windows.");
+            bgra = new byte[Width * Height * 4];
             if (bitrate <= 0) bitrate = (int)Math.Min(int.MaxValue, Math.Max(400000, Width * (double)Height * fps * 0.07));
 
             Check(Native.MFStartup(MfVersion, 0), "MFStartup");
@@ -103,16 +106,20 @@ namespace AtlasPlot.Animations
         private static bool IsWindows { get { return Environment.OSVersion.Platform == PlatformID.Win32NT; } }
 
         /// <inheritdoc/>
-        public override SkiaSharp.SKColorType PixelFormat { get { return SkiaSharp.SKColorType.Bgra8888; } }
-
-        /// <inheritdoc/>
         public override void AddFrame(byte[] rgba)
         {
             if (finished) throw new ObjectDisposedException(nameof(MediaFoundationWriter));
             if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
 
-            // the frame comes as BGRA (PixelFormat), Media Foundation's RGB32: no conversion
+            // RGBA → BGRX (Media Foundation's RGB32)
             int n = Width * Height * 4;
+            for (int k = 0; k < n; k += 4)
+            {
+                bgra[k] = rgba[k + 2];
+                bgra[k + 1] = rgba[k + 1];
+                bgra[k + 2] = rgba[k];
+                bgra[k + 3] = 255;
+            }
 
             IntPtr buffer = IntPtr.Zero, sample = IntPtr.Zero;
             try
@@ -122,7 +129,7 @@ namespace AtlasPlot.Animations
                 IntPtr data;
                 int max, current;
                 mb.Lock(out data, out max, out current);
-                try { Marshal.Copy(rgba, 0, data, n); }
+                try { Marshal.Copy(bgra, 0, data, n); }
                 finally { mb.Unlock(); }
                 mb.SetCurrentLength(n);
 
