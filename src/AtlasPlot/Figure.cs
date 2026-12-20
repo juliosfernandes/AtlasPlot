@@ -55,6 +55,12 @@ namespace AtlasPlot
         /// <summary>Height of the title band, in pixels, when there is a title.</summary>
         public float TitleHeight { get; set; } = 40;
 
+        /// <summary>
+        /// The window the figure is shown in, given by the control that shows it (WinForms, Avalonia), or null (a
+        /// browser, an image): a <see cref="Widgets.TitleBar"/> moves, minimizes, maximizes and closes it.
+        /// </summary>
+        public Interactivity.IFigureWindow Window { get; set; }
+
         /// <summary>Every element of the figure (axes, overlays, widgets), in the order they were added.</summary>
         public IReadOnlyList<FigureElement> Elements { get { return elements; } }
 

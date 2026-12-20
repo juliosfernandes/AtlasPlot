@@ -54,6 +54,7 @@ Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md),
 | `PopupMenu`, `MenuBar` | drawn menus; the context menu is one | `Items` (`FigureMenuItem`, `Command`) | `Closed` | ContextMenu, MenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group | `Command`, `Size`, `Kind`, `IsChecked`, `Items`, `SelectedIndex` | `Clicked`, `SelectionChanged` | RibbonButton, RibbonSplitButton, RibbonGallery |
+| `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollPanel`, `GroupBox`, `Expander` | containers that stack controls | `Add`, `Title`, `IsExpanded`, `Group` | `ExpandedChanged` | ScrollViewer, GroupBox, Expander |
