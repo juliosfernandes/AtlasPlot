@@ -85,7 +85,11 @@ namespace AtlasPlot.WinForms
             {
                 // a borderless form would cover the taskbar: keep it to the working area of its screen
                 Screen s = Screen.FromHandle(f.Handle);
-                f.MaximizedBounds = new Rectangle(s.WorkingArea.X - s.Bounds.X, s.WorkingArea.Y - s.Bounds.Y, s.WorkingArea.Width, s.WorkingArea.Height);
+                var bounds = new Rectangle(s.WorkingArea.X - s.Bounds.X, s.WorkingArea.Y - s.Bounds.Y, s.WorkingArea.Width, s.WorkingArea.Height);
+                // MaximizedBounds is protected: set it on the form from outside
+                System.Reflection.PropertyInfo property = typeof(Form).GetProperty("MaximizedBounds",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (property != null) property.SetValue(f, bounds, null);
             }
             f.WindowState = FormWindowState.Maximized;
         }
