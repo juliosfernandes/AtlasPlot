@@ -22,7 +22,11 @@ export function toggleFullscreen(element) {
     return true;
 }
 
-export function focus(element) { element.focus({ preventScroll: true }); }
+// the view takes the keyboard, unless something inside it has it (its text box, being edited)
+export function focus(element) {
+    if (document.activeElement && element.contains(document.activeElement)) return;
+    element.focus({ preventScroll: true });
+}
 
 export function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
@@ -46,6 +50,13 @@ export function init(element, view) {
     element.addEventListener('touchstart', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
     element.addEventListener('touchmove', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
     element.addEventListener('contextmenu', e => e.preventDefault());
+    // a press gives the view the keyboard here, before .NET hears of it, and not by the browser afterwards: the
+    // browser's own focus would come after a text field began its editing and take the keyboard from its box
+    element.addEventListener('mousedown', e => {
+        if (onMenu(e) || (e.target && e.target.tagName === 'INPUT')) return;
+        e.preventDefault();
+        focus(element);
+    });
 }
 
 // the view's native text box: while a text field of the figure is edited it sits over the field's text, in its font

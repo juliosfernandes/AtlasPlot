@@ -130,6 +130,24 @@ namespace AtlasPlot
         }
     }
 
+    /// <summary>
+    /// The whole figure, docked elements included (a ribbon, a status bar): for what may open anywhere over it, such
+    /// as a menu or a tooltip.
+    /// </summary>
+    internal sealed class WholeFigure : Placement
+    {
+        public static readonly WholeFigure Instance = new WholeFigure();
+
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return area; }
+
+        public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
+        {
+            Figure figure = element != null ? element.Figure : null;
+            if (figure == null || figure.LastWidth <= 0 || figure.LastHeight <= 0) return area;
+            return new PixelRect(0, figure.LastWidth, figure.LastHeight, 0);
+        }
+    }
+
     /// <summary>One cell of a <see cref="GridSpec"/>, possibly spanning several rows and columns.</summary>
     public sealed class GridSpecCell : Placement
     {

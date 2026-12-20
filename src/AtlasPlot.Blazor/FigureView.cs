@@ -210,8 +210,9 @@ namespace AtlasPlot.Blazor
             {
                 b.OpenElement(60, "div");
                 b.AddAttribute(61, "style", "position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;"
-                    + "background:rgba(0,0,0,0.75);color:#fff;font:14px sans-serif;pointer-events:none;white-space:nowrap");
-                b.AddContent(62, host.ExportProgressText);
+                    + "background:rgba(0,0,0,0.75);color:#fff;font:14px sans-serif;cursor:pointer;white-space:nowrap");
+                b.AddAttribute(63, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => host.CancelExport()));   // cancels the export
+                b.AddContent(64, host.ExportProgressText);
                 b.CloseElement();
             }
             b.CloseElement();
@@ -876,6 +877,9 @@ namespace AtlasPlot.Blazor
             File.Delete(path);
         }
 
+        /// <summary>Stops the running animation export, if any (Escape or a click on its progress does it too): nothing is downloaded.</summary>
+        public void CancelExport() { host.CancelExport(); }
+
         /// <summary>
         /// Exports the animation of <paramref name="overlay"/>'s player and downloads it: an MP4 encoded by the browser
         /// (WebCodecs: H.264, or VP9 where there is no H.264 encoder) unless <see cref="ExportGif"/> is set or the browser
@@ -923,6 +927,11 @@ namespace AtlasPlot.Blazor
                     LastExport = Describe("GIF", bytes);
                     Console.WriteLine("AtlasPlot: exported " + LastExport);
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                LastExport = "cancelled";
+                if (encoder != null) { try { encoder.InvokeVoid("cancel"); } catch (JSException) { } }
             }
             catch (Exception ex)
             {

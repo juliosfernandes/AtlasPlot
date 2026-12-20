@@ -172,7 +172,14 @@ namespace AtlasPlot.Interactivity
 
         internal bool Send(IUserAction action)
         {
-            if (IsExporting || action == null) return false;
+            if (IsExporting)
+            {
+                // the figure belongs to the export: Escape cancels it, nothing else does anything
+                var key = action as UserActions.KeyDown;
+                if (key != null && key.Key.Equals(Key.Escape)) CancelExport();
+                return false;
+            }
+            if (action == null) return false;
             bool redraw;
             ContextMenuEventArgs menu;
             Action[] chosen;
@@ -339,6 +346,8 @@ namespace AtlasPlot.Interactivity
             AnimationPlayer player = overlay.Player;
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
+            var cancel = new System.Threading.CancellationTokenSource();
+            exportCancel = cancel;
             IsExporting = true;
             SetExportProgress(0);
             int lastPercent = 0;
@@ -348,6 +357,8 @@ namespace AtlasPlot.Interactivity
                 {
                     player.Export(path, Math.Max(2, width), Math.Max(2, height), f =>
                     {
+                        // cancelled: the drawing stops here, the encoder closes, and the file is deleted below
+                        cancel.Token.ThrowIfCancellationRequested();
                         // the UI thread hears of each whole percent only
                         int percent = (int)(100 * f);
                         if (percent == lastPercent) return;
@@ -355,8 +366,14 @@ namespace AtlasPlot.Interactivity
                         post(() => { if (IsExporting) SetExportProgress(f); });
                     }, false, null, ExportRenderer);
                 }
+                catch (OperationCanceledException)
+                {
+                    DeletePartial(path);
+                    throw;
+                }
                 finally
                 {
+                    exportCancel = null;
                     post(() =>
                     {
                         IsExporting = false;
@@ -365,7 +382,26 @@ namespace AtlasPlot.Interactivity
                         RequestRedraw();
                     });
                 }
-            });
+            }, cancel.Token);
+        }
+
+        private System.Threading.CancellationTokenSource exportCancel;
+
+        /// <summary>
+        /// Stops the running export, if any (Escape or a click on its progress does it too): the file begun is deleted
+        /// and the export's task ends cancelled (<see cref="OperationCanceledException"/>).
+        /// </summary>
+        internal void CancelExport()
+        {
+            System.Threading.CancellationTokenSource cancel = exportCancel;
+            if (cancel != null) cancel.Cancel();
+        }
+
+        private static void DeletePartial(string path)
+        {
+            try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); }
+            catch (System.IO.IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         /// <summary>
@@ -378,6 +414,8 @@ namespace AtlasPlot.Interactivity
             AnimationPlayer player = overlay.Player;
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
+            var cancel = new System.Threading.CancellationTokenSource();
+            exportCancel = cancel;
             IsExporting = true;
             SetExportProgress(0);
             LastExportStats = new ExportStats();
@@ -386,6 +424,7 @@ namespace AtlasPlot.Interactivity
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 foreach (double done in player.ExportSteps(path, Math.Max(2, width), Math.Max(2, height), false, LastExportStats, ExportRenderer, maxFrameRate, writerFactory))
                 {
+                    if (cancel.IsCancellationRequested) break;   // leaving the loop closes the encoder
                     ExportProgress = done;   // shown at the next pause
                     // a browser paints only when the thread is given back; about ten times a second is enough
                     if (clock.ElapsedMilliseconds > 100)
@@ -396,9 +435,15 @@ namespace AtlasPlot.Interactivity
                         clock.Restart();
                     }
                 }
+                if (cancel.IsCancellationRequested)
+                {
+                    DeletePartial(path);
+                    throw new OperationCanceledException(cancel.Token);
+                }
             }
             finally
             {
+                exportCancel = null;
                 IsExporting = false;
                 SetExportProgress(0);
                 if (wasPlaying) player.Play();
@@ -425,10 +470,10 @@ namespace AtlasPlot.Interactivity
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
-        /// <summary>The text of the export's progress ("Exporting… 42%").</summary>
+        /// <summary>The text of the export's progress ("Exporting… 42%", and how to cancel it).</summary>
         internal string ExportProgressText
         {
-            get { return string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting… {0:0}%", 100 * ExportProgress); }
+            get { return string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting… {0:0}%   ✕ Cancel (Esc)", 100 * ExportProgress); }
         }
 
         private void OnContextMenuRequested(object sender, ContextMenuEventArgs e)

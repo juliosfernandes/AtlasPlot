@@ -81,6 +81,12 @@ namespace AtlasPlot.Widgets
             if (Figure != null && list.Figure == null) Figure.Add(list, list.Placement);
         }
 
+        // a press on the suggestions keeps the editing: the click chooses one when it is released
+        internal override bool KeepsFocusAt(Pixel pixel)
+        {
+            return base.KeepsFocusAt(pixel) || (IsListOpen && list.Figure != null && list.LastRect.Contains(pixel));
+        }
+
         /// <summary>Takes <paramref name="suggestion"/>: the box's text, the list closed, editing ended.</summary>
         public void Choose(string suggestion)
         {

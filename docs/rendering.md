@@ -73,8 +73,9 @@ the status bar).
 
 The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
-`PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress on the bar,
-and fullscreen.
+`PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress over the frozen
+frame, and fullscreen. A click on that progress, Escape or the control's `CancelExport()` stops the export and
+deletes the file begun.
 
 `FigureView` (in `AtlasPlot.Avalonia`) does the same in Avalonia 11: with OpenGL in Avalonia's OpenGL control (OpenGL
 3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. With OpenGL the figure

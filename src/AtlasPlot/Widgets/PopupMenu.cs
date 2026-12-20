@@ -49,7 +49,7 @@ namespace AtlasPlot.Widgets
         {
             Items = new List<FigureMenuItem>(items ?? Enumerable.Empty<FigureMenuItem>());
             Style = style ?? MenuStyle.Light();
-            Placement = FigureRect.Full;   // it takes the whole figure: a click anywhere else closes it
+            Placement = WholeFigure.Instance;   // it takes the whole figure, a ribbon too: a click anywhere else closes it
             IsExported = false;
         }
 
@@ -115,7 +115,7 @@ namespace AtlasPlot.Widgets
             levels.Clear();
             pressedItem = null;
             arrangedFor = default(PixelRect);
-            figure.Add(this, FigureRect.Full);
+            figure.Add(this, WholeFigure.Instance);
             figure.Layout(figure.Input.Width, figure.Input.Height);   // its rectangle is known at once (to place the panels)
         }
 
