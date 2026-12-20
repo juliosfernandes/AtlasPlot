@@ -111,6 +111,7 @@
     <Compile Include="Interactivity\FigureHost.cs" />
     <Compile Include="Interactivity\Gesture.cs" />
     <Compile Include="Interactivity\GestureEngine.cs" />
+    <Compile Include="Interactivity\IFigureWindow.cs" />
     <Compile Include="Interactivity\InputBindings.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
     <Compile Include="Interactivity\Responses\Axes3DResponse.cs" />
@@ -243,6 +244,7 @@
     <Compile Include="Widgets\TextEditSession.cs" />
     <Compile Include="Widgets\TextField.cs" />
     <Compile Include="Widgets\TextLabel.cs" />
+    <Compile Include="Widgets\TitleBar.cs" />
     <Compile Include="Widgets\Toasts.cs" />
     <Compile Include="Widgets\ToggleSwitch.cs" />
     <Compile Include="Widgets\Tooltips.cs" />

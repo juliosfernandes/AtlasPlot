@@ -68,12 +68,101 @@ namespace AtlasPlot.Avalonia
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationWithDialogAsync(overlay); };
             host.TextEditStarted += (s, session) => Dispatcher.UIThread.Post(() => BeginNativeEdit(session));
+            host.Window = new ViewWindow(this);
             host.RedrawRequested += (s, e) => Dispatcher.UIThread.Post(PlaceNativeEdit);
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
             timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
+        }
+
+        private PointerPressedEventArgs lastPress;
+
+        /// <summary>
+        /// Replaces the title bar of the window this view is in with a <see cref="Widgets.TitleBar"/> drawn in the figure
+        /// and docked along its top: the window keeps only its border (it is still resized from its edges), and the bar
+        /// takes its title, moves it, maximizes it on a double click and has the minimize, maximize and close buttons.
+        /// Put the view in its window first. Returns the bar, to style it or add to it; pass one to use it.
+        /// </summary>
+        public Widgets.TitleBar ReplaceTitleBar(Widgets.TitleBar bar = null)
+        {
+            var window = TopLevel.GetTopLevel(this) as Window;
+            if (window == null) throw new InvalidOperationException("Put the view in its window before replacing the window's title bar.");
+            if (bar == null) bar = new Widgets.TitleBar(window.Title ?? "");
+            window.SystemDecorations = SystemDecorations.BorderOnly;
+            window.PropertyChanged += (s, e) =>
+            {
+                if (e.Property == Window.TitleProperty) bar.Title = window.Title ?? "";
+                if (e.Property == Window.TitleProperty || e.Property == Window.WindowStateProperty) host.RequestRedraw();
+            };
+            if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
+            host.RequestRedraw();
+            return bar;
+        }
+
+        /// <summary>The window this view is in, as the figure's window.</summary>
+        private sealed class ViewWindow : AtlasPlot.Interactivity.IFigureWindow
+        {
+            private readonly FigureView view;
+
+            public ViewWindow(FigureView view) { this.view = view; }
+
+            private Window Owner { get { return TopLevel.GetTopLevel(view) as Window; } }
+
+            public bool IsMaximized
+            {
+                get
+                {
+                    Window w = Owner;
+                    return w != null && w.WindowState == WindowState.Maximized;
+                }
+            }
+
+            public void BeginMove()
+            {
+                Window w = Owner;
+                if (w != null && view.lastPress != null) w.BeginMoveDrag(view.lastPress);
+            }
+
+            public void BeginResize(AtlasPlot.Interactivity.WindowEdge edge)
+            {
+                Window w = Owner;
+                if (w != null && view.lastPress != null) w.BeginResizeDrag(ToAvalonia(edge), view.lastPress);
+            }
+
+            private static global::Avalonia.Controls.WindowEdge ToAvalonia(AtlasPlot.Interactivity.WindowEdge edge)
+            {
+                switch (edge)
+                {
+                    case AtlasPlot.Interactivity.WindowEdge.Left: return global::Avalonia.Controls.WindowEdge.West;
+                    case AtlasPlot.Interactivity.WindowEdge.Right: return global::Avalonia.Controls.WindowEdge.East;
+                    case AtlasPlot.Interactivity.WindowEdge.Top: return global::Avalonia.Controls.WindowEdge.North;
+                    case AtlasPlot.Interactivity.WindowEdge.Bottom: return global::Avalonia.Controls.WindowEdge.South;
+                    case AtlasPlot.Interactivity.WindowEdge.TopLeft: return global::Avalonia.Controls.WindowEdge.NorthWest;
+                    case AtlasPlot.Interactivity.WindowEdge.TopRight: return global::Avalonia.Controls.WindowEdge.NorthEast;
+                    case AtlasPlot.Interactivity.WindowEdge.BottomLeft: return global::Avalonia.Controls.WindowEdge.SouthWest;
+                    default: return global::Avalonia.Controls.WindowEdge.SouthEast;
+                }
+            }
+
+            public void Minimize()
+            {
+                Window w = Owner;
+                if (w != null) w.WindowState = WindowState.Minimized;
+            }
+
+            public void ToggleMaximize()
+            {
+                Window w = Owner;
+                if (w != null) w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            }
+
+            public void Close()
+            {
+                Window w = Owner;
+                if (w != null) w.Close();
+            }
         }
 
         /// <summary>The figure shown; its <see cref="AtlasPlot.Figure.Input"/> processor gets the mouse and keys.</summary>
@@ -284,6 +373,7 @@ namespace AtlasPlot.Avalonia
         {
             base.OnPointerPressed(e);
             Focus();
+            lastPress = e;   // a title bar in the figure moves the window with it (BeginMoveDrag)
             PointerPoint point = e.GetCurrentPoint(this);
             Pixel p = ToPixel(point.Position);
             switch (point.Properties.PointerUpdateKind)

@@ -667,5 +667,21 @@ namespace AtlasPlot.Cookbook.Pages
         }
 
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
+
+        [Recipe("A title bar", "TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.")]
+        public static void TitleBarRecipe(Figure figure)
+        {
+            var bar = new TitleBar("Flight viewer — sample.csv")
+            {
+                Icon = AtlasPlot.Icons.IconSource.FromResource(typeof(SampleData).Assembly, "icon-weather.svg"),
+                Style = TitleBarStyle.Accent(),
+            };
+            figure.Add(bar, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
+        }
     }
 }

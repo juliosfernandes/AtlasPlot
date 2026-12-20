@@ -83,6 +83,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
   (`CanExecute`) and an on/off state (`IsChecked`, or `FigureCommand.Toggle`). Ribbon buttons, menu items
   (`new FigureMenuItem(command)`) and quick access buttons show and run it, all grayed out or checked together, and
   a `Ribbon` binds the shortcuts of its commands in the whole figure.
+- `TitleBar` is a window's title bar drawn in the figure (icon, title, minimize, maximize, close). Docked along the
+  top, it moves the window, maximizes it on a double click and runs its buttons through `Figure.Window`, which the
+  WinForms and Avalonia controls give their figure (in a browser there is none, and the buttons only raise
+  `ButtonClicked`). `FigureControl.ReplaceTitleBar()` (WinForms) and `FigureView.ReplaceTitleBar()` (Avalonia) put
+  one in place of the window's own bar; the window is still resized from its edges.
 - `Ribbon` is Office's ribbon: tabs of groups of large, medium and small buttons (plain, toggle, drop-down, split),
   galleries and any control of the figure, an application menu and quick access buttons. Docked along the top, its
   groups shrink and then fold into buttons when the figure is narrow; it minimizes to its tabs, has contextual tabs,

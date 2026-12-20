@@ -45,8 +45,22 @@ namespace AtlasPlot.Interactivity
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;
                     Input.DefersMenuActions = true;
+                    if (Window != null) value.Window = Window;
                 }
                 RequestRedraw();
+            }
+        }
+
+        private IFigureWindow window;
+
+        /// <summary>The window of the control, given to every figure it shows (<see cref="Figure.Window"/>).</summary>
+        public IFigureWindow Window
+        {
+            get { return window; }
+            set
+            {
+                window = value;
+                if (figure != null) figure.Window = value;
             }
         }
 

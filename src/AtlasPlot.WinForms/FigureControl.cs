@@ -70,13 +70,127 @@ namespace AtlasPlot.WinForms
             host.TextEditStarted += (s, session) => BeginNativeEdit(session);
             host.RedrawRequested += (s, e) => PlaceNativeEdit();
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
-            host.CursorChanged += (s, cursor) => { if (surface != null) surface.Cursor = ToCursor(cursor); };
+            host.CursorChanged += (s, cursor) =>
+            {
+                hostCursor = cursor;
+                if (surface != null && !resizeCursor) surface.Cursor = ToCursor(cursor);
+            };
+            host.Window = new FormWindow(this);
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
             timer.Tick += (s, e) => { if (Visible) host.Tick(); };
             timer.Start();
         }
+
+        #region Title bar
+
+        private const int ResizeBorder = 6;
+        private Widgets.TitleBar titleBar;
+        private FigureCursor hostCursor;
+        private bool resizeCursor;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
+
+        /// <summary>
+        /// Replaces the title bar of the form this control is in (put it in the form first, docked to fill it) with a
+        /// <see cref="Widgets.TitleBar"/> drawn in the figure and docked along its top: the form loses its border, and
+        /// the bar takes the form's text and icon, moves it, maximizes it on a double click and has the minimize,
+        /// maximize and close buttons. The form is still resized from its edges, snapped by Windows and minimized from
+        /// the taskbar. Returns the bar, to style it (<see cref="Widgets.TitleBarStyle"/>) or add to it; pass one to use it.
+        /// </summary>
+        public Widgets.TitleBar ReplaceTitleBar(Widgets.TitleBar bar = null)
+        {
+            Form form = FindForm();
+            if (form == null) throw new InvalidOperationException("Put the control in its form before replacing the form's title bar.");
+            if (bar == null) bar = new Widgets.TitleBar(form.Text);
+            if (bar.Icon == null && form.ShowIcon && form.Icon != null) bar.Icon = IconOf(form.Icon);
+            form.TextChanged += (s, e) => { bar.Title = form.Text; host.RequestRedraw(); };
+            form.Resize += (s, e) => host.RequestRedraw();   // the maximize button shows restore when maximized
+            form.FormBorderStyle = FormBorderStyle.None;
+            if (form.IsHandleCreated) AllowTaskbarMinimize(form);
+            form.HandleCreated += (s, e) => AllowTaskbarMinimize(form);
+            if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
+            titleBar = bar;
+            host.RequestRedraw();
+            return bar;
+        }
+
+        // a borderless form keeps the minimize box style, so a click on its taskbar button minimizes it
+        private static void AllowTaskbarMinimize(Form form)
+        {
+            const int GWL_STYLE = -16, WS_MINIMIZEBOX = 0x20000;
+            int style = GetWindowLong(form.Handle, GWL_STYLE);
+            SetWindowLong(form.Handle, GWL_STYLE, style | WS_MINIMIZEBOX);
+        }
+
+        private static Icons.IconSource IconOf(Icon icon)
+        {
+            using (Bitmap bitmap = icon.ToBitmap())
+            using (var stream = new MemoryStream())
+            {
+                bitmap.Save(stream, ImageFormat.Png);
+                return Icons.IconSource.FromImage(SKImage.FromEncodedData(stream.ToArray()));
+            }
+        }
+
+        // the edge or corner of a borderless form under a point of the surface, while the title bar replaces the form's
+        private Interactivity.WindowEdge? EdgeAt(Control c, System.Drawing.Point p)
+        {
+            if (titleBar == null || titleBar.Figure != Figure) return null;
+            Form f = FindForm();
+            if (f == null || f.WindowState != FormWindowState.Normal || f.FormBorderStyle != FormBorderStyle.None) return null;
+            System.Drawing.Point q = f.PointToClient(c.PointToScreen(p));
+            bool left = q.X < ResizeBorder, right = q.X >= f.ClientSize.Width - ResizeBorder;
+            bool top = q.Y < ResizeBorder, bottom = q.Y >= f.ClientSize.Height - ResizeBorder;
+            if (top && left) return Interactivity.WindowEdge.TopLeft;
+            if (top && right) return Interactivity.WindowEdge.TopRight;
+            if (bottom && left) return Interactivity.WindowEdge.BottomLeft;
+            if (bottom && right) return Interactivity.WindowEdge.BottomRight;
+            if (left) return Interactivity.WindowEdge.Left;
+            if (right) return Interactivity.WindowEdge.Right;
+            if (top) return Interactivity.WindowEdge.Top;
+            if (bottom) return Interactivity.WindowEdge.Bottom;
+            return null;
+        }
+
+        private static Cursor ResizeCursorOf(Interactivity.WindowEdge edge)
+        {
+            switch (edge)
+            {
+                case Interactivity.WindowEdge.Left:
+                case Interactivity.WindowEdge.Right: return Cursors.SizeWE;
+                case Interactivity.WindowEdge.Top:
+                case Interactivity.WindowEdge.Bottom: return Cursors.SizeNS;
+                case Interactivity.WindowEdge.TopLeft:
+                case Interactivity.WindowEdge.BottomRight: return Cursors.SizeNWSE;
+                default: return Cursors.SizeNESW;
+            }
+        }
+
+        // over an edge the cursor shows the resize arrows; true if the point is on an edge
+        private bool UpdateResizeCursor(Control c, System.Drawing.Point p)
+        {
+            Interactivity.WindowEdge? edge = EdgeAt(c, p);
+            if (edge.HasValue)
+            {
+                c.Cursor = ResizeCursorOf(edge.Value);
+                resizeCursor = true;
+                return true;
+            }
+            if (resizeCursor)
+            {
+                resizeCursor = false;
+                c.Cursor = ToCursor(hostCursor);
+            }
+            return false;
+        }
+
+        #endregion
 
         /// <summary>The figure shown; its <see cref="AtlasPlot.Figure.Input"/> processor gets the mouse and keys.</summary>
         [Browsable(false)]
@@ -418,6 +532,13 @@ namespace AtlasPlot.WinForms
             c.MouseDown += (s, e) =>
             {
                 c.Focus();
+                // the edges of a borderless form resize it (when the figure's title bar replaces the form's)
+                Interactivity.WindowEdge? edge = e.Button == MouseButtons.Left ? EdgeAt(c, e.Location) : null;
+                if (edge.HasValue)
+                {
+                    host.Window.BeginResize(edge.Value);
+                    return;
+                }
                 Pixel p = new Pixel(e.X, e.Y);
                 if (e.Button == MouseButtons.Left) Send(new UA.LeftMouseDown(p));
                 else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseDown(p));
@@ -430,7 +551,11 @@ namespace AtlasPlot.WinForms
                 else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseUp(p));
                 else if (e.Button == MouseButtons.Middle) Send(new UA.MiddleMouseUp(p));
             };
-            c.MouseMove += (s, e) => Send(new UA.MouseMove(new Pixel(e.X, e.Y)));
+            c.MouseMove += (s, e) =>
+            {
+                if (UpdateResizeCursor(c, e.Location)) return;
+                Send(new UA.MouseMove(new Pixel(e.X, e.Y)));
+            };
             c.MouseLeave += (s, e) => Send(new UA.MouseLeave());
             c.MouseWheel += (s, e) =>
             {

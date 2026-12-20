@@ -87,6 +87,7 @@
   <ItemGroup>
     <Compile Include="FigureControl.cs" />
     <Compile Include="FigureInspector.cs" />
+    <Compile Include="FormWindow.cs" />
     <Compile Include="Inspection\Adapters.cs" />
     <Compile Include="Inspection\Editors.cs" />
     <Compile Include="Inspection\InspectedObject.cs" />
