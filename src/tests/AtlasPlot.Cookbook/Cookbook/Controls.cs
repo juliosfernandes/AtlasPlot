@@ -233,7 +233,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(popup.ItemRect("Red")));
         }
 
-        [Recipe("A menu bar and a dropdown", "MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle; here the View menu is open and the mouse is on Grid.")]
+        [Recipe("A menu bar and a dropdown", "MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
         public static void MenuBarAndDropdown(Figure figure)
         {
             var bar = new MenuBar(
@@ -249,9 +249,9 @@ namespace AtlasPlot.Cookbook.Pages
                     FigureMenuItem.Separator(),
                     new FigureMenuItem("Autoscale", null) { Shortcut = "Home" }),
                 FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
-            figure.Add(bar, new FigureRect(0, 0, 1, 0.075));
+            figure.Add(bar, DockPlacement.Top);
 
-            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0.08, 1, 0.92));
+            Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var colormap = new MenuButton("Colormap", new FigureMenuItem("Viridis", null), new FigureMenuItem("Turbo", null), new FigureMenuItem("Gray", null))
             {

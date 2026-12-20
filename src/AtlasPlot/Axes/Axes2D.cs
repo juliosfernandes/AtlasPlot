@@ -44,28 +44,45 @@ namespace AtlasPlot
             plot.Grid.MinorLineColor = ScottPlot.Color.FromHex("#EFEFEF");
             plot.Grid.MinorLineWidth = 1;
 
-            foreach (ScottPlot.IAxis axis in new ScottPlot.IAxis[] { plot.Axes.Bottom, plot.Axes.Left })
-            {
-                var numeric = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
-                if (numeric != null) numeric.MinorTickGenerator = new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
+        }
 
-                // a negative length draws the tick marks inward, into the data area
-                axis.MajorTickStyle.Length = -MajorTickLength;
-                // no minor tick marks: the minor positions only place the minor grid lines
-                axis.MinorTickStyle.Length = 0;
-                axis.MinorTickStyle.Color = ScottPlot.Colors.Transparent;
-            }
+        private readonly System.Collections.Generic.HashSet<ScottPlot.IAxis> styled = new System.Collections.Generic.HashSet<ScottPlot.IAxis>();
+
+        // every axis gets the same look, the left and bottom ones and the right, top and added ones alike, the first time
+        // it is drawn (so axes added later, as a right axis for a second Y scale, get it too)
+        private void StyleAxes()
+        {
+            foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes())
+                if (styled.Add(axis)) StyleAxis(axis);
+        }
+
+        private static void StyleAxis(ScottPlot.IAxis axis)
+        {
+            var numeric = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
+            if (numeric != null) numeric.MinorTickGenerator = new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
+
+            // a negative length draws the tick marks inward, into the data area
+            axis.MajorTickStyle.Length = -MajorTickLength;
+            // no minor tick marks: the minor positions only place the minor grid lines
+            axis.MinorTickStyle.Length = 0;
+            axis.MinorTickStyle.Color = ScottPlot.Colors.Transparent;
 
             // ScottPlot places tick labels past the tick's end: with inward ticks, move them back outside the frame
-            plot.Axes.Bottom.TickLabelStyle.OffsetY = MajorTickLength + 2;
-            plot.Axes.Left.TickLabelStyle.OffsetX = -MajorTickLength;
-            // the bottom axis measures its height with the (now negative) tick length: give the axis label that room back
-            var bottom = plot.Axes.Bottom as ScottPlot.AxisPanels.AxisBase;
-            if (bottom != null)
+            switch (axis.Edge)
             {
-                ScottPlot.PixelPadding padding = bottom.PaddingBetweenTickAndAxisLabels;
-                padding.Top += 2 * MajorTickLength + 2;
-                bottom.PaddingBetweenTickAndAxisLabels = padding;
+                case ScottPlot.Edge.Bottom: axis.TickLabelStyle.OffsetY = MajorTickLength + 2; break;
+                case ScottPlot.Edge.Top: axis.TickLabelStyle.OffsetY = -(MajorTickLength + 2); break;
+                case ScottPlot.Edge.Left: axis.TickLabelStyle.OffsetX = -MajorTickLength; break;
+                case ScottPlot.Edge.Right: axis.TickLabelStyle.OffsetX = MajorTickLength; break;
+            }
+            // a horizontal axis measures its height with the (now negative) tick length: give its label that room back
+            var horizontal = axis as ScottPlot.AxisPanels.AxisBase;
+            if (horizontal != null && (axis.Edge == ScottPlot.Edge.Bottom || axis.Edge == ScottPlot.Edge.Top))
+            {
+                ScottPlot.PixelPadding padding = horizontal.PaddingBetweenTickAndAxisLabels;
+                if (axis.Edge == ScottPlot.Edge.Bottom) padding.Top += 2 * MajorTickLength + 2;
+                else padding.Bottom += 2 * MajorTickLength + 2;
+                horizontal.PaddingBetweenTickAndAxisLabels = padding;
             }
         }
 
@@ -134,6 +151,7 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
+            StyleAxes();
             if (SharedX != null && !SharedX.Initialized) InitializeLink(SharedX, true);
             if (SharedY != null && !SharedY.Initialized) InitializeLink(SharedY, false);
             canvas.Save();
@@ -181,8 +199,72 @@ namespace AtlasPlot
         public void Zoom(double factor, Pixel center)
         {
             EnsureLaidOut();
-            Plot.Axes.Zoom(center, factor, factor);
+            // over an axis (its tick labels or its label), only that axis zooms
+            AxesPartHit part = PartAt(center);
+            if (part.IsAxis && part.Axis != null && factor > 0)
+            {
+                ScottPlot.IAxis axis = part.Axis;
+                ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
+                bool horizontal = axis.Edge == ScottPlot.Edge.Bottom || axis.Edge == ScottPlot.Edge.Top;
+                double c = axis.GetCoordinate(horizontal ? center.X : center.Y, data);
+                double min = axis.Min, max = axis.Max;
+                axis.Min = c - (c - min) / factor;
+                axis.Max = c + (max - c) / factor;
+            }
+            else Plot.Axes.Zoom(center, factor, factor);
             PushLimits();
+        }
+
+        /// <inheritdoc/>
+        public override AxesPartHit PartAt(Pixel pixel)
+        {
+            PixelRect r = LastRect;
+            if (!r.Contains(pixel)) return new AxesPartHit(this, AxesPart.None);
+            EnsureLaidOut();
+            ScottPlot.PixelRect d = Plot.RenderManager.LastRender.DataRect;
+            if (pixel.X >= d.Left && pixel.X <= d.Right && pixel.Y >= d.Top && pixel.Y <= d.Bottom)
+                return new AxesPartHit(this, AxesPart.DataArea);
+            ScottPlot.IAxis axis = null;
+            try { axis = Plot.GetAxis(pixel); } catch (Exception) { }
+            if (axis != null)
+            {
+                // the label is the outer band of the axis, as thick as its text
+                string label = axis.Label != null ? axis.Label.Text : null;
+                float band = string.IsNullOrEmpty(label) ? 0 : axis.Label.FontSize + 8;
+                float outer;
+                switch (axis.Edge)
+                {
+                    case ScottPlot.Edge.Left: outer = pixel.X - r.Left; break;
+                    case ScottPlot.Edge.Right: outer = r.Right - pixel.X; break;
+                    case ScottPlot.Edge.Top: outer = pixel.Y - r.Top; break;
+                    default: outer = r.Bottom - pixel.Y; break;
+                }
+                bool sharedEdge = Plot.Axes.GetAxes(axis.Edge).Count() > 1;
+                return new AxesPartHit(this, band > 0 && outer <= band && !sharedEdge ? AxesPart.AxisLabel : AxesPart.TickLabels, axis);
+            }
+            if (pixel.Y < d.Top && pixel.X >= d.Left && pixel.X <= d.Right) return new AxesPartHit(this, AxesPart.Title);
+            return new AxesPartHit(this, AxesPart.Margin);
+        }
+
+        /// <summary>
+        /// Keeps the grid lines of the left and right Y axes on the same lines, as MATLAB's <c>plotyy</c>: when the axes
+        /// scale themselves to their data, both get nice limits with the same number of intervals (3 to 10), each a nice
+        /// step (1, 2, 2.5 or 5 × a power of ten), chosen to waste the least room. Off by default.
+        /// </summary>
+        public bool AlignYAxes
+        {
+            get { return Plot.Axes.AutoScaler is AlignedAutoScaler; }
+            set
+            {
+                bool aligned = AlignYAxes;
+                if (value && !aligned) Plot.Axes.AutoScaler = new AlignedAutoScaler(Plot.Axes.AutoScaler);
+                else if (!value && aligned)
+                {
+                    var scaler = (AlignedAutoScaler)Plot.Axes.AutoScaler;
+                    Plot.Axes.AutoScaler = scaler.Inner;
+                    scaler.Release(Plot);
+                }
+            }
         }
 
         /// <inheritdoc/>
@@ -306,6 +388,19 @@ namespace AtlasPlot
         {
             EnsureLaidOut();
             foreach (ISelectableRegion s in Capable<ISelectableRegion>()) s.SelectRegion(rectangle, deselect);
+        }
+
+        /// <inheritdoc/>
+        public override void PreviewSelectRegion(PixelRect rectangle, bool deselect)
+        {
+            EnsureLaidOut();
+            foreach (ISelectionPreview s in Capable<ISelectionPreview>()) s.PreviewRegion(rectangle, deselect);
+        }
+
+        /// <inheritdoc/>
+        public override void EndSelectionPreview()
+        {
+            foreach (ISelectionPreview s in Capable<ISelectionPreview>()) s.EndPreview();
         }
 
         private IDraggable dragged;

@@ -19,6 +19,7 @@ namespace AtlasPlot.Widgets
     {
         private const float ButtonSize = 22;
         private bool collapsed, moving;
+        private int pressedButton = -1;   // the collapse (0) or close (1) button held down
         private Pixel grab;
         private float grabX, grabY;
         private int hoverButton = -1;   // 0 collapse, 1 close
@@ -138,15 +139,28 @@ namespace AtlasPlot.Widgets
                 }
                 return InputResult.Primary;
             }
-            if (button == null || button.Button != MouseButton.Left || !button.IsPressed) return InputResult.Consumed;
-            int b = ButtonAt(pixel);
-            if (b == 0) { collapsed = !collapsed; return InputResult.Done; }
-            if (b == 1)
+            // the buttons act when released over them, and keep the whole click: the release must not reach what is
+            // under the window once it closes (a player bar would pause)
+            if (pressedButton >= 0)
             {
+                if (button == null || button.IsPressed) return InputResult.Primary;
+                int held = pressedButton;
+                pressedButton = -1;
+                HeaderHeld = false;
+                if (ButtonAt(pixel) != held) return InputResult.Done;
+                if (held == 0) { collapsed = !collapsed; return InputResult.Done; }
                 IsVisible = false;
                 EventHandler handler = Closed;
                 if (handler != null) handler(this, EventArgs.Empty);
                 return InputResult.Done;
+            }
+            if (button == null || button.Button != MouseButton.Left || !button.IsPressed) return InputResult.Consumed;
+            int b = ButtonAt(pixel);
+            if (b >= 0)
+            {
+                pressedButton = b;
+                HeaderHeld = true;
+                return InputResult.Primary;
             }
             moving = true;
             HeaderHeld = true;

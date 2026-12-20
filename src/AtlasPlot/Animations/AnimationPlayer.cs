@@ -217,7 +217,9 @@ namespace AtlasPlot.Animations
 
         /// <summary>
         /// Writes the whole figure as a video of <paramref name="width"/> × <paramref name="height"/> pixels at
-        /// <see cref="FrameRate"/>: MP4 (H.264, with Media Foundation on Windows, else ffmpeg) or GIF, by the file extension.
+        /// <see cref="FrameRate"/> (a GIF at 25 frames a second at most): MP4 (H.264, with Media Foundation on Windows, else
+        /// ffmpeg) or GIF, by the file extension. The video plays at <see cref="Speed"/>: at 2 it lasts half the
+        /// animation and has half the frames.
         /// Elements that are not exported (<see cref="FigureElement.IsExported"/>) are left out of the frames, as the
         /// player bars are by default; with <paramref name="includePlayerBar"/> true the bars are drawn in every frame,
         /// playing, at the frame's time (a video that shows the player, for documentation). <paramref name="progress"/> gets the fraction done (0 to 1). The player's time is left as it was.
@@ -240,7 +242,11 @@ namespace AtlasPlot.Animations
             try
             {
                 double fps = Math.Max(1, FrameRate);
-                int frames = Math.Max(1, (int)Math.Ceiling(Duration * fps) + 1);
+                // a GIF cannot show more than 50 frames a second (2 hundredths each) and gets large fast: 25 at most
+                if (string.Equals(System.IO.Path.GetExtension(path), ".gif", StringComparison.OrdinalIgnoreCase)) fps = Math.Min(fps, 25);
+                // the video plays at the player's speed: twice as fast is half as long, with half the frames to draw
+                double speed = Speed > 0 ? Speed : 1;
+                int frames = Math.Max(1, (int)Math.Ceiling(Duration / speed * fps) + 1);
                 var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
                 var rgba = new byte[width * height * 4];
                 // the 3D views take their export size (the axes' rectangles, then a first frame) before the cameras are fitted
@@ -252,7 +258,7 @@ namespace AtlasPlot.Animations
                 {
                     for (int i = 0; i < frames; i++)
                     {
-                        double t = Math.Min(Duration, i / fps);
+                        double t = Math.Min(Duration, i * speed / fps);
                         ApplyAt(t);
                         if (includePlayerBar) ExportFrameTime = t;
                         using (SKImage image = Figure.GetImage(width, height))

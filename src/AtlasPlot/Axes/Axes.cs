@@ -48,6 +48,41 @@ namespace AtlasPlot
         /// <summary>The coordinate system of this axes.</summary>
         public abstract CoordinateSystem CoordinateSystem { get; }
 
+        private readonly System.Collections.Generic.HashSet<Interactivity.FigureIntent> disabled =
+            new System.Collections.Generic.HashSet<Interactivity.FigureIntent>();
+
+        /// <summary>
+        /// Turns off what the user can do in this axes, as MATLAB's <c>disableDefaultInteractivity</c> or matplotlib's
+        /// <c>set_navigate(False)</c>: the gestures bound to these intents (<c>FigureIntent.Pan</c>, <c>Zoom</c>,
+        /// <c>Rotate</c>, <c>SelectRegion</c>...) do nothing here. Code can still change the axes.
+        /// </summary>
+        public void Disable(params Interactivity.FigureIntent[] intents)
+        {
+            foreach (Interactivity.FigureIntent intent in intents) if (intent != null) disabled.Add(intent);
+        }
+
+        /// <summary>Turns back on intents turned off with <see cref="Disable"/> (none given: all of them).</summary>
+        public void Enable(params Interactivity.FigureIntent[] intents)
+        {
+            if (intents == null || intents.Length == 0) disabled.Clear();
+            else foreach (Interactivity.FigureIntent intent in intents) disabled.Remove(intent);
+        }
+
+        /// <summary>Whether the user can do <paramref name="intent"/> in this axes (not turned off with <see cref="Disable"/>).</summary>
+        public bool IsEnabled(Interactivity.FigureIntent intent) { return intent == null || !disabled.Contains(intent); }
+
+        /// <summary>False to turn off every gesture in this axes (pan, zoom, rotate, selection, dragging); default true.</summary>
+        public bool IsInteractive { get; set; } = true;
+
+        /// <summary>
+        /// The part of this axes under <paramref name="pixel"/> (figure pixels): the data area, the tick labels or the
+        /// label of an axis (and which axis), the title, or a margin. A 3D axes tells only its view (the data area).
+        /// </summary>
+        public virtual AxesPartHit PartAt(Pixel pixel)
+        {
+            return new AxesPartHit(this, LastRect.Contains(pixel) ? AxesPart.DataArea : AxesPart.None);
+        }
+
         /// <inheritdoc/>
         public override string ToString()
         {
@@ -84,6 +119,19 @@ namespace AtlasPlot
 
         /// <summary>Selects (or, with <paramref name="deselect"/>, deselects) the items inside <paramref name="rectangle"/> (figure pixels).</summary>
         public virtual void SelectRegion(PixelRect rectangle, bool deselect)
+        {
+        }
+
+        /// <summary>
+        /// Shows what <see cref="SelectRegion"/> would select (or deselect) in <paramref name="rectangle"/>, without
+        /// selecting it: the plottables that can (<see cref="ISelectionPreview"/>) show it while the rectangle is dragged.
+        /// </summary>
+        public virtual void PreviewSelectRegion(PixelRect rectangle, bool deselect)
+        {
+        }
+
+        /// <summary>Ends <see cref="PreviewSelectRegion"/>: the plottables show their selection as it is.</summary>
+        public virtual void EndSelectionPreview()
         {
         }
 

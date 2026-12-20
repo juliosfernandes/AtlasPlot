@@ -24,6 +24,11 @@ coordinate system of its own.
 | cylindrical, spherical | 3D transformations | planned |
 
 Every axes derives from `Axes`: `Placement`, `ZOrder`, `IsVisible` and `CoordinateSystem` work the same for all of them.
+
+Every axis of an `Axes2D` has the same look, the left and bottom ones and the right, top and added ones: a second Y
+scale on `plot.Axes.Right` matches the left. `AlignYAxes = true` keeps the grid lines of the two Y axes on the same
+lines, as MATLAB's `plotyy`: when the axes scale to their data, both get nice limits with the same number of
+intervals.
 See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([3D: Quickstart](cookbook/3d-quickstart.md) and the pages after it).
 
 ## ScottPlot and AtlasPlot names

@@ -239,5 +239,43 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
         }
+
+        [Recipe("Zoom one axis with the wheel", "The wheel over the data area zooms both axes around the mouse; over an axis (its tick labels or its label) it zooms that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches over the left axis: only Y zoomed in.")]
+        public static void ZoomOneAxis(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            axes.Plot.Axes.Left.Label.Text = "amplitude";
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
+            for (int i = 0; i < 3; i++) input.Process(new MouseWheelUp(overLeftAxis));
+            axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
+        }
+
+        [Recipe("Turn gestures off in one axes", "Disable(intents) turns off what the user can do in one axes (FigureIntent.Pan, Zoom, Rotate, SelectRegion, DragItem...), as MATLAB's disableDefaultInteractivity; IsInteractive = false turns off every gesture but the context menu. Code can still change the axes. Here the same drag and wheel in both axes: the left one moved, the right one, with Pan and Zoom off, did not.")]
+        public static void DisableGestures(Figure figure)
+        {
+            Axes2D[,] axes = figure.Subplots(1, 2, () => new Axes2D());
+            Axes2D free = axes[0, 0], locked = axes[0, 1];
+            free.Plot.Add.Signal(SampleData.Sin(100, amplitude: 3));
+            locked.Plot.Add.Signal(SampleData.Sin(100, amplitude: 3));
+            free.Plot.Title("pan and zoom");
+            locked.Plot.Title("Pan and Zoom disabled");
+            locked.Disable(FigureIntent.Pan, FigureIntent.Zoom);
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));
+            foreach (Axes2D a in new[] { free, locked })
+            {
+                Pixel mid = new Pixel(a.LastRect.Left + a.LastRect.Width / 2, a.LastRect.Top + a.LastRect.Height / 2);
+                input.Process(new MiddleMouseDown(mid));   // the middle button pans
+                input.Process(new MouseMove(new Pixel(mid.X + 30, mid.Y + 20)));
+                input.Process(new MouseMove(new Pixel(mid.X + 60, mid.Y + 40)));
+                input.Process(new MiddleMouseUp(new Pixel(mid.X + 60, mid.Y + 40)));
+                for (int i = 0; i < 2; i++) input.Process(new MouseWheelUp(mid));
+            }
+        }
     }
 }

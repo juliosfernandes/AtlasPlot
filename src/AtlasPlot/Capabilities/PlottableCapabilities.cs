@@ -46,6 +46,19 @@ namespace AtlasPlot
         void SelectRegion(PixelRect region, bool deselect);
     }
 
+    /// <summary>
+    /// A plottable that shows what a selection rectangle would select while it is dragged, before the button is
+    /// released: the points it would add or remove look selected or not already.
+    /// </summary>
+    public interface ISelectionPreview : ISelectableRegion
+    {
+        /// <summary>Shows the selection as if <paramref name="region"/> were selected (or deselected), without changing it.</summary>
+        void PreviewRegion(PixelRect region, bool deselect);
+
+        /// <summary>Shows the selection as it is again.</summary>
+        void EndPreview();
+    }
+
     /// <summary>The plottable highlights the item under the mouse.</summary>
     public interface IHighlightable
     {

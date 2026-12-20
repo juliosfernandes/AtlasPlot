@@ -41,6 +41,7 @@ namespace AtlasPlot.Interactivity
             pressedButton = null;
             dragDecided = false;
             drag = null;
+            if (target != null) target.EndSelectionPreview();
             input.Figure.Remove(overlay);
         }
 
@@ -174,6 +175,7 @@ namespace AtlasPlot.Interactivity
                 if (binding.Intent.Drag == DragKind.Rectangle)
                 {
                     input.Figure.Remove(overlay);
+                    if (target != null) target.EndSelectionPreview();
                     bool forward = button.Pixel.X >= start.X;
                     FigureIntent intent = forward || binding.Intent.Reverse == null ? binding.Intent : binding.Intent.Reverse;
                     FigureActionEventArgs args = Args(binding, target, button.Pixel, pressModifiers);
@@ -219,6 +221,10 @@ namespace AtlasPlot.Interactivity
             overlay.LineColor = style.LineColor;
             overlay.LineWidth = style.LineWidth;
             if (overlay.Figure != input.Figure) input.Figure.Add(overlay, overlay.Placement);
+            // what the rectangle would select shows while it is dragged
+            bool selecting = intent == FigureIntent.SelectRegion || intent == FigureIntent.DeselectRegion;
+            if (selecting && target != null && target.IsInteractive && target.IsEnabled(intent))
+                target.PreviewSelectRegion(overlay.Rect, intent == FigureIntent.DeselectRegion);
         }
 
         // the rectangle from where the drag began, kept inside the axes it began in
