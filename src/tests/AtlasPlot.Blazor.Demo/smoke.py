@@ -5,6 +5,7 @@ property inspector redraws the figure.
 Usage: python smoke.py http://localhost:8000/ screenshot.png. Exit code 1 on failure."""
 import io
 import os
+import time
 import sys
 
 from PIL import Image
@@ -103,6 +104,28 @@ with sync_playwright() as p:
 
     def canvas_png():
         return phone.query_selector('canvas').screenshot()
+
+    # the first page's animation exported on the phone: the page must stay alive (the progress shows) and a file come
+    pbox = phone.query_selector('canvas').bounding_box()
+    px, py = pbox['x'] + pbox['width'] - 62, pbox['y'] + pbox['height'] - 18   # the player bar's export button
+    phone.mouse.move(px, py)
+    phone.wait_for_timeout(800)
+    phone_export, progress_seen, t0 = False, False, time.time()
+    try:
+        with phone.expect_download(timeout=300000) as download:
+            phone.tap('canvas', position={'x': pbox['width'] - 62, 'y': pbox['height'] - 18})
+            try:
+                phone.wait_for_selector('text=Exporting GIF', timeout=20000)
+                progress_seen = True
+            except Exception:
+                pass
+        size = os.path.getsize(download.value.path())
+        phone_export = size > 1000
+        print('phone export of the first page: %d bytes in %.0f s; progress %s' % (
+            size, time.time() - t0, 'shown' if progress_seen else 'NOT shown'))
+    except Exception as e:
+        print('phone export: no file was downloaded (%s)' % str(e).splitlines()[0])
+    failed = failed or not phone_export or not progress_seen
 
     phone.tap('.menu-button')
     phone.wait_for_timeout(400)

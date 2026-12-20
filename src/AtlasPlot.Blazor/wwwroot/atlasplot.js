@@ -1,11 +1,15 @@
 // Browser helpers of AtlasPlot.Blazor's FigureView.
-export function download(name, mime, base64) {
+export async function download(name, mime, data) {
+    const blob = new Blob([await data.arrayBuffer()], { type: mime });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = 'data:' + mime + ';base64,' + base64;
+    a.href = url;
     a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
+    // the browser needs the URL until the download has started
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export function dispose(element) {

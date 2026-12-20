@@ -52,12 +52,14 @@ namespace AtlasPlot.Blazor
         {
             host.RedrawRequested += (s, e) =>
             {
+                // while exporting the figure belongs to the export: the canvas keeps its frame, the bar shows the progress
+                if (host.IsExporting) { shouldRender = true; StateHasChanged(); return; }
                 if (useGl) { if (glContext != null) glContext.InvokeVoid("requestFrame"); }
                 else if (canvas != null) canvas.Invalidate();
             };
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) { menu = e; shouldRender = true; } };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, "animation.gif"); };
-            // WebAssembly runs one thread: the export encodes each frame right after drawing it
+            // WebAssembly runs one thread: the export draws and encodes a frame at a time, giving the page back between frames
             host.SingleThreaded = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
             host.CursorChanged += (s, c) => { cursorCss = ToCss(c); shouldRender = true; StateHasChanged(); };
@@ -200,6 +202,14 @@ namespace AtlasPlot.Blazor
             b.CloseElement();
 
             if (menu != null) BuildMenu(b);
+            if (host.IsExporting)
+            {
+                b.OpenElement(60, "div");
+                b.AddAttribute(61, "style", "position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;"
+                    + "background:rgba(0,0,0,0.75);color:#fff;font:14px sans-serif;pointer-events:none;white-space:nowrap");
+                b.AddContent(62, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting GIF… {0:0}%", 100 * host.ExportProgress));
+                b.CloseElement();
+            }
             b.CloseElement();
         }
 
@@ -347,7 +357,7 @@ namespace AtlasPlot.Blazor
         private void OnPaintSurface(SKPaintSurfaceEventArgs e)
         {
             int w = e.Info.Width, h = e.Info.Height;
-            if (w < 1 || h < 1) return;
+            if (w < 1 || h < 1 || host.IsExporting) return;
             if (w != width || h != height)
             {
                 width = w;
@@ -428,7 +438,7 @@ namespace AtlasPlot.Blazor
         [JSInvokable]
         public void RenderGlFrame(int w, int h, double scale)
         {
-            if (!useGl || glRenderer == null || w < 1 || h < 1) return;
+            if (!useGl || glRenderer == null || w < 1 || h < 1 || host.IsExporting) return;
             if (w != width || h != height)
             {
                 width = w;
@@ -844,20 +854,57 @@ namespace AtlasPlot.Blazor
                     default: host.Figure.SavePng(path, w, h); mime = "image/png"; break;
                 }
             }
-            await module.InvokeVoidAsync("download", fileName, mime, Convert.ToBase64String(File.ReadAllBytes(path)));
+            await DownloadFileAsync(path, fileName, mime);
+        }
+
+        // hands the file to the browser as a Blob (a data: URL of a few megabytes fails on phones)
+        private async Task DownloadFileAsync(string path, string fileName, string mime)
+        {
+            using (var stream = File.OpenRead(path))
+            using (var data = new DotNetStreamReference(stream))
+                await module.InvokeVoidAsync("download", fileName, mime, data);
+            File.Delete(path);
         }
 
         /// <summary>
-        /// Exports the animation of <paramref name="overlay"/>'s player as a GIF at the component's size and downloads
-        /// it. The browser runs it on its one thread: the page waits until it is done.
+        /// Exports the animation of <paramref name="overlay"/>'s player as a GIF and downloads it: at the component's
+        /// size, but at most <see cref="ExportMaxSize"/> pixels on the longer side and <see cref="ExportMaxFrameRate"/>
+        /// frames a second, since the browser draws and encodes on its one thread. The page stays alive and shows the
+        /// progress.
         /// </summary>
         public async Task ExportAnimationAsync(PlayerOverlay overlay, string fileName)
         {
             if (module == null || overlay == null || host.IsExporting) return;
+            int w = Math.Max(2, width), h = Math.Max(2, height);
+            double fit = Math.Min(1, ExportMaxSize / (double)Math.Max(w, h));
+            w = Math.Max(2, (int)(w * fit));
+            h = Math.Max(2, (int)(h * fit));
             string path = Path.Combine(Path.GetTempPath(), "atlasplot-export.gif");
-            await host.ExportAsync(overlay, path, Math.Max(2, width), Math.Max(2, height), a => { var task = InvokeAsync(a); });
-            await module.InvokeVoidAsync("download", fileName, "image/gif", Convert.ToBase64String(File.ReadAllBytes(path)));
+            try
+            {
+                shouldRender = true;
+                StateHasChanged();
+                await host.ExportAsync(overlay, path, w, h, a => { var task = InvokeAsync(a); }, ExportMaxFrameRate);
+                shouldRender = true;
+                StateHasChanged();
+                await DownloadFileAsync(path, fileName, "image/gif");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("AtlasPlot: export failed: " + ex);
+                LastRenderError = ex;
+                shouldRender = true;
+                StateHasChanged();
+            }
         }
+
+        /// <summary>The longest side of an exported animation, in pixels (640).</summary>
+        [Parameter]
+        public int ExportMaxSize { get; set; } = 640;
+
+        /// <summary>The most frames a second of an exported animation (15).</summary>
+        [Parameter]
+        public double ExportMaxFrameRate { get; set; } = 15;
 
         /// <summary>Shows the component on the whole screen, or leaves (the browser's Escape also leaves).</summary>
         public async Task ToggleFullscreenAsync()
