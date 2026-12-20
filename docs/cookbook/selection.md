@@ -14,6 +14,7 @@ Recipes on this page:
 - [Select points in 3D with a rectangle](#selection-select-region3-d)
 - [Highlight in 3D](#selection-hover3-d)
 - [Delete the selected points](#selection-delete-selected)
+- [A preview while dragging](#selection-selection-preview)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -193,6 +194,28 @@ input.ActionStarting += (sender, e) =>
 
 Simulate.Drag(input, new Pixel(250, 150), new Pixel(420, 320), Key.Control);   // select
 Simulate.Key(input, Key.Delete, new Pixel(320, 240));                          // delete
+```
+
+<a id="selection-selection-preview"></a>
+
+## A preview while dragging
+
+While the selection rectangle is dragged, the points it would select already look selected (and, dragged from right to left, the points it would deselect already look deselected): Scatter2D and the 3D scatter show the preview (ISelectionPreview), and nothing is selected until the button is released. Here the button is still down.
+
+<img src="../images/cookbook/selection-selection-preview.png" alt="A preview while dragging">
+
+<sub>[PNG](../images/cookbook/selection-selection-preview.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectionPreview`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+axes.Plot.Title("dragging: " + points.SelectedIndices.Count + " selected so far");
+
+var input = figure.Input;
+input.Process(new KeyDown(Key.Control));
+input.Process(new LeftMouseDown(new Pixel(250, 150)));
+input.Process(new MouseMove(new Pixel(330, 230)));
+input.Process(new MouseMove(new Pixel(430, 330)));   // still held: the preview shows
 ```
 
 ---
