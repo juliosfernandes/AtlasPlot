@@ -77,6 +77,7 @@ namespace AtlasPlot.WinForms
             };
             host.Window = new FormWindow(this);
             host.ExportRenderer = CreateGlExportRenderer;
+            host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
@@ -709,7 +710,7 @@ namespace AtlasPlot.WinForms
 
         /// <summary>
         /// Asks for a file name and exports the animation of <paramref name="overlay"/>'s player at the control's
-        /// size: MP4 or GIF by the extension. The control is frozen meanwhile, with the progress on the player bar.
+        /// size: MP4 or GIF by the extension. The control is frozen meanwhile, with the progress shown over it.
         /// </summary>
         public void ExportAnimationWithDialog(PlayerOverlay overlay)
         {
@@ -739,6 +740,38 @@ namespace AtlasPlot.WinForms
                                     MessageBoxButtons.OK, MessageBoxIcon.Warning))),
                     System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
             return export;
+        }
+
+        private Label exportLabel;
+
+        // the progress of an export, in a small label over the frozen frame (the figure belongs to the export meanwhile,
+        // and an OpenGL surface cannot draw at all, so it is a child window of its own)
+        private void ShowExportProgress()
+        {
+            if (!host.IsExporting)
+            {
+                if (exportLabel != null) exportLabel.Visible = false;
+                return;
+            }
+            if (surface == null) return;
+            if (exportLabel == null)
+            {
+                exportLabel = new Label
+                {
+                    AutoSize = true,
+                    BackColor = System.Drawing.Color.FromArgb(40, 40, 40),
+                    ForeColor = System.Drawing.Color.White,
+                    Padding = new Padding(12, 6, 12, 6),
+                    Font = new System.Drawing.Font("Segoe UI", 10f),
+                };
+            }
+            if (exportLabel.Parent != surface) surface.Controls.Add(exportLabel);
+            exportLabel.Text = host.ExportProgressText;
+            exportLabel.Location = new System.Drawing.Point(
+                Math.Max(0, (surface.ClientSize.Width - exportLabel.Width) / 2),
+                Math.Max(0, surface.ClientSize.Height - exportLabel.Height - 16));
+            exportLabel.Visible = true;
+            exportLabel.BringToFront();
         }
 
         /// <summary>Shows the control alone on the whole screen, or puts it back (Escape also leaves).</summary>
