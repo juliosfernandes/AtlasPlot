@@ -128,6 +128,15 @@ namespace AtlasPlot.Interactivity
             }
         }
 
+        // the modifiers a mouse event says are held: they count even when their key presses went elsewhere (the view
+        // got the focus after Shift was pressed, a page had it)
+        internal void SetModifiers(bool shift, bool control, bool alt)
+        {
+            if (shift) pressed.Add(Key.Shift); else pressed.Remove(Key.Shift);
+            if (control) pressed.Add(Key.Control); else pressed.Remove(Key.Control);
+            if (alt) pressed.Add(Key.Alt); else pressed.Remove(Key.Alt);
+        }
+
         /// <summary>Updates the state from a key action; other actions are ignored.</summary>
         public void Process(IUserAction action)
         {

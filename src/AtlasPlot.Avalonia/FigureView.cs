@@ -383,6 +383,13 @@ namespace AtlasPlot.Avalonia
             return new Pixel((float)p.X * k, (float)p.Y * k);
         }
 
+        // a mouse action with the modifiers its event says are held
+        private void Send(IUserAction action, PointerEventArgs e)
+        {
+            KeyModifiers m = e.KeyModifiers;
+            host.Send(action, (m & KeyModifiers.Shift) != 0, (m & KeyModifiers.Control) != 0, (m & KeyModifiers.Alt) != 0);
+        }
+
         /// <inheritdoc/>
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
@@ -393,9 +400,9 @@ namespace AtlasPlot.Avalonia
             Pixel p = ToPixel(point.Position);
             switch (point.Properties.PointerUpdateKind)
             {
-                case PointerUpdateKind.LeftButtonPressed: host.Send(new UA.LeftMouseDown(p)); break;
-                case PointerUpdateKind.RightButtonPressed: host.Send(new UA.RightMouseDown(p)); break;
-                case PointerUpdateKind.MiddleButtonPressed: host.Send(new UA.MiddleMouseDown(p)); break;
+                case PointerUpdateKind.LeftButtonPressed: Send(new UA.LeftMouseDown(p), e); break;
+                case PointerUpdateKind.RightButtonPressed: Send(new UA.RightMouseDown(p), e); break;
+                case PointerUpdateKind.MiddleButtonPressed: Send(new UA.MiddleMouseDown(p), e); break;
             }
             e.Handled = true;
         }
@@ -408,9 +415,9 @@ namespace AtlasPlot.Avalonia
             Pixel p = ToPixel(point.Position);
             switch (point.Properties.PointerUpdateKind)
             {
-                case PointerUpdateKind.LeftButtonReleased: host.Send(new UA.LeftMouseUp(p)); break;
-                case PointerUpdateKind.RightButtonReleased: host.Send(new UA.RightMouseUp(p)); break;
-                case PointerUpdateKind.MiddleButtonReleased: host.Send(new UA.MiddleMouseUp(p)); break;
+                case PointerUpdateKind.LeftButtonReleased: Send(new UA.LeftMouseUp(p), e); break;
+                case PointerUpdateKind.RightButtonReleased: Send(new UA.RightMouseUp(p), e); break;
+                case PointerUpdateKind.MiddleButtonReleased: Send(new UA.MiddleMouseUp(p), e); break;
             }
             e.Handled = true;
         }
@@ -419,7 +426,7 @@ namespace AtlasPlot.Avalonia
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
-            host.Send(new UA.MouseMove(ToPixel(e.GetPosition(this))));
+            Send(new UA.MouseMove(ToPixel(e.GetPosition(this))), e);
         }
 
         /// <inheritdoc/>
@@ -434,8 +441,8 @@ namespace AtlasPlot.Avalonia
         {
             base.OnPointerWheelChanged(e);
             Pixel p = ToPixel(e.GetPosition(this));
-            if (e.Delta.Y > 0) host.Send(new UA.MouseWheelUp(p));
-            else if (e.Delta.Y < 0) host.Send(new UA.MouseWheelDown(p));
+            if (e.Delta.Y > 0) Send(new UA.MouseWheelUp(p), e);
+            else if (e.Delta.Y < 0) Send(new UA.MouseWheelDown(p), e);
             e.Handled = true;
         }
 

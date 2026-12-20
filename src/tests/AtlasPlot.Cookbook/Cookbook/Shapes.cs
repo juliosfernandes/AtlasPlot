@@ -152,7 +152,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new TextInput("A text box grows as its text gets longer than one line."));
         }
 
-        [Recipe("Select with a rectangle", "A left drag on an empty part of the axes selects the shapes entirely inside its rectangle; Shift or Ctrl + click adds a shape to the selection or takes it out. Ctrl+A selects all, Delete deletes, Ctrl+D duplicates.")]
+        [Recipe("Select with a rectangle", "Shift + left drag on an empty part of the axes draws a lasso that selects the shapes entirely inside it (a plain left drag stays the zoom rectangle; LassoOnEmptyDrag = true makes it the lasso, as in PowerPoint). Shift or Ctrl + click adds a shape to the selection or takes it out. Ctrl+A selects all, Delete deletes, Ctrl+D duplicates.")]
         public static void SelectWithRectangle(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -162,7 +162,7 @@ namespace AtlasPlot.Cookbook.Pages
             UserInputProcessor input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));
 
-            Simulate.Drag(input, axes.GetPixel(0.3, 5), axes.GetPixel(5.5, 1));
+            Simulate.Drag(input, axes.GetPixel(0.3, 5), axes.GetPixel(5.5, 1), Key.Shift);
             Simulate.Click(input, axes.GetPixel(8.4, 3), Key.Shift);
         }
 

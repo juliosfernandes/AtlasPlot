@@ -100,6 +100,9 @@ namespace AtlasPlot.Interactivity
 
         private bool Press(IMouseButtonAction button)
         {
+            // the same button pressed again: its release was never seen (the mouse let go outside the view, or a
+            // figure set up mid-gesture), so the old gesture is forgotten and this press starts a new one
+            if (pressedButton != null && pressedButton.Equals(button.Button)) Reset();
             if (pressedButton != null) return false;   // a second button during a gesture is ignored
             pressedButton = button.Button;
             start = previous = button.Pixel;

@@ -148,6 +148,12 @@ namespace AtlasPlot.Blazor
                 && !SkippedTypes.Contains(t.FullName);
         }
 
+        private static bool IsBrowsable(PropertyInfo p)
+        {
+            var browsable = (System.ComponentModel.BrowsableAttribute)Attribute.GetCustomAttribute(p, typeof(System.ComponentModel.BrowsableAttribute));
+            return browsable == null || browsable.Browsable;
+        }
+
         private static object SafeGet(PropertyInfo p, object target)
         {
             try { return p.GetValue(target); }
@@ -160,6 +166,7 @@ namespace AtlasPlot.Blazor
             foreach (PropertyInfo prop in node.Target.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (prop.GetIndexParameters().Length > 0 || !prop.CanRead || SkippedNames.Contains(prop.Name)) continue;
+                if (!IsBrowsable(prop)) continue;   // reading it would make something (an axes' shape layer)
                 Type t = prop.PropertyType;
                 if (t.IsValueType || t == typeof(string) || typeof(Delegate).IsAssignableFrom(t)) continue;
                 object value = SafeGet(prop, node.Target);
@@ -436,7 +443,7 @@ namespace AtlasPlot.Blazor
         private static IEnumerable<PropertyInfo> EditableProperties(object target)
         {
             return target.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanRead && p.CanWrite && p.GetSetMethod() != null && p.GetIndexParameters().Length == 0 && IsEditable(p.PropertyType))
+                .Where(p => p.CanRead && p.CanWrite && p.GetSetMethod() != null && p.GetIndexParameters().Length == 0 && IsEditable(p.PropertyType) && IsBrowsable(p))
                 .OrderBy(p => p.Name);
         }
 

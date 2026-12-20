@@ -598,7 +598,13 @@ namespace AtlasPlot.WinForms
 
         private void Send(IUserAction action)
         {
-            host.Send(action);
+            // a mouse action carries the modifiers held now, even if their key presses went elsewhere
+            if (action is IMouseAction)
+            {
+                Keys m = Control.ModifierKeys;
+                host.Send(action, (m & Keys.Shift) != 0, (m & Keys.Control) != 0, (m & Keys.Alt) != 0);
+            }
+            else host.Send(action);
         }
 
         private static Key ToKey(Keys keys)
