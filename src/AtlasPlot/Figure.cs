@@ -187,12 +187,19 @@ namespace AtlasPlot
             return new PixelRect(left, right, bottom, top);
         }
 
+        // the size of the last layout, for elements that fit themselves to the figure (a dialog on a phone)
+        internal float LastWidth { get; private set; }
+
+        internal float LastHeight { get; private set; }
+
         /// <summary>
         /// Places every visible element in a figure of the given size. Returns them back to front (z-order, then the
         /// order they were added), each with its rectangle, and stores the rectangle in <see cref="FigureElement.LastRect"/>.
         /// </summary>
         public IReadOnlyList<ElementLayout> Layout(float width, float height)
         {
+            LastWidth = width;
+            LastHeight = height;
             PixelRect area = AxesArea(width, height);
             Dictionary<FigureElement, PixelRect> docked;
             Dock(width, height, out docked);
