@@ -10,6 +10,7 @@ Recipes on this page:
 - [Group boxes and expanders](#containers-expanders)
 - [Floating windows](#containers-floating-windows)
 - [A dialog](#containers-dialog-recipe)
+- [Dropdowns in a dialog](#containers-dropdowns-in-dialog)
 - [Toasts](#containers-toasts-recipe)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -141,6 +142,32 @@ var input = figure.Input;
 Simulate.Move(input, new Pixel(1, 1));
 ScottPlot.PixelRect r = dialog.LastRect;
 Simulate.Move(input, new Pixel(r.Right - 12 - 40, r.Bottom - 12 - 16));   // over Save
+```
+
+<a id="containers-dropdowns-in-dialog"></a>
+
+## Dropdowns in a dialog
+
+The lists and panels that controls open (a search box's suggestions, a combo box's or a menu button's menu, the calendar of a date picker, the panel of a color picker) are drawn above the control that opened them, so they work in a dialog too, over its dimmed backdrop. Here \"te\" was typed in the search box.
+
+<img src="../images/cookbook/containers-dropdowns-in-dialog.png" alt="Dropdowns in a dialog">
+
+<sub>[PNG](../images/cookbook/containers-dropdowns-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DropdownsInDialog`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var dialog = new Dialog("Add a series", "Find the quantity to plot.", "Add", "Cancel");
+var search = new SearchBox("Find a series…");
+search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity" });
+dialog.Add(search);
+dialog.Show(figure);
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+Simulate.Click(input, new Pixel(search.LastRect.HorizontalCenter, search.LastRect.VerticalCenter));
+input.Process(new TextInput("t"));
+input.Process(new TextInput("e"));
 ```
 
 <a id="containers-toasts-recipe"></a>
