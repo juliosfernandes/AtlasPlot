@@ -80,6 +80,7 @@
     <Compile Include="Animations\Animation.cs" />
     <Compile Include="Animations\Animation2D.cs" />
     <Compile Include="Animations\AnimationPlayer.cs" />
+    <Compile Include="Animations\ExportStats.cs" />
     <Compile Include="Animations\FrameUpdates.cs" />
     <Compile Include="Animations\MediaFoundationWriter.cs" />
     <Compile Include="Animations\OverlayPainter.cs" />

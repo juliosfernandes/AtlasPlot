@@ -21,6 +21,7 @@ namespace AtlasPlot.Benchmark
         private static int Main(string[] args)
         {
             EmbeddedFonts.UseForScottPlot();
+            if (args.Length > 0 && args[0] == "export") return Exports(args.Skip(1).ToArray());
             string[] slugs = args.Length > 0 ? args : new[]
             {
                 "layout-insets-both-ways", "animations-interlagos", "animations-whole-figure",
@@ -33,6 +34,48 @@ namespace AtlasPlot.Benchmark
                 Run(recipe);
             }
             return 0;
+        }
+
+        // the video export of animated recipes, stage by stage, to GIF and (with ffmpeg on the PATH) MP4
+        private static int Exports(string[] args)
+        {
+            string[] slugs = args.Length > 0 ? args : new[] { "animations-interlagos", "animations-whole-figure", "animations-part-of-the-data" };
+            bool ffmpeg = HasFfmpeg();
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "atlasplot-export");
+            System.IO.Directory.CreateDirectory(folder);
+            foreach (string slug in slugs)
+            {
+                Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug);
+                if (recipe == null) { Console.WriteLine("no recipe " + slug); continue; }
+                foreach (string ext in ffmpeg ? new[] { ".gif", ".mp4" } : new[] { ".gif" })
+                    foreach (int[] size in new[] { new[] { 640, 360 }, new[] { 1280, 720 } })
+                    {
+                        Figure figure = recipe.CreateFigure();
+                        AnimationPlayer player = figure.Elements.OfType<PlayerOverlay>().Select(o => o.Player).FirstOrDefault();
+                        if (player == null) { Console.WriteLine(slug + ": no player"); break; }
+                        var stats = new ExportStats();
+                        string path = System.IO.Path.Combine(folder, slug + "-" + size[0] + ext);
+                        var watch = Stopwatch.StartNew();
+                        player.Export(path, size[0], size[1], null, false, stats);
+                        Console.WriteLine("export {0} ({1:F1} s of animation): {2}; wall {3:F0} ms", slug, player.Duration, stats, watch.Elapsed.TotalMilliseconds);
+                    }
+            }
+            if (!ffmpeg) Console.WriteLine("ffmpeg not found: MP4 not measured");
+            return 0;
+        }
+
+        private static bool HasFfmpeg()
+        {
+            try
+            {
+                using (Process p = Process.Start(new ProcessStartInfo("ffmpeg", "-version") { RedirectStandardOutput = true, UseShellExecute = false }))
+                {
+                    p.StandardOutput.ReadToEnd();
+                    p.WaitForExit();
+                    return p.ExitCode == 0;
+                }
+            }
+            catch (Exception) { return false; }
         }
 
         private static void Run(Recipe recipe)
