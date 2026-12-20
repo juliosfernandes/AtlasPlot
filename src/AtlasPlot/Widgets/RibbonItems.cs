@@ -154,8 +154,8 @@ namespace AtlasPlot.Widgets
     }
 
     /// <summary>
-    /// A row of pictures to choose from (styles, colormaps, shapes), as Office's in-ribbon galleries: the first items
-    /// show in the ribbon, and the arrow at its right opens all of them in a grid.
+    /// A row of pictures to choose from (styles, colormaps, shapes), as Office's in-ribbon galleries: a row of items
+    /// shows in the ribbon (the row that holds the selected one), and the arrow at its right opens all of them in a grid.
     /// </summary>
     public class RibbonGallery : RibbonItem
     {

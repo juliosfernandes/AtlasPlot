@@ -750,6 +750,9 @@ namespace AtlasPlot.WinForms
 
         private Label exportLabel;
 
+        /// <summary>Stops the running animation export, if any (Escape or a click on its progress does it too); the file begun is deleted.</summary>
+        public void CancelExport() { host.CancelExport(); }
+
         // the progress of an export, in a small label over the frozen frame (the figure belongs to the export meanwhile,
         // and an OpenGL surface cannot draw at all, so it is a child window of its own)
         private void ShowExportProgress()
@@ -769,7 +772,9 @@ namespace AtlasPlot.WinForms
                     ForeColor = System.Drawing.Color.White,
                     Padding = new Padding(12, 6, 12, 6),
                     Font = new System.Drawing.Font("Segoe UI", 10f),
+                    Cursor = Cursors.Hand,
                 };
+                exportLabel.Click += (s, e) => host.CancelExport();   // a click on the progress cancels the export
             }
             if (exportLabel.Parent != surface) surface.Controls.Add(exportLabel);
             exportLabel.Text = host.ExportProgressText;

@@ -626,8 +626,9 @@ namespace AtlasPlot.Widgets
                     if (gallery != null)
                     {
                         if (box.Folded || x >= box.Rect.Right - 16) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
-                        int i = (int)((x - box.Rect.Left - 1) / gallery.ItemWidth);
-                        return i < box.Visible ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = i } : new Hit { Kind = HitKind.Background };
+                        int i = (int)((x - box.Rect.Left - 1) / gallery.ItemWidth), first = GalleryFirst(gallery, box.Visible);
+                        return i < box.Visible && first + i < gallery.Items.Count
+                            ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = first + i } : new Hit { Kind = HitKind.Background };
                     }
                     var button = (RibbonButton)box.Item;
                     if (button.Kind == RibbonButtonKind.Split && InArrow(box, x, y)) return new Hit { Kind = HitKind.ItemArrow, Target = button };
@@ -680,6 +681,15 @@ namespace AtlasPlot.Widgets
         InputResult IActionFilter.Filter(UserInputProcessor input, IUserAction action)
         {
             if (Figure == null) return InputResult.None;
+            // an open menu (the File menu, a dropdown) takes the mouse and the keys, over the ribbon too: a click
+            // outside it (on File again, on a tab) closes it
+            if (Figure.Elements.OfType<PopupMenu>().Any())
+            {
+                bool had = hover.Kind != HitKind.None;
+                hover = default(Hit);
+                pressed = default(Hit);
+                return had ? InputResult.Redraw : InputResult.None;
+            }
             if (action is IKeyboardAction) return OnKey(input, action);
             if (action is MouseLeave)
             {
@@ -722,10 +732,14 @@ namespace AtlasPlot.Widgets
             if (button.IsPressed)
             {
                 if (keyTipLevel > 0) SetKeyTips(0);
-                if (!inside)
+                // a click outside the popup closes it, and does nothing else: outside the ribbon, or on the ribbon beside an
+                // opened gallery or group (a minimized ribbon's tab row still switches tabs)
+                bool outsidePopup = popup != PopupKind.None && !arranged.Popup.Contains(pixel.X, pixel.Y)
+                    && (!inside || (popup != PopupKind.Body && popup != PopupKind.None));
+                if (!inside || outsidePopup)
                 {
                     if (popup == PopupKind.None) return InputResult.None;
-                    ClosePopup();   // a click outside closes the popup, and does nothing else
+                    ClosePopup();
                     return InputResult.Done;
                 }
                 pressed = button.Button == MouseButton.Left ? HitTest(pixel) : default(Hit);
@@ -1247,10 +1261,11 @@ namespace AtlasPlot.Widgets
             if (gallery != null && !box.Folded)
             {
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(new SKRoundRect(br, s.CornerRadius), line);
-                for (int i = 0; i < box.Visible; i++)
+                int first = GalleryFirst(gallery, box.Visible);
+                for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
                 {
                     var tile = new SKRect(br.Left + 1 + i * gallery.ItemWidth, br.Top + 1, br.Left + 1 + (i + 1) * gallery.ItemWidth, br.Bottom - 1);
-                    DrawTile(canvas, gallery, i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == i);
+                    DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
                 }
                 var arrow = new SKRect(br.Right - 16, br.Top + 1, br.Right - 1, br.Bottom - 1);
                 if (live && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
@@ -1298,6 +1313,15 @@ namespace AtlasPlot.Widgets
             if (box.Size == RibbonItemSize.Medium)
                 using (SKPaint p = TextPaint(text)) ControlPainter.DrawTextMiddle(canvas, item.Text, x + (icon != null ? 0 : 2), br.MidY, p);
             if (hasArrow) Arrow(canvas, br.Right - 6, br.MidY, text);
+        }
+
+        // the first item the row in the ribbon shows: the row of `visible` items that holds the selected one, so the
+        // choice stays in sight when the grid closes
+        private static int GalleryFirst(RibbonGallery gallery, int visible)
+        {
+            int selected = gallery.SelectedIndex, count = gallery.Items.Count;
+            if (visible <= 0 || selected < visible || count <= visible) return 0;
+            return Math.Max(0, Math.Min(count - visible, selected / visible * visible));
         }
 
         private void DrawTile(SKCanvas canvas, RibbonGallery gallery, int index, SKRect tile, bool over)

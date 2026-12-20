@@ -74,7 +74,7 @@ namespace AtlasPlot.Widgets
 
         internal Tooltips()
         {
-            Placement = FigureRect.Full;
+            Placement = WholeFigure.Instance;   // a tip may show over a ribbon too
             IsExported = false;
         }
 
@@ -258,7 +258,7 @@ namespace AtlasPlot.Widgets
             if (tips == null)
             {
                 tips = new Tooltips();
-                figure.Add(tips, FigureRect.Full);
+                figure.Add(tips, WholeFigure.Instance);
             }
             return tips;
         }

@@ -337,10 +337,13 @@ namespace AtlasPlot.Widgets
         {
             // a press elsewhere ends the editing
             var button = action as IMouseButtonAction;
-            if (button == null || !button.IsPressed || !IsFocused || LastRect.Contains(button.Pixel)) return false;
+            if (button == null || !button.IsPressed || !IsFocused || KeepsFocusAt(button.Pixel)) return false;
             Unfocus();
             return true;
         }
+
+        // where a press does not end the editing: the field, and what belongs to it (a search box's suggestions)
+        internal virtual bool KeepsFocusAt(Pixel pixel) { return LastRect.Contains(pixel); }
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }
 

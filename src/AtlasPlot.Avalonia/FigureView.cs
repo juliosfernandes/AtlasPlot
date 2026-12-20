@@ -353,9 +353,10 @@ namespace AtlasPlot.Avalonia
                     Margin = new Thickness(16),
                     HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center,
                     VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom,
-                    IsHitTestVisible = false,
                     IsVisible = false,
+                    Cursor = new Cursor(StandardCursorType.Hand),
                 };
+                exportBadge.PointerPressed += (s, e) => { host.CancelExport(); e.Handled = true; };   // a click cancels the export
                 root.Children.Add(exportBadge);
                 Content = root;
             }
@@ -583,10 +584,14 @@ namespace AtlasPlot.Avalonia
             string path = file != null ? file.TryGetLocalPath() : null;
             if (path == null) return;
             try { await ExportAnimationAsync(overlay, path); }
+            catch (OperationCanceledException) { }   // cancelled: nothing was written
             catch (Exception ex) { LastRenderError = ex; }
         }
 
         private Border exportBadge;
+
+        /// <summary>Stops the running animation export, if any (Escape or a click on its progress does it too); the file begun is deleted.</summary>
+        public void CancelExport() { host.CancelExport(); }
         private TextBlock exportText;
 
         // the progress of an export, over the frozen frame
