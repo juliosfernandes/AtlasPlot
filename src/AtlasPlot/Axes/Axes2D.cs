@@ -314,8 +314,10 @@ namespace AtlasPlot
 
         /// <summary>
         /// The shapes of the axes (lines, rectangles, ellipses, text boxes...) and their editing with the mouse, as in
-        /// PowerPoint. Made on first use, over the axes in the figure.
+        /// PowerPoint. Made on first use, over the axes in the figure (so tools that read every property, such as a
+        /// property grid, are told to leave it alone).
         /// </summary>
+        [System.ComponentModel.Browsable(false)]
         public Shapes.ShapeLayer Shapes
         {
             get

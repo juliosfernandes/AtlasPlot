@@ -538,22 +538,28 @@ namespace AtlasPlot.Blazor
             if (menu != null) { CloseMenu(); return; }
             if (module != null) { var task = module.InvokeVoidAsync("focus", element); }
             Pixel p = new Pixel((float)e.OffsetX, (float)e.OffsetY);
-            if (e.Button == 0) host.Send(new UA.LeftMouseDown(p));
-            else if (e.Button == 1) host.Send(new UA.MiddleMouseDown(p));
-            else if (e.Button == 2) host.Send(new UA.RightMouseDown(p));
+            if (e.Button == 0) Send(new UA.LeftMouseDown(p), e);
+            else if (e.Button == 1) Send(new UA.MiddleMouseDown(p), e);
+            else if (e.Button == 2) Send(new UA.RightMouseDown(p), e);
         }
 
         private void OnMouseUp(MouseEventArgs e)
         {
             Pixel p = new Pixel((float)e.OffsetX, (float)e.OffsetY);
-            if (e.Button == 0) host.Send(new UA.LeftMouseUp(p));
-            else if (e.Button == 1) host.Send(new UA.MiddleMouseUp(p));
-            else if (e.Button == 2) host.Send(new UA.RightMouseUp(p));
+            if (e.Button == 0) Send(new UA.LeftMouseUp(p), e);
+            else if (e.Button == 1) Send(new UA.MiddleMouseUp(p), e);
+            else if (e.Button == 2) Send(new UA.RightMouseUp(p), e);
         }
 
         private void OnMouseMove(MouseEventArgs e)
         {
-            host.Send(new UA.MouseMove(new Pixel((float)e.OffsetX, (float)e.OffsetY)));
+            Send(new UA.MouseMove(new Pixel((float)e.OffsetX, (float)e.OffsetY)), e);
+        }
+
+        // a mouse action with the modifiers its event says are held (Shift pressed before the view had the focus)
+        private void Send(IUserAction action, MouseEventArgs e)
+        {
+            host.Send(action, e.ShiftKey, e.CtrlKey || e.MetaKey, e.AltKey);
         }
 
         private void OnWheel(WheelEventArgs e)

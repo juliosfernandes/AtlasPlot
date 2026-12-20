@@ -53,6 +53,13 @@ namespace AtlasPlot.Shapes
         public bool KeepTool { get; set; }
 
         /// <summary>
+        /// True: a left drag on an empty part of the axes draws a lasso that selects the shapes inside it, as in
+        /// PowerPoint. False (default): that drag is the axes' own (the zoom rectangle), and Shift + drag draws the lasso.
+        /// With no shapes there is no lasso: the drag is the axes' own either way.
+        /// </summary>
+        public bool LassoOnEmptyDrag { get; set; }
+
+        /// <summary>
         /// The grid that moved and drawn shapes snap to, in data units (0, the default: no grid). Alt held while
         /// dragging lets the shape move freely.
         /// </summary>

@@ -159,8 +159,13 @@ namespace AtlasPlot.Shapes
                 return InputResult.Primary;
             }
 
+            // an empty part of the axes: the axes' own gestures (zoom rectangle, Ctrl region selection), unless the
+            // drag is a lasso (Shift, or LassoOnEmptyDrag); a click there clears the selection either way
             lastClickShape = null;
+            bool lasso = (shiftAtDown || LassoOnEmptyDrag) && Shapes.Count > 0;   // no shapes: nothing to lasso
+            bool hadSelection = selection.Count > 0;
             if (!ctrlAtDown && !shiftAtDown) ClearSelection();
+            if (!lasso) return hadSelection && selection.Count == 0 ? InputResult.Redraw : InputResult.None;
             grab = Grab.Lasso;
             return InputResult.Primary;
         }

@@ -160,6 +160,16 @@ namespace AtlasPlot.Interactivity
         /// Processes one user action. Returns true if the figure changed (the host has also raised
         /// <see cref="RedrawRequested"/>); a right click may raise <see cref="ContextMenuShowing"/> afterwards.
         /// </summary>
+        /// <summary>
+        /// Sends a mouse action with the modifier keys its event says are held, so Shift + drag and the like work even
+        /// when the key presses did not reach the view.
+        /// </summary>
+        internal bool Send(IUserAction action, bool shift, bool control, bool alt)
+        {
+            if (Input != null) lock (Sync) Input.Keys.SetModifiers(shift, control, alt);
+            return Send(action);
+        }
+
         internal bool Send(IUserAction action)
         {
             if (IsExporting || action == null) return false;
