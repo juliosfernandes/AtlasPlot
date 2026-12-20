@@ -308,6 +308,12 @@ namespace AtlasPlot.Interactivity
         internal Func<Figure, int, int, IExportFrameRenderer> ExportRenderer { get; set; }
 
         /// <summary>
+        /// True where only one thread runs (a browser): a video export draws and encodes each frame in turn, instead of
+        /// encoding on another thread meanwhile (which would never run, and the export would wait forever).
+        /// </summary>
+        internal bool SingleThreaded { get; set; }
+
+        /// <summary>
         /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> (MP4 or GIF by the
         /// extension) at <paramref name="width"/> × <paramref name="height"/>, on a background thread. Meanwhile the
         /// figure belongs to the export: <see cref="IsExporting"/> is true and input and ticks are ignored; the control
@@ -327,7 +333,7 @@ namespace AtlasPlot.Interactivity
                 try
                 {
                     player.Export(path, Math.Max(2, width), Math.Max(2, height),
-                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)), false, null, ExportRenderer);
+                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)), false, null, ExportRenderer, !SingleThreaded);
                 }
                 finally
                 {

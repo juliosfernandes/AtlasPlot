@@ -239,7 +239,7 @@ namespace AtlasPlot.Animations
 
         // the export itself, on the caller's thread (FigureHost runs it on its own background task)
         internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false, ExportStats stats = null,
-            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null)
+            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null, bool concurrent = true)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
             // the bars are not exported (IsExported), unless asked for
@@ -265,6 +265,26 @@ namespace AtlasPlot.Animations
                 {
                     if (stats != null) { stats.Encoder = writer.GetType().Name + ", " + renderer.Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
                     SKColorType format = writer.PixelFormat;
+                    if (!concurrent)
+                    {
+                        // one thread only (a browser): each frame is drawn, then encoded
+                        var pixels = new byte[width * height * 4];
+                        for (int i = 0; i < frames; i++)
+                        {
+                            long s0 = clock.ElapsedTicks;
+                            double t = Math.Min(Duration, i * speed / fps);
+                            ApplyAt(t);
+                            if (includePlayerBar) ExportFrameTime = t;
+                            long s1 = clock.ElapsedTicks;
+                            renderer.Render(pixels, format);
+                            long s2 = clock.ElapsedTicks;
+                            writer.AddFrame(pixels);
+                            if (stats != null) { stats.Prepare += s1 - s0; stats.Render += s2 - s1; stats.Encode += clock.ElapsedTicks - s2; stats.Frames++; }
+                            if (progress != null) progress((i + 1.0) / frames);
+                        }
+                        if (stats != null) stats.Wall = clock.ElapsedTicks;
+                        return;
+                    }
                     // the frames are drawn here and encoded on another thread meanwhile, through a few buffers
                     var free = new System.Collections.Concurrent.BlockingCollection<byte[]>();
                     var drawn = new System.Collections.Concurrent.BlockingCollection<byte[]>();

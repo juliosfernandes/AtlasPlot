@@ -4,6 +4,7 @@ wide): opens a 3D recipe from the drawer, checks that a one-finger drag rotates 
 property inspector redraws the figure.
 Usage: python smoke.py http://localhost:8000/ screenshot.png. Exit code 1 on failure."""
 import io
+import os
 import sys
 
 from PIL import Image
@@ -70,6 +71,23 @@ with sync_playwright() as p:
     rotate_big = fps(0, drag)
     print('browser speed: the first page playing %.1f fps; turning a 3D view: trajectory %.1f fps, Interlagos %.1f fps'
           % (play_fps, rotate_small, rotate_big))
+
+    # a GIF export, downloaded: the browser has one thread, so the export draws and encodes frame by frame
+    open_recipe('Draw a part of the data')
+    ebox = page.query_selector('canvas').bounding_box()
+    ex, ey = ebox['x'] + ebox['width'] - 62, ebox['y'] + ebox['height'] - 18   # the player bar's export button
+    page.mouse.move(ex, ey)
+    page.wait_for_timeout(800)
+    exported = False
+    try:
+        with page.expect_download(timeout=240000) as download:
+            page.mouse.click(ex, ey)
+        size = os.path.getsize(download.value.path())
+        exported = size > 1000
+        print('export: %s, %d bytes' % (download.value.suggested_filename, size))
+    except Exception as e:
+        print('export: no file was downloaded (%s)' % str(e).splitlines()[0])
+    failed = failed or not exported
 
     # a phone
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,

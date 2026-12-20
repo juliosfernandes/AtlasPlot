@@ -57,6 +57,8 @@ namespace AtlasPlot.Blazor
             };
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) { menu = e; shouldRender = true; } };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, "animation.gif"); };
+            // WebAssembly runs one thread: the export encodes each frame right after drawing it
+            host.SingleThreaded = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
             host.CursorChanged += (s, c) => { cursorCss = ToCss(c); shouldRender = true; StateHasChanged(); };
             host.MenuItems.Add(new FigureMenuItem("Save image (PNG)", () => { var task = DownloadImageAsync("figure.png"); }));
