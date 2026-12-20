@@ -114,13 +114,13 @@ namespace AtlasPlot.Cookbook.Pages
             PopupMenu.Show(figure, new[] { new FigureMenuItem(grid), new FigureMenuItem(fit), new FigureMenuItem(clear) }, new Pixel(330, 220));
         }
 
-        [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 290 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.")]
+        [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.")]
         public static void NarrowRibbon(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var ribbon = new Ribbon();
-            figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.45, 0.27));
+            figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.36, 0.26));
 
             RibbonTab home = ribbon.AddTab("Home");
             RibbonGroup view = home.AddGroup("View");
