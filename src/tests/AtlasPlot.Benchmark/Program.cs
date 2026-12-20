@@ -47,17 +47,18 @@ namespace AtlasPlot.Benchmark
             {
                 Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug);
                 if (recipe == null) { Console.WriteLine("no recipe " + slug); continue; }
+                // on the same machine: frames drawn at twice the size (as before), then at the video's size
                 foreach (string ext in ffmpeg ? new[] { ".gif", ".mp4" } : new[] { ".gif" })
-                    foreach (int[] size in new[] { new[] { 640, 360 }, new[] { 1280, 720 } })
+                    foreach (int supersampling in new[] { 2, 1 })
                     {
                         Figure figure = recipe.CreateFigure();
                         AnimationPlayer player = figure.Elements.OfType<PlayerOverlay>().Select(o => o.Player).FirstOrDefault();
                         if (player == null) { Console.WriteLine(slug + ": no player"); break; }
+                        player.ExportSupersampling = supersampling;
                         var stats = new ExportStats();
-                        string path = System.IO.Path.Combine(folder, slug + "-" + size[0] + ext);
-                        var watch = Stopwatch.StartNew();
-                        player.Export(path, size[0], size[1], null, false, stats);
-                        Console.WriteLine("export {0} ({1:F1} s of animation): {2}; wall {3:F0} ms", slug, player.Duration, stats, watch.Elapsed.TotalMilliseconds);
+                        string path = System.IO.Path.Combine(folder, slug + "-" + supersampling + ext);
+                        player.Export(path, 1280, 720, null, false, stats);
+                        Console.WriteLine("export {0} supersampling {1}: {2}", slug, supersampling, stats);
                     }
             }
             if (!ffmpeg) Console.WriteLine("ffmpeg not found: MP4 not measured");
