@@ -241,6 +241,12 @@ namespace AtlasPlot.Animations
         internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false, ExportStats stats = null,
             Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null, bool concurrent = true)
         {
+            if (!concurrent)
+            {
+                foreach (double done in ExportSteps(path, width, height, includePlayerBar, stats, rendererFactory))
+                    if (progress != null) progress(done);
+                return;
+            }
             VideoWriter.FrameSize(path, ref width, ref height);
             // the bars are not exported (IsExported), unless asked for
             List<PlayerOverlay> bars = includePlayerBar
@@ -265,26 +271,6 @@ namespace AtlasPlot.Animations
                 {
                     if (stats != null) { stats.Encoder = writer.GetType().Name + ", " + renderer.Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
                     SKColorType format = writer.PixelFormat;
-                    if (!concurrent)
-                    {
-                        // one thread only (a browser): each frame is drawn, then encoded
-                        var pixels = new byte[width * height * 4];
-                        for (int i = 0; i < frames; i++)
-                        {
-                            long s0 = clock.ElapsedTicks;
-                            double t = Math.Min(Duration, i * speed / fps);
-                            ApplyAt(t);
-                            if (includePlayerBar) ExportFrameTime = t;
-                            long s1 = clock.ElapsedTicks;
-                            renderer.Render(pixels, format);
-                            long s2 = clock.ElapsedTicks;
-                            writer.AddFrame(pixels);
-                            if (stats != null) { stats.Prepare += s1 - s0; stats.Render += s2 - s1; stats.Encode += clock.ElapsedTicks - s2; stats.Frames++; }
-                            if (progress != null) progress((i + 1.0) / frames);
-                        }
-                        if (stats != null) stats.Wall = clock.ElapsedTicks;
-                        return;
-                    }
                     // the frames are drawn here and encoded on another thread meanwhile, through a few buffers
                     var free = new System.Collections.Concurrent.BlockingCollection<byte[]>();
                     var drawn = new System.Collections.Concurrent.BlockingCollection<byte[]>();
@@ -332,6 +318,62 @@ namespace AtlasPlot.Animations
                         encoder.Wait();
                     }
                     if (encodeError != null) throw new InvalidOperationException("The video could not be encoded: " + encodeError.Message, encodeError);
+                    if (stats != null) stats.Wall = clock.ElapsedTicks;
+                }
+            }
+            finally
+            {
+                if (stats != null && System.IO.File.Exists(path)) stats.Bytes = new System.IO.FileInfo(path).Length;
+                foreach (PlayerOverlay bar in bars) bar.IsExported = false;
+                ExportFrameTime = null;
+                ApplyAt(time);
+            }
+        }
+
+        /// <summary>
+        /// The export one frame at a time, on one thread (a browser): each step draws and encodes a frame and gives the
+        /// part done (0 to 1), so the caller can let the page breathe between frames. <paramref name="maxFrameRate"/>
+        /// caps the frame rate (0: <see cref="FrameRate"/>). Run it to the end, or dispose it to stop.
+        /// </summary>
+        internal IEnumerable<double> ExportSteps(string path, int width, int height, bool includePlayerBar = false, ExportStats stats = null,
+            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null, double maxFrameRate = 0)
+        {
+            VideoWriter.FrameSize(path, ref width, ref height);
+            List<PlayerOverlay> bars = includePlayerBar
+                ? Figure.Elements.OfType<PlayerOverlay>().Where(o => !o.IsExported).ToList() : new List<PlayerOverlay>();
+            foreach (PlayerOverlay bar in bars) bar.IsExported = true;
+            double time = Time;
+            try
+            {
+                double fps = Math.Max(1, FrameRate);
+                if (string.Equals(System.IO.Path.GetExtension(path), ".gif", StringComparison.OrdinalIgnoreCase)) fps = Math.Min(fps, 25);
+                if (maxFrameRate > 0) fps = Math.Min(fps, maxFrameRate);
+                double speed = Speed > 0 ? Speed : 1;
+                int frames = Math.Max(1, (int)Math.Ceiling(Duration / speed * fps) + 1);
+                Figure.Layout(width, height);
+                ApplyAt(0);
+                using (Figure.GetImage(width, height, 1)) { }
+                RefitCameras();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
+                using (IExportFrameRenderer renderer = CreateRenderer(rendererFactory, width, height))
+                {
+                    if (stats != null) { stats.Encoder = writer.GetType().Name + ", " + renderer.Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
+                    SKColorType format = writer.PixelFormat;
+                    var pixels = new byte[width * height * 4];
+                    for (int i = 0; i < frames; i++)
+                    {
+                        long s0 = clock.ElapsedTicks;
+                        double t = Math.Min(Duration, i * speed / fps);
+                        ApplyAt(t);
+                        if (includePlayerBar) ExportFrameTime = t;
+                        long s1 = clock.ElapsedTicks;
+                        renderer.Render(pixels, format);
+                        long s2 = clock.ElapsedTicks;
+                        writer.AddFrame(pixels);
+                        if (stats != null) { stats.Prepare += s1 - s0; stats.Render += s2 - s1; stats.Encode += clock.ElapsedTicks - s2; stats.Frames++; }
+                        yield return (i + 1.0) / frames;
+                    }
                     if (stats != null) stats.Wall = clock.ElapsedTicks;
                 }
             }
