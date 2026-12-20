@@ -2,7 +2,7 @@
 
 # Cookbook
 
-189 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+190 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -254,5 +254,6 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="ribbon.md#ribbon-ribbon-recipe"><img src="../images/cookbook/ribbon-ribbon-recipe.png" width="250" alt="A ribbon"><br><sub>A ribbon</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-commands"><img src="../images/cookbook/ribbon-commands.png" width="250" alt="Commands everywhere"><br><sub>Commands everywhere</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-narrow-ribbon"><img src="../images/cookbook/ribbon-narrow-ribbon.png" width="250" alt="A narrow ribbon"><br><sub>A narrow ribbon</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="ribbon.md#ribbon-galleries"><img src="../images/cookbook/ribbon-galleries.png" width="250" alt="Galleries"><br><sub>Galleries</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-contextual-and-key-tips"><img src="../images/cookbook/ribbon-contextual-and-key-tips.png" width="250" alt="Contextual tabs, key tips and a dark ribbon"><br><sub>Contextual tabs, key tips and a dark ribbon</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-minimized-ribbon"><img src="../images/cookbook/ribbon-minimized-ribbon.png" width="250" alt="A minimized ribbon"><br><sub>A minimized ribbon</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="ribbon.md#ribbon-groups-with-no-room"><img src="../images/cookbook/ribbon-groups-with-no-room.png" width="250" alt="Groups with no room"><br><sub>Groups with no room</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-galleries"><img src="../images/cookbook/ribbon-galleries.png" width="250" alt="Galleries"><br><sub>Galleries</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-contextual-and-key-tips"><img src="../images/cookbook/ribbon-contextual-and-key-tips.png" width="250" alt="Contextual tabs, key tips and a dark ribbon"><br><sub>Contextual tabs, key tips and a dark ribbon</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="ribbon.md#ribbon-minimized-ribbon"><img src="../images/cookbook/ribbon-minimized-ribbon.png" width="250" alt="A minimized ribbon"><br><sub>A minimized ribbon</sub></a></td></tr>
 </table>
