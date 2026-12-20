@@ -26,16 +26,34 @@ namespace AtlasPlot
 
         public int MaxIntervals { get; set; } = 10;
 
+        // ScottPlot scales unset axes pair by pair (the first render), and all of them on AutoScale: both are aligned
         public ScottPlot.AxisLimits GetAxisLimits(ScottPlot.Plot plot, ScottPlot.IXAxis xAxis, ScottPlot.IYAxis yAxis)
         {
-            return Inner.GetAxisLimits(plot, xAxis, yAxis);
+            ScottPlot.AxisLimits limits = Inner.GetAxisLimits(plot, xAxis, yAxis);
+            ScottPlot.IYAxis first, second;
+            Scale best = Align(plot.PlottableList, out first, out second);
+            if (best == null || (yAxis != first && yAxis != second)) return limits;
+            bool isFirst = yAxis == first;
+            double min = isFirst ? best.Min1 : best.Min2, step = isFirst ? best.Step1 : best.Step2;
+            SetTicks(yAxis, step);
+            return new ScottPlot.AxisLimits(limits.Left, limits.Right, min, min + best.Intervals * step);
         }
 
         public void AutoScaleAll(IEnumerable<ScottPlot.IPlottable> plottables)
         {
             List<ScottPlot.IPlottable> list = plottables.ToList();
             Inner.AutoScaleAll(list);
+            ScottPlot.IYAxis first, second;
+            Scale best = Align(list, out first, out second);
+            if (best == null) return;
+            Apply(first, best.Min1, best.Step1, best.Intervals);
+            Apply(second, best.Min2, best.Step2, best.Intervals);
+        }
 
+        // the best aligned scales of the first two Y axes with data, or null
+        private Scale Align(IEnumerable<ScottPlot.IPlottable> list, out ScottPlot.IYAxis first, out ScottPlot.IYAxis second)
+        {
+            first = second = null;
             // the data range of each Y axis, without the margins the inner scaler adds
             var ranges = new Dictionary<ScottPlot.IYAxis, double[]>();
             foreach (ScottPlot.IPlottable p in list)
@@ -49,18 +67,21 @@ namespace AtlasPlot
                 r[1] = Math.Max(r[1], limits.Top);
             }
             List<ScottPlot.IYAxis> axes = ranges.Keys.OrderBy(a => a.Edge == ScottPlot.Edge.Left ? 0 : 1).ToList();
-            if (axes.Count < 2) return;
-            ScottPlot.IYAxis first = axes[0], second = axes[1];
-            Scale best = Best(ranges[first][0], ranges[first][1], ranges[second][0], ranges[second][1]);
-            if (best == null) return;
-            Apply(first, best.Min1, best.Step1, best.Intervals);
-            Apply(second, best.Min2, best.Step2, best.Intervals);
+            if (axes.Count < 2) return null;
+            first = axes[0];
+            second = axes[1];
+            return Best(ranges[first][0], ranges[first][1], ranges[second][0], ranges[second][1]);
         }
 
         private void Apply(ScottPlot.IYAxis axis, double min, double step, int intervals)
         {
             axis.Min = min;
             axis.Max = min + intervals * step;
+            SetTicks(axis, step);
+        }
+
+        private void SetTicks(ScottPlot.IYAxis axis, double step)
+        {
             if (!replaced.ContainsKey(axis)) replaced[axis] = axis.TickGenerator;
             axis.TickGenerator = new ScottPlot.TickGenerators.NumericFixedInterval(step);
         }
