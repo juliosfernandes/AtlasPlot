@@ -180,8 +180,9 @@ namespace AtlasPlot.Widgets
         {
             get
             {
-                if (popup == PopupKind.None || arranged == null) return 0;
-                return Math.Max(0, arranged.Popup.Bottom - LastRect.Bottom) + 16;
+                if (popup == PopupKind.None || Figure == null) return 0;
+                // read before the ribbon is drawn: the popup reaches below its rectangle
+                return Math.Max(0, Arranged(LastRect).Popup.Bottom - LastRect.Bottom) + 16;
             }
         }
 
@@ -548,8 +549,8 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         protected internal override PixelRect Viewport(PixelRect rect)
         {
-            if (popup == PopupKind.None || arranged == null) return rect;
-            SKRect p = arranged.Popup;
+            if (popup == PopupKind.None) return rect;
+            SKRect p = Arranged(rect).Popup;
             return new PixelRect(Math.Min(rect.Left, p.Left), Math.Max(rect.Right, p.Right), Math.Max(rect.Bottom, p.Bottom), Math.Min(rect.Top, p.Top));
         }
 
@@ -915,7 +916,7 @@ namespace AtlasPlot.Widgets
                     if (item is RibbonSeparator || item is RibbonControl || !item.IsEnabled) continue;
                     SKPoint at = box.Size == RibbonItemSize.Large && !(item is RibbonGallery && !box.Folded)
                         ? new SKPoint(box.Rect.MidX, box.Rect.Bottom)
-                        : new SKPoint(box.Rect.Left + 10, box.Rect.MidY + 6);
+                        : new SKPoint(box.Rect.Left + 9, box.Rect.Bottom - 1);
                     var button = item as RibbonButton;
                     var gallery = item as RibbonGallery;
                     Action act = button != null
