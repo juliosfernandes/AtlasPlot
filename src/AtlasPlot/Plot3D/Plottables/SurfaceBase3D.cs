@@ -29,6 +29,38 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Set by <see cref="Plottable3DBase.BuildGeometry"/> when a vertex color has alpha below 255.</summary>
         protected bool translucentColors;
 
+        private int? minRow, maxRow, minColumn, maxColumn;
+
+        /// <summary>
+        /// The first row of the grid drawn (the first index of its Zs[row, column]), or null for the first one. With
+        /// <see cref="MaxRenderRow"/>, <see cref="MinRenderColumn"/> and <see cref="MaxRenderColumn"/> it draws only a
+        /// part of the surface without changing its data (a surface that grows in an animation); the parts left out
+        /// are not hit or selected, and the axes keep the limits of all the data.
+        /// </summary>
+        public int? MinRenderRow { get { return minRow; } set { if (minRow != value) { minRow = value; Invalidate(); } } }
+
+        /// <summary>The last row of the grid drawn, or null for the last one (see <see cref="MinRenderRow"/>).</summary>
+        public int? MaxRenderRow { get { return maxRow; } set { if (maxRow != value) { maxRow = value; Invalidate(); } } }
+
+        /// <summary>The first column of the grid drawn (the second index of Zs[row, column]), or null for the first one.</summary>
+        public int? MinRenderColumn { get { return minColumn; } set { if (minColumn != value) { minColumn = value; Invalidate(); } } }
+
+        /// <summary>The last column of the grid drawn, or null for the last one.</summary>
+        public int? MaxRenderColumn { get { return maxColumn; } set { if (maxColumn != value) { maxColumn = value; Invalidate(); } } }
+
+        /// <summary>True when only a part of the grid is drawn.</summary>
+        protected bool HasRenderRange { get { return minRow.HasValue || maxRow.HasValue || minColumn.HasValue || maxColumn.HasValue; } }
+
+        /// <summary>Whether the grid node (<paramref name="row"/>, <paramref name="column"/>) is in the part drawn.</summary>
+        protected bool NodeInRange(int row, int column)
+        {
+            return (!minRow.HasValue || row >= minRow.Value) && (!maxRow.HasValue || row <= maxRow.Value)
+                && (!minColumn.HasValue || column >= minColumn.Value) && (!maxColumn.HasValue || column <= maxColumn.Value);
+        }
+
+        /// <summary>Whether the cell from node (<paramref name="row"/>, <paramref name="column"/>) to the next row and column is drawn.</summary>
+        protected bool CellInRange(int row, int column) { return NodeInRange(row, column) && NodeInRange(row + 1, column + 1); }
+
         /// <summary>A surface whose edges are shown (<paramref name="showEdges"/>) in black with alpha <paramref name="edgeAlpha"/>.</summary>
         protected SurfaceBase3D(bool showEdges, byte edgeAlpha)
         {

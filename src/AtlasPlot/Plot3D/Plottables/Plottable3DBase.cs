@@ -450,14 +450,14 @@ namespace AtlasPlot.Plot3D.Plottables
 
             if (selectionDirty)
             {
-                var positions = new float[Selected.Count * 3];
-                int i = 0;
+                var positions = new List<float>(Selected.Count * 3);
                 foreach (int index in Selected)
                 {
                     Coordinates3D c = GetElementCoordinates(index);
-                    positions[i++] = (float)c.X; positions[i++] = (float)c.Y; positions[i++] = (float)c.Z;
+                    if (!c.AreReal) continue;   // an element not drawn (out of the render range)
+                    positions.Add((float)c.X); positions.Add((float)c.Y); positions.Add((float)c.Z);
                 }
-                selectionMesh.Set(positions);
+                selectionMesh.Set(positions.ToArray());
                 selectionDirty = false;
             }
 
