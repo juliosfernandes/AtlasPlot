@@ -11,6 +11,8 @@ Recipes on this page:
 - [Floating windows](#containers-floating-windows)
 - [A dialog](#containers-dialog-recipe)
 - [Dropdowns in a dialog](#containers-dropdowns-in-dialog)
+- [Axes in a dialog](#containers-axes-in-dialog)
+- [Axes in a scroll panel](#containers-axes-in-scroll-panel)
 - [Toasts](#containers-toasts-recipe)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -168,6 +170,68 @@ Simulate.Move(input, new Pixel(1, 1));
 Simulate.Click(input, new Pixel(search.LastRect.HorizontalCenter, search.LastRect.VerticalCenter));
 input.Process(new TextInput("t"));
 input.Process(new TextInput("e"));
+```
+
+<a id="containers-axes-in-dialog"></a>
+
+## Axes in a dialog
+
+A 2D or 3D axes is an element like a button: Add it to a dialog, a panel, a group box or a window (240 pixels high unless given a height, AxesHeight). It pans, zooms and turns with the mouse there as anywhere, above the dialog's backdrop, and what it holds (a view cube, its shapes) goes with it, even when added before the dialog is shown. Here the wheel zoomed the 2D axes.
+
+<img src="../images/cookbook/containers-axes-in-dialog.png" alt="Axes in a dialog">
+
+<sub>[PNG](../images/cookbook/containers-axes-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInDialog`</sub>
+
+```cs
+Axes2D back = figure.AddAxes2D();
+back.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var dialog = new Dialog("Compare the views", null, "Close") { PreferredWidth = 520 };
+Axes2D flat = dialog.Add(new Axes2D(), 150);
+flat.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+Axes3D surface = dialog.Add(new Axes3D(), 190);
+surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+ViewCube.AddTo(surface, 70);   // before the dialog is shown: it joins with the axes
+dialog.Show(figure);
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+var center = new Pixel(flat.LastRect.HorizontalCenter, flat.LastRect.VerticalCenter);
+Simulate.Move(input, center);
+input.Process(new MouseWheelUp(center));
+input.Process(new MouseWheelUp(center));
+```
+
+<a id="containers-axes-in-scroll-panel"></a>
+
+## Axes in a scroll panel
+
+Axes in a scroll panel scroll with it and are cut at its edges, with everything they hold, 3D included; in a collapsed expander they are hidden. The wheel over an axes zooms it; elsewhere in the panel it scrolls. Here the panel was scrolled down a little.
+
+<img src="../images/cookbook/containers-axes-in-scroll-panel.png" alt="Axes in a scroll panel">
+
+<sub>[PNG](../images/cookbook/containers-axes-in-scroll-panel.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInScrollPanel`</sub>
+
+```cs
+Axes2D main = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)main.Placement).MarginRight = 290;
+main.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var panel = new ScrollPanel();
+figure.Add(panel, AnchorPlacement.Right(280, 6));
+panel.Add(new TextLabel("Spectrum") { Bold = true });
+Axes2D spectrum = panel.Add(new Axes2D(), 150);
+spectrum.Plot.Add.Bars(new double[] { 1, 6, 3, 2, 1.2, 0.6, 0.3 });
+var view = panel.Add(new Expander("3D view", isExpanded: true));
+Axes3D surface = view.Add(new Axes3D(), 220);
+surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+ViewCube.AddTo(surface, 64);
+var hidden = panel.Add(new Expander("Histogram"));   // collapsed: its axes is hidden
+hidden.Add(new Axes2D(), 150).Plot.Add.Signal(SampleData.Sin(50));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+panel.ScrollOffset = 120;
 ```
 
 <a id="containers-toasts-recipe"></a>

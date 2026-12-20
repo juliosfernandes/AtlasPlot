@@ -2,7 +2,7 @@
 
 # Cookbook
 
-187 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+189 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -100,7 +100,8 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="containers.md#containers-scroll-panel-recipe"><img src="../images/cookbook/containers-scroll-panel-recipe.png" width="250" alt="A scroll panel"><br><sub>A scroll panel</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-expanders"><img src="../images/cookbook/containers-expanders.png" width="250" alt="Group boxes and expanders"><br><sub>Group boxes and expanders</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-floating-windows"><img src="../images/cookbook/containers-floating-windows.png" width="250" alt="Floating windows"><br><sub>Floating windows</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="containers.md#containers-dialog-recipe"><img src="../images/cookbook/containers-dialog-recipe.png" width="250" alt="A dialog"><br><sub>A dialog</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-dropdowns-in-dialog"><img src="../images/cookbook/containers-dropdowns-in-dialog.png" width="250" alt="Dropdowns in a dialog"><br><sub>Dropdowns in a dialog</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-toasts-recipe"><img src="../images/cookbook/containers-toasts-recipe.png" width="250" alt="Toasts"><br><sub>Toasts</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="containers.md#containers-dialog-recipe"><img src="../images/cookbook/containers-dialog-recipe.png" width="250" alt="A dialog"><br><sub>A dialog</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-dropdowns-in-dialog"><img src="../images/cookbook/containers-dropdowns-in-dialog.png" width="250" alt="Dropdowns in a dialog"><br><sub>Dropdowns in a dialog</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-axes-in-dialog"><img src="../images/cookbook/containers-axes-in-dialog.png" width="250" alt="Axes in a dialog"><br><sub>Axes in a dialog</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="containers.md#containers-axes-in-scroll-panel"><img src="../images/cookbook/containers-axes-in-scroll-panel.png" width="250" alt="Axes in a scroll panel"><br><sub>Axes in a scroll panel</sub></a></td><td align="center" valign="top"><a href="containers.md#containers-toasts-recipe"><img src="../images/cookbook/containers-toasts-recipe.png" width="250" alt="Toasts"><br><sub>Toasts</sub></a></td></tr>
 </table>
 
 ## [3D: Quickstart](3d-quickstart.md)
