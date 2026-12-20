@@ -181,7 +181,7 @@ ribbon.OpenOverflow();
 
 ## Galleries
 
-A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined and SelectionChanged tells when it changes. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
+A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
 
 <img src="../images/cookbook/ribbon-galleries.png" alt="Galleries">
 
