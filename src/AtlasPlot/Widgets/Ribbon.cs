@@ -300,10 +300,12 @@ namespace AtlasPlot.Widgets
             if (!isMinimized && selected != null)
                 a.Groups = LayoutGroups(selected, new SKRect(r.Left, tabBottom, r.Right, tabBottom + BodyHeight), paint, a);
 
-            // the popup under the ribbon or the item it opens from
+            // the popup under the ribbon or the item it opens from; a minimized ribbon is only its tab row, whatever
+            // height it was given
+            float bottom = ShownBottom(r);
             if (popup == PopupKind.Body && selected != null)
             {
-                a.Popup = new SKRect(r.Left, r.Bottom, r.Right, r.Bottom + BodyHeight);
+                a.Popup = new SKRect(r.Left, bottom, r.Right, bottom + BodyHeight);
                 a.PopupGroups = LayoutGroups(selected, a.Popup, paint, a);
             }
             else if (popup == PopupKind.Group)
@@ -314,8 +316,7 @@ namespace AtlasPlot.Widgets
                 float left = folded != null ? folded.Rect.Left
                     : a.Overflow.Contains(group) ? a.OverflowButton.Right - width : r.Left;   // opened from the » button
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
-                float top = isMinimized ? r.Bottom + BodyHeight : r.Bottom;
-                a.Popup = new SKRect(left, top, left + width, top + BodyHeight);
+                a.Popup = new SKRect(left, bottom, left + width, bottom + BodyHeight);
                 a.PopupGroups = new List<GroupLayout> { PlaceGroup(group, 0, left, a.Popup, paint) };
             }
             else if (popup == PopupKind.Gallery)
@@ -336,6 +337,12 @@ namespace AtlasPlot.Widgets
                 }
             }
             return a;
+        }
+
+        // the bottom of what is drawn: the tab row of a minimized ribbon, else the whole rectangle
+        private float ShownBottom(SKRect r)
+        {
+            return isMinimized ? Math.Min(r.Bottom, r.Top + Style.TabHeight + 1) : r.Bottom;
         }
 
         private RibbonTab ShownSelectedTab()
@@ -593,7 +600,7 @@ namespace AtlasPlot.Widgets
                 Hit inGroups = HitGroups(a.PopupGroups, x, y);
                 return inGroups.Kind != HitKind.None ? inGroups : new Hit { Kind = HitKind.Background };
             }
-            if (!LastRect.Contains(pixel)) return none;
+            if (!LastRect.Contains(pixel) || y > ShownBottom(Sk(LastRect))) return none;   // below a minimized ribbon: what is there
             if (a.File.Contains(x, y)) return new Hit { Kind = HitKind.File };
             foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
                 if (t.Value.Contains(x, y)) return new Hit { Kind = HitKind.Tab, Target = t.Key };
@@ -684,7 +691,7 @@ namespace AtlasPlot.Widgets
             if (mouse == null) return InputResult.None;
             Pixel pixel = mouse.Pixel;
             Arranged(LastRect);
-            bool inside = LastRect.Contains(pixel) || (popup != PopupKind.None && arranged.Popup.Contains(pixel.X, pixel.Y));
+            bool inside = (LastRect.Contains(pixel) && pixel.Y <= ShownBottom(Sk(LastRect))) || (popup != PopupKind.None && arranged.Popup.Contains(pixel.X, pixel.Y));
             var button = action as IMouseButtonAction;
 
             // the controls in the groups take their own input
@@ -1020,7 +1027,7 @@ namespace AtlasPlot.Widgets
             using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
             {
                 canvas.DrawLine(r.Left, tabBottom + 0.5f, r.Right, tabBottom + 0.5f, line);
-                canvas.DrawLine(r.Left, r.Bottom - 0.5f, r.Right, r.Bottom - 0.5f, line);
+                if (!isMinimized) canvas.DrawLine(r.Left, r.Bottom - 0.5f, r.Right, r.Bottom - 0.5f, line);
             }
 
             // the application button, the tabs, the quick access buttons and the minimize arrow
