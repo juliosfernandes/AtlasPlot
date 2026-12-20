@@ -24,7 +24,7 @@ namespace AtlasPlot.Widgets
     {
         private enum PopupKind { None, Group, Body, Gallery }
 
-        private enum HitKind { None, Tab, File, QuickAccess, Minimize, Item, ItemArrow, GalleryTile, GalleryArrow, Launcher, Folded, PopupTile, Background }
+        private enum HitKind { None, Tab, File, QuickAccess, Minimize, Item, ItemArrow, GalleryTile, GalleryArrow, Launcher, Folded, PopupTile, Background, Overflow }
 
         private sealed class ItemBox
         {
@@ -54,6 +54,8 @@ namespace AtlasPlot.Widgets
             public List<GroupLayout> Groups = new List<GroupLayout>();
             public SKRect Popup;
             public List<GroupLayout> PopupGroups = new List<GroupLayout>();
+            public readonly List<RibbonGroup> Overflow = new List<RibbonGroup>();   // groups with no room, behind the » button
+            public SKRect OverflowButton;
             public readonly List<SKRect> PopupTiles = new List<SKRect>();
         }
 
@@ -296,20 +298,21 @@ namespace AtlasPlot.Widgets
 
             RibbonTab selected = ShownSelectedTab();
             if (!isMinimized && selected != null)
-                a.Groups = LayoutGroups(selected, new SKRect(r.Left, tabBottom, r.Right, tabBottom + BodyHeight), paint);
+                a.Groups = LayoutGroups(selected, new SKRect(r.Left, tabBottom, r.Right, tabBottom + BodyHeight), paint, a);
 
             // the popup under the ribbon or the item it opens from
             if (popup == PopupKind.Body && selected != null)
             {
                 a.Popup = new SKRect(r.Left, r.Bottom, r.Right, r.Bottom + BodyHeight);
-                a.PopupGroups = LayoutGroups(selected, a.Popup, paint);
+                a.PopupGroups = LayoutGroups(selected, a.Popup, paint, a);
             }
             else if (popup == PopupKind.Group)
             {
                 var group = (RibbonGroup)popupOwner;
                 GroupLayout folded = a.Groups.FirstOrDefault(g => g.Group == group);
-                float left = folded != null ? folded.Rect.Left : r.Left;
                 float width = GroupWidth(group, 0, paint);
+                float left = folded != null ? folded.Rect.Left
+                    : a.Overflow.Contains(group) ? a.OverflowButton.Right - width : r.Left;   // opened from the » button
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
                 float top = isMinimized ? r.Bottom + BodyHeight : r.Bottom;
                 a.Popup = new SKRect(left, top, left + width, top + BodyHeight);
@@ -344,7 +347,8 @@ namespace AtlasPlot.Widgets
 
         // groups shrink one step at a time, all of them before any takes the next step: the highest
         // ReductionPriority first, then from the right
-        private List<GroupLayout> LayoutGroups(RibbonTab tab, SKRect body, SKPaint paint)
+        // when even folded they have no room, the groups on the right go behind a » button that lists them
+        private List<GroupLayout> LayoutGroups(RibbonTab tab, SKRect body, SKPaint paint, Arrangement a)
         {
             List<RibbonGroup> groups = tab.Groups.Where(g => g.Items.Any(i => i.IsVisible)).ToList();
             var levels = new int[groups.Count];
@@ -365,16 +369,35 @@ namespace AtlasPlot.Widgets
                     levels[i] = level;
                 }
             }
+            int shown = groups.Count;
+            if (total() > available)
+            {
+                float room = available - OverflowWidth;
+                float used = 2;
+                shown = 0;
+                while (shown < groups.Count && used + GroupWidth(groups[shown], levels[shown], paint) + 1 <= room)
+                {
+                    used += GroupWidth(groups[shown], levels[shown], paint) + 1;
+                    shown++;
+                }
+            }
             var result = new List<GroupLayout>();
             float x = body.Left + 2;
-            for (int i = 0; i < groups.Count; i++)
+            for (int i = 0; i < shown; i++)
             {
                 GroupLayout g = PlaceGroup(groups[i], levels[i], x, body, paint);
                 result.Add(g);
                 x = g.Rect.Right + 1;
             }
+            if (shown < groups.Count)
+            {
+                a.Overflow.AddRange(groups.Skip(shown));
+                a.OverflowButton = new SKRect(x + 2, body.Top + 3, x + OverflowWidth - 2, body.Bottom - 3);
+            }
             return result;
         }
+
+        private const float OverflowWidth = 24;
 
         private static RibbonItemSize SizeAt(RibbonButton button, int level)
         {
@@ -566,6 +589,7 @@ namespace AtlasPlot.Widgets
             {
                 for (int i = 0; i < a.PopupTiles.Count; i++)
                     if (a.PopupTiles[i].Contains(x, y)) return new Hit { Kind = HitKind.PopupTile, Target = popupOwner, Index = i };
+                if (popup == PopupKind.Body && a.Overflow.Count > 0 && a.OverflowButton.Contains(x, y)) return new Hit { Kind = HitKind.Overflow };
                 Hit inGroups = HitGroups(a.PopupGroups, x, y);
                 return inGroups.Kind != HitKind.None ? inGroups : new Hit { Kind = HitKind.Background };
             }
@@ -576,6 +600,7 @@ namespace AtlasPlot.Widgets
             foreach (KeyValuePair<FigureCommand, SKRect> q in a.QuickAccess)
                 if (q.Value.Contains(x, y)) return new Hit { Kind = HitKind.QuickAccess, Target = q.Key };
             if (a.Minimize.Contains(x, y)) return new Hit { Kind = HitKind.Minimize };
+            if (!isMinimized && a.Overflow.Count > 0 && a.OverflowButton.Contains(x, y)) return new Hit { Kind = HitKind.Overflow };
             Hit hit = HitGroups(a.Groups, x, y);
             return hit.Kind != HitKind.None ? hit : new Hit { Kind = HitKind.Background };
         }
@@ -634,6 +659,8 @@ namespace AtlasPlot.Widgets
                     return ((RibbonGroup)hit.Target).Header + "…";
                 case HitKind.Folded:
                     return ((RibbonGroup)hit.Target).Header;
+                case HitKind.Overflow:
+                    return string.Join(", ", Arranged(LastRect).Overflow.Select(g => g.Header));
                 case HitKind.Minimize:
                     return isMinimized ? "Show the ribbon" : "Minimize the ribbon";
                 default:
@@ -764,6 +791,9 @@ namespace AtlasPlot.Widgets
                     ClosePopup();
                     input.RunMenuAction(group.Launcher);
                     return;
+                case HitKind.Overflow:
+                    OpenOverflow();
+                    return;
                 case HitKind.Folded:
                     if (popup == PopupKind.Group && popupOwner == hit.Target) { ClosePopup(); return; }
                     popup = PopupKind.Group;
@@ -778,6 +808,27 @@ namespace AtlasPlot.Widgets
             ItemBox box = a.PopupGroups.Concat(a.Groups).SelectMany(g => g.Items).FirstOrDefault(b => b.Item == button);
             if (box == null || button.Items.Count == 0) return;
             PopupMenu.Show(Figure, button.Items, new Pixel(box.Rect.Left, box.Rect.Bottom + 1), MenuStyle, this);
+        }
+
+        /// <summary>
+        /// Opens the menu of the groups that have no room even folded (the » button at the end of the groups), if any:
+        /// a choice opens its group below the ribbon.
+        /// </summary>
+        public void OpenOverflow()
+        {
+            Arrangement a = Arranged(LastRect);
+            if (a.Overflow.Count == 0) return;
+            var items = a.Overflow.Select(g =>
+            {
+                RibbonGroup group = g;
+                var item = new FigureMenuItem(group.Header ?? "", () => OpenGroup(group));
+                IconSource icon = group.Icon ?? group.Items.Select(i => i.Icon).FirstOrDefault(i => i != null);
+                if (icon != null) item.SetIcon(icon, MenuStyle.TextColor);
+                return item;
+            }).ToList();
+            SKRect b = a.OverflowButton;
+            if (popup == PopupKind.Group) ClosePopup();
+            PopupMenu.Show(Figure, items, new Pixel(b.Left, b.Bottom + 1), MenuStyle, this);
         }
 
         private void OpenApplicationMenu()
@@ -897,6 +948,8 @@ namespace AtlasPlot.Widgets
                 return;
             }
             List<GroupLayout> groups = popup == PopupKind.Group || popup == PopupKind.Body ? a.PopupGroups : a.Groups;
+            if (popup != PopupKind.Group && a.Overflow.Count > 0)
+                AddTip(null, "More", new SKPoint(a.OverflowButton.MidX, a.OverflowButton.Bottom - HeaderHeight), () => OpenOverflow(), false, used);
             foreach (GroupLayout g in groups)
             {
                 if (g.Folded)
@@ -1022,6 +1075,7 @@ namespace AtlasPlot.Widgets
             Chevron(canvas, a.Minimize.MidX, a.Minimize.MidY, !isMinimized, s.TabTextColor);
 
             DrawGroups(canvas, a.Groups, live);
+            if (!isMinimized) DrawOverflow(canvas, a, live);
 
             if (popup != PopupKind.None && a.Popup.Width > 0)
             {
@@ -1035,7 +1089,11 @@ namespace AtlasPlot.Widgets
                     for (int i = 0; i < a.PopupTiles.Count; i++)
                         DrawTile(canvas, gallery, i, a.PopupTiles[i], live && hover.Kind == HitKind.PopupTile && hover.Index == i);
                 }
-                else DrawGroups(canvas, a.PopupGroups, live);
+                else
+                {
+                    DrawGroups(canvas, a.PopupGroups, live);
+                    if (popup == PopupKind.Body) DrawOverflow(canvas, a, live);
+                }
             }
 
             if (keyTipLevel > 0)
@@ -1064,6 +1122,30 @@ namespace AtlasPlot.Widgets
         private void Highlight(SKCanvas canvas, SKRect rect, Color color)
         {
             using (SKPaint fill = ControlPainter.Fill(color)) canvas.DrawRoundRect(new SKRoundRect(rect, Style.CornerRadius), fill);
+        }
+
+        // the » button of the groups with no room
+        private void DrawOverflow(SKCanvas canvas, Arrangement a, bool live)
+        {
+            if (a.Overflow.Count == 0) return;
+            SKRect b = a.OverflowButton;
+            bool over = live && hover.Kind == HitKind.Overflow;
+            if (over) Highlight(canvas, b, pressed.Kind == HitKind.Overflow ? Style.PressedColor : Style.HoverColor);
+            using (SKPaint line = ControlPainter.Stroke(Style.TextColor, 1.4f))
+            using (var path = new SKPath())
+            {
+                line.StrokeCap = SKStrokeCap.Round;
+                line.StrokeJoin = SKStrokeJoin.Round;
+                float cx = b.MidX, cy = b.MidY;
+                for (int k = 0; k < 2; k++)
+                {
+                    float x0 = cx - 4 + 4 * k;
+                    path.MoveTo(x0, cy - 4);
+                    path.LineTo(x0 + 3.5f, cy);
+                    path.LineTo(x0, cy + 4);
+                }
+                canvas.DrawPath(path, line);
+            }
         }
 
         private static void Chevron(SKCanvas canvas, float cx, float cy, bool up, Color color)

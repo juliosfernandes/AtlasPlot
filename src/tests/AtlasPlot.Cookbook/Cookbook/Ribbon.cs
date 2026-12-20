@@ -120,7 +120,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var ribbon = new Ribbon();
-            figure.Add(ribbon, new FigureRect(0.02, 0.02, 0.36, 0.26));
+            figure.Add(ribbon, AnchorPlacement.TopLeft(230, 125, 10));   // 230 pixels on any screen
 
             RibbonTab home = ribbon.AddTab("Home");
             RibbonGroup view = home.AddGroup("View");
@@ -142,6 +142,36 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
             ribbon.OpenGroup(style);
+        }
+
+        [Recipe("Groups with no room", "When even folded the groups do not fit, those on the right go behind a » button at the end of the groups; it lists them (also its tooltip), and a choice opens the group below the ribbon. OpenOverflow opens that list as a click on the button does. Here a ribbon 150 pixels wide: only View fits.")]
+        public static void GroupsWithNoRoom(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, AnchorPlacement.TopLeft(150, 125, 10));
+
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+            view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
+            view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+            view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
+            RibbonGroup plots = home.AddGroup("Plots", LineIcon);
+            plots.AddLarge("Line", LineIcon);
+            plots.AddLarge("Bars", BarsIcon);
+            plots.AddLarge("Image", ImageIcon);
+            RibbonGroup style = home.AddGroup("Style", PaletteIcon);
+            style.ReductionPriority = 1;
+            style.AddLarge("Colors", PaletteIcon);
+            style.AddLarge("Legend", LegendIcon);
+            style.AddMedium("Light theme");
+            style.AddMedium("Dark theme");
+            ribbon.AddTab("View");
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenOverflow();
         }
 
         [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined and SelectionChanged tells when it changes. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
