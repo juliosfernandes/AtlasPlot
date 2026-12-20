@@ -174,9 +174,16 @@ namespace AtlasPlot.OpenGL
         /// <summary>Reads RGBA bytes of the framebuffer (bottom-up rows), e.g. for offscreen tests.</summary>
         public static void ReadPixels(int x, int y, int width, int height, byte[] rgba)
         {
+            ReadPixels(x, y, width, height, rgba, false);
+        }
+
+        /// <summary>Reads the framebuffer's pixels (bottom-up rows) as RGBA bytes, or BGRA with <paramref name="bgra"/>.</summary>
+        public static void ReadPixels(int x, int y, int width, int height, byte[] pixels, bool bgra)
+        {
+            const uint GL_BGRA = 0x80E1;
             api.PixelStore((uint)PixelStoreParameter.PackAlignment, 1);
-            GCHandle pin = GCHandle.Alloc(rgba, GCHandleType.Pinned);
-            try { api.ReadPixels(x, y, width, height, (uint)PixelFormat.Rgba, (uint)PixelType.UnsignedByte, pin.AddrOfPinnedObject()); }
+            GCHandle pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+            try { api.ReadPixels(x, y, width, height, bgra ? GL_BGRA : (uint)PixelFormat.Rgba, (uint)PixelType.UnsignedByte, pin.AddrOfPinnedObject()); }
             finally { pin.Free(); }
         }
 

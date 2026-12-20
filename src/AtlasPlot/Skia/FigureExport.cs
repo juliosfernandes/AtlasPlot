@@ -145,7 +145,7 @@ namespace AtlasPlot
         /// Draws frame after frame of a figure into the same surfaces (a video export): no new surface per frame, the
         /// pixels read straight into the caller's buffer in the encoder's format.
         /// </summary>
-        internal sealed class FrameRenderer : IDisposable
+        internal sealed class FrameRenderer : Animations.IExportFrameRenderer
         {
             private readonly Figure figure;
             private readonly int width, height, scale;
@@ -170,6 +170,8 @@ namespace AtlasPlot
                     downscale = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
                 }
             }
+
+            public string Name { get { return "Skia"; } }
 
             /// <summary>Draws the figure as it is now and reads the frame into <paramref name="pixels"/> (opaque, <paramref name="format"/>).</summary>
             public void Render(byte[] pixels, SKColorType format)

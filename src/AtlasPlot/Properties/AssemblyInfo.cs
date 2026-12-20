@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.OpenGL")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Benchmark")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.RenderTests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.GLTests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Blazor")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.WinForms")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Avalonia")]
