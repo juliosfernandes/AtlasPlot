@@ -69,7 +69,7 @@ namespace AtlasPlot.Widgets
         public event EventHandler CloseRequested;
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 1000; } }
+        protected override int DefaultZOrder { get { return PopupZOrder; } }
 
         /// <summary>The size it wants.</summary>
         public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(2 * Pad + 7 * Cell, 2 * Pad + HeaderH + WeekH + 6 * Cell + (ShowTime ? TimeH : 0)); } }
@@ -332,7 +332,7 @@ namespace AtlasPlot.Widgets
         {
             if (Figure == null) return;
             Close();
-            var panel = new CalendarPanel(value) { ShowTime = ShowTime, Minimum = Minimum, Maximum = Maximum, Style = PanelStyle };
+            var panel = new CalendarPanel(value) { ShowTime = ShowTime, Minimum = Minimum, Maximum = Maximum, Style = PanelStyle, Opener = this };
             ScottPlot.PixelSize size = panel.DesiredSize;
             float fw = Figure.Input.Width, fh = Figure.Input.Height;
             float x = Math.Max(2, Math.Min(fw - size.Width - 2, LastRect.Left));

@@ -777,14 +777,14 @@ namespace AtlasPlot.Widgets
             Arrangement a = Arranged(LastRect);
             ItemBox box = a.PopupGroups.Concat(a.Groups).SelectMany(g => g.Items).FirstOrDefault(b => b.Item == button);
             if (box == null || button.Items.Count == 0) return;
-            PopupMenu.Show(Figure, button.Items, new Pixel(box.Rect.Left, box.Rect.Bottom + 1), MenuStyle);
+            PopupMenu.Show(Figure, button.Items, new Pixel(box.Rect.Left, box.Rect.Bottom + 1), MenuStyle, this);
         }
 
         private void OpenApplicationMenu()
         {
             Arrangement a = Arranged(LastRect);
             ClosePopup();
-            PopupMenu.Show(Figure, ApplicationMenu, new Pixel(a.File.Left, a.File.Bottom + 1), MenuStyle);
+            PopupMenu.Show(Figure, ApplicationMenu, new Pixel(a.File.Left, a.File.Bottom + 1), MenuStyle, this);
         }
 
         private IEnumerable<FigureCommand> Commands()

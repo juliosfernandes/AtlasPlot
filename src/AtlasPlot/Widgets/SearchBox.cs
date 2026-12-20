@@ -151,7 +151,7 @@ namespace AtlasPlot.Widgets
             }
 
             public override bool IsHitTestVisible { get { return box.IsListOpen; } }
-            protected override int DefaultZOrder { get { return 1000; } }
+            protected override int DefaultZOrder { get { return box.ZOrder >= 1000 ? box.ZOrder + 1 : 1000; } }   // above a dialog it sits in
 
             private sealed class BelowPlacement : Placement
             {
