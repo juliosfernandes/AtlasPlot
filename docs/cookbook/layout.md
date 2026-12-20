@@ -18,6 +18,7 @@ Recipes on this page:
 - [A table layout](#layout-table-form)
 - [Docked elements](#layout-docked)
 - [Two Y axes with aligned grids](#layout-two-yaxes)
+- [Two Y axes after a zoom](#layout-two-yaxes-zoomed)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -337,6 +338,30 @@ pressure.Axes.YAxis = axes.Plot.Axes.Right;
 axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
 axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
 axes.AlignYAxes = true;
+```
+
+<a id="layout-two-yaxes-zoomed"></a>
+
+## Two Y axes after a zoom
+
+A zoom to a rectangle zooms both Y axes, then aligns them again: each gets nice limits around what the rectangle covered, with the same number of intervals, so the grid (minor lines included) still serves both. Here a left drag zoomed into the middle of the data.
+
+<img src="../images/cookbook/layout-two-yaxes-zoomed.png" alt="Two Y axes after a zoom">
+
+<sub>[PNG](../images/cookbook/layout-two-yaxes-zoomed.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesZoomed`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var temperature = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 12).Select(v => v + 21).ToArray());
+var pressure = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 35, phase: 1.3).Select(v => v + 1013).ToArray());
+pressure.Axes.YAxis = axes.Plot.Axes.Right;
+axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
+axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
+axes.AlignYAxes = true;
+
+var input = figure.Input;
+Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
+Simulate.Drag(input, axes.GetPixel(60, 28), axes.GetPixel(140, 14));
 ```
 
 ---
