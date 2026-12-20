@@ -76,6 +76,7 @@ namespace AtlasPlot.WinForms
                 if (surface != null && !resizeCursor) surface.Cursor = ToCursor(cursor);
             };
             host.Window = new FormWindow(this);
+            host.ExportRenderer = CreateGlExportRenderer;
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
@@ -472,6 +473,19 @@ namespace AtlasPlot.WinForms
                     System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex);
                 }
             }
+        }
+
+        // a video export draws its frames on the GPU when this control draws with OpenGL: on the export's thread, in the
+        // surface's context, which the control leaves alone meanwhile (it does not paint while exporting)
+        private Animations.IExportFrameRenderer CreateGlExportRenderer(Figure figure, int width, int height)
+        {
+            var gl = surface as GlSurface;
+            if (gl == null || glRenderer == null || gl.IsDisposed || gl.Context == null) return null;   // Skia
+            IGraphicsContext context = gl.Context;
+            return new GlExportRenderer(figure, width, height,
+                () => gl.MakeCurrent(),
+                () => context.MakeCurrent(null),
+                WglContext.GetProcAddress);
         }
 
         // the context dies with the surface's handle: free what can be freed, start over if the handle comes back

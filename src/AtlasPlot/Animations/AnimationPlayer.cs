@@ -238,7 +238,8 @@ namespace AtlasPlot.Animations
         }
 
         // the export itself, on the caller's thread (FigureHost runs it on its own background task)
-        internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false, ExportStats stats = null)
+        internal void Export(string path, int width, int height, Action<double> progress = null, bool includePlayerBar = false, ExportStats stats = null,
+            Func<Figure, int, int, IExportFrameRenderer> rendererFactory = null)
         {
             VideoWriter.FrameSize(path, ref width, ref height);
             // the bars are not exported (IsExported), unless asked for
@@ -260,9 +261,9 @@ namespace AtlasPlot.Animations
                 RefitCameras();
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 using (VideoWriter writer = VideoWriter.Create(path, width, height, fps))
-                using (var renderer = new FigureExport.FrameRenderer(Figure, width, height, ExportSupersampling))
+                using (IExportFrameRenderer renderer = CreateRenderer(rendererFactory, width, height))
                 {
-                    if (stats != null) { stats.Encoder = writer.GetType().Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
+                    if (stats != null) { stats.Encoder = writer.GetType().Name + ", " + renderer.Name; stats.Width = width; stats.Height = height; stats.FrameRate = fps; }
                     SKColorType format = writer.PixelFormat;
                     // the frames are drawn here and encoded on another thread meanwhile, through a few buffers
                     var free = new System.Collections.Concurrent.BlockingCollection<byte[]>();
@@ -321,6 +322,24 @@ namespace AtlasPlot.Animations
                 ExportFrameTime = null;
                 ApplyAt(time);
             }
+        }
+
+        // the control's renderer (a GPU) when it gives one and it starts; otherwise Skia
+        private IExportFrameRenderer CreateRenderer(Func<Figure, int, int, IExportFrameRenderer> factory, int width, int height)
+        {
+            if (factory != null)
+            {
+                try
+                {
+                    IExportFrameRenderer renderer = factory(Figure, width, height);
+                    if (renderer != null) return renderer;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.WriteLine("AtlasPlot: the export draws with Skia, its renderer did not start: " + ex.Message);
+                }
+            }
+            return new FigureExport.FrameRenderer(Figure, width, height, ExportSupersampling);
         }
 
         private void ApplyCamera(Axes3D axes, KeyframeTrack<CameraPose> track, double seconds)

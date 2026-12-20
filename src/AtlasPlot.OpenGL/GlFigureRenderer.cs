@@ -35,6 +35,12 @@ namespace AtlasPlot.OpenGL
             Backend3D = new GlBackend3D(getProcAddress, profile);
         }
 
+        /// <summary>
+        /// Options of the Skia layers (null: as on screen). With <see cref="SkiaRenderOptions.Export"/> set, the
+        /// elements that are not exported (<see cref="FigureElement.IsExported"/>) are left out, 3D axes included.
+        /// </summary>
+        public SkiaRenderOptions RenderOptions { get; set; }
+
         /// <summary>The OpenGL flavor of the context.</summary>
         public GlProfile Profile { get; private set; }
 
@@ -75,6 +81,13 @@ namespace AtlasPlot.OpenGL
             long frameStart = 0, drawCalls = GL.DrawCalls, uniformCalls = GL.UniformCalls;
             if (profile != null) frameStart = BeginProfile(profile);
             IReadOnlyList<ElementLayout> layout = figure.Layout(width, height);
+            if (RenderOptions != null && RenderOptions.Export)
+            {
+                // an image or a video: what is not exported is left out (a player bar)
+                var exported = new List<ElementLayout>();
+                foreach (ElementLayout item in layout) if (item.Element.IsExportedWithContainers) exported.Add(item);
+                layout = exported;
+            }
             if (profile != null) profile.Layout += GlFrameProfile.Since(frameStart);
 
             // 3D axes first, each into its own framebuffer (they bind their own framebuffers and state)
@@ -184,7 +197,7 @@ namespace AtlasPlot.OpenGL
                     long start = GlFrameProfile.Now();
                     surface.Canvas.Clear(SKColors.Transparent);
                     surface.Canvas.Scale((float)lw / width, (float)lh / height);
-                    SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title);
+                    SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title, RenderOptions);
                     surface.Canvas.Flush();
                     if (GlFrameProfile.Current != null) GlFrameProfile.Current.Skia += GlFrameProfile.Since(start);
                 }

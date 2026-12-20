@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using AtlasPlot.Cookbook;
+using AtlasPlot.Animations;
 using AtlasPlot.OpenGL;
+using AtlasPlot.Skia;
 
 namespace AtlasPlot.GLTests
 {
@@ -74,8 +76,59 @@ namespace AtlasPlot.GLTests
                         }
                     }
                 }
+                if (skia) failed += ExportTests(output);
             }
             Console.WriteLine(rendered + " recipes drawn with OpenGL, " + skipped + " skipped, " + failed + " failed");
+            return failed;
+        }
+
+        // a video export drawn by OpenGL (GlExportRenderer): one frame against Skia's, then the whole export timed both ways
+        private static int ExportTests(string output)
+        {
+            int failed = 0;
+            foreach (string slug in new[] { "animations-part-of-the-data", "animations-interlagos" })
+            {
+                Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug);
+                if (recipe == null) continue;
+                try
+                {
+                    var rgba = new byte[Width * Height * 4];
+                    var expected = new byte[Width * Height * 4];
+                    Figure gpu = recipe.CreateFigure(), cpu = recipe.CreateFigure();
+                    foreach (Figure f in new[] { gpu, cpu })
+                    {
+                        AnimationPlayer p = f.Elements.OfType<PlayerOverlay>().First().Player;
+                        p.Pause();
+                        p.Seek(p.Duration * 0.6);
+                    }
+                    using (IExportFrameRenderer gl = new GlExportRenderer(gpu, Width, Height, null, null, null))
+                        gl.Render(rgba, SkiaSharp.SKColorType.Rgba8888);
+                    using (IExportFrameRenderer sk = new FigureExport.FrameRenderer(cpu, Width, Height, 1))
+                        sk.Render(expected, SkiaSharp.SKColorType.Rgba8888);
+                    PngWriter.Write(Path.Combine(output, slug + "-export-frame.png"), rgba, Width, Height);
+                    double difference = MeanDifference(rgba, expected);
+                    bool ok = difference <= MaxMeanDifference;
+                    if (!ok) failed++;
+                    Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "{0}  export frame {1} (differs from Skia by {2:0.0})", ok ? "ok  " : "FAIL", slug, difference));
+
+                    foreach (bool useGl in new[] { true, false })
+                    {
+                        Figure figure = recipe.CreateFigure();
+                        AnimationPlayer player = figure.Elements.OfType<PlayerOverlay>().First().Player;
+                        var stats = new ExportStats();
+                        Func<Figure, int, int, IExportFrameRenderer> factory = null;
+                        if (useGl) factory = (f, w, h) => new GlExportRenderer(f, w, h, null, null, null);
+                        player.Export(Path.Combine(Path.GetTempPath(), slug + (useGl ? "-gl" : "-skia") + ".gif"), 1280, 720, null, false, stats, factory);
+                        Console.WriteLine("export " + slug + ": " + stats);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    Console.WriteLine("FAIL  export " + slug + ": " + ex);
+                }
+            }
             return failed;
         }
 

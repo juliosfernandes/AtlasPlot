@@ -55,6 +55,12 @@ namespace AtlasPlot.OpenGL
         /// </summary>
         public void Read(byte[] rgba, GlFramebuffer resolve = null)
         {
+            Read(rgba, resolve, false);
+        }
+
+        /// <summary>As <see cref="Read(byte[], GlFramebuffer)"/>, as BGRA bytes with <paramref name="bgra"/> (Windows' video encoders).</summary>
+        public void Read(byte[] rgba, GlFramebuffer resolve, bool bgra)
+        {
             if (rgba == null || rgba.Length < width * height * 4) throw new ArgumentException("Buffer too small.", nameof(rgba));
             int source = framebuffer;
             if (samples > 0)
@@ -65,7 +71,7 @@ namespace AtlasPlot.OpenGL
                 source = resolve.Id;
             }
             GL.BindFramebuffer(GL.ReadFramebuffer, source);
-            GL.ReadPixels(0, 0, width, height, rgba);
+            GL.ReadPixels(0, 0, width, height, rgba, bgra);
             GL.BindFramebuffer(GL.Framebuffer, 0);
 
             // OpenGL rows go bottom to top

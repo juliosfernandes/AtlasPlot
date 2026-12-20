@@ -302,6 +302,12 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>
+        /// Makes the renderer of the frames of a video export (a control's GPU), or null for Skia. Called on the
+        /// export's drawing thread; the control does not draw meanwhile.
+        /// </summary>
+        internal Func<Figure, int, int, IExportFrameRenderer> ExportRenderer { get; set; }
+
+        /// <summary>
         /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> (MP4 or GIF by the
         /// extension) at <paramref name="width"/> × <paramref name="height"/>, on a background thread. Meanwhile the
         /// figure belongs to the export: <see cref="IsExporting"/> is true and input and ticks are ignored; the control
@@ -321,7 +327,7 @@ namespace AtlasPlot.Interactivity
                 try
                 {
                     player.Export(path, Math.Max(2, width), Math.Max(2, height),
-                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)));
+                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)), false, null, ExportRenderer);
                 }
                 finally
                 {
