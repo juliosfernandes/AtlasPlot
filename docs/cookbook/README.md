@@ -2,7 +2,7 @@
 
 # Cookbook
 
-190 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+191 recipes in 30 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -49,6 +49,7 @@
 <tr><td align="center" valign="top"><a href="layout.md#layout-mixed3-d2-d"><img src="../images/cookbook/layout-mixed3-d2-d.png" width="250" alt="3D and 2D in one figure"><br><sub>3D and 2D in one figure</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-insets-both-ways"><img src="../images/cookbook/layout-insets-both-ways.png" width="250" alt="Subplots and insets of every kind"><br><sub>Subplots and insets of every kind</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-shared-x"><img src="../images/cookbook/layout-shared-x.png" width="250" alt="Shared X axes"><br><sub>Shared X axes</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="layout.md#layout-shared-view"><img src="../images/cookbook/layout-shared-view.png" width="250" alt="Shared 3D view"><br><sub>Shared 3D view</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-free-rectangles"><img src="../images/cookbook/layout-free-rectangles.png" width="250" alt="Axes anywhere, in z-order"><br><sub>Axes anywhere, in z-order</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-anchored-controls"><img src="../images/cookbook/layout-anchored-controls.png" width="250" alt="Anchored controls"><br><sub>Anchored controls</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="layout.md#layout-table-form"><img src="../images/cookbook/layout-table-form.png" width="250" alt="A table layout"><br><sub>A table layout</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-docked"><img src="../images/cookbook/layout-docked.png" width="250" alt="Docked elements"><br><sub>Docked elements</sub></a></td><td align="center" valign="top"><a href="layout.md#layout-two-yaxes"><img src="../images/cookbook/layout-two-yaxes.png" width="250" alt="Two Y axes with aligned grids"><br><sub>Two Y axes with aligned grids</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="layout.md#layout-two-yaxes-zoomed"><img src="../images/cookbook/layout-two-yaxes-zoomed.png" width="250" alt="Two Y axes after a zoom"><br><sub>Two Y axes after a zoom</sub></a></td></tr>
 </table>
 
 ## [Polar axes](polar.md)
