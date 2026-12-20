@@ -44,11 +44,8 @@ namespace AtlasPlot.Animations
         /// <summary>Frames per second.</summary>
         public double FrameRate { get; }
 
-        /// <summary>Adds one frame: <c>Width × Height × 4</c> bytes in <see cref="PixelFormat"/> (RGBA), first row at the top.</summary>
+        /// <summary>Adds one frame: <c>Width × Height × 4</c> bytes, RGBA, first row at the top.</summary>
         public abstract void AddFrame(byte[] rgba);
-
-        /// <summary>The order of the bytes of each pixel <see cref="AddFrame"/> takes (RGBA unless the encoder wants another).</summary>
-        public virtual SkiaSharp.SKColorType PixelFormat { get { return SkiaSharp.SKColorType.Rgba8888; } }
 
         /// <inheritdoc/>
         public abstract void Dispose();
@@ -172,8 +169,9 @@ namespace AtlasPlot.Animations
         private readonly byte[] indices;
         private byte[] previous;
         private byte[] patch;
-        private const byte Transparent = 255;   // the palette entry left out of the colors
+        private const byte Transparent = 255;   // one of the 4 palette entries the color cube leaves unused
 
+        private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
         /// <summary>Writes an animated GIF; <paramref name="loop"/> repeats it forever.</summary>
         public GifWriter(string path, int width, int height, double fps, bool loop = true)
@@ -182,59 +180,23 @@ namespace AtlasPlot.Animations
             stream = new BufferedStream(File.Create(path), 1 << 16);
             delayCs = (int)Math.Round(100 / fps);
             indices = new byte[width * height];
-            this.loop = loop;
-        }
-
-        private readonly bool loop;
-        private byte[] lut;   // palette index of each 5-5-5 color
-
-        // the header and the palette, made from the first frame's colors: 240 for its colors (a median cut, each the
-        // average of the pixels it stands for), 15 spare for colors that come later, and 255 transparent
-        private void WriteHeader(byte[] rgba)
-        {
-            var count = new int[32768];
-            var sums = new long[32768 * 3];
-            int pixels = Width * Height;
-            for (int p = 0, i = 0; p < pixels; p++, i += 4)
-            {
-                int key = (rgba[i] >> 3) << 10 | (rgba[i + 1] >> 3) << 5 | rgba[i + 2] >> 3;
-                count[key]++;
-                sums[key * 3] += rgba[i]; sums[key * 3 + 1] += rgba[i + 1]; sums[key * 3 + 2] += rgba[i + 2];
-            }
-            List<List<int>> boxes;
-            List<byte[]> palette = MedianCut(count, sums, 240, out boxes);
-            for (int c = 0; c < 8; c++) palette.Add(new[] { (byte)((c & 4) != 0 ? 255 : 0), (byte)((c & 2) != 0 ? 255 : 0), (byte)((c & 1) != 0 ? 255 : 0) });
-            for (int g = 1; palette.Count < 255; g++) { byte v = (byte)Math.Min(255, g * 32); palette.Add(new[] { v, v, v }); }
-
-            // the colors of the first frame go to their own box; any other to the nearest palette color
-            lut = new byte[32768];
-            var placed = new bool[32768];
-            for (int k = 0; k < boxes.Count; k++)
-                foreach (int key in boxes[k]) { lut[key] = (byte)k; placed[key] = true; }
-            for (int key = 0; key < 32768; key++)
-            {
-                if (placed[key]) continue;
-                int r = (key >> 10 << 3) + 4, g = ((key >> 5 & 31) << 3) + 4, b = ((key & 31) << 3) + 4;
-                int best = 0, bestDistance = int.MaxValue;
-                for (int k = 0; k < palette.Count; k++)
-                {
-                    int dr = r - palette[k][0], dg = g - palette[k][1], db = b - palette[k][2];
-                    int d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-                    if (d < bestDistance) { bestDistance = d; best = k; }
-                }
-                lut[key] = (byte)best;
-            }
 
             Write("GIF89a");
-            WriteShort(Width);
-            WriteShort(Height);
+            WriteShort(width);
+            WriteShort(height);
             stream.WriteByte(0xF7);   // global color table, 8 bits, 256 entries
             stream.WriteByte(0);
             stream.WriteByte(0);
-            for (int k = 0; k < 256; k++)
+            for (int i = 0; i < 256; i++)
             {
-                byte[] c = k < palette.Count ? palette[k] : new byte[3];
-                stream.WriteByte(c[0]); stream.WriteByte(c[1]); stream.WriteByte(c[2]);
+                // 6 reds × 7 greens × 6 blues = 252 colors; the rest black
+                if (i < 252)
+                {
+                    stream.WriteByte((byte)(i / 42 * 255 / 5));
+                    stream.WriteByte((byte)(i / 6 % 7 * 255 / 6));
+                    stream.WriteByte((byte)(i % 6 * 255 / 5));
+                }
+                else { stream.WriteByte(0); stream.WriteByte(0); stream.WriteByte(0); }
             }
             if (loop)
             {
@@ -244,72 +206,20 @@ namespace AtlasPlot.Animations
             }
         }
 
-        // splits the colors present into at most `colors` boxes, the most populous box along its widest channel first
-        private static List<byte[]> MedianCut(int[] count, long[] sums, int colors, out List<List<int>> kept)
-        {
-            var keys = new List<int>();
-            for (int k = 0; k < count.Length; k++) if (count[k] > 0) keys.Add(k);
-            var boxes = new List<List<int>> { keys };
-            while (boxes.Count < colors)
-            {
-                int pick = -1;
-                long most = 0;
-                for (int i = 0; i < boxes.Count; i++)
-                {
-                    if (boxes[i].Count < 2) continue;
-                    long n = 0;
-                    foreach (int k in boxes[i]) n += count[k];
-                    if (n > most) { most = n; pick = i; }
-                }
-                if (pick < 0) break;
-                List<int> box = boxes[pick];
-                int shift = Widest(box);
-                box.Sort((x, y) => (x >> shift & 31).CompareTo(y >> shift & 31));
-                long half = most / 2, run = 0;
-                int cut = 1;
-                for (int i = 0; i < box.Count - 1; i++)
-                {
-                    run += count[box[i]];
-                    if (run >= half) { cut = i + 1; break; }
-                }
-                boxes[pick] = box.GetRange(0, cut);
-                boxes.Add(box.GetRange(cut, box.Count - cut));
-            }
-            var palette = new List<byte[]>();
-            kept = new List<List<int>>();
-            foreach (List<int> box in boxes)
-            {
-                long n = 0, r = 0, g = 0, b = 0;
-                foreach (int k in box) { n += count[k]; r += sums[k * 3]; g += sums[k * 3 + 1]; b += sums[k * 3 + 2]; }
-                if (n == 0) continue;
-                palette.Add(new[] { (byte)(r / n), (byte)(g / n), (byte)(b / n) });
-                kept.Add(box);
-            }
-            return palette;
-        }
-
-        // the shift (10 red, 5 green, 0 blue) of the channel the box spans most
-        private static int Widest(List<int> box)
-        {
-            int best = 0, range = -1;
-            foreach (int shift in new[] { 10, 5, 0 })
-            {
-                int lo = 31, hi = 0;
-                foreach (int k in box) { int v = k >> shift & 31; if (v < lo) lo = v; if (v > hi) hi = v; }
-                if (hi - lo > range) { range = hi - lo; best = shift; }
-            }
-            return best;
-        }
-
         /// <inheritdoc/>
         public override void AddFrame(byte[] rgba)
         {
             if (rgba == null || rgba.Length < Width * Height * 4) throw new ArgumentException("Frame is too small.", nameof(rgba));
-            if (lut == null) WriteHeader(rgba);
-            // the nearest palette color, without dithering: flat areas stay flat and compress well
-            int pixelCount = Width * Height;
-            for (int p = 0, i = 0; p < pixelCount; p++, i += 4)
-                indices[p] = lut[(rgba[i] >> 3) << 10 | (rgba[i + 1] >> 3) << 5 | rgba[i + 2] >> 3];
+            for (int y = 0; y < Height; y++)
+            {
+                int row = y * Width;
+                for (int x = 0; x < Width; x++)
+                {
+                    int i = (row + x) * 4;
+                    int t = Bayer4[(y & 3) * 4 + (x & 3)] << 8;   // dither level × 256
+                    indices[row + x] = (byte)(RedIndex[t + rgba[i]] + GreenIndex[t + rgba[i + 1]] + BlueIndex[t + rgba[i + 2]]);
+                }
+            }
 
             // frame delays in hundredths of a second, carrying the rounding error (30 fps: 3, 3, 4, 3, 3, 4...)
             double exact = 100 / FrameRate + delayError;
@@ -364,10 +274,25 @@ namespace AtlasPlot.Animations
             Buffer.BlockCopy(indices, 0, previous, 0, indices.Length);
         }
 
+        // palette index parts for each of the 16 dither levels and each channel value (6 × 7 × 6 palette)
+        private static readonly int[] RedIndex = Table(5, 42), GreenIndex = Table(6, 6), BlueIndex = Table(5, 1);
+
+        private static int[] Table(int levels, int weight)
+        {
+            var table = new int[16 * 256];
+            for (int t = 0; t < 16; t++)
+                for (int v = 0; v < 256; v++)
+                {
+                    float d = (t + 0.5f) / 16f - 0.5f;
+                    int q = (int)Math.Round(v / 255f * levels + d);
+                    table[t * 256 + v] = (q < 0 ? 0 : q > levels ? levels : q) * weight;
+                }
+            return table;
+        }
+
         /// <inheritdoc/>
         public override void Dispose()
         {
-            if (lut == null) WriteHeader(new byte[Width * Height * 4]);   // no frame: still a valid file
             stream.WriteByte(0x3B);
             stream.Dispose();
         }

@@ -62,9 +62,8 @@ namespace AtlasPlot.Widgets
         /// <summary>Puts a pad in the bottom left corner of <paramref name="axes"/> and returns it.</summary>
         public static NavigationPad AddTo(Axes axes)
         {
-            if (axes.Figure == null) throw new InvalidOperationException("add the axes to a figure first");
             var pad = new NavigationPad(axes);
-            axes.Figure.Add(pad, new AnchorPlacement(AnchorEdges.Bottom | AnchorEdges.Left, 150, 110) { Parent = axes }.WithMargin(8));
+            axes.AddHosted(pad, new AnchorPlacement(AnchorEdges.Bottom | AnchorEdges.Left, 150, 110) { Parent = axes }.WithMargin(8));
             return pad;
         }
 

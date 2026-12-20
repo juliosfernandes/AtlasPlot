@@ -125,6 +125,52 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new TextInput("e"));
         }
 
+        [Recipe("Axes in a dialog", "A 2D or 3D axes is an element like a button: Add it to a dialog, a panel, a group box or a window (240 pixels high unless given a height, AxesHeight). It pans, zooms and turns with the mouse there as anywhere, above the dialog's backdrop, and what it holds (a view cube, its shapes) goes with it, even when added before the dialog is shown. Here the wheel zoomed the 2D axes.")]
+        public static void AxesInDialog(Figure figure)
+        {
+            Axes2D back = figure.AddAxes2D();
+            back.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var dialog = new Dialog("Compare the views", null, "Close") { PreferredWidth = 520 };
+            Axes2D flat = dialog.Add(new Axes2D(), 150);
+            flat.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            Axes3D surface = dialog.Add(new Axes3D(), 190);
+            surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+            ViewCube.AddTo(surface, 70);   // before the dialog is shown: it joins with the axes
+            dialog.Show(figure);
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            var center = new Pixel(flat.LastRect.HorizontalCenter, flat.LastRect.VerticalCenter);
+            Simulate.Move(input, center);
+            input.Process(new MouseWheelUp(center));
+            input.Process(new MouseWheelUp(center));
+        }
+
+        [Recipe("Axes in a scroll panel", "Axes in a scroll panel scroll with it and are cut at its edges, with everything they hold, 3D included; in a collapsed expander they are hidden. The wheel over an axes zooms it; elsewhere in the panel it scrolls. Here the panel was scrolled down a little.")]
+        public static void AxesInScrollPanel(Figure figure)
+        {
+            Axes2D main = figure.AddAxes2D(AnchorPlacement.Fill(0));
+            ((AnchorPlacement)main.Placement).MarginRight = 290;
+            main.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var panel = new ScrollPanel();
+            figure.Add(panel, AnchorPlacement.Right(280, 6));
+            panel.Add(new TextLabel("Spectrum") { Bold = true });
+            Axes2D spectrum = panel.Add(new Axes2D(), 150);
+            spectrum.Plot.Add.Bars(new double[] { 1, 6, 3, 2, 1.2, 0.6, 0.3 });
+            var view = panel.Add(new Expander("3D view", isExpanded: true));
+            Axes3D surface = view.Add(new Axes3D(), 220);
+            surface.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+            ViewCube.AddTo(surface, 64);
+            var hidden = panel.Add(new Expander("Histogram"));   // collapsed: its axes is hidden
+            hidden.Add(new Axes2D(), 150).Plot.Add.Signal(SampleData.Sin(50));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            panel.ScrollOffset = 120;
+        }
+
         [Recipe("Toasts", "figure.Toasts().Show(message, kind, seconds, actionText, action) shows a notification in a corner: the icon and color of its kind (Info, Success, Warning, Error), a close button, and an action such as Undo. Toasts fade in and go away after their time; the mouse over them pauses it. Position and ToastStyle (Light, Dark, Frosted) change where and how.")]
         public static void ToastsRecipe(Figure figure)
         {

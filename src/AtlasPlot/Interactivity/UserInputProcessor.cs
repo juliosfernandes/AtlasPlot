@@ -346,6 +346,9 @@ namespace AtlasPlot.Interactivity
                     : new FigureElement[0];
                 foreach (FigureElement e in elements)
                 {
+                    // an axes over a panel or a dialog (one of their children) takes the mouse itself, through the
+                    // gestures: what is below it gets nothing
+                    if (e is Axes && mouse != null && !(action is UserActions.MouseLeave)) break;
                     var disabled = e as Widgets.Widget;
                     if (disabled != null && !disabled.IsEnabled)
                     {

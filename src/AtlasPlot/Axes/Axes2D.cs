@@ -322,8 +322,8 @@ namespace AtlasPlot
             {
                 if (shapes == null)
                 {
-                    if (Figure == null) throw new InvalidOperationException("add the axes to a figure before using its shapes");
-                    shapes = Figure.Add(new Shapes.ShapeLayer(this));
+                    var layer = new Shapes.ShapeLayer(this);
+                    shapes = AddHosted(layer, layer.Placement);
                 }
                 return shapes;
             }

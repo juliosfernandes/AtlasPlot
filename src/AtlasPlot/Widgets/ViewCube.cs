@@ -83,9 +83,8 @@ namespace AtlasPlot.Widgets
         /// <summary>Puts a cube in the top right corner of <paramref name="axes"/> and returns it.</summary>
         public static ViewCube AddTo(Axes3D axes, float size = 120)
         {
-            if (axes.Figure == null) throw new InvalidOperationException("add the axes to a figure first");
             var cube = new ViewCube(axes);
-            axes.Figure.Add(cube, new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right, size, size) { Parent = axes }.WithMargin(6));
+            axes.AddHosted(cube, new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right, size, size) { Parent = axes }.WithMargin(6));
             return cube;
         }
 

@@ -83,8 +83,10 @@ namespace AtlasPlot.OpenGL
             {
                 var axes = item.Element as Axes3D;
                 if (axes == null) continue;
-                PixelRect r = Snap(item.Rect, width, height);
+                PixelRect r = Whole(item.Rect, width, height);
                 if (r.Width < 1 || r.Height < 1) continue;
+                PixelRect visible = Snap(Intersect(item.Rect, item.Clip), width, height);
+                if (visible.Width < 1 || visible.Height < 1) continue;   // scrolled away: not drawn
                 AxesTarget target;
                 if (!axesTargets.TryGetValue(axes, out target)) axesTargets[axes] = target = new AxesTarget(Samples);
                 long start = GlFrameProfile.Now();
@@ -119,7 +121,16 @@ namespace AtlasPlot.OpenGL
                 title = false;
                 AxesTarget target;
                 if (axesTargets.TryGetValue(axes, out target))
-                    DrawQuad(target.Texture, Snap(item.Rect, width, height), width, height, true);
+                {
+                    // whole, and cut to what can be seen of it: the figure and the viewport of the containers it is in
+                    PixelRect seen = Snap(Intersect(item.Rect, item.Clip), width, height);
+                    if (seen.Width < 1 || seen.Height < 1) continue;
+                    GL.Enable(EnableCap.ScissorTest);
+                    GL.Scissor((int)Math.Round(seen.Left * Scale), (int)Math.Round((height - seen.Bottom) * Scale),
+                        (int)Math.Round(seen.Width * Scale), (int)Math.Round(seen.Height * Scale));
+                    DrawQuad(target.Texture, Whole(item.Rect, width, height), width, height, true);
+                    GL.Disable(EnableCap.ScissorTest);
+                }
             }
             if (run.Count > 0 || title) DrawLayer(figure, width, height, run, title, layer++);
             LastLayerCount = layer;
@@ -250,6 +261,22 @@ namespace AtlasPlot.OpenGL
         }
 
         // whole pixels inside the frame, so layers and 3D axes line up pixel for pixel
+        // an axes' rectangle in whole pixels, as big as it is (a part may be out of the figure, scrolled in a panel),
+        // but never more than twice the figure's size
+        private static PixelRect Whole(PixelRect r, int width, int height)
+        {
+            float left = (float)Math.Round(r.Left), top = (float)Math.Round(r.Top);
+            float w = (float)Math.Min(2 * width, Math.Round(r.Right) - left), h = (float)Math.Min(2 * height, Math.Round(r.Bottom) - top);
+            return PrimitiveExtensions.Edges(left, top, left + Math.Max(0, w), top + Math.Max(0, h));
+        }
+
+        private static PixelRect Intersect(PixelRect a, PixelRect b)
+        {
+            float left = Math.Max(a.Left, b.Left), right = Math.Min(a.Right, b.Right);
+            float top = Math.Max(a.Top, b.Top), bottom = Math.Min(a.Bottom, b.Bottom);
+            return PrimitiveExtensions.Edges(left, top, Math.Max(left, right), Math.Max(top, bottom));
+        }
+
         private static PixelRect Snap(PixelRect r, int width, int height)
         {
             float left = (float)Math.Max(0, Math.Round(r.Left)), top = (float)Math.Max(0, Math.Round(r.Top));

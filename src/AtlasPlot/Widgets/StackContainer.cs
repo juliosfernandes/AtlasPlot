@@ -52,12 +52,15 @@ namespace AtlasPlot.Widgets
         /// <summary>True to draw the panel's background (false: the children float on what is below).</summary>
         protected virtual bool DrawsPanel { get { return true; } }
 
+        /// <summary>Height of an axes added with no height (240 pixels by default).</summary>
+        public float AxesHeight { get; set; } = 240;
+
         private float HeightOf(FigureElement child)
         {
             float fixedHeight = FixedHeight(child);
             if (fixedHeight > 0) return fixedHeight;
             var desired = child as IDesiredSize;
-            return desired != null ? desired.DesiredSize.Height : 32;
+            return desired != null ? desired.DesiredSize.Height : child is Axes ? AxesHeight : 32;
         }
 
         private IEnumerable<FigureElement> Stacked { get { return Children.Where(c => c.IsVisible); } }
