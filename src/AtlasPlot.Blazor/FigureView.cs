@@ -58,7 +58,11 @@ namespace AtlasPlot.Blazor
                 else if (canvas != null) canvas.Invalidate();
             };
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) { menu = e; shouldRender = true; } };
-            host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, "animation.gif"); };
+            host.ExportRequested += (s, overlay) => { var task = ExportAnimationAsync(overlay, null); };
+            // with WebGL2, the export frames are drawn on the GPU too (the view does not draw while it exports)
+            host.ExportRenderer = (figure, w, h) => useGl && glFunctions != null
+                ? new GlExportRenderer(figure, w, h, () => GL.Use(glFunctions), () => glFunctions.Flush(), null, GlProfile.Es30)
+                : null;
             // WebAssembly runs one thread: the export draws and encodes a frame at a time, giving the page back between frames
             host.SingleThreaded = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
@@ -207,7 +211,7 @@ namespace AtlasPlot.Blazor
                 b.OpenElement(60, "div");
                 b.AddAttribute(61, "style", "position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;"
                     + "background:rgba(0,0,0,0.75);color:#fff;font:14px sans-serif;pointer-events:none;white-space:nowrap");
-                b.AddContent(62, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting GIF… {0:0}%", 100 * host.ExportProgress));
+                b.AddContent(62, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting… {0:0}%", 100 * host.ExportProgress));
                 b.CloseElement();
             }
             b.CloseElement();
@@ -867,44 +871,119 @@ namespace AtlasPlot.Blazor
         }
 
         /// <summary>
-        /// Exports the animation of <paramref name="overlay"/>'s player as a GIF and downloads it: at the component's
-        /// size, but at most <see cref="ExportMaxSize"/> pixels on the longer side and <see cref="ExportMaxFrameRate"/>
-        /// frames a second, since the browser draws and encodes on its one thread. The page stays alive and shows the
-        /// progress.
+        /// Exports the animation of <paramref name="overlay"/>'s player and downloads it: an MP4 encoded by the browser
+        /// (WebCodecs: H.264, or VP9 where there is no H.264 encoder) unless <see cref="ExportGif"/> is set or the browser
+        /// cannot, otherwise a GIF. <paramref name="fileName"/> (null: "animation") gets the extension of the format.
+        /// The frames are drawn at the component's size, at most <see cref="VideoMaxSize"/> × <see cref="VideoMaxFrameRate"/>
+        /// for a video and <see cref="GifMaxSize"/> × <see cref="GifMaxFrameRate"/> for a GIF, with WebGL2 when the
+        /// view uses it; the browser has one thread, so the page shows the progress and stays alive meanwhile.
         /// </summary>
         public async Task ExportAnimationAsync(PlayerOverlay overlay, string fileName)
         {
             if (module == null || overlay == null || host.IsExporting) return;
-            int w = Math.Max(2, width), h = Math.Max(2, height);
-            double fit = Math.Min(1, ExportMaxSize / (double)Math.Max(w, h));
-            w = Math.Max(2, (int)(w * fit));
-            h = Math.Max(2, (int)(h * fit));
-            string path = Path.Combine(Path.GetTempPath(), "atlasplot-export.gif");
+            string name = Path.GetFileNameWithoutExtension(string.IsNullOrEmpty(fileName) ? "animation" : fileName);
+            IJSInProcessObjectReference encoder = null;
             try
             {
                 shouldRender = true;
                 StateHasChanged();
-                await host.ExportAsync(overlay, path, w, h, a => { var task = InvokeAsync(a); }, ExportMaxFrameRate);
-                shouldRender = true;
-                StateHasChanged();
-                await DownloadFileAsync(path, fileName, "image/gif");
+                // a video when the browser can encode one at this size
+                if (!ExportGif)
+                {
+                    int w, h;
+                    double fps = Math.Max(1, Math.Min(overlay.Player.FrameRate, VideoMaxFrameRate));
+                    ExportSize(VideoMaxSize, true, out w, out h);
+                    if (videoModule == null)
+                        videoModule = await JS.InvokeAsync<IJSInProcessObjectReference>("import", "./_content/AtlasPlot.Blazor/atlasplot-video.js");
+                    if (await videoModule.InvokeAsync<bool>("supported", w, h, fps))
+                    {
+                        encoder = await videoModule.InvokeAsync<IJSInProcessObjectReference>("start", w, h, fps);
+                        IJSInProcessObjectReference started = encoder;
+                        await host.ExportAsync(overlay, Path.Combine(Path.GetTempPath(), "atlasplot-export.mp4"), w, h,
+                            a => { var task = InvokeAsync(a); }, fps, (ww, hh, f) => new WebCodecsWriter(started, ww, hh, f));
+                        double bytes = await encoder.InvokeAsync<double>("finish", name + ".mp4");
+                        LastExport = Describe("MP4", (long)bytes);
+                        Console.WriteLine("AtlasPlot: exported " + LastExport);
+                        return;
+                    }
+                }
+                {
+                    int w, h;
+                    ExportSize(GifMaxSize, false, out w, out h);
+                    string path = Path.Combine(Path.GetTempPath(), "atlasplot-export.gif");
+                    await host.ExportAsync(overlay, path, w, h, a => { var task = InvokeAsync(a); }, GifMaxFrameRate);
+                    long bytes = new FileInfo(path).Length;
+                    await DownloadFileAsync(path, name + ".gif", "image/gif");
+                    LastExport = Describe("GIF", bytes);
+                    Console.WriteLine("AtlasPlot: exported " + LastExport);
+                }
             }
             catch (Exception ex)
             {
                 Console.WriteLine("AtlasPlot: export failed: " + ex);
                 LastRenderError = ex;
+                LastExport = "failed: " + ex.Message;
+                if (encoder != null) { try { encoder.InvokeVoid("cancel"); } catch (JSException) { } }
+            }
+            finally
+            {
+                if (encoder != null) await encoder.DisposeAsync();
                 shouldRender = true;
                 StateHasChanged();
+                EventHandler handler = ExportFinished;
+                if (handler != null) handler(this, EventArgs.Empty);
             }
         }
 
-        /// <summary>The longest side of an exported animation, in pixels (640).</summary>
-        [Parameter]
-        public int ExportMaxSize { get; set; } = 640;
+        private IJSInProcessObjectReference videoModule;
 
-        /// <summary>The most frames a second of an exported animation (15).</summary>
+        // the component's size, fitted in maxSize pixels on the longer side (even numbers for a video)
+        private void ExportSize(int maxSize, bool even, out int w, out int h)
+        {
+            w = Math.Max(2, width);
+            h = Math.Max(2, height);
+            double fit = Math.Min(1, Math.Max(16, maxSize) / (double)Math.Max(w, h));
+            w = Math.Max(2, (int)(w * fit));
+            h = Math.Max(2, (int)(h * fit));
+            if (even) { w &= ~1; h &= ~1; }
+        }
+
+        private string Describe(string format, long bytes)
+        {
+            ExportStats stats = host.LastExportStats;
+            if (stats == null) return format;
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}, {1}, {2}×{3}, {4} frames at {5:0.#} fps, {6:0.0} s, {7:0} KB",
+                format, stats.Encoder, stats.Width, stats.Height, stats.Frames, stats.FrameRate, stats.TotalMs / 1000, bytes / 1024.0);
+        }
+
+        /// <summary>Exports animations as GIF even when the browser can encode a video (false).</summary>
         [Parameter]
-        public double ExportMaxFrameRate { get; set; } = 15;
+        public bool ExportGif { get; set; }
+
+        /// <summary>The longest side of an exported video, in pixels (1280).</summary>
+        [Parameter]
+        public int VideoMaxSize { get; set; } = 1280;
+
+        /// <summary>The most frames a second of an exported video (30).</summary>
+        [Parameter]
+        public double VideoMaxFrameRate { get; set; } = 30;
+
+        /// <summary>The longest side of an exported GIF, in pixels (640): the GIF is encoded in .NET, on the page's one thread.</summary>
+        [Parameter]
+        public int GifMaxSize { get; set; } = 640;
+
+        /// <summary>The most frames a second of an exported GIF (15).</summary>
+        [Parameter]
+        public double GifMaxFrameRate { get; set; } = 15;
+
+        /// <summary>
+        /// What the last export made: the format, encoder and renderer, size, frames, seconds and file size, or why it
+        /// failed; null before the first.
+        /// </summary>
+        public string LastExport { get; private set; }
+
+        /// <summary>Raised when an export has finished, downloaded or failed (<see cref="LastExport"/>).</summary>
+        public event EventHandler ExportFinished;
 
         /// <summary>Shows the component on the whole screen, or leaves (the browser's Escape also leaves).</summary>
         public async Task ToggleFullscreenAsync()

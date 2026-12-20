@@ -319,12 +319,13 @@ namespace AtlasPlot.Interactivity
         /// figure belongs to the export: <see cref="IsExporting"/> is true and input and ticks are ignored; the control
         /// keeps its last frame. <paramref name="post"/> runs an action on the UI thread (the progress goes on the bar).
         /// </summary>
-        internal Task ExportAsync(PlayerOverlay overlay, string path, int width, int height, Action<Action> post, double maxFrameRate = 0)
+        internal Task ExportAsync(PlayerOverlay overlay, string path, int width, int height, Action<Action> post, double maxFrameRate = 0,
+            Func<int, int, double, VideoWriter> writerFactory = null)
         {
             if (overlay == null) throw new ArgumentNullException(nameof(overlay));
             if (post == null) throw new ArgumentNullException(nameof(post));
             if (IsExporting) throw new InvalidOperationException("An export is already running.");
-            if (SingleThreaded) return ExportInStepsAsync(overlay, path, width, height, maxFrameRate);
+            if (SingleThreaded) return ExportInStepsAsync(overlay, path, width, height, maxFrameRate, writerFactory);
             AnimationPlayer player = overlay.Player;
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
@@ -353,17 +354,19 @@ namespace AtlasPlot.Interactivity
         /// The export on one thread (a browser): a frame at a time, giving the thread back between frames so the page
         /// stays alive and can show <see cref="ExportProgress"/>.
         /// </summary>
-        private async Task ExportInStepsAsync(PlayerOverlay overlay, string path, int width, int height, double maxFrameRate)
+        private async Task ExportInStepsAsync(PlayerOverlay overlay, string path, int width, int height, double maxFrameRate,
+            Func<int, int, double, VideoWriter> writerFactory)
         {
             AnimationPlayer player = overlay.Player;
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
             IsExporting = true;
             ExportProgress = 0;
+            LastExportStats = new ExportStats();
             try
             {
                 var clock = System.Diagnostics.Stopwatch.StartNew();
-                foreach (double done in player.ExportSteps(path, Math.Max(2, width), Math.Max(2, height), false, null, ExportRenderer, maxFrameRate))
+                foreach (double done in player.ExportSteps(path, Math.Max(2, width), Math.Max(2, height), false, LastExportStats, ExportRenderer, maxFrameRate, writerFactory))
                 {
                     ExportProgress = done;
                     // a browser paints only when the thread is given back; about ten times a second is enough
@@ -383,6 +386,9 @@ namespace AtlasPlot.Interactivity
                 RequestRedraw();
             }
         }
+
+        /// <summary>What the last export on one thread used and how long it took.</summary>
+        internal ExportStats LastExportStats { get; private set; }
 
         /// <summary>The part of the running export done (0 to 1); 0 when no export runs.</summary>
         internal double ExportProgress { get; private set; }
