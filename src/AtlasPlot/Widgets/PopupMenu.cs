@@ -88,7 +88,7 @@ namespace AtlasPlot.Widgets
         }
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 1000; } }
+        protected override int DefaultZOrder { get { return PopupZOrder; } }
 
         /// <summary>
         /// Opens a menu of <paramref name="items"/> at <paramref name="at"/> in <paramref name="figure"/>, closing any
@@ -96,7 +96,13 @@ namespace AtlasPlot.Widgets
         /// </summary>
         public static PopupMenu Show(Figure figure, IEnumerable<FigureMenuItem> items, Pixel at, MenuStyle style = null)
         {
-            var menu = new PopupMenu(items, style) { Anchor = at };
+            return Show(figure, items, at, style, null);
+        }
+
+        // opened by a control: drawn above it, even in a dialog
+        internal static PopupMenu Show(Figure figure, IEnumerable<FigureMenuItem> items, Pixel at, MenuStyle style, FigureElement opener)
+        {
+            var menu = new PopupMenu(items, style) { Anchor = at, Opener = opener };
             menu.Show(figure);
             return menu;
         }

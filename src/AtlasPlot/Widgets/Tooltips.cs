@@ -97,7 +97,7 @@ namespace AtlasPlot.Widgets
         public override bool IsHitTestVisible { get { return false; } }
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 2000; } }
+        protected override int DefaultZOrder { get { return 5000; } }   // above dialogs and their popups
 
         /// <summary>Shows <paramref name="tooltip"/> when the mouse rests on <paramref name="element"/> (null: none).</summary>
         public void Set(FigureElement element, string tooltip)

@@ -137,7 +137,7 @@ namespace AtlasPlot.Widgets
         {
             if (Figure == null) return;
             Close();
-            var panel = new ColorPanel(color) { ShowAlpha = ShowAlpha, Style = PanelStyle };
+            var panel = new ColorPanel(color) { ShowAlpha = ShowAlpha, Style = PanelStyle, Opener = this };
             panel.Swatches.Clear();
             panel.Swatches.AddRange(Swatches);
             ScottPlot.PixelSize size = panel.Size;
@@ -302,7 +302,7 @@ namespace AtlasPlot.Widgets
         public event EventHandler CloseRequested;
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 1000; } }
+        protected override int DefaultZOrder { get { return PopupZOrder; } }
 
         /// <summary>The color.</summary>
         public Color Color

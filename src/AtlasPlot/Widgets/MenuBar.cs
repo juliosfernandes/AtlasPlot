@@ -89,6 +89,7 @@ namespace AtlasPlot.Widgets
                 Anchor = new Pixel(title.Left, LastRect.Bottom + 2),
                 FlipTop = LastRect.Top - 2,
                 Owner = this,
+                Opener = this,
             };
             open.Closed += (sender, e) => { if (sender == open) { open = null; opened = -1; } };
             open.Show(Figure);

@@ -1,3 +1,4 @@
+using System;
 using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
@@ -49,6 +50,15 @@ namespace AtlasPlot
 
         /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for widgets and overlays.</summary>
         protected virtual int DefaultZOrder { get { return 0; } }
+
+        /// <summary>
+        /// The element that opened this one, for a dropdown, a menu or a panel that belongs to a control: it is drawn
+        /// (and takes the mouse) above that control, even when the control sits in a dialog.
+        /// </summary>
+        internal FigureElement Opener { get; set; }
+
+        /// <summary>The z-order of a popup: 1000, or above its <see cref="Opener"/> when that one is higher (in a dialog).</summary>
+        internal int PopupZOrder { get { return Opener == null || Opener == this ? 1000 : Math.Max(1000, Opener.ZOrder + 1); } }
 
         /// <summary>
         /// Pixels around the element's rectangle that its drawing may cover, such as a shadow or a focus ring: it is
