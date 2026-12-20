@@ -211,7 +211,7 @@ namespace AtlasPlot.Blazor
                 b.OpenElement(60, "div");
                 b.AddAttribute(61, "style", "position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 16px;border-radius:8px;"
                     + "background:rgba(0,0,0,0.75);color:#fff;font:14px sans-serif;pointer-events:none;white-space:nowrap");
-                b.AddContent(62, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting… {0:0}%", 100 * host.ExportProgress));
+                b.AddContent(62, host.ExportProgressText);
                 b.CloseElement();
             }
             b.CloseElement();

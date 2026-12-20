@@ -71,6 +71,7 @@ namespace AtlasPlot.Avalonia
             host.Window = new ViewWindow(this);
             host.RedrawRequested += (s, e) => Dispatcher.UIThread.Post(PlaceNativeEdit);
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
@@ -342,6 +343,20 @@ namespace AtlasPlot.Avalonia
                 editLayer = new Canvas { ClipToBounds = true };
                 root.Children.Add(newSurface);
                 root.Children.Add(editLayer);
+                exportText = new TextBlock { Foreground = Brushes.White, FontSize = 14 };
+                exportBadge = new Border
+                {
+                    Child = exportText,
+                    Background = new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(16, 8),
+                    Margin = new Thickness(16),
+                    HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center,
+                    VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom,
+                    IsHitTestVisible = false,
+                    IsVisible = false,
+                };
+                root.Children.Add(exportBadge);
                 Content = root;
             }
             else root.Children[0] = newSurface;
@@ -564,9 +579,21 @@ namespace AtlasPlot.Avalonia
             catch (Exception ex) { LastRenderError = ex; }
         }
 
+        private Border exportBadge;
+        private TextBlock exportText;
+
+        // the progress of an export, over the frozen frame
+        private void ShowExportProgress()
+        {
+            if (exportBadge == null) return;
+            exportBadge.IsVisible = host.IsExporting;
+            if (host.IsExporting) exportText.Text = host.ExportProgressText;
+        }
+
         /// <summary>
         /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> at the view's size,
-        /// on a background thread: the view keeps its last frame and ignores input until it is done.
+        /// on a background thread: the view keeps its last frame, with the progress shown over it, and ignores input
+        /// until it is done.
         /// </summary>
         public Task ExportAnimationAsync(PlayerOverlay overlay, string path)
         {

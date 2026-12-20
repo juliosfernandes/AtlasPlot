@@ -330,19 +330,27 @@ namespace AtlasPlot.Interactivity
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
             IsExporting = true;
+            SetExportProgress(0);
+            int lastPercent = 0;
             return Task.Run(() =>
             {
                 try
                 {
-                    player.Export(path, Math.Max(2, width), Math.Max(2, height),
-                        f => post(() => overlay.Status = string.Format("Exporting… {0:0}%", 100 * f)), false, null, ExportRenderer);
+                    player.Export(path, Math.Max(2, width), Math.Max(2, height), f =>
+                    {
+                        // the UI thread hears of each whole percent only
+                        int percent = (int)(100 * f);
+                        if (percent == lastPercent) return;
+                        lastPercent = percent;
+                        post(() => { if (IsExporting) SetExportProgress(f); });
+                    }, false, null, ExportRenderer);
                 }
                 finally
                 {
                     post(() =>
                     {
                         IsExporting = false;
-                        overlay.Status = null;
+                        SetExportProgress(0);
                         if (wasPlaying) player.Play();
                         RequestRedraw();
                     });
@@ -361,17 +369,18 @@ namespace AtlasPlot.Interactivity
             bool wasPlaying = player.IsPlaying;
             if (wasPlaying) player.Pause();
             IsExporting = true;
-            ExportProgress = 0;
+            SetExportProgress(0);
             LastExportStats = new ExportStats();
             try
             {
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 foreach (double done in player.ExportSteps(path, Math.Max(2, width), Math.Max(2, height), false, LastExportStats, ExportRenderer, maxFrameRate, writerFactory))
                 {
-                    ExportProgress = done;
+                    ExportProgress = done;   // shown at the next pause
                     // a browser paints only when the thread is given back; about ten times a second is enough
                     if (clock.ElapsedMilliseconds > 100)
                     {
+                        SetExportProgress(done);
                         RequestRedraw();
                         await Task.Delay(1).ConfigureAwait(true);
                         clock.Restart();
@@ -381,7 +390,7 @@ namespace AtlasPlot.Interactivity
             finally
             {
                 IsExporting = false;
-                ExportProgress = 0;
+                SetExportProgress(0);
                 if (wasPlaying) player.Play();
                 RequestRedraw();
             }
@@ -392,6 +401,25 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>The part of the running export done (0 to 1); 0 when no export runs.</summary>
         internal double ExportProgress { get; private set; }
+
+        /// <summary>
+        /// Raised on the UI thread when an export starts, progresses (each whole percent) and ends
+        /// (<see cref="IsExporting"/> false): the control shows the progress over its frozen frame.
+        /// </summary>
+        internal event EventHandler ExportProgressChanged;
+
+        private void SetExportProgress(double done)
+        {
+            ExportProgress = done;
+            EventHandler handler = ExportProgressChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>The text of the export's progress ("Exporting… 42%").</summary>
+        internal string ExportProgressText
+        {
+            get { return string.Format(System.Globalization.CultureInfo.InvariantCulture, "Exporting… {0:0}%", 100 * ExportProgress); }
+        }
 
         private void OnContextMenuRequested(object sender, ContextMenuEventArgs e)
         {
