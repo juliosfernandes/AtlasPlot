@@ -80,6 +80,7 @@
     <Compile Include="FontAtlas.cs" />
     <Compile Include="Gl.cs" />
     <Compile Include="GlBackend3D.cs" />
+    <Compile Include="GlExportRenderer.cs" />
     <Compile Include="GlFigureRenderer.cs" />
     <Compile Include="GlFrameCapture.cs" />
     <Compile Include="GlFrameProfile.cs" />
