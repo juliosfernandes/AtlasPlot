@@ -167,4 +167,4 @@ player.Seek(2.6);
 
 ---
 
-← [Hit tests](hit-tests.md) · [Cookbook index](README.md) · [Containers](containers.md) →
+← [Hit tests](hit-tests.md) · [Cookbook index](README.md) · [Controls and clickable plottables](controls.md) →
