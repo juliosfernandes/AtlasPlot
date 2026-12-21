@@ -48,6 +48,23 @@ namespace AtlasPlot
         /// <summary>The coordinate system of this axes.</summary>
         public abstract CoordinateSystem CoordinateSystem { get; }
 
+        private readonly System.Collections.Generic.Dictionary<string, ScottPlot.Color> themed = new System.Collections.Generic.Dictionary<string, ScottPlot.Color>();
+
+        /// <summary>Gives this axes the colors of <paramref name="theme"/>, except those changed by hand.</summary>
+        internal virtual void ApplyTheme(Theme theme) { }
+
+        /// <summary>
+        /// Sets a color to <paramref name="value"/> while it is still the one it was made with
+        /// (<paramref name="initial"/>) or the one the last theme gave it; <paramref name="name"/> tells it from the others.
+        /// </summary>
+        internal void Tint(string name, ScottPlot.Color now, ScottPlot.Color initial, ScottPlot.Color value, System.Action<ScottPlot.Color> set)
+        {
+            ScottPlot.Color last;
+            if (!now.Equals(initial) && !(themed.TryGetValue(name, out last) && now.Equals(last))) return;
+            themed[name] = value;
+            if (!now.Equals(value)) set(value);
+        }
+
         private readonly System.Collections.Generic.HashSet<Interactivity.FigureIntent> disabled =
             new System.Collections.Generic.HashSet<Interactivity.FigureIntent>();
 

@@ -19,6 +19,9 @@ namespace AtlasPlot.Widgets
     /// </summary>
     public class Knob : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
         private double value;
         private bool dragging, hover;
         private float pressY;
@@ -60,16 +63,16 @@ namespace AtlasPlot.Widgets
         public float DragDistance { get { return dragDistance; } set { SetProperty(ref dragDistance, value); } }
         private float dragDistance = 200;
         /// <summary>The arc's track.</summary>
-        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); } }
+        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); SetByHand("TrackColor"); } }
         private Color trackColor = new Color(229, 231, 235);
         /// <summary>The arc up to the value.</summary>
-        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
         private Color fillColor = new Color(37, 99, 235);
         /// <summary>The knob's face.</summary>
-        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); } }
+        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); SetByHand("KnobColor"); } }
         private Color knobColor = new Color(255, 255, 255);
         /// <summary>Text and the knob's mark.</summary>
-        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
         private Color textColor = new Color(31, 41, 55);
         /// <summary>Thickness of the arc.</summary>
         public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
@@ -241,13 +244,13 @@ namespace AtlasPlot.Widgets
         public bool ShowNeedle { get { return showNeedle; } set { SetProperty(ref showNeedle, value); } }
         private bool showNeedle = true;
         /// <summary>The dial's track.</summary>
-        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); } }
+        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); SetByHand("TrackColor"); } }
         private Color trackColor = new Color(229, 231, 235);
         /// <summary>The needle, or the filled arc.</summary>
-        public Color NeedleColor { get { return needleColor; } set { SetProperty(ref needleColor, value); } }
+        public Color NeedleColor { get { return needleColor; } set { SetProperty(ref needleColor, value); SetByHand("NeedleColor"); } }
         private Color needleColor = new Color(31, 41, 55);
         /// <summary>Text and ticks.</summary>
-        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
         private Color textColor = new Color(55, 65, 81);
         /// <summary>Thickness of the arc.</summary>
         public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }

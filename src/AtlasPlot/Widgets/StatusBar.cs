@@ -32,13 +32,13 @@ namespace AtlasPlot.Widgets
         public Func<Pixel, string> PointerText { get { return pointerText; } set { SetProperty(ref pointerText, value); } }
         private Func<Pixel, string> pointerText;
         /// <summary>Background.</summary>
-        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
         private Color fillColor = new Color(249, 250, 251);
         /// <summary>Text.</summary>
-        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
         private Color textColor = new Color(75, 85, 99);
         /// <summary>The line above the bar and between the items.</summary>
-        public Color LineColor { get { return lineColor; } set { SetProperty(ref lineColor, value); } }
+        public Color LineColor { get { return lineColor; } set { SetProperty(ref lineColor, value); SetByHand("LineColor"); } }
         private Color lineColor = new Color(229, 231, 235);
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }

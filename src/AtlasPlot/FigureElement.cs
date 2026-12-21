@@ -167,6 +167,121 @@ namespace AtlasPlot
             }
         }
 
+        #region Theme
+
+        private HashSet<string> byHand;   // the themed properties the user set
+        private bool applyingTheme;
+
+        /// <summary>The theme it got its look from, or null.</summary>
+        internal Theme AppliedTheme { get; set; }
+
+        /// <summary>Called by a themed property (a style, a color) when it is set: from now on a theme leaves it alone.</summary>
+        internal void SetByHand(string property)
+        {
+            if (applyingTheme) return;
+            if (byHand == null) byHand = new HashSet<string>();
+            byHand.Add(property);
+        }
+
+        internal bool IsSetByHand(string property) { return byHand != null && byHand.Contains(property); }
+
+        /// <summary>What was set until now is the element's default look (a constructor's choice), which a theme may change.</summary>
+        internal void LooksDefault() { byHand = null; }
+
+        internal void WithTheme(Action set)
+        {
+            applyingTheme = true;
+            try { set(); }
+            finally { applyingTheme = false; }
+        }
+
+        #endregion
+
+        #region Keyboard focus
+
+        private bool? focusable;
+        private bool focusRaised;
+
+        /// <summary>True for the kinds of element that take the keyboard focus unless told otherwise (most controls).</summary>
+        protected virtual bool FocusableByDefault { get { return false; } }
+
+        /// <summary>
+        /// True if the element can have the keyboard focus: Tab reaches it, a click gives it the focus, and the keys go
+        /// to it wherever the mouse is. True for the controls the user can change; false for axes, labels and panels.
+        /// </summary>
+        public bool IsFocusable { get { return focusable ?? FocusableByDefault; } set { focusable = value; } }
+
+        /// <summary>
+        /// Its turn when Tab moves through its container (or the figure): lower first, and in the order the elements were
+        /// added when equal (all 0 by default). Negative: Tab skips it, a click still gives it the focus.
+        /// </summary>
+        public int TabIndex { get; set; }
+
+        /// <summary>True while it has the keyboard focus.</summary>
+        public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
+
+        /// <summary>Raised when it gets the keyboard focus.</summary>
+        public event EventHandler GotFocus;
+
+        /// <summary>Raised when it loses the keyboard focus.</summary>
+        public event EventHandler LostFocus;
+
+        /// <summary>Gives it the keyboard focus (nothing for an element that takes no input, or a disabled control).</summary>
+        public void Focus()
+        {
+            var input = this as Interactivity.IInputElement;
+            if (Figure == null || input == null || !CanTakeFocus) return;
+            Figure.Input.KeyboardFocus = input;
+        }
+
+        /// <summary>Lets the keyboard focus go, if it has it.</summary>
+        public void Unfocus()
+        {
+            if (IsFocused) Figure.Input.KeyboardFocus = null;
+            RaiseLostFocus();
+        }
+
+        /// <summary>False while it cannot have the focus (a disabled control).</summary>
+        internal virtual bool CanTakeFocus { get { return true; } }
+
+        /// <summary>True for an element that wants every key while it has the focus (text being edited): no shortcut runs.</summary>
+        internal virtual bool TakesAllKeys { get { return !IsFocusable; } }
+
+        /// <summary>True for an element that uses Tab itself.</summary>
+        internal virtual bool TakesTab { get { return false; } }
+
+        /// <summary>How many stops Tab makes in it (a dialog: one per button).</summary>
+        internal virtual int FocusParts { get { return 1; } }
+
+        /// <summary>The stop Tab is at, of <see cref="FocusParts"/>.</summary>
+        internal virtual int FocusPart { get { return 0; } set { } }
+
+        /// <summary>What the focus ring goes around, for an element drawn in <paramref name="rect"/>; empty: it draws its own.</summary>
+        internal virtual PixelRect FocusRing(PixelRect rect) { return rect; }
+
+        internal void RaiseGotFocus()
+        {
+            if (focusRaised) return;
+            focusRaised = true;
+            OnFocusChanged(true);
+            EventHandler handler = GotFocus;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        internal void RaiseLostFocus()
+        {
+            if (!focusRaised) return;
+            focusRaised = false;
+            OnFocusChanged(false);
+            EventHandler handler = LostFocus;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        /// <summary>Called when it gets or loses the keyboard focus, before the events.</summary>
+        internal virtual void OnFocusChanged(bool focused) { }
+
+        #endregion
+
         /// <summary>False for elements the mouse goes through (overlays), so the element under them gets the input.</summary>
         public virtual bool IsHitTestVisible { get { return true; } }
 

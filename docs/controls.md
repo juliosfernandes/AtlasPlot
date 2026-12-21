@@ -4,7 +4,7 @@
 
 Controls are drawn in the figure, by the same Skia canvas as the plots: they look the same in WinForms, Avalonia,
 the browser and in exported images, and they can sit over a plot, in a panel, or anywhere a placement puts them.
-Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
+Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
 [Layout](cookbook/layout.md).
 
 ## What every control has
@@ -17,7 +17,15 @@ Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md),
   (`IDesiredSize`), used when the placement gives none.
 - **A look**: a style object (`ControlStyle`, `ToggleStyle`, `SliderStyle`, `MenuStyle`, `ListStyle`, `PanelStyle`...)
   with `Light()` and `Dark()` presets and design presets of its own, or color properties on the simpler controls.
-  `figure.ApplyWidgetTheme(WidgetTheme.Dark)` gives every control of a figure its dark preset at once.
+  `figure.ApplyWidgetTheme(WidgetTheme.Dark)` gives every control of a figure its dark preset, whatever its style was.
+- **The keyboard**: Tab and Shift+Tab go from control to control (in the order they were added, or by `TabIndex`), a
+  click focuses one, and the keys go to the focused control wherever the mouse is: Space and Enter press, the arrows
+  move. A ring shows the focus when the keyboard put it there. `Focus()`, `IsFocused`, `IsFocusable`, `GotFocus` and
+  `LostFocus` are on every element; an open dialog keeps the focus inside.
+- **A theme**: `figure.Theme = Theme.Dark()`, or one with your own colors and font, styles the background, the axes and
+  every control, those added later too, and leaves alone what you styled yourself.
+- **Data binding**: `slider.Bind(model, m => m.Amplitude)` ties a control to a property of your object, both ways when
+  the object implements `INotifyPropertyChanged`.
 - **The same names for the same things**, as in WinForms, WPF and Avalonia: `Minimum`, `Maximum`, `Value`, `Step`
   and `ValueChanged` for values; `Options`, `SelectedIndex`, `SelectedOption` and `SelectionChanged` for a choice of
   one; `Items`, `SelectedItems`, `SelectionMode` and `SelectionChanged` for lists; `Label` for the text beside a
@@ -41,6 +49,7 @@ Recipes: [Controls](cookbook/controls.md), [Containers](cookbook/containers.md),
 | `Knob` | a rotary value | `Minimum`, `Maximum`, `Value`, `DefaultValue` | `ValueChanged` | knob, dial |
 | `NumericBox` | a number with − and + | `Minimum`, `Maximum`, `Value`, `Step`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
 | `TextField` | a line of text (edited by the system's text box) | `Text`, `Placeholder`, `MaxLength` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
+| `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `WordWrap`, `AppendLine`, `MaxLines`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
 | `SearchBox` | a text field with suggestions | `Items`, `SuggestionProvider` | `SuggestionChosen` | AutoSuggestBox, `<datalist>` |
 | `ColorPicker`, `ColorPanel` | a color, and the chooser itself | `Color`, `ShowAlpha`, `Swatches` | `ColorChanged` | ColorPicker, `<input type=color>` |
 | `DatePicker`, `CalendarPanel` | a date (and time), and the calendar | `Value`, `ShowTime`, `Minimum`, `Maximum` | `ValueChanged` | DateTimePicker, Calendar |

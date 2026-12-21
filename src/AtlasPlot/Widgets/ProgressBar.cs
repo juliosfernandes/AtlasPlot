@@ -92,7 +92,7 @@ namespace AtlasPlot.Widgets
         private bool showPercent = true;
 
         /// <summary>The look.</summary>
-        public ProgressStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ProgressStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ProgressStyle style = ProgressStyle.Light();
 
         /// <inheritdoc/>

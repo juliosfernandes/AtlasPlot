@@ -26,6 +26,8 @@ namespace AtlasPlot.Widgets
             }
         }
 
+        internal override bool CanTakeFocus { get { return IsEnabled; } }
+
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
 

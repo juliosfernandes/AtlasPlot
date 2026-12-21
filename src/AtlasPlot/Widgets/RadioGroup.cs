@@ -64,6 +64,9 @@ namespace AtlasPlot.Widgets
     public class RadioGroup : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -92,7 +95,7 @@ namespace AtlasPlot.Widgets
         public List<string> Options { get; private set; }
 
         /// <summary>The look.</summary>
-        public RadioStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public RadioStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private RadioStyle style = RadioStyle.Light();
 
         /// <summary>Vertical (the default: one below the other) or horizontal (side by side).</summary>

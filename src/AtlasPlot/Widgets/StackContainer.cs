@@ -26,7 +26,7 @@ namespace AtlasPlot.Widgets
         private float pressOffset;
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return DrawsPanel ? ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY) : 0; } }
@@ -175,6 +175,17 @@ namespace AtlasPlot.Widgets
                     }
                 return new ScottPlot.PixelSize(width, Math.Min(MaxPreferredHeight, HeaderHeight + FooterHeight + body));
             }
+        }
+
+        /// <summary>Scrolls so that <paramref name="child"/> (a rectangle of the figure) is seen, for the control Tab went to.</summary>
+        internal void BringIntoView(PixelRect child)
+        {
+            if (!CanScroll) return;
+            SKRect content = Content(LastRect);
+            if (child.Bottom + 4 > content.Bottom) offset += child.Bottom + 4 - content.Bottom;
+            float top = child.Top - 4 - (child.Bottom + 4 > content.Bottom ? child.Bottom + 4 - content.Bottom : 0);
+            if (top < content.Top) offset += top - content.Top;
+            Clamp();
         }
 
         private SKRect Thumb(PixelRect rect)
@@ -379,6 +390,11 @@ namespace AtlasPlot.Widgets
                 RaiseChanged(ExpandedChanged);
             }
         }
+
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        internal override PixelRect FocusRing(PixelRect rect) { return new PixelRect(rect.Left + 3, rect.Right - 3, rect.Top + HeaderHeight - 3, rect.Top + 3); }
 
         /// <inheritdoc/>
         protected internal override bool ShowsChildren { get { return expanded; } }

@@ -101,11 +101,11 @@ namespace AtlasPlot.Widgets
         public List<RibbonTab> Tabs { get; } = new List<RibbonTab>();
 
         /// <summary>The look.</summary>
-        public RibbonStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public RibbonStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private RibbonStyle style = RibbonStyle.Light();
 
         /// <summary>The look of the drop-down menus and the application menu.</summary>
-        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); } }
+        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); SetByHand("MenuStyle"); } }
         private MenuStyle menuStyle = MenuStyle.Light();
 
         /// <summary>The text of the application button at the left of the tabs.</summary>

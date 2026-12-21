@@ -220,14 +220,14 @@ namespace AtlasPlot.Widgets
         private Action<SKCanvas, SKRect, Color> drawIcon;
 
         /// <summary>The look of the button (a rounded square, <see cref="ControlStyle.Light"/> by default).</summary>
-        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); } }
+        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); SetByHand("ButtonStyle"); } }
         private ControlStyle buttonStyle = ControlStyle.Light();
 
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(ButtonStyle); } }
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private PanelStyle style = PanelStyle.Light();
 
         /// <summary>Where the panel opens.</summary>

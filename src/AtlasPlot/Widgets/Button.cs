@@ -1,6 +1,7 @@
 using System;
 using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
 using SkiaSharp;
 using Color = ScottPlot.Color;
@@ -17,6 +18,9 @@ namespace AtlasPlot.Widgets
     /// </summary>
     public class Button : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
         /// <inheritdoc/>
         public virtual ScottPlot.PixelSize DesiredSize
         {
@@ -79,7 +83,7 @@ namespace AtlasPlot.Widgets
 
 
         /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
-        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
@@ -113,6 +117,8 @@ namespace AtlasPlot.Widgets
         // the button takes the press before any gesture or response, so it keeps its own input path (not IClickable)
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
+            var key = action as KeyDown;
+            if (key != null) return IsFocused && IsEnabled ? OnKey(key.Key) : InputResult.None;
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == MouseButton.Left && IsEnabled)
             {
@@ -133,6 +139,14 @@ namespace AtlasPlot.Widgets
             }
             // while held, the button keeps the mouse; elsewhere it lets the gestures have it
             return IsPressed ? InputResult.Held : InputResult.None;
+        }
+
+        /// <summary>A key while it has the focus: Enter and Space click it.</summary>
+        protected virtual InputResult OnKey(Key key)
+        {
+            if (!key.Equals(Key.Enter) && !key.Equals(Key.Space)) return InputResult.None;
+            PerformClick();
+            return InputResult.Done;
         }
 
         private void Raise(EventHandler<ItemPointerEventArgs> handler, ItemPointerEventArgs e)

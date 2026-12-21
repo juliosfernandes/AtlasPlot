@@ -18,6 +18,9 @@ namespace AtlasPlot.Widgets
     public class RangeSlider : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -30,6 +33,29 @@ namespace AtlasPlot.Widgets
                 }
                 return new ScottPlot.PixelSize((float)Math.Ceiling(w), Math.Max(Style.ThumbSize + 10, 30));
             }
+        }
+
+        private int focusPart;   // the thumb the keys move: 0 lower, 1 upper
+
+        internal override int FocusParts { get { return 2; } }
+
+        internal override int FocusPart { get { return focusPart; } set { focusPart = value; } }
+
+        internal override PixelRect FocusRing(PixelRect rect)
+        {
+            Layout(rect);
+            float x = X(focusPart == 0 ? lower : upper), r = Style.ThumbSize / 2 + 2;
+            return new PixelRect(x - r, x + r, track.MidY + r, track.MidY - r);
+        }
+
+        private bool OnKey(Key key)
+        {
+            int sign = key.Equals(Key.Right) || key.Equals(Key.Up) ? 1 : key.Equals(Key.Left) || key.Equals(Key.Down) ? -1 : 0;
+            if (sign == 0) return false;
+            double by = sign * (Step > 0 ? Step : (Maximum - Minimum) / 100);
+            if (focusPart == 0) SetRange(Math.Min(lower + by, upper), upper);
+            else SetRange(lower, Math.Max(upper + by, lower));
+            return true;
         }
 
         private double lower, upper;
@@ -69,7 +95,7 @@ namespace AtlasPlot.Widgets
         public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
         private string valueFormat = "0.##";
         /// <summary>The look.</summary>
-        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private SliderStyle style = SliderStyle.Modern();
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -134,6 +160,8 @@ namespace AtlasPlot.Widgets
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             if (!IsEnabled) return InputResult.None;
+            var key = action as KeyDown;
+            if (key != null) return IsFocused && OnKey(key.Key) ? InputResult.Done : InputResult.None;
             Layout(LastRect);
             var mouse = action as IMouseAction;
             var button = mouse as IMouseButtonAction;
@@ -153,6 +181,7 @@ namespace AtlasPlot.Widgets
                         dragging = Math.Abs(x - lx) < Math.Abs(x - ux) ? 0 : 1;
                         if (dragging == 0) SetRange(ValueAt(button.Pixel), upper); else SetRange(lower, ValueAt(button.Pixel));
                     }
+                    if (dragging < 2) focusPart = dragging;
                     grabLower = lower;
                     grabUpper = upper;
                     grabValue = ValueAt(button.Pixel);

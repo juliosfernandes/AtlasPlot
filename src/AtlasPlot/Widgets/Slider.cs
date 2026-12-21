@@ -133,6 +133,9 @@ namespace AtlasPlot.Widgets
     public class Slider : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -196,7 +199,7 @@ namespace AtlasPlot.Widgets
         private bool IsVertical { get { return Orientation == Orientation.Vertical; } }
 
         /// <summary>The look.</summary>
-        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private SliderStyle style = SliderStyle.Modern();
 
 
@@ -284,6 +287,7 @@ namespace AtlasPlot.Widgets
                 if (key.Key.Equals(Key.Right) || key.Key.Equals(Key.Up)) { Value += Nudge; return InputResult.Done; }
                 if (key.Key.Equals(Key.Left) || key.Key.Equals(Key.Down)) { Value -= Nudge; return InputResult.Done; }
                 if (key.Key.Equals(Key.Home)) { Value = Minimum; return InputResult.Done; }
+                if (key.Key.Equals(Key.End)) { Value = Maximum; return InputResult.Done; }
             }
             return InputResult.None;
         }

@@ -98,6 +98,7 @@ namespace AtlasPlot.Native
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             // (no editor over a translucent window: Windows does not show the child windows of a layered window)
             host.TextEditStarted += (s, session) => { if (NativeTextEditing && !glass) BeginEdit(session); };
+            host.SetClipboard(copied => NativeDialogs.SetClipboardText(this, copied), received => received(NativeDialogs.GetClipboardText(this)));
             host.RedrawRequested += (s, e) => { if (editor != null) editor.Place(); };
             host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
@@ -843,7 +844,7 @@ namespace AtlasPlot.Native
         private void Paste()
         {
             EventHandler<NativePasteEventArgs> handler = Pasted;
-            if (handler == null || editor != null) return;
+            if (handler == null || editor != null || host.Input.KeyboardFocus is TextField || host.Input.KeyboardFocus is TextArea) return;
             SKImage image = NativeDialogs.GetClipboardImage(this);
             try { handler(this, new NativePasteEventArgs(NativeDialogs.GetClipboardText(this), image, NativeDialogs.GetClipboardFiles(this))); }
             finally { if (image != null) image.Dispose(); }

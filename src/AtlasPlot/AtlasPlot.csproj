@@ -109,6 +109,7 @@
     <Compile Include="Icons\IconSource.cs" />
     <Compile Include="Icons\SvgIcon.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
+    <Compile Include="Interactivity\FigureClipboard.cs" />
     <Compile Include="Interactivity\FigureCommand.cs" />
     <Compile Include="Interactivity\FigureCursor.cs" />
     <Compile Include="Interactivity\FigureHost.cs" />
@@ -212,7 +213,9 @@
     <Compile Include="Skia\SkiaBackend.cs" />
     <Compile Include="Skia\SkiaFrameCache.cs" />
     <Compile Include="Skia\SvgTextOutlines.cs" />
+    <Compile Include="Theme.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
+    <Compile Include="Widgets\Binding.cs" />
     <Compile Include="Widgets\Button.cs" />
     <Compile Include="Widgets\ChipGroup.cs" />
     <Compile Include="Widgets\ColorPicker.cs" />
@@ -247,6 +250,7 @@
     <Compile Include="Widgets\Slider.cs" />
     <Compile Include="Widgets\StackContainer.cs" />
     <Compile Include="Widgets\StatusBar.cs" />
+    <Compile Include="Widgets\TextArea.cs" />
     <Compile Include="Widgets\TextEditSession.cs" />
     <Compile Include="Widgets\TextField.cs" />
     <Compile Include="Widgets\TextLabel.cs" />

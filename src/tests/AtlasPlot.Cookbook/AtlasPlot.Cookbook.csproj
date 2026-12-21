@@ -89,6 +89,7 @@
     <Compile Include="Cookbook3D\Transforms.cs" />
     <Compile Include="Cookbook3D\TriSurfacesAndScatter.cs" />
     <Compile Include="Cookbook\Animations.cs" />
+    <Compile Include="Cookbook\Applications.cs" />
     <Compile Include="Cookbook\Containers.cs" />
     <Compile Include="Cookbook\Controls.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
@@ -101,6 +102,7 @@
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
     <Compile Include="Cookbook\Ribbon.cs" />
+    <Compile Include="Cookbook\SampleSettings.cs" />
     <Compile Include="Cookbook\Selection.cs" />
     <Compile Include="Cookbook\Shapes.cs" />
     <Compile Include="Examples2D\HandleRectangle.cs" />

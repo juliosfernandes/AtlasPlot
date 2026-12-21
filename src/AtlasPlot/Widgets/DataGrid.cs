@@ -43,6 +43,7 @@ namespace AtlasPlot.Widgets
             Columns.AddRange(columns);
             Style = ListStyle.Light();
             Style.GridLineColor = new Color(243, 244, 246);
+            LooksDefault();
         }
 
         /// <summary>True: the cells cannot be edited.</summary>
@@ -105,7 +106,7 @@ namespace AtlasPlot.Widgets
             style.FontSize = Style.FontSize;
             editedItem = item;
             editedColumn = column;
-            editor = new TextField(null, Get(item, column) ?? "") { Style = style, ZOrder = ZOrder + 10 };
+            editor = new TextField(null, Get(item, column) ?? "") { Style = style, ZOrder = ZOrder + 10, Opener = this, TabIndex = -1 };
             editor.Submitted += (s, e) => EndEdit(true);
             editor.LostFocus += (s, e) => EndEdit(true);
             Figure.Add(editor, new PixelPlacement(new PixelRect(cell.Left, cell.Right, cell.Bottom + 1, cell.Top - 1)));
@@ -122,7 +123,7 @@ namespace AtlasPlot.Widgets
             editor = null;
             ViewItem item = editedItem;
             int column = editedColumn;
-            if (field.IsFocused) field.Unfocus();
+            if (field.IsFocused) { field.Unfocus(); Focus(); }   // Enter: the keyboard goes back to the grid
             if (field.Figure != null) field.Figure.Remove(field);
             if (!keep || item == null) return;
             string old = Get(item, column) ?? "";

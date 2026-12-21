@@ -28,7 +28,7 @@ namespace AtlasPlot.Widgets
         public List<FigureMenuItem> Items { get; private set; }
 
         /// <summary>The look of the menu.</summary>
-        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); } }
+        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); SetByHand("MenuStyle"); } }
         private MenuStyle menuStyle = MenuStyle.Light();
 
         /// <inheritdoc/>
@@ -66,6 +66,7 @@ namespace AtlasPlot.Widgets
                 Opener = this,
             };
             open.Show(Figure);
+            if (Figure.Input.ShowsFocusRing) open.PointAtChecked();   // opened with the keyboard: the arrows start from the choice
             return open;
         }
 

@@ -89,6 +89,16 @@ namespace AtlasPlot.Widgets
             return handled;
         }
 
+        /// <summary>Tab (or Shift+Tab) in the native box: the focus moves to the next control. Returns false when there is none.</summary>
+        public bool MoveFocus(bool forward)
+        {
+            if (!IsActive) return false;
+            bool moved;
+            lock (host.Sync) moved = host.Input.MoveFocus(forward);
+            if (moved) End();
+            return moved;
+        }
+
         /// <summary>The editing ends (the native box lost the focus, or Escape): the field lets the keyboard go.</summary>
         public void End()
         {

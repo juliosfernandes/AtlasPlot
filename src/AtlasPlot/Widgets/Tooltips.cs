@@ -79,7 +79,7 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The look.</summary>
-        public TooltipStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public TooltipStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private TooltipStyle style = TooltipStyle.Dark();
 
         /// <summary>Seconds the mouse rests before a tooltip shows (0: at once).</summary>
