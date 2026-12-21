@@ -21,6 +21,8 @@ namespace AtlasPlot.Demo
         {
             if (args.Length > 0 && args[0] == "--smoke") return Smoke.Run(args);
             if (args.Length > 0 && args[0] == "--bench") return Bench.Run(args);
+            if (args.Length > 0 && args[0] == "--native") return NativeDemo.Run(args);
+            if (args.Length > 0 && args[0] == "--native-smoke") return NativeDemo.Smoke(args);
             if (args.Length > 0)
             {
                 Recipes.All.First(r => r.Slug == "layout-insets-both-ways").CreateFigure().SavePng(args[0], 900, 650);

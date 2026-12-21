@@ -1,0 +1,588 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using AtlasPlot.Animations;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Skia;
+using AtlasPlot.Widgets;
+using SkiaSharp;
+using UA = AtlasPlot.Interactivity.UserActions;
+using Pixel = ScottPlot.Pixel;
+
+namespace AtlasPlot.WinForms.Native
+{
+    /// <summary>
+    /// A native window (<see cref="NativeForm"/>, Win32 alone, no Windows Forms) showing a <see cref="AtlasPlot.Figure"/>,
+    /// drawn by Skia: interactive as <see cref="FigureControl"/> (the mouse, the wheel and the keyboard go to the
+    /// figure, its cursors show), with the figure's own context menu (Save image…, Copy image), animation players that
+    /// play, export with a progress over the frozen frame and go fullscreen, and text fields that edit themselves.
+    /// <see cref="UseFigureTitleBar"/> replaces the window's title bar with a <see cref="TitleBar"/> drawn in the
+    /// figure, keeping Windows' resizing, snapping and minimizing.
+    /// <code>
+    /// [STAThread] static void Main()
+    /// {
+    ///     var form = new FigureForm("Sine");
+    ///     form.Figure.AddAxes2D().Plot.Add.Signal(Generate.Sin(100));
+    ///     NativeApplication.Run(form);
+    /// }
+    /// </code>
+    /// </summary>
+    public class FigureForm : NativeForm, IFigureWindow
+    {
+        private const int TimerId = 1, ResizeBorder = 6;
+        private const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
+        private readonly FigureHost host;
+        private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
+        private IntPtr pixels;
+        private int pixelWidth, pixelHeight;
+        private SKImage frozen;               // the last frame, shown while an export runs
+        private SKRect progressRect;          // the export's progress, a click on it cancels
+        private IntPtr cursor;
+        private bool trackingLeave;
+        private char highSurrogate;
+        private TitleBar titleBar;
+        private bool fullscreen;
+        private IntPtr savedStyle;
+        private Win32.WINDOWPLACEMENT savedPlacement;
+
+        /// <summary>A window showing <paramref name="figure"/> (a new empty one when null), hidden until <see cref="NativeForm.Show"/>.</summary>
+        public FigureForm(string text = "AtlasPlot", int width = 900, int height = 650, Figure figure = null)
+            : base(text, width, height)
+        {
+            host = new FigureHost(figure ?? new Figure());
+            cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(32512));
+            host.RedrawRequested += (s, e) => Invalidate();
+            host.CursorChanged += (s, c) => SetFigureCursor(c);
+            host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
+            host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
+            host.ExportProgressChanged += (s, e) => Invalidate();
+            host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.Window = this;
+            host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
+            host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
+            host.SetSize(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight));
+            Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
+        }
+
+        /// <summary>The figure shown; replace it to show another.</summary>
+        public Figure Figure
+        {
+            get { return host.Figure; }
+            set { host.Figure = value; Invalidate(); }
+        }
+
+        /// <summary>The items added to every context menu (Save image…, Copy image; add your own).</summary>
+        public System.Collections.Generic.List<FigureMenuItem> MenuItems { get { return host.MenuItems; } }
+
+        /// <summary>False to show no context menu on a right click.</summary>
+        public bool ShowContextMenu { get; set; } = true;
+
+        /// <summary>How the figure is drawn: always "Skia" in a native window.</summary>
+        public string RendererInfo { get { return "Skia"; } }
+
+        /// <summary>The frames drawn so far.</summary>
+        public long FrameCount { get; private set; }
+
+        /// <summary>The exception of the last frame that failed, or null after a good one.</summary>
+        public Exception LastRenderError { get; private set; }
+
+        /// <summary>Schedules a repaint (call it after changing the figure).</summary>
+        public void Redraw() { host.RequestRedraw(); }
+
+        #region Drawing
+
+        /// <inheritdoc/>
+        protected override void OnResize()
+        {
+            int w = ClientWidth, h = ClientHeight;
+            if (w > 0 && h > 0) host.SetSize(w, h);
+            Invalidate();
+        }
+
+        private void Paint()
+        {
+            Win32.PAINTSTRUCT ps;
+            IntPtr hdc = Win32.BeginPaint(Handle, out ps);
+            try
+            {
+                int w = ClientWidth, h = ClientHeight;
+                if (w <= 0 || h <= 0) return;
+                if (!host.IsExporting && frozen != null) { frozen.Dispose(); frozen = null; }
+                if (host.IsExporting && pixels != IntPtr.Zero && w == pixelWidth && h == pixelHeight) DrawExportProgress(w, h);
+                else Render(w, h);
+                var header = new Win32.BITMAPINFOHEADER
+                {
+                    biSize = (uint)Marshal.SizeOf(typeof(Win32.BITMAPINFOHEADER)), biWidth = pixelWidth, biHeight = -pixelHeight,   // rows top-down
+                    biPlanes = 1, biBitCount = 32,
+                };
+                Win32.SetDIBitsToDevice(hdc, 0, 0, (uint)pixelWidth, (uint)pixelHeight, 0, 0, 0, (uint)pixelHeight, pixels, ref header, 0);
+            }
+            catch (Exception ex)
+            {
+                LastRenderError = ex;
+                System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex);
+            }
+            finally { Win32.EndPaint(Handle, ref ps); }
+        }
+
+        // the figure into the window's pixels, with Skia
+        private void Render(int w, int h)
+        {
+            EnsurePixels(w, h);
+            var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
+            {
+                host.PrepareFrame();
+                frameCache.Render(host, surface.Canvas, w, h);   // a blinking caret alone redraws only the caret
+                surface.Canvas.Flush();
+            }
+            LastRenderError = null;
+            FrameCount++;
+        }
+
+        private void EnsurePixels(int w, int h)
+        {
+            if (pixels != IntPtr.Zero && w == pixelWidth && h == pixelHeight) return;
+            if (pixels != IntPtr.Zero) Marshal.FreeHGlobal(pixels);
+            pixels = Marshal.AllocHGlobal(w * h * 4);
+            pixelWidth = w;
+            pixelHeight = h;
+        }
+
+        // while exporting, the figure belongs to the export: the last frame stays, with the progress over it
+        private void DrawExportProgress(int w, int h)
+        {
+            var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+            if (frozen == null) frozen = SKImage.FromPixelCopy(info, pixels, w * 4);
+            using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
+            using (var text = new SKPaint { Color = SKColors.White, IsAntialias = true, TextSize = 14, Typeface = SKTypeface.FromFamilyName("Segoe UI") })
+            using (var back = new SKPaint { Color = new SKColor(0, 0, 0, 200), IsAntialias = true })
+            {
+                SKCanvas canvas = surface.Canvas;
+                canvas.DrawImage(frozen, 0, 0);
+                string label = host.ExportProgressText + "   (click to cancel)";
+                float tw = text.MeasureText(label);
+                progressRect = new SKRect(w / 2f - tw / 2 - 16, h - 16 - 36, w / 2f + tw / 2 + 16, h - 16);
+                canvas.DrawRoundRect(progressRect, 8, 8, back);
+                canvas.DrawText(label, progressRect.MidX - tw / 2, progressRect.MidY + 5, text);
+                canvas.Flush();
+            }
+        }
+
+        #endregion
+
+        #region Messages
+
+        /// <inheritdoc/>
+        protected override IntPtr WndProc(uint msg, IntPtr wParam, IntPtr lParam)
+        {
+            switch (msg)
+            {
+                case Win32.WM_PAINT:
+                    Paint();
+                    return IntPtr.Zero;
+                case Win32.WM_ERASEBKGND:
+                    return new IntPtr(1);   // the frame covers everything
+                case Win32.WM_TIMER:
+                    if (wParam == new IntPtr(TimerId) && Visible && WindowState != NativeWindowState.Minimized) host.Tick();
+                    return IntPtr.Zero;
+                case Win32.WM_SETCURSOR:
+                    if (Win32.LoWord(lParam) == Win32.HTCLIENT) { Win32.SetCursor(cursor); return new IntPtr(1); }
+                    break;
+                case Win32.WM_MOUSEMOVE:
+                    TrackLeave();
+                    Send(new UA.MouseMove(Point(lParam)), wParam);
+                    return IntPtr.Zero;
+                case Win32.WM_MOUSELEAVE:
+                    trackingLeave = false;
+                    Send(new UA.MouseLeave());
+                    return IntPtr.Zero;
+                case Win32.WM_LBUTTONDOWN:
+                case Win32.WM_LBUTTONDBLCLK:   // the figure counts the clicks itself
+                    Press();
+                    if (host.IsExporting && progressRect.Contains((float)Win32.LoWord(lParam), Win32.HiWord(lParam))) { host.CancelExport(); return IntPtr.Zero; }
+                    Send(new UA.LeftMouseDown(Point(lParam)), wParam);
+                    return IntPtr.Zero;
+                case Win32.WM_RBUTTONDOWN:
+                case Win32.WM_RBUTTONDBLCLK:
+                    Press();
+                    Send(new UA.RightMouseDown(Point(lParam)), wParam);
+                    return IntPtr.Zero;
+                case Win32.WM_MBUTTONDOWN:
+                case Win32.WM_MBUTTONDBLCLK:
+                    Press();
+                    Send(new UA.MiddleMouseDown(Point(lParam)), wParam);
+                    return IntPtr.Zero;
+                case Win32.WM_LBUTTONUP:
+                    Send(new UA.LeftMouseUp(Point(lParam)), wParam);
+                    Release();
+                    return IntPtr.Zero;
+                case Win32.WM_RBUTTONUP:
+                    Send(new UA.RightMouseUp(Point(lParam)), wParam);
+                    Release();
+                    return IntPtr.Zero;
+                case Win32.WM_MBUTTONUP:
+                    Send(new UA.MiddleMouseUp(Point(lParam)), wParam);
+                    Release();
+                    return IntPtr.Zero;
+                case Win32.WM_MOUSEWHEEL:
+                {
+                    // the wheel's position is on the screen
+                    var p = new Win32.POINT { x = Win32.LoWord(lParam), y = Win32.HiWord(lParam) };
+                    Win32.ScreenToClient(Handle, ref p);
+                    var at = new Pixel(p.x, p.y);
+                    Send(Win32.HiWord(wParam) > 0 ? (IUserAction)new UA.MouseWheelUp(at) : new UA.MouseWheelDown(at), new IntPtr(Win32.LoWord(wParam)));
+                    return IntPtr.Zero;
+                }
+                case Win32.WM_KEYDOWN:
+                case Win32.WM_SYSKEYDOWN:
+                {
+                    int vk = (int)wParam;
+                    if (vk == Win32.VK_ESCAPE && fullscreen) { ToggleFullscreen(); return IntPtr.Zero; }
+                    Key key = ToKey(vk);
+                    if (key != null) host.Send(new UA.KeyDown(key));
+                    // Alt and F10 alone would open the window menu (and take the keyboard from the figure's key tips);
+                    // the other system keys (Alt+F4) go on to Windows
+                    if (msg == Win32.WM_SYSKEYDOWN && vk != Win32.VK_MENU && vk != Win32.VK_F10) break;
+                    return IntPtr.Zero;
+                }
+                case Win32.WM_KEYUP:
+                case Win32.WM_SYSKEYUP:
+                {
+                    int vk = (int)wParam;
+                    Key key = ToKey(vk);
+                    if (key != null) host.Send(new UA.KeyUp(key));
+                    if (msg == Win32.WM_SYSKEYUP && vk != Win32.VK_MENU && vk != Win32.VK_F10) break;
+                    return IntPtr.Zero;
+                }
+                case Win32.WM_CHAR:
+                    Character((char)(long)wParam);
+                    return IntPtr.Zero;
+                case Win32.WM_SYSCHAR:
+                    return IntPtr.Zero;   // no beep for Alt+letter: the figure's key tips use them
+                case Win32.WM_KILLFOCUS:
+                    host.Input.Reset();
+                    break;
+                case Win32.WM_NCCALCSIZE:
+                    if (titleBar != null && wParam != IntPtr.Zero && !fullscreen)
+                    {
+                        // the whole window is the inside; maximized, Windows puts the frame off the screen: keep it out
+                        if (Win32.IsZoomed(Handle))
+                        {
+                            var r = (Win32.RECT)Marshal.PtrToStructure(lParam, typeof(Win32.RECT));
+                            int fx = Win32.GetSystemMetrics(Win32.SM_CXFRAME) + Win32.GetSystemMetrics(Win32.SM_CXPADDEDBORDER);
+                            int fy = Win32.GetSystemMetrics(Win32.SM_CYFRAME) + Win32.GetSystemMetrics(Win32.SM_CXPADDEDBORDER);
+                            r.left += fx; r.right -= fx; r.top += fy; r.bottom -= fy;
+                            Marshal.StructureToPtr(r, lParam, false);
+                        }
+                        return IntPtr.Zero;
+                    }
+                    break;
+                case Win32.WM_NCHITTEST:
+                    if (titleBar != null && !fullscreen)
+                    {
+                        if (Win32.IsZoomed(Handle)) return new IntPtr(Win32.HTCLIENT);
+                        Win32.RECT r;
+                        Win32.GetWindowRect(Handle, out r);
+                        int x = Win32.LoWord(lParam), y = Win32.HiWord(lParam);
+                        bool left = x < r.left + ResizeBorder, right = x >= r.right - ResizeBorder;
+                        bool top = y < r.top + ResizeBorder, bottom = y >= r.bottom - ResizeBorder;
+                        if (top && left) return new IntPtr(13);
+                        if (top && right) return new IntPtr(14);
+                        if (bottom && left) return new IntPtr(16);
+                        if (bottom && right) return new IntPtr(17);
+                        if (left) return new IntPtr(10);
+                        if (right) return new IntPtr(11);
+                        if (top) return new IntPtr(12);
+                        if (bottom) return new IntPtr(15);
+                        return new IntPtr(Win32.HTCLIENT);   // the figure's title bar moves the window itself
+                    }
+                    break;
+                case Win32.WM_SIZE:
+                    host.RequestRedraw();   // the title bar's maximize button shows restore when maximized
+                    break;
+            }
+            return base.WndProc(msg, wParam, lParam);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnTextChanged()
+        {
+            if (titleBar != null) { titleBar.Title = Text; host.RequestRedraw(); }
+        }
+
+        /// <inheritdoc/>
+        protected override void OnClosed()
+        {
+            if (Handle != IntPtr.Zero) Win32.KillTimer(Handle, new IntPtr(TimerId));
+            if (host.IsExporting) host.CancelExport();
+            frameCache.Dispose();
+            if (frozen != null) { frozen.Dispose(); frozen = null; }
+            if (pixels != IntPtr.Zero) { Marshal.FreeHGlobal(pixels); pixels = IntPtr.Zero; }
+        }
+
+        private static Pixel Point(IntPtr lParam) { return new Pixel(Win32.LoWord(lParam), Win32.HiWord(lParam)); }
+
+        // the window keeps the mouse while a button is down, even outside it
+        private void Press()
+        {
+            Win32.SetFocus(Handle);
+            Win32.SetCapture(Handle);
+        }
+
+        private void Release()
+        {
+            if (Win32.GetKeyState(VK_LBUTTON) >= 0 && Win32.GetKeyState(VK_RBUTTON) >= 0 && Win32.GetKeyState(VK_MBUTTON) >= 0) Win32.ReleaseCapture();
+        }
+
+        private void TrackLeave()
+        {
+            if (trackingLeave) return;
+            var tme = new Win32.TRACKMOUSEEVENT { cbSize = (uint)Marshal.SizeOf(typeof(Win32.TRACKMOUSEEVENT)), dwFlags = Win32.TME_LEAVE, hwndTrack = Handle };
+            trackingLeave = Win32.TrackMouseEvent(ref tme);
+        }
+
+        // a mouse action with the modifiers of its message (MK_SHIFT, MK_CONTROL) and Alt
+        private void Send(IUserAction action, IntPtr keys)
+        {
+            long k = (long)keys;
+            host.Send(action, (k & 0x4) != 0, (k & 0x8) != 0, Win32.GetKeyState(Win32.VK_MENU) < 0);
+        }
+
+        private void Send(IUserAction action) { host.Send(action); }
+
+        // the typed text, after the keyboard layout: for a text field of the figure (a character beyond the BMP comes in two halves)
+        private void Character(char c)
+        {
+            if (char.IsHighSurrogate(c)) { highSurrogate = c; return; }
+            string text = char.IsLowSurrogate(c) && highSurrogate != '\0' ? new string(new[] { highSurrogate, c }) : c.ToString();
+            highSurrogate = '\0';
+            if (text.Length == 1 && char.IsControl(c)) return;
+            host.Send(new UA.TextInput(text));
+        }
+
+        private static Key ToKey(int vk)
+        {
+            switch (vk)
+            {
+                case 0x10: case 0xA0: case 0xA1: return Key.Shift;
+                case 0x11: case 0xA2: case 0xA3: return Key.Control;
+                case 0x12: case 0xA4: case 0xA5: return Key.Alt;
+                case 0x1B: return Key.Escape;
+                case 0x0D: return Key.Enter;
+                case 0x20: return Key.Space;
+                case 0x24: return Key.Home;
+                case 0x2E: return Key.Delete;
+                case 0x08: return Key.Back;
+                case 0x25: return Key.Left;
+                case 0x27: return Key.Right;
+                case 0x26: return Key.Up;
+                case 0x28: return Key.Down;
+            }
+            if (vk >= 0x41 && vk <= 0x5A) return Key.Character((char)vk);
+            if (vk >= 0x30 && vk <= 0x39) return Key.Character((char)vk);
+            if (vk >= 0x60 && vk <= 0x69) return Key.Character((char)('0' + vk - 0x60));
+            if (vk >= 0x70 && vk <= 0x87) return new Key("F" + (vk - 0x6F));
+            // the names Windows Forms gives these keys, so that both windows name them alike
+            switch (vk)
+            {
+                case 0x09: return new Key("Tab");
+                case 0x21: return new Key("PageUp");
+                case 0x22: return new Key("PageDown");
+                case 0x23: return new Key("End");
+                case 0x2D: return new Key("Insert");
+                case 0x6A: return new Key("Multiply");
+                case 0x6B: return new Key("Add");
+                case 0x6D: return new Key("Subtract");
+                case 0x6E: return new Key("Decimal");
+                case 0x6F: return new Key("Divide");
+                case 0xBB: return new Key("Oemplus");
+                case 0xBC: return new Key("Oemcomma");
+                case 0xBD: return new Key("OemMinus");
+                case 0xBE: return new Key("OemPeriod");
+            }
+            return new Key(vk.ToString());
+        }
+
+        private void SetFigureCursor(FigureCursor c)
+        {
+            int id;
+            switch (c)
+            {
+                case FigureCursor.Cross: id = 32515; break;
+                case FigureCursor.Move: id = 32646; break;
+                case FigureCursor.SizeNS: id = 32645; break;
+                case FigureCursor.SizeWE: id = 32644; break;
+                case FigureCursor.SizeNWSE: id = 32642; break;
+                case FigureCursor.SizeNESW: id = 32643; break;
+                case FigureCursor.Rotate:
+                case FigureCursor.Hand: id = 32649; break;
+                case FigureCursor.Text: id = 32513; break;
+                default: id = 32512; break;
+            }
+            cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(id));
+            Win32.SetCursor(cursor);
+        }
+
+        #endregion
+
+        #region Menu, images and export
+
+        // the figure's own menu, drawn in it
+        private void ShowMenu(ContextMenuEventArgs e)
+        {
+            var menu = new PopupMenu(e.Items) { Anchor = e.Pixel };
+            menu.Show(Figure);
+            host.RequestRedraw();
+        }
+
+        /// <summary>Asks for a file name and saves the figure at the window's size: PNG, JPEG, SVG or PDF by the extension.</summary>
+        public void SaveImageWithDialog()
+        {
+            string path = NativeDialogs.SaveFile(this, "Save image",
+                "PNG image (*.png)|*.png|JPEG image (*.jpg)|*.jpg|SVG vector image (*.svg)|*.svg|PDF document (*.pdf)|*.pdf", "figure.png");
+            if (path != null) SaveImage(path);
+        }
+
+        /// <summary>Saves the figure at the window's size: PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
+        public void SaveImage(string path)
+        {
+            int w = Math.Max(1, ClientWidth), h = Math.Max(1, ClientHeight);
+            switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
+            {
+                case ".svg": Figure.SaveSvg(path, w, h); break;
+                case ".pdf": Figure.SavePdf(path, w, h); break;
+                case ".jpg": case ".jpeg": Figure.SaveJpeg(path, w, h); break;
+                default: Figure.SavePng(path, w, h); break;
+            }
+        }
+
+        /// <summary>Copies the figure to the clipboard as an image, at the window's size.</summary>
+        public void CopyImage()
+        {
+            using (SKImage image = Figure.GetImage(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight)))
+                NativeDialogs.CopyImage(this, image);
+        }
+
+        /// <summary>
+        /// Asks for a file name and exports the animation of <paramref name="overlay"/>'s player at the window's size:
+        /// MP4 or GIF by the extension.
+        /// </summary>
+        public void ExportAnimationWithDialog(PlayerOverlay overlay)
+        {
+            if (overlay == null || host.IsExporting) return;
+            string path = NativeDialogs.SaveFile(this, "Export animation", "MP4 video (*.mp4)|*.mp4|Animated GIF (*.gif)|*.gif", "animation.mp4");
+            if (path != null) ExportAnimationAsync(overlay, path);
+        }
+
+        /// <summary>
+        /// Exports the animation of <paramref name="overlay"/>'s player to <paramref name="path"/> at the window's size,
+        /// on a background thread: the window keeps its last frame, with the progress over it (a click there cancels),
+        /// and ignores input until it is done. A failure is also shown in a message box.
+        /// </summary>
+        public Task ExportAnimationAsync(PlayerOverlay overlay, string path)
+        {
+            Task export = host.ExportAsync(overlay, path, Math.Max(2, ClientWidth), Math.Max(2, ClientHeight), a => NativeApplication.BeginInvoke(a));
+            export.ContinueWith(t => NativeApplication.BeginInvoke(() =>
+                    NativeDialogs.ShowMessage(this, "The export failed:\n" + t.Exception.GetBaseException().Message, "Export", true)),
+                TaskContinuationOptions.OnlyOnFaulted);
+            return export;
+        }
+
+        /// <summary>Stops the running animation export, if any; the file begun is deleted.</summary>
+        public void CancelExport() { host.CancelExport(); }
+
+        #endregion
+
+        #region Window
+
+        /// <summary>
+        /// Replaces the window's title bar with a <see cref="TitleBar"/> drawn in the figure and docked along its top:
+        /// the bar takes the window's text, moves it, maximizes it on a double click and has the minimize, maximize and
+        /// close buttons; the window is still resized from its edges, snapped by Windows and minimized from the
+        /// taskbar. Returns the bar, to style it (<see cref="TitleBarStyle"/>), give it an icon or add to it; pass one to use it.
+        /// </summary>
+        public TitleBar UseFigureTitleBar(TitleBar bar = null)
+        {
+            if (bar == null) bar = new TitleBar(Text);
+            if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
+            titleBar = bar;
+            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
+            host.RequestRedraw();
+            return bar;
+        }
+
+        /// <summary>Fills the screen with the window, or puts it back (Escape also leaves).</summary>
+        public void ToggleFullscreen()
+        {
+            if (!fullscreen)
+            {
+                savedStyle = Win32.GetWindowLongPtr(Handle, Win32.GWL_STYLE);
+                savedPlacement = new Win32.WINDOWPLACEMENT { length = (uint)Marshal.SizeOf(typeof(Win32.WINDOWPLACEMENT)) };
+                Win32.GetWindowPlacement(Handle, ref savedPlacement);
+                var monitor = new Win32.MONITORINFO { cbSize = (uint)Marshal.SizeOf(typeof(Win32.MONITORINFO)) };
+                Win32.GetMonitorInfo(Win32.MonitorFromWindow(Handle, Win32.MONITOR_DEFAULTTONEAREST), ref monitor);
+                fullscreen = true;
+                Win32.SetWindowLongPtr(Handle, Win32.GWL_STYLE, new IntPtr((long)(Win32.WS_POPUP | Win32.WS_VISIBLE)));
+                Win32.RECT m = monitor.rcMonitor;
+                Win32.SetWindowPos(Handle, IntPtr.Zero, m.left, m.top, m.Width, m.Height, Win32.SWP_NOZORDER | Win32.SWP_FRAMECHANGED);
+            }
+            else
+            {
+                fullscreen = false;
+                Win32.SetWindowLongPtr(Handle, Win32.GWL_STYLE, savedStyle);
+                Win32.SetWindowPlacement(Handle, ref savedPlacement);
+                Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_FRAMECHANGED);
+            }
+            host.SetFullscreen(fullscreen);
+            Invalidate();
+        }
+
+        bool IFigureWindow.IsMaximized { get { return WindowState == NativeWindowState.Maximized; } }
+
+        void IFigureWindow.BeginMove() { NonClientPress(Win32.HTCAPTION); }
+
+        void IFigureWindow.BeginResize(WindowEdge edge) { NonClientPress(HitCode(edge)); }
+
+        // the hit test code Windows gives an edge or corner of a window's border
+        private static int HitCode(WindowEdge edge)
+        {
+            switch (edge)
+            {
+                case WindowEdge.Left: return 10;
+                case WindowEdge.Right: return 11;
+                case WindowEdge.Top: return 12;
+                case WindowEdge.TopLeft: return 13;
+                case WindowEdge.TopRight: return 14;
+                case WindowEdge.Bottom: return 15;
+                case WindowEdge.BottomLeft: return 16;
+                default: return 17;
+            }
+        }
+
+        // Windows moves or resizes the window as if its own title bar or border were pressed (with snapping), in a loop
+        // of its own: run it after the mouse handler returns, and tell the figure the button is up when it ends
+        private void NonClientPress(int code)
+        {
+            NativeApplication.BeginInvoke(() =>
+            {
+                if (Handle == IntPtr.Zero || Win32.GetAsyncKeyState(VK_LBUTTON) >= 0) return;   // released already
+                Win32.ReleaseCapture();
+                Win32.SendMessage(Handle, Win32.WM_NCLBUTTONDOWN, new IntPtr(code), IntPtr.Zero);
+                host.Input.Reset();
+            });
+        }
+
+        void IFigureWindow.Minimize() { WindowState = NativeWindowState.Minimized; }
+
+        void IFigureWindow.ToggleMaximize()
+        {
+            WindowState = WindowState == NativeWindowState.Maximized ? NativeWindowState.Normal : NativeWindowState.Maximized;
+        }
+
+        void IFigureWindow.Close() { Close(); }
+
+        #endregion
+    }
+}

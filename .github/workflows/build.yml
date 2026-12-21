@@ -69,6 +69,13 @@ jobs:
             if ($p.ExitCode -ne 0) { $failed = $true }
           }
           if ($failed) { throw "the demo window smoke test failed" }
+      - name: Native window smoke test (Win32, no Windows Forms)
+        shell: pwsh
+        run: |
+          $p = Start-Process "src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe" -ArgumentList "--native-smoke", "$PWD\native.png" -Wait -PassThru
+          Write-Host "exit $($p.ExitCode)"
+          Get-Content native.txt
+          if ($p.ExitCode -ne 0) { throw "the native window smoke test failed" }
       - name: Demo window benchmark (Mesa llvmpipe, no GPU)
         shell: pwsh
         run: |

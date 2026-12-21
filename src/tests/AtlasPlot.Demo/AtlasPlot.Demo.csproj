@@ -86,6 +86,7 @@
   <ItemGroup>
     <Compile Include="Bench.cs" />
     <Compile Include="Inspection.cs" />
+    <Compile Include="NativeDemo.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
