@@ -153,6 +153,9 @@ namespace AtlasPlot.Native
         /// <summary>The frames drawn so far.</summary>
         public long FrameCount { get; private set; }
 
+        /// <summary>Where the window's time goes (sizes, paints, preparing, drawing and showing frames), since its Reset.</summary>
+        public NativeFrameStats Stats { get; } = new NativeFrameStats();
+
         /// <summary>How long the last frame took to draw, in milliseconds (to see what a figure costs on this machine).</summary>
         public double LastFrameMilliseconds { get; private set; }
 
@@ -255,10 +258,13 @@ namespace AtlasPlot.Native
         protected override void OnResize()
         {
             if (host == null) return;   // still being made
+            Stats.Sizes++;
+            long layoutStart = System.Diagnostics.Stopwatch.GetTimestamp();
             int w = ClientWidth, h = ClientHeight;
             if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
             if (glWindow != IntPtr.Zero && w > 0 && h > 0)
                 Win32.SetWindowPos(glWindow, IntPtr.Zero, 0, 0, w, h, Win32.SWP_NOMOVE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
+            Stats.ResizeMs += NativeFrameStats.Ms(layoutStart);
             if (editor != null) editor.Place();
             RequestPaint();
             // while the user drags a border, Windows paints only when no mouse move waits, which is rarely: paint each
@@ -288,6 +294,7 @@ namespace AtlasPlot.Native
 
         private void Paint()
         {
+            Stats.Paints++;
             Win32.PAINTSTRUCT ps;
             IntPtr hdc = Win32.BeginPaint(Handle, out ps);
             try
@@ -307,6 +314,7 @@ namespace AtlasPlot.Native
                     biSize = (uint)Marshal.SizeOf(typeof(Win32.BITMAPINFOHEADER)), biWidth = pixelWidth, biHeight = -pixelHeight,   // rows top-down
                     biPlanes = 1, biBitCount = 32,
                 };
+                long present = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (pixelWidth == w && pixelHeight == h)
                     Win32.SetDIBitsToDevice(hdc, 0, 0, (uint)pixelWidth, (uint)pixelHeight, 0, 0, 0, (uint)pixelHeight, pixels, ref header, 0);
                 else
@@ -316,6 +324,7 @@ namespace AtlasPlot.Native
                     Win32.SetBrushOrgEx(hdc, 0, 0, IntPtr.Zero);
                     Win32.StretchDIBits(hdc, 0, 0, w, h, 0, 0, pixelWidth, pixelHeight, pixels, ref header, 0, 0x00CC0020);   // SRCCOPY
                 }
+                Stats.PresentMs += NativeFrameStats.Ms(present);
             }
             catch (Exception ex)
             {
@@ -369,6 +378,7 @@ namespace AtlasPlot.Native
                 case Win32.WM_ERASEBKGND:
                     return new IntPtr(1);
                 case Win32.WM_PAINT:
+                    Stats.Paints++;
                     Win32.PAINTSTRUCT ps;
                     Win32.BeginPaint(hWnd, out ps);
                     try { if (gl != null && !host.IsExporting && !glass) PaintOpenGL(ClientWidth, ClientHeight); }
@@ -391,11 +401,18 @@ namespace AtlasPlot.Native
             try
             {
                 gl.MakeCurrent();
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 host.PrepareFrame();
+                Stats.PrepareMs += NativeFrameStats.Ms(t0);
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 glRenderer.PixelScale = scale;   // the 3D axes and the Skia layers at the screen's resolution
                 glRenderer.LayerScale = CpuScale;
                 glRenderer.Render(Figure, FigureWidth, FigureHeight, 0);
+                Stats.DrawMs += NativeFrameStats.Ms(t0);
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 gl.SwapBuffers();
+                Stats.PresentMs += NativeFrameStats.Ms(t0);
+                Stats.Frames++;
                 LastRenderError = null;
                 FrameCount++;
             LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
@@ -432,9 +449,14 @@ namespace AtlasPlot.Native
             var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
             using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
             {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 host.PrepareFrame();
+                Stats.PrepareMs += NativeFrameStats.Ms(t0);
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 surface.Canvas.Scale(drawScale);   // laid out at 100%, drawn at the screen's resolution
                 frameCache.Render(host, surface.Canvas, FigureWidth, FigureHeight, drawScale);   // a blinking caret alone redraws only the caret
+                Stats.DrawMs += NativeFrameStats.Ms(t0);
+                Stats.Frames++;
                 surface.Canvas.Flush();
             }
             LastRenderError = null;

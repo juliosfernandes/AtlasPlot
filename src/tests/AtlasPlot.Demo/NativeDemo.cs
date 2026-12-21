@@ -309,6 +309,66 @@ namespace AtlasPlot.Demo
             return result;
         }
 
+        /// <summary>
+        /// Where a resize's time goes: a 2D and a 3D recipe, with Skia and with OpenGL, each window's corner dragged fast
+        /// with the real mouse (60 steps, 8 ms apart, after a pause), with the window's stats, the garbage collections and
+        /// the time Windows took outside the window's own work. The report goes to out.txt.
+        /// </summary>
+        public static int ResizeProfile(string[] args)
+        {
+            string report = args.Length > 1 ? args[1] : "resize-profile.txt";
+            var text = new System.Text.StringBuilder();
+            int full = 0;
+            SystemParametersInfo(0x26, 0, ref full, 0);
+            if (full == 0) SystemParametersInfoSet(0x25, 1, IntPtr.Zero, 0);   // show window contents while dragging
+            NativeApplication.BeginInvoke(async () =>
+            {
+                try
+                {
+                    foreach (string slug in new[] { Start, "3d-surfaces-jet-with-edges" })
+                        foreach (NativeRendering rendering in new[] { NativeRendering.Skia, NativeRendering.OpenGL })
+                        {
+                            Recipe recipe = Recipes.All.First(r => r.Slug == slug);
+                            var form = new FigureForm(slug, 900, 640, recipe.CreateFigure(), rendering);
+                            form.Bounds = new NativeRect(0, 0, 900, 640);
+                            form.Show();
+                            await Task.Delay(1500);
+                            form.Stats.Reset();
+                            int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+                            long allocated = GC.GetTotalMemory(false);
+                            var clock = System.Diagnostics.Stopwatch.StartNew();
+                            int cx = 900 - 3, cy = 640 - 3;
+                            SetCursorPos(cx, cy);
+                            mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
+                            await Task.Delay(150);
+                            mouse_event(0x2, 0, 0, 0, UIntPtr.Zero);
+                            for (int i = 1; i <= 60; i++)
+                            {
+                                SetCursorPos(cx - 5 * i, cy - 3 * i);
+                                mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
+                                await Task.Delay(8);
+                            }
+                            mouse_event(0x4, 0, 0, 0, UIntPtr.Zero);
+                            double wall = clock.Elapsed.TotalMilliseconds;
+                            await Task.Delay(300);
+                            NativeFrameStats st = form.Stats;
+                            double own = st.ResizeMs + st.PrepareMs + st.DrawMs + st.PresentMs;
+                            text.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                "{0} · {1}: {2:0} ms for the drag; {3}; the window's own work {4:0} ms, the rest (Windows, the waits) {5:0} ms; GC {6}/{7}/{8}",
+                                slug, form.RendererInfo, wall, st, own, wall - own,
+                                GC.CollectionCount(0) - g0, GC.CollectionCount(1) - g1, GC.CollectionCount(2) - g2));
+                            form.Close();
+                            await Task.Delay(300);
+                        }
+                }
+                catch (Exception ex) { text.AppendLine("profile failed: " + ex); }
+                System.IO.File.WriteAllText(report, text.ToString());
+                NativeApplication.Exit();
+            });
+            NativeApplication.Run();
+            return 0;
+        }
+
         // a left drag with the real mouse, in steps
         private static async Task Drag(int x0, int y0, int x1, int y1)
         {
