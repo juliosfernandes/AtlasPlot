@@ -1,0 +1,119 @@
+using System;
+using AtlasPlot.Interactivity;
+using Color = ScottPlot.Color;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Controls
+{
+    /// <summary>
+    /// A <see cref="TextBox"/> being edited by a native text box of the control that shows the figure (WinForms,
+    /// Avalonia, the browser's input): the system's own editing (selection, input methods, copy and paste, a phone's
+    /// keyboard and its corrections). <see cref="FigureHost.TextEditStarted"/> hands it to the control, which puts a
+    /// borderless box over <see cref="Rect"/> in the field's font and colors, sends the text back with
+    /// <see cref="SetText"/>, Enter with <see cref="Submit"/>, and calls <see cref="End"/> when its box loses the focus or
+    /// Escape is pressed; <see cref="Ended"/> tells it to take its box away. Meanwhile the field draws only its box.
+    /// </summary>
+    public sealed class TextEditSession
+    {
+        private readonly FigureHost host;
+
+        internal TextEditSession(TextBox field, FigureHost host)
+        {
+            Field = field;
+            this.host = host;
+            IsActive = true;
+        }
+
+        /// <summary>The field being edited.</summary>
+        public TextBox Field { get; private set; }
+
+        /// <summary>False once the editing ended.</summary>
+        public bool IsActive { get; private set; }
+
+        /// <summary>Raised when the editing ends (the control takes its box away).</summary>
+        public event EventHandler Ended;
+
+        /// <summary>The text when the editing started.</summary>
+        public string Text { get { return Field.Text; } }
+
+        /// <summary>Where the text goes, in figure pixels (it may move when the figure is resized).</summary>
+        public PixelRect Rect { get { lock (host.Sync) return Field.TextRect; } }
+
+        /// <summary>The font family (never null).</summary>
+        public string FontName { get { return string.IsNullOrEmpty(Field.Style.FontName) ? ScottPlot.Fonts.Default : Field.Style.FontName; } }
+
+        /// <summary>The text size, in figure pixels.</summary>
+        public float FontSize { get { return Field.Style.FontSize; } }
+
+        /// <summary>True for bold text.</summary>
+        public bool Bold { get { return Field.Style.Bold; } }
+
+        /// <summary>The text color.</summary>
+        public Color TextColor { get { return Field.Style.TextColor; } }
+
+        /// <summary>The field's background, for the box behind the text.</summary>
+        public Color BackgroundColor { get { return Field.Style.FillColor; } }
+
+        /// <summary>The caret position when the editing started (also the start of the selection).</summary>
+        public int SelectionStart { get { return Math.Min(Field.CaretIndex, Field.SelectionAnchor); } }
+
+        /// <summary>The length of the selection when the editing started.</summary>
+        public int SelectionLength { get { return Math.Abs(Field.CaretIndex - Field.SelectionAnchor); } }
+
+        /// <summary>The native box's text changed: the field takes it (and raises its TextChanged).</summary>
+        public void SetText(string text)
+        {
+            if (!IsActive) return;
+            lock (host.Sync) Field.Text = text;
+            host.RequestRedraw();
+        }
+
+        /// <summary>Enter was pressed in the native box: the field raises Submitted.</summary>
+        public void Submit()
+        {
+            if (!IsActive) return;
+            lock (host.Sync) if (!Field.OnNativeKey(Key.Enter)) Field.RaiseSubmitted();
+            host.RequestRedraw();
+        }
+
+        /// <summary>
+        /// A key the native box does not need (↑ and ↓ in a one-line box): the field may use it (a search box moves
+        /// through its suggestions). Returns true when it did, so the box can ignore the key.
+        /// </summary>
+        public bool SendKey(Key key)
+        {
+            if (!IsActive) return false;
+            bool handled;
+            lock (host.Sync) handled = Field.OnNativeKey(key);
+            if (handled) host.RequestRedraw();
+            return handled;
+        }
+
+        /// <summary>Tab (or Shift+Tab) in the native box: the focus moves to the next control. Returns false when there is none.</summary>
+        public bool MoveFocus(bool forward)
+        {
+            if (!IsActive) return false;
+            bool moved;
+            lock (host.Sync) moved = host.Input.MoveFocus(forward);
+            if (moved) End();
+            return moved;
+        }
+
+        /// <summary>The editing ends (the native box lost the focus, or Escape): the field lets the keyboard go.</summary>
+        public void End()
+        {
+            if (!IsActive) return;
+            IsActive = false;
+            lock (host.Sync)
+            {
+                Field.Session = null;
+                if (host.Input.KeyboardFocus == Field) host.Input.KeyboardFocus = null;
+                Field.RaiseLostFocus();
+            }
+            host.EndTextEditing(this);
+            EventHandler handler = Ended;
+            if (handler != null) handler(this, EventArgs.Empty);
+            host.RequestRedraw();
+        }
+    }
+}

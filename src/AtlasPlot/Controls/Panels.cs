@@ -1,0 +1,433 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.Skia;
+using SkiaSharp;
+using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
+using PixelRect = ScottPlot.PixelRect;
+using PixelSize = ScottPlot.PixelSize;
+
+namespace AtlasPlot.Controls
+{
+    /// <summary>
+    /// An element that only places its <see cref="ContainerElement.Children"/>: controls, axes and other panels. Each
+    /// child gets a room, and sits in it by its <see cref="FigureElement.Margin"/>, its alignments and its size
+    /// (<see cref="FigureElement.Width"/>, <see cref="FigureElement.Height"/>, or what it wants). Panels in panels make the
+    /// tree of a user interface: give its root to <see cref="Figure.Content"/>. A panel of your own overrides
+    /// <see cref="Measure"/> and <see cref="Arrange"/>.
+    /// </summary>
+    public abstract class Panel : ContainerElement, ISkiaRenderable, IInputElement, IDesiredSize
+    {
+        private Dictionary<FigureElement, PixelRect> rooms;
+        private PixelRect roomsFor;
+        private int roomsPass;
+
+        /// <summary>The color behind the children (transparent by default: the mouse goes through to what is below).</summary>
+        public Color Background { get { return background; } set { SetProperty(ref background, value); } }
+        private Color background = Colors.Transparent;
+
+        /// <inheritdoc/>
+        protected override int DefaultZIndex { get { return 0; } }
+
+        /// <inheritdoc/>
+        public override bool IsHitTestVisible { get { return Background.A > 0; } }
+
+        /// <summary>The children that take room.</summary>
+        protected IEnumerable<FigureElement> VisibleChildren { get { return Children.Where(c => c.IsVisible); } }
+
+        /// <summary>The size the panel wants, for what its children want (<see cref="SizeOf"/>).</summary>
+        protected abstract PixelSize Measure();
+
+        /// <summary>Gives each child its room in <paramref name="rect"/> with <paramref name="place"/>.</summary>
+        protected abstract void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place);
+
+        /// <summary>The size <paramref name="child"/> wants, its margin included.</summary>
+        protected static PixelSize SizeOf(FigureElement child) { return child.WantedSize(); }
+
+        /// <summary>A rectangle from its top left corner and its size.</summary>
+        protected static PixelRect Room(float left, float top, float width, float height)
+        {
+            return new PixelRect(left, left + Math.Max(0, width), top + Math.Max(0, height), top);
+        }
+
+        /// <inheritdoc/>
+        public PixelSize DesiredSize { get { return Measure(); } }
+
+        InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
+        {
+            // a panel with a background keeps the mouse from what is below it; one in a panel that scrolls leaves it to that one
+            if (Background.A == 0 || !(action is IMouseAction)) return InputResult.None;
+            for (ContainerElement p = Parent; p != null; p = p.Parent) if (p is StackContainer) return InputResult.None;
+            return InputResult.Consumed;
+        }
+
+        /// <inheritdoc/>
+        protected internal override PixelRect ChildRect(FigureElement child, PixelRect rect)
+        {
+            int pass = Figure != null ? Figure.LayoutPass : 0;
+            if (rooms == null || pass == 0 || pass != roomsPass || !ElementPictureCache.Same(rect, roomsFor))
+            {
+                var found = new Dictionary<FigureElement, PixelRect>();
+                Arrange(rect, (c, r) => found[c] = r);
+                rooms = found;
+                roomsFor = rect;
+                roomsPass = pass;
+            }
+            PixelRect room;
+            return rooms.TryGetValue(child, out room) ? room : Room(rect.Left, rect.Top, 0, 0);
+        }
+
+        // the shadow of a child at the edge is not cut; what the panel is in still clips it
+        /// <inheritdoc/>
+        protected internal override PixelRect Viewport(PixelRect rect) { return new PixelRect(-1e7f, 1e7f, 1e7f, -1e7f); }
+
+        /// <inheritdoc/>
+        public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            if (Background.A == 0) return;
+            using (SKPaint fill = ControlPainter.Fill(Background)) canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom), fill);
+        }
+    }
+
+    /// <summary>Puts its children one after another, down (the default) or across, each at the size it wants that way and stretched the other.</summary>
+    public class StackPanel : Panel
+    {
+        /// <summary>Vertical (the default) or horizontal.</summary>
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation = Orientation.Vertical;
+
+        /// <summary>Space between two children, in pixels.</summary>
+        public float Spacing { get { return spacing; } set { SetProperty(ref spacing, value); } }
+        private float spacing;
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            float along = 0, across = 0;
+            int n = 0;
+            bool down = Orientation == Orientation.Vertical;
+            foreach (FigureElement c in VisibleChildren)
+            {
+                PixelSize s = SizeOf(c);
+                along += (down ? s.Height : s.Width) + (n++ > 0 ? Spacing : 0);
+                across = Math.Max(across, down ? s.Width : s.Height);
+            }
+            return down ? new PixelSize(across, along) : new PixelSize(along, across);
+        }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            float at = Orientation == Orientation.Vertical ? rect.Top : rect.Left;
+            foreach (FigureElement c in VisibleChildren)
+            {
+                PixelSize s = SizeOf(c);
+                if (Orientation == Orientation.Vertical) { place(c, Room(rect.Left, at, rect.Width, s.Height)); at += s.Height + Spacing; }
+                else { place(c, Room(at, rect.Top, s.Width, rect.Height)); at += s.Width + Spacing; }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Puts each child along a side (<see cref="SetDock"/>; the left by default), in order, each taking its strip from
+    /// what the others left; the last one gets the rest (<see cref="LastChildFill"/>), such as the plot of a window.
+    /// </summary>
+    public class DockPanel : Panel
+    {
+        /// <summary>True (the default): the last child fills what is left, whatever its side.</summary>
+        public bool LastChildFill { get { return lastChildFill; } set { SetProperty(ref lastChildFill, value); } }
+        private bool lastChildFill = true;
+
+        /// <summary>Puts <paramref name="element"/> along <paramref name="dock"/> in its dock panel.</summary>
+        public static void SetDock(FigureElement element, Dock dock)
+        {
+            element.PanelDock = dock;
+            element.Invalidate();
+        }
+
+        /// <summary>The side of <paramref name="element"/> in its dock panel.</summary>
+        public static Dock GetDock(FigureElement element) { return element.PanelDock; }
+
+        private static bool Across(FigureElement c) { return c.PanelDock == Dock.Top || c.PanelDock == Dock.Bottom; }
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            // from the last child out: a strip across adds its height, one at a side its width
+            float width = 0, height = 0;
+            foreach (FigureElement c in VisibleChildren.Reverse())
+            {
+                PixelSize s = SizeOf(c);
+                if (Across(c)) { height += s.Height; width = Math.Max(width, s.Width); }
+                else { width += s.Width; height = Math.Max(height, s.Height); }
+            }
+            return new PixelSize(width, height);
+        }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            float left = rect.Left, top = rect.Top, right = rect.Right, bottom = rect.Bottom;
+            List<FigureElement> all = VisibleChildren.ToList();
+            for (int i = 0; i < all.Count; i++)
+            {
+                FigureElement c = all[i];
+                if (LastChildFill && i == all.Count - 1) { place(c, Room(left, top, right - left, bottom - top)); return; }
+                PixelSize s = SizeOf(c);
+                float w = Math.Min(s.Width, right - left), h = Math.Min(s.Height, bottom - top);
+                switch (c.PanelDock)
+                {
+                    case Dock.Top: place(c, Room(left, top, right - left, h)); top += h; break;
+                    case Dock.Bottom: place(c, Room(left, bottom - h, right - left, h)); bottom -= h; break;
+                    case Dock.Right: place(c, Room(right - w, top, w, bottom - top)); right -= w; break;
+                    default: place(c, Room(left, top, w, bottom - top)); left += w; break;
+                }
+            }
+        }
+    }
+
+    /// <summary>How a <see cref="GridLength"/> is given.</summary>
+    public enum GridUnitType
+    {
+        /// <summary>As large as what is in it wants.</summary>
+        Auto,
+        /// <summary>A number of pixels.</summary>
+        Pixel,
+        /// <summary>A share of what the others leave, by its weight.</summary>
+        Star,
+    }
+
+    /// <summary>The size of a row or a column of a <see cref="Grid"/>: "Auto", pixels ("120") or a share of what is left ("*", "2*").</summary>
+    public struct GridLength
+    {
+        /// <summary><paramref name="value"/> pixels, or a weight, as <paramref name="type"/> says.</summary>
+        public GridLength(double value, GridUnitType type = GridUnitType.Pixel) : this() { Value = value; GridUnitType = type; }
+
+        /// <summary>Pixels or a weight.</summary>
+        public double Value { get; private set; }
+        /// <summary>What <see cref="Value"/> counts.</summary>
+        public GridUnitType GridUnitType { get; private set; }
+
+        /// <summary>As large as what is in it wants.</summary>
+        public static GridLength Auto { get { return new GridLength(0, GridUnitType.Auto); } }
+        /// <summary>One share of what is left.</summary>
+        public static GridLength Star { get { return new GridLength(1, GridUnitType.Star); } }
+
+        /// <summary>Reads "Auto", "120", "*" or "2*".</summary>
+        public static GridLength Parse(string s)
+        {
+            string t = (s ?? "").Trim();
+            if (string.Equals(t, "auto", StringComparison.OrdinalIgnoreCase)) return Auto;
+            if (t.EndsWith("*", StringComparison.Ordinal))
+                return new GridLength(t.Length == 1 ? 1 : double.Parse(t.Substring(0, t.Length - 1), CultureInfo.InvariantCulture), GridUnitType.Star);
+            return new GridLength(double.Parse(t, CultureInfo.InvariantCulture));
+        }
+
+        internal static IEnumerable<GridLength> ParseAll(string s)
+        {
+            return s.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(Parse);
+        }
+    }
+
+    /// <summary>A row of a <see cref="Grid"/>.</summary>
+    public class RowDefinition
+    {
+        /// <summary>A row as high as <paramref name="height"/> says.</summary>
+        public RowDefinition(GridLength height) { Height = height; }
+        /// <summary>A row that takes one share of what is left.</summary>
+        public RowDefinition() : this(GridLength.Star) { }
+        /// <summary>Its height.</summary>
+        public GridLength Height { get; set; }
+    }
+
+    /// <summary>A column of a <see cref="Grid"/>.</summary>
+    public class ColumnDefinition
+    {
+        /// <summary>A column as wide as <paramref name="width"/> says.</summary>
+        public ColumnDefinition(GridLength width) { Width = width; }
+        /// <summary>A column that takes one share of what is left.</summary>
+        public ColumnDefinition() : this(GridLength.Star) { }
+        /// <summary>Its width.</summary>
+        public GridLength Width { get; set; }
+    }
+
+    /// <summary>The rows of a <see cref="Grid"/>, top to bottom.</summary>
+    public class RowDefinitions : List<RowDefinition>
+    {
+        /// <summary>No rows yet.</summary>
+        public RowDefinitions() { }
+        /// <summary>Rows written as text, such as "Auto,*,2*,120".</summary>
+        public RowDefinitions(string s) { foreach (GridLength g in GridLength.ParseAll(s)) Add(new RowDefinition(g)); }
+    }
+
+    /// <summary>The columns of a <see cref="Grid"/>, left to right.</summary>
+    public class ColumnDefinitions : List<ColumnDefinition>
+    {
+        /// <summary>No columns yet.</summary>
+        public ColumnDefinitions() { }
+        /// <summary>Columns written as text, such as "Auto,*,2*,120".</summary>
+        public ColumnDefinitions(string s) { foreach (GridLength g in GridLength.ParseAll(s)) Add(new ColumnDefinition(g)); }
+    }
+
+    /// <summary>
+    /// Rows and columns, each as large as its children want (Auto), a number of pixels, or a share of what is left (*).
+    /// A child says where it goes with <see cref="SetRow"/>, <see cref="SetColumn"/>, <see cref="SetRowSpan"/> and
+    /// <see cref="SetColumnSpan"/>; children in the same cell are drawn one over another. Without rows or columns there is one.
+    /// </summary>
+    public class Grid : Panel
+    {
+        /// <summary>The rows.</summary>
+        public RowDefinitions RowDefinitions { get { return rows; } set { SetProperty(ref rows, value ?? new RowDefinitions()); } }
+        private RowDefinitions rows = new RowDefinitions();
+
+        /// <summary>The columns.</summary>
+        public ColumnDefinitions ColumnDefinitions { get { return columns; } set { SetProperty(ref columns, value ?? new ColumnDefinitions()); } }
+        private ColumnDefinitions columns = new ColumnDefinitions();
+
+        /// <summary>Space between two rows, in pixels.</summary>
+        public float RowSpacing { get { return rowSpacing; } set { SetProperty(ref rowSpacing, value); } }
+        private float rowSpacing;
+
+        /// <summary>Space between two columns, in pixels.</summary>
+        public float ColumnSpacing { get { return columnSpacing; } set { SetProperty(ref columnSpacing, value); } }
+        private float columnSpacing;
+
+        /// <summary>Puts <paramref name="element"/> in row <paramref name="row"/>, from 0.</summary>
+        public static void SetRow(FigureElement element, int row) { element.PanelRow = Math.Max(0, row); element.Invalidate(); }
+        /// <summary>The row of <paramref name="element"/>.</summary>
+        public static int GetRow(FigureElement element) { return element.PanelRow; }
+        /// <summary>Puts <paramref name="element"/> in column <paramref name="column"/>, from 0.</summary>
+        public static void SetColumn(FigureElement element, int column) { element.PanelColumn = Math.Max(0, column); element.Invalidate(); }
+        /// <summary>The column of <paramref name="element"/>.</summary>
+        public static int GetColumn(FigureElement element) { return element.PanelColumn; }
+        /// <summary>Lets <paramref name="element"/> take <paramref name="span"/> rows.</summary>
+        public static void SetRowSpan(FigureElement element, int span) { element.PanelRowSpan = Math.Max(1, span); element.Invalidate(); }
+        /// <summary>How many rows <paramref name="element"/> takes.</summary>
+        public static int GetRowSpan(FigureElement element) { return element.PanelRowSpan; }
+        /// <summary>Lets <paramref name="element"/> take <paramref name="span"/> columns.</summary>
+        public static void SetColumnSpan(FigureElement element, int span) { element.PanelColumnSpan = Math.Max(1, span); element.Invalidate(); }
+        /// <summary>How many columns <paramref name="element"/> takes.</summary>
+        public static int GetColumnSpan(FigureElement element) { return element.PanelColumnSpan; }
+
+        private List<GridLength> Sizes(bool down)
+        {
+            List<GridLength> sizes = down ? RowDefinitions.Select(r => r.Height).ToList() : ColumnDefinitions.Select(c => c.Width).ToList();
+            if (sizes.Count == 0) sizes.Add(GridLength.Star);
+            return sizes;
+        }
+
+        private static void SpanOf(FigureElement c, bool down, int count, out int first, out int span)
+        {
+            first = Math.Min(count - 1, down ? c.PanelRow : c.PanelColumn);
+            span = Math.Min(count - first, down ? c.PanelRowSpan : c.PanelColumnSpan);
+        }
+
+        // the sizes of the rows or the columns; length NaN: as large as they want, the shares too
+        private float[] Lengths(bool down, float length)
+        {
+            List<GridLength> sizes = Sizes(down);
+            float spacing = down ? RowSpacing : ColumnSpacing;
+            var result = new float[sizes.Count];
+            for (int i = 0; i < result.Length; i++) if (sizes[i].GridUnitType == GridUnitType.Pixel) result[i] = (float)sizes[i].Value;
+            Func<int, bool> grows = i => sizes[i].GridUnitType == GridUnitType.Auto || (float.IsNaN(length) && sizes[i].GridUnitType == GridUnitType.Star);
+            // first what is in one row alone, then what spans several gives what it lacks to the last that can grow
+            foreach (bool alone in new[] { true, false })
+                foreach (FigureElement c in VisibleChildren)
+                {
+                    int first, span;
+                    SpanOf(c, down, result.Length, out first, out span);
+                    if (alone != (span == 1)) continue;
+                    if (!float.IsNaN(length) && Enumerable.Range(first, span).Any(i => sizes[i].GridUnitType == GridUnitType.Star)) continue;
+                    int last = Enumerable.Range(first, span).Where(grows).DefaultIfEmpty(-1).Last();
+                    if (last < 0) continue;
+                    PixelSize s = SizeOf(c);
+                    float has = result.Skip(first).Take(span).Sum() + spacing * (span - 1), wants = down ? s.Height : s.Width;
+                    if (wants > has) result[last] += wants - has;
+                }
+            if (float.IsNaN(length)) return result;
+            double weights = sizes.Where(s => s.GridUnitType == GridUnitType.Star).Sum(s => s.Value);
+            float left = Math.Max(0, length - result.Sum() - spacing * (result.Length - 1));
+            for (int i = 0; i < result.Length; i++)
+                if (sizes[i].GridUnitType == GridUnitType.Star) result[i] = weights > 0 ? (float)(left * sizes[i].Value / weights) : 0;
+            return result;
+        }
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            float[] w = Lengths(false, float.NaN), h = Lengths(true, float.NaN);
+            return new PixelSize(w.Sum() + ColumnSpacing * (w.Length - 1), h.Sum() + RowSpacing * (h.Length - 1));
+        }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            float[] w = Lengths(false, rect.Width), h = Lengths(true, rect.Height);
+            foreach (FigureElement c in VisibleChildren)
+            {
+                int column, columns, row, rows;
+                SpanOf(c, false, w.Length, out column, out columns);
+                SpanOf(c, true, h.Length, out row, out rows);
+                place(c, Room(rect.Left + w.Take(column).Sum() + ColumnSpacing * column, rect.Top + h.Take(row).Sum() + RowSpacing * row,
+                    w.Skip(column).Take(columns).Sum() + ColumnSpacing * (columns - 1), h.Skip(row).Take(rows).Sum() + RowSpacing * (rows - 1)));
+            }
+        }
+    }
+
+    /// <summary>A frame around one element (<see cref="Child"/>): a background, a border, rounded corners and room inside.</summary>
+    public class Border : Panel
+    {
+        /// <summary>The element inside.</summary>
+        public FigureElement Child
+        {
+            get { return Children.Count > 0 ? Children[0] : null; }
+            set { Children.Clear(); if (value != null) Children.Add(value); }
+        }
+
+        /// <summary>Space between the border and the child.</summary>
+        public Thickness Padding { get { return padding; } set { SetProperty(ref padding, value); } }
+        private Thickness padding;
+
+        /// <summary>The border's color.</summary>
+        public Color BorderBrush { get { return borderBrush; } set { SetProperty(ref borderBrush, value); } }
+        private Color borderBrush = Colors.Transparent;
+
+        /// <summary>The border's width, in pixels.</summary>
+        public float BorderThickness { get { return borderThickness; } set { SetProperty(ref borderThickness, value); } }
+        private float borderThickness;
+
+        /// <summary>How round the corners are, in pixels.</summary>
+        public float CornerRadius { get { return cornerRadius; } set { SetProperty(ref cornerRadius, value); } }
+        private float cornerRadius;
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            float w = Padding.Left + Padding.Right + 2 * BorderThickness, h = Padding.Top + Padding.Bottom + 2 * BorderThickness;
+            foreach (FigureElement c in VisibleChildren) { PixelSize s = SizeOf(c); return new PixelSize(w + s.Width, h + s.Height); }
+            return new PixelSize(w, h);
+        }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            float b = BorderThickness;
+            foreach (FigureElement c in VisibleChildren)
+                place(c, Room(rect.Left + b + Padding.Left, rect.Top + b + Padding.Top, rect.Width - 2 * b - Padding.Left - Padding.Right, rect.Height - 2 * b - Padding.Top - Padding.Bottom));
+        }
+
+        /// <inheritdoc/>
+        public override void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        {
+            float i = BorderThickness / 2;
+            var box = new SKRect(rect.Left + i, rect.Top + i, rect.Right - i, rect.Bottom - i);
+            if (Background.A > 0) using (SKPaint fill = ControlPainter.Fill(Background)) canvas.DrawRoundRect(box, CornerRadius, CornerRadius, fill);
+            if (BorderThickness > 0 && BorderBrush.A > 0)
+                using (SKPaint line = ControlPainter.Stroke(BorderBrush, BorderThickness)) canvas.DrawRoundRect(box, CornerRadius, CornerRadius, line);
+        }
+    }
+}

@@ -8,7 +8,7 @@ using AtlasPlot.Cookbook;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using Pixel = ScottPlot.Pixel;
 
@@ -37,7 +37,7 @@ namespace AtlasPlot.Benchmark
             for (int i = 0; i < xs.Length; i++) { xs[i] = random.NextDouble() * 1000000; zs[i] = random.NextDouble() * 400 - 200; }
             axes.Plot.Add.ScatterPoints(xs, zs);
             for (int k = 0; k < 6; k++) figure.Add(new Button("Button " + (k + 1)), new FigureRect(0.03, 0.03 + 0.06 * k, 0.14, 0.05));
-            var list = new ListView();
+            var list = new ListBox();
             for (int k = 0; k < 30; k++) list.Add("Row " + (k + 1));
             figure.Add(list, new FigureRect(0.75, 0.03, 0.22, 0.45));
             figure.Add(new StatusBar { ShowPointer = true }, new FigureRect(0, 0.96, 1, 0.04));
@@ -49,7 +49,7 @@ namespace AtlasPlot.Benchmark
         {
             var points = new System.Collections.Generic.List<Pixel>();
             foreach (Button b in figure.Elements.OfType<Button>()) points.Add(b.LastRect.Center);
-            ListView list = figure.Elements.OfType<ListView>().First();
+            ListBox list = figure.Elements.OfType<ListBox>().First();
             for (int k = 0; k < 12; k++) points.Add(new Pixel(list.LastRect.Center.X, list.LastRect.Top + 40 + k * (list.LastRect.Height - 60) / 12));
             return points.ToArray();
         }

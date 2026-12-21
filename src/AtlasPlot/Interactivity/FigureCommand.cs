@@ -1,15 +1,16 @@
 using System;
+using AtlasPlot.Controls;
 using AtlasPlot.Icons;
 
 namespace AtlasPlot.Interactivity
 {
     /// <summary>
-    /// Something the user can do, described once and shown in many places, as WPF's <c>ICommand</c> and Office's
-    /// commands: a ribbon button, a menu item (<see cref="FigureMenuItem.Command"/>), a quick access button and a
+    /// Something the user can do, described once and shown in many places, as Office's commands (it is an <c>ICommand</c>, as those of
+    /// WPF and Avalonia): a ribbon button, a menu item (<see cref="Controls.MenuItem.Command"/>), a quick access button and a
     /// keyboard shortcut all run the same command, are disabled together (<see cref="CanExecute"/>) and show the same
     /// checked state (<see cref="IsChecked"/>).
     /// </summary>
-    public class FigureCommand
+    public class FigureCommand : System.Windows.Input.ICommand
     {
         private bool canExecute = true;
         private bool? isChecked;
@@ -41,7 +42,7 @@ namespace AtlasPlot.Interactivity
         public string Description { get; set; }
 
         /// <summary>
-        /// The keys that run it, as "Ctrl+S", "Ctrl+Shift+Z" or "F5", or null. A <see cref="Widgets.Ribbon"/> binds the
+        /// The keys that run it, as "Ctrl+S", "Ctrl+Shift+Z" or "F5", or null. A <see cref="Controls.Ribbon"/> binds the
         /// shortcuts of its commands; menus show them at the right of their items.
         /// </summary>
         public string Shortcut { get; set; }
@@ -57,6 +58,12 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>Raised when the text, the enabled or the checked state changes.</summary>
         public event EventHandler Changed;
+
+        bool System.Windows.Input.ICommand.CanExecute(object parameter) { return CanExecute; }
+
+        void System.Windows.Input.ICommand.Execute(object parameter) { Run(); }
+
+        event EventHandler System.Windows.Input.ICommand.CanExecuteChanged { add { Changed += value; } remove { Changed -= value; } }
 
         /// <summary>
         /// Runs the command if it can run, first flipping <see cref="IsChecked"/> unless <paramref name="alreadyFlipped"/>

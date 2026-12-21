@@ -1,3 +1,4 @@
+using AtlasPlot.Controls;
 using System.Linq;
 using AtlasPlot.Cookbook.Examples2D;
 using AtlasPlot.Interactivity;
@@ -32,8 +33,8 @@ namespace AtlasPlot.Cookbook.Pages
             {
                 HitTestResult hit = menu.Hit;
                 if (hit != null && hit.Plottable == points)
-                    menu.Items.Insert(0, new FigureMenuItem("Delete point " + hit.Index, () => { points.Select(hit, false); points.RemoveSelected(); }));
-                axes.Plot.Title(string.Join("   |   ", menu.Items.Select(item => item.Text)));
+                    menu.Items.Insert(0, new MenuItem("Delete point " + hit.Index, () => { points.Select(hit, false); points.RemoveSelected(); }));
+                axes.Plot.Title(string.Join("   |   ", menu.Items.Select(item => item.Header)));
             };
             Simulate.RightClick(input, axes.GetPixel(points.Xs[4], points.Ys[4]));
         }

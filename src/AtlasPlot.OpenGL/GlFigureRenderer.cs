@@ -11,7 +11,7 @@ namespace AtlasPlot.OpenGL
 {
     /// <summary>
     /// Draws a whole figure with the OpenGL context that is current: every <see cref="Axes3D"/> on the GPU with
-    /// <see cref="GlBackend3D"/>, everything else (2D axes, widgets, overlays, the title) with Skia into layers that are
+    /// <see cref="GlBackend3D"/>, everything else (2D axes, controls, overlays, the title) with Skia into layers that are
     /// uploaded as textures. Layers and 3D axes are composited in the figure's z-order, so a 2D inset over a 3D axes
     /// or a 3D inset over a 2D axes come out as on the Skia path. Create, use and dispose it with the same context current.
     /// </summary>

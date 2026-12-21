@@ -2,7 +2,7 @@ using System;
 using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
@@ -60,8 +60,8 @@ namespace AtlasPlot.Cookbook.Pages
             var undo = new FigureCommand("Undo", null, UndoIcon) { Shortcut = "Ctrl+Z", CanExecute = false };
             var redo = new FigureCommand("Redo", null, RedoIcon) { Shortcut = "Ctrl+Y", CanExecute = false };
 
-            ribbon.ApplicationMenu.Add(new FigureMenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
-            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null) { Shortcut = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+            ribbon.ApplicationMenu.Add(new MenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
+            ribbon.ApplicationMenu.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
             ribbon.QuickAccess.Add(undo);
             ribbon.QuickAccess.Add(redo);
 
@@ -73,14 +73,14 @@ namespace AtlasPlot.Cookbook.Pages
             view.AddMedium(grid);
             RibbonGroup line = home.AddGroup("Line", LineIcon);
             line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
-                new FigureMenuItem("Solid", null), new FigureMenuItem("Dashed", null), new FigureMenuItem("Dotted", null));
-            var width = line.AddControl(new NumericBox(null, 1.5, 0.5, 8) { Style = Compact(), Step = 0.5 }, 90, "Width");
+                new MenuItem("Solid", null), new MenuItem("Dashed", null), new MenuItem("Dotted", null));
+            var width = line.AddControl(new NumericUpDown(null, 1.5, 0.5, 8) { Style = Compact(), Increment = 0.5 }, 90, "Width");
             width.ValueChanged += (sender, e) => sine.LineWidth = (float)width.Value;
             var scale = line.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 90, "Scale");
             line.Launcher = () => { };
             RibbonGroup show = home.AddGroup("Show");
             show.Add(new RibbonButton(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon), RibbonItemSize.Large));
-            show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new FigureMenuItem("PNG", null), new FigureMenuItem("SVG", null));
+            show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new MenuItem("PNG", null), new MenuItem("SVG", null));
             ribbon.AddTab("Insert");
             ribbon.AddTab("View");
 
@@ -88,7 +88,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(70, 40));
         }
 
-        [Recipe("Commands everywhere", "A FigureCommand is written once and used by a ribbon button, a menu item (new FigureMenuItem(command)), a quick access button and a keyboard shortcut. They share its state: CanExecute grays them all out, and a toggle command (FigureCommand.Toggle) shows the same check everywhere. A ribbon binds the shortcuts of its commands in the whole figure: here Ctrl+G turned the grid off, and the menu opened from code shows it unchecked, with the shortcut at the right.")]
+        [Recipe("Commands everywhere", "A FigureCommand is written once and used by a ribbon button, a menu item (new MenuItem(command)), a quick access button and a keyboard shortcut. They share its state: CanExecute grays them all out, and a toggle command (FigureCommand.Toggle) shows the same check everywhere. A ribbon binds the shortcuts of its commands in the whole figure: here Ctrl+G turned the grid off, and the menu opened from code shows it unchecked, with the shortcut at the right.")]
         public static void Commands(Figure figure)
         {
             var ribbon = new Ribbon();
@@ -111,7 +111,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Input.Process(new KeyDown(Key.Control));
             Simulate.Key(figure.Input, Key.Character('G'), new Pixel(300, 300));   // Ctrl+G: the grid goes off
             figure.Input.Process(new KeyUp(Key.Control));
-            PopupMenu.Show(figure, new[] { new FigureMenuItem(grid), new FigureMenuItem(fit), new FigureMenuItem(clear) }, new Pixel(330, 220));
+            ContextMenu.Show(figure, new[] { new MenuItem(grid), new MenuItem(fit), new MenuItem(clear) }, new Pixel(330, 220));
         }
 
         [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.")]
@@ -222,7 +222,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes3D axes = figure.AddAxes3D();
             axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 40, 40);
 
-            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null));
+            ribbon.ApplicationMenu.Add(new MenuItem("Save", null));
             RibbonGroup view = ribbon.AddTab("Home").AddGroup("View");
             view.AddLarge(new FigureCommand("Reset", null, FitIcon));
             view.AddLarge(new FigureCommand("Grid", null, GridIcon));
@@ -245,8 +245,8 @@ namespace AtlasPlot.Cookbook.Pages
         private static Ribbon SampleRibbon(Axes2D axes, out RibbonGallery gallery)
         {
             var ribbon = new Ribbon();
-            ribbon.ApplicationMenu.Add(new FigureMenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
-            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null).SetIcon(Asset("icon-save.svg")));
+            ribbon.ApplicationMenu.Add(new MenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
+            ribbon.ApplicationMenu.Add(new MenuItem("Save", null).SetIcon(Asset("icon-save.svg")));
             ribbon.QuickAccess.Add(new FigureCommand("Undo", null, UndoIcon) { CanExecute = false });
             RibbonTab home = ribbon.AddTab("Home");
             home.Icon = LineIcon;
@@ -257,9 +257,9 @@ namespace AtlasPlot.Cookbook.Pages
             view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
             RibbonGroup line = home.AddGroup("Line", LineIcon);
             line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
-                new FigureMenuItem("Solid", null), new FigureMenuItem("Dashed", null));
+                new MenuItem("Solid", null), new MenuItem("Dashed", null));
             line.AddLarge("Bars", BarsIcon);
-            line.AddControl(new NumericBox(null, 1.5, 0.5, 8) { Style = Compact(), Step = 0.5 }, 90, "Width");
+            line.AddControl(new NumericUpDown(null, 1.5, 0.5, 8) { Style = Compact(), Increment = 0.5 }, 90, "Width");
             line.Launcher = () => { };
             RibbonGroup colors = home.AddGroup("Colors", PaletteIcon);
             gallery = colors.AddGallery("Palette", PaletteIcon);
@@ -327,16 +327,16 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRect.Top + 70));   // the Home tab
         }
 
-        [Recipe("A ribbon and a menu bar in a window", "Any panel (a FloatingWindow, a Dialog, a ScrollPanel, a GroupBox) docks children along its edges: Add(child, DockSide.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.")]
+        [Recipe("A ribbon and a menu bar in a window", "Any panel (a FloatingWindow, a Dialog, a ScrollViewer, a GroupBox) docks children along its edges: Add(child, Dock.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.")]
         public static void RibbonInWindow(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var window = new FloatingWindow("Line tools", 40, 30, 340, 0);
-            var bar = new MenuBar(
-                FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
-                FigureMenuItem.Submenu("View", new FigureMenuItem("Grid", null) { IsChecked = true }, new FigureMenuItem("Legend", null)));
-            window.Add(bar, DockSide.Top);
+            var bar = new Menu(
+                MenuItem.Submenu("File", new MenuItem("Open…", null), new MenuItem("Save", null)),
+                MenuItem.Submenu("View", new MenuItem("Grid", null) { IsChecked = true }, new MenuItem("Legend", null)));
+            window.Add(bar, Dock.Top);
             var ribbon = new Ribbon();
             RibbonGroup line = ribbon.AddTab("Line").AddGroup("Style");
             line.AddLarge("Line", LineIcon);
@@ -344,7 +344,7 @@ namespace AtlasPlot.Cookbook.Pages
             line.AddMedium("Light theme");
             line.AddMedium("Dark theme");
             ribbon.AddTab("Colors");
-            window.Add(ribbon, DockSide.Top);
+            window.Add(ribbon, Dock.Top);
             window.Add(new Slider("Width", 0.5, 8, 1.5));
             window.Add(new ToggleSwitch("Markers"));
             figure.Add(window);

@@ -338,7 +338,7 @@ namespace AtlasPlot.Blazor
                     b.AddContent(77, " auto");
                     b.CloseElement();
                 }
-                // a swatch and the hex code; a click drops AtlasPlot's own color chooser (a ColorPanel) below
+                // a swatch and the hex code; a click drops AtlasPlot's own color chooser (a ColorView) below
                 bool open = colorNode == node && colorProp == p;
                 string css = string.Format(CultureInfo.InvariantCulture, "rgba({0},{1},{2},{3:0.###})", rgba[0], rgba[1], rgba[2], rgba[3] / 255.0);
                 b.OpenElement(200, "button");
@@ -356,7 +356,7 @@ namespace AtlasPlot.Blazor
                 b.CloseElement();
                 if (open && colorFigure != null)
                 {
-                    ScottPlot.PixelSize size = AtlasPlot.Widgets.ColorPanel.PreferredSize();
+                    ScottPlot.PixelSize size = AtlasPlot.Controls.ColorView.PreferredSize();
                     b.OpenElement(210, "div");
                     b.AddAttribute(211, "class", "ai-chooser");
                     b.OpenComponent<FigureView>(212);
@@ -550,7 +550,7 @@ namespace AtlasPlot.Blazor
         private void ToggleChooser(Node node, PropertyInfo p, Type type, byte[] rgba)
         {
             if (colorNode == node && colorProp == p) { CloseChooser(); return; }
-            var panel = new AtlasPlot.Widgets.ColorPanel(new Color(rgba[0], rgba[1], rgba[2], rgba[3]));
+            var panel = new AtlasPlot.Controls.ColorView(new Color(rgba[0], rgba[1], rgba[2], rgba[3]));
             panel.Style.ShadowColor = ScottPlot.Colors.Transparent;
             panel.Style.CornerRadius = 8;
             ScottPlot.PixelSize size = panel.Size;

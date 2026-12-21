@@ -3,7 +3,7 @@ using AtlasPlot.Interactivity;
 using AtlasPlot.Overlays;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity.Responses;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -132,7 +132,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.SetLimits(40, 90, 0, 4);   // zoomed in
 
             var reset = figure.Add(new Button("Reset view"), new FigureRect(0.8, 0.02, 0.17, 0.07));
-            reset.Clicked += (sender, e) =>
+            reset.Click += (sender, e) =>
             {
                 axes.AutoScale();
                 axes.Plot.Title("the button reset the view");

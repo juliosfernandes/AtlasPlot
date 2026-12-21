@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -38,15 +38,15 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(heat, table.Cell(1, 2, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
         }
 
-        [Recipe("A search box", "SearchBox suggests as it is typed in (autocomplete): the Items that contain the text, matching part in bold, or what SuggestionProvider returns. ↑ and ↓ move through the list, Enter or a click chooses (SuggestionChosen), Escape closes it; the × clears the text. Here \"te\" was typed and ↓ pressed twice.")]
+        [Recipe("A search box", "AutoCompleteBox suggests as it is typed in (autocomplete): the texts of ItemsSource that contain the text, matching part in bold, or what SuggestionProvider returns. ↑ and ↓ move through the list, Enter or a click chooses (SelectionChanged), Escape closes it; the × clears the text. Here \"te\" was typed and ↓ pressed twice.")]
         public static void SearchBoxRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
             ((AnchorPlacement)axes.Placement).MarginTop = 48;
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            var search = new SearchBox("Find a series…");
-            search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume", "Water content" });
-            search.SuggestionChosen += (s, e) => axes.Plot.Title(e.Suggestion);
+            var search = new AutoCompleteBox("Find a series…");
+            search.ItemsSource.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume", "Water content" });
+            search.SelectionChanged += (s, e) => axes.Plot.Title(e.Suggestion);
             figure.Add(search, AnchorPlacement.TopLeft(260, 34, 6));
 
             var input = figure.Input;
@@ -82,30 +82,30 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(tags, below);
         }
 
-        [Recipe("A date picker", "DatePicker shows a date (and with ShowTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (ValueChanged); the arrow keys move the day. CalendarPanel is the calendar alone, to keep in a figure.")]
+        [Recipe("A date picker", "CalendarDatePicker shows a date (and with ShowTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (SelectedDateChanged); the arrow keys move the day. Calendar is the calendar alone, to keep in a figure.")]
         public static void DatePickerRecipe(Figure figure)
         {
-            var picker = new DatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowTime = true };
+            var picker = new CalendarDatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowTime = true };
             figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
-            var calendar = new CalendarPanel(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
+            var calendar = new AtlasPlot.Controls.Calendar(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
             figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
             Simulate.Move(figure.Input, new Pixel(1, 1));
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
         }
 
-        [Recipe("An editable grid", "DataGrid is a ListView whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditing can check it first (here a value must be a number) or refuse it; CellEdited tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.")]
+        [Recipe("An editable grid", "DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.")]
         public static void DataGridRecipe(Figure figure)
         {
             var grid = new DataGrid(
-                new ViewColumn("Parameter", 150) { IsReadOnly = true },
-                new ViewColumn("Value", 110, alignRight: true),
-                new ViewColumn("Unit"));
+                new DataGridColumn("Parameter", 150) { IsReadOnly = true },
+                new DataGridColumn("Value", 110, alignRight: true),
+                new DataGridColumn("Unit"));
             grid.Add("Length", "12.5", "m");
             grid.Add("Diameter", "0.3", "m");
             grid.Add("Flow speed", "2.4", "m/s");
             grid.Add("Density", "998", "kg/m³");
             grid.Add("Slope", "4", "°");
-            grid.CellEditing += (s, e) =>
+            grid.CellEditEnding += (s, e) =>
             {
                 double v;
                 if (e.Column == 1 && !double.TryParse(e.NewText, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) e.Cancel = true;

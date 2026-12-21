@@ -6,7 +6,7 @@ using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
 using AtlasPlot.Plot3D;
 using AtlasPlot.Plottables;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -140,7 +140,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new LeftMouseDown(axes.GetPixel(new Coordinates3D(0, 0, 0.8))));           // the button held down
         }
     
-        [Recipe("Toggle styles", "ToggleSwitch is an on/off control; its ToggleStyle presets are different designs: Ios, Material, Fluent, Square, Labeled and Checkbox, each off (left) and on (right). A click on the switch or its label flips IsOn and raises Toggled; the knob slides. The mouse has just clicked the Fluent switch on (its knob grows under the mouse), and the last row is disabled.")]
+        [Recipe("Toggle styles", "ToggleSwitch is an on/off control; its ToggleStyle presets are different designs: Ios, Material, Fluent, Square, Labeled and Checkbox, each off (left) and on (right). A click on the switch or its label flips IsChecked and raises IsCheckedChanged; the knob slides. The mouse has just clicked the Fluent switch on (its knob grows under the mouse), and the last row is disabled.")]
         public static void ToggleStyles(Figure figure)
         {
             figure.Title = "Toggles";
@@ -157,7 +157,7 @@ namespace AtlasPlot.Cookbook.Pages
                 for (int on = 0; on < 2; on++)
                 {
                     var toggle = new ToggleSwitch(styles[i].Item1 + (on == 1 ? " (on)" : ""), on == 1) { Style = styles[i].Item2 };
-                    toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Label + (((ToggleSwitch)sender).IsOn ? " on" : " off");
+                    toggle.IsCheckedChanged += (sender, e) => figure.Title = ((ToggleSwitch)sender).Content + (((ToggleSwitch)sender).IsChecked == true ? " on" : " off");
                     figure.Add(toggle, new FigureRect(0.08 + 0.46 * on, 0.03 + 0.125 * i, 0.4, 0.1));
                 }
             figure.Add(new ToggleSwitch("Disabled") { IsEnabled = false }, new FigureRect(0.08, 0.03 + 0.125 * 6, 0.4, 0.1));
@@ -165,13 +165,47 @@ namespace AtlasPlot.Cookbook.Pages
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out: the toggles know where they are
-            ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Label == "Fluent");
+            ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Content == "Fluent");
             var onFluent = new Pixel(fluent.LastRect.Left + 20, (fluent.LastRect.Top + fluent.LastRect.Bottom) / 2);
             Simulate.Move(input, onFluent);
             Simulate.Click(input, onFluent);   // flips it on: the title says so
         }
 
-        [Recipe("Sliders", "A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Modern, Material, Minimal and Bar (with a Step and ticks), and a vertical one. The frequency slider is being dragged.")]
+        [Recipe("Check boxes and radio buttons", "CheckBox is a ToggleSwitch that looks like a check box. RadioButton is one choice of several: checking it unchecks the others in its panel, or the others with its GroupName wherever they are; RadioGroup has all its choices in one control. Both raise IsCheckedChanged, and Button.Command runs a FigureCommand (or any ICommand) and is disabled while it cannot run.")]
+        public static void CheckBoxesAndRadioButtons(Figure figure)
+        {
+            var axes = new Axes2D();
+            var curve = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var grid = new CheckBox("Grid", true);
+            grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+            var markers = new CheckBox("Markers");
+            markers.IsCheckedChanged += (sender, e) => curve.MaximumMarkerSize = markers.IsChecked == true ? 8 : 0;
+
+            var choices = new StackPanel { Spacing = 4 };
+            foreach (var choice in new[] { Tuple.Create("Thin", 1f), Tuple.Create("Medium", 2.5f), Tuple.Create("Thick", 5f) })
+            {
+                var button = new RadioButton(choice.Item1);
+                button.IsCheckedChanged += (sender, e) => { if (button.IsChecked == true) curve.LineWidth = choice.Item2; };
+                choices.Children.Add(button);
+            }
+            ((RadioButton)choices.Children[1]).IsChecked = true;
+
+            var side = new StackPanel { Width = 170, Margin = 14, Spacing = 8 };
+            side.Children.Add(new TextBlock("Show") { FontWeight = FontWeight.Bold });
+            side.Children.Add(grid);
+            side.Children.Add(markers);
+            side.Children.Add(new TextBlock("Line") { FontWeight = FontWeight.Bold, Margin = new Thickness(0, 8, 0, 0) });
+            side.Children.Add(choices);
+            side.Children.Add(new Button("Fit") { Command = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale()), Margin = new Thickness(0, 8, 0, 0) });
+            side.Children.Add(new Button("Undo") { Command = new FigureCommand("Undo") { CanExecute = false } });
+
+            var root = new DockPanel();
+            root.Children.Add(side);   // at the left, the side of a child that says none
+            root.Children.Add(axes);   // the last one fills
+            figure.Content = root;
+        }
+
+        [Recipe("Sliders", "A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Modern, Material, Minimal and Bar (with IsSnapToTickEnabled and ticks), and a vertical one. The frequency slider is being dragged.")]
         public static void Sliders(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.86, 0.56));
@@ -182,7 +216,7 @@ namespace AtlasPlot.Cookbook.Pages
             var amplitude = new Slider("Amplitude", 0, 3, 2) { Style = SliderStyle.Modern() };
             var frequency = new Slider("Frequency", 0.1, 3, 1) { Style = SliderStyle.Material() };
             var phase = new Slider("Phase", 0, 6.28, 0) { Style = SliderStyle.Minimal() };
-            var harmonics = new Slider("Harmonics", 1, 7, 1) { Step = 1, TickCount = 7, Style = SliderStyle.Bar() };
+            var harmonics = new Slider("Harmonics", 1, 7, 1) { TickFrequency = 1, IsSnapToTickEnabled = true, TickPlacement = TickPlacement.BottomRight, Style = SliderStyle.Bar() };
             var offset = new Slider("Offset", -1, 1, 0) { Orientation = Orientation.Vertical, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
             Action update = () =>
             {
@@ -207,7 +241,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseMove(new Pixel(frequency.LastRect.Left + 0.62f * frequency.LastRect.Width, y0)));   // still held: dragging
         }
 
-        [Recipe("A drawn context menu", "The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (FigureMenuItem.Check), shortcuts, separators and submenus (FigureMenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.")]
+        [Recipe("A drawn context menu", "The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (MenuItem.Check), shortcuts, separators and submenus (MenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.")]
         public static void DrawnContextMenu(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -217,44 +251,44 @@ namespace AtlasPlot.Cookbook.Pages
             bool grid = true;
             input.ContextMenuRequested += (sender, menu) =>
             {
-                menu.Items.Add(FigureMenuItem.Separator());
-                menu.Items.Add(FigureMenuItem.Check("Show grid", grid, on => { grid = on; axes.Plot.Grid.IsVisible = on; }));
-                menu.Items.Add(FigureMenuItem.Submenu("Line color",
-                    new FigureMenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
-                    new FigureMenuItem("Red", () => line.Color = new Color(220, 38, 38)),
-                    new FigureMenuItem("Green", () => line.Color = new Color(22, 163, 74))));
-                menu.Items.Add(FigureMenuItem.Separator());
-                menu.Items.Add(new FigureMenuItem("Copy image", null) { Shortcut = "Ctrl+C" });
-                menu.Items.Add(new FigureMenuItem("Delete", null) { Shortcut = "Del", IsEnabled = false });
+                menu.Items.Add(MenuItem.Separator());
+                menu.Items.Add(MenuItem.Check("Show grid", grid, on => { grid = on; axes.Plot.Grid.IsVisible = on; }));
+                menu.Items.Add(MenuItem.Submenu("Line color",
+                    new MenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
+                    new MenuItem("Red", () => line.Color = new Color(220, 38, 38)),
+                    new MenuItem("Green", () => line.Color = new Color(22, 163, 74))));
+                menu.Items.Add(MenuItem.Separator());
+                menu.Items.Add(new MenuItem("Copy image", null) { InputGesture = "Ctrl+C" });
+                menu.Items.Add(new MenuItem("Delete", null) { InputGesture = "Del", IsEnabled = false });
             };
 
             Simulate.RightClick(input, new Pixel(200, 140));
-            PopupMenu popup = figure.Elements.OfType<PopupMenu>().First();
+            ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
             Simulate.Move(input, Center(popup.ItemRect("Line color")));   // opens the submenu
             Simulate.Move(input, Center(popup.ItemRect("Red")));
         }
 
-        [Recipe("A menu bar and a dropdown", "MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
+        [Recipe("A menu bar and a dropdown", "Menu draws a bar of menus (File, Edit, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
         public static void MenuBarAndDropdown(Figure figure)
         {
-            var bar = new MenuBar(
-                FigureMenuItem.Submenu("File",
-                    new FigureMenuItem("New", null) { Shortcut = "Ctrl+N" },
-                    new FigureMenuItem("Open…", null) { Shortcut = "Ctrl+O" },
-                    FigureMenuItem.Separator(),
-                    FigureMenuItem.Submenu("Export", new FigureMenuItem("PNG", null), new FigureMenuItem("SVG", null), new FigureMenuItem("PDF", null))),
-                FigureMenuItem.Submenu("Edit", new FigureMenuItem("Undo", null) { Shortcut = "Ctrl+Z" }, new FigureMenuItem("Redo", null) { Shortcut = "Ctrl+Y", IsEnabled = false }),
-                FigureMenuItem.Submenu("View",
-                    FigureMenuItem.Check("Grid", true, null),
-                    FigureMenuItem.Check("Legend", false, null),
-                    FigureMenuItem.Separator(),
-                    new FigureMenuItem("Autoscale", null) { Shortcut = "Home" }),
-                FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
+            var bar = new Menu(
+                MenuItem.Submenu("File",
+                    new MenuItem("New", null) { InputGesture = "Ctrl+N" },
+                    new MenuItem("Open…", null) { InputGesture = "Ctrl+O" },
+                    MenuItem.Separator(),
+                    MenuItem.Submenu("Export", new MenuItem("PNG", null), new MenuItem("SVG", null), new MenuItem("PDF", null))),
+                MenuItem.Submenu("Edit", new MenuItem("Undo", null) { InputGesture = "Ctrl+Z" }, new MenuItem("Redo", null) { InputGesture = "Ctrl+Y", IsEnabled = false }),
+                MenuItem.Submenu("View",
+                    MenuItem.Check("Grid", true, null),
+                    MenuItem.Check("Legend", false, null),
+                    MenuItem.Separator(),
+                    new MenuItem("Autoscale", null) { InputGesture = "Home" }),
+                MenuItem.Submenu("Help", new MenuItem("About", null)));
             figure.Add(bar, DockPlacement.Top);
 
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            var colormap = new MenuButton("Colormap", new FigureMenuItem("Viridis", null), new FigureMenuItem("Turbo", null), new FigureMenuItem("Gray", null))
+            var colormap = new DropDownButton("Colormap", new MenuItem("Viridis", null), new MenuItem("Turbo", null), new MenuItem("Gray", null))
             {
                 Style = ControlStyle.Accent(),
                 MenuStyle = MenuStyle.Accent(),
@@ -263,25 +297,25 @@ namespace AtlasPlot.Cookbook.Pages
 
             var input = figure.Input;
             input.Process(new MouseMove(new Pixel(1, 1)));   // lays the figure out
-            PopupMenu view = bar.OpenMenu(2);                // what a click on "View" does
+            ContextMenu view = bar.OpenMenu(2);                // what a click on "View" does
             Simulate.Move(input, Center(view.ItemRect("Grid")));
         }
 
-        [Recipe("Menu bars on any side", "A MenuBar follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, DockSide.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.")]
+        [Recipe("Menu bars on any side", "A Menu follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, Dock.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.")]
         public static void MenuBarsOnSides(Figure figure)
         {
-            var side = new MenuBar(
-                FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
-                FigureMenuItem.Submenu("View",
-                    new FigureMenuItem("Grid", null) { IsChecked = true },
-                    new FigureMenuItem("Legend", null) { IsChecked = false },
-                    FigureMenuItem.Submenu("Theme", new FigureMenuItem("Light", null), new FigureMenuItem("Dark", null))),
-                FigureMenuItem.Submenu("Tools", new FigureMenuItem("Measure", null)),
-                FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
+            var side = new Menu(
+                MenuItem.Submenu("File", new MenuItem("Open…", null), new MenuItem("Save", null)),
+                MenuItem.Submenu("View",
+                    new MenuItem("Grid", null) { IsChecked = true },
+                    new MenuItem("Legend", null) { IsChecked = false },
+                    MenuItem.Submenu("Theme", new MenuItem("Light", null), new MenuItem("Dark", null))),
+                MenuItem.Submenu("Tools", new MenuItem("Measure", null)),
+                MenuItem.Submenu("Help", new MenuItem("About", null)));
             figure.Add(side, DockPlacement.Left);
-            var bottom = new MenuBar(
-                FigureMenuItem.Submenu("Data", new FigureMenuItem("Import…", null), new FigureMenuItem("Export…", null)),
-                FigureMenuItem.Submenu("Plot", new FigureMenuItem("Line", null), new FigureMenuItem("Bars", null), new FigureMenuItem("Scatter", null)));
+            var bottom = new Menu(
+                MenuItem.Submenu("Data", new MenuItem("Import…", null), new MenuItem("Export…", null)),
+                MenuItem.Submenu("Plot", new MenuItem("Line", null), new MenuItem("Bars", null), new MenuItem("Scatter", null)));
             figure.Add(bottom, DockPlacement.Bottom);
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
@@ -300,8 +334,8 @@ namespace AtlasPlot.Cookbook.Pages
 
             var panel = new HoverPanel("Plot settings", PanelIcon.Gear);
             figure.Add(panel, AnchorPlacement.TopRight(36, 36));
-            panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
-            panel.Add(new ToggleSwitch("Markers")).Toggled += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsOn ? 6 : 0;
+            panel.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+            panel.Add(new ToggleSwitch("Markers")).IsCheckedChanged += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsChecked == true ? 6 : 0;
             var width = panel.Add(new Slider("Width", 0.5, 6, 2));
             width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
             var amplitude = panel.Add(new Slider("Amplitude", 0, 4, 2));
@@ -310,10 +344,10 @@ namespace AtlasPlot.Cookbook.Pages
                 double[] fresh = SampleData.Sin(120, amplitude: amplitude.Value);
                 Array.Copy(fresh, ys, ys.Length);
             };
-            panel.Add(new MenuButton("Color",
-                new FigureMenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
-                new FigureMenuItem("Orange", () => line.Color = new Color(234, 88, 12))));
-            panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+            panel.Add(new DropDownButton("Color",
+                new MenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
+                new MenuItem("Orange", () => line.Color = new Color(234, 88, 12))));
+            panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Click += (sender, e) => axes.Plot.Axes.AutoScale();
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));                                   // lays the figure out
@@ -370,20 +404,20 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
             panel.Open();
-            PopupMenu.Show(figure, new[]
+            ContextMenu.Show(figure, new[]
             {
-                new FigureMenuItem("Autoscale", null) { Shortcut = "Home" },
-                FigureMenuItem.Check("Interpolate", true, null),
-                FigureMenuItem.Separator(),
-                new FigureMenuItem("Save image…", null) { Shortcut = "Ctrl+S" },
+                new MenuItem("Autoscale", null) { InputGesture = "Home" },
+                MenuItem.Check("Interpolate", true, null),
+                MenuItem.Separator(),
+                new MenuItem("Save image…", null) { InputGesture = "Ctrl+S" },
             }, new Pixel(70, 160), MenuStyle.Frosted());
         }
 
-        [Recipe("An interactive legend", "A ListView of the series: each item has a check box (IsChecked) and a color swatch (Swatch), and its Tag is the plottable. ItemChecked shows and hides the series; ItemHovered makes the series under the mouse thicker. The second series was just unchecked and the mouse is over the fourth.")]
+        [Recipe("An interactive legend", "A ListBox of the series: each item has a check box (IsChecked) and a color swatch (Swatch), and its Tag is the plottable. ItemChecked shows and hides the series; ItemHovered makes the series under the mouse thicker. The second series was just unchecked and the mouse is over the fourth.")]
         public static void InteractiveLegend(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.74, 1));
-            var legend = new ListView { SelectionMode = SelectionMode.None };
+            var legend = new ListBox { SelectionMode = SelectionMode.None };
             for (int k = 0; k < 5; k++)
             {
                 var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + 0.5 * k, phase: k * 0.6));
@@ -408,13 +442,13 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(legend.ItemRect(legend.Items[3])));
         }
 
-        [Recipe("A long list", "Only the rows in view are drawn, so a ListView can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.")]
+        [Recipe("A long list", "Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.")]
         public static void LongList(Figure figure)
         {
-            var list = new ListView { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
-            list.Columns.Add(new ViewColumn("#", 70, alignRight: true));
-            list.Columns.Add(new ViewColumn("Name"));
-            list.Columns.Add(new ViewColumn("Value", 110, alignRight: true));
+            var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
+            list.Columns.Add(new DataGridColumn("#", 70, alignRight: true));
+            list.Columns.Add(new DataGridColumn("Name"));
+            list.Columns.Add(new DataGridColumn("Value", 110, alignRight: true));
             var random = new Random(3);
             for (int i = 0; i < 10000; i++)
                 list.Add((i + 1).ToString(), "sample " + (i + 1), (random.NextDouble() * 1000).ToString("0.00"));   // Text, then the Values of the other columns
@@ -443,8 +477,8 @@ namespace AtlasPlot.Cookbook.Pages
             space.Plot.Add.Cylinder(new Coordinates3D(3, 0, -1), 0.6, 2).LegendText = "Post";
 
             var tree = new TreeView { Style = ListStyle.Frosted() };
-            tree.Columns.Add(new ViewColumn("Element"));
-            tree.Columns.Add(new ViewColumn("Type", 120));
+            tree.Columns.Add(new DataGridColumn("Element"));
+            tree.Columns.Add(new DataGridColumn("Type", 120));
             ViewItem root = tree.Add("Figure", "Figure");
             int n = 0;
             foreach (FigureElement element in figure.Elements)
@@ -480,7 +514,7 @@ namespace AtlasPlot.Cookbook.Pages
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-            ViewItem post = root.Children[1].Children[1];
+            ViewItem post = root.Items[1].Items[1];
             ScottPlot.PixelRect r = tree.ItemRect(post);
             Simulate.Click(input, Center(r));                                               // selects "Post"
             Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
@@ -517,10 +551,10 @@ namespace AtlasPlot.Cookbook.Pages
             var tree = new TreeView();
             tree.Style.IconSize = 18;
             // on a narrow screen (a phone) the other columns give way, down to their MinWidth
-            tree.Columns.Add(new ViewColumn("Name") { MinWidth = 140 });
-            tree.Columns.Add(new ViewColumn("Date modified", 140) { MinWidth = 84 });
-            tree.Columns.Add(new ViewColumn("Type", 135) { MinWidth = 70 });
-            tree.Columns.Add(new ViewColumn("Size", 85, alignRight: true) { MinWidth = 72 });
+            tree.Columns.Add(new DataGridColumn("Name") { MinWidth = 140 });
+            tree.Columns.Add(new DataGridColumn("Date modified", 140) { MinWidth = 84 });
+            tree.Columns.Add(new DataGridColumn("Type", 135) { MinWidth = 70 });
+            tree.Columns.Add(new DataGridColumn("Size", 85, alignRight: true) { MinWidth = 72 });
 
             Func<ViewItem, string, string, ViewItem> dir = (parent, name, date) =>
             {
@@ -549,7 +583,7 @@ namespace AtlasPlot.Cookbook.Pages
             file(project, "notes.txt", "12/14/2026 19:30", "Text document", "1 KB", text);
             dir(null, "Archive", "11/30/2026 12:00").Add(new ViewItem("2025.zip", "11/30/2026 12:00", "Compressed folder", "88,120 KB") { Icon = text });
 
-            var path = new TextLabel("Weather station 2026") { FontSize = 13 };
+            var path = new TextBlock("Weather station 2026") { FontSize = 13 };
             figure.Add(path, new FigureRect(0.02, 0.01, 0.96, 0.07));
             figure.Add(tree, new FigureRect(0.02, 0.08, 0.96, 0.9));
 
@@ -563,13 +597,13 @@ namespace AtlasPlot.Cookbook.Pages
             tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
         }
 
-        [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, ViewColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.")]
+        [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, DataGridColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.")]
         public static void ResizeColumns(Figure figure)
         {
-            var list = new ListView();
-            list.Columns.Add(new ViewColumn("Name", 170));
-            list.Columns.Add(new ViewColumn("Value", 80, alignRight: true));
-            list.Columns.Add(new ViewColumn("Unit", 70) { CanResize = false });   // this one keeps its width
+            var list = new ListBox();
+            list.Columns.Add(new DataGridColumn("Name", 170));
+            list.Columns.Add(new DataGridColumn("Value", 80, alignRight: true));
+            list.Columns.Add(new DataGridColumn("Unit", 70) { CanUserResize = false });   // this one keeps its width
             ViewItem first = list.Add("Air temperature", "21.4", "°C");
             list.Add("Relative humidity", "63", "%");
             list.Add("Wind speed", "4.2", "m/s");
@@ -585,7 +619,7 @@ namespace AtlasPlot.Cookbook.Pages
 
         private static ViewItem Parent(TreeView tree, ViewItem child)
         {
-            return tree.AllItems.FirstOrDefault(i => i.Children.Contains(child));
+            return tree.AllItems.FirstOrDefault(i => i.Items.Contains(child));
         }
 
         [Recipe("Choices: segmented, combo box, radio", "Three ways to choose one option. SegmentedControl is a row of segments with a thumb that slides to the chosen one (SegmentedStyle presets Ios, Accent, Outline, Dark). ComboBox shows the chosen option and drops a menu of the others (here the colormap; the mouse is on Turbo). RadioGroup is a column (or row) of radio buttons (here the interpolation). Each raises SelectionChanged.")]
@@ -600,7 +634,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.Margins(0, 0);
 
             var tool = new SegmentedControl("Pan", "Zoom", "Select");
-            tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedOption;
+            tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedItem;
             figure.Add(tool, new FigureRect(0.02, 0.01, 0.42, 0.08));
             figure.Add(new SegmentedControl("2D", "3D") { Style = SegmentedStyle.Accent() }, new FigureRect(0.47, 0.01, 0.2, 0.08));
             figure.Add(new SegmentedControl("Day", "Week", "Month") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 }, new FigureRect(0.7, 0.01, 0.28, 0.08));
@@ -608,7 +642,7 @@ namespace AtlasPlot.Cookbook.Pages
             var colormap = new ComboBox("Viridis", "Turbo", "Inferno", "Balance");
             colormap.SelectionChanged += (sender, e) =>
             {
-                switch (colormap.SelectedOption)
+                switch (colormap.SelectedItem)
                 {
                     case "Turbo": heatmap.Colormap = new ScottPlot.Colormaps.Turbo(); break;
                     case "Inferno": heatmap.Colormap = new ScottPlot.Colormaps.Inferno(); break;
@@ -629,17 +663,17 @@ namespace AtlasPlot.Cookbook.Pages
             ScottPlot.PixelRect i = interpolation.LastRect;
             Simulate.Click(input, new Pixel(i.Left + 12, i.Top + 28 + 14));                                    // "Smooth"
             Simulate.Click(input, Center(colormap.LastRect));                                                  // opens the combo box
-            PopupMenu menu = figure.Elements.OfType<PopupMenu>().First();
+            ContextMenu menu = figure.Elements.OfType<ContextMenu>().First();
             Simulate.Move(input, Center(menu.ItemRect("Turbo")));
         }
 
-        [Recipe("Tooltips, a range and a number", "figure.Tooltips() shows a short text where the mouse rests: Set gives one to an element, and Providers give one anywhere (here the coordinates under the mouse in the plot). RangeSlider sets a range with two thumbs (here the X limits; drag between the thumbs to move it). NumericBox steps a number with − and +, the wheel or the arrow keys, or a sideways drag (here the frequency). The mouse rests on the frequency box.")]
+        [Recipe("Tooltips, a range and a number", "figure.Tooltips() shows a short text where the mouse rests: Set gives one to an element, and Providers give one anywhere (here the coordinates under the mouse in the plot). RangeSlider sets a range with two thumbs (here the X limits; drag between the thumbs to move it). NumericUpDown steps a number with − and +, the wheel or the arrow keys, or a sideways drag (here the frequency). The mouse rests on the frequency box.")]
         public static void TooltipsRangeNumber(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.74));
             double[] ys = new double[500];
             axes.Plot.Add.Signal(ys, 0.2);
-            var frequency = new NumericBox("Frequency", 2, 0.5, 10, 0.5) { Unit = " Hz" };
+            var frequency = new NumericUpDown("Frequency", 2, 0.5, 10, 0.5) { Unit = " Hz" };
             Action fill = () => { for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(i * 0.2 * frequency.Value * 0.1); };
             frequency.ValueChanged += (sender, e) => fill();
             fill();
@@ -681,9 +715,9 @@ namespace AtlasPlot.Cookbook.Pages
             width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
             panel.Add(new ToggleSwitch("Markers"));
             panel.AddTab("Axes");
-            panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
+            panel.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
             panel.Add(new SegmentedControl("Linear", "Log"));
-            panel.Add(new NumericBox("Ticks", 5, 2, 12, 1));
+            panel.Add(new NumericUpDown("Ticks", 5, 2, 12, 1));
             panel.AddTab("Colors");
             panel.Add(new ColorPicker("Line", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
 
@@ -692,7 +726,7 @@ namespace AtlasPlot.Cookbook.Pages
             panel.SelectedTab = 1;                            // what a click on "Axes" does
         }
 
-        [Recipe("A color picker", "ColorPicker shows a color and its hex code; a click opens a panel with a saturation and brightness square, a hue bar, an opacity bar (ShowAlpha) and Swatches. Dragging changes the color live (ColorChanged): here the line follows it. PanelStyle sets the panel's look (Frosted here).")]
+        [Recipe("A color picker", "ColorPicker shows a color and its hex code; a click opens a panel with a saturation and brightness square, a hue bar, an opacity bar (IsAlphaEnabled) and a palette (PaletteColors). Dragging changes the color live (ColorChanged): here the line follows it. PanelStyle sets the panel's look (Frosted here).")]
         public static void ColorPickerRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.86));
@@ -707,15 +741,15 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the panel above the box
         }
 
-        [Recipe("Text fields", "TextField is a one-line text field: a click puts the caret in it (it takes the keyboard), a click elsewhere or Escape leaves it. Typing, Backspace, Delete, the arrows, Home, End, Shift to select and Ctrl+A work; TextChanged and Submitted (Enter) tell what happened. Here the first box filters a list as it is typed into, and the second sets the title on Enter.")]
+        [Recipe("Text fields", "TextBox is a one-line text field: a click puts the caret in it (it takes the keyboard), a click elsewhere or Escape leaves it. Typing, Backspace, Delete, the arrows, Home, End, Shift to select and Ctrl+A work; TextChanged and Submitted (Enter) tell what happened. Here the first box filters a list as it is typed into, and the second sets the title on Enter.")]
         public static void TextFields(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0.42, 0, 0.58, 1));
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2));
             string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume" };
-            var list = new ListView();
+            var list = new ListBox();
             Action filter = null;
-            var search = new TextField(null) { Placeholder = "Filter…" };
+            var search = new TextBox(null) { PlaceholderText = "Filter…" };
             filter = () =>
             {
                 list.Items.Clear();
@@ -724,7 +758,7 @@ namespace AtlasPlot.Cookbook.Pages
             };
             search.TextChanged += (sender, e) => filter();
             filter();
-            var title = new TextField("Title") { Placeholder = "Type and press Enter" };
+            var title = new TextBox("Title") { PlaceholderText = "Type and press Enter" };
             title.Submitted += (sender, e) => axes.Plot.Title(title.Text);
             figure.Add(search, new FigureRect(0.02, 0.02, 0.38, 0.08));
             figure.Add(list, new FigureRect(0.02, 0.12, 0.38, 0.5));
@@ -739,26 +773,26 @@ namespace AtlasPlot.Cookbook.Pages
             foreach (char c in "te") input.Process(new TextInput(c.ToString()));   // filters as it is typed
         }
 
-        [Recipe("Progress", "ProgressBar shows how much of a task is done (Value, 0 to 1) as a bar or a ring (ProgressStyle.Ring), with a label and the percentage; FillEndColor fades the fill to a second color. IsIndeterminate, for a task whose end is not known, runs a segment along the bar or spins the ring while a control shows the figure.")]
+        [Recipe("Progress", "ProgressBar shows how much of a task is done (Value, from Minimum to Maximum: 0 to 100) as a bar or a ring (ProgressStyle.Ring), with a label and the percentage; FillEndColor fades the fill to a second color. IsIndeterminate, for a task whose end is not known, runs a segment along the bar or spins the ring while a control shows the figure.")]
         public static void Progress(Figure figure)
         {
             figure.Title = "Progress";
-            figure.Add(new ProgressBar("Download", 0.35), new FigureRect(0.05, 0.05, 0.9, 0.08));
-            figure.Add(new ProgressBar("Export", 0.8) { Style = new ProgressStyle { FillColor = new Color(124, 58, 237), FillEndColor = new Color(236, 72, 153), Thickness = 10 } }, new FigureRect(0.05, 0.17, 0.9, 0.08));
+            figure.Add(new ProgressBar("Download", 35), new FigureRect(0.05, 0.05, 0.9, 0.08));
+            figure.Add(new ProgressBar("Export", 80) { Style = new ProgressStyle { FillColor = new Color(124, 58, 237), FillEndColor = new Color(236, 72, 153), Thickness = 10 } }, new FigureRect(0.05, 0.17, 0.9, 0.08));
             figure.Add(new ProgressBar("Waiting") { IsIndeterminate = true, Style = ProgressStyle.Light(new Color(22, 163, 74)) }, new FigureRect(0.05, 0.29, 0.9, 0.08));
-            figure.Add(new ProgressBar("Upload", 0.62) { Style = ProgressStyle.Ring() }, new FigureRect(0.08, 0.45, 0.25, 0.45));
-            figure.Add(new ProgressBar("Render", 0.9) { Style = new ProgressStyle { Kind = ProgressKind.Ring, Thickness = 9, FillColor = new Color(234, 88, 12), FillEndColor = new Color(250, 204, 21) } }, new FigureRect(0.38, 0.45, 0.25, 0.45));
+            figure.Add(new ProgressBar("Upload", 62) { Style = ProgressStyle.Ring() }, new FigureRect(0.08, 0.45, 0.25, 0.45));
+            figure.Add(new ProgressBar("Render", 90) { Style = new ProgressStyle { Kind = ProgressKind.Ring, Thickness = 9, FillColor = new Color(234, 88, 12), FillEndColor = new Color(250, 204, 21) } }, new FigureRect(0.38, 0.45, 0.25, 0.45));
             figure.Add(new ProgressBar("Loading") { IsIndeterminate = true, Style = ProgressStyle.Ring(null, 4) }, new FigureRect(0.68, 0.45, 0.25, 0.45));
         }
 
-        [Recipe("A color panel", "ColorPanel is the color chooser itself, as an element that stays in place: the ColorPicker opens one, and a figure holding only a panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one). PreferredSize gives the size it wants; ColorChanged tells each change, live.")]
+        [Recipe("A color panel", "ColorView is the color chooser itself, as an element that stays in place: the ColorPicker opens one, and a figure holding only a panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one). PreferredSize gives the size it wants; ColorChanged tells each change, live.")]
         public static void ColorPanelRecipe(Figure figure)
         {
-            ScottPlot.PixelSize size = ColorPanel.PreferredSize();
+            ScottPlot.PixelSize size = ColorView.PreferredSize();
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 1));
             var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             line.LineWidth = 3;
-            var panel = new ColorPanel(new Color(22, 163, 74));
+            var panel = new ColorView(new Color(22, 163, 74));
             panel.ColorChanged += (sender, e) => line.Color = panel.Color;
             line.Color = panel.Color;
             figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
@@ -776,13 +810,13 @@ namespace AtlasPlot.Cookbook.Pages
                 new Slider(null, 0, 10, 4) { ToolTip = "The line width, in pixels" },
                 new SegmentedControl("Line", "Area", "Bars"),
                 new ColorPicker(null, new Color(96, 165, 250)),
-                new TextField(null, "Pressure"),
+                new TextBox(null, "Pressure"),
                 new ComboBox("SI", "Imperial"),
                 new Button("Export…") { IsEnabled = false, ToolTip = "Nothing to export yet" },
             };
             for (int r = 0; r < labels.Length; r++)
             {
-                figure.Add(new TextLabel(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
+                figure.Add(new TextBlock(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
                 CellAlignment across = controls[r] is ToggleSwitch ? CellAlignment.Start : CellAlignment.Stretch;
                 figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
             }
@@ -810,7 +844,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
         }
 
-        [Recipe("A control of your own", "A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.")]
+        [Recipe("A control of your own", "A control is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.")]
         public static void OwnControl(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -826,7 +860,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
 
         // 4 × 3 cells; the one under the mouse lights up
-        private sealed class CellGrid : Widget, AtlasPlot.Skia.ISkiaRenderable, IInputElement, IHoverable
+        private sealed class CellGrid : Control, AtlasPlot.Skia.ISkiaRenderable, IInputElement, IHoverable
         {
             private const int Columns = 4, Rows = 3;
             private int hover = -1;

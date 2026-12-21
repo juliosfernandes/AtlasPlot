@@ -97,13 +97,14 @@ namespace AtlasPlot
         public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             PixelRect a = Parent != null && rectOf != null ? rectOf(Parent) : Region.Resolve(area, rectOf);
-            var desired = element as IDesiredSize;
-            float w = !float.IsNaN(Width) ? Width : desired != null ? desired.DesiredSize.Width : 120;
-            float h = !float.IsNaN(Height) ? Height : desired != null ? desired.DesiredSize.Height : 32;
+            ScottPlot.PixelSize wanted = element != null && element.HasWantedSize ? element.WantedSize() : new ScottPlot.PixelSize(120, 32);
+            float w = !float.IsNaN(Width) ? Width : wanted.Width;
+            float h = !float.IsNaN(Height) ? Height : wanted.Height;
             float left, right, top, bottom;
             Span(a.Left, a.Right, MarginLeft, MarginRight, w, (Edges & AnchorEdges.Left) != 0, (Edges & AnchorEdges.Right) != 0, out left, out right);
             Span(a.Top, a.Bottom, MarginTop, MarginBottom, h, (Edges & AnchorEdges.Top) != 0, (Edges & AnchorEdges.Bottom) != 0, out top, out bottom);
-            return new PixelRect((float)Math.Round(left), (float)Math.Round(right), (float)Math.Round(bottom), (float)Math.Round(top));
+            var room = new PixelRect((float)Math.Round(left), (float)Math.Round(right), (float)Math.Round(bottom), (float)Math.Round(top));
+            return element != null ? element.PlaceIn(room) : room;
         }
 
         private static void Span(float lo, float hi, float marginLo, float marginHi, float size, bool holdLo, bool holdHi, out float a, out float b)

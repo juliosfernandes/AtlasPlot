@@ -74,7 +74,7 @@ namespace AtlasPlot.Avalonia
             host.SetClipboard(text => { var task = CopyTextAsync(text); }, received => { var task = PasteTextAsync(received); });
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
-            host.MenuItems.Add(new FigureMenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
             timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
         }
@@ -82,16 +82,16 @@ namespace AtlasPlot.Avalonia
         private PointerPressedEventArgs lastPress;
 
         /// <summary>
-        /// Replaces the title bar of the window this view is in with a <see cref="Widgets.TitleBar"/> drawn in the figure
+        /// Replaces the title bar of the window this view is in with a <see cref="Controls.TitleBar"/> drawn in the figure
         /// and docked along its top: the window keeps only its border (it is still resized from its edges), and the bar
         /// takes its title, moves it, maximizes it on a double click and has the minimize, maximize and close buttons.
         /// Put the view in its window first. Returns the bar, to style it or add to it; pass one to use it.
         /// </summary>
-        public Widgets.TitleBar ReplaceTitleBar(Widgets.TitleBar bar = null)
+        public Controls.TitleBar ReplaceTitleBar(Controls.TitleBar bar = null)
         {
             var window = TopLevel.GetTopLevel(this) as Window;
             if (window == null) throw new InvalidOperationException("Put the view in its window before replacing the window's title bar.");
-            if (bar == null) bar = new Widgets.TitleBar(window.Title ?? "");
+            if (bar == null) bar = new Controls.TitleBar(window.Title ?? "");
             window.SystemDecorations = SystemDecorations.BorderOnly;
             window.PropertyChanged += (s, e) =>
             {
@@ -253,7 +253,7 @@ namespace AtlasPlot.Avalonia
         private Panel root;
         private Canvas editLayer;
         private TextBox nativeBox;
-        private Widgets.TextEditSession nativeSession;
+        private Controls.TextEditSession nativeSession;
 
         /// <summary>Figure pixels per Avalonia unit: the GPU surface counts device pixels.</summary>
         private double FigureScale { get { return surface is GlSurface ? Scaling : 1; } }
@@ -262,7 +262,7 @@ namespace AtlasPlot.Avalonia
         /// A text field of the figure is being edited: a borderless Avalonia text box over its text, in its font and
         /// colors, does the editing (selection, input methods, the clipboard), and hands the text back.
         /// </summary>
-        private void BeginNativeEdit(Widgets.TextEditSession session)
+        private void BeginNativeEdit(Controls.TextEditSession session)
         {
             EndNativeEdit();
             if (!session.IsActive || editLayer == null) return;
@@ -528,11 +528,11 @@ namespace AtlasPlot.Avalonia
         private void ShowMenu(ContextMenuEventArgs e)
         {
             var menu = new ContextMenu();
-            foreach (FigureMenuItem item in e.Items)
+            foreach (AtlasPlot.Controls.MenuItem item in e.Items)
             {
-                if (item == null || string.IsNullOrEmpty(item.Text) || item.Text == "-") { menu.Items.Add(new Separator()); continue; }
-                FigureMenuItem captured = item;
-                var entry = new MenuItem { Header = item.Text, IsEnabled = item.IsEnabled };
+                if (item == null || string.IsNullOrEmpty(item.Header) || item.Header == "-") { menu.Items.Add(new Separator()); continue; }
+                AtlasPlot.Controls.MenuItem captured = item;
+                var entry = new MenuItem { Header = item.Header, IsEnabled = item.IsEnabled };
                 entry.Click += (s, a) =>
                 {
                     captured.Invoke();

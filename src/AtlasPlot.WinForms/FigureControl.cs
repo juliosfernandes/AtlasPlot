@@ -65,8 +65,8 @@ namespace AtlasPlot.WinForms
             host.Window = new FormWindow(this);
             host.ExportRenderer = CreateGlExportRenderer;
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
-            host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
-            host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", SaveImageWithDialog));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
             timer.Tick += (s, e) => { if (Visible) host.Tick(); };
             timer.Start();
@@ -75,7 +75,7 @@ namespace AtlasPlot.WinForms
         #region Title bar
 
         private const int ResizeBorder = 6;
-        private Widgets.TitleBar titleBar;
+        private Controls.TitleBar titleBar;
         private FigureCursor hostCursor;
         private bool resizeCursor;
 
@@ -87,16 +87,16 @@ namespace AtlasPlot.WinForms
 
         /// <summary>
         /// Replaces the title bar of the form this control is in (put it in the form first, docked to fill it) with a
-        /// <see cref="Widgets.TitleBar"/> drawn in the figure and docked along its top: the form loses its border, and
+        /// <see cref="Controls.TitleBar"/> drawn in the figure and docked along its top: the form loses its border, and
         /// the bar takes the form's text and icon, moves it, maximizes it on a double click and has the minimize,
         /// maximize and close buttons. The form is still resized from its edges, snapped by Windows and minimized from
-        /// the taskbar. Returns the bar, to style it (<see cref="Widgets.TitleBarStyle"/>) or add to it; pass one to use it.
+        /// the taskbar. Returns the bar, to style it (<see cref="Controls.TitleBarStyle"/>) or add to it; pass one to use it.
         /// </summary>
-        public Widgets.TitleBar ReplaceTitleBar(Widgets.TitleBar bar = null)
+        public Controls.TitleBar ReplaceTitleBar(Controls.TitleBar bar = null)
         {
             Form form = FindForm();
             if (form == null) throw new InvalidOperationException("Put the control in its form before replacing the form's title bar.");
-            if (bar == null) bar = new Widgets.TitleBar(form.Text);
+            if (bar == null) bar = new Controls.TitleBar(form.Text);
             if (bar.Icon == null && form.ShowIcon && form.Icon != null) bar.Icon = IconOf(form.Icon);
             form.TextChanged += (s, e) => { bar.Title = form.Text; host.RequestRedraw(); };
             form.Resize += (s, e) => host.RequestRedraw();   // the maximize button shows restore when maximized
@@ -320,13 +320,13 @@ namespace AtlasPlot.WinForms
         #region Native text editing
 
         private TextBox nativeBox;
-        private Widgets.TextEditSession nativeSession;
+        private Controls.TextEditSession nativeSession;
 
         /// <summary>
         /// A text field of the figure is being edited: a borderless Windows text box over its text, in its font and
         /// colors, does the editing (selection, input methods, the clipboard), and hands the text back.
         /// </summary>
-        private void BeginNativeEdit(Widgets.TextEditSession session)
+        private void BeginNativeEdit(Controls.TextEditSession session)
         {
             EndNativeEdit();
             ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
@@ -627,11 +627,11 @@ namespace AtlasPlot.WinForms
         private void ShowMenu(ContextMenuEventArgs e)
         {
             var menu = new ContextMenuStrip();
-            foreach (FigureMenuItem item in e.Items)
+            foreach (AtlasPlot.Controls.MenuItem item in e.Items)
             {
-                if (item == null || string.IsNullOrEmpty(item.Text) || item.Text == "-") { menu.Items.Add(new ToolStripSeparator()); continue; }
-                FigureMenuItem captured = item;
-                var entry = new ToolStripMenuItem(item.Text) { Enabled = item.IsEnabled };
+                if (item == null || string.IsNullOrEmpty(item.Header) || item.Header == "-") { menu.Items.Add(new ToolStripSeparator()); continue; }
+                AtlasPlot.Controls.MenuItem captured = item;
+                var entry = new ToolStripMenuItem(item.Header) { Enabled = item.IsEnabled };
                 entry.Click += (s, a) =>
                 {
                     captured.Invoke();

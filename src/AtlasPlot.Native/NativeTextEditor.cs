@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using AtlasPlot.Interactivity;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 
 namespace AtlasPlot.Native
 {

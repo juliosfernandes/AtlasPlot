@@ -43,7 +43,7 @@ namespace AtlasPlot.Skia
     }
 
     /// <summary>
-    /// A figure element (axes, widget, overlay) that draws itself on a Skia canvas: the screen, a PNG or an SVG file all
+    /// A figure element (axes, control, overlay) that draws itself on a Skia canvas: the screen, a PNG or an SVG file all
     /// go through this one method, so every export matches the screen. Elements that do not implement it (such as
     /// <see cref="Axes3D"/>, whose engine is renderer-neutral) are drawn by renderers registered with
     /// <see cref="SkiaBackend.RegisterRenderer{T}"/> instead.

@@ -10,7 +10,7 @@ namespace AtlasPlot
 {
     /// <summary>
     /// A figure: what a control displays or an image file holds, after matplotlib's Figure. It holds any number of
-    /// <see cref="FigureElement"/>s: axes (2D, 3D, polar, ...), overlays and widgets, each placed in a grid cell, a
+    /// <see cref="FigureElement"/>s: axes (2D, 3D, polar, ...), overlays and controls, each placed in a grid cell, a
     /// rectangle of the figure or an inset of another element, and drawn in z-order.
     /// </summary>
     public class Figure
@@ -177,11 +177,11 @@ namespace AtlasPlot
 
         /// <summary>
         /// The window the figure is shown in, given by the control that shows it (WinForms, Avalonia), or null (a
-        /// browser, an image): a <see cref="Widgets.TitleBar"/> moves, minimizes, maximizes and closes it.
+        /// browser, an image): a <see cref="Controls.TitleBar"/> moves, minimizes, maximizes and closes it.
         /// </summary>
         public Interactivity.IFigureWindow Window { get; set; }
 
-        /// <summary>Every element of the figure (axes, overlays, widgets), in the order they were added.</summary>
+        /// <summary>Every element of the figure (axes, overlays, controls), in the order they were added.</summary>
         public IReadOnlyList<FigureElement> Elements { get { return elements; } }
 
         /// <summary>The axes of this figure, in the order they were added.</summary>
@@ -245,6 +245,47 @@ namespace AtlasPlot
             InvalidateAll();
         }
 
+        /// <summary>
+        /// The root of a user interface that fills the figure (under its title, inside what is docked): usually a panel
+        /// (<see cref="Controls.Grid"/>, <see cref="Controls.DockPanel"/>) with controls, axes and other panels in it, as the
+        /// content of a window. Setting it takes the previous one out. Null (the default): none.
+        /// </summary>
+        public FigureElement Content
+        {
+            get { return content != null && content.Figure == this ? content : null; }
+            set
+            {
+                FigureElement before = Content;
+                if (before == value) return;
+                if (before != null) Remove(before);
+                content = value;
+                if (value == null) return;
+                if (value.Parent != null) value.Parent.Remove(value);
+                Add(value, new ContentPlacement(this));
+            }
+        }
+
+        private FigureElement content;
+
+        private sealed class ContentPlacement : Placement
+        {
+            private readonly Figure figure;
+            public ContentPlacement(Figure figure) { this.figure = figure; }
+
+            public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
+            {
+                PixelRect r = figure.ContentArea(figure.LastWidth, figure.LastHeight);
+                float top = string.IsNullOrEmpty(figure.Title) ? 0 : figure.TitleHeight;
+                return new PixelRect(r.Left, r.Right, r.Bottom, Math.Min(r.Bottom, r.Top + top));
+            }
+
+            public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
+            {
+                PixelRect r = Resolve(area, rectOf);
+                return element != null ? element.PlaceIn(r) : r;
+            }
+        }
+
         /// <summary>A grid of <paramref name="rows"/> × <paramref name="columns"/> cells to place axes in (matplotlib's GridSpec).</summary>
         public GridSpec Grid(int rows, int columns)
         {
@@ -283,11 +324,11 @@ namespace AtlasPlot
         public PixelRect ContentArea(float width, float height)
         {
             Dictionary<FigureElement, PixelRect> docked;
-            return Dock(width, height, out docked);
+            return ArrangeDocked(width, height, out docked);
         }
 
         // the docked elements take their strips in the order they were added, each from what the others left
-        private PixelRect Dock(float width, float height, out Dictionary<FigureElement, PixelRect> docked)
+        private PixelRect ArrangeDocked(float width, float height, out Dictionary<FigureElement, PixelRect> docked)
         {
             docked = new Dictionary<FigureElement, PixelRect>();
             float left = 0, top = 0, right = width, bottom = height;
@@ -295,16 +336,15 @@ namespace AtlasPlot
             {
                 var dock = e.Placement as DockPlacement;
                 if (dock == null) continue;
-                bool across = dock.Side == DockSide.Top || dock.Side == DockSide.Bottom;
+                bool across = dock.Side == Controls.Dock.Top || dock.Side == Controls.Dock.Bottom;
                 float size = dock.Size;
-                var desired = e as IDesiredSize;
-                if (size <= 0 && desired != null) size = across ? desired.DesiredSize.Height : desired.DesiredSize.Width;
+                if (size <= 0 && e.HasWantedSize) size = across ? e.WantedSize().Height : e.WantedSize().Width;
                 if (!e.IsVisible) size = 0;
                 switch (dock.Side)
                 {
-                    case DockSide.Top: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, top + size, top); top += size; break;
-                    case DockSide.Bottom: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, bottom, bottom - size); bottom -= size; break;
-                    case DockSide.Left: size = Math.Min(size, right - left); docked[e] = new PixelRect(left, left + size, bottom, top); left += size; break;
+                    case Controls.Dock.Top: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, top + size, top); top += size; break;
+                    case Controls.Dock.Bottom: size = Math.Min(size, bottom - top); docked[e] = new PixelRect(left, right, bottom, bottom - size); bottom -= size; break;
+                    case Controls.Dock.Left: size = Math.Min(size, right - left); docked[e] = new PixelRect(left, left + size, bottom, top); left += size; break;
                     default: size = Math.Min(size, right - left); docked[e] = new PixelRect(right - size, right, bottom, top); right -= size; break;
                 }
             }
@@ -322,12 +362,24 @@ namespace AtlasPlot
         /// </summary>
         public IReadOnlyList<ElementLayout> Layout(float width, float height)
         {
+            LayoutPass = nextPass = nextPass == int.MaxValue ? 1 : nextPass + 1;
+            try { return Arrange(width, height); }
+            finally { LayoutPass = 0; }
+        }
+
+        private int nextPass;
+
+        /// <summary>The number of the layout being done, so sizes are measured once in it; 0 out of a layout.</summary>
+        internal int LayoutPass { get; private set; }
+
+        private IReadOnlyList<ElementLayout> Arrange(float width, float height)
+        {
             LastWidth = width;
             LastHeight = height;
             PixelRect area = AxesArea(width, height);
             Dictionary<FigureElement, PixelRect> docked;
-            Dock(width, height, out docked);
-            var rects = new Dictionary<FigureElement, PixelRect>(docked);
+            ArrangeDocked(width, height, out docked);
+            var rects = docked.ToDictionary(d => d.Key, d => d.Key.PlaceIn(d.Value));
             var resolving = new HashSet<FigureElement>();
             Func<FigureElement, PixelRect> rectOf = null;
             rectOf = e =>
@@ -386,7 +438,7 @@ namespace AtlasPlot
                 e.LastRect = rect;
                 if (shown(e)) result.Add(new ElementLayout(e, rect, i, clipOf(e)));
             }
-            result.Sort((x, y) => x.Element.ZOrder != y.Element.ZOrder ? x.Element.ZOrder.CompareTo(y.Element.ZOrder) : x.Index.CompareTo(y.Index));
+            result.Sort((x, y) => x.Element.ZIndex != y.Element.ZIndex ? x.Element.ZIndex.CompareTo(y.Element.ZIndex) : x.Index.CompareTo(y.Index));
             lastLayout = result;
             return result;
         }

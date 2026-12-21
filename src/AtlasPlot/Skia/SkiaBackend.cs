@@ -38,7 +38,7 @@ namespace AtlasPlot.Skia
 
         /// <summary>
         /// Teaches the backend to draw figure elements of type <typeparamref name="T"/> (and types derived from it) that
-        /// do not implement <see cref="ISkiaRenderable"/> themselves, such as your own axes or widget types.
+        /// do not implement <see cref="ISkiaRenderable"/> themselves, such as your own axes or control types.
         /// </summary>
         public static void RegisterRenderer<T>(Action<T, SKCanvas, PixelRect, SkiaRenderOptions> render) where T : FigureElement
         {
@@ -61,7 +61,7 @@ namespace AtlasPlot.Skia
 
         /// <summary>
         /// Draws a figure on a canvas, in a <paramref name="width"/> × <paramref name="height"/> pixel area: the
-        /// background, the title, then every visible element (axes, widgets, overlays) in z-order, each clipped to its
+        /// background, the title, then every visible element (axes, controls, overlays) in z-order, each clipped to its
         /// rectangle.
         /// </summary>
         public static void Render(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options = null)
@@ -279,7 +279,7 @@ namespace AtlasPlot.Skia
 
         private const float RingRoom = 4;
 
-        private static bool ShowsRing(FigureElement e) { return e.IsFocusable && e.IsFocused && e.Figure.Input.ShowsFocusRing; }
+        private static bool ShowsRing(FigureElement e) { return e.Focusable && e.IsFocused && e.Figure.Input.ShowsFocusRing; }
 
         private static float Ink(FigureElement e) { return Math.Max(ShowsRing(e) ? RingRoom : 0, e.InkOverflow); }
 

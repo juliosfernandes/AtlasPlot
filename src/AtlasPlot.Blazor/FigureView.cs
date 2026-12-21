@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
+using MenuItem = AtlasPlot.Controls.MenuItem;
 using AtlasPlot.Interactivity;
 using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
@@ -68,8 +69,8 @@ namespace AtlasPlot.Blazor
             host.SingleThreaded = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
             host.CursorChanged += (s, c) => { cursorCss = ToCss(c); shouldRender = true; StateHasChanged(); };
-            host.MenuItems.Add(new FigureMenuItem("Save image (PNG)", () => { var task = DownloadImageAsync("figure.png"); }));
-            host.MenuItems.Add(new FigureMenuItem("Save image (SVG)", () => { var task = DownloadImageAsync("figure.svg"); }));
+            host.MenuItems.Add(new MenuItem("Save image (PNG)", () => { var task = DownloadImageAsync("figure.png"); }));
+            host.MenuItems.Add(new MenuItem("Save image (SVG)", () => { var task = DownloadImageAsync("figure.svg"); }));
         }
 
         [Inject]
@@ -248,7 +249,7 @@ namespace AtlasPlot.Blazor
             var rects = new List<float>();
             foreach (ElementLayout item in host.Figure.LastLayout)
             {
-                var field = item.Element as AtlasPlot.Widgets.TextField;
+                var field = item.Element as AtlasPlot.Controls.TextBox;
                 if (field == null || !field.IsEnabled) continue;
                 rects.Add(item.Rect.Left);
                 rects.Add(item.Rect.Top);
@@ -273,11 +274,11 @@ namespace AtlasPlot.Blazor
         }
         private readonly SkiaFrameCache frameCache = new SkiaFrameCache();
 
-        private Widgets.TextEditSession nativeSession;
+        private Controls.TextEditSession nativeSession;
         private string nativeRectSent = "";
 
         /// <summary>A text field is being edited: the browser's input, over the field's text, does the editing.</summary>
-        private void BeginNativeEdit(Widgets.TextEditSession session)
+        private void BeginNativeEdit(Controls.TextEditSession session)
         {
             if (module == null) return;
             nativeSession = session;
@@ -348,17 +349,17 @@ namespace AtlasPlot.Blazor
             b.AddEventStopPropagationAttribute(32, "onmousedown", true);
             b.AddEventStopPropagationAttribute(34, "onpointerdown", true);
             int i = 0;
-            foreach (FigureMenuItem item in menu.Items)
+            foreach (MenuItem item in menu.Items)
             {
                 b.OpenElement(40, "div");
                 b.SetKey(i++);
-                if (item == null || string.IsNullOrEmpty(item.Text) || item.Text == "-")
+                if (item == null || string.IsNullOrEmpty(item.Header) || item.Header == "-")
                 {
                     b.AddAttribute(41, "style", "border-top:1px solid #ddd;margin:4px 0");
                 }
                 else
                 {
-                    FigureMenuItem captured = item;
+                    MenuItem captured = item;
                     b.AddAttribute(42, "style", "padding:9px 18px;cursor:default;" + (item.IsEnabled ? "" : "color:#999"));
                     b.AddAttribute(43, "onmouseover", "this.style.background='#e8f0fe'");
                     b.AddAttribute(44, "onmouseout", "this.style.background=''");
@@ -369,7 +370,7 @@ namespace AtlasPlot.Blazor
                             captured.Invoke();
                             host.RequestRedraw();
                         }));
-                    b.AddContent(46, item.Text);
+                    b.AddContent(46, item.Header);
                 }
                 b.CloseElement();
             }
