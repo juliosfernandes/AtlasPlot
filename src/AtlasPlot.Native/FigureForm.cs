@@ -21,6 +21,8 @@ namespace AtlasPlot.Native
     /// menu (Save image…, Copy image), animation players that play, export (on the GPU with OpenGL) with a progress over
     /// the frozen frame and go fullscreen, and text fields edited in Windows' RichEdit control over them
     /// (<see cref="NativeTextEditing"/>).
+    /// The window has Windows' shadow (<see cref="Shadow"/>) and a 1-pixel border (<see cref="BorderColor"/>; rounded
+    /// corners on Windows 11), and where the figure's background is translucent the screen shows through it.
     /// Its title bar is a <see cref="TitleBar"/> drawn in the figure (<see cref="TitleBar"/>, in the figure's style),
     /// with Windows still resizing, snapping and minimizing the window; <see cref="UseNativeTitleBar"/> gives it Windows'
     /// own bar instead. On a scaled screen the figure is laid out at 100%
@@ -62,6 +64,11 @@ namespace AtlasPlot.Native
         private float scale = 1;  // the screen's pixels per figure pixel (DpiScale)
         private float drawScale = 1;  // the pixels per figure pixel drawn by Skia (at most MaxLayerScale), stretched to the screen's
         private bool vsync;
+        private bool shadow = true;
+        private ScottPlot.Color borderColor = new ScottPlot.Color(0, 0, 0, 70);
+        private WindowBorder border;
+        private bool glass;           // the window is DWM's glass: the figure's transparent background shows the screen
+        private bool wantsBorder;     // the figure draws the window's border (Windows does not)
         private bool allowFileDrop;
 
         /// <summary>
@@ -93,6 +100,7 @@ namespace AtlasPlot.Native
             UseFigureTitleBar();   // the figure's own title bar, in the figure's style (UseNativeTitleBar for Windows')
             // OpenGL last, once the frame is settled: its buffers take the size of the inside as it is now
             if (rendering != NativeRendering.Skia) StartOpenGL();
+            ApplyFrameStyle();
         }
 
         /// <summary>The figure shown; replace it to show another.</summary>
@@ -105,6 +113,7 @@ namespace AtlasPlot.Native
                 if (titleBar != null && titleBar.Figure != null && titleBar.Figure != value) titleBar.Figure.Remove(titleBar);
                 host.Figure = value;
                 if (titleBar != null && value != null && titleBar.Figure == null) value.Add(titleBar, DockPlacement.Top);
+                ApplyFrameStyle();
                 Invalidate();
             }
         }
@@ -165,6 +174,32 @@ namespace AtlasPlot.Native
             }
         }
 
+        /// <summary>
+        /// True (the default) for the shadow Windows draws around a window, which a window with the figure's title bar
+        /// (that has no frame of its own) gets back from the desktop compositor.
+        /// </summary>
+        public bool Shadow
+        {
+            get { return shadow; }
+            set { shadow = value; ApplyFrameStyle(); }
+        }
+
+        /// <summary>
+        /// The color of the 1-pixel border around a window with the figure's title bar (translucent black by default):
+        /// drawn by Windows 11 around its rounded corners, by the figure on Windows 10. Transparent for none.
+        /// </summary>
+        public ScottPlot.Color BorderColor
+        {
+            get { return borderColor; }
+            set { borderColor = value; ApplyFrameStyle(); }
+        }
+
+        /// <summary>
+        /// True while the figure's background is translucent (<see cref="Figure.Background"/> with alpha below 255):
+        /// then the window is see-through there, the screen behind it showing through, with Skia and with OpenGL.
+        /// </summary>
+        public bool IsTranslucent { get { return glass; } }
+
         /// <summary>True to take files dragged from the Explorer and dropped on the window (<see cref="FilesDropped"/>).</summary>
         public bool AllowFileDrop
         {
@@ -223,6 +258,7 @@ namespace AtlasPlot.Native
                 int w = ClientWidth, h = ClientHeight;
                 if (w <= 0 || h <= 0) return;
                 if (!host.IsExporting && frozen != null) { frozen.Dispose(); frozen = null; }
+                if ((Figure.Background.A < 255) != glass) ApplyFrameStyle();   // a translucent background: the screen shows through
                 if (gl != null && !host.IsExporting)
                 {
                     PaintOpenGL(w, h);
@@ -553,6 +589,7 @@ namespace AtlasPlot.Native
                     break;
                 case Win32.WM_SIZE:
                     host.RequestRedraw();   // the title bar's maximize button shows restore when maximized
+                    if (border != null) ShowBorder(wantsBorder);   // hidden while maximized
                     break;
             }
             return base.WndProc(msg, wParam, lParam);
@@ -855,12 +892,57 @@ namespace AtlasPlot.Native
             if (titleBar != null) { titleBar.Icon = Icon; host.RequestRedraw(); }
         }
 
+        // the desktop compositor's part: the shadow and the border of a frameless window (the figure's title bar), the
+        // rounded corners of Windows 11, and the glass a translucent figure shows the screen through
+        private void ApplyFrameStyle()
+        {
+            if (Handle == IntPtr.Zero || host == null) return;
+            bool custom = titleBar != null && !fullscreen;
+            glass = Figure.Background.A < 255;
+            try
+            {
+                // the frame extended into the window: all of it for glass, a pixel for the shadow of a frameless window
+                int m = glass ? -1 : custom && shadow ? 1 : 0;
+                var margins = new Win32.MARGINS { left = m, right = m, top = m, bottom = m };
+                Win32.DwmExtendFrameIntoClientArea(Handle, ref margins);
+                // OpenGL's alpha reaches the compositor only with blur behind enabled over an empty region
+                var blur = new Win32.DWM_BLURBEHIND { dwFlags = 0x1 | 0x2, fEnable = glass && gl != null, hRgnBlur = glass && gl != null ? Win32.CreateRectRgn(0, 0, -1, -1) : IntPtr.Zero };
+                Win32.DwmEnableBlurBehindWindow(Handle, ref blur);
+                if (blur.hRgnBlur != IntPtr.Zero) Win32.DeleteObject(blur.hRgnBlur);
+                // Windows 11: rounded corners and its own border, in BorderColor (none, or the default, without the figure's bar)
+                int corners = custom ? 2 : 0;   // DWMWCP_ROUND, DWMWCP_DEFAULT
+                Win32.DwmSetWindowAttribute(Handle, 33, ref corners, 4);
+                int color = !custom ? unchecked((int)0xFFFFFFFF) : borderColor.A == 0 ? unchecked((int)0xFFFFFFFE) : borderColor.R | (borderColor.G << 8) | (borderColor.B << 16);
+                bool windowsBorder = Win32.DwmSetWindowAttribute(Handle, 34, ref color, 4) == 0;   // fails before Windows 11
+                ShowBorder(custom && !windowsBorder && borderColor.A > 0);
+            }
+            catch (DllNotFoundException) { ShowBorder(custom && borderColor.A > 0); }
+            catch (EntryPointNotFoundException) { ShowBorder(custom && borderColor.A > 0); }
+            host.RequestRedraw();
+        }
+
+        // the figure's own border, where Windows draws none; not when maximized (the screen's edge is the border)
+        private void ShowBorder(bool on)
+        {
+            wantsBorder = on;
+            if (on && border == null) border = new WindowBorder();
+            if (border == null) return;
+            border.Color = borderColor;
+            border.IsVisible = on && WindowState != NativeWindowState.Maximized;
+            if (on && border.Figure != Figure)
+            {
+                if (border.Figure != null) border.Figure.Remove(border);
+                Figure.Add(border, FigureRect.Full);
+            }
+        }
+
         // the border or title bar changed: Windows recomputes the inside, which takes another size while the window
         // keeps its own; an OpenGL surface would go on drawing at the old size, stretched (blurred) until the next
         // resize, so the window's size is nudged and put back, and everything follows the new inside
         private void FrameChanged()
         {
             if (Handle == IntPtr.Zero) return;
+            ApplyFrameStyle();
             Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
             if (WindowState != NativeWindowState.Normal || fullscreen) { OnResize(); return; }
             Win32.RECT r;
