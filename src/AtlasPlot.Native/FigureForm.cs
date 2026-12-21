@@ -74,7 +74,6 @@ namespace AtlasPlot.Native
             Rendering = rendering;
             scale = DpiScale;
             touch = new TouchGestures(host);
-            if (rendering != NativeRendering.Skia) StartOpenGL();
             host = new FigureHost(figure ?? new Figure());
             cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(32512));
             host.RedrawRequested += (s, e) => Invalidate();
@@ -92,6 +91,8 @@ namespace AtlasPlot.Native
             host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
             Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
             UseFigureTitleBar();   // the figure's own title bar, in the figure's style (UseNativeTitleBar for Windows')
+            // OpenGL last, once the frame is settled: its buffers take the size of the inside as it is now
+            if (rendering != NativeRendering.Skia) StartOpenGL();
         }
 
         /// <summary>The figure shown; replace it to show another.</summary>
@@ -189,6 +190,7 @@ namespace AtlasPlot.Native
         /// <inheritdoc/>
         protected override void OnResize()
         {
+            if (host == null) return;   // still being made
             int w = ClientWidth, h = ClientHeight;
             if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
             if (editor != null) editor.Place();
@@ -201,6 +203,7 @@ namespace AtlasPlot.Native
         /// <inheritdoc/>
         protected override void OnDpiChanged()
         {
+            if (host == null) return;
             scale = DpiScale;
             OnResize();
             host.RequestRedraw();
@@ -371,6 +374,8 @@ namespace AtlasPlot.Native
         /// <inheritdoc/>
         protected override IntPtr WndProc(uint msg, IntPtr wParam, IntPtr lParam)
         {
+            // the window's first messages come while NativeForm's constructor runs, before this form is made
+            if (host == null) return base.WndProc(msg, wParam, lParam);
             switch (msg)
             {
                 case Win32.WM_PAINT:
@@ -556,6 +561,7 @@ namespace AtlasPlot.Native
         /// <inheritdoc/>
         protected override void OnTextChanged()
         {
+            if (host == null) return;
             if (titleBar != null) { titleBar.Title = Text; host.RequestRedraw(); }
         }
 
@@ -827,7 +833,7 @@ namespace AtlasPlot.Native
             if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
             if (bar.Icon == null && Icon != null) bar.Icon = Icon;
             titleBar = bar;
-            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
+            FrameChanged();
             host.RequestRedraw();
             return bar;
         }
@@ -838,14 +844,30 @@ namespace AtlasPlot.Native
             if (titleBar == null) return;
             if (titleBar.Figure != null) titleBar.Figure.Remove(titleBar);
             titleBar = null;
-            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
+            FrameChanged();
             host.RequestRedraw();
         }
 
         /// <inheritdoc/>
         protected override void OnIconChanged()
         {
+            if (host == null) return;
             if (titleBar != null) { titleBar.Icon = Icon; host.RequestRedraw(); }
+        }
+
+        // the border or title bar changed: Windows recomputes the inside, which takes another size while the window
+        // keeps its own; an OpenGL surface would go on drawing at the old size, stretched (blurred) until the next
+        // resize, so the window's size is nudged and put back, and everything follows the new inside
+        private void FrameChanged()
+        {
+            if (Handle == IntPtr.Zero) return;
+            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
+            if (WindowState != NativeWindowState.Normal || fullscreen) { OnResize(); return; }
+            Win32.RECT r;
+            Win32.GetWindowRect(Handle, out r);
+            const uint flags = Win32.SWP_NOMOVE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE;
+            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, r.Width, r.Height + 1, flags);
+            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, r.Width, r.Height, flags);
         }
 
         /// <summary>Fills the screen with the window, or puts it back (Escape also leaves).</summary>
@@ -868,7 +890,7 @@ namespace AtlasPlot.Native
                 fullscreen = false;
                 Win32.SetWindowLongPtr(Handle, Win32.GWL_STYLE, savedStyle);
                 Win32.SetWindowPlacement(Handle, ref savedPlacement);
-                Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_FRAMECHANGED);
+                FrameChanged();
             }
             host.SetFullscreen(fullscreen);
             Invalidate();
