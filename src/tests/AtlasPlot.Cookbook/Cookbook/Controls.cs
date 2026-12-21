@@ -531,25 +531,25 @@ namespace AtlasPlot.Cookbook.Pages
             Func<ViewItem, string, string, string, string, IconSource, ViewItem> file = (parent, name, date, type, size, icon) =>
                 parent.Add(new ViewItem(name, date, type, size) { Icon = icon });
 
-            ViewItem project = dir(null, "Wind tunnel 2026", "12/18/2026 16:42");
+            ViewItem project = dir(null, "Weather station 2026", "12/18/2026 16:42");
             project.IsExpanded = true;
             ViewItem data = dir(project, "Data", "12/18/2026 16:40");
             data.IsExpanded = true;
-            ViewItem runs = dir(data, "Runs", "12/17/2026 09:15");
+            ViewItem runs = dir(data, "Readings", "12/17/2026 09:15");
             file(runs, "run_001.csv", "12/15/2026 10:03", "CSV file", "1,284 KB", csv);
             file(runs, "run_002.csv", "12/15/2026 10:41", "CSV file", "1,311 KB", csv);
             file(data, "calibration.csv", "12/12/2026 14:20", "CSV file", "48 KB", csv);
             file(data, "sensors.txt", "12/10/2026 08:55", "Text document", "3 KB", text);
             ViewItem figures = dir(project, "Figures", "12/18/2026 16:41");
             figures.IsExpanded = true;
-            file(figures, "lift_curve.png", "12/18/2026 16:41", "PNG image", "212 KB", image);
+            file(figures, "temperature_trend.png", "12/18/2026 16:41", "PNG image", "212 KB", image);
             file(figures, "pressure_map.png", "12/18/2026 16:39", "PNG image", "540 KB", image);
             dir(project, "Scripts", "12/16/2026 11:02").Add(new ViewItem("analysis.py", "12/16/2026 11:02", "Python file", "9 KB") { Icon = code });
             file(project, "report.pdf", "12/18/2026 17:05", "PDF document", "2,906 KB", pdf);
             file(project, "notes.txt", "12/14/2026 19:30", "Text document", "1 KB", text);
             dir(null, "Archive", "11/30/2026 12:00").Add(new ViewItem("2025.zip", "11/30/2026 12:00", "Compressed folder", "88,120 KB") { Icon = text });
 
-            var path = new TextLabel("Wind tunnel 2026") { FontSize = 13 };
+            var path = new TextLabel("Weather station 2026") { FontSize = 13 };
             figure.Add(path, new FigureRect(0.02, 0.01, 0.96, 0.07));
             figure.Add(tree, new FigureRect(0.02, 0.08, 0.96, 0.9));
 
@@ -560,7 +560,7 @@ namespace AtlasPlot.Cookbook.Pages
                 for (ViewItem item = tree.SelectedItem; item != null; item = Parent(tree, item)) names.Insert(0, item.Text);
                 path.Text = string.Join("  >  ", names);   // redrawn with the click that selected it
             };
-            tree.SelectedItem = tree.AllItems.First(i => i.Text == "lift_curve.png");
+            tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
         }
 
         [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, ViewColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.")]
@@ -570,10 +570,10 @@ namespace AtlasPlot.Cookbook.Pages
             list.Columns.Add(new ViewColumn("Name", 170));
             list.Columns.Add(new ViewColumn("Value", 80, alignRight: true));
             list.Columns.Add(new ViewColumn("Unit", 70) { CanResize = false });   // this one keeps its width
-            ViewItem first = list.Add("Free-stream velocity", "42.0", "m/s");
-            list.Add("Angle of attack", "6.5", "deg");
-            list.Add("Reynolds number", "1.2e6", "");
-            list.Add("Lift coefficient", "0.84", "");
+            ViewItem first = list.Add("Air temperature", "21.4", "°C");
+            list.Add("Relative humidity", "63", "%");
+            list.Add("Wind speed", "4.2", "m/s");
+            list.Add("Air pressure", "1013", "hPa");
             figure.Add(list, new FigureRect(0.05, 0.05, 0.9, 0.5));
 
             var input = figure.Input;
@@ -712,7 +712,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0.42, 0, 0.58, 1));
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2));
-            string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity", "Vorticity", "Volume" };
+            string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume" };
             var list = new ListView();
             Action filter = null;
             var search = new TextField(null) { Placeholder = "Filter…" };
@@ -797,7 +797,7 @@ namespace AtlasPlot.Cookbook.Pages
         [Recipe("A title bar", "TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.")]
         public static void TitleBarRecipe(Figure figure)
         {
-            var bar = new TitleBar("Flight viewer — sample.csv")
+            var bar = new TitleBar("Data viewer — sample.csv")
             {
                 Icon = AtlasPlot.Icons.IconSource.FromResource(typeof(SampleData).Assembly, "icon-weather.svg"),
                 Style = TitleBarStyle.Accent(),

@@ -45,7 +45,7 @@ namespace AtlasPlot.Cookbook.Pages
             ((AnchorPlacement)axes.Placement).MarginTop = 48;
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var search = new SearchBox("Find a series…");
-            search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity", "Vorticity", "Volume", "Water content" });
+            search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume", "Water content" });
             search.SuggestionChosen += (s, e) => axes.Plot.Title(e.Suggestion);
             figure.Add(search, AnchorPlacement.TopLeft(260, 34, 6));
 
@@ -100,11 +100,11 @@ namespace AtlasPlot.Cookbook.Pages
                 new ViewColumn("Parameter", 150) { IsReadOnly = true },
                 new ViewColumn("Value", 110, alignRight: true),
                 new ViewColumn("Unit"));
-            grid.Add("Span", "12.5", "m");
-            grid.Add("Chord", "1.2", "m");
-            grid.Add("Speed", "38", "m/s");
-            grid.Add("Density", "1.225", "kg/m³");
-            grid.Add("Angle of attack", "4", "°");
+            grid.Add("Length", "12.5", "m");
+            grid.Add("Diameter", "0.3", "m");
+            grid.Add("Flow speed", "2.4", "m/s");
+            grid.Add("Density", "998", "kg/m³");
+            grid.Add("Slope", "4", "°");
             grid.CellEditing += (s, e) =>
             {
                 double v;
