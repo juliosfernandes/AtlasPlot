@@ -73,6 +73,25 @@ namespace AtlasPlot.Cookbook.Pages
             shapes.Select(gear);
         }
 
+        [Recipe("SVG icons with a style sheet", "Icons exported by Illustrator, Figma or Inkscape put their colors in a <style> sheet and give the shapes classes (class=\"cls-1\"). IconSource.FromSvg reads those sheets: rules for tags, .classes and #ids, compound selectors (path.a.b), descendant and child selectors (g .a, g > .a), comma lists and @media blocks, with !important and comments ignored. A rule wins over a fill attribute by its specificity and loses to a style attribute, as in a browser; display: none and visibility: hidden hide a shape. Here a badge drawn only with classes, on three buttons.")]
+        public static void SvgStyleSheets(Figure figure)
+        {
+            const string badge = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+                + "<defs><style>/* as a design tool writes it */ .cls-1 { fill: #2563eb } .cls-2, .cls-3 { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }"
+                + " g > .cls-3 { stroke: #fde047 } #hidden { display: none }</style></defs>"
+                + "<circle class='cls-1' cx='12' cy='12' r='10'/>"
+                + "<path class='cls-2' d='M7 12.5l3.2 3.2L17 9'/>"
+                + "<g><path class='cls-3' d='M6 6.5l1.5-1.5M18 6.5l-1.5-1.5'/></g>"
+                + "<rect id='hidden' x='0' y='0' width='24' height='24' fill='red'/></svg>";
+            IconSource icon = IconSource.FromSvg(badge);
+
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            figure.Add(new Button(icon, "Approved"), new FigureRect(0.06, 0.06, 0.22, 0.09));
+            figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.31, 0.06, 0.09, 0.09));
+            figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
+        }
+
         [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and FigureMenuItem.SetIcon puts one before a menu item's text.")]
         public static void IconsInToolbarAndMenus(Figure figure)
         {
