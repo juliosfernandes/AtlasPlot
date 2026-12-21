@@ -109,6 +109,8 @@ namespace AtlasPlot.Demo
                 {
                     await Task.Delay(2500);
                     if (!NativeApplication.IsUiThread) throw new InvalidOperationException("await did not come back to the window's thread");
+                    // as it opened, before any resize: sharp, the same as Skia's image
+                    double startDifference = Compare(form, System.IO.Path.ChangeExtension(path, ".start.png"));
                     int w = form.ClientWidth, h = form.ClientHeight;
                     const uint WM_MOUSEMOVE = 0x200, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101;
                     PostMessage(form.Handle, WM_MOUSEMOVE, IntPtr.Zero, At(w / 2, h / 2));
@@ -216,6 +218,7 @@ namespace AtlasPlot.Demo
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
                         + "modal dialog: " + answer + ", owner enabled after: " + ownerEnabled + "\r\n"
                         + "DPI scale: " + form.DpiScale + "\r\n"
+                        + string.Format(System.Globalization.CultureInfo.InvariantCulture, "as opened: differs from the Skia image by {0:0.0}", startDifference) + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {5} sizes, {2} frames in {3:0.0} s{4} (full window drag was {6})",
                             before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + "\r\n"
                         + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
@@ -226,7 +229,7 @@ namespace AtlasPlot.Demo
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && startDifference <= 12 && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);
