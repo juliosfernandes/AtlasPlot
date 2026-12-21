@@ -1,0 +1,126 @@
+using System;
+using System.Runtime.InteropServices;
+using SkiaSharp;
+
+namespace AtlasPlot.WinForms.Native
+{
+    /// <summary>Windows' own dialogs and clipboard, without Windows Forms: file dialogs, message boxes, an image to the clipboard.</summary>
+    public static class NativeDialogs
+    {
+        private const int OFN_OVERWRITEPROMPT = 0x2, OFN_NOCHANGEDIR = 0x8, OFN_PATHMUSTEXIST = 0x800, OFN_FILEMUSTEXIST = 0x1000, OFN_EXPLORER = 0x80000;
+        private const int MaxPath = 4096;
+
+        /// <summary>
+        /// Asks for a file to save: <paramref name="filter"/> as in Windows Forms ("PNG image|*.png|JPEG image|*.jpg"),
+        /// <paramref name="fileName"/> proposed. Returns the path, or null when cancelled.
+        /// </summary>
+        public static string SaveFile(NativeForm owner, string title, string filter, string fileName = "")
+        {
+            return FileDialog(owner, title, filter, fileName, true);
+        }
+
+        /// <summary>Asks for a file to open (same <paramref name="filter"/> as <see cref="SaveFile"/>). Returns the path, or null when cancelled.</summary>
+        public static string OpenFile(NativeForm owner, string title, string filter)
+        {
+            return FileDialog(owner, title, filter, "", false);
+        }
+
+        private static string FileDialog(NativeForm owner, string title, string filter, string fileName, bool save)
+        {
+            IntPtr buffer = Marshal.AllocHGlobal(MaxPath * 2);
+            try
+            {
+                var initial = new char[MaxPath];
+                string name = fileName ?? "";
+                name.CopyTo(0, initial, 0, Math.Min(name.Length, MaxPath - 1));
+                Marshal.Copy(initial, 0, buffer, MaxPath);
+                string ext = System.IO.Path.GetExtension(name);
+                var ofn = new Win32.OPENFILENAME
+                {
+                    lStructSize = Marshal.SizeOf(typeof(Win32.OPENFILENAME)),
+                    hwndOwner = owner != null ? owner.Handle : IntPtr.Zero,
+                    lpstrFilter = string.IsNullOrEmpty(filter) ? null : filter.Replace('|', '\0') + "\0\0",
+                    nFilterIndex = 1,
+                    lpstrFile = buffer,
+                    nMaxFile = MaxPath,
+                    lpstrTitle = title,
+                    lpstrDefExt = string.IsNullOrEmpty(ext) ? null : ext.TrimStart('.'),
+                    Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST),
+                };
+                bool ok = save ? Win32.GetSaveFileName(ref ofn) : Win32.GetOpenFileName(ref ofn);
+                return ok ? Marshal.PtrToStringUni(buffer) : null;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        /// <summary>A message box with an OK button (and a warning icon when <paramref name="warning"/>).</summary>
+        public static void ShowMessage(NativeForm owner, string text, string caption, bool warning = false)
+        {
+            Win32.MessageBox(owner != null ? owner.Handle : IntPtr.Zero, text ?? "", caption ?? "", warning ? 0x30u : 0x40u);
+        }
+
+        /// <summary>Asks a yes or no question; true for yes.</summary>
+        public static bool AskYesNo(NativeForm owner, string text, string caption)
+        {
+            return Win32.MessageBox(owner != null ? owner.Handle : IntPtr.Zero, text ?? "", caption ?? "", 0x4u | 0x20u) == 6;   // MB_YESNO | MB_ICONQUESTION, IDYES
+        }
+
+        /// <summary>Puts <paramref name="image"/> on the clipboard, as a bitmap and as PNG (which keeps transparency).</summary>
+        public static void CopyImage(NativeForm owner, SKImage image)
+        {
+            if (image == null) throw new ArgumentNullException(nameof(image));
+            IntPtr dib = Dib(image);
+            IntPtr png = IntPtr.Zero;
+            using (SKData data = image.Encode(SKEncodedImageFormat.Png, 100))
+                png = Global(data.ToArray(), 0, null);
+            if (!Win32.OpenClipboard(owner != null ? owner.Handle : IntPtr.Zero))
+            {
+                Win32.GlobalFree(dib);
+                Win32.GlobalFree(png);
+                throw new InvalidOperationException("The clipboard is in use by another program.");
+            }
+            try
+            {
+                Win32.EmptyClipboard();
+                if (Win32.SetClipboardData(8, dib) == IntPtr.Zero) Win32.GlobalFree(dib);   // CF_DIB; the clipboard owns what it takes
+                if (Win32.SetClipboardData(Win32.RegisterClipboardFormat("PNG"), png) == IntPtr.Zero) Win32.GlobalFree(png);
+            }
+            finally { Win32.CloseClipboard(); }
+        }
+
+        // a 32-bit bottom-up DIB of the image, in global memory
+        private static IntPtr Dib(SKImage image)
+        {
+            int w = image.Width, h = image.Height;
+            var pixels = new byte[w * h * 4];
+            var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+            GCHandle pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+            try { image.ReadPixels(info, pin.AddrOfPinnedObject(), w * 4, 0, 0); }
+            finally { pin.Free(); }
+            // bottom-up rows
+            var flipped = new byte[pixels.Length];
+            for (int y = 0; y < h; y++) Buffer.BlockCopy(pixels, y * w * 4, flipped, (h - 1 - y) * w * 4, w * 4);
+            var header = new Win32.BITMAPINFOHEADER
+            {
+                biSize = (uint)Marshal.SizeOf(typeof(Win32.BITMAPINFOHEADER)), biWidth = w, biHeight = h, biPlanes = 1, biBitCount = 32,
+                biSizeImage = (uint)flipped.Length,
+            };
+            return Global(flipped, (int)header.biSize, header);
+        }
+
+        private static IntPtr Global(byte[] data, int headerSize, object header)
+        {
+            const uint GMEM_MOVEABLE = 0x2;
+            IntPtr mem = Win32.GlobalAlloc(GMEM_MOVEABLE, new UIntPtr((uint)(headerSize + data.Length)));
+            if (mem == IntPtr.Zero) throw new OutOfMemoryException();
+            IntPtr p = Win32.GlobalLock(mem);
+            try
+            {
+                if (header != null) Marshal.StructureToPtr(header, p, false);
+                Marshal.Copy(data, 0, IntPtr.Add(p, headerSize), data.Length);
+            }
+            finally { Win32.GlobalUnlock(mem); }
+            return mem;
+        }
+    }
+}

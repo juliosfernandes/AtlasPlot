@@ -77,6 +77,16 @@ The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.I
 frame, and fullscreen. A click on that progress, Escape or the control's `CancelExport()` stops the export and
 deletes the file begun.
 
+`FigureForm` (in `AtlasPlot.WinForms.Native`) shows a figure in a window made with the Win32 API alone, without
+Windows Forms: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
+synchronization context, so `await` comes back to the window's thread), `NativeForm` is the window (title, size,
+state, `Closing`, `Closed`, `Resize`, and `WndProc` to override for any message) and `FigureForm` draws the figure
+into it with Skia. Input, cursors, the figure's own context menu (save and copy image through Windows' dialogs and
+clipboard), animation players, export and fullscreen work as in the control, and `UseFigureTitleBar()` replaces the
+window's title bar with a `TitleBar` drawn in the figure while Windows still resizes, snaps and minimizes it.
+`NativeDialogs` has the file dialogs, message boxes and the clipboard. The WinForms demo opens any recipe this way
+with `--native [recipe-slug] [titlebar]`.
+
 `FigureView` (in `AtlasPlot.Avalonia`) does the same in Avalonia 11: with OpenGL in Avalonia's OpenGL control (OpenGL
 3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. With OpenGL the figure
 is laid out in physical pixels, with Skia in device-independent pixels. `FallbackReason` tells why OpenGL was given up.

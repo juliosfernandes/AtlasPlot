@@ -1,0 +1,109 @@
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using AtlasPlot.Cookbook;
+using AtlasPlot.WinForms.Native;
+
+namespace AtlasPlot.Demo
+{
+    /// <summary>
+    /// A recipe in a native window (AtlasPlot.WinForms.Native: Win32 alone, no Windows Forms):
+    /// <c>--native [recipe-slug] [titlebar]</c> opens it, with the figure's own title bar when asked;
+    /// <c>--native-smoke out.png</c> is the CI's check of the native window.
+    /// </summary>
+    internal static class NativeDemo
+    {
+        private const string Start = "layout-insets-both-ways";
+
+        public static int Run(string[] args)
+        {
+            string slug = args.Length > 1 ? args[1] : Start;
+            Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug) ?? Recipes.All.First(r => r.Slug == Start);
+            var form = new FigureForm("AtlasPlot · " + recipe.Title, 1100, 760, recipe.CreateFigure());
+            if (args.Contains("titlebar")) form.UseFigureTitleBar();
+            NativeApplication.Run(form);
+            return 0;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        private static IntPtr At(int x, int y) { return new IntPtr((y << 16) | (x & 0xFFFF)); }
+
+        /// <summary>
+        /// Opens the first demo figure in a FigureForm, then, from an async method that must come back to the window's
+        /// thread: moves the mouse over it and right-clicks (the figure's menu must open, Escape closes it), captures the
+        /// window from the screen into out.png and compares it with the figure drawn by Skia, and closes. The report
+        /// goes to out.txt; exit code 1 when something failed.
+        /// </summary>
+        public static int Smoke(string[] args)
+        {
+            string path = args.Length > 1 ? args[1] : "native.png";
+            string report = System.IO.Path.ChangeExtension(path, ".txt");
+            Recipe recipe = Recipes.All.First(r => r.Slug == Start);
+            var form = new FigureForm("AtlasPlot · native smoke test", 1000, 700, recipe.CreateFigure());
+            form.Bounds = new NativeRect(0, 0, 1000, 700);
+            int result = 1;
+            string text = "";
+            NativeApplication.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await Task.Delay(2500);
+                    if (!NativeApplication.IsUiThread) throw new InvalidOperationException("await did not come back to the window's thread");
+                    int w = form.ClientWidth, h = form.ClientHeight;
+                    const uint WM_MOUSEMOVE = 0x200, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101;
+                    PostMessage(form.Handle, WM_MOUSEMOVE, IntPtr.Zero, At(w / 2, h / 2));
+                    PostMessage(form.Handle, WM_RBUTTONDOWN, new IntPtr(2), At(w / 2, h / 2));
+                    PostMessage(form.Handle, WM_RBUTTONUP, IntPtr.Zero, At(w / 2, h / 2));
+                    await Task.Delay(300);
+                    bool menu = form.Figure.Elements.OfType<Widgets.PopupMenu>().Any();
+                    PostMessage(form.Handle, WM_KEYDOWN, new IntPtr(0x1B), IntPtr.Zero);
+                    PostMessage(form.Handle, WM_KEYUP, new IntPtr(0x1B), IntPtr.Zero);
+                    PostMessage(form.Handle, 0x2A3, IntPtr.Zero, IntPtr.Zero);   // WM_MOUSELEAVE
+                    await Task.Delay(500);
+                    bool menuClosed = !form.Figure.Elements.OfType<Widgets.PopupMenu>().Any();
+                    double difference = Compare(form, path);
+                    text = "frames: " + form.FrameCount + "\r\n"
+                        + "last error: " + (form.LastRenderError == null ? "none" : form.LastRenderError.Message) + "\r\n"
+                        + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
+                        + string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
+                    result = form.FrameCount > 0 && form.LastRenderError == null && menu && menuClosed && difference <= 12 ? 0 : 1;
+                }
+                catch (Exception ex) { text += "smoke test failed: " + ex; }
+                System.IO.File.WriteAllText(report, text);
+                form.Close();
+            });
+            NativeApplication.Run(form);
+            return result;
+        }
+
+        private static double Compare(FigureForm form, string path)
+        {
+            int w = form.ClientWidth, h = form.ClientHeight;
+            NativeRect origin = form.PointToScreen(0, 0);
+            using (var screen = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(screen))
+                    g.CopyFromScreen(new Point(origin.X, origin.Y), Point.Empty, new Size(w, h));
+                screen.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                using (SkiaSharp.SKImage image = form.Figure.GetImage(w, h))
+                using (SkiaSharp.SKBitmap skia = SkiaSharp.SKBitmap.FromImage(image))
+                {
+                    long sum = 0;
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            Color a = screen.GetPixel(x, y);
+                            SkiaSharp.SKColor b = skia.GetPixel(x, y);
+                            sum += Math.Abs(a.R - b.Red) + Math.Abs(a.G - b.Green) + Math.Abs(a.B - b.Blue);
+                        }
+                    return sum / (w * h * 3.0);
+                }
+            }
+        }
+    }
+}

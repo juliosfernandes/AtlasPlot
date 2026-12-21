@@ -8,7 +8,7 @@
 |---|---|---|
 | `AtlasPlot` | figures, axes, layout, input, capabilities, colors; 2D axes (ScottPlot) and 3D axes (the Plot3D engine); the Skia renderer that draws them in z-order to the screen, PNG and SVG | SkiaSharp, ScottPlot (`libs/`); net461 and netstandard2.0, C# 7.3 |
 | `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes (`GlBackend3D`) and of whole figures (`GlFigureRenderer`) | |
-| `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
+| `AtlasPlot.WinForms` | `FigureControl`, `FigureInspector`; `Native`: `FigureForm`, a window made with the Win32 API alone (`NativeApplication`, `NativeForm`, `NativeDialogs`) | OpenTK.GLControl (not the native window) |
 | `AtlasPlot.Avalonia` | `FigureView` (OpenGL or Skia) | Avalonia 11; SDK-style, netstandard2.0 |
 | `AtlasPlot.Blazor` | `FigureView` component (Skia in WebAssembly) | SkiaSharp.Views.Blazor; SDK-style, .NET 8 |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
