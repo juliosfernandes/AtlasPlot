@@ -132,7 +132,7 @@ figure.OnEachFrame(time =>
 
 ## Draw a part of the data
 
-MinRenderIndex and MaxRenderIndex draw only some points of a 3D line or scatter, and MinRenderRow, MaxRenderRow, MinRenderColumn and MaxRenderColumn only a part of a surface's grid, without changing the data, as ScottPlot's signal plots do. A path grows up to where it is (a flight up to the plane), a surface fills in row by row; the parts left out are not hit or selected, and the axes keep the limits of all the data, so they do not move.
+MinRenderIndex and MaxRenderIndex draw only some points of a 3D line or scatter, and MinRenderRow, MaxRenderRow, MinRenderColumn and MaxRenderColumn only a part of a surface's grid, without changing the data, as ScottPlot's signal plots do. A path grows up to where it is (a spiral up to its moving tip), a surface fills in row by row; the parts left out are not hit or selected, and the axes keep the limits of all the data, so they do not move.
 
 <img src="../images/cookbook/animations-part-of-the-data.gif" alt="Draw a part of the data">
 
