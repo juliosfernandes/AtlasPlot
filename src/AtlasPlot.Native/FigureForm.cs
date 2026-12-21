@@ -153,6 +153,9 @@ namespace AtlasPlot.Native
         /// <summary>The frames drawn so far.</summary>
         public long FrameCount { get; private set; }
 
+        /// <summary>How long the last frame took to draw, in milliseconds (to see what a figure costs on this machine).</summary>
+        public double LastFrameMilliseconds { get; private set; }
+
         /// <summary>The exception of the last frame that failed, or null after a good one.</summary>
         public Exception LastRenderError { get; private set; }
 
@@ -166,7 +169,24 @@ namespace AtlasPlot.Native
         /// </summary>
         public float MaxLayerScale { get; set; } = 2;
 
-        private float CpuScale { get { return MaxLayerScale > 0 ? Math.Min(scale, MaxLayerScale) : scale; } }
+        /// <summary>
+        /// The pixels per figure pixel drawn on the CPU while the user drags a border (default 0.5): the figure is
+        /// softer for that moment and keeps up with the mouse; it is drawn sharp again when the border is let go.
+        /// 0 or less: always sharp.
+        /// </summary>
+        public float ResizeScale { get; set; } = 0.5f;
+
+        private float CpuScale
+        {
+            get
+            {
+                float s = MaxLayerScale > 0 ? Math.Min(scale, MaxLayerScale) : scale;
+                return IsSizing && ResizeScale > 0 ? Math.Min(s, ResizeScale * scale) : s;
+            }
+        }
+
+        private readonly System.Diagnostics.Stopwatch sizingClock = System.Diagnostics.Stopwatch.StartNew();
+        private readonly System.Diagnostics.Stopwatch frameClock = new System.Diagnostics.Stopwatch();
 
         /// <summary>
         /// True to show each frame at the screen's refresh (no tearing in animations, at most its rate), with OpenGL;
@@ -244,8 +264,10 @@ namespace AtlasPlot.Native
             RequestPaint();
             // while the user drags a border, Windows paints only when no mouse move waits, which is rarely: paint each
             // size now, or the window looks frozen until the mouse stops
-            if (IsSizing && Handle != IntPtr.Zero)
+            // (about 60 times a second at most: a size skipped is painted with the next, or when the mouse rests)
+            if (IsSizing && Handle != IntPtr.Zero && sizingClock.ElapsedMilliseconds >= 15)
             {
+                sizingClock.Restart();
                 Win32.UpdateWindow(Handle);
                 if (glWindow != IntPtr.Zero) Win32.UpdateWindow(glWindow);
             }
@@ -366,6 +388,7 @@ namespace AtlasPlot.Native
 
         private void PaintOpenGL(int w, int h)
         {
+            frameClock.Restart();
             try
             {
                 gl.MakeCurrent();
@@ -376,6 +399,7 @@ namespace AtlasPlot.Native
                 gl.SwapBuffers();
                 LastRenderError = null;
                 FrameCount++;
+            LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
             }
             catch (Exception ex)
             {
@@ -397,6 +421,7 @@ namespace AtlasPlot.Native
         // the figure into the window's pixels, with Skia
         private void Render(int w, int h)
         {
+            frameClock.Restart();
             // at the screen's resolution, or at MaxLayerScale and stretched
             drawScale = CpuScale;
             if (drawScale < scale)
@@ -415,6 +440,7 @@ namespace AtlasPlot.Native
             }
             LastRenderError = null;
             FrameCount++;
+            LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
         }
 
         private void EnsurePixels(int w, int h)
@@ -1006,6 +1032,7 @@ namespace AtlasPlot.Native
         // the figure, drawn by Skia with its alpha into a DIB section, given to Windows as the window's pixels
         private void PaintLayered()
         {
+            frameClock.Restart();
             layeredPaintPosted = false;
             if (!glass || host.IsExporting) return;
             if (WantsGlass() != glass) { ApplyFrameStyle(); return; }
@@ -1041,6 +1068,7 @@ namespace AtlasPlot.Native
             Win32.UpdateLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, ref size, layeredDc, ref origin, 0, ref blend, 2);   // ULW_ALPHA
             LastRenderError = null;
             FrameCount++;
+            LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
         }
 
         private void FreeLayered()

@@ -188,7 +188,8 @@ namespace AtlasPlot.OpenGL
             float scale = LayerScale > 0 ? LayerScale : Scale;
             int lw = Device(width, scale), lh = Device(height, scale);
             var info = new SKImageInfo(lw, lh, SKColorType.Rgba8888, SKAlphaType.Premul);
-            if (layerPixels == null || layerPixels.Length != lw * lh * 4) layerPixels = new byte[lw * lh * 4];
+            // kept, with room to grow: a window being resized would otherwise allocate a large array at each size
+            if (layerPixels == null || layerPixels.Length < lw * lh * 4) layerPixels = new byte[lw * lh * 4 + lw * lh];
             GCHandle pin = GCHandle.Alloc(layerPixels, GCHandleType.Pinned);
             try
             {

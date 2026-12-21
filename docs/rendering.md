@@ -101,7 +101,9 @@ drag rotates or pans, a pinch zooms; a quick swipe keeps the view going, slowing
 pen is the mouse, a high-precision wheel adds up to whole steps, and the mouse's side buttons are the keys
 `BrowserBack` and `BrowserForward`. `MaxLayerScale` (2) caps the resolution of what is drawn on the CPU: on a 4K
 screen at 250% the Skia layers are drawn at twice the figure's size and stretched, while the 3D axes keep the
-screen's full resolution on the GPU. `VSync` shows OpenGL frames at the screen's refresh. With `AllowFileDrop`,
+screen's full resolution on the GPU. `VSync` shows OpenGL frames at the screen's refresh. While a border is dragged the window paints each size at once
+(about 60 times a second at most), with the CPU's part at `ResizeScale` (half) and sharp again when the border is let
+go; `LastFrameMilliseconds` tells what a frame costs. With `AllowFileDrop`,
 files dropped from the Explorer raise `FilesDropped` (their paths and the figure pixel they fell on), and Ctrl+V
 raises `Pasted` with the clipboard's text, image or files (`NativeDialogs.GetClipboardText`, `GetClipboardImage`
 and `GetClipboardFiles` read it at any time). `NativeForm` also has an owner, modal use

@@ -203,6 +203,7 @@ namespace AtlasPlot.Demo
                     mouse_event(0x4, 0, 0, 0, UIntPtr.Zero);   // left up
                     await Task.Delay(300);
                     long resizeFrames = form.FrameCount - framesAtStart;
+                    double frameMs = form.LastFrameMilliseconds;
                     form.Resize -= countSizes;
                     NativeRect after = form.Bounds;
                     double resizeSeconds = clock.Elapsed.TotalSeconds;
@@ -268,7 +269,7 @@ namespace AtlasPlot.Demo
                         + "DPI scale: " + form.DpiScale + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "as opened: differs from the Skia image by {0:0.0}", startDifference) + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {5} sizes, {2} frames in {3:0.0} s{4} (full window drag was {6})",
-                            before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + "\r\n"
+                            before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + string.Format(System.Globalization.CultureInfo.InvariantCulture, ", the last frame {0:0.0} ms", frameMs) + "\r\n"
                         + "translucent background over red: " + through + (translucentOk ? "" : " (NOT see-through)") + "\r\n"
                         + "translucent, left half: before " + beforePan + ", after a pan " + afterPan + ", after moving the window " + afterMove
                             + (interactionOk ? "" : " (NOT see-through)") + "\r\n"
