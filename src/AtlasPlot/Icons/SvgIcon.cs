@@ -11,8 +11,11 @@ namespace AtlasPlot.Icons
     /// <summary>
     /// An SVG drawing as an icon. The shapes of icon sets are read: path, rect, circle, ellipse, line, polyline, polygon
     /// and groups, with their transforms, fill and stroke (colors, <c>currentColor</c>, <c>none</c>, opacities, width,
-    /// caps and joins, the fill rule), in attributes or in <c>style</c>. Text, gradients, filters and <c>use</c> are not
-    /// drawn.
+    /// caps and joins, the fill rule, <c>display</c> and <c>visibility</c>), in attributes, in a <c>style</c> attribute,
+    /// or in <c>&lt;style&gt;</c> sheets (as design tools export them: rules for tags, <c>.classes</c>, <c>#ids</c>,
+    /// compound and descendant or child selectors, comma lists, <c>@media</c> blocks), which win over the attributes by
+    /// their specificity and lose to the <c>style</c> attribute, as in a browser. Text, gradients, filters and
+    /// <c>use</c> are not drawn.
     /// </summary>
     public sealed class SvgIcon : IconSource
     {
@@ -35,6 +38,7 @@ namespace AtlasPlot.Icons
 
         private readonly List<Part> parts = new List<Part>();
         private SKRect viewBox;
+        private readonly List<CssRule> rules = new List<CssRule>();
 
         /// <summary>An icon from SVG text (a whole &lt;svg&gt; document).</summary>
         public SvgIcon(string svg)
@@ -43,6 +47,8 @@ namespace AtlasPlot.Icons
             XElement root = XDocument.Parse(svg).Root;
             if (root == null || root.Name.LocalName != "svg") throw new FormatException("an <svg> element was expected");
             viewBox = ReadViewBox(root);
+            foreach (XElement sheet in root.DescendantsAndSelf().Where(x => x.Name.LocalName == "style"))
+                CssRule.Parse(sheet.Value, rules);
             Walk(root, new Style(), SKMatrix.Identity);
         }
 
@@ -104,8 +110,9 @@ namespace AtlasPlot.Icons
             string name = e.Name.LocalName;
             if (name == "defs" || name == "title" || name == "desc" || name == "metadata" || name == "clipPath" || name == "mask"
                 || name == "linearGradient" || name == "radialGradient" || name == "style" || name == "text" || name == "symbol") return;
-            if (string.Equals((string)e.Attribute("display"), "none")) return;
-            Style s = Read(e, inherited.Copy());
+            bool hidden;
+            Style s = Read(e, inherited.Copy(), out hidden);
+            if (hidden) return;
             string transform = (string)e.Attribute("transform");
             if (transform != null) matrix = SKMatrix.Concat(matrix, Transform(transform));
             SKPath path = Shape(e, name);
@@ -168,22 +175,25 @@ namespace AtlasPlot.Icons
             }
         }
 
-        private static Style Read(XElement e, Style s)
+        // the element's style: its attributes, then the sheet's rules that match it (by specificity, then order), then
+        // its style attribute
+        private Style Read(XElement e, Style s, out bool hidden)
         {
-            var values = new Dictionary<string, string>();
-            foreach (string key in new[] { "fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "fill-rule", "stroke-linecap", "stroke-linejoin" })
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in new[] { "fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "fill-rule", "stroke-linecap", "stroke-linejoin", "display", "visibility" })
             {
                 string v = (string)e.Attribute(key);
                 if (v != null) values[key] = v.Trim();
             }
+            if (rules.Count > 0)
+                foreach (KeyValuePair<CssRule, int> match in rules
+                    .Select(rule => new KeyValuePair<CssRule, int>(rule, rule.Specificity(e))).Where(m => m.Value >= 0)
+                    .OrderBy(m => m.Value).ThenBy(m => m.Key.Order))
+                    foreach (KeyValuePair<string, string> d in match.Key.Declarations) values[d.Key] = d.Value;
             string style = (string)e.Attribute("style");
-            if (style != null)
-                foreach (string item in style.Split(';'))
-                {
-                    int colon = item.IndexOf(':');
-                    if (colon > 0) values[item.Substring(0, colon).Trim()] = item.Substring(colon + 1).Trim();
-                }
+            if (style != null) CssRule.ReadDeclarations(style, values);
             string x;
+            hidden = (values.TryGetValue("display", out x) && x == "none") || (values.TryGetValue("visibility", out x) && (x == "hidden" || x == "collapse"));
             if (values.TryGetValue("fill", out x)) s.Fill = x;
             if (values.TryGetValue("stroke", out x)) s.Stroke = x;
             if (values.TryGetValue("stroke-width", out x)) s.StrokeWidth = Length(x, s.StrokeWidth);

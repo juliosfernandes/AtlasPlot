@@ -105,6 +105,7 @@
     <Compile Include="Expressions\AlgebraicParser.cs" />
     <Compile Include="Figure.cs" />
     <Compile Include="FigureElement.cs" />
+    <Compile Include="Icons\CssRule.cs" />
     <Compile Include="Icons\IconSource.cs" />
     <Compile Include="Icons\SvgIcon.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
