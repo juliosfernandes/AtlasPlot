@@ -82,6 +82,7 @@
     <Compile Include="NativeDialogs.cs" />
     <Compile Include="NativeEvents.cs" />
     <Compile Include="NativeForm.cs" />
+    <Compile Include="NativeFrameStats.cs" />
     <Compile Include="NativeRendering.cs" />
     <Compile Include="NativeTextEditor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
