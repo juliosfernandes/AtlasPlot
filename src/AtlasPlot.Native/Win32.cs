@@ -33,7 +33,7 @@ namespace AtlasPlot.Native
             WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205, WM_RBUTTONDBLCLK = 0x0206, WM_MBUTTONDOWN = 0x0207, WM_MBUTTONUP = 0x0208,
             WM_MBUTTONDBLCLK = 0x0209, WM_MOUSEWHEEL = 0x020A, WM_XBUTTONDOWN = 0x020B, WM_XBUTTONUP = 0x020C, WM_XBUTTONDBLCLK = 0x020D,
             WM_POINTERUPDATE = 0x0245, WM_POINTERDOWN = 0x0246, WM_POINTERUP = 0x0247, WM_POINTERCAPTURECHANGED = 0x024C,
-            WM_CAPTURECHANGED = 0x0215, WM_DPICHANGED = 0x02E0, WM_MOUSELEAVE = 0x02A3, WM_APP = 0x8000;
+            WM_CAPTURECHANGED = 0x0215, WM_DROPFILES = 0x0233, WM_DPICHANGED = 0x02E0, WM_MOUSELEAVE = 0x02A3, WM_APP = 0x8000;
 
         // hit test codes
         public const int HTCLIENT = 1, HTCAPTION = 2;
@@ -250,6 +250,18 @@ namespace AtlasPlot.Native
         [DllImport("user32.dll")] public static extern IntPtr CreateIconIndirect(ref ICONINFO info);
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
         [DllImport("user32.dll")] public static extern bool GetPointerType(uint pointerId, out int type);
+        [DllImport("gdi32.dll")]
+        public static extern int StretchDIBits(IntPtr hdc, int x, int y, int w, int h, int srcX, int srcY, int srcW, int srcH,
+            IntPtr bits, ref BITMAPINFOHEADER info, uint usage, uint rop);
+        [DllImport("gdi32.dll")] public static extern int SetStretchBltMode(IntPtr hdc, int mode);
+        [DllImport("gdi32.dll")] public static extern bool SetBrushOrgEx(IntPtr hdc, int x, int y, IntPtr previous);
+        [DllImport("shell32.dll")] public static extern void DragAcceptFiles(IntPtr hWnd, bool accept);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint DragQueryFile(IntPtr drop, uint index, System.Text.StringBuilder file, uint size);
+        [DllImport("shell32.dll")] public static extern bool DragQueryPoint(IntPtr drop, out POINT point);
+        [DllImport("shell32.dll")] public static extern void DragFinish(IntPtr drop);
+        [DllImport("user32.dll")] public static extern bool IsClipboardFormatAvailable(uint format);
+        [DllImport("user32.dll")] public static extern IntPtr GetClipboardData(uint format);
+        [DllImport("kernel32.dll")] public static extern UIntPtr GlobalSize(IntPtr hMem);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ICONINFO

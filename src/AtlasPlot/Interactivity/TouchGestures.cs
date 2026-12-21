@@ -12,7 +12,8 @@ namespace AtlasPlot.Interactivity
     /// starts on (an object, a slider) or else rotates a 3D axes and pans the others, two fingers spread or closed zoom
     /// at their middle (one wheel notch at a time), two fingers moving together pan, a two-finger tap is the middle
     /// click (autoscale). Buttons and player bars under a finger take it as the left button; a tap on a hidden player
-    /// bar only shows it.
+    /// bar only shows it. A finger let go while it rotates or pans keeps the view going (inertia), slowing down, until
+    /// it stops or another finger touches; the control calls <see cref="Tick"/> on its timer for that.
     /// </summary>
     internal sealed class TouchGestures
     {
@@ -40,10 +41,13 @@ namespace AtlasPlot.Interactivity
         /// <summary>A finger touches the figure at <paramref name="p"/> (<paramref name="id"/> tells the fingers apart).</summary>
         public void Down(long id, Pixel p)
         {
+            StopCoasting();   // a finger stops a view still moving
             touches[id] = p;
 
             if (touches.Count == 1)
             {
+                velocityX = velocityY = 0;
+                lastMoveTime = default(DateTime);
                 touchStart = touchLast = p;
                 touchStartTime = DateTime.UtcNow;
                 revealOnly = false;
@@ -94,9 +98,12 @@ namespace AtlasPlot.Interactivity
                     }
                     host.Send(new UA.MouseMove(p));
                     break;
-                case TouchMode.Left:
                 case TouchMode.Rotate:
                 case TouchMode.Pan:
+                    Track(p);
+                    host.Send(new UA.MouseMove(p));
+                    break;
+                case TouchMode.Left:
                     host.Send(new UA.MouseMove(p));
                     break;
                 case TouchMode.Pinch:
@@ -154,6 +161,7 @@ namespace AtlasPlot.Interactivity
                     host.Send(new UA.LeftMouseUp(touchStart));
                 }
             }
+            else if ((touchMode == TouchMode.Rotate || touchMode == TouchMode.Pan) && Inertia && StartCoasting(p)) return;
             else EndSingle(p);
             touchMode = TouchMode.None;
         }
@@ -205,6 +213,80 @@ namespace AtlasPlot.Interactivity
         /// A finger held still is the right click (the context menu): call it often (on the control's timer). True when
         /// it just did, for the control to answer (a vibration).
         /// </summary>
+        /// <summary>
+        /// True (the default) for a view that keeps rotating or panning after a quick swipe, slowing down.
+        /// </summary>
+        public bool Inertia { get; set; } = true;
+
+        // the finger's speed (pixels a second, smoothed) while it rotates or pans, and the view going on after it
+        private float velocityX, velocityY;
+        private DateTime lastMoveTime;
+        private bool coasting;
+        private TouchMode coastMode;
+        private float coastX, coastY;
+        private DateTime coastTime;
+
+        private const float CoastStart = 250;      // pixels a second: slower swipes stop where the finger leaves
+        private const float CoastStop = 20;
+        private const double CoastHalfLife = 0.18; // seconds for the speed to halve
+
+        private void Track(Pixel p)
+        {
+            DateTime now = DateTime.UtcNow;
+            double dt = (now - lastMoveTime).TotalSeconds;
+            if (lastMoveTime != default(DateTime) && dt > 0.001 && dt < 0.2)
+            {
+                float vx = (float)((p.X - touchLast.X) / dt), vy = (float)((p.Y - touchLast.Y) / dt);
+                velocityX = 0.6f * vx + 0.4f * velocityX;
+                velocityY = 0.6f * vy + 0.4f * velocityY;
+            }
+            else velocityX = velocityY = 0;
+            lastMoveTime = now;
+        }
+
+        // the finger left while moving fast: the button stays down and Tick moves the mouse on
+        private bool StartCoasting(Pixel p)
+        {
+            bool recent = (DateTime.UtcNow - lastMoveTime).TotalSeconds < 0.08;   // a finger that stopped before leaving does not throw
+            if (!recent || Math.Sqrt(velocityX * velocityX + velocityY * velocityY) < CoastStart) return false;
+            coasting = true;
+            coastMode = touchMode;
+            coastX = p.X;
+            coastY = p.Y;
+            coastTime = DateTime.UtcNow;
+            touchMode = TouchMode.None;
+            return true;
+        }
+
+        /// <summary>True while the view goes on after a swipe.</summary>
+        public bool IsCoasting { get { return coasting; } }
+
+        /// <summary>Moves a view that goes on after a swipe; call it often (on the control's timer).</summary>
+        public void Tick()
+        {
+            if (!coasting) return;
+            DateTime now = DateTime.UtcNow;
+            double dt = Math.Min(0.1, (now - coastTime).TotalSeconds);
+            coastTime = now;
+            float decay = (float)Math.Pow(0.5, dt / CoastHalfLife);
+            velocityX *= decay;
+            velocityY *= decay;
+            coastX += (float)(velocityX * dt);
+            coastY += (float)(velocityY * dt);
+            host.Send(new UA.MouseMove(new Pixel(coastX, coastY)));
+            if (Math.Sqrt(velocityX * velocityX + velocityY * velocityY) < CoastStop) StopCoasting();
+        }
+
+        private void StopCoasting()
+        {
+            if (!coasting) return;
+            coasting = false;
+            var at = new Pixel(coastX, coastY);
+            if (coastMode == TouchMode.Rotate) host.Send(new UA.RightMouseUp(at));
+            else host.Send(new UA.MiddleMouseUp(at));
+            velocityX = velocityY = 0;
+        }
+
         public bool CheckLongPress()
         {
             if (touchMode != TouchMode.Pending || touches.Count != 1) return false;

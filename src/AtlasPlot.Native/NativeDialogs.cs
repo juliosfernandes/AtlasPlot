@@ -65,6 +65,102 @@ namespace AtlasPlot.Native
             return Win32.MessageBox(owner != null ? owner.Handle : IntPtr.Zero, text ?? "", caption ?? "", 0x4u | 0x20u) == 6;   // MB_YESNO | MB_ICONQUESTION, IDYES
         }
 
+        /// <summary>The text on the clipboard, or null.</summary>
+        public static string GetClipboardText(NativeForm owner = null)
+        {
+            const uint CF_UNICODETEXT = 13;
+            if (!Win32.IsClipboardFormatAvailable(CF_UNICODETEXT)) return null;
+            string text = null;
+            WithClipboard(owner, () =>
+            {
+                IntPtr data = Win32.GetClipboardData(CF_UNICODETEXT);
+                if (data == IntPtr.Zero) return;
+                IntPtr p = Win32.GlobalLock(data);
+                try { text = Marshal.PtrToStringUni(p); }
+                finally { Win32.GlobalUnlock(data); }
+            });
+            return text;
+        }
+
+        /// <summary>
+        /// The image on the clipboard (as PNG, which keeps transparency, or as a bitmap: a screenshot, a picture copied
+        /// from a program), or null. Dispose it when done.
+        /// </summary>
+        public static SKImage GetClipboardImage(NativeForm owner = null)
+        {
+            const uint CF_DIB = 8, CF_DIBV5 = 17;
+            uint png = Win32.RegisterClipboardFormat("PNG");
+            uint format = Win32.IsClipboardFormatAvailable(png) ? png : Win32.IsClipboardFormatAvailable(CF_DIBV5) ? CF_DIBV5
+                : Win32.IsClipboardFormatAvailable(CF_DIB) ? CF_DIB : 0;
+            if (format == 0) return null;
+            byte[] bytes = null;
+            WithClipboard(owner, () => bytes = Read(Win32.GetClipboardData(format)));
+            if (bytes == null || bytes.Length < 40) return null;
+            if (format != png)
+            {
+                // a DIB is a BMP file without its 14-byte header: put it back, with the offset of the pixels
+                int headerSize = BitConverter.ToInt32(bytes, 0), bitCount = BitConverter.ToInt16(bytes, 14);
+                int compression = BitConverter.ToInt32(bytes, 16), colors = BitConverter.ToInt32(bytes, 32);
+                if (colors == 0 && bitCount <= 8) colors = 1 << bitCount;
+                int masks = compression == 3 && headerSize == 40 ? 12 : 0;   // BI_BITFIELDS after a plain header
+                int offset = 14 + headerSize + masks + colors * 4;
+                var file = new byte[14 + bytes.Length];
+                file[0] = (byte)'B'; file[1] = (byte)'M';
+                BitConverter.GetBytes(file.Length).CopyTo(file, 2);
+                BitConverter.GetBytes(offset).CopyTo(file, 10);
+                Buffer.BlockCopy(bytes, 0, file, 14, bytes.Length);
+                bytes = file;
+            }
+            return SKImage.FromEncodedData(bytes);
+        }
+
+        /// <summary>The files copied in the Explorer, or null.</summary>
+        public static string[] GetClipboardFiles(NativeForm owner = null)
+        {
+            const uint CF_HDROP = 15;
+            if (!Win32.IsClipboardFormatAvailable(CF_HDROP)) return null;
+            string[] files = null;
+            WithClipboard(owner, () => files = DroppedFiles(Win32.GetClipboardData(CF_HDROP)));
+            return files;
+        }
+
+        // the paths in an HDROP (a drop, or files on the clipboard)
+        internal static string[] DroppedFiles(IntPtr drop)
+        {
+            if (drop == IntPtr.Zero) return null;
+            uint count = Win32.DragQueryFile(drop, 0xFFFFFFFF, null, 0);
+            var files = new string[count];
+            for (uint i = 0; i < count; i++)
+            {
+                var sb = new System.Text.StringBuilder((int)Win32.DragQueryFile(drop, i, null, 0) + 1);
+                Win32.DragQueryFile(drop, i, sb, (uint)sb.Capacity);
+                files[i] = sb.ToString();
+            }
+            return files;
+        }
+
+        private static byte[] Read(IntPtr data)
+        {
+            if (data == IntPtr.Zero) return null;
+            int size = (int)Win32.GlobalSize(data).ToUInt32();
+            IntPtr p = Win32.GlobalLock(data);
+            if (p == IntPtr.Zero) return null;
+            try
+            {
+                var bytes = new byte[size];
+                Marshal.Copy(p, bytes, 0, size);
+                return bytes;
+            }
+            finally { Win32.GlobalUnlock(data); }
+        }
+
+        private static void WithClipboard(NativeForm owner, Action read)
+        {
+            if (!Win32.OpenClipboard(owner != null ? owner.Handle : IntPtr.Zero)) return;
+            try { read(); }
+            finally { Win32.CloseClipboard(); }
+        }
+
         /// <summary>Puts <paramref name="image"/> on the clipboard, as a bitmap and as PNG (which keeps transparency).</summary>
         public static void CopyImage(NativeForm owner, SKImage image)
         {

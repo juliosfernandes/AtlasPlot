@@ -91,8 +91,14 @@ with a `TitleBar` drawn in the figure while Windows still resizes, snaps and min
 (125%, 150%) the program is DPI aware per monitor (`NativeApplication.HighDpi`): the figure is laid out at 100% and
 drawn at the screen's resolution (`DpiScale`), following the window from one screen to another; sizes given in code
 are at 100%. Touches become the figure's gestures as in the browser (a tap clicks, a long press opens the menu, a
-drag rotates or pans, a pinch zooms), a pen is the mouse, a high-precision wheel adds up to whole steps, and the
-mouse's side buttons are the keys `BrowserBack` and `BrowserForward`. `NativeForm` also has an owner, modal use
+drag rotates or pans, a pinch zooms; a quick swipe keeps the view going, slowing down, here and in the browser), a
+pen is the mouse, a high-precision wheel adds up to whole steps, and the mouse's side buttons are the keys
+`BrowserBack` and `BrowserForward`. `MaxLayerScale` (2) caps the resolution of what is drawn on the CPU: on a 4K
+screen at 250% the Skia layers are drawn at twice the figure's size and stretched, while the 3D axes keep the
+screen's full resolution on the GPU. `VSync` shows OpenGL frames at the screen's refresh. With `AllowFileDrop`,
+files dropped from the Explorer raise `FilesDropped` (their paths and the figure pixel they fell on), and Ctrl+V
+raises `Pasted` with the clipboard's text, image or files (`NativeDialogs.GetClipboardText`, `GetClipboardImage`
+and `GetClipboardFiles` read it at any time). `NativeForm` also has an owner, modal use
 (`ShowDialog`, `DialogResult`), centering and an `Icon` drawn from any `IconSource`.
 `NativeDialogs` has the file dialogs, message boxes and the clipboard. The WinForms demo opens any recipe this way
 with `--native [recipe-slug] [titlebar]`.

@@ -24,7 +24,8 @@ namespace AtlasPlot.Blazor
     /// <see cref="UserInputProcessor"/>), with a context menu (the figure's items, save as PNG or SVG) and animation
     /// players that play, export a GIF and go fullscreen. It fills its parent; size it with <see cref="Style"/>.
     /// On touch screens, fingers become the same mouse gestures (see <see cref="TouchGestures"/>): a tap clicks, a long
-    /// press opens the context menu, one finger rotates a 3D axes or pans a 2D one, two fingers pinch to zoom and pan.
+    /// press opens the context menu, one finger rotates a 3D axes or pans a 2D one (a quick swipe keeps it going, slowing
+    /// down), two fingers pinch to zoom and pan.
     /// Where the browser has WebGL2 the 3D axes are drawn on the GPU (see <see cref="Rendering"/>); the rest, and the
     /// exported images, are drawn by Skia.
     /// </summary>
@@ -637,7 +638,9 @@ namespace AtlasPlot.Blazor
         /// <summary>A finger held still: the right click (the context menu), with a short vibration.</summary>
         private void CheckLongPress()
         {
-            if (gestures == null || !gestures.CheckLongPress()) return;
+            if (gestures == null) return;
+            gestures.Tick();   // a view still going after a swipe
+            if (!gestures.CheckLongPress()) return;
             if (module != null) { var task = module.InvokeVoidAsync("vibrate", 15); }
             if (shouldRender) StateHasChanged();   // the menu is part of the component
         }
