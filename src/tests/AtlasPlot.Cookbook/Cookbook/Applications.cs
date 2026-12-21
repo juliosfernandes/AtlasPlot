@@ -11,6 +11,41 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(32, "applications", "Applications", "A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.")]
     public static class Applications
     {
+        [Recipe("A whole application", "A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.")]
+        public static void WholeApplication(Figure figure)
+        {
+            var settings = new SampleSettings();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            figure.Add(new StatusBar(), DockPlacement.Bottom).Items.Add("Ready");
+            var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 220));
+            side.Add(new TextField("Name")).Bind(settings, s => s.Name);
+            side.Add(new Slider("Amplitude", 0, 4)).Bind(settings, s => s.Amplitude);
+            side.Add(new NumericBox("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
+            side.Add(new ToggleSwitch("Grid")).Bind(settings, s => s.ShowGrid);
+
+            Axes2D axes = figure.AddAxes2D();
+            Action draw = () =>
+            {
+                axes.Plot.Clear();
+                axes.Plot.Add.Signal(SampleData.Sin(settings.Points, amplitude: settings.Amplitude));
+                axes.Plot.Title(settings.Name);
+                axes.Plot.Grid.IsVisible = settings.ShowGrid;
+                axes.Invalidate();
+            };
+            settings.PropertyChanged += (sender, e) => draw();
+            draw();
+
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup file = home.AddGroup("File");
+            file.AddLarge(new FigureCommand("Save", () => figure.SavePng("signal.png", 1280, 720), Icon("icon-save.svg")) { Shortcut = "Ctrl+S" });
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" });
+        }
+
+        private static readonly AtlasPlot.Icons.IconSource FitIcon = AtlasPlot.Icons.IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'/></svg>");
+
+        private static AtlasPlot.Icons.IconSource Icon(string name) { return AtlasPlot.Icons.IconSource.FromResource(typeof(SampleData).Assembly, name); }
+
         [Recipe("The keyboard in a form", "Tab and Shift+Tab move the focus through the controls, in the order they were added (or by TabIndex), and a ring shows where it is. Keys go to the focused control wherever the mouse is: Space and Enter press buttons and flip switches, the arrows move sliders and lists. An open dialog keeps the focus inside, Enter presses its first button and Escape closes it. Focus(), IsFocused, GotFocus and LostFocus are on every element. Here Tab was pressed three times, then the right arrow.")]
         public static void KeyboardFocus(Figure figure)
         {
