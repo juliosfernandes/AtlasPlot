@@ -311,7 +311,7 @@ namespace AtlasPlot.Demo
 
         /// <summary>
         /// Where a resize's time goes: a 2D and a 3D recipe, with Skia and with OpenGL, each window's corner dragged fast
-        /// with the real mouse (60 steps, 8 ms apart, after a pause), with the window's stats, the garbage collections and
+        /// with the real mouse (300 steps back and forth, 8 ms apart, after a pause), with the window's stats, the garbage collections and
         /// the time Windows took outside the window's own work. The report goes to out.txt.
         /// </summary>
         public static int ResizeProfile(string[] args)
@@ -335,16 +335,19 @@ namespace AtlasPlot.Demo
                             await Task.Delay(1500);
                             form.Stats.Reset();
                             int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
-                            long allocated = GC.GetTotalMemory(false);
+                            long managedBefore = GC.GetTotalMemory(false);
+                            long privateBefore = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
                             var clock = System.Diagnostics.Stopwatch.StartNew();
                             int cx = 900 - 3, cy = 640 - 3;
                             SetCursorPos(cx, cy);
                             mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
                             await Task.Delay(150);
                             mouse_event(0x2, 0, 0, 0, UIntPtr.Zero);
-                            for (int i = 1; i <= 60; i++)
+                            // a long drag, back and forth: does it slow down as it goes?
+                            for (int i = 1; i <= 300; i++)
                             {
-                                SetCursorPos(cx - 5 * i, cy - 3 * i);
+                                int k = (i / 60) % 2 == 0 ? i % 60 : 60 - i % 60;
+                                SetCursorPos(cx - 5 * k, cy - 3 * k);
                                 mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
                                 await Task.Delay(8);
                             }
@@ -352,11 +355,24 @@ namespace AtlasPlot.Demo
                             double wall = clock.Elapsed.TotalMilliseconds;
                             await Task.Delay(300);
                             NativeFrameStats st = form.Stats;
+                            var times = st.FrameTimes;
+                            Func<int, int, string> mean = (from, count) =>
+                            {
+                                var part = times.Skip(from).Take(count).ToList();
+                                return part.Count == 0 ? "-" : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0}", part.Average(), part.Max());
+                            };
+                            int n = times.Count, tenth = Math.Max(1, n / 10);
+                            string trend = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                "frame ms (mean/max) first tenth {0}, middle {1}, last tenth {2}; managed memory {3:0.0} -> {4:0.0} MB, private {5:0} -> {6:0} MB",
+                                mean(0, tenth), mean(n / 2 - tenth / 2, tenth), mean(n - tenth, tenth),
+                                managedBefore / 1048576.0, GC.GetTotalMemory(false) / 1048576.0,
+                                privateBefore / 1048576.0, System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 / 1048576.0);
                             double own = st.ResizeMs + st.PrepareMs + st.DrawMs + st.PresentMs;
                             text.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                                 "{0} · {1}: {2:0} ms for the drag; {3}; the window's own work {4:0} ms, the rest (Windows, the waits) {5:0} ms; GC {6}/{7}/{8}",
                                 slug, form.RendererInfo, wall, st, own, wall - own,
                                 GC.CollectionCount(0) - g0, GC.CollectionCount(1) - g1, GC.CollectionCount(2) - g2));
+                            text.AppendLine("    " + trend);
                             form.Close();
                             await Task.Delay(300);
                         }

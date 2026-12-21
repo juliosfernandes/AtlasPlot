@@ -416,6 +416,7 @@ namespace AtlasPlot.Native
                 LastRenderError = null;
                 FrameCount++;
             LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
+            Stats.AddFrame(LastFrameMilliseconds);
             }
             catch (Exception ex)
             {
@@ -462,6 +463,7 @@ namespace AtlasPlot.Native
             LastRenderError = null;
             FrameCount++;
             LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
+            Stats.AddFrame(LastFrameMilliseconds);
         }
 
         private void EnsurePixels(int w, int h)
@@ -1090,6 +1092,7 @@ namespace AtlasPlot.Native
             LastRenderError = null;
             FrameCount++;
             LastFrameMilliseconds = frameClock.Elapsed.TotalMilliseconds;
+            Stats.AddFrame(LastFrameMilliseconds);
         }
 
         private void FreeLayered()

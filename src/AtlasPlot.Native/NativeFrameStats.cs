@@ -30,11 +30,21 @@ namespace AtlasPlot.Native
         /// <summary>Milliseconds showing frames: the copy to the window (Skia) or the buffer swap (OpenGL).</summary>
         public double PresentMs { get; internal set; }
 
+        /// <summary>The time of each frame (prepare, draw, present), in milliseconds, in order (the last 10000).</summary>
+        public System.Collections.Generic.List<double> FrameTimes { get; } = new System.Collections.Generic.List<double>();
+
+        internal void AddFrame(double ms)
+        {
+            if (FrameTimes.Count >= 10000) FrameTimes.RemoveAt(0);
+            FrameTimes.Add(ms);
+        }
+
         /// <summary>Starts counting again.</summary>
         public void Reset()
         {
             Sizes = Paints = Frames = 0;
             ResizeMs = PrepareMs = DrawMs = PresentMs = 0;
+            FrameTimes.Clear();
         }
 
         /// <inheritdoc/>
