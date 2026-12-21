@@ -1,0 +1,148 @@
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+
+# Applications
+
+A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.
+
+Recipes on this page:
+
+- [The keyboard in a form](#applications-keyboard-focus)
+- [One theme for the whole figure](#applications-whole-theme)
+- [Data binding](#applications-data-binding)
+- [Text of many lines](#applications-text-area-recipe)
+- [A log](#applications-log)
+
+Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="applications-keyboard-focus"></a>
+
+## The keyboard in a form
+
+Tab and Shift+Tab move the focus through the controls, in the order they were added (or by TabIndex), and a ring shows where it is. Keys go to the focused control wherever the mouse is: Space and Enter press buttons and flip switches, the arrows move sliders and lists. An open dialog keeps the focus inside, Enter presses its first button and Escape closes it. Focus(), IsFocused, GotFocus and LostFocus are on every element. Here Tab was pressed three times, then the right arrow.
+
+<img src="../images/cookbook/applications-keyboard-focus.png" alt="The keyboard in a form">
+
+<sub>[PNG](../images/cookbook/applications-keyboard-focus.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.KeyboardFocus`</sub>
+
+```cs
+var dialog = new Dialog("New signal", null, "Create", "Cancel");
+dialog.Add(new TextField("Name", "Signal 1"));
+dialog.Add(new ComboBox("Sine", "Square", "Noise"));
+var amplitude = dialog.Add(new Slider("Amplitude", 0, 4, 2) { Step = 0.5 });
+dialog.Add(new ToggleSwitch("Show markers"));
+dialog.Closed += (sender, e) => { if (dialog.Result == "Create") figure.Title = "Created, amplitude " + amplitude.Value; };
+dialog.Show(figure);
+
+for (int i = 0; i < 3; i++) figure.Input.Process(new KeyDown(new Key("Tab")));
+figure.Input.Process(new KeyDown(Key.Right));
+```
+
+<a id="applications-whole-theme"></a>
+
+## One theme for the whole figure
+
+figure.Theme gives the background, the axes and every control their colors and font, those added later too. Start from Theme.Light() or Theme.Dark() and change what you like: Accent, Surface, Text, Border, FontName, FontSize, CornerRadius. What you styled yourself keeps your style, as the red button here.
+
+<img src="../images/cookbook/applications-whole-theme.png" alt="One theme for the whole figure">
+
+<sub>[PNG](../images/cookbook/applications-whole-theme.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeTheme`</sub>
+
+```cs
+figure.Theme = new Theme(isDark: true) { Accent = new Color(245, 158, 11), CornerRadius = 4 };
+
+var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 220));
+side.Add(new TextLabel("Signal") { Bold = true });
+side.Add(new Slider("Width", 0.5, 6, 2.5));
+side.Add(new ComboBox("Linear", "Logarithmic"));
+side.Add(new TextField(null, "Pressure"));
+side.Add(new RadioGroup("Volts", "Amperes"));
+side.Add(new ProgressBar("Loading", 0.6));
+side.Add(new Button("Delete") { Style = ControlStyle.Accent(new Color(220, 38, 38)) });
+GridSpec grid = figure.Grid(2, 1);
+Axes2D axes = figure.AddAxes2D(grid[0, 0]);
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Axes.Bottom.Label.Text = "Time (s)";
+Axes3D surface = figure.AddAxes3D(grid[1, 0]);
+surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
+```
+
+<a id="applications-data-binding"></a>
+
+## Data binding
+
+Bind ties a control to a property of an object of yours, named in code: the control shows the property, changes it, and follows it when the object implements INotifyPropertyChanged. Numbers of any type, texts, enums (a segment or an option per value), colors and dates work; a property that cannot be written is only shown, as the summary here. FigureCommand has BindCanExecute and BindIsChecked, and every element BindVisible. Here the settings (an ordinary class) were changed from code after binding.
+
+<img src="../images/cookbook/applications-data-binding.png" alt="Data binding">
+
+<sub>[PNG](../images/cookbook/applications-data-binding.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.DataBinding`</sub>
+
+```cs
+var settings = new SampleSettings();
+var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 280));
+side.Add(new TextField("Name")).Bind(settings, s => s.Name);
+side.Add(new Slider("Amplitude", 0, 4)).Bind(settings, s => s.Amplitude);
+side.Add(new NumericBox("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
+side.Add(new ToggleSwitch("Grid")).Bind(settings, s => s.ShowGrid);
+side.Add(new SegmentedControl()).Bind(settings, s => s.Look);
+side.Add(new TextLabel("")).Bind(settings, s => s.Summary);
+
+Axes2D axes = figure.AddAxes2D();
+var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
+Action draw = () =>
+{
+    axes.Plot.Clear();
+    var line = axes.Plot.Add.Signal(SampleData.Sin(settings.Points, amplitude: settings.Amplitude));
+    line.LineStyle.Pattern = patterns[(int)settings.Look];
+    axes.Plot.Grid.IsVisible = settings.ShowGrid;
+    axes.Invalidate();   // the plot changed: draw it again
+};
+settings.PropertyChanged += (sender, e) => draw();
+
+settings.Name = "Pressure";
+settings.Amplitude = 3.2;
+settings.Points = 400;
+settings.Look = LineLook.Dashed;
+```
+
+<a id="applications-text-area-recipe"></a>
+
+## Text of many lines
+
+TextArea wraps and scrolls text, with selection, the clipboard (Ctrl+C, X, V) and undo and redo (Ctrl+Z, Ctrl+Y). Enter starts a new line; Tab goes to the next control unless AcceptsTab is set. Text is the whole text, its lines separated by \\n. Here a word is selected with a double click.
+
+<img src="../images/cookbook/applications-text-area-recipe.png" alt="Text of many lines">
+
+<sub>[PNG](../images/cookbook/applications-text-area-recipe.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.TextAreaRecipe`</sub>
+
+```cs
+var notes = new TextArea("Test 14, second run.\n\nThe pressure rises after 2.4 s, before the valve opens. Check the sensor of line B: its offset changed since the calibration.\n\n- repeat with the valve closed\n- compare with test 12");
+figure.Add(new TextLabel("Notes") { Bold = true }, new FigureRect(0.08, 0.05, 0.84, 0.08));
+figure.Add(notes, new FigureRect(0.08, 0.14, 0.5, 0.5));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Pixel word = new Pixel(notes.LastRect.Left + 60, notes.LastRect.Top + 55);
+Simulate.Click(figure.Input, word);
+Simulate.Click(figure.Input, word);
+```
+
+<a id="applications-log"></a>
+
+## A log
+
+A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end is in view, scrolls to it. Only the lines seen are drawn, so it may hold many thousands; MaxLines drops the first ones. The user can still select and copy.
+
+<img src="../images/cookbook/applications-log.png" alt="A log">
+
+<sub>[PNG](../images/cookbook/applications-log.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.Log`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var log = figure.Add(new TextArea { IsReadOnly = true, MaxLines = 5000 }, new DockPlacement(DockSide.Bottom, 130));
+log.Style.FontSize = 12;
+for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.01).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s  converged");
+```
+
+---
+
+← [Ribbon](ribbon.md) · [Cookbook index](README.md)

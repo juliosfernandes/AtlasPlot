@@ -430,4 +430,4 @@ Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
 
 ---
 
-← [Icons](icons.md) · [Cookbook index](README.md)
+← [Icons](icons.md) · [Cookbook index](README.md) · [Applications](applications.md) →
