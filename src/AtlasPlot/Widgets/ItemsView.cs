@@ -236,12 +236,27 @@ namespace AtlasPlot.Widgets
         private float[] ColumnEdges(SKRect content)
         {
             if (Columns.Count == 0) return new[] { content.Left, content.Right };
-            float fixedWidth = Columns.Sum(c => c.Width > 0 ? c.Width : 0);
             int fills = Columns.Count(c => c.Width <= 0);
-            float fill = fills == 0 ? 0 : Math.Max(30, (content.Width - fixedWidth) / fills);
+            float fillMin = Columns.Where(c => c.Width <= 0).Sum(c => Math.Max(30, c.MinWidth));
+            var widths = Columns.Select(c => c.Width > 0 ? c.Width : 0f).ToArray();
+            // too narrow (a phone): the fixed columns give up room, each down to its MinWidth, so the filling ones keep
+            // theirs (the names, beside their icons)
+            float excess = widths.Sum() - (content.Width - fillMin);
+            float slack = Columns.Where(c => c.Width > 0).Sum(c => Math.Max(0, c.Width - c.MinWidth));
+            if (fills > 0 && excess > 0 && slack > 0)
+            {
+                float share = Math.Min(1, excess / slack);
+                for (int c = 0; c < Columns.Count; c++)
+                    if (Columns[c].Width > 0) widths[c] -= Math.Max(0, Columns[c].Width - Columns[c].MinWidth) * share;
+            }
+            float fill = fills == 0 ? 0 : (content.Width - widths.Sum()) / fills;
             var edges = new float[Columns.Count + 1];
             edges[0] = content.Left;
-            for (int c = 0; c < Columns.Count; c++) edges[c + 1] = edges[c] + (Columns[c].Width > 0 ? Columns[c].Width : fill);
+            for (int c = 0; c < Columns.Count; c++)
+            {
+                float w = Columns[c].Width > 0 ? widths[c] : Math.Max(Math.Max(30, Columns[c].MinWidth), fill);
+                edges[c + 1] = edges[c] + w;
+            }
             return edges;
         }
 
@@ -662,6 +677,15 @@ namespace AtlasPlot.Widgets
         private static void DrawCell(SKCanvas canvas, string value, float left, float right, float midY, bool alignRight, SKPaint text)
         {
             if (string.IsNullOrEmpty(value) || right <= left) return;
+            // too long for the cell: cut, with an ellipsis
+            if (text.MeasureText(value) > right - left)
+            {
+                const string dots = "…";
+                int n = value.Length;
+                while (n > 0 && text.MeasureText(value.Substring(0, n) + dots) > right - left) n--;
+                value = n > 0 ? value.Substring(0, n).TrimEnd() + dots : "";
+                if (value.Length == 0) return;
+            }
             canvas.Save();
             canvas.ClipRect(new SKRect(left, midY - 100, right, midY + 100));
             text.TextAlign = alignRight ? SKTextAlign.Right : SKTextAlign.Left;
@@ -686,6 +710,9 @@ namespace AtlasPlot.Widgets
             SKRect expander, check;
             float x;
             Parts(row, i, out expander, out check, out x);
+            // the first cell's parts stay in the first column, however narrow
+            canvas.Save();
+            canvas.ClipRect(new SKRect(row.Left, row.Top, Columns.Count > 1 ? edges[1] : row.Right, row.Bottom));
             if (IsTree && item.Children.Count > 0)
                 using (SKPaint arrow = ControlPainter.Stroke(s.ExpanderColor, 1.6f))
                 using (var path = new SKPath())
@@ -724,6 +751,7 @@ namespace AtlasPlot.Widgets
                 icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main);
             text.Color = ControlPainter.Sk(main);
             DrawCell(canvas, item.Text, x, edges[1] - s.PaddingX, row.MidY, false, text);
+            canvas.Restore();
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : item.IsSelected ? s.SelectedTextColor : s.SecondaryTextColor);
             for (int c = 1; c < Columns.Count; c++)
             {
