@@ -562,6 +562,26 @@ namespace AtlasPlot.Cookbook.Pages
             tree.SelectedItem = tree.AllItems.First(i => i.Text == "lift_curve.png");
         }
 
+        [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, ViewColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.")]
+        public static void ResizeColumns(Figure figure)
+        {
+            var list = new ListView();
+            list.Columns.Add(new ViewColumn("Name", 170));
+            list.Columns.Add(new ViewColumn("Value", 80, alignRight: true));
+            list.Columns.Add(new ViewColumn("Unit", 70) { CanResize = false });   // this one keeps its width
+            ViewItem first = list.Add("Free-stream velocity", "42.0", "m/s");
+            list.Add("Angle of attack", "6.5", "deg");
+            list.Add("Reynolds number", "1.2e6", "");
+            list.Add("Lift coefficient", "0.84", "");
+            figure.Add(list, new FigureRect(0.05, 0.05, 0.9, 0.5));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            var line = new Pixel(list.CellRect(first, 1).Left, list.LastRect.Top + 12);
+            Simulate.Move(input, line);
+            Simulate.Drag(input, line, new Pixel(line.X + 110, line.Y));
+        }
+
         private static ViewItem Parent(TreeView tree, ViewItem child)
         {
             return tree.AllItems.FirstOrDefault(i => i.Children.Contains(child));

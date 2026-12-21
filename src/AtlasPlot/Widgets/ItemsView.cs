@@ -29,6 +29,10 @@ namespace AtlasPlot.Widgets
         private float offset;
         private int hover = -1, focus = -1, anchor = -1;
         private bool pressed, scrolling, thumbDrag;
+        private int resizing = -1;          // the column whose right end is dragged, or -1
+        private float resizeFrom;           // where the drag began
+        private float[] resizeWidths;       // the widths the columns had then
+        private bool overGrip;              // the resize cursor is ours to take back
         private Pixel pressPixel;
         private float pressOffset;
         private ViewItem lastClicked;
@@ -96,6 +100,15 @@ namespace AtlasPlot.Widgets
 
         /// <summary>The selected items.</summary>
         public IEnumerable<ViewItem> SelectedItems { get { return AllItems.Where(i => i.IsSelected); } }
+
+        /// <summary>
+        /// True (default): the user changes a column's width by dragging the line at its right end in the header (each
+        /// <see cref="ViewColumn.CanResize"/> may still say no). False: the columns keep the widths given.
+        /// </summary>
+        public bool CanResizeColumns { get; set; } = true;
+
+        /// <summary>A column's width was changed by the user (dragging its line in the header).</summary>
+        public event EventHandler ColumnResized;
 
         /// <summary>The first selected item, or null; setting it selects only that item (null: none).</summary>
         public ViewItem SelectedItem
@@ -310,11 +323,78 @@ namespace AtlasPlot.Widgets
             return new PixelRect(left, edges[column + 1], row.Bottom, row.Top);
         }
 
+        // the column whose right end (in the header) is under the pixel and can be dragged, or -1
+        private int GripAt(Pixel pixel)
+        {
+            if (!CanResizeColumns || Columns.Count < 2) return -1;
+            SKRect box = Box(LastRect), content = Content(LastRect);
+            if (pixel.Y < box.Top || pixel.Y > content.Top) return -1;
+            float[] edges = ColumnEdges(content);
+            for (int c = 0; c + 1 < Columns.Count; c++)
+                if (Math.Abs(pixel.X - edges[c + 1]) <= 4 && Resizable(c)) return c;
+            return -1;
+        }
+
+        // a fixed column changes its own width (a filling one gives or takes the room); a filling one changes by the
+        // next one taking or giving the room
+        private bool Resizable(int c)
+        {
+            if (!Columns[c].CanResize) return false;
+            return Columns[c].Width > 0 || (c + 1 < Columns.Count && Columns[c + 1].Width > 0 && Columns[c + 1].CanResize);
+        }
+
+        private void Resize(float dx)
+        {
+            int c = resizing;
+            float[] w = resizeWidths;
+            int fill = -1;
+            for (int k = 0; k < Columns.Count; k++) if (Columns[k].Width <= 0 && k != c) { fill = k; break; }
+            if (Columns[c].Width > 0)
+            {
+                // a filling column keeps its least width
+                if (fill >= 0) dx = Math.Min(dx, w[fill] - Columns[fill].MinWidth);
+                Columns[c].Width = Math.Max(Columns[c].MinWidth, w[c] + dx);
+            }
+            else
+            {
+                dx = Math.Max(dx, Columns[c].MinWidth - w[c]);
+                Columns[c + 1].Width = Math.Max(Columns[c + 1].MinWidth, w[c + 1] - dx);
+            }
+        }
+
         private InputResult ExecuteCore(UserInputProcessor input, IUserAction action)
         {
             RefreshRows();
             var mouse = action as IMouseAction;
             var button = mouse as IMouseButtonAction;
+
+            // the line between two columns in the header: a drag changes their widths
+            if (resizing >= 0)
+            {
+                if (mouse is MouseMove) { Resize(mouse.Pixel.X - resizeFrom); return InputResult.Primary; }
+                if (button != null && button.Button == MouseButton.Left && !button.IsPressed)
+                {
+                    resizing = -1;
+                    EventHandler resized = ColumnResized;
+                    if (resized != null) resized(this, EventArgs.Empty);
+                    return InputResult.Done;
+                }
+                return InputResult.Primary;
+            }
+            if (mouse != null && !pressed)
+            {
+                int grip = GripAt(mouse.Pixel);
+                if (grip >= 0 && button != null && button.Button == MouseButton.Left && button.IsPressed)
+                {
+                    resizing = grip;
+                    resizeFrom = mouse.Pixel.X;
+                    float[] edges = ColumnEdges(Content(LastRect));
+                    resizeWidths = Enumerable.Range(0, Columns.Count).Select(k => edges[k + 1] - edges[k]).ToArray();
+                    return InputResult.Primary;
+                }
+                if (grip >= 0 && mouse is MouseMove) { input.Cursor = FigureCursor.SizeWE; overGrip = true; }
+                else if (overGrip) { input.Cursor = FigureCursor.Default; overGrip = false; }
+            }
 
             if (action is MouseWheelUp || action is MouseWheelDown)
             {
@@ -515,6 +595,8 @@ namespace AtlasPlot.Widgets
         {
             IsPointerOver = false;
             SetHover(-1);
+            // the resize cursor goes with the pointer (not during a resize: the drag keeps it)
+            if (overGrip && resizing < 0 && Figure != null) { Figure.Input.Cursor = FigureCursor.Default; overGrip = false; }
         }
 
         float IBackdropBlur.BackdropBlur { get { return Style.BackdropBlur; } }
