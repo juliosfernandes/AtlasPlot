@@ -84,6 +84,19 @@ namespace AtlasPlot
         /// </summary>
         protected internal virtual float InkOverflow { get { return 0; } }
 
+        /// <summary>
+        /// Tells the figure that this element looks different (a label whose text you changed, a control of your own
+        /// whose hover state changed): the controls draw a frame that redraws this element and what overlaps it, and keep
+        /// the rest of the figure as it was. A change that is not followed by this call, a <see cref="AtlasPlot.Figure.Invalidate()"/>
+        /// or a redraw the input asked for (an <see cref="Interactivity.InputResult"/> with
+        /// <see cref="Interactivity.InputResult.NeedsRedraw"/>) is not seen until the next frame that draws everything.
+        /// </summary>
+        public void Invalidate()
+        {
+            Figure figure = Figure;
+            if (figure != null) figure.Invalidate(this);
+        }
+
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
         public bool IsVisible { get; set; } = true;
 

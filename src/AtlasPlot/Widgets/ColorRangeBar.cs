@@ -165,7 +165,8 @@ namespace AtlasPlot.Widgets
                 Grab now = GrabAt(mouse.Pixel);
                 if (now == hover) return now == Grab.None ? InputResult.None : InputResult.Consumed;
                 hover = now;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return InputResult.None;
         }

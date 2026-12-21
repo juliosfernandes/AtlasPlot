@@ -152,7 +152,8 @@ namespace AtlasPlot.Widgets
                 int at = PartAt(mouse.Pixel);
                 if (at == hover) return InputResult.Consumed;
                 hover = at;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return InputResult.None;
         }

@@ -209,7 +209,8 @@ namespace AtlasPlot.Widgets
                 int h = ButtonAt(((MouseMove)action).Pixel);
                 if (h == hover) return pressed >= 0 ? InputResult.Primary : InputResult.None;
                 hover = h;
-                return pressed >= 0 ? InputResult.Primary : InputResult.Redraw;
+                Invalidate();
+                return pressed >= 0 ? InputResult.Held : InputResult.None;
             }
             if (button == null || button.Button != MouseButton.Left) return pressed >= 0 ? InputResult.Primary : InputResult.None;
 

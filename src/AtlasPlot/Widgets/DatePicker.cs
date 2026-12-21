@@ -175,7 +175,8 @@ namespace AtlasPlot.Widgets
             {
                 if (part == hover) return InputResult.Consumed;
                 hover = part;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return InputResult.Consumed;
         }

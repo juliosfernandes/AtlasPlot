@@ -809,5 +809,60 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
             Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
         }
+
+        [Recipe("A control of your own", "A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, such as an event you raise. Here the mouse is on the cell 2C.")]
+        public static void OwnControl(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(ScottPlot.Generate.RandomWalk(1000000));
+            var grid = figure.Add(new CellGrid(), new FigureRect(0.06, 0.06, 0.3, 0.3));
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            ScottPlot.PixelRect r = grid.LastRect;
+            Simulate.Move(figure.Input, new Pixel(r.Left + r.Width * 2.5f / 4, r.Top + r.Height * 1.5f / 3));
+        }
+
+        // 4 × 3 cells; the one under the mouse lights up
+        private sealed class CellGrid : Widget, AtlasPlot.Skia.ISkiaRenderable, IInputElement, IHoverable
+        {
+            private const int Columns = 4, Rows = 3;
+            private int hover = -1;
+
+            public void Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options)
+            {
+                float w = rect.Width / Columns, h = rect.Height / Rows;
+                using (var fill = new SkiaSharp.SKPaint { IsAntialias = true })
+                using (var text = new SkiaSharp.SKPaint { IsAntialias = true, TextSize = 14, TextAlign = SkiaSharp.SKTextAlign.Center, Color = SkiaSharp.SKColors.White })
+                    for (int i = 0; i < Columns * Rows; i++)
+                    {
+                        var cell = SkiaSharp.SKRect.Create(rect.Left + (i % Columns) * w + 2, rect.Top + (i / Columns) * h + 2, w - 4, h - 4);
+                        fill.Color = i == hover ? new SkiaSharp.SKColor(234, 88, 12) : new SkiaSharp.SKColor(37, 99, 235, 210);
+                        canvas.DrawRoundRect(cell, 6, 6, fill);
+                        canvas.DrawText((i / Columns + 1) + "" + (char)('A' + i % Columns), cell.MidX, cell.MidY + 5, text);
+                    }
+            }
+
+            InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
+            {
+                var move = action as MouseMove;
+                if (move == null) return action is IMouseAction ? InputResult.Consumed : InputResult.None;
+                ScottPlot.PixelRect r = LastRect;
+                int c = (int)((move.Pixel.X - r.Left) / r.Width * Columns), row = (int)((move.Pixel.Y - r.Top) / r.Height * Rows);
+                SetHover(c >= 0 && c < Columns && row >= 0 && row < Rows ? row * Columns + c : -1);
+                return InputResult.Consumed;
+            }
+
+            private void SetHover(int cell)
+            {
+                if (cell == hover) return;
+                hover = cell;
+                Invalidate();   // only this control looks different: the rest of the figure is kept
+            }
+
+            // the mouse left it (for the elements, the figure redraws the control alone)
+            void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
+
+            void IHoverable.OnPointerExited(ItemPointerEventArgs e) { SetHover(-1); }
+        }
     }
 }

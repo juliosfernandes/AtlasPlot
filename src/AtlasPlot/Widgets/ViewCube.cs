@@ -228,7 +228,8 @@ namespace AtlasPlot.Widgets
                 if (at == hover && onHome == hoverHome) return at >= 0 || onHome ? InputResult.Consumed : InputResult.None;
                 hover = at;
                 hoverHome = onHome;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return at >= 0 ? InputResult.Consumed : InputResult.None;
         }

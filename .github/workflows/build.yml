@@ -141,6 +141,10 @@ jobs:
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
       - name: Render benchmark (ms per frame while turning a 3D view or playing an animation)
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release
+      # a frame that redraws only the controls that changed, against the whole figure; every partial frame of every
+      # recipe, while the mouse crosses it, must have the pixels of the whole figure drawn again
+      - name: Partial redraws (timing and pixels)
+        run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- redraw
       # the video export, stage by stage (animation, drawing, reading the pixels, encoding), with the file sizes
       - name: Video export benchmark
         continue-on-error: true

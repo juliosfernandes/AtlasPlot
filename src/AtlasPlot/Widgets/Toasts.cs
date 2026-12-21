@@ -293,7 +293,8 @@ namespace AtlasPlot.Widgets
                 bool changed = part != hoverPart || !hovered;
                 hoverPart = part;
                 hovered = true;
-                return changed ? InputResult.Done : InputResult.Consumed;
+                if (changed) Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return InputResult.Consumed;
         }

@@ -38,7 +38,9 @@ namespace AtlasPlot.Interactivity
                 if (value == null) throw new ArgumentNullException(nameof(value));
                 lock (Sync)
                 {
+                    if (figure != null) figure.Invalidated -= OnFigureInvalidated;
                     figure = value;
+                    figure.Invalidated += OnFigureInvalidated;
                     if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
                     Input = value.Input;
                     framesWanted = true;   // the new figure's updates run at least once
@@ -142,7 +144,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>The control's size changed.</summary>
         internal void SetSize(float width, float height)
         {
-            fullFrame = true;
+            if (figure != null) figure.InvalidateAll();
             Width = width;
             Height = height;
             lock (Sync) Input.SetSize(width, height);
@@ -151,7 +153,14 @@ namespace AtlasPlot.Interactivity
         /// <summary>Asks the control to draw again.</summary>
         public void RequestRedraw()
         {
-            fullFrame = true;
+            if (figure != null) figure.InvalidateAll();
+            EventHandler handler = RedrawRequested;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        // an element changed by itself (FigureElement.Invalidate): a frame that redraws it
+        private void OnFigureInvalidated(object sender, EventArgs e)
+        {
             EventHandler handler = RedrawRequested;
             if (handler != null) handler(this, EventArgs.Empty);
         }
@@ -187,7 +196,11 @@ namespace AtlasPlot.Interactivity
             {
                 pendingMenu = null;
                 FigureCursor before = Input.Cursor;
-                redraw = Input.Process(action);
+                // the elements that change only themselves (a hover) say so with Invalidate: the frame is asked for after
+                figure.DeferInvalidated(true);
+                damageBefore = figure.DamageVersion;
+                try { redraw = Input.Process(action); }
+                finally { figure.DeferInvalidated(false); }
                 if (Input.Cursor != before) cursorChanged = true;
                 // typing or clicking shows the caret at once, and the blink starts again
                 var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
@@ -202,6 +215,7 @@ namespace AtlasPlot.Interactivity
                 chosen = Input.TakeMenuActions();
             }
             if (redraw) RequestRedraw();
+            else if (figure.DamageVersion != damageBefore) OnFigureInvalidated(this, EventArgs.Empty);
             if (cursorChanged)
             {
                 cursorChanged = false;
@@ -225,23 +239,30 @@ namespace AtlasPlot.Interactivity
         /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
         /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
         /// </summary>
-        private volatile bool fullFrame = true;
+        private volatile bool overlayFrame;
+        private int damageBefore;
         private Skia.IBlinkingCaret blinking;
         private double blinkStart;
 
         /// <summary>Asks for a frame where only the overlays changed (a caret blinking): a control may draw them over its kept frame.</summary>
         internal void RequestOverlayFrame()
         {
+            overlayFrame = true;
             EventHandler handler = RedrawRequested;
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
-        /// <summary>True when the next frame must draw the whole figure (and forgets it): false when only overlays changed.</summary>
-        internal bool TakeFullFrame()
+        /// <summary>
+        /// What the next frame must draw again, and forgets it: what changed in the figure, nothing when only overlays
+        /// changed (a caret blinking), everything when the control draws for a reason of its own (a window uncovered, a
+        /// control's own refresh).
+        /// </summary>
+        internal Skia.FrameDamage TakeFrameDamage()
         {
-            bool full = fullFrame;
-            fullFrame = false;
-            return full;
+            Skia.FrameDamage damage = figure.TakeDamage();
+            bool overlay = overlayFrame;
+            overlayFrame = false;
+            return damage.IsEmpty && !overlay ? Skia.FrameDamage.All : damage;
         }
 
         /// <summary>Blinks the caret of the element that has the keyboard: on and off every 0.53 s, on again after each key.</summary>
@@ -289,16 +310,20 @@ namespace AtlasPlot.Interactivity
             if (IsExporting) return;
             lock (Sync)
             {
+                bool changed = false;
                 foreach (FigureElement element in figure.Elements)
                 {
                     var overlay = element as PlayerOverlay;
-                    if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) overlay.Player.Update();
+                    if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) { overlay.Player.Update(); changed = true; }
                 }
                 // the figure's own updates (a simulation, a game): more frames while one of them asks
                 bool more = false;
                 double now = clock.Elapsed.TotalSeconds;
-                foreach (IFrameUpdate update in figure.FrameUpdates.ToArray()) more |= update.Update(now);
+                IFrameUpdate[] updates = figure.FrameUpdates.ToArray();
+                foreach (IFrameUpdate update in updates) more |= update.Update(now);
                 framesWanted = more;
+                // an animation or an update may change anything: this frame draws everything
+                if (changed || updates.Length > 0) figure.InvalidateAll();
             }
         }
 

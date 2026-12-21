@@ -71,6 +71,26 @@ and interfaces (a list of their implementations) have their own editors. Set its
 `FigureControl`, redrawn after each change); the WinForms demo opens it in a window of its own (⚙ Properties in
 the status bar).
 
+### What a frame draws
+
+Frames are drawn on demand: when the input changed something, a player plays, a frame update asks for more, or the
+code asks. With Skia, the controls (`FigureControl`, `FigureForm`, both `FigureView`s) keep the last frame and draw
+only what changed since it:
+
+- **everything** after a refresh (`figure.Invalidate()`, the control's own refresh), a gesture, an animation frame,
+  a new size or any change of the layout (an element added, removed, moved, shown or hidden);
+- **the regions of the elements that changed**, when only they did: a control whose hover or pressed state changed,
+  a status bar following the pointer, a tooltip, the rows of a list. Those elements are drawn again; the others in
+  those regions (a dense plot under a button) are played back from a recording of their drawing commands, made the
+  first time it was needed and kept until the next frame that draws everything;
+- **nothing**, when only a caret blinks: the kept frame is copied and the caret drawn on it.
+
+An element says it changed with `Invalidate()`. The controls of the library call it themselves when only their own
+look changes, and return a redraw of the whole figure when they raise an event of yours, since your code may change
+anything. A control of your own does the same (see the recipe "A control of your own"). `figure.PartialRedraws =
+false` draws the whole figure in every frame. Drawing with OpenGL, every frame draws the figure, the 3D axes from
+the meshes kept on the GPU.
+
 The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
 `PlayerOverlay` of the figure: playback on a timer, export on a background thread with the progress over the frozen

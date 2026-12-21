@@ -22,6 +22,89 @@ namespace AtlasPlot
 
         private readonly List<FigureElement> elements = new List<FigureElement>();
 
+        private readonly object damageLock = new object();
+        private bool damagedAll = true;
+        private readonly HashSet<FigureElement> damaged = new HashSet<FigureElement>();
+        private int deferred;
+
+        /// <summary>
+        /// True (the default): when only some elements changed (<see cref="FigureElement.Invalidate"/>), the controls
+        /// redraw those elements and what overlaps them over the frame they kept, and replay the others from what they
+        /// recorded. False: every frame draws the whole figure again.
+        /// </summary>
+        public bool PartialRedraws { get; set; } = true;
+
+        /// <summary>Raised when something asked for a new frame: an element changed, or the whole figure did.</summary>
+        internal event EventHandler Invalidated;
+
+        /// <summary>
+        /// Tells the controls that show this figure that anything in it may have changed: the next frame draws all of
+        /// it again. A control's <c>Refresh</c> does the same.
+        /// </summary>
+        public void Invalidate()
+        {
+            InvalidateAll();
+            RaiseInvalidated();
+        }
+
+        /// <summary>Marks the whole figure as changed, without asking for a frame.</summary>
+        internal void InvalidateAll()
+        {
+            lock (damageLock)
+            {
+                damagedAll = true;
+                damaged.Clear();
+                DamageVersion++;
+            }
+        }
+
+        /// <summary>Counts the changes recorded, so a host sees whether the input changed something.</summary>
+        internal int DamageVersion { get; private set; }
+
+        /// <summary>Marks <paramref name="element"/> as changed and asks for a frame.</summary>
+        internal void Invalidate(FigureElement element)
+        {
+            lock (damageLock)
+            {
+                if (!damagedAll) damaged.Add(element);
+                DamageVersion++;
+            }
+            RaiseInvalidated();
+        }
+
+        /// <summary>While on (the input being processed), changes are only recorded: the host asks for the frame after.</summary>
+        internal void DeferInvalidated(bool on)
+        {
+            lock (damageLock) deferred += on ? 1 : -1;
+        }
+
+        /// <summary>True if something changed since the last <see cref="TakeDamage"/>.</summary>
+        internal bool HasDamage
+        {
+            get { lock (damageLock) return damagedAll || damaged.Count > 0; }
+        }
+
+        /// <summary>What changed since the last call, and forgets it.</summary>
+        internal Skia.FrameDamage TakeDamage()
+        {
+            lock (damageLock)
+            {
+                Skia.FrameDamage damage = damagedAll || !PartialRedraws ? Skia.FrameDamage.All
+                    : damaged.Count == 0 ? Skia.FrameDamage.None
+                    : new Skia.FrameDamage(new HashSet<FigureElement>(damaged));
+                damagedAll = false;
+                damaged.Clear();
+                return damage;
+            }
+        }
+
+        private void RaiseInvalidated()
+        {
+            lock (damageLock) if (deferred > 0) return;
+            EventHandler handler = Invalidated;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
         /// <summary>Title drawn at the top of the figure, over all its axes. Empty: no title and no space for it.</summary>
         public string Title { get; set; } = "";
 
@@ -88,6 +171,7 @@ namespace AtlasPlot
             element.Placement = placement;
             element.Figure = this;
             if (!elements.Contains(element)) elements.Add(element);
+            InvalidateAll();
             var container = element as ContainerElement;
             if (container != null) container.AttachChildren(this);
             element.OnAdded();
@@ -104,6 +188,7 @@ namespace AtlasPlot
         {
             if (element == null || !elements.Remove(element)) return false;
             element.Figure = null;
+            InvalidateAll();
             // what it hosts leaves with it (insets, a view cube, a container's children) and comes back when it is added
             // again: a container's children as its children, the others remembered here
             foreach (FigureElement hosted in elements.Where(e => e.Placement != null && e.Placement.Host == element).ToList())
@@ -119,6 +204,7 @@ namespace AtlasPlot
         {
             foreach (FigureElement e in elements) e.Figure = null;
             elements.Clear();
+            InvalidateAll();
         }
 
         /// <summary>A grid of <paramref name="rows"/> × <paramref name="columns"/> cells to place axes in (matplotlib's GridSpec).</summary>

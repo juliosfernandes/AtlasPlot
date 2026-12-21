@@ -32,6 +32,11 @@ namespace AtlasPlot.Interactivity
         public static readonly InputResult Consumed = new InputResult(false, false, true);
         /// <summary>The response holds the mouse: it gets every action until it returns something else.</summary>
         public static readonly InputResult Primary = new InputResult(true, true, true);
+        /// <summary>
+        /// The response holds the mouse, and the figure did not change (or only the element itself, which said so with
+        /// <see cref="FigureElement.Invalidate"/>).
+        /// </summary>
+        public static readonly InputResult Held = new InputResult(false, true, true);
         /// <summary>The figure changed and the action is used up.</summary>
         public static readonly InputResult Done = new InputResult(true, false, true);
     }
@@ -437,7 +442,18 @@ namespace AtlasPlot.Interactivity
             pointerOver = now;
             if (before != null) before.OnPointerExited(new ItemPointerEventArgs(pixel, null, Keys.Modifiers));
             if (now != null) now.OnPointerEntered(new ItemPointerEventArgs(pixel, hit, Keys.Modifiers));
-            return true;
+            return HoverChanged(before) | HoverChanged(now);
+        }
+
+        // a control's hover changes only its own look: it alone is drawn again; a plottable's runs your code (its
+        // events), which may change anything: the whole figure is
+        private static bool HoverChanged(IHoverable hoverable)
+        {
+            if (hoverable == null) return false;
+            var element = hoverable as FigureElement;
+            if (element == null || element.Figure == null) return true;
+            element.Invalidate();
+            return false;
         }
 
         /// <summary>

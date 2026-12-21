@@ -1,7 +1,7 @@
 <!--
   Times the Skia render of a few cookbook recipes as interaction and animation redraw them (camera turning, player
   seeking), element by element, with the 3D axes split into its stages. .NET 8 (`dotnet run -c Release`, see the
-  linux job of the CI); not part of AtlasPlot.sln. Arguments: recipe slugs (default: a set of 3D and animated ones).
+  linux job of the CI); not part of AtlasPlot.sln. Arguments: recipe slugs (default: a set of 3D and animated ones); `export` for the video export; `redraw` for partial redraws (timing, and every partial frame of every recipe compared with the whole figure: the exit code is the number of differences).
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

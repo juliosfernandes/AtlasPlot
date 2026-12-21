@@ -200,8 +200,10 @@
     <Compile Include="Shapes\ShapeLayer.cs" />
     <Compile Include="Shapes\ShapePointsEditor.cs" />
     <Compile Include="Shapes\ShapeTypes.cs" />
+    <Compile Include="Skia\ElementPictureCache.cs" />
     <Compile Include="Skia\EmbeddedFonts.cs" />
     <Compile Include="Skia\FigureExport.cs" />
+    <Compile Include="Skia\FrameDamage.cs" />
     <Compile Include="Skia\IBackdropBlur.cs" />
     <Compile Include="Skia\ISkiaRenderable.cs" />
     <Compile Include="Skia\NativeSkia.cs" />
