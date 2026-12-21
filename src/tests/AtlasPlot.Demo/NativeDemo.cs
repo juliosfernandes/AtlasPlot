@@ -169,9 +169,9 @@ namespace AtlasPlot.Demo
                     string[] dropped = null;
                     form.AllowFileDrop = true;
                     form.FilesDropped += (s, e) => dropped = e.Paths;
-                    PostMessage(form.Handle, 0x233, MakeDrop(100, 100, @"C:\data\flight.csv", @"C:\data\plane.stl"), IntPtr.Zero);   // WM_DROPFILES
+                    PostMessage(form.Handle, 0x233, MakeDrop(100, 100, @"C:\data\readings.csv", @"C:\data\part.stl"), IntPtr.Zero);   // WM_DROPFILES
                     await Task.Delay(200);
-                    bool dropOk = dropped != null && dropped.Length == 2 && dropped[1] == @"C:\data\plane.stl";
+                    bool dropOk = dropped != null && dropped.Length == 2 && dropped[1] == @"C:\data\part.stl";
 
                     // an image copied, then Ctrl+V pressed on the keyboard
                     int pastedWidth = 0;
