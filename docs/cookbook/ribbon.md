@@ -287,7 +287,7 @@ ribbon.OpenGallery(gallery);
 
 ## A ribbon on the side
 
-Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. RailWidth and PanelWidth set their widths. When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.
+Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. RailWidth and PanelWidth (188) set their widths; a gallery stands as a column of its first items with its arrow under them. When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.
 
 <img src="../images/cookbook/ribbon-side-ribbon.png" alt="A ribbon on the side">
 
