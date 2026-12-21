@@ -244,5 +244,23 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
             Simulate.Drag(input, axes.GetPixel(60, 28), axes.GetPixel(140, 14));
         }
+
+        [Recipe("Two Y axes after the wheel", "Zooming with the wheel (or pinching, or panning) changes both Y axes alike, so their lines stay together; the ticks follow the zoom: both axes take the same multiple or fraction of their step, a nice step on each, so the labels stay readable and round (on both axes whenever their lines allow it). Here the wheel zoomed out twelve notches.")]
+        public static void TwoYAxesWheel(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var temperature = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 12).Select(v => v + 21).ToArray());
+            var pressure = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 35, phase: 1.3).Select(v => v + 1013).ToArray());
+            pressure.Axes.YAxis = axes.Plot.Axes.Right;
+            axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
+            axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
+            axes.AlignYAxes = true;
+
+            var input = figure.Input;
+            Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
+            ScottPlot.Pixel center = axes.GetPixel(100, 21);
+            Simulate.Move(input, center);
+            for (int i = 0; i < 12; i++) input.Process(new AtlasPlot.Interactivity.UserActions.MouseWheelDown(center));
+        }
     }
 }
