@@ -206,6 +206,7 @@ namespace AtlasPlot.Native
             {
                 icon = value;
                 UpdateIcons();
+                OnIconChanged();
             }
         }
 
@@ -473,6 +474,9 @@ namespace AtlasPlot.Native
 
         /// <summary>Called when the window is destroyed, before <see cref="Closed"/>: free what it holds.</summary>
         protected virtual void OnClosed() { }
+
+        /// <summary>Called when <see cref="Icon"/> changes.</summary>
+        protected virtual void OnIconChanged() { }
 
         /// <summary>Called when <see cref="Text"/> changes.</summary>
         protected virtual void OnTextChanged() { }

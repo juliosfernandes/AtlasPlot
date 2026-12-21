@@ -21,8 +21,9 @@ namespace AtlasPlot.Native
     /// menu (Save image…, Copy image), animation players that play, export (on the GPU with OpenGL) with a progress over
     /// the frozen frame and go fullscreen, and text fields edited in Windows' RichEdit control over them
     /// (<see cref="NativeTextEditing"/>).
-    /// <see cref="UseFigureTitleBar"/> replaces the window's title bar with a <see cref="TitleBar"/> drawn in the
-    /// figure, keeping Windows' resizing, snapping and minimizing. On a scaled screen the figure is laid out at 100%
+    /// Its title bar is a <see cref="TitleBar"/> drawn in the figure (<see cref="TitleBar"/>, in the figure's style),
+    /// with Windows still resizing, snapping and minimizing the window; <see cref="UseNativeTitleBar"/> gives it Windows'
+    /// own bar instead. On a scaled screen the figure is laid out at 100%
     /// and drawn at the screen's resolution (<see cref="NativeForm.DpiScale"/>), sharp and as large as the rest of
     /// Windows, following the window from one screen to another. Fingers on a touch screen become the figure's mouse
     /// gestures (a tap clicks, a long press opens the menu, a drag rotates or pans, a pinch zooms); a pen is the mouse;
@@ -90,13 +91,21 @@ namespace AtlasPlot.Native
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
             host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
             Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
+            UseFigureTitleBar();   // the figure's own title bar, in the figure's style (UseNativeTitleBar for Windows')
         }
 
         /// <summary>The figure shown; replace it to show another.</summary>
         public Figure Figure
         {
             get { return host.Figure; }
-            set { host.Figure = value; Invalidate(); }
+            set
+            {
+                // the title bar goes with the window to the new figure
+                if (titleBar != null && titleBar.Figure != null && titleBar.Figure != value) titleBar.Figure.Remove(titleBar);
+                host.Figure = value;
+                if (titleBar != null && value != null && titleBar.Figure == null) value.Add(titleBar, DockPlacement.Top);
+                Invalidate();
+            }
         }
 
         /// <summary>The items added to every context menu (Save image…, Copy image; add your own).</summary>
@@ -800,19 +809,43 @@ namespace AtlasPlot.Native
         #region Window
 
         /// <summary>
-        /// Replaces the window's title bar with a <see cref="TitleBar"/> drawn in the figure and docked along its top:
-        /// the bar takes the window's text, moves it, maximizes it on a double click and has the minimize, maximize and
-        /// close buttons; the window is still resized from its edges, snapped by Windows and minimized from the
-        /// taskbar. Returns the bar, to style it (<see cref="TitleBarStyle"/>), give it an icon or add to it; pass one to use it.
+        /// The window's title bar, drawn in the figure and docked along its top (the default), or null with Windows'
+        /// own (<see cref="UseNativeTitleBar"/>): style it (<see cref="TitleBarStyle"/>) or add to it.
+        /// </summary>
+        public TitleBar TitleBar { get { return titleBar; } }
+
+        /// <summary>
+        /// Gives the window a <see cref="Widgets.TitleBar"/> drawn in the figure and docked along its top, in place of
+        /// Windows' (the default): the bar takes the window's text and icon, moves it, maximizes it on a double click and
+        /// has the minimize, maximize and close buttons; the window is still resized from its edges, snapped by Windows
+        /// and minimized from the taskbar. Pass a bar to use that one. Returns the bar.
         /// </summary>
         public TitleBar UseFigureTitleBar(TitleBar bar = null)
         {
-            if (bar == null) bar = new TitleBar(Text);
+            if (bar == null) bar = titleBar ?? new TitleBar(Text);
+            if (titleBar != null && titleBar != bar && titleBar.Figure != null) titleBar.Figure.Remove(titleBar);
             if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
+            if (bar.Icon == null && Icon != null) bar.Icon = Icon;
             titleBar = bar;
             Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
             host.RequestRedraw();
             return bar;
+        }
+
+        /// <summary>Gives the window Windows' own title bar and border back, and takes the figure's bar away.</summary>
+        public void UseNativeTitleBar()
+        {
+            if (titleBar == null) return;
+            if (titleBar.Figure != null) titleBar.Figure.Remove(titleBar);
+            titleBar = null;
+            Win32.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_FRAMECHANGED);
+            host.RequestRedraw();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnIconChanged()
+        {
+            if (titleBar != null) { titleBar.Icon = Icon; host.RequestRedraw(); }
         }
 
         /// <summary>Fills the screen with the window, or puts it back (Escape also leaves).</summary>

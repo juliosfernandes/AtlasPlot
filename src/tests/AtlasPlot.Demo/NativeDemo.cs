@@ -10,7 +10,7 @@ namespace AtlasPlot.Demo
 {
     /// <summary>
     /// A recipe in a native window (AtlasPlot.Native: Win32 alone, no Windows Forms):
-    /// <c>--native [recipe-slug] [titlebar]</c> opens it, with the figure's own title bar when asked;
+    /// <c>--native [recipe-slug] [nativebar]</c> opens it, with Windows' title bar instead of the figure's when asked;
     /// <c>--native-smoke out.png [Auto|OpenGL|Skia]</c> is the CI's check of the native window.
     /// </summary>
     internal static class NativeDemo
@@ -22,7 +22,7 @@ namespace AtlasPlot.Demo
             string slug = args.Length > 1 ? args[1] : Start;
             Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug) ?? Recipes.All.First(r => r.Slug == Start);
             var form = new FigureForm("AtlasPlot · " + recipe.Title, 1100, 760, recipe.CreateFigure());
-            if (args.Contains("titlebar")) form.UseFigureTitleBar();
+            if (args.Contains("nativebar")) form.UseNativeTitleBar();
             form.Text += " · " + form.RendererInfo;
             NativeApplication.Run(form);
             return 0;
@@ -42,6 +42,12 @@ namespace AtlasPlot.Demo
 
         [DllImport("user32.dll")]
         private static extern bool SetCursorPos(int x, int y);
+
+        [DllImport("user32.dll")]
+        private static extern bool SystemParametersInfo(uint action, uint param, ref int value, uint winIni);
+
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfo")]
+        private static extern bool SystemParametersInfoSet(uint action, uint param, IntPtr value, uint winIni);
 
         [DllImport("kernel32.dll")]
         private static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
@@ -171,6 +177,14 @@ namespace AtlasPlot.Demo
                     form.Redraw();
                     await Task.Delay(200);
                     // a border dragged with the mouse: Windows' sizing loop; the window must paint as it goes
+                    // (with "show window contents while dragging", which a server may have off: then Windows draws an
+                    // outline and sizes the window once at the end)
+                    int fullDrag = 0;
+                    SystemParametersInfo(0x26, 0, ref fullDrag, 0);   // SPI_GETDRAGFULLWINDOWS
+                    if (fullDrag == 0) SystemParametersInfoSet(0x25, 1, IntPtr.Zero, 0);   // SPI_SETDRAGFULLWINDOWS, for this session
+                    int sizes = 0;
+                    EventHandler countSizes = (s, e) => sizes++;
+                    form.Resize += countSizes;
                     NativeRect before = form.Bounds;
                     long framesAtStart = form.FrameCount;
                     var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -187,6 +201,7 @@ namespace AtlasPlot.Demo
                     mouse_event(0x4, 0, 0, 0, UIntPtr.Zero);   // left up
                     await Task.Delay(300);
                     long resizeFrames = form.FrameCount - framesAtStart;
+                    form.Resize -= countSizes;
                     NativeRect after = form.Bounds;
                     double resizeSeconds = clock.Elapsed.TotalSeconds;
                     bool resized = after.Width < before.Width - 100;
@@ -201,8 +216,8 @@ namespace AtlasPlot.Demo
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
                         + "modal dialog: " + answer + ", owner enabled after: " + ownerEnabled + "\r\n"
                         + "DPI scale: " + form.DpiScale + "\r\n"
-                        + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {2} frames in {3:0.0} s{4}",
-                            before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)") + "\r\n"
+                        + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {5} sizes, {2} frames in {3:0.0} s{4} (full window drag was {6})",
+                            before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + "\r\n"
                         + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
                         + "pasted image width: " + pastedWidth + " (123 expected)\r\n"
                         + "drawn at half size and stretched, vsync on: " + (stretchedOk ? "ok" : "FAILED") + "\r\n"
