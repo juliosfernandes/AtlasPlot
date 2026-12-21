@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Controls and clickable plottables
 
@@ -14,12 +14,15 @@ Recipes on this page:
 - [Sliders](#controls-sliders)
 - [A drawn context menu](#controls-drawn-context-menu)
 - [A menu bar and a dropdown](#controls-menu-bar-and-dropdown)
+- [Menu bars on any side](#controls-menu-bars-on-sides)
 - [A settings panel on hover](#controls-settings-panel)
 - [Panel styles](#controls-panel-styles)
 - [Frosted glass](#controls-frosted-glass)
 - [An interactive legend](#controls-interactive-legend)
 - [A long list](#controls-long-list)
 - [The figure as a tree](#controls-figure-tree)
+- [A file explorer](#controls-file-explorer)
+- [Resize the columns](#controls-resize-columns)
 - [Choices: segmented, combo box, radio](#controls-choices)
 - [Tooltips, a range and a number](#controls-tooltips-range-number)
 - [Tabs in a panel](#controls-panel-tabs)
@@ -27,6 +30,20 @@ Recipes on this page:
 - [Text fields](#controls-text-fields)
 - [Progress](#controls-progress)
 - [A color panel](#controls-color-panel-recipe)
+- [A dark theme and tooltips](#controls-dark-theme)
+- [A title bar](#controls-title-bar-recipe)
+- [A control of your own](#controls-own-control)
+- [Knobs and gauges](#controls-knobs-and-gauges)
+- [A search box](#controls-search-box-recipe)
+- [Chips](#controls-chips-recipe)
+- [A date picker](#controls-date-picker-recipe)
+- [An editable grid](#controls-data-grid-recipe)
+- [A view cube](#controls-view-cube-recipe)
+- [A navigation pad](#controls-navigation-pad-recipe)
+- [An overview navigator](#controls-overview-navigator-recipe)
+- [A status bar](#controls-status-bar-recipe)
+- [Color range and colormaps](#controls-color-range)
+- [A legend view](#controls-legend-view-recipe)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -212,7 +229,7 @@ for (int i = 0; i < styles.Length; i++)
     for (int on = 0; on < 2; on++)
     {
         var toggle = new ToggleSwitch(styles[i].Item1 + (on == 1 ? " (on)" : ""), on == 1) { Style = styles[i].Item2 };
-        toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Text + (((ToggleSwitch)sender).IsOn ? " on" : " off");
+        toggle.Toggled += (sender, e) => figure.Title = ((ToggleSwitch)sender).Label + (((ToggleSwitch)sender).IsOn ? " on" : " off");
         figure.Add(toggle, new FigureRect(0.08 + 0.46 * on, 0.03 + 0.125 * i, 0.4, 0.1));
     }
 figure.Add(new ToggleSwitch("Disabled") { IsEnabled = false }, new FigureRect(0.08, 0.03 + 0.125 * 6, 0.4, 0.1));
@@ -220,7 +237,7 @@ figure.Add(new ToggleSwitch("Disabled (on)", true) { IsEnabled = false, Style = 
 
 var input = figure.Input;
 Simulate.Move(input, new Pixel(1, 1));   // lays the figure out: the toggles know where they are
-ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Text == "Fluent");
+ToggleSwitch fluent = figure.Elements.OfType<ToggleSwitch>().First(t => t.Label == "Fluent");
 var onFluent = new Pixel(fluent.LastRect.Left + 20, (fluent.LastRect.Top + fluent.LastRect.Bottom) / 2);
 Simulate.Move(input, onFluent);
 Simulate.Click(input, onFluent);   // flips it on: the title says so
@@ -246,7 +263,7 @@ var amplitude = new Slider("Amplitude", 0, 3, 2) { Style = SliderStyle.Modern() 
 var frequency = new Slider("Frequency", 0.1, 3, 1) { Style = SliderStyle.Material() };
 var phase = new Slider("Phase", 0, 6.28, 0) { Style = SliderStyle.Minimal() };
 var harmonics = new Slider("Harmonics", 1, 7, 1) { Step = 1, TickCount = 7, Style = SliderStyle.Bar() };
-var offset = new Slider("Offset", -1, 1, 0) { IsVertical = true, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
+var offset = new Slider("Offset", -1, 1, 0) { Orientation = Orientation.Vertical, Style = SliderStyle.Modern(new Color(22, 163, 74)) };
 Action update = () =>
 {
     for (int i = 0; i < ys.Length; i++)
@@ -309,7 +326,7 @@ Simulate.Move(input, Center(popup.ItemRect("Red")));
 
 ## A menu bar and a dropdown
 
-MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle; here the View menu is open and the mouse is on Grid.
+MenuBar draws a bar of menus (File, Edit, View...) whose items are FigureMenuItem.Submenu; with a menu open, moving along the bar switches menus. MenuButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.
 
 <img src="../images/cookbook/controls-menu-bar-and-dropdown.png" alt="A menu bar and a dropdown">
 
@@ -329,9 +346,9 @@ var bar = new MenuBar(
         FigureMenuItem.Separator(),
         new FigureMenuItem("Autoscale", null) { Shortcut = "Home" }),
     FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
-figure.Add(bar, new FigureRect(0, 0, 1, 0.075));
+figure.Add(bar, DockPlacement.Top);
 
-Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0.08, 1, 0.92));
+Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var colormap = new MenuButton("Colormap", new FigureMenuItem("Viridis", null), new FigureMenuItem("Turbo", null), new FigureMenuItem("Gray", null))
 {
@@ -344,6 +361,37 @@ var input = figure.Input;
 input.Process(new MouseMove(new Pixel(1, 1)));   // lays the figure out
 PopupMenu view = bar.OpenMenu(2);                // what a click on "View" does
 Simulate.Move(input, Center(view.ItemRect("Grid")));
+```
+
+<a id="controls-menu-bars-on-sides"></a>
+
+## Menu bars on any side
+
+A MenuBar follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, DockSide.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.
+
+<img src="../images/cookbook/controls-menu-bars-on-sides.png" alt="Menu bars on any side">
+
+<sub>[PNG](../images/cookbook/controls-menu-bars-on-sides.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarsOnSides`</sub>
+
+```cs
+var side = new MenuBar(
+    FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
+    FigureMenuItem.Submenu("View",
+        new FigureMenuItem("Grid", null) { IsChecked = true },
+        new FigureMenuItem("Legend", null) { IsChecked = false },
+        FigureMenuItem.Submenu("Theme", new FigureMenuItem("Light", null), new FigureMenuItem("Dark", null))),
+    FigureMenuItem.Submenu("Tools", new FigureMenuItem("Measure", null)),
+    FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
+figure.Add(side, DockPlacement.Left);
+var bottom = new MenuBar(
+    FigureMenuItem.Submenu("Data", new FigureMenuItem("Import…", null), new FigureMenuItem("Export…", null)),
+    FigureMenuItem.Submenu("Plot", new FigureMenuItem("Line", null), new FigureMenuItem("Bars", null), new FigureMenuItem("Scatter", null)));
+figure.Add(bottom, DockPlacement.Bottom);
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+side.OpenMenu(1);
 ```
 
 <a id="controls-settings-panel"></a>
@@ -590,6 +638,101 @@ Simulate.Click(input, Center(r));                                               
 Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
 ```
 
+<a id="controls-file-explorer"></a>
+
+## A file explorer
+
+An example only (made with no file system): a TreeView with columns, as Windows Explorer shows a folder in details view. Each ViewItem has an Icon, here SVG text, and folders also an ExpandedIcon, shown while they are open; the columns hold the metadata (date modified, type, size), sizes aligned right. A double click or the arrow opens a folder; the bar above shows the path of the selected item.
+
+<img src="../images/cookbook/controls-file-explorer.png" alt="A file explorer">
+
+<sub>[PNG](../images/cookbook/controls-file-explorer.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FileExplorer`</sub>
+
+```cs
+IconSource folder = IconSource.FromSvg(FolderSvg), open = IconSource.FromSvg(OpenFolderSvg);
+IconSource text = FileIcon("#6B7280", "<path d='M6 15.5h8M6 17.5h6' stroke='#fff' stroke-width='1'/>");
+IconSource csv = FileIcon("#16A34A", "<path d='M6 15h8M6 17.5h8M10 13.5v6' stroke='#fff' stroke-width='0.9'/>");
+IconSource image = FileIcon("#7C3AED", "<path d='M5.5 19l3-3.2 2 2 2-1.6 2 2.8z' fill='#fff'/><circle cx='12.8' cy='14.8' r='1' fill='#fff'/>");
+IconSource pdf = FileIcon("#DC2626", "<path d='M6 15.5h8M6 17.5h5' stroke='#fff' stroke-width='1.2'/>");
+IconSource code = FileIcon("#2563EB", "<path d='M8.5 14.5l-2 2 2 2M11.5 14.5l2 2-2 2' fill='none' stroke='#fff' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/>");
+
+var tree = new TreeView();
+tree.Style.IconSize = 18;
+// on a narrow screen (a phone) the other columns give way, down to their MinWidth
+tree.Columns.Add(new ViewColumn("Name") { MinWidth = 140 });
+tree.Columns.Add(new ViewColumn("Date modified", 140) { MinWidth = 84 });
+tree.Columns.Add(new ViewColumn("Type", 135) { MinWidth = 70 });
+tree.Columns.Add(new ViewColumn("Size", 85, alignRight: true) { MinWidth = 72 });
+
+Func<ViewItem, string, string, ViewItem> dir = (parent, name, date) =>
+{
+    var item = new ViewItem(name, date, "File folder", "") { Icon = folder, ExpandedIcon = open };
+    if (parent == null) tree.Items.Add(item); else parent.Add(item);
+    return item;
+};
+Func<ViewItem, string, string, string, string, IconSource, ViewItem> file = (parent, name, date, type, size, icon) =>
+    parent.Add(new ViewItem(name, date, type, size) { Icon = icon });
+
+ViewItem project = dir(null, "Weather station 2026", "12/18/2026 16:42");
+project.IsExpanded = true;
+ViewItem data = dir(project, "Data", "12/18/2026 16:40");
+data.IsExpanded = true;
+ViewItem runs = dir(data, "Readings", "12/17/2026 09:15");
+file(runs, "run_001.csv", "12/15/2026 10:03", "CSV file", "1,284 KB", csv);
+file(runs, "run_002.csv", "12/15/2026 10:41", "CSV file", "1,311 KB", csv);
+file(data, "calibration.csv", "12/12/2026 14:20", "CSV file", "48 KB", csv);
+file(data, "sensors.txt", "12/10/2026 08:55", "Text document", "3 KB", text);
+ViewItem figures = dir(project, "Figures", "12/18/2026 16:41");
+figures.IsExpanded = true;
+file(figures, "temperature_trend.png", "12/18/2026 16:41", "PNG image", "212 KB", image);
+file(figures, "pressure_map.png", "12/18/2026 16:39", "PNG image", "540 KB", image);
+dir(project, "Scripts", "12/16/2026 11:02").Add(new ViewItem("analysis.py", "12/16/2026 11:02", "Python file", "9 KB") { Icon = code });
+file(project, "report.pdf", "12/18/2026 17:05", "PDF document", "2,906 KB", pdf);
+file(project, "notes.txt", "12/14/2026 19:30", "Text document", "1 KB", text);
+dir(null, "Archive", "11/30/2026 12:00").Add(new ViewItem("2025.zip", "11/30/2026 12:00", "Compressed folder", "88,120 KB") { Icon = text });
+
+var path = new TextLabel("Weather station 2026") { FontSize = 13 };
+figure.Add(path, new FigureRect(0.02, 0.01, 0.96, 0.07));
+figure.Add(tree, new FigureRect(0.02, 0.08, 0.96, 0.9));
+
+// the path of the selected item, as in the address bar
+tree.SelectionChanged += (sender, e) =>
+{
+    var names = new System.Collections.Generic.List<string>();
+    for (ViewItem item = tree.SelectedItem; item != null; item = Parent(tree, item)) names.Insert(0, item.Text);
+    path.Text = string.Join("  >  ", names);   // redrawn with the click that selected it
+};
+tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
+```
+
+<a id="controls-resize-columns"></a>
+
+## Resize the columns
+
+The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, ViewColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.
+
+<img src="../images/cookbook/controls-resize-columns.png" alt="Resize the columns">
+
+<sub>[PNG](../images/cookbook/controls-resize-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ResizeColumns`</sub>
+
+```cs
+var list = new ListView();
+list.Columns.Add(new ViewColumn("Name", 170));
+list.Columns.Add(new ViewColumn("Value", 80, alignRight: true));
+list.Columns.Add(new ViewColumn("Unit", 70) { CanResize = false });   // this one keeps its width
+ViewItem first = list.Add("Air temperature", "21.4", "°C");
+list.Add("Relative humidity", "63", "%");
+list.Add("Wind speed", "4.2", "m/s");
+list.Add("Air pressure", "1013", "hPa");
+figure.Add(list, new FigureRect(0.05, 0.05, 0.9, 0.5));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+var line = new Pixel(list.CellRect(first, 1).Left, list.LastRect.Top + 12);
+Simulate.Move(input, line);
+Simulate.Drag(input, line, new Pixel(line.X + 110, line.Y));
+```
+
 <a id="controls-choices"></a>
 
 ## Choices: segmented, combo box, radio
@@ -610,7 +753,7 @@ var heatmap = axes.Plot.Add.Heatmap(data);
 axes.Plot.Axes.Margins(0, 0);
 
 var tool = new SegmentedControl("Pan", "Zoom", "Select");
-tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedSegment;
+tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedOption;
 figure.Add(tool, new FigureRect(0.02, 0.01, 0.42, 0.08));
 figure.Add(new SegmentedControl("2D", "3D") { Style = SegmentedStyle.Accent() }, new FigureRect(0.47, 0.01, 0.2, 0.08));
 figure.Add(new SegmentedControl("Day", "Week", "Month") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 }, new FigureRect(0.7, 0.01, 0.28, 0.08));
@@ -754,7 +897,7 @@ TextField is a one-line text field: a click puts the caret in it (it takes the k
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0.42, 0, 0.58, 1));
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2));
-string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity", "Vorticity", "Volume" };
+string[] names = { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume" };
 var list = new ListView();
 Action filter = null;
 var search = new TextField(null) { Placeholder = "Filter…" };
@@ -820,6 +963,378 @@ var panel = new ColorPanel(new Color(22, 163, 74));
 panel.ColorChanged += (sender, e) => line.Color = panel.Color;
 line.Color = panel.Color;
 figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
+```
+
+<a id="controls-dark-theme"></a>
+
+## A dark theme and tooltips
+
+figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.
+
+<img src="../images/cookbook/controls-dark-theme.png" alt="A dark theme and tooltips">
+
+<sub>[PNG](../images/cookbook/controls-dark-theme.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DarkTheme`</sub>
+
+```cs
+figure.Background = new Color(17, 24, 39);
+var table = new TableLayout(new[] { TableSize.Auto, TableSize.Pixels(240) }, Enumerable.Repeat(TableSize.Auto, 7).ToArray()) { Padding = 16, RowSpacing = 10 };
+string[] labels = { "Grid", "Width", "Mode", "Color", "Name", "Units", "Export" };
+FigureElement[] controls =
+{
+    new ToggleSwitch(null, true),
+    new Slider(null, 0, 10, 4) { ToolTip = "The line width, in pixels" },
+    new SegmentedControl("Line", "Area", "Bars"),
+    new ColorPicker(null, new Color(96, 165, 250)),
+    new TextField(null, "Pressure"),
+    new ComboBox("SI", "Imperial"),
+    new Button("Export…") { IsEnabled = false, ToolTip = "Nothing to export yet" },
+};
+for (int r = 0; r < labels.Length; r++)
+{
+    figure.Add(new TextLabel(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
+    CellAlignment across = controls[r] is ToggleSwitch ? CellAlignment.Start : CellAlignment.Stretch;
+    figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
+}
+figure.ApplyWidgetTheme(WidgetTheme.Dark);
+figure.Tooltips().Delay = 0;   // at once in the picture
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Move(figure.Input, Center(controls[1].LastRect));
+```
+
+<a id="controls-title-bar-recipe"></a>
+
+## A title bar
+
+TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.
+
+<img src="../images/cookbook/controls-title-bar-recipe.png" alt="A title bar">
+
+<sub>[PNG](../images/cookbook/controls-title-bar-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TitleBarRecipe`</sub>
+
+```cs
+var bar = new TitleBar("Data viewer — sample.csv")
+{
+    Icon = AtlasPlot.Icons.IconSource.FromResource(typeof(SampleData).Assembly, "icon-weather.svg"),
+    Style = TitleBarStyle.Accent(),
+};
+figure.Add(bar, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
+```
+
+<a id="controls-own-control"></a>
+
+## A control of your own
+
+A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, such as an event you raise. Here the mouse is on the cell 2C.
+
+<img src="../images/cookbook/controls-own-control.png" alt="A control of your own">
+
+<sub>[PNG](../images/cookbook/controls-own-control.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.OwnControl`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(ScottPlot.Generate.RandomWalk(1000000));
+var grid = figure.Add(new CellGrid(), new FigureRect(0.06, 0.06, 0.3, 0.3));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+ScottPlot.PixelRect r = grid.LastRect;
+Simulate.Move(figure.Input, new Pixel(r.Left + r.Width * 2.5f / 4, r.Top + r.Height * 1.5f / 3));
+```
+
+<a id="controls-knobs-and-gauges"></a>
+
+## Knobs and gauges
+
+Knob is a rotary control: drag it up or down, or use the wheel and the arrow keys; a double click goes back to DefaultValue. Gauge shows a value on a dial with colored Zones and a needle (ShowNeedle false fills the arc instead). Here the knobs drive the gauges.
+
+<img src="../images/cookbook/controls-knobs-and-gauges.png" alt="Knobs and gauges">
+
+<sub>[PNG](../images/cookbook/controls-knobs-and-gauges.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.KnobsAndGauges`</sub>
+
+```cs
+var table = new TableLayout(new[] { TableSize.Star(), TableSize.Star(), TableSize.Star() }, new[] { TableSize.Star(), TableSize.Star() });
+var speed = new Gauge("speed", 0, 240, 0) { Unit = " km/h" };
+speed.Zones.Add(new GaugeZone(0, 160, new Color(34, 197, 94)));
+speed.Zones.Add(new GaugeZone(160, 200, new Color(234, 179, 8)));
+speed.Zones.Add(new GaugeZone(200, 240, new Color(239, 68, 68)));
+var load = new Gauge("load", 0, 100, 0) { Unit = "%", ShowNeedle = false, NeedleColor = new Color(37, 99, 235), TickCount = 5 };
+var temperature = new Gauge("temperature", -20, 120, 0) { Unit = " °C" };
+temperature.Zones.Add(new GaugeZone(90, 120, new Color(239, 68, 68)));
+figure.Add(speed, table.Cell(0, 0));
+figure.Add(load, table.Cell(0, 1));
+figure.Add(temperature, table.Cell(0, 2));
+
+var throttle = new Knob("Throttle", 0, 240, 150) { Unit = "" };
+var cpu = new Knob("CPU", 0, 100, 64) { Step = 1, Unit = "%", FillColor = new Color(124, 58, 237) };
+var heat = new Knob("Heat", -20, 120, 72) { Step = 1, Unit = "°", FillColor = new Color(234, 88, 12) };
+throttle.ValueChanged += (s, e) => speed.Value = throttle.Value;
+cpu.ValueChanged += (s, e) => load.Value = cpu.Value;
+heat.ValueChanged += (s, e) => temperature.Value = heat.Value;
+speed.Value = throttle.Value; load.Value = cpu.Value; temperature.Value = heat.Value;
+figure.Add(throttle, table.Cell(1, 0, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+figure.Add(cpu, table.Cell(1, 1, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+figure.Add(heat, table.Cell(1, 2, horizontal: CellAlignment.Center, vertical: CellAlignment.Center));
+```
+
+<a id="controls-search-box-recipe"></a>
+
+## A search box
+
+SearchBox suggests as it is typed in (autocomplete): the Items that contain the text, matching part in bold, or what SuggestionProvider returns. ↑ and ↓ move through the list, Enter or a click chooses (SuggestionChosen), Escape closes it; the × clears the text. Here \"te\" was typed and ↓ pressed twice.
+
+<img src="../images/cookbook/controls-search-box-recipe.png" alt="A search box">
+
+<sub>[PNG](../images/cookbook/controls-search-box-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.SearchBoxRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginTop = 48;
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var search = new SearchBox("Find a series…");
+search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity", "Voltage", "Volume", "Water content" });
+search.SuggestionChosen += (s, e) => axes.Plot.Title(e.Suggestion);
+figure.Add(search, AnchorPlacement.TopLeft(260, 34, 6));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+Simulate.Click(input, Center(search.LastRect));
+input.Process(new TextInput("t"));
+input.Process(new TextInput("e"));
+Simulate.Key(input, Key.Down, Center(search.LastRect));
+Simulate.Key(input, Key.Down, Center(search.LastRect));
+```
+
+<a id="controls-chips-recipe"></a>
+
+## Chips
+
+ChipGroup shows chips (tags, filters) that flow in rows: a click selects or unselects one (SelectionMode), the × of a removable one removes it; SelectionChanged and ChipRemoved tell what happened. Here filters with colored dots select which series show, and removable tags below.
+
+<img src="../images/cookbook/controls-chips-recipe.png" alt="Chips">
+
+<sub>[PNG](../images/cookbook/controls-chips-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.ChipsRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginTop = 92;
+var filters = new ChipGroup();
+for (int k = 0; k < 4; k++)
+{
+    var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + k * 0.6, phase: k * 0.7));
+    Chip chip = filters.Add("Sensor " + (k + 1));
+    chip.Swatch = signal.Color;
+    chip.Tag = signal;
+    chip.IsSelected = k != 1;
+    signal.IsVisible = chip.IsSelected;
+}
+filters.SelectionChanged += (s, e) => { foreach (Chip c in filters.Chips) ((ScottPlot.IPlottable)c.Tag).IsVisible = c.IsSelected; };
+figure.Add(filters, AnchorPlacement.Top(float.NaN, 8));
+var tags = new ChipGroup { SelectionMode = SelectionMode.None };
+foreach (string t in new[] { "calibrated", "2026", "lab B", "draft" }) tags.Add(t, canRemove: true);
+var below = AnchorPlacement.Top(float.NaN, 8);
+below.MarginTop = 48;
+figure.Add(tags, below);
+```
+
+<a id="controls-date-picker-recipe"></a>
+
+## A date picker
+
+DatePicker shows a date (and with ShowTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (ValueChanged); the arrow keys move the day. CalendarPanel is the calendar alone, to keep in a figure.
+
+<img src="../images/cookbook/controls-date-picker-recipe.png" alt="A date picker">
+
+<sub>[PNG](../images/cookbook/controls-date-picker-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DatePickerRecipe`</sub>
+
+```cs
+var picker = new DatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowTime = true };
+figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
+var calendar = new CalendarPanel(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
+figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
+```
+
+<a id="controls-data-grid-recipe"></a>
+
+## An editable grid
+
+DataGrid is a ListView whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditing can check it first (here a value must be a number) or refuse it; CellEdited tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.
+
+<img src="../images/cookbook/controls-data-grid-recipe.png" alt="An editable grid">
+
+<sub>[PNG](../images/cookbook/controls-data-grid-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DataGridRecipe`</sub>
+
+```cs
+var grid = new DataGrid(
+    new ViewColumn("Parameter", 150) { IsReadOnly = true },
+    new ViewColumn("Value", 110, alignRight: true),
+    new ViewColumn("Unit"));
+grid.Add("Length", "12.5", "m");
+grid.Add("Diameter", "0.3", "m");
+grid.Add("Flow speed", "2.4", "m/s");
+grid.Add("Density", "998", "kg/m³");
+grid.Add("Slope", "4", "°");
+grid.CellEditing += (s, e) =>
+{
+    double v;
+    if (e.Column == 1 && !double.TryParse(e.NewText, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) e.Cancel = true;
+};
+figure.Add(grid, AnchorPlacement.Fill(10));
+Simulate.Move(figure.Input, new Pixel(1, 1));
+grid.BeginEdit(grid.Items[1], 1);
+```
+
+<a id="controls-view-cube-recipe"></a>
+
+## A view cube
+
+ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view. The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.
+
+<img src="../images/cookbook/controls-view-cube-recipe.png" alt="A view cube">
+
+<sub>[PNG](../images/cookbook/controls-view-cube-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ViewCubeRecipe`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+ViewCube cube = ViewCube.AddTo(axes);
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+ScottPlot.PixelRect r = cube.LastRect;
+Simulate.Move(input, new Pixel(r.Left + r.Width * 0.6f, r.Top + r.Height * 0.36f));
+```
+
+<a id="controls-navigation-pad-recipe"></a>
+
+## A navigation pad
+
+NavigationPad.AddTo(axes) puts on-screen navigation in a corner of an axes, for a touch screen: the joystick turns a 3D view (pans a 2D one) while it is held, faster the farther it is pushed; the arrows pan; + and − zoom while pressed; the house resets the view. It works with any axes through IRotatable, IPannable, IZoomable and IAutoScalable.
+
+<img src="../images/cookbook/controls-navigation-pad-recipe.png" alt="A navigation pad">
+
+<sub>[PNG](../images/cookbook/controls-navigation-pad-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.NavigationPadRecipe`</sub>
+
+```cs
+Axes3D space = figure.AddAxes3D(new FigureRect(0, 0, 0.55, 1));
+space.Plot.Add.Function((x, y) => Math.Exp(-(x * x + y * y) / 4) * Math.Cos(x * 2), -4, 4, -4, 4);
+NavigationPad.AddTo(space);
+Axes2D plane = figure.AddAxes2D(new FigureRect(0.57, 0, 0.43, 1));
+plane.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+NavigationPad.AddTo(plane);
+```
+
+<a id="controls-overview-navigator-recipe"></a>
+
+## An overview navigator
+
+OverviewNavigator.AddTo(main, overview) draws a window over a small overview plot of the whole data that shows and sets the X range of the main plot, as the range selectors of signal and financial charts do: drag the window, drag its edges, or click beside it. Panning or zooming the main plot moves the window.
+
+<img src="../images/cookbook/controls-overview-navigator-recipe.png" alt="An overview navigator">
+
+<sub>[PNG](../images/cookbook/controls-overview-navigator-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.OverviewNavigatorRecipe`</sub>
+
+```cs
+var random = new Random(4);
+double[] ys = new double[5000];
+double y = 0;
+for (int i = 0; i < ys.Length; i++) { y += random.NextDouble() - 0.5; ys[i] = y + 3 * Math.Sin(i / 300.0); }
+Axes2D main = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.74));
+main.Plot.Add.Signal(ys);
+Axes2D overview = figure.AddAxes2D(new FigureRect(0, 0.76, 1, 0.24));
+overview.Plot.Add.Signal(ys);
+overview.Plot.Axes.Margins(0, 0.1);
+main.Plot.Axes.SetLimitsX(1800, 2600);
+OverviewNavigator.AddTo(main, overview);
+```
+
+<a id="controls-status-bar-recipe"></a>
+
+## A status bar
+
+StatusBar.AddTo(figure) puts a bar along the bottom of the figure: at the left what is under the mouse (the coordinates in a 2D axes, the point hit in a 3D axes; PointerText to say it your way), at the right the texts of Items, which the application keeps up to date. The mouse is over the plot.
+
+<img src="../images/cookbook/controls-status-bar-recipe.png" alt="A status bar">
+
+<sub>[PNG](../images/cookbook/controls-status-bar-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.StatusBarRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginBottom = 30;
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+StatusBar status = StatusBar.AddTo(figure);
+status.Items.Add("Tool: Pan");
+status.Items.Add("200 points");
+status.Items.Add("Zoom 100%");
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Move(figure.Input, new Pixel(260, 180));
+```
+
+<a id="controls-color-range"></a>
+
+## Color range and colormaps
+
+ColorRangeBar is an interactive colorbar: drag its handles to set the range the colors spread over (the colors hold beyond it), drag between them to move it, double click to reset; RangeChanged tells when, here to set the heatmap's ManualRange. ColormapPicker is a combo box of colormaps shown with their gradients.
+
+<img src="../images/cookbook/controls-color-range.png" alt="Color range and colormaps">
+
+<sub>[PNG](../images/cookbook/controls-color-range.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ColorRange`</sub>
+
+```cs
+var data = new double[60, 80];
+for (int r = 0; r < 60; r++)
+    for (int c = 0; c < 80; c++)
+        data[r, c] = Math.Sin(c / 9.0) * Math.Cos(r / 7.0) * 10 + r * 0.1;
+Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
+((AnchorPlacement)axes.Placement).MarginRight = 110;
+((AnchorPlacement)axes.Placement).MarginTop = 46;
+var heatmap = axes.Plot.Add.Heatmap(data);
+axes.Plot.Axes.Margins(0, 0);
+
+var picker = new ColormapPicker();
+figure.Add(picker, AnchorPlacement.TopLeft(margin: 6));
+heatmap.Colormap = picker.Colormap;
+var bar = new ColorRangeBar(picker.Colormap, -10, 16) { Label = "value" };
+figure.Add(bar, new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right | AnchorEdges.Bottom, 96) { MarginTop = 46, MarginRight = 6, MarginBottom = 10 });
+picker.SelectionChanged += (sender, e) => { heatmap.Colormap = picker.Colormap; bar.Colormap = picker.Colormap; };
+bar.RangeChanged += (sender, e) => heatmap.ManualRange = new ScottPlot.Range(bar.LowerValue, bar.UpperValue);
+bar.SetRange(-4, 9);
+```
+
+<a id="controls-legend-view-recipe"></a>
+
+## A legend view
+
+LegendView is a legend as a list control for a 2D or 3D axes: a row for each plottable with a legend text, its color, and a check box that shows and hides it; it follows the axes as plottables come and go. PlottableHovered tells which one the mouse is on: here it is drawn thicker. The second series was unchecked; the mouse is on the third.
+
+<img src="../images/cookbook/controls-legend-view-recipe.png" alt="A legend view">
+
+<sub>[PNG](../images/cookbook/controls-legend-view-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.LegendViewRecipe`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+for (int k = 0; k < 4; k++)
+{
+    var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + k * 0.6, phase: k * 0.7));
+    signal.LegendText = "Sensor " + (k + 1);
+    signal.LineWidth = 1.5f;
+}
+var legend = new LegendView(axes);
+legend.PlottableHovered += (sender, e) =>
+{
+    foreach (var s in axes.Plot.GetPlottables().OfType<ScottPlot.Plottables.Signal>()) s.LineWidth = s == e.Plottable ? 4 : 1.5f;
+};
+figure.Add(legend, new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right) { Parent = axes }.WithMargin(10));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));
+ScottPlot.PixelRect second = legend.ItemRect(legend.Items[1]);
+Simulate.Click(input, new Pixel(second.Left + 16, (second.Top + second.Bottom) / 2));
+Simulate.Move(input, new Pixel(second.Left + 80, (second.Top + second.Bottom) / 2 + 28));
 ```
 
 ---

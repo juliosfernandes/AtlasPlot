@@ -256,4 +256,4 @@ toasts.Show("Could not reach the server", ToastKind.Error, 0, "Retry", null);
 
 ---
 
-← [Animations](animations.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Controls and clickable plottables](controls.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
