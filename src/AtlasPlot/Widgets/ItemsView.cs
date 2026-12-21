@@ -103,7 +103,9 @@ namespace AtlasPlot.Widgets
 
         /// <summary>
         /// True (default): the user changes a column's width by dragging the line at its right end in the header (each
-        /// <see cref="ViewColumn.CanResize"/> may still say no). False: the columns keep the widths given.
+        /// <see cref="ViewColumn.CanResize"/> may still say no): the line follows the pointer, the next column giving or
+        /// taking the room (with no filling column, the columns after it move along). False: the columns keep the widths
+        /// given.
         /// </summary>
         public bool CanResizeColumns { get; set; } = true;
 
@@ -358,22 +360,32 @@ namespace AtlasPlot.Widgets
             return Columns[c].Width > 0 || (c + 1 < Columns.Count && Columns[c + 1].Width > 0 && Columns[c + 1].CanResize);
         }
 
+        // the dragged line follows the pointer: the column on its left grows by what the one on its right gives (a
+        // filling column's width follows by itself); with no filling column, the columns after it move along
         private void Resize(float dx)
         {
             int c = resizing;
             float[] w = resizeWidths;
-            int fill = -1;
-            for (int k = 0; k < Columns.Count; k++) if (Columns[k].Width <= 0 && k != c) { fill = k; break; }
-            if (Columns[c].Width > 0)
+            ViewColumn left = Columns[c], right = Columns[c + 1];
+            bool anyFill = Columns.Any(k => k.Width <= 0);
+            bool rightGives = right.Width <= 0 || right.CanResize;
+            if (left.Width <= 0)
             {
-                // a filling column keeps its least width
-                if (fill >= 0) dx = Math.Min(dx, w[fill] - Columns[fill].MinWidth);
-                Columns[c].Width = Math.Max(Columns[c].MinWidth, w[c] + dx);
+                dx = Math.Max(Math.Min(dx, w[c + 1] - right.MinWidth), left.MinWidth - w[c]);
+                right.Width = w[c + 1] - dx;
+            }
+            else if (!anyFill || !rightGives)
+            {
+                // no room to take on the right: this column alone changes (a filling one, if any, gives the room)
+                int fill = Columns.FindIndex(k => k.Width <= 0);
+                if (fill >= 0) dx = Math.Min(dx, w[fill] - Math.Max(30, Columns[fill].MinWidth));
+                left.Width = Math.Max(left.MinWidth, w[c] + dx);
             }
             else
             {
-                dx = Math.Max(dx, Columns[c].MinWidth - w[c]);
-                Columns[c + 1].Width = Math.Max(Columns[c + 1].MinWidth, w[c + 1] - dx);
+                dx = Math.Max(Math.Min(dx, w[c + 1] - Math.Max(30, right.MinWidth)), left.MinWidth - w[c]);
+                left.Width = w[c] + dx;
+                if (right.Width > 0) right.Width = w[c + 1] - dx;
             }
         }
 
@@ -669,6 +681,17 @@ namespace AtlasPlot.Widgets
             using (SKPaint fill = ControlPainter.Fill(s.HeaderFillColor)) canvas.DrawRect(band, fill);
             using (var line = new SKPaint { Color = ControlPainter.Sk(s.BorderColor), StrokeWidth = 1 })
                 canvas.DrawLine(box.Left, (float)Math.Round(content.Top) - 0.5f, box.Right, (float)Math.Round(content.Top) - 0.5f, line);
+            // a short line between two headers, where a drag resizes them (the rows have none)
+            if (s.HeaderSeparatorColor.A > 0 && Columns.Count > 1)
+                using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1, IsAntialias = false })
+                {
+                    float inset = Math.Max(4, (content.Top - band.Top) * 0.25f);
+                    for (int c = 0; c + 1 < Columns.Count; c++)
+                    {
+                        float x = (float)Math.Round(edges[c + 1]) - 0.5f;
+                        canvas.DrawLine(x, band.Top + inset, x, content.Top - inset, line);
+                    }
+                }
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize - 1, true, s.HeaderTextColor))
                 for (int c = 0; c < Columns.Count; c++)
                     DrawCell(canvas, Columns[c].Header, edges[c] + s.PaddingX, edges[c + 1] - s.PaddingX, (band.Top + s.Inset + content.Top) / 2, Columns[c].AlignRight, text);
