@@ -10,7 +10,8 @@ namespace AtlasPlot.Demo
 {
     /// <summary>
     /// A recipe in a native window (AtlasPlot.Native: Win32 alone, no Windows Forms):
-    /// <c>--native [recipe-slug] [nativebar]</c> opens it, with Windows' title bar instead of the figure's when asked;
+    /// <c>--native [recipe-slug] [nativebar] [skia|opengl]</c> opens it, with Windows' title bar instead of the figure's
+    /// and the renderer when asked, the renderer and the time of the frames in its title;
     /// <c>--native-smoke out.png [Auto|OpenGL|Skia]</c> is the CI's check of the native window.
     /// </summary>
     internal static class NativeDemo
@@ -21,9 +22,25 @@ namespace AtlasPlot.Demo
         {
             string slug = args.Length > 1 ? args[1] : Start;
             Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug) ?? Recipes.All.First(r => r.Slug == Start);
-            var form = new FigureForm("AtlasPlot · " + recipe.Title, 1100, 760, recipe.CreateFigure());
+            NativeRendering rendering = args.Contains("skia") ? NativeRendering.Skia : args.Contains("opengl") ? NativeRendering.OpenGL : NativeRendering.Auto;
+            var form = new FigureForm("AtlasPlot · " + recipe.Title, 1100, 760, recipe.CreateFigure(), rendering);
             if (args.Contains("nativebar")) form.UseNativeTitleBar();
-            form.Text += " · " + form.RendererInfo;
+            string title = "AtlasPlot · " + recipe.Title + " · " + form.RendererInfo;
+            form.Text = title;
+            // the time of the frames, twice a second: the slowest of the last half second and the last one
+            NativeApplication.BeginInvoke(async () =>
+            {
+                long frames = 0;
+                while (!form.IsDisposed)
+                {
+                    await Task.Delay(500);
+                    if (form.IsDisposed) break;
+                    long drawn = form.FrameCount - frames;
+                    frames = form.FrameCount;
+                    form.Text = title + string.Format(System.Globalization.CultureInfo.InvariantCulture, " · {0} frames/s · last {1:0.0} ms",
+                        drawn * 2, form.LastFrameMilliseconds);
+                }
+            });
             NativeApplication.Run(form);
             return 0;
         }

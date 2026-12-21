@@ -170,11 +170,10 @@ namespace AtlasPlot.Native
         public float MaxLayerScale { get; set; } = 2;
 
         /// <summary>
-        /// The pixels per figure pixel drawn on the CPU while the user drags a border (default 0.5): the figure is
-        /// softer for that moment and keeps up with the mouse; it is drawn sharp again when the border is let go.
-        /// 0 or less: always sharp.
+        /// The pixels per figure pixel drawn on the CPU while the user drags a border, softer for that moment and sharp
+        /// again when the border is let go (0.5 for half); 0 (the default): always sharp.
         /// </summary>
-        public float ResizeScale { get; set; } = 0.5f;
+        public float ResizeScale { get; set; }
 
         private float CpuScale
         {
