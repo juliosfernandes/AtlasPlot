@@ -87,6 +87,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="WglSurface.cs" />
     <Compile Include="Win32.cs" />
+    <Compile Include="WindowBorder.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
