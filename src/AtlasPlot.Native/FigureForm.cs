@@ -57,6 +57,8 @@ namespace AtlasPlot.Native
         private IntPtr savedStyle;
         private Win32.WINDOWPLACEMENT savedPlacement;
         private WglSurface gl;
+        private IntPtr glWindow;              // the child window OpenGL draws in, over the inside (see StartOpenGL)
+        private readonly Win32.WndProc glWindowProc;
         private GlFigureRenderer glRenderer;
         private NativeTextEditor editor;
         private TouchGestures touch;
@@ -83,6 +85,7 @@ namespace AtlasPlot.Native
             : base(text, width, height)
         {
             Rendering = rendering;
+            glWindowProc = GlWindowProc;
             scale = DpiScale;
             touch = new TouchGestures(host);
             host = new FigureHost(figure ?? new Figure());
@@ -235,11 +238,17 @@ namespace AtlasPlot.Native
             if (host == null) return;   // still being made
             int w = ClientWidth, h = ClientHeight;
             if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
+            if (glWindow != IntPtr.Zero && w > 0 && h > 0)
+                Win32.SetWindowPos(glWindow, IntPtr.Zero, 0, 0, w, h, Win32.SWP_NOMOVE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
             if (editor != null) editor.Place();
             RequestPaint();
             // while the user drags a border, Windows paints only when no mouse move waits, which is rarely: paint each
             // size now, or the window looks frozen until the mouse stops
-            if (IsSizing && Handle != IntPtr.Zero) Win32.UpdateWindow(Handle);
+            if (IsSizing && Handle != IntPtr.Zero)
+            {
+                Win32.UpdateWindow(Handle);
+                if (glWindow != IntPtr.Zero) Win32.UpdateWindow(glWindow);
+            }
         }
 
         /// <inheritdoc/>
@@ -267,11 +276,9 @@ namespace AtlasPlot.Native
                 if (!host.IsExporting && frozen != null) { frozen.Dispose(); frozen = null; }
                 if (WantsGlass() != glass) { ApplyFrameStyle(); if (glass) return; }   // a translucent background: the screen shows through
                 if (glass) return;   // a layered window paints through UpdateLayeredWindow
-                if (gl != null && !host.IsExporting)
-                {
-                    PaintOpenGL(w, h);
-                    return;
-                }
+                bool openGL = gl != null && !host.IsExporting;
+                ShowGlWindow(openGL);
+                if (openGL) return;   // the OpenGL child covers the inside and paints itself
                 if (host.IsExporting && pixels != IntPtr.Zero) DrawExportProgress(pixelWidth, pixelHeight);
                 else Render(w, h);
                 var header = new Win32.BITMAPINFOHEADER
@@ -301,7 +308,10 @@ namespace AtlasPlot.Native
         {
             try
             {
-                gl = WglSurface.Create(Handle);
+                // OpenGL draws in a child window over the inside, not in this one: a window whose pixel format OpenGL has
+                // set can never become layered (see-through) again, and the child can be hidden while this one is
+                glWindow = CreateChildWindow(Handle, ClientWidth, ClientHeight, glWindowProc);
+                gl = WglSurface.Create(glWindow);
                 gl.SetVSync(vsync);
                 if (!GL.IsLoaded) GL.Load(WglSurface.GetProcAddress);
                 string version = GL.GetString(0x1F02) ?? "";
@@ -324,7 +334,34 @@ namespace AtlasPlot.Native
             glRenderer = null;
             if (gl != null) gl.Dispose();
             gl = null;
+            if (glWindow != IntPtr.Zero) { Win32.DestroyWindow(glWindow); glWindow = IntPtr.Zero; }
             RendererInfo = "Skia";
+        }
+
+        // the OpenGL child: it paints the figure, and the mouse goes through it to this window
+        private IntPtr GlWindowProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
+        {
+            switch (msg)
+            {
+                case Win32.WM_NCHITTEST:
+                    return new IntPtr(-1);   // HTTRANSPARENT: the parent takes the input
+                case Win32.WM_ERASEBKGND:
+                    return new IntPtr(1);
+                case Win32.WM_PAINT:
+                    Win32.PAINTSTRUCT ps;
+                    Win32.BeginPaint(hWnd, out ps);
+                    try { if (gl != null && !host.IsExporting && !glass) PaintOpenGL(ClientWidth, ClientHeight); }
+                    finally { Win32.EndPaint(hWnd, ref ps); }
+                    return IntPtr.Zero;
+            }
+            return Win32.DefWindowProc(hWnd, msg, wParam, lParam);
+        }
+
+        // the OpenGL child shows while it draws: hidden while exporting (this window shows the frozen frame) or see-through
+        private void ShowGlWindow(bool on)
+        {
+            if (glWindow == IntPtr.Zero || Win32.IsWindowVisible(glWindow) == on) return;
+            Win32.ShowWindow(glWindow, on ? Win32.SW_SHOW : Win32.SW_HIDE);
         }
 
         private void PaintOpenGL(int w, int h)
@@ -849,6 +886,7 @@ namespace AtlasPlot.Native
                 // the frame shown meanwhile, drawn by Skia now (the context goes to the export's thread)
                 Render(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight));
                 gl.Release();
+                ShowGlWindow(false);   // this window shows the frozen frame meanwhile
             }
             Task export = host.ExportAsync(overlay, path, Math.Max(2, FigureWidth), Math.Max(2, FigureHeight), a => NativeApplication.BeginInvoke(a));
             export.ContinueWith(t => NativeApplication.BeginInvoke(() =>
@@ -941,6 +979,7 @@ namespace AtlasPlot.Native
             long ex = Win32.GetWindowLongPtr(Handle, Win32.GWL_EXSTYLE).ToInt64();
             ex = on ? ex | 0x80000 : ex & ~0x80000L;   // WS_EX_LAYERED
             Win32.SetWindowLongPtr(Handle, Win32.GWL_EXSTYLE, new IntPtr(ex));
+            ShowGlWindow(!on && gl != null);
             if (on) { EndEdit(); RequestPaint(); }
             else
             {
@@ -952,7 +991,13 @@ namespace AtlasPlot.Native
         // a repaint: WM_PAINT, or for a layered window a message of its own (Windows sends it no WM_PAINT), once
         private void RequestPaint()
         {
-            if (!glass) { Invalidate(); return; }
+            if (!glass)
+            {
+                // the OpenGL child when it shows, else this window (which also shows or hides the child)
+                if (glWindow != IntPtr.Zero && Win32.IsWindowVisible(glWindow) && !host.IsExporting) Win32.InvalidateRect(glWindow, IntPtr.Zero, false);
+                else Invalidate();
+                return;
+            }
             if (layeredPaintPosted || Handle == IntPtr.Zero) return;
             layeredPaintPosted = true;
             Win32.PostMessage(Handle, WM_LAYERED_PAINT, IntPtr.Zero, IntPtr.Zero);
