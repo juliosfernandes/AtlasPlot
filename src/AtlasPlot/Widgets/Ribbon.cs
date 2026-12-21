@@ -37,6 +37,7 @@ namespace AtlasPlot.Widgets
             public RibbonItemSize Size;
             public bool Folded;   // a gallery shown as a button
             public int Visible;   // the gallery items shown in the ribbon
+            public bool Column;   // a gallery in a side panel: its items one below the other, the arrow under them
         }
 
         private sealed class GroupLayout
@@ -127,8 +128,8 @@ namespace AtlasPlot.Widgets
         /// <summary>The width of the rail of tabs of a ribbon on a side (64).</summary>
         public float RailWidth { get; set; } = 64;
 
-        /// <summary>The width of the panel of groups of a ribbon on a side (236).</summary>
-        public float PanelWidth { get; set; } = 236;
+        /// <summary>The width of the panel of groups of a ribbon on a side (188).</summary>
+        public float PanelWidth { get; set; } = 188;
 
         /// <summary>Raised when another tab is selected.</summary>
         public event EventHandler SelectionChanged;
@@ -460,6 +461,11 @@ namespace AtlasPlot.Widgets
 
         private float FoldedSideHeight { get { return Style.RowHeight + 8; } }
 
+        // a gallery item in a side panel's column, and the arrow under the column
+        private float SideTileHeight { get { return Math.Max(36, (float)Math.Round(ContentHeight * 0.7f)); } }
+
+        private const float ColumnArrowHeight = 14;
+
         // the groups one below the other; with no room, groups fold into their header (the highest
         // ReductionPriority first, then from the bottom), and the ones that still have none go behind a » button
         private List<GroupLayout> LayoutSideGroups(RibbonTab tab, SKRect panel, SKPaint paint, Arrangement a)
@@ -544,12 +550,16 @@ namespace AtlasPlot.Widgets
                     put(box, w, Style.RowHeight);
                 else if (gallery != null)
                 {
-                    newLine();
-                    box.Visible = Math.Max(0, Math.Min(gallery.Items.Count, (int)((right - left - 18) / Math.Max(1, gallery.ItemWidth))));
-                    box.Folded = box.Visible < 1;
-                    if (box.Folded) { box.Size = RibbonItemSize.Large; put(box, w, Style.LargeIconSize + Style.FontSize + 22); }
-                    else put(box, box.Visible * gallery.ItemWidth + 18, ContentHeight);
-                    newLine();
+                    // a column of its first items (at most three) with the arrow under them, beside the other buttons
+                    box.Visible = Math.Min(gallery.Items.Count, Math.Max(1, Math.Min(3, gallery.VisibleItems)));
+                    box.Folded = gallery.VisibleItems <= 0;
+                    box.Size = RibbonItemSize.Large;
+                    if (box.Folded) put(box, w, Style.LargeIconSize + Style.FontSize + 22);
+                    else
+                    {
+                        box.Column = true;
+                        put(box, gallery.ItemWidth + 2, box.Visible * SideTileHeight + 2 + ColumnArrowHeight);
+                    }
                 }
                 else
                 {
@@ -865,6 +875,13 @@ namespace AtlasPlot.Widgets
                 {
                     if (!box.Rect.Contains(x, y) || box.Item is RibbonSeparator || box.Item is RibbonControl) continue;
                     var gallery = box.Item as RibbonGallery;
+                    if (gallery != null && box.Column)
+                    {
+                        if (y >= box.Rect.Bottom - ColumnArrowHeight) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
+                        int row = (int)((y - box.Rect.Top - 1) / SideTileHeight), top = GalleryFirst(gallery, box.Visible);
+                        return row < box.Visible && top + row < gallery.Items.Count
+                            ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = top + row } : new Hit { Kind = HitKind.Background };
+                    }
                     if (gallery != null)
                     {
                         if (box.Folded || x >= box.Rect.Right - 16) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
@@ -1658,6 +1675,22 @@ namespace AtlasPlot.Widgets
                 return;
             }
             var gallery = item as RibbonGallery;
+            if (gallery != null && box.Column)
+            {
+                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(new SKRoundRect(br, s.CornerRadius), line);
+                int first = GalleryFirst(gallery, box.Visible);
+                float tileH = SideTileHeight;
+                for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
+                {
+                    var tile = new SKRect(br.Left + 1, br.Top + 1 + i * tileH, br.Right - 1, br.Top + 1 + (i + 1) * tileH);
+                    DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
+                }
+                var arrow = new SKRect(br.Left + 1, br.Bottom - ColumnArrowHeight, br.Right - 1, br.Bottom - 1);
+                if (live && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
+                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawLine(arrow.Left + 2, arrow.Top, arrow.Right - 2, arrow.Top, line);
+                Arrow(canvas, arrow.MidX, arrow.MidY, text);
+                return;
+            }
             if (gallery != null && !box.Folded)
             {
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(new SKRoundRect(br, s.CornerRadius), line);
