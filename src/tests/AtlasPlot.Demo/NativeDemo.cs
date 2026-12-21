@@ -39,7 +39,8 @@ namespace AtlasPlot.Demo
         /// <summary>
         /// Opens the first demo figure in a FigureForm, then, from an async method that must come back to the window's
         /// thread: moves the mouse over it and right-clicks (the figure's menu must open, Escape closes it), focuses a
-        /// text field (the RichEdit editor must appear, take typed text to the field and go with Enter), captures the
+        /// text field (the RichEdit editor must appear, take typed text to the field, submit it with Enter and go with
+        /// Escape), captures the
         /// window from the screen into out.png and compares it with the figure drawn by Skia, and closes. The report
         /// goes to out.txt; exit code 1 when something failed.
         /// </summary>
@@ -51,6 +52,8 @@ namespace AtlasPlot.Demo
             var rendering = args.Length > 2 ? (WinForms.FigureRendering)Enum.Parse(typeof(WinForms.FigureRendering), args[2]) : WinForms.FigureRendering.Auto;
             Figure figure = recipe.CreateFigure();
             var field = new Widgets.TextField("Name", "abc");
+            bool submitted = false;
+            field.Submitted += (s, e) => submitted = true;
             figure.Add(field, new FigureRect(0.02, 0.92, 0.25, 0.06));
             var form = new FigureForm("AtlasPlot · native smoke test", 1000, 700, figure, rendering);
             form.Bounds = new NativeRect(0, 0, 1000, 700);
@@ -87,7 +90,9 @@ namespace AtlasPlot.Demo
                         await Task.Delay(200);
                     }
                     string typed = field.Text;
-                    if (edit != IntPtr.Zero) PostMessage(edit, WM_KEYDOWN, new IntPtr(0x0D), IntPtr.Zero);
+                    if (edit != IntPtr.Zero) PostMessage(edit, WM_KEYDOWN, new IntPtr(0x0D), IntPtr.Zero);   // Enter submits, the editing goes on
+                    await Task.Delay(200);
+                    if (edit != IntPtr.Zero) PostMessage(edit, WM_KEYDOWN, new IntPtr(0x1B), IntPtr.Zero);   // Escape ends it
                     await Task.Delay(300);
                     bool editorGone = FindWindowEx(form.Handle, IntPtr.Zero, "RICHEDIT50W", null) == IntPtr.Zero;
                     double difference = Compare(form, path);
@@ -96,12 +101,12 @@ namespace AtlasPlot.Demo
                         + "frames: " + form.FrameCount + "\r\n"
                         + "last error: " + (form.LastRenderError == null ? "none" : form.LastRenderError.Message) + "\r\n"
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
-                        + "text editor: " + (edit != IntPtr.Zero ? "shown" : "NOT shown") + ", field after typing: \"" + typed + "\", gone after Enter: " + editorGone + "\r\n"
+                        + "text editor: " + (edit != IntPtr.Zero ? "shown" : "NOT shown") + ", field after typing: \"" + typed + "\", submitted by Enter: " + submitted + ", gone after Escape: " + editorGone + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture,
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == WinForms.FigureRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && editorGone && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);
