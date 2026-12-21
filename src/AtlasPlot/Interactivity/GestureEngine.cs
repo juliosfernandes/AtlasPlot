@@ -184,7 +184,7 @@ namespace AtlasPlot.Interactivity
                     FigureActionEventArgs args = Args(binding, target, button.Pixel, pressModifiers);
                     args.Intent = intent;
                     args.Start = start;
-                    args.Rectangle = RectangleFrom(button.Pixel);
+                    args.Rectangle = RectangleFrom(button.Pixel, intent);
                     if (binding.Setup != null) binding.Setup(args);
                     input.Perform(args);
                     return true;
@@ -219,7 +219,7 @@ namespace AtlasPlot.Interactivity
             FigureIntent intent = forward || drag.Intent.Reverse == null ? drag.Intent : drag.Intent.Reverse;
             RectangleStyle style;
             if (!input.RectangleStyles.TryGetValue(intent, out style)) style = RectangleStyle.Select;
-            overlay.Rect = RectangleFrom(pixel);
+            overlay.Rect = RectangleFrom(pixel, intent);
             overlay.FillColor = style.FillColor;
             overlay.LineColor = style.LineColor;
             overlay.LineWidth = style.LineWidth;
@@ -230,13 +230,22 @@ namespace AtlasPlot.Interactivity
                 target.PreviewSelectRegion(overlay.Rect, intent == FigureIntent.DeselectRegion);
         }
 
-        // the rectangle from where the drag began, kept inside the axes it began in
-        private PixelRect RectangleFrom(Pixel pixel)
+        // the rectangle from where the drag began, kept inside the axes it began in; a 2D zoom rectangle almost
+        // vertical (the same x, within a few pixels) takes the whole width of the data area, and zooms Y only; almost
+        // horizontal, the whole height, and zooms X only
+        private PixelRect RectangleFrom(Pixel pixel, FigureIntent intent)
         {
             var r = PrimitiveExtensions.Edges(Math.Min(start.X, pixel.X), Math.Min(start.Y, pixel.Y), Math.Max(start.X, pixel.X), Math.Max(start.Y, pixel.Y));
             if (target == null) return r;
             PixelRect a = target.LastRect;
-            return PrimitiveExtensions.Edges(Math.Max(r.Left, a.Left), Math.Max(r.Top, a.Top), Math.Min(r.Right, a.Right), Math.Min(r.Bottom, a.Bottom));
+            r = PrimitiveExtensions.Edges(Math.Max(r.Left, a.Left), Math.Max(r.Top, a.Top), Math.Min(r.Right, a.Right), Math.Min(r.Bottom, a.Bottom));
+            var flat = target as Axes2D;
+            if (flat == null || intent != FigureIntent.ZoomToRectangle) return r;
+            float tolerance = Math.Max(8, 2 * input.DragThreshold);
+            bool narrow = r.Width < tolerance, low = r.Height < tolerance;
+            if (narrow == low) return r;
+            PixelRect d = flat.DataAreaIn(a);
+            return narrow ? PrimitiveExtensions.Edges(d.Left, r.Top, d.Right, r.Bottom) : PrimitiveExtensions.Edges(r.Left, d.Top, r.Right, d.Bottom);
         }
     }
 }
