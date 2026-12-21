@@ -41,7 +41,7 @@ namespace AtlasPlot.WinForms.Native
             creating = this;
             try
             {
-                Handle = Win32.CreateWindowEx(Win32.WS_EX_APPWINDOW, ClassName, this.text, Win32.WS_OVERLAPPEDWINDOW,
+                Handle = Win32.CreateWindowEx(Win32.WS_EX_APPWINDOW, ClassName, this.text, Win32.WS_OVERLAPPEDWINDOW | 0x02000000,   // WS_CLIPCHILDREN
                     Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, width, height, IntPtr.Zero, IntPtr.Zero, Win32.GetModuleHandle(null), IntPtr.Zero);
             }
             finally { creating = null; }
@@ -263,7 +263,7 @@ namespace AtlasPlot.WinForms.Native
             var wc = new Win32.WNDCLASSEX
             {
                 cbSize = (uint)Marshal.SizeOf(typeof(Win32.WNDCLASSEX)),
-                style = Win32.CS_HREDRAW | Win32.CS_VREDRAW | Win32.CS_DBLCLKS,
+                style = Win32.CS_HREDRAW | Win32.CS_VREDRAW | Win32.CS_DBLCLKS | 0x20,   // CS_OWNDC: an OpenGL context keeps its device context
                 lpfnWndProc = Marshal.GetFunctionPointerForDelegate(procedure),
                 hInstance = instance,
                 hIcon = icon,

@@ -1,0 +1,170 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Widgets;
+
+namespace AtlasPlot.WinForms.Native
+{
+    /// <summary>
+    /// The editing of a figure's text field in a native window: Windows' RichEdit control (Msftedit.dll, WordPad's),
+    /// borderless over the field's text, in its font and colors, in plain text mode. It brings what a text box of
+    /// Windows does: multi-level undo and redo (Ctrl+Z, Ctrl+Y), the selection by mouse, word (double click,
+    /// Ctrl+arrows) and all (Ctrl+A), Ctrl+Backspace and Ctrl+Delete by word, the clipboard (pasted as plain text), input
+    /// methods (IME) and every character. Enter submits, Escape and a click elsewhere end it; Up and Down go to the
+    /// field (a combo box's list).
+    /// </summary>
+    internal sealed class NativeTextEditor : IDisposable
+    {
+        private const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, ES_AUTOHSCROLL = 0x80, ES_NOHIDESEL = 0x100;
+        private const uint WM_USER = 0x400, EM_SETSEL = 0xB1, EM_SETMARGINS = 0xD3, EM_SETBKGNDCOLOR = WM_USER + 67,
+            EM_SETCHARFORMAT = WM_USER + 68, EM_SETEVENTMASK = WM_USER + 69, EM_SETUNDOLIMIT = WM_USER + 82, EM_SETTEXTMODE = WM_USER + 89;
+        private const int EN_CHANGE = 0x300, GWLP_WNDPROC = -4;
+        private static IntPtr msftedit;
+
+        private readonly FigureForm owner;
+        private readonly TextEditSession session;
+        private readonly Win32.WndProc subclass;   // kept alive: Windows calls it
+        private IntPtr hwnd, previousProc;
+        private bool changing;
+
+        public NativeTextEditor(FigureForm owner, TextEditSession session)
+        {
+            this.owner = owner;
+            this.session = session;
+            if (msftedit == IntPtr.Zero) msftedit = LoadLibrary("Msftedit.dll");
+            hwnd = Win32.CreateWindowEx(0, "RICHEDIT50W", "", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | ES_NOHIDESEL,
+                0, 0, 10, 10, owner.Handle, new IntPtr(1001), Win32.GetModuleHandle(null), IntPtr.Zero);
+            if (hwnd == IntPtr.Zero) throw new InvalidOperationException("The RichEdit control could not be created.");
+            // plain text with undo in many steps (set while empty), no margins, the field's font and colors
+            Win32.SendMessage(hwnd, EM_SETTEXTMODE, new IntPtr(1 | 8 | 32), IntPtr.Zero);   // TM_PLAINTEXT | TM_MULTILEVELUNDO | TM_MULTICODEPAGE
+            Win32.SendMessage(hwnd, EM_SETUNDOLIMIT, new IntPtr(200), IntPtr.Zero);
+            Win32.SendMessage(hwnd, EM_SETMARGINS, new IntPtr(3), IntPtr.Zero);
+            ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
+            Win32.SendMessage(hwnd, EM_SETBKGNDCOLOR, IntPtr.Zero, new IntPtr(back.R | (back.G << 8) | (back.B << 16)));
+            var format = new CHARFORMATW
+            {
+                cbSize = (uint)Marshal.SizeOf(typeof(CHARFORMATW)),
+                dwMask = 0x40000000u | 0x20000000u | 0x80000000u | 0x1u,   // CFM_COLOR | CFM_FACE | CFM_SIZE | CFM_BOLD
+                dwEffects = session.Bold ? 1u : 0u,
+                yHeight = (int)Math.Round(session.FontSize * 15),           // pixels at 96 dpi, in twips
+                crTextColor = (uint)(fore.R | (fore.G << 8) | (fore.B << 16)),
+                szFaceName = session.FontName,
+            };
+            SetFormat(4, format);   // SCF_ALL
+            SetFormat(0, format);   // SCF_DEFAULT, for what is typed
+            Win32.SetWindowText(hwnd, session.Text ?? "");
+            Win32.SendMessage(hwnd, EM_SETEVENTMASK, IntPtr.Zero, new IntPtr(1));   // ENM_CHANGE
+            subclass = Proc;
+            previousProc = Win32.SetWindowLongPtr(hwnd, GWLP_WNDPROC, Marshal.GetFunctionPointerForDelegate(subclass));
+            Place();
+            Win32.SetFocus(hwnd);
+            int start = Math.Min(session.SelectionStart, (session.Text ?? "").Length);
+            Win32.SendMessage(hwnd, EM_SETSEL, new IntPtr(start), new IntPtr(start + session.SelectionLength));
+        }
+
+        public TextEditSession Session { get { return session; } }
+
+        /// <summary>Over the field's text, as high as the font needs, as the figure lays the field out now.</summary>
+        public void Place()
+        {
+            if (hwnd == IntPtr.Zero) return;
+            ScottPlot.PixelRect r = session.Rect;
+            int h = (int)Math.Ceiling(session.FontSize * 1.45f) + 2;
+            int x = (int)Math.Round(r.Left), y = (int)Math.Round((r.Top + r.Bottom) / 2 - h / 2f), w = Math.Max(10, (int)Math.Round(r.Width));
+            Win32.SetWindowPos(hwnd, IntPtr.Zero, x, y, w, h, Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
+        }
+
+        /// <summary>The parent's WM_COMMAND: a change of the text goes to the field.</summary>
+        public bool Command(IntPtr wParam, IntPtr lParam)
+        {
+            if (lParam != hwnd) return false;
+            if ((((long)wParam >> 16) & 0xFFFF) == EN_CHANGE && !changing) session.SetText(Text());
+            return true;
+        }
+
+        private string Text()
+        {
+            int length = GetWindowTextLength(hwnd);
+            var sb = new StringBuilder(length + 1);
+            GetWindowText(hwnd, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        private IntPtr Proc(IntPtr h, uint msg, IntPtr wParam, IntPtr lParam)
+        {
+            try
+            {
+                switch (msg)
+                {
+                    case Win32.WM_KEYDOWN:
+                        switch ((int)wParam)
+                        {
+                            case 0x0D: session.Submit(); return IntPtr.Zero;                     // Enter
+                            case 0x1B: session.End(); return IntPtr.Zero;                        // Escape
+                            case 0x26: if (session.SendKey(Key.Up)) return IntPtr.Zero; break;   // a combo box's list
+                            case 0x28: if (session.SendKey(Key.Down)) return IntPtr.Zero; break;
+                        }
+                        break;
+                    case Win32.WM_CHAR:
+                        if ((int)wParam == 0x0D || (int)wParam == 0x1B) return IntPtr.Zero;   // no beep
+                        break;
+                    case Win32.WM_KILLFOCUS:
+                        IntPtr result = CallWindowProc(previousProc, h, msg, wParam, lParam);
+                        NativeApplication.BeginInvoke(() => session.End());   // a click elsewhere: the field takes the text it has
+                        return result;
+                }
+                return CallWindowProc(previousProc, h, msg, wParam, lParam);
+            }
+            catch (Exception ex)
+            {
+                NativeApplication.Report(ex);
+                return IntPtr.Zero;
+            }
+        }
+
+        private void SetFormat(int which, CHARFORMATW format)
+        {
+            IntPtr p = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(CHARFORMATW)));
+            try
+            {
+                Marshal.StructureToPtr(format, p, false);
+                Win32.SendMessage(hwnd, EM_SETCHARFORMAT, new IntPtr(which), p);
+            }
+            finally { Marshal.FreeHGlobal(p); }
+        }
+
+        public void Dispose()
+        {
+            if (hwnd == IntPtr.Zero) return;
+            IntPtr h = hwnd;
+            hwnd = IntPtr.Zero;
+            changing = true;
+            bool focused = GetFocus() == h;
+            Win32.SetWindowLongPtr(h, GWLP_WNDPROC, previousProc);
+            Win32.DestroyWindow(h);
+            GC.KeepAlive(subclass);
+            if (focused && owner.Handle != IntPtr.Zero) Win32.SetFocus(owner.Handle);   // the keyboard back to the figure
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
+        private struct CHARFORMATW
+        {
+            public uint cbSize;
+            public uint dwMask;
+            public uint dwEffects;
+            public int yHeight;
+            public int yOffset;
+            public uint crTextColor;
+            public byte bCharSet;
+            public byte bPitchAndFamily;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szFaceName;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadLibrary(string name);
+        [DllImport("user32.dll")] private static extern IntPtr GetFocus();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CallWindowProc(IntPtr previous, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr hWnd);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
+    }
+}
