@@ -12,9 +12,9 @@ namespace AtlasPlot.Examples.NativeApp
         [STAThread]
         private static void Main()
         {
-            // OpenGL when the machine has OpenGL 3.3, otherwise Skia; sharp on scaled screens
+            // OpenGL when the machine has OpenGL 3.3, otherwise Skia; sharp on scaled screens; the title bar is the
+            // figure's own (form.UseNativeTitleBar() for Windows')
             var form = new FigureForm("Hello, AtlasPlot", 1000, 500);
-            form.UseFigureTitleBar();
 
             Figure figure = form.Figure;
             GridSpec grid = figure.Grid(1, 2);
