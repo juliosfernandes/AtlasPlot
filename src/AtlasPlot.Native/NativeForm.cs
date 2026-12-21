@@ -522,12 +522,27 @@ namespace AtlasPlot.Native
             return hWnd;
         }
 
+        // a child window of the class (FigureForm's OpenGL surface), handled by proc
+        internal static IntPtr CreateChildWindow(IntPtr parent, int width, int height, Win32.WndProc proc)
+        {
+            Register();
+            IntPtr hWnd = Win32.CreateWindowEx(0, ClassName, "", 0x40000000 | 0x10000000 | 0x04000000,   // WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS
+                0, 0, Math.Max(1, width), Math.Max(1, height), parent, IntPtr.Zero, Win32.GetModuleHandle(null), IntPtr.Zero);
+            if (hWnd == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "The child window could not be created.");
+            messageWindows[hWnd] = proc;
+            return hWnd;
+        }
+
         private static IntPtr StaticWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
             try
             {
                 Win32.WndProc proc;
-                if (messageWindows.TryGetValue(hWnd, out proc)) return proc(hWnd, msg, wParam, lParam);
+                if (messageWindows.TryGetValue(hWnd, out proc))
+                {
+                    if (msg == Win32.WM_NCDESTROY) messageWindows.Remove(hWnd);
+                    return proc(hWnd, msg, wParam, lParam);
+                }
                 NativeForm form;
                 if (!forms.TryGetValue(hWnd, out form))
                 {
