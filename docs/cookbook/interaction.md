@@ -22,6 +22,7 @@ Recipes on this page:
 - [A drag intent of your own](#interaction-measure-intent)
 - [Zoom one axis with the wheel](#interaction-zoom-one-axis)
 - [Pan one axis](#interaction-pan-one-axis)
+- [Autoscale one axis](#interaction-auto-scale-one-axis)
 - [Zoom in one direction](#interaction-zoom-one-direction)
 - [Turn gestures off in one axes](#interaction-disable-gestures)
 
@@ -409,6 +410,29 @@ input.Process(new MiddleMouseDown(from));
 // down and to the right: only Y follows, the axis's own direction
 for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X + 15 * k, from.Y + 12 * k)));
 input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
+```
+
+<a id="interaction-auto-scale-one-axis"></a>
+
+## Autoscale one axis
+
+A middle click (or the A key) over an axis, on its tick labels or its label, fits that axis only to the data; anywhere else it fits them all. Here both axes were zoomed in, then a middle click on the left axis: Y shows all the data again, X stays zoomed.
+
+<img src="../images/cookbook/interaction-auto-scale-one-axis.png" alt="Autoscale one axis">
+
+<sub>[PNG](../images/cookbook/interaction-auto-scale-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AutoScaleOneAxis`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Axes.Left.Label.Text = "amplitude";
+axes.Plot.Axes.SetLimits(60, 110, 0.5, 2);
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
+input.Process(new MiddleMouseDown(overLeftAxis));
+input.Process(new MiddleMouseUp(overLeftAxis));
 ```
 
 <a id="interaction-zoom-one-direction"></a>
