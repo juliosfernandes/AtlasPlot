@@ -76,7 +76,8 @@ def update_page_navs():
         open(full, 'w', encoding='utf-8').write('\n'.join(lines))
 
 
-CATEGORY = re.compile(r'\[CookbookCategory\(\s*(\d+)\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)\]\s*public static class (\w+)')
+CATEGORY = re.compile(r'\[CookbookCategory\(\s*(\d+)\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)\]\s*public static (?:partial )?class (\w+)')
+PARTIAL = re.compile(r'public static partial class (\w+)')
 RECIPE = re.compile(r'\[Recipe\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"([^\]]*)\)\]\s*public static void (\w+)\(Figure figure\)\s*\{')
 
 
@@ -102,22 +103,40 @@ def body_after(text, start):
 
 
 def parse():
-    categories = []
+    """The categories and their recipes. A category's class may be partial: recipes in the other parts
+    (files with the same partial class and no CookbookCategory) join it, after the ones next to the attribute."""
+    categories, by_class, parts = [], {}, []
     for path in sorted(p for d in SOURCES for p in glob.glob(os.path.join(d, '*.cs'))):
         text = open(path, encoding='utf-8').read()
         matches = list(CATEGORY.finditer(text))
         for k, m in enumerate(matches):
             end = matches[k + 1].start() if k + 1 < len(matches) else len(text)
             order, slug, title, description, cls = m.groups()
-            recipes = []
-            for r in RECIPE.finditer(text, m.end(), end):
-                rtitle, rdesc, extra, method = r.groups()
-                code = textwrap.dedent(body_after(text, r.end()).strip('\n')).rstrip()
-                recipes.append(dict(title=rtitle, description=rdesc, method=method, code=code,
-                                    slug=slug + '-' + kebab(method), file=os.path.relpath(path, ROOT).replace('\\', '/')))
-            categories.append(dict(order=int(order), slug=slug, title=title, description=description, cls=cls, recipes=recipes))
+            c = dict(order=int(order), slug=slug, title=title, description=description, cls=cls, recipes=[])
+            c['recipes'] += recipes_in(text, m.end(), end, slug, path)
+            categories.append(c)
+            by_class[cls] = c
+        if not matches:
+            for k, m in enumerate(list(PARTIAL.finditer(text))):
+                parts.append((m.group(1), text, m.end(), path))
+    for cls, text, start, path in parts:
+        c = by_class.get(cls)
+        if c is None:
+            continue
+        nxt = PARTIAL.search(text, start)
+        c['recipes'] += recipes_in(text, start, nxt.start() if nxt else len(text), c['slug'], path)
     categories.sort(key=lambda c: c['order'])
     return categories
+
+
+def recipes_in(text, start, end, slug, path):
+    recipes = []
+    for r in RECIPE.finditer(text, start, end):
+        rtitle, rdesc, extra, method = r.groups()
+        code = textwrap.dedent(body_after(text, r.end()).strip('\n')).rstrip()
+        recipes.append(dict(title=rtitle, description=rdesc, method=method, code=code,
+                            slug=slug + '-' + kebab(method), file=os.path.relpath(path, ROOT).replace('\\', '/')))
+    return recipes
 
 
 def copy_images(render_dir):
