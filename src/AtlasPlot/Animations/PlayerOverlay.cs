@@ -78,7 +78,7 @@ namespace AtlasPlot.Animations
         public AnimationPlayer Player { get; }
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 900; } }
+        protected override int DefaultZIndex { get { return 900; } }
 
         /// <summary>A left click on the scene plays or pauses (default true; false leaves the click to the axes).</summary>
         public bool ClickToTogglePlay { get { return clickToTogglePlay; } set { SetProperty(ref clickToTogglePlay, value); } }

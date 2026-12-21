@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Controls;
 using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Interactivity;
@@ -654,7 +655,7 @@ namespace AtlasPlot.Shapes
             if (mode != ShapeLayerMode.Edit || drawing != null) return;
             ShapeMap map = Map();
             if (!InData(e.Pixel, map)) return;
-            var items = new List<FigureMenuItem>();
+            var items = new List<MenuItem>();
             PathShape path = pointsShape;
             if (path != null && path.Layer == this)
             {
@@ -666,21 +667,21 @@ namespace AtlasPlot.Shapes
                 if (node >= 0)
                 {
                     pointIndex = node;
-                    items.Add(new FigureMenuItem("Smooth Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Smooth))));
-                    items.Add(new FigureMenuItem("Straight Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Symmetric))));
-                    items.Add(new FigureMenuItem("Corner Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Corner))));
-                    items.Add(new FigureMenuItem("Delete Point", () => DeleteNode(node)) { IsEnabled = path.Nodes.Count > 2 });
+                    items.Add(new MenuItem("Smooth Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Smooth))));
+                    items.Add(new MenuItem("Straight Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Symmetric))));
+                    items.Add(new MenuItem("Corner Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Corner))));
+                    items.Add(new MenuItem("Delete Point", () => DeleteNode(node)) { IsEnabled = path.Nodes.Count > 2 });
                 }
                 else if (NearestSegment(path, f, e.Pixel, out segment, out t) <= Axes.HitTolerance)
                 {
                     PathNode a = path.Nodes[segment], b = path.Nodes[(segment + 1) % path.Nodes.Count];
                     bool curved = a.HasOut || b.HasIn;
-                    items.Add(new FigureMenuItem("Add Point", () => ChangePoints(p => pointIndex = SplitSegment(p, segment, t))));
-                    items.Add(new FigureMenuItem(curved ? "Straight Segment" : "Curved Segment", () => ChangePoints(p => SetSegmentCurved(p, segment, !curved))));
-                    if (path.IsClosed) items.Add(new FigureMenuItem("Open Path", () => ChangePoints(p => OpenAt(p, segment))));
+                    items.Add(new MenuItem("Add Point", () => ChangePoints(p => pointIndex = SplitSegment(p, segment, t))));
+                    items.Add(new MenuItem(curved ? "Straight Segment" : "Curved Segment", () => ChangePoints(p => SetSegmentCurved(p, segment, !curved))));
+                    if (path.IsClosed) items.Add(new MenuItem("Open Path", () => ChangePoints(p => OpenAt(p, segment))));
                 }
-                if (!path.IsClosed && path.Nodes.Count > 2) items.Add(new FigureMenuItem("Close Path", () => ChangePoints(p => p.IsClosed = true)));
-                items.Add(new FigureMenuItem("Exit Edit Points", ExitEditPoints));
+                if (!path.IsClosed && path.Nodes.Count > 2) items.Add(new MenuItem("Close Path", () => ChangePoints(p => p.IsClosed = true)));
+                items.Add(new MenuItem("Exit Edit Points", ExitEditPoints));
             }
             else
             {
@@ -689,17 +690,17 @@ namespace AtlasPlot.Shapes
                 if (!IsSelected(shape)) Select(shape);
                 if (!shape.IsLocked)
                 {
-                    if (!(shape is TextBoxShape)) items.Add(new FigureMenuItem("Edit Points", () => EditPoints(shape)));
-                    if (shape.HasText) items.Add(new FigureMenuItem("Edit Text", () => { Select(shape); StartTextEditing(shape); }));
-                    if (!(shape is PathShape) && !(shape is TextBoxShape)) items.Add(new FigureMenuItem("Convert to Freeform", () => ConvertToPath(shape)));
+                    if (!(shape is TextBoxShape)) items.Add(new MenuItem("Edit Points", () => EditPoints(shape)));
+                    if (shape.HasText) items.Add(new MenuItem("Edit Text", () => { Select(shape); StartTextEditing(shape); }));
+                    if (!(shape is PathShape) && !(shape is TextBoxShape)) items.Add(new MenuItem("Convert to Freeform", () => ConvertToPath(shape)));
                 }
-                items.Add(new FigureMenuItem("Bring to Front", () => BringToFront(Selection.ToArray())));
-                items.Add(new FigureMenuItem("Send to Back", () => SendToBack(Selection.ToArray())));
-                items.Add(new FigureMenuItem("Duplicate", Duplicate) { Shortcut = "Ctrl+D" });
-                items.Add(new FigureMenuItem("Delete", DeleteSelection) { Shortcut = "Delete" });
+                items.Add(new MenuItem("Bring to Front", () => BringToFront(Selection.ToArray())));
+                items.Add(new MenuItem("Send to Back", () => SendToBack(Selection.ToArray())));
+                items.Add(new MenuItem("Duplicate", Duplicate) { InputGesture = "Ctrl+D" });
+                items.Add(new MenuItem("Delete", DeleteSelection) { InputGesture = "Delete" });
             }
             // the shape's items first, then the axes' own
-            if (e.Items.Count > 0) items.Add(FigureMenuItem.Separator());
+            if (e.Items.Count > 0) items.Add(MenuItem.Separator());
             e.Items.InsertRange(0, items);
         }
 

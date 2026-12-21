@@ -18,22 +18,30 @@ Where each axes goes in its figure is its `Placement`:
   keeps an element along one side of the figure and takes that strip from it, as WinForms' `Dock` and WPF's
   `DockPanel`: the title, the axes and every other placement share what is left, so a ribbon, a toolbar or a status
   line never covers a plot. Docked elements take their strips in the order they were added. Panels (a
-  `FloatingWindow`, a `Dialog`, a `ScrollPanel`, a `GroupBox`) dock their children the same way:
-  `window.Add(child, DockSide.Top)` gives it a strip between the title and the footer, and the other children stack in
+  `FloatingWindow`, a `Dialog`, a `ScrollViewer`, a `GroupBox`) dock their children the same way:
+  `window.Add(child, Dock.Top)` gives it a strip between the title and the footer, and the other children stack in
   what is left. A ribbon and a menu bar follow the side they are docked on.
 - **tables**: a `TableLayout` has columns and rows sized each its own way: `TableSize.Pixels(n)`,
   `Fraction(f)` of its region, `Star(weight)` (a share of what is left) or `Auto` (as large as its elements want).
   `table.Cell(row, column, rowSpan, columnSpan, horizontal, vertical)` is a placement: the element fills the cell
   (`CellAlignment.Stretch`) or sits in it at its desired size (`Start`, `Center`, `End`). `Region` places the whole
-  table (any placement, an anchor too); `ColumnSpacing`, `RowSpacing` and `Padding` set the gaps. `TextLabel` is a
+  table (any placement, an anchor too); `ColumnSpacing`, `RowSpacing` and `Padding` set the gaps. `TextBlock` is a
   line of text for the labels of a form.
-- **containers**: a `ContainerElement` holds other elements (`container.Add(child, height)`): they are placed by it
+- **panels**: a tree of panels, as in WPF and Avalonia. `figure.Content` is its root and fills the figure. `DockPanel` puts its
+  children along its sides (`DockPanel.SetDock(child, Dock.Top)`) and gives the last one the rest; `Grid` has rows and
+  columns (`new RowDefinitions("Auto,*,2*,120")`, `Grid.SetRow(child, 1)`, spans); `StackPanel` puts one after another;
+  `Border` frames one (`Child`). Children are controls, axes and other panels (`panel.Children.Add(axes)`). In the room it
+  gets, every element sits by its `Margin`, its `Width` and `Height` (`NaN`: what it wants), their `Min` and `Max`, and its
+  `HorizontalAlignment` and `VerticalAlignment`; an axes wants 320 × 240 where a panel asks. A panel of your own derives from
+  `Panel` and overrides `Measure` and `Arrange`.
+- **containers**: a `ContainerElement` holds other elements (`container.Add(child, height)`, or its `Children`): they are placed by it
   (`ContainerSlot`), clipped to its viewport, drawn above it, and hidden with it or while it is collapsed. Children
-  added before the container is in a figure join it with the container. `ScrollPanel` stacks its children and
+  added before the container is in a figure join it with the container. `ScrollViewer` stacks its children and
   scrolls them; `GroupBox` is a titled card; `Expander` folds its children away (same `Group`: an accordion);
-  `FloatingWindow` is a window with a title bar that drags it; `Dialog` is modal. Placed by their desired size
+  `FloatingWindow` is a window with a title bar that drags it; `Dialog` is modal. Each stacks its children, or has one
+  `Content`, such as a panel, that fills it. Placed by their desired size
   (an anchor without a height, an Auto table row, another stack) they grow and shrink with their children.
-- **z-order**: an axes with a higher `ZOrder` is drawn over the ones below and receives input first. A 2D inset over a
+- **z-order**: an axes with a higher `ZIndex` is drawn over the ones below and receives input first. A 2D inset over a
   3D view, or a 3D view inside a 2D plot, is an axes with a higher z-order and its own axis lines.
 - **linked axes**: `axes.ShareX(other)` / `ShareY(other)` (or `Subplots(rows, columns, shareX: true)`) share the limits
   of 2D axes, like matplotlib's `sharex`; `axes3d.ShareView(other)` shares the view direction of 3D axes. Moving

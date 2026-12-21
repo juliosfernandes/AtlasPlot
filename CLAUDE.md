@@ -9,7 +9,7 @@
 - `AtlasPlot.Avalonia`, `AtlasPlot.Blazor` and the tests and demos under them are SDK-style (.NET 8) projects outside
   AtlasPlot.sln, built and tested by the CI's linux job. Controls share `FigureHost` (input, menu, players, export).
 - Code layout (see docs/architecture.md): shared types at the top of `src/AtlasPlot` (`Primitives/`, `Interfaces/`,
-  `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Widgets/`,
+  `Colormaps/`, `Palettes/`, `Expressions/`, `Triangulation/`, `Axes/`, `Layout/`, `Overlays/`, `Controls/`,
   `Interactivity/`, `Animations/`, `Skia/`); everything in a figure derives from `FigureElement`; `Plot3D/` keeps only
   what is specific to the 3D engine. The types every user touches (figure, layout, axes, capabilities, primitives,
   hit tests, `figure.Save…`) are in the `AtlasPlot` namespace; every other folder has its own namespace (see the
@@ -18,6 +18,8 @@
   sources; rebuild with the `scottplot` workflow.
 - **Every new feature comes with a cookbook recipe** showing how to use it (`src/tests/AtlasPlot.Cookbook/Cookbook`,
   rules in CONTRIBUTING.md). A feature is not done until its recipe exists and renders.
+- A control or panel that Avalonia has too is named as there: type, properties, methods and events; what changes when moving
+  is in the table of docs/controls.md.
 - Everything draws through the Skia canvas it is given, so SVG export keeps working.
 - Never paste code into docs by hand: recipes and `<!-- include: -->` blocks are copied by `tools/make_docs.py`;
   the CI regenerates `docs/` on main.

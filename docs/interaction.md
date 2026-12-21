@@ -69,19 +69,19 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - Both are drawn with a `ControlStyle`: corner radius, padding, font, colors for each state (normal, under the mouse,
   pressed, disabled), border and shadow. The presets `Light`, `Dark`, `Accent(color)` and `Outline(color)` are
   starting points; `ControlPainter` draws your own controls the same way.
-- `ToggleSwitch` is an on/off control (`IsOn`, `Toggled`). Its `ToggleStyle` presets are different designs: `Ios`,
+- `ToggleSwitch` is an on/off control (`IsChecked`, `IsCheckedChanged`), and `CheckBox` is one that looks like a check box. Its `ToggleStyle` presets are different designs: `Ios`,
   `Material`, `Fluent`, `Square`, `Labeled` (ON / OFF in the track) and `Checkbox`; the knob slides while a control
   shows the figure.
-- `Slider` sets a value between `Minimum` and `Maximum`, in steps of `Step`, horizontal or vertical: drag the thumb,
+- `Slider` sets a value between `Minimum` and `Maximum`, on the ticks with `IsSnapToTickEnabled` (`TickFrequency`), horizontal or vertical: drag the thumb,
   click on the track, or use the wheel and the arrow keys over it (`ValueChanged`). `SliderStyle` presets: `Modern`,
   `Material`, `Minimal`, `Bar`, `Dark`.
-- Menus are drawn in the figure too: `PopupMenu.Show` opens one anywhere, `MenuButton` drops one down below a
-  button, `MenuBar` is a bar of menus. Their items are `FigureMenuItem`s, with check marks (`FigureMenuItem.Check`),
-  shortcuts, separators and submenus (`FigureMenuItem.Submenu`); `MenuStyle` (`Light`, `Dark`, `Accent`) is their
+- Menus are drawn in the figure too: `ContextMenu.Show` opens one anywhere, `DropDownButton` drops one down below a
+  button, `Menu` is a bar of menus. Their items are `MenuItem`s, with check marks (`MenuItem.Check`),
+  shortcuts, separators and submenus (`MenuItem.Submenu`); `MenuStyle` (`Light`, `Dark`, `Accent`) is their
   look. The arrow keys move through an open menu, Enter chooses, Escape or a click outside closes it.
 - A `FigureCommand` describes once what the user can do: its text, icon, shortcut, action, whether it can run
   (`CanExecute`) and an on/off state (`IsChecked`, or `FigureCommand.Toggle`). Ribbon buttons, menu items
-  (`new FigureMenuItem(command)`) and quick access buttons show and run it, all grayed out or checked together, and
+  (`new MenuItem(command)`) and quick access buttons show and run it, all grayed out or checked together, and
   a `Ribbon` binds the shortcuts of its commands in the whole figure.
 - `TitleBar` is a window's title bar drawn in the figure (icon, title, minimize, maximize, close). Docked along the
   top, it moves the window, maximizes it on a double click and runs its buttons through `Figure.Window`, which the
@@ -94,7 +94,7 @@ the hit test of their axes, so a 3D object behind another does not get the point
   and shows key tips with Alt. Along the bottom it is the same upside down, its popups opening above it; on the left
   or right side it is a rail of tabs (`RibbonTab.Icon` over each title) beside a panel of groups one below the
   other. It can also be docked in a panel. See [Ribbon](cookbook/ribbon.md).
-- `MenuBar` follows its side too: along the bottom its menus open above it; on a side its titles stand one below the
+- `Menu` follows its side too: along the bottom its menus open above it; on a side its titles stand one below the
   other and their menus open toward the figure.
 - `HoverPanel` is a button (a gear, or `Tune`, `Menu`, `Dots`, `Info`, `Palette`, or `DrawIcon` for your own picture)
   that opens a panel of controls when the mouse comes over it; it stays open while the mouse is over the button or
@@ -104,13 +104,14 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - Choosing one option: `SegmentedControl` (a row of segments with a sliding thumb; `SegmentedStyle` presets `Ios`,
   `Accent`, `Outline`, `Dark`), `ComboBox` (the chosen option, with a menu of the others) and `RadioGroup` (radio
   buttons, in a column or a row; `RadioStyle`). Each raises `SelectionChanged`.
+  `RadioButton` is one choice as a control of its own (`GroupName`).
 - `figure.Tooltips()` shows a short text where the mouse rests (after `Delay`): `Set(element, text)` gives an element
   one, and `Providers` give one anywhere else (such as the coordinates or the point under the mouse).
   `TooltipStyle` presets: `Dark`, `Light`, `Frosted`.
 - `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
-  move the range), in a `SliderStyle`. `NumericBox` steps a number with − and +, the wheel, the arrow keys or a
+  move the range), in a `SliderStyle`. `NumericUpDown` steps a number with − and +, the wheel, the arrow keys or a
   sideways drag (`ValueChanged`).
-- `TextField` is a one-line text field. In a control (WinForms, Avalonia, the browser) the system edits it: while it
+- `TextBox` is a one-line text field. In a control (WinForms, Avalonia, the browser) the system edits it: while it
   has the keyboard, a borderless native text box sits over its text in its font and colors, so selection, input
   methods, the clipboard and a phone's keyboard behave as everywhere else (`FigureHost.TextEditStarted`,
   `TextEditSession`); the figure draws the field's box and focus ring. Without a control (an image, a test) the
@@ -118,12 +119,12 @@ the hit test of their axes, so a 3D object behind another does not get the point
   `Submitted` on Enter; a click elsewhere or Escape ends the editing.
 - `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
   and swatches (`ColorChanged`, live while dragging).
-- `ColorPanel` is the chooser itself, as an element that stays in place (`PreferredSize`, `ColorChanged`): a figure
+- `ColorView` is the chooser itself, as an element that stays in place (`PreferredSize`, `ColorChanged`): a figure
   holding only one makes a color chooser for any application, as the WinForms and Blazor property inspectors do.
 - `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
-- `ProgressBar` shows how much is done (`Value`) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
+- `ProgressBar` shows how much is done (`Value`, from `Minimum` to `Maximum`: 0 to 100) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
   segment along it, or spins the ring, while a control shows the figure.
-- Containers (see [Layout](layout.md)): `ScrollPanel`, `GroupBox`, `Expander`, `FloatingWindow` (drag its title bar;
+- Containers (see [Layout](layout.md)): `ScrollViewer`, `GroupBox`, `Expander`, `FloatingWindow` (drag its title bar;
   collapse and close buttons) and `Dialog` (modal: `Dialog.Show(figure, title, message, buttons)`, Enter and
   Escape, `Closed` and `Result`).
 - `figure.Toasts().Show(message, kind, seconds, actionText, action)` shows a notification in a corner (`Position`,
@@ -136,11 +137,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
   colormaps with their gradients; menu items take an `Icon`), and `LegendView(axes)` (the legend as a list: check
   boxes show and hide plottables, `PlottableHovered`).
 - Values and input: `Knob` (rotary; drag, wheel, keys; double click resets), `Gauge` (a dial with `Zones`, a needle
-  or a filled arc), `SearchBox` (a text field with suggestions from `Items` or `SuggestionProvider`; ↑ ↓ Enter,
-  `SuggestionChosen`), `ChipGroup` (chips that select and remove), `DatePicker` (a date and time with a
-  `CalendarPanel`), and `DataGrid` (a list whose cells are edited in place; `CellEditing` can refuse, `CellEdited`).
-- `ListView` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
-  the values of other `Columns` (with a header), and in a tree their `Children`. Only the rows in view are drawn, so
+  or a filled arc), `AutoCompleteBox` (a text field with suggestions from `ItemsSource` or `SuggestionProvider`; ↑ ↓ Enter,
+  `SelectionChanged`), `ChipGroup` (chips that select and remove), `CalendarDatePicker` (a date and time with a
+  `Calendar`), and `DataGrid` (a list whose cells are edited in place; `CellEditEnding` can refuse, `CellEditEnded`).
+- `ListBox` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
+  the values of other `Columns` (with a header), and in a tree their `Items`. Only the rows in view are drawn, so
   a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`
   (`None`, `Single`, `Multiple` with Ctrl and Shift); the arrow keys, Space (check) and Enter (activate) work while
   the mouse is over them. Events: `SelectionChanged`, `ItemChecked`, `ItemHovered`, `ItemActivated` (a double

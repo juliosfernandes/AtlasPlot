@@ -1,4 +1,4 @@
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 namespace AtlasPlot.Cookbook.Pages
 {
     // How to write a recipe (see CONTRIBUTING.md, "Documentation"):
@@ -66,10 +66,10 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Title("Saved without the buttons");
 
             var reset = new Button("Reset") { IsExported = false };
-            reset.Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+            reset.Click += (sender, e) => axes.Plot.Axes.AutoScale();
             figure.Add(reset, AnchorPlacement.TopRight(margin: 6));
             var save = new Button("Save") { IsExported = false, Style = ControlStyle.Accent() };
-            save.Clicked += (sender, e) => figure.SavePng(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "figure.png"), 640, 480);
+            save.Click += (sender, e) => figure.SavePng(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "figure.png"), 640, 480);
             var beside = AnchorPlacement.TopRight(margin: 6);
             beside.MarginRight = 80;   // left of Reset
             figure.Add(save, beside);

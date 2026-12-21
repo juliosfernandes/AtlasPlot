@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using Coordinates = ScottPlot.Coordinates;

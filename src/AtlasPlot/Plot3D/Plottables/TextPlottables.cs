@@ -107,7 +107,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (string.IsNullOrEmpty(Text)) return;
             Pixel anchor = Position ?? CanvasAnchor(rp.Size);
             PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
-            TextBox.Draw(rp, Text, anchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, Padding);
+            TextBox3D.Draw(rp, Text, anchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, Padding);
         }
 
         private Pixel CanvasAnchor(PixelSize canvas)
@@ -224,7 +224,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (depth == DepthMode.Disabled && (FillColor.A > 0 || BorderStyle.CanBeRendered))
             {
                 PixelSize size = rp.Graphics.MeasureText(Text, FontSize);
-                TextBox.Draw(rp, Text, textAnchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, 3f);
+                TextBox3D.Draw(rp, Text, textAnchor, Alignment, size, FontSize, FontColor, FillColor, BorderStyle, 3f);
                 return;
             }
 
@@ -328,7 +328,7 @@ namespace AtlasPlot.Plot3D.Plottables
     }
 
     /// <summary>Screen-space text with an optional background box and border.</summary>
-    internal static class TextBox
+    internal static class TextBox3D
     {
         public static void Draw(RenderPack rp, string text, Pixel anchor, Alignment alignment, PixelSize size, float fontSize,
                                 Color fontColor, Color background, LineStyle border, float padding)

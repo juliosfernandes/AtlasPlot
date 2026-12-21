@@ -6,7 +6,7 @@ using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
 using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using UA = AtlasPlot.Interactivity.UserActions;
 using Pixel = ScottPlot.Pixel;
@@ -102,8 +102,8 @@ namespace AtlasPlot.Native
             host.RedrawRequested += (s, e) => { if (editor != null) editor.Place(); };
             host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
-            host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
-            host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
+            host.MenuItems.Add(new MenuItem("Save image…", SaveImageWithDialog));
+            host.MenuItems.Add(new MenuItem("Copy image", CopyImage));
             host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
             Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
             UseFigureTitleBar();   // the figure's own title bar, in the figure's style (UseNativeTitleBar for Windows')
@@ -128,7 +128,7 @@ namespace AtlasPlot.Native
         }
 
         /// <summary>The items added to every context menu (Save image…, Copy image; add your own).</summary>
-        public System.Collections.Generic.List<FigureMenuItem> MenuItems { get { return host.MenuItems; } }
+        public System.Collections.Generic.List<MenuItem> MenuItems { get { return host.MenuItems; } }
 
         /// <summary>False to show no context menu on a right click.</summary>
         public bool ShowContextMenu { get; set; } = true;
@@ -844,7 +844,7 @@ namespace AtlasPlot.Native
         private void Paste()
         {
             EventHandler<NativePasteEventArgs> handler = Pasted;
-            if (handler == null || editor != null || host.Input.KeyboardFocus is TextField || host.Input.KeyboardFocus is TextArea) return;
+            if (handler == null || editor != null || host.Input.KeyboardFocus is TextBox || host.Input.KeyboardFocus is TextArea) return;
             SKImage image = NativeDialogs.GetClipboardImage(this);
             try { handler(this, new NativePasteEventArgs(NativeDialogs.GetClipboardText(this), image, NativeDialogs.GetClipboardFiles(this))); }
             finally { if (image != null) image.Dispose(); }
@@ -880,7 +880,7 @@ namespace AtlasPlot.Native
         // the figure's own menu, drawn in it
         private void ShowMenu(ContextMenuEventArgs e)
         {
-            var menu = new PopupMenu(e.Items) { Anchor = e.Pixel };
+            var menu = new ContextMenu(e.Items) { Anchor = e.Pixel };
             menu.Show(Figure);
             host.RequestRedraw();
         }
@@ -959,7 +959,7 @@ namespace AtlasPlot.Native
         public TitleBar TitleBar { get { return titleBar; } }
 
         /// <summary>
-        /// Gives the window a <see cref="Widgets.TitleBar"/> drawn in the figure and docked along its top, in place of
+        /// Gives the window a <see cref="Controls.TitleBar"/> drawn in the figure and docked along its top, in place of
         /// Windows' (the default): the bar takes the window's text and icon, moves it, maximizes it on a double click and
         /// has the minimize, maximize and close buttons; the window is still resized from its edges, snapped by Windows
         /// and minimized from the taskbar. Pass a bar to use that one. Returns the bar.

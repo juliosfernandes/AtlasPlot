@@ -6,8 +6,8 @@ namespace AtlasPlot
 {
     /// <summary>
     /// Anything that lives in a <see cref="Figure"/>: axes, overlays (such as the rectangle of a mouse drag), and
-    /// widgets (such as buttons). Every element has a place (<see cref="Placement"/>), a drawing order
-    /// (<see cref="ZOrder"/>) and a visibility, and can take part in mouse input.
+    /// controls (such as buttons). Every element has a place (<see cref="Placement"/>), a drawing order
+    /// (<see cref="ZIndex"/>) and a visibility, and can take part in mouse input.
     /// </summary>
     public abstract class FigureElement
     {
@@ -33,19 +33,19 @@ namespace AtlasPlot
 
         /// <summary>
         /// Drawing order: an element with a higher z-order is drawn over the ones below and gets the mouse first. Unless
-        /// set, an inset is one above the element it sits in, and other elements use <see cref="DefaultZOrder"/>.
+        /// set, an inset is one above the element it sits in, and other elements use <see cref="DefaultZIndex"/>.
         /// </summary>
-        public int ZOrder
+        public int ZIndex
         {
             get
             {
                 if (zOrder.HasValue) return zOrder.Value;
                 FigureElement host = Placement != null ? Placement.Host : null;
-                if (host == null || host == this) return DefaultZOrder;
+                if (host == null || host == this) return DefaultZIndex;
                 // an inset and a container's child sit just above their host; an element anchored in one (a view
                 // cube in an axes) keeps its own z-order, raised above the host when the host is higher (in a dialog)
-                if (Placement is InsetRect || Placement is ContainerSlot) return host.ZOrder + 1;
-                return Math.Max(DefaultZOrder, host.ZOrder + 1);
+                if (Placement is InsetRect || Placement is ContainerSlot) return host.ZIndex + 1;
+                return Math.Max(DefaultZIndex, host.ZIndex + 1);
             }
             set
             {
@@ -55,11 +55,107 @@ namespace AtlasPlot
             }
         }
 
+        #region Layout
+
+        /// <summary>The container it is a child of (a panel, a group box, a window), or null.</summary>
+        public ContainerElement Parent { get { var slot = Placement as ContainerSlot; return slot != null ? slot.Container : null; } }
+
+        /// <summary>Space kept around it in the room its panel (or its placement) gives it, in pixels.</summary>
+        public Controls.Thickness Margin { get { return margin; } set { SetProperty(ref margin, value); } }
+        private Controls.Thickness margin;
+
+        /// <summary>Its width, in pixels; <see cref="float.NaN"/> (the default): what it wants, or the room it has when stretched.</summary>
+        public float Width { get { return width; } set { SetProperty(ref width, value); } }
+        private float width = float.NaN;
+
+        /// <summary>Its height, in pixels; <see cref="float.NaN"/> (the default): what it wants, or the room it has when stretched.</summary>
+        public float Height { get { return height; } set { SetProperty(ref height, value); } }
+        private float height = float.NaN;
+
+        /// <summary>The least width a panel gives it.</summary>
+        public float MinWidth { get { return minWidth; } set { SetProperty(ref minWidth, value); } }
+        private float minWidth;
+
+        /// <summary>The least height a panel gives it.</summary>
+        public float MinHeight { get { return minHeight; } set { SetProperty(ref minHeight, value); } }
+        private float minHeight;
+
+        /// <summary>The most width it takes.</summary>
+        public float MaxWidth { get { return maxWidth; } set { SetProperty(ref maxWidth, value); } }
+        private float maxWidth = float.PositiveInfinity;
+
+        /// <summary>The most height it takes.</summary>
+        public float MaxHeight { get { return maxHeight; } set { SetProperty(ref maxHeight, value); } }
+        private float maxHeight = float.PositiveInfinity;
+
+        /// <summary>How it sits across its room: it fills it (the default), or keeps its width at a side or in the middle.</summary>
+        public Controls.HorizontalAlignment HorizontalAlignment { get { return horizontalAlignment; } set { SetProperty(ref horizontalAlignment, value); } }
+        private Controls.HorizontalAlignment horizontalAlignment;
+
+        /// <summary>How it sits down its room: it fills it (the default), or keeps its height at an end or in the middle.</summary>
+        public Controls.VerticalAlignment VerticalAlignment { get { return verticalAlignment; } set { SetProperty(ref verticalAlignment, value); } }
+        private Controls.VerticalAlignment verticalAlignment;
+
+        // where a DockPanel and a Grid put it (their static Set methods)
+        internal Controls.Dock PanelDock { get; set; } = Controls.Dock.Left;
+        internal int PanelRow { get; set; }
+        internal int PanelColumn { get; set; }
+        internal int PanelRowSpan { get; set; } = 1;
+        internal int PanelColumnSpan { get; set; } = 1;
+
+        /// <summary>True when it says how large it wants to be.</summary>
+        internal bool HasWantedSize { get { return this is IDesiredSize || !float.IsNaN(Width) || !float.IsNaN(Height); } }
+
+        private ScottPlot.PixelSize wantedSize;
+        private int wantedPass;
+
+        /// <summary>The size it wants with its margin: its width and height, or its desired size, within its limits.</summary>
+        internal ScottPlot.PixelSize WantedSize()
+        {
+            // asked once per layout, however deep the tree
+            int pass = Figure != null ? Figure.LayoutPass : 0;
+            if (pass != 0 && pass == wantedPass) return wantedSize;
+            var desired = this as IDesiredSize;
+            ScottPlot.PixelSize size = !float.IsNaN(Width) && !float.IsNaN(Height) ? default(ScottPlot.PixelSize)
+                : desired != null ? desired.DesiredSize : this is Axes ? new ScottPlot.PixelSize(320, 240) : new ScottPlot.PixelSize(120, 32);
+            float w = Limit(float.IsNaN(Width) ? size.Width : Width, MinWidth, MaxWidth);
+            float h = Limit(float.IsNaN(Height) ? size.Height : Height, MinHeight, MaxHeight);
+            wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + Margin.Top + Margin.Bottom);
+            wantedPass = pass;
+            return wantedSize;
+        }
+
+        /// <summary>Where it sits in <paramref name="room"/>, by its margin, its alignments and its size.</summary>
+        internal PixelRect PlaceIn(PixelRect room)
+        {
+            bool sized = !float.IsNaN(Width) || !float.IsNaN(Height) || HorizontalAlignment != Controls.HorizontalAlignment.Stretch || VerticalAlignment != Controls.VerticalAlignment.Stretch;
+            float left = room.Left + Margin.Left, right = Math.Max(left, room.Right - Margin.Right);
+            float top = room.Top + Margin.Top, bottom = Math.Max(top, room.Bottom - Margin.Bottom);
+            ScottPlot.PixelSize wanted = sized ? WantedSize() : default(ScottPlot.PixelSize);
+            Sit((int)HorizontalAlignment, float.IsNaN(Width) ? float.NaN : wanted.Width - Margin.Left - Margin.Right, wanted.Width - Margin.Left - Margin.Right, MaxWidth, ref left, ref right);
+            Sit((int)VerticalAlignment, float.IsNaN(Height) ? float.NaN : wanted.Height - Margin.Top - Margin.Bottom, wanted.Height - Margin.Top - Margin.Bottom, MaxHeight, ref top, ref bottom);
+            return new PixelRect(left, right, bottom, top);
+        }
+
+        // how: 0 stretch, 1 start, 2 center, 3 end; what is stretched but smaller than its room is centered in it
+        private static void Sit(int how, float set, float wanted, float max, ref float a, ref float b)
+        {
+            float room = b - a, size = how == 0 ? (float.IsNaN(set) ? Math.Min(room, max) : set) : Math.Min(wanted, room);
+            if (size >= room) return;
+            if (how == 1) b = a + size;
+            else if (how == 3) a = b - size;
+            else { a = (float)Math.Round(a + (room - size) / 2); b = a + size; }
+        }
+
+        private static float Limit(float v, float min, float max) { return Math.Max(min, Math.Min(max, v)); }
+
+        #endregion
+
         /// <summary>Called when the element has been added to <see cref="Figure"/>.</summary>
         protected internal virtual void OnAdded() { }
 
-        /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for widgets and overlays.</summary>
-        protected virtual int DefaultZOrder { get { return 0; } }
+        /// <summary>The z-order of this kind of element when none is set: 0 for axes, higher for controls and overlays.</summary>
+        protected virtual int DefaultZIndex { get { return 0; } }
 
         /// <summary>
         /// The element that opened this one, for a dropdown, a menu or a panel that belongs to a control: it is drawn
@@ -83,7 +179,7 @@ namespace AtlasPlot
         }
 
         /// <summary>The z-order of a popup: 1000, or above its <see cref="Opener"/> when that one is higher (in a dialog).</summary>
-        internal int PopupZOrder { get { return Opener == null || Opener == this ? 1000 : Math.Max(1000, Opener.ZOrder + 1); } }
+        internal int PopupZIndex { get { return Opener == null || Opener == this ? 1000 : Math.Max(1000, Opener.ZIndex + 1); } }
 
         /// <summary>
         /// Pixels around the element's rectangle that its drawing may cover, such as a shadow or a focus ring: it is
@@ -158,8 +254,7 @@ namespace AtlasPlot
                 for (FigureElement e = this; e != null; )
                 {
                     if (!e.IsExported) return false;
-                    var slot = e.Placement as ContainerSlot;
-                    FigureElement next = slot != null ? slot.Container : null;
+                    FigureElement next = e.Parent;
                     if (next == e) break;
                     e = next;
                 }
@@ -209,13 +304,16 @@ namespace AtlasPlot
         /// True if the element can have the keyboard focus: Tab reaches it, a click gives it the focus, and the keys go
         /// to it wherever the mouse is. True for the controls the user can change; false for axes, labels and panels.
         /// </summary>
-        public bool IsFocusable { get { return focusable ?? FocusableByDefault; } set { focusable = value; } }
+        public bool Focusable { get { return focusable ?? FocusableByDefault; } set { focusable = value; } }
 
         /// <summary>
         /// Its turn when Tab moves through its container (or the figure): lower first, and in the order the elements were
         /// added when equal (all 0 by default). Negative: Tab skips it, a click still gives it the focus.
         /// </summary>
         public int TabIndex { get; set; }
+
+        /// <summary>False: Tab skips it; a click still gives it the focus.</summary>
+        public bool IsTabStop { get; set; } = true;
 
         /// <summary>True while it has the keyboard focus.</summary>
         public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
@@ -245,7 +343,7 @@ namespace AtlasPlot
         internal virtual bool CanTakeFocus { get { return true; } }
 
         /// <summary>True for an element that wants every key while it has the focus (text being edited): no shortcut runs.</summary>
-        internal virtual bool TakesAllKeys { get { return !IsFocusable; } }
+        internal virtual bool TakesAllKeys { get { return !Focusable; } }
 
         /// <summary>True for an element that uses Tab itself.</summary>
         internal virtual bool TakesTab { get { return false; } }
@@ -291,7 +389,7 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override string ToString()
         {
-            return GetType().Name + " (z " + ZOrder + ")";
+            return GetType().Name + " (z " + ZIndex + ")";
         }
     }
 }

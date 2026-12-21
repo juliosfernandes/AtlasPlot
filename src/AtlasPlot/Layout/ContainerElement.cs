@@ -12,17 +12,21 @@ namespace AtlasPlot
     /// </summary>
     public abstract class ContainerElement : FigureElement
     {
-        private readonly List<FigureElement> children = new List<FigureElement>();
+        private readonly Controls.ElementCollection children;
         private readonly Dictionary<FigureElement, float> heights = new Dictionary<FigureElement, float>();
 
-        /// <summary>The children, in order.</summary>
-        public IReadOnlyList<FigureElement> Children { get { return children; } }
+        /// <summary>A container with no children.</summary>
+        protected ContainerElement() { children = new Controls.ElementCollection(this); }
+
+        /// <summary>The children, in order: add to it, or take out of it.</summary>
+        public Controls.ElementCollection Children { get { return children; } }
 
         /// <summary>Adds <paramref name="child"/>, <paramref name="height"/> pixels high (0: its desired height). Returns it.</summary>
         public T Add<T>(T child, float height = 0) where T : FigureElement
         {
             if (child == null) throw new ArgumentNullException(nameof(child));
-            if (!children.Contains(child)) children.Add(child);
+            if (child.Parent != null && child.Parent != this) child.Parent.Remove(child);   // one parent at a time
+            children.Append(child);
             if (height > 0) heights[child] = height; else heights.Remove(child);
             child.Placement = new ContainerSlot(this);
             if (Figure != null) Figure.Add(child, child.Placement);
@@ -34,7 +38,7 @@ namespace AtlasPlot
         /// pixels thick (0: its desired size), as <see cref="DockPlacement"/> does in a figure: a ribbon or a menu bar
         /// in a window. Containers that do not dock (a grid) place it as any other child. Returns it.
         /// </summary>
-        public T Add<T>(T child, DockSide side, float size = 0) where T : FigureElement
+        public T Add<T>(T child, Controls.Dock side, float size = 0) where T : FigureElement
         {
             Add(child, size);
             ((ContainerSlot)child.Placement).Dock = side;
@@ -42,7 +46,7 @@ namespace AtlasPlot
         }
 
         /// <summary>The side <paramref name="child"/> is docked on, or null for an ordinary child.</summary>
-        protected DockSide? DockOf(FigureElement child)
+        protected Controls.Dock? DockOf(FigureElement child)
         {
             var slot = child.Placement as ContainerSlot;
             return slot != null && slot.Container == this ? slot.Dock : null;
@@ -51,9 +55,10 @@ namespace AtlasPlot
         /// <summary>Removes <paramref name="child"/> (from the figure too).</summary>
         public bool Remove(FigureElement child)
         {
-            if (!children.Remove(child)) return false;
+            if (!children.Drop(child)) return false;
             heights.Remove(child);
             if (child.Figure != null) child.Figure.Remove(child);
+            if (child.Parent == this) child.Placement = FigureRect.Full;
             return true;
         }
 
@@ -67,7 +72,7 @@ namespace AtlasPlot
         /// <summary>The children join <paramref name="figure"/> (the container was just added to it).</summary>
         internal void AttachChildren(Figure figure)
         {
-            foreach (FigureElement child in children.ToArray())
+            foreach (FigureElement child in new List<FigureElement>(children))
                 if (child.Figure == null) figure.Add(child, child.Placement);
         }
 
@@ -93,7 +98,7 @@ namespace AtlasPlot
         public ContainerElement Container { get; private set; }
 
         /// <summary>The side of the container the child is docked on, or null.</summary>
-        public DockSide? Dock { get; internal set; }
+        public Controls.Dock? Dock { get; internal set; }
 
         /// <inheritdoc/>
         public override FigureElement Host { get { return Container; } }
@@ -104,7 +109,7 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
-            return Container.ChildRect(element, rectOf(Container));
+            return element.PlaceIn(Container.ChildRect(element, rectOf(Container)));
         }
     }
 }

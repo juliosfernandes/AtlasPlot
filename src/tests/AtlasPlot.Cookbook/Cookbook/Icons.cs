@@ -3,7 +3,7 @@ using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Plottables;
 using AtlasPlot.Shapes;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using Coordinates = ScottPlot.Coordinates;
@@ -92,7 +92,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
         }
 
-        [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and FigureMenuItem.SetIcon puts one before a menu item's text.")]
+        [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.")]
         public static void IconsInToolbarAndMenus(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -107,14 +107,14 @@ namespace AtlasPlot.Cookbook.Pages
             UserInputProcessor input = figure.Input;
             input.ContextMenuRequested += (sender, menu) =>
             {
-                menu.Items.Add(FigureMenuItem.Separator());
-                menu.Items.Add(new FigureMenuItem("Open...", null).SetIcon(Asset("icon-folder.svg")));
-                menu.Items.Add(new FigureMenuItem("Save", null) { Shortcut = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
-                menu.Items.Add(new FigureMenuItem("Settings", null).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
+                menu.Items.Add(MenuItem.Separator());
+                menu.Items.Add(new MenuItem("Open...", null).SetIcon(Asset("icon-folder.svg")));
+                menu.Items.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+                menu.Items.Add(new MenuItem("Settings", null).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
             };
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
             Simulate.RightClick(input, axes.GetPixel(4.5, 4.5));
-            PopupMenu popup = figure.Elements.OfType<PopupMenu>().First();
+            ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
             ScottPlot.PixelRect save = popup.ItemRect("Save");
             Simulate.Move(input, new Pixel(save.HorizontalCenter, save.VerticalCenter));
         }

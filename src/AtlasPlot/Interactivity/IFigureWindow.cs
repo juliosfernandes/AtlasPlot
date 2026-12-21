@@ -2,7 +2,7 @@ namespace AtlasPlot.Interactivity
 {
     /// <summary>
     /// The window a figure is shown in, as the control that shows it (WinForms, Avalonia) gives it to the figure
-    /// (<see cref="Figure.Window"/>): what a <see cref="Widgets.TitleBar"/> drawn in the figure needs to move, minimize,
+    /// (<see cref="Figure.Window"/>): what a <see cref="Controls.TitleBar"/> drawn in the figure needs to move, minimize,
     /// maximize and close it. In a browser there is no window, and the figure's is null.
     /// </summary>
     public interface IFigureWindow

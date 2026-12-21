@@ -111,7 +111,7 @@ namespace AtlasPlot.Demo
             Recipe recipe = Recipes.All.First(r => r.Slug == Start);
             var rendering = args.Length > 2 ? (NativeRendering)Enum.Parse(typeof(NativeRendering), args[2]) : NativeRendering.Auto;
             Figure figure = recipe.CreateFigure();
-            var field = new Widgets.TextField("Name", "abc");
+            var field = new Controls.TextBox("Name", "abc");
             bool submitted = false;
             field.Submitted += (s, e) => submitted = true;
             figure.Add(field, new FigureRect(0.02, 0.92, 0.25, 0.06));
@@ -134,12 +134,12 @@ namespace AtlasPlot.Demo
                     PostMessage(form.Handle, WM_RBUTTONDOWN, new IntPtr(2), At(w / 2, h / 2));
                     PostMessage(form.Handle, WM_RBUTTONUP, IntPtr.Zero, At(w / 2, h / 2));
                     await Task.Delay(300);
-                    bool menu = form.Figure.Elements.OfType<Widgets.PopupMenu>().Any();
+                    bool menu = form.Figure.Elements.OfType<Controls.ContextMenu>().Any();
                     PostMessage(form.Handle, WM_KEYDOWN, new IntPtr(0x1B), IntPtr.Zero);
                     PostMessage(form.Handle, WM_KEYUP, new IntPtr(0x1B), IntPtr.Zero);
                     PostMessage(form.Handle, 0x2A3, IntPtr.Zero, IntPtr.Zero);   // WM_MOUSELEAVE
                     await Task.Delay(500);
-                    bool menuClosed = !form.Figure.Elements.OfType<Widgets.PopupMenu>().Any();
+                    bool menuClosed = !form.Figure.Elements.OfType<Controls.ContextMenu>().Any();
 
                     // the text editor: focused from code, typed into, submitted
                     field.Focus();

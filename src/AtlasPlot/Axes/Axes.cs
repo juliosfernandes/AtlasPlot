@@ -104,7 +104,7 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override string ToString()
         {
-            return GetType().Name + " (" + CoordinateSystem + ", z " + ZOrder + ")";
+            return GetType().Name + " (" + CoordinateSystem + ", z " + ZIndex + ")";
         }
 
         /// <summary>

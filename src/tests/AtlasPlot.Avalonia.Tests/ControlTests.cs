@@ -5,7 +5,7 @@ using AtlasPlot.Avalonia;
 using AtlasPlot.Cookbook;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -46,7 +46,176 @@ namespace AtlasPlot.Avalonia.Tests
             Run("log", LongLog);
             Run("log before a frame", LogFilledFirst);
             Run("binding", Bindings);
+            Run("panels", Panels);
+            Run("tree", Tree);
+            Run("states", States);
+            Run("commands", Commands);
             return failed;
+        }
+
+        // left, top, width and height of an element after a layout
+        private static string Place(FigureElement e)
+        {
+            return string.Join(" ", new[] { e.LastRect.Left, e.LastRect.Top, e.LastRect.Width, e.LastRect.Height }.Select(v => Math.Round(v).ToString()));
+        }
+
+        private static void Panels()
+        {
+            var figure = new Figure();
+            var top = new TextBlock("top") { Height = 40 };
+            var left = new TextBlock("left") { Width = 100, Margin = new Thickness(10, 5) };
+            var axes = new Axes2D();
+            DockPanel.SetDock(top, Dock.Top);
+            var root = new DockPanel { Children = { top, left, axes } };
+            figure.Content = root;
+            figure.Layout(600, 400);
+            Check(Place(root) == "0 0 600 400" && Place(top) == "0 0 600 40", "a root fills the figure (" + Place(root) + ", " + Place(top) + ")");
+            Check(Place(left) == "10 45 100 350" && Place(axes) == "120 40 480 360", "docked with a margin, the last fills (" + Place(left) + ", " + Place(axes) + ")");
+            root.LastChildFill = false;
+            top.IsVisible = false;
+            figure.Layout(600, 400);
+            Check(Place(axes) == "120 0 320 400", "the last at its size, a hidden one takes no room (" + Place(axes) + ")");
+
+            var cells = new TextBlock[4];
+            var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,2*,*"), ColumnDefinitions = new ColumnDefinitions("100,*"), RowSpacing = 10, ColumnSpacing = 20 };
+            for (int i = 0; i < 4; i++) grid.Children.Add(cells[i] = new TextBlock("x"));
+            cells[0].Height = 30;
+            Grid.SetRow(cells[1], 1); Grid.SetColumn(cells[1], 1);
+            Grid.SetRow(cells[2], 2); Grid.SetColumnSpan(cells[2], 2);
+            Grid.SetRow(cells[3], 1); Grid.SetRowSpan(cells[3], 2);
+            cells[3].Width = 40; cells[3].Height = 20;
+            cells[3].HorizontalAlignment = HorizontalAlignment.Right;
+            cells[3].VerticalAlignment = VerticalAlignment.Bottom;
+            figure.Content = grid;
+            figure.Layout(620, 350);
+            Check(root.Figure == null && axes.Figure == null && axes.Parent == root, "a new root takes the old one out");
+            Check(Place(cells[0]) == "0 0 100 30" && Place(cells[1]) == "120 40 500 200", "grid rows and columns (" + Place(cells[0]) + ", " + Place(cells[1]) + ")");
+            Check(Place(cells[2]) == "0 250 620 100" && Place(cells[3]) == "60 330 40 20", "spans and alignments (" + Place(cells[2]) + ", " + Place(cells[3]) + ")");
+
+            var first = new TextBlock("a") { Width = 50, Height = 20 };
+            var second = new TextBlock("b") { Height = 30, MaxWidth = 60, HorizontalAlignment = HorizontalAlignment.Center };
+            var stack = new StackPanel { Spacing = 5, Children = { first, second } };
+            var border = new Border { Child = stack, Padding = 10, BorderThickness = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            figure.Content = border;
+            figure.Layout(600, 400);
+            Check(Place(border) == "0 0 74 79" && Place(first) == "12 12 50 20" && second.LastRect.Top == 37, "a stack in a border (" + Place(border) + ", " + Place(first) + ", " + Place(second) + ")");
+            stack.Orientation = Orientation.Horizontal;
+            figure.Layout(600, 400);
+            Check(second.LastRect.Left == 67 && border.LastRect.Height == 54, "across (" + Place(border) + ", " + Place(second) + ")");
+        }
+
+        private static void Tree()
+        {
+            var figure = new Figure();
+            var button = new Button("b");
+            var one = new StackPanel();
+            var two = new StackPanel();
+            one.Children.Add(button);
+            figure.Content = new StackPanel { Children = { one, two } };
+            Check(button.Figure == figure && button.Parent == one && one.Parent == figure.Content && button.ZIndex > one.ZIndex, "children join the figure");
+            two.Children.Insert(0, button);
+            Check(one.Children.Count == 0 && two.Children[0] == button && button.Parent == two && figure.Elements.Count(e => e == button) == 1, "one parent at a time");
+            two.Children.Clear();
+            Check(button.Figure == null && button.Parent == null, "taken out");
+
+            // a panel in a window fills it, and scrolls when it wants more
+            var axes = new Axes2D();
+            var window = figure.Add(new FloatingWindow("w", 0, 0, 300, 300));
+            window.Content = new DockPanel { Children = { axes } };
+            figure.Layout(800, 600);
+            float inside = axes.LastRect.Height;
+            window.Height = 500;
+            figure.Layout(800, 600);
+            Check(axes.LastRect.Width > 200 && Math.Abs(axes.LastRect.Height - inside - 200) < 1, "the content of a window fills it (" + inside + ", " + axes.LastRect.Height + ")");
+
+            // the mouse reaches what is below a panel with no background, and not below one with it
+            var below = new Figure();
+            var under = below.Add(new Button("under"), new FigureRect(0, 0, 1, 1));
+            int clicks = 0;
+            under.Click += (s, e) => clicks++;
+            var cover = below.Add(new StackPanel(), new FigureRect(0, 0, 1, 1));
+            cover.ZIndex = 200;
+            below.Layout(400, 300);
+            Click(below, new Pixel(200, 150));
+            cover.Background = new Color(255, 255, 255);
+            Click(below, new Pixel(200, 150));
+            Check(clicks == 1, "a panel with a background keeps the mouse (" + clicks + ")");
+        }
+
+        private static void Click(Figure figure, Pixel at)
+        {
+            figure.Layout(400, 300);
+            figure.Input.Process(new MouseMove(at));
+            figure.Input.Process(new LeftMouseDown(at));
+            figure.Input.Process(new LeftMouseUp(at));
+        }
+
+        private static void States()
+        {
+            var figure = new Figure();
+            RadioButton a = new RadioButton("a"), b = new RadioButton("b"), other = new RadioButton("c");
+            figure.Content = new StackPanel { Children = { new StackPanel { Children = { a, b } }, new StackPanel { Children = { other } } } };
+            other.IsChecked = true;
+            a.IsChecked = true;
+            b.IsChecked = true;
+            Check(a.IsChecked == false && b.IsChecked == true && other.IsChecked == true, "radio buttons of a panel");
+            a.GroupName = b.GroupName = other.GroupName = "g";
+            a.IsChecked = true;
+            Check(b.IsChecked == false && other.IsChecked == false, "radio buttons of a group");
+            var box = new CheckBox("d");
+            figure.Theme = Theme.Dark();
+            figure.Add(box);
+            Check(box.Style.Kind == ToggleKind.Checkbox && box.IsChecked == false, "a check box stays one in a theme");
+
+            var slider = new Slider { TickFrequency = 10, Value = 42 };
+            Check(slider.Value == 42, "ticks alone do not snap");
+            slider.IsSnapToTickEnabled = true;
+            Check(slider.Value == 40, "snapping to a tick");
+            var bar = new ProgressBar { Minimum = 10, Maximum = 20, Value = 50 };
+            Check(bar.Value == 20, "a progress bar in its range");
+
+            var date = figure.Add(new CalendarDatePicker());
+            Check(date.SelectedDate == null, "no date");
+            date.IsDropDownOpen = true;
+            Check(date.IsDropDownOpen, "opened from code");
+            Press(figure, Key.Right);
+            Check(date.SelectedDate.HasValue, "a date chosen with the keyboard");
+            date.IsDropDownOpen = false;
+            date.SelectedDate = null;
+            Check(!date.IsDropDownOpen && date.SelectedDate == null, "closed and cleared from code");
+
+            int opened = 0, closed = 0;
+            var expander = new Expander("e");
+            expander.Expanded += (s, e) => opened++;
+            expander.Collapsed += (s, e) => closed++;
+            expander.IsExpanded = true;
+            expander.IsExpanded = false;
+            Check(opened == 1 && closed == 1, "Expanded and Collapsed");
+            var text = new TextBox(null, "hello");
+            text.SelectionStart = 1;
+            text.SelectionEnd = 3;
+            Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void Commands()
+        {
+            int runs = 0, chosen = 0;
+            var command = new FigureCommand("run", () => runs++) { CanExecute = false };
+            var button = new Button("run") { Command = command };
+            Check(!button.IsEnabled, "disabled with its command");
+            button.PerformClick();
+            command.CanExecute = true;
+            button.PerformClick();
+            Check(button.IsEnabled && runs == 1, "a button runs its command (" + runs + ")");
+            var item = new MenuItem { Header = "more", Command = command };
+            item.Click += (s, e) => chosen++;
+            item.Invoke();
+            Check(runs == 2 && chosen == 1 && !item.HasSubMenu, "a menu item with a command and Click");
+            item.Items.Add(new MenuItem("in it"));
+            item.Items.Add(new Separator());
+            Check(item.HasSubMenu && item.Items[1].IsSeparator, "a submenu");
+            ToolTip.SetTip(button, "tip");
+            Check(button.ToolTip == "tip" && ToolTip.GetTip(button) == "tip", "a tip");
         }
 
         private static void Press(Figure figure, Key key, Key held = null)
@@ -70,7 +239,7 @@ namespace AtlasPlot.Avalonia.Tests
             Press(figure, Tab);
             Check(outside.IsFocused, "Tab focuses the first control");
             var dialog = new Dialog("Title", null, "OK", "Cancel");
-            var name = dialog.Add(new TextField("Name"));
+            var name = dialog.Add(new TextBox("Name"));
             var kind = dialog.Add(new ComboBox("a", "b", "c"));
             var on = dialog.Add(new ToggleSwitch("on"));
             dialog.Show(figure);
@@ -81,7 +250,7 @@ namespace AtlasPlot.Avalonia.Tests
             Press(figure, Key.Down);
             Press(figure, Tab);
             Press(figure, Key.Space);
-            Check(name.Text == "abc" && kind.SelectedIndex == 1 && on.IsOn, "a field, a combo box and a switch with the keyboard");
+            Check(name.Text == "abc" && kind.SelectedIndex == 1 && on.IsChecked == true, "a field, a combo box and a switch with the keyboard");
             Press(figure, Tab);   // OK
             Press(figure, Tab);   // Cancel
             Press(figure, Tab);
@@ -113,9 +282,9 @@ namespace AtlasPlot.Avalonia.Tests
             ribbon.AddTab("Home").AddGroup("File").AddLarge(new FigureCommand("Save", () => saved++) { Shortcut = "Ctrl+S" });
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(50));
-            var slider = figure.Add(new Slider(null, 0, 10, 5) { Step = 1 }, new FigureRect(0.1, 0.3, 0.3, 0.1));
+            var slider = figure.Add(new Slider(null, 0, 10, 5) { TickFrequency = 1, IsSnapToTickEnabled = true }, new FigureRect(0.1, 0.3, 0.3, 0.1));
             var button = figure.Add(new Button("b"), new FigureRect(0.1, 0.5, 0.3, 0.1));
-            button.Clicked += (s, e) => clicked++;
+            button.Click += (s, e) => clicked++;
             var disabled = figure.Add(new Button("d") { IsEnabled = false }, new FigureRect(0.1, 0.7, 0.3, 0.1));
             int got = 0, lost = 0;
             slider.GotFocus += (s, e) => got++;
@@ -158,21 +327,21 @@ namespace AtlasPlot.Avalonia.Tests
         {
             var figure = new Figure();
             var combo = figure.Add(new ComboBox("a", "b", "c") { SelectedIndex = 1 }, new FigureRect(0.1, 0.1, 0.3, 0.1));
-            var date = figure.Add(new DatePicker(new DateTime(2026, 12, 21)), new FigureRect(0.1, 0.3, 0.3, 0.1));
+            var date = figure.Add(new CalendarDatePicker(new DateTime(2026, 12, 21)), new FigureRect(0.1, 0.3, 0.3, 0.1));
             var range = figure.Add(new RangeSlider(null, 0, 10) { Step = 1 }, new FigureRect(0.1, 0.5, 0.5, 0.1));
             var chips = figure.Add(new ChipGroup("x", "y"), new FigureRect(0.1, 0.7, 0.5, 0.1));
             Press(figure, Tab);
             Press(figure, Key.Space);
-            Check(combo.IsOpen, "Space opens the menu");
+            Check(combo.IsDropDownOpen, "Space opens the menu");
             Press(figure, Key.Down);
             Press(figure, Key.Enter);
-            Check(!combo.IsOpen && combo.SelectedIndex == 2 && combo.IsFocused, "the arrows start from the choice (" + combo.SelectedIndex + ")");
+            Check(!combo.IsDropDownOpen && combo.SelectedIndex == 2 && combo.IsFocused, "the arrows start from the choice (" + combo.SelectedIndex + ")");
             Press(figure, Tab);
             Press(figure, Key.Enter);
-            Check(date.IsOpen, "Enter opens the calendar");
+            Check(date.IsDropDownOpen, "Enter opens the calendar");
             Press(figure, Key.Right);
             Press(figure, Key.Enter);
-            Check(!date.IsOpen && date.Value.Day == 22 && date.IsFocused, "a day with the keyboard");
+            Check(!date.IsDropDownOpen && date.SelectedDate.Value.Day == 22 && date.IsFocused, "a day with the keyboard");
             Press(figure, Tab);
             Press(figure, Key.Right);
             Press(figure, Tab);
@@ -184,15 +353,15 @@ namespace AtlasPlot.Avalonia.Tests
             Check(!chips.Chips[0].IsSelected && chips.Chips[1].IsSelected, "chips with the arrows and Space");
             // a click on the box of an open calendar closes it
             Simulate.Click(figure.Input, Center(date));
-            bool opened = date.IsOpen;
+            bool opened = date.IsDropDownOpen;
             Simulate.Click(figure.Input, Center(date));
-            Check(opened && !date.IsOpen, "a click opens the calendar, another closes it");
+            Check(opened && !date.IsDropDownOpen, "a click opens the calendar, another closes it");
         }
 
         private static void TabScrolls()
         {
             var figure = new Figure();
-            var panel = figure.Add(new ScrollPanel(), new FigureRect(0, 0, 0.5, 0.4));
+            var panel = figure.Add(new ScrollViewer(), new FigureRect(0, 0, 0.5, 0.4));
             Button last = null;
             for (int i = 0; i < 20; i++) last = panel.Add(new Button("b" + i));
             Press(figure, Tab, Key.Shift);
@@ -205,7 +374,7 @@ namespace AtlasPlot.Avalonia.Tests
         private static void RealKeysInAView()
         {
             var figure = new Figure();
-            var first = figure.Add(new TextField(null, "one"), new FigureRect(0.1, 0.1, 0.4, 0.1));
+            var first = figure.Add(new TextBox(null, "one"), new FigureRect(0.1, 0.1, 0.4, 0.1));
             var second = figure.Add(new ToggleSwitch("two"), new FigureRect(0.1, 0.3, 0.4, 0.1));
             var area = figure.Add(new TextArea(), new FigureRect(0.1, 0.5, 0.4, 0.3));
             var view = new FigureView(FigureRendering.Skia) { Figure = figure };
@@ -225,7 +394,7 @@ namespace AtlasPlot.Avalonia.Tests
             press(PhysicalKey.Tab, RawInputModifiers.None);
             Check(second.IsFocused, "Tab from the native text box");
             press(PhysicalKey.Space, RawInputModifiers.None);
-            Check(second.IsOn, "Space in a view");
+            Check(second.IsChecked == true, "Space in a view");
             press(PhysicalKey.Tab, RawInputModifiers.None);
             window.KeyTextInput("hello");
             press(PhysicalKey.Enter, RawInputModifiers.None);
@@ -255,7 +424,7 @@ namespace AtlasPlot.Avalonia.Tests
             figure.Theme = new Theme { Accent = purple, FontName = "Arial", FontSize = 26 };
             Check(Same(before.Style.FillColor, new Color(255, 255, 255)) && Same(axes.Plot.DataBackground.Color, new Color(255, 255, 255)), "back to light");
             Check(before.Style.FontName == "Arial" && before.Style.FontSize == 26, "the font");
-            Check(Same(figure.Add(new Slider()).Style.FillColor, purple) && Same(figure.Add(new TextField()).FocusColor, purple), "the accent");
+            Check(Same(figure.Add(new Slider()).Style.FillColor, purple) && Same(figure.Add(new TextBox()).FocusColor, purple), "the accent");
             var ring = figure.Add(new ProgressBar { Style = ProgressStyle.Ring() });
             Check(ring.Style.Kind == ProgressKind.Ring, "a ring stays a ring");
             figure.ApplyWidgetTheme(WidgetTheme.Dark);
@@ -322,7 +491,7 @@ namespace AtlasPlot.Avalonia.Tests
         private static void LongLog()
         {
             var figure = new Figure();
-            var log = figure.Add(new TextArea { IsReadOnly = true, MaxLines = 10000 }, new FigureRect(0, 0, 1, 1));
+            var log = figure.Add(new TextArea { IsReadOnly = true, MaxLineCount = 10000 }, new FigureRect(0, 0, 1, 1));
             figure.ToSvg(640, 480);
             for (int i = 0; i < 12000; i++) log.AppendLine("line " + i + " with some text in it, long enough to wrap in a narrow box or to be measured slowly");
             Check(log.LineCount == 10000 && log.Text.StartsWith("line 2000 "), "MaxLines drops the first lines");
@@ -352,7 +521,7 @@ namespace AtlasPlot.Avalonia.Tests
         private static void LogFilledFirst()
         {
             var figure = new Figure();
-            var log = figure.Add(new TextArea { IsReadOnly = true, MaxLines = 500 }, new FigureRect(0, 0, 1, 0.5));
+            var log = figure.Add(new TextArea { IsReadOnly = true, MaxLineCount = 500 }, new FigureRect(0, 0, 1, 0.5));
             for (int i = 0; i < 1000; i++) log.AppendLine("line " + i);
             string svg = figure.ToSvg(640, 480);
             Check(svg.Contains("line 999") && !svg.Contains("line 500"), "a log filled before the first frame shows its end");
@@ -369,21 +538,21 @@ namespace AtlasPlot.Avalonia.Tests
             var figure = new Figure();
             var s = new SampleSettings();
             var slider = figure.Add(new Slider(null, 0, 4));
-            var box = figure.Add(new NumericBox(null, 0, 0, 1000));
+            var box = figure.Add(new NumericUpDown(null, 0, 0, 1000));
             var toggle = figure.Add(new ToggleSwitch());
-            var field = figure.Add(new TextField());
+            var field = figure.Add(new TextBox());
             var segments = figure.Add(new SegmentedControl());
-            var label = figure.Add(new TextLabel(""));
+            var label = figure.Add(new TextBlock(""));
             Binding amplitude = slider.Bind(s, m => m.Amplitude);
             box.Bind(s, m => m.Points);
             toggle.Bind(s, m => m.ShowGrid);
             field.Bind(s, m => m.Name);
             segments.Bind(s, m => m.Look);
             label.Bind(s, m => m.Summary);
-            Check(slider.Value == 2 && box.Value == 200 && toggle.IsOn && field.Text == "Signal 1" && segments.Options.Count == 3, "the controls show the object");
+            Check(slider.Value == 2 && box.Value == 200 && toggle.IsChecked == true && field.Text == "Signal 1" && segments.Items.Count == 3, "the controls show the object");
             slider.Value = 3;
             box.Value = 12.6;
-            toggle.IsOn = false;
+            toggle.IsChecked = false;
             field.Text = "x";
             segments.SelectedIndex = 2;
             Check(s.Amplitude == 3 && s.Points == 13 && !s.ShowGrid && s.Name == "x" && s.Look == LineLook.Dotted, "the object follows the controls");

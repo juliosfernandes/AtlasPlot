@@ -9,64 +9,67 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 
 ## What every control has
 
-- **A base, `Widget`**: `IsEnabled` (a disabled control takes no input, and the mouse over it reaches nothing below)
+- **A base, `Control`** (in `AtlasPlot.Controls`, with all the others): `IsEnabled` (a disabled control takes no input, and the mouse over it reaches nothing below)
   and `ToolTip` (shown when the mouse rests on it).
 - **A place**: any placement. `AnchorPlacement` keeps a control at its size in a corner or stretches it along an
-  edge; a `TableLayout` cell lines controls up in a form; a `ScrollPanel`, `GroupBox`, `Expander`,
-  `FloatingWindow`, `Dialog` or `HoverPanel` holds them. Every control knows the size it would like
+  edge; a `TableLayout` cell lines controls up in a form; a `ScrollViewer`, `GroupBox`, `Expander`,
+  `FloatingWindow`, `Dialog` or `HoverPanel` holds them; or a tree of panels (`Grid`, `DockPanel`, `StackPanel`) lays out the
+  whole figure ([Layout](layout.md)). Every control knows the size it would like
   (`IDesiredSize`), used when the placement gives none.
 - **A look**: a style object (`ControlStyle`, `ToggleStyle`, `SliderStyle`, `MenuStyle`, `ListStyle`, `PanelStyle`...)
   with `Light()` and `Dark()` presets and design presets of its own, or color properties on the simpler controls.
   `figure.ApplyWidgetTheme(WidgetTheme.Dark)` gives every control of a figure its dark preset, whatever its style was.
 - **The keyboard**: Tab and Shift+Tab go from control to control (in the order they were added, or by `TabIndex`), a
   click focuses one, and the keys go to the focused control wherever the mouse is: Space and Enter press, the arrows
-  move. A ring shows the focus when the keyboard put it there. `Focus()`, `IsFocused`, `IsFocusable`, `GotFocus` and
+  move. A ring shows the focus when the keyboard put it there. `Focus()`, `IsFocused`, `Focusable`, `GotFocus` and
   `LostFocus` are on every element; an open dialog keeps the focus inside.
 - **A theme**: `figure.Theme = Theme.Dark()`, or one with your own colors and font, styles the background, the axes and
   every control, those added later too, and leaves alone what you styled yourself.
 - **Data binding**: `slider.Bind(model, m => m.Amplitude)` ties a control to a property of your object, both ways when
   the object implements `INotifyPropertyChanged`.
-- **The same names for the same things**, as in WinForms, WPF and Avalonia: `Minimum`, `Maximum`, `Value`, `Step`
-  and `ValueChanged` for values; `Options`, `SelectedIndex`, `SelectedOption` and `SelectionChanged` for a choice of
-  one; `Items`, `SelectedItems`, `SelectionMode` and `SelectionChanged` for lists; `Label` for the text beside a
-  control, `Text` for the text in it; `Orientation`; `Open`, `Close`, `IsOpen`, `Closed` for what pops up;
-  `Show...` for what can be hidden; `...Changed` after a change, `...ing` before one that can be refused.
+- **The names of Avalonia**, for the controls that both have: the types, properties and events below are called as there, and
+  the others follow the same pattern: `Minimum`, `Maximum`, `Value` and `ValueChanged` for values; `Items`,
+  `SelectedIndex`, `SelectedItem` and `SelectionChanged` for a choice; `Content` for the text in a control, `Header` for a
+  title, `Label` for a text beside it; `IsDropDownOpen` for what drops down; `...Changed` after a change, `...Ending`
+  before one that can be refused. See [Moving to Avalonia](#moving-to-avalonia).
 
 ## The controls
 
 | Control | What it is | Main members | Events | In other libraries |
 |---|---|---|---|---|
-| `Button` | a push button (in the figure) | `Text`, `Icon`, `IconPlacement`, `Style` | `Clicked` | Button |
+| `Button` | a push button (in the figure) | `Content`, `Icon`, `IconPlacement`, `Command`, `Style` | `Click` | Button |
 | `Button2D` | a button tied to a point of a 2D plot | `Text`, `Position`, `Alignment` | `Clicked` | — |
-| `MenuButton` | a button that drops a menu | `Items`, `MenuStyle` | (the items' `OnClick`) | DropDownButton, SplitButton |
-| `ToggleSwitch` | on/off: a switch or a check box | `IsOn`, `Label`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `Toggled` | ToggleSwitch, CheckBox |
-| `RadioGroup` | radio buttons, one chosen | `Options`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
-| `SegmentedControl` | a row of segments, one chosen | `Options`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
-| `ComboBox` | a drop-down choice | `Options`, `SelectedIndex`, `Placeholder` | `SelectionChanged` | ComboBox, `<select>` |
+| `DropDownButton` | a button that drops a menu | `MenuItems`, `IsDropDownOpen`, `MenuStyle` | (the items' `Click`) | DropDownButton, SplitButton |
+| `ToggleSwitch`, `CheckBox` | on/off: a switch or a check box | `IsChecked`, `Content`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `IsCheckedChanged` | ToggleSwitch, CheckBox |
+| `RadioButton` | one choice of several, a control each | `IsChecked`, `GroupName`, `Content` | `IsCheckedChanged` | RadioButton |
+| `RadioGroup` | the choices in one control, one chosen | `Items`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
+| `SegmentedControl` | a row of segments, one chosen | `Items`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
+| `ComboBox` | a drop-down choice | `Items`, `SelectedIndex`, `SelectedItem`, `PlaceholderText` | `SelectionChanged` | ComboBox, `<select>` |
 | `ColormapPicker` | a combo box of colormaps | `Colormaps`, `Colormap` | `SelectionChanged` | — |
-| `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `Step`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
+| `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
 | `Knob` | a rotary value | `Minimum`, `Maximum`, `Value`, `DefaultValue` | `ValueChanged` | knob, dial |
-| `NumericBox` | a number with − and + | `Minimum`, `Maximum`, `Value`, `Step`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
-| `TextField` | a line of text (edited by the system's text box) | `Text`, `Placeholder`, `MaxLength` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
-| `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `WordWrap`, `AppendLine`, `MaxLines`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
-| `SearchBox` | a text field with suggestions | `Items`, `SuggestionProvider` | `SuggestionChosen` | AutoSuggestBox, `<datalist>` |
-| `ColorPicker`, `ColorPanel` | a color, and the chooser itself | `Color`, `ShowAlpha`, `Swatches` | `ColorChanged` | ColorPicker, `<input type=color>` |
-| `DatePicker`, `CalendarPanel` | a date (and time), and the calendar | `Value`, `ShowTime`, `Minimum`, `Maximum` | `ValueChanged` | DateTimePicker, Calendar |
+| `NumericUpDown` | a number with − and + | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
+| `TextBox` | a line of text (edited by the system's text box) | `Text`, `PlaceholderText`, `MaxLength`, `SelectionStart`, `SelectionEnd` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
+| `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `TextWrapping`, `AppendLine`, `MaxLineCount`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
+| `AutoCompleteBox` | a text field with suggestions | `ItemsSource`, `SuggestionProvider` | `SelectionChanged` | AutoCompleteBox, `<datalist>` |
+| `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
+| `CalendarDatePicker`, `Calendar` | a date (and time), and the calendar | `SelectedDate`, `ShowTime`, `DisplayDateStart`, `DisplayDateEnd` | `SelectedDateChanged`, `SelectedDatesChanged` | DateTimePicker, Calendar |
 | `ChipGroup` | chips that select and remove | `Chips`, `SelectionMode` | `SelectionChanged`, `ChipRemoved` | chips, tags |
-| `ListView`, `TreeView` | rows (and nodes), columns, check boxes | `Items`, `Columns`, `SelectionMode` | `SelectionChanged`, `ItemChecked`, `ItemActivated` | ListView, TreeView |
-| `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`) | `CellEditing`, `CellEdited` | DataGrid |
+| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode` | `SelectionChanged`, `ItemChecked`, `ItemActivated` | ListView, TreeView |
+| `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`), `BeginEdit`, `CommitEdit`, `CancelEdit` | `CellEditEnding`, `CellEditEnded` | DataGrid |
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
-| `ProgressBar` | progress, a bar or a ring | `Value`, `IsIndeterminate` | — | ProgressBar |
+| `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
-| `TextLabel` | a line of text | `Text`, `Alignment` | — | Label |
-| `PopupMenu`, `MenuBar` | drawn menus; the context menu is one | `Items` (`FigureMenuItem`, `Command`) | `Closed` | ContextMenu, MenuStrip |
+| `TextBlock` | a line of text | `Text`, `TextAlignment`, `FontWeight`, `Foreground` | — | Label |
+| `ContextMenu`, `Menu` | drawn menus; the context menu is one | `Items` (`MenuItem`, `Separator`) | `Closed` | ContextMenu, MenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
-| `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group | `Command`, `Size`, `Kind`, `IsChecked`, `Items`, `SelectedIndex` | `Clicked`, `SelectionChanged` | RibbonButton, RibbonSplitButton, RibbonGallery |
+| `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group | `Command`, `Size`, `Kind`, `IsChecked`, `Items`, `SelectedIndex` | `Click`, `SelectionChanged` | RibbonButton, RibbonSplitButton, RibbonGallery |
 | `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
-| `ScrollPanel`, `GroupBox`, `Expander` | containers that stack controls | `Add`, `Title`, `IsExpanded`, `Group` | `ExpandedChanged` | ScrollViewer, GroupBox, Expander |
+| `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
+| `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions`, `Child` | — | the same, in WPF and Avalonia |
 | `FloatingWindow` | a window in the figure | `Title`, `X`, `Y`, `IsCollapsed` | `Closed` | tool window |
 | `Dialog` | a modal dialog | `Show`, `Buttons`, `Result` | `Closed` | MessageBox, ContentDialog |
 | toasts | `figure.Toasts().Show(...)` | `Position`, `Style` | — | toast, snackbar |
@@ -78,6 +81,36 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `StatusBar` | what is under the mouse, and items | `Items`, `ShowPointer` | — | StatusStrip |
 | `ColorRangeBar` | an interactive colorbar | `LowerValue`, `UpperValue`, `Colormap` | `RangeChanged` | colorbar |
 
-Writing a control of your own: derive from `Widget`, draw in `Render` with `ControlPainter` (rounded boxes, states,
+Writing a control of your own: derive from `Control`, draw in `Render` with `ControlPainter` (rounded boxes, states,
 shadows, text), take input through `IInputElement`, and the pointer through `IClickable` and `IHoverable`; see
 [Interaction](interaction.md).
+
+## Moving to Avalonia
+
+The controls that Avalonia has too are called as there, so a user interface written here can move to Avalonia later (or the other way)
+without being thought out again: the tree of panels, the names of the types, of most properties and of the events stay. What
+to change:
+
+| In AtlasPlot | In Avalonia |
+|---|---|
+| `using AtlasPlot.Controls;` | `using Avalonia.Controls;`, and `Avalonia` and `Avalonia.Layout` for `Thickness`, the alignments and `Orientation` |
+| `figure.Content = panel` | `window.Content = panel` |
+| an axes in a panel | a `FigureView` with a figure that holds the axes |
+| colors: `Background = color`, `Foreground`, `BorderBrush` | brushes: `Background = new SolidColorBrush(color)` |
+| sizes are `float`, `NumericUpDown.Value` is a `double` | sizes are `double`, `NumericUpDown.Value` is a `decimal?` |
+| `Border.BorderThickness` and `CornerRadius` are numbers | a `Thickness` and a `CornerRadius` |
+| `Style` objects (`ControlStyle`, `SliderStyle`...), `figure.Theme` | styles and themes |
+| `TextArea` | a `TextBox` with `AcceptsReturn = true` |
+| `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude"))` or XAML |
+| a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
+| `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
+| `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
+| `DropDownButton.MenuItems` | `DropDownButton.Flyout`, a `MenuFlyout` |
+| `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |
+
+A file that uses both needs an alias for a name that both have: `using AButton = AtlasPlot.Controls.Button;`.
+
+These have no counterpart there: `Knob`, `Gauge`, `RangeSlider`, `SegmentedControl`, `RadioGroup`, `ChipGroup`, `Ribbon`, `HoverPanel`,
+`FloatingWindow`, `Dialog`, `StatusBar`, toasts, and what belongs to a plot (`ViewCube`, `NavigationPad`, `ColorRangeBar`, `ColormapPicker`,
+`LegendView`, `OverviewNavigator`, `ShapeToolbar`). Neither do `TableLayout`, anchors and docking in the figure: use the panels where the layout
+should move.

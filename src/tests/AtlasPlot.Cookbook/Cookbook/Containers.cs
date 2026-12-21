@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using AtlasPlot.Interactivity.UserActions;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -10,27 +10,27 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(10, "containers", "Containers", "Elements that hold other elements: their children are placed by them, clipped to them, and hidden with them. Scroll panels, group boxes and expanders, floating windows, dialogs, and toasts.")]
     public static class Containers
     {
-        [Recipe("A scroll panel", "ScrollPanel stacks controls, each as wide as the panel and as high as it wants (or as given), and scrolls them when they do not fit: the wheel, a drag on the panel (a finger) or its scroll bar. Here a side panel anchored to the right, scrolled down a little.")]
+        [Recipe("A scroll panel", "ScrollViewer stacks controls, each as wide as the panel and as high as it wants (or as given), and scrolls them when they do not fit: the wheel, a drag on the panel (a finger) or its scroll bar. Here a side panel anchored to the right, scrolled down a little.")]
         public static void ScrollPanelRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
             ((AnchorPlacement)axes.Placement).MarginRight = 250;
             var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var panel = new ScrollPanel();
+            var panel = new ScrollViewer();
             figure.Add(panel, AnchorPlacement.Right(236, 6));
-            panel.Add(new TextLabel("Display") { Bold = true });
-            panel.Add(new ToggleSwitch("Grid", true)).Toggled += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsOn;
+            panel.Add(new TextBlock("Display") { FontWeight = FontWeight.Bold });
+            panel.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
             panel.Add(new ToggleSwitch("Markers"));
             panel.Add(new ToggleSwitch("Legend"));
-            panel.Add(new TextLabel("Line") { Bold = true });
+            panel.Add(new TextBlock("Line") { FontWeight = FontWeight.Bold });
             panel.Add(new Slider("Width", 0.5, 6, 1.5)).ValueChanged += (sender, e) => line.LineWidth = (float)((Slider)sender).Value;
             panel.Add(new ColorPicker("Color", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
             panel.Add(new SegmentedControl("Solid", "Dash", "Dot"));
-            panel.Add(new TextLabel("Axes") { Bold = true });
-            panel.Add(new NumericBox("Ticks", 5, 2, 12));
+            panel.Add(new TextBlock("Axes") { FontWeight = FontWeight.Bold });
+            panel.Add(new NumericUpDown("Ticks", 5, 2, 12));
             panel.Add(new ComboBox("Linear", "Log", "Symlog"));
-            panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+            panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Click += (sender, e) => axes.Plot.Axes.AutoScale();
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
@@ -38,25 +38,25 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseWheelDown(over));   // scrolled down a little
         }
 
-        [Recipe("Group boxes and expanders", "GroupBox is a card with a title over the controls it stacks. Expander folds its controls away: a click on its header opens or closes it; expanders with the same Group form an accordion (opening one closes the others). Placed by their desired size (here in a ScrollPanel, or an anchor without a height) they shrink to their header when closed.")]
+        [Recipe("Group boxes and expanders", "GroupBox is a card with a title over the controls it stacks. Expander folds its controls away: a click on its header opens or closes it; expanders with the same Group form an accordion (opening one closes the others). Placed by their desired size (here in a ScrollViewer, or an anchor without a height) they shrink to their header when closed.")]
         public static void Expanders(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
             ((AnchorPlacement)axes.Placement).MarginLeft = 270;
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var side = new ScrollPanel { Style = PanelStyle.Light() };
+            var side = new ScrollViewer { Style = PanelStyle.Light() };
             side.Style.FillColor = new Color(249, 250, 251);
             figure.Add(side, AnchorPlacement.Left(260, 6));
 
             var info = side.Add(new GroupBox("Series"));
-            info.Add(new TextLabel("200 points, sine, amplitude 3"));
+            info.Add(new TextBlock("200 points, sine, amplitude 3"));
             var line = side.Add(new Expander("Line", isExpanded: true) { Group = "settings" });
             line.Add(new Slider("Width", 0.5, 6, 2));
             line.Add(new ColorPicker("Color"));
             var markers = side.Add(new Expander("Markers") { Group = "settings" });
             markers.Add(new ToggleSwitch("Show"));
-            markers.Add(new NumericBox("Size", 5, 1, 20));
+            markers.Add(new NumericUpDown("Size", 5, 1, 20));
             var axesBox = side.Add(new Expander("Axes") { Group = "settings" });
             axesBox.Add(new ToggleSwitch("Grid", true));
             axesBox.Add(new SegmentedControl("Linear", "Log"));
@@ -77,7 +77,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(tools);
 
             var info = new FloatingWindow("Info", 20, 260, 220, 120) { IsCollapsed = true };
-            info.Add(new TextLabel("sin(x) · cos(y)"));
+            info.Add(new TextBlock("sin(x) · cos(y)"));
             figure.Add(info);
 
             var input = figure.Input;
@@ -96,7 +96,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var dialog = new Dialog("Save the figure", "Choose a name and a format. The image is saved at the size of the figure.", "Save", "Cancel");
-            dialog.Add(new TextField("Name", "figure-1"));
+            dialog.Add(new TextBox("Name", "figure-1"));
             dialog.Add(new SegmentedControl("PNG", "SVG", "PDF"));
             dialog.Closed += (sender, e) => axes.Plot.Title(dialog.Result == null ? "cancelled" : dialog.Result + "d");
             dialog.Show(figure);
@@ -113,8 +113,8 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var dialog = new Dialog("Add a series", "Find the quantity to plot.", "Add", "Cancel");
-            var search = new SearchBox("Find a series…");
-            search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity" });
+            var search = new AutoCompleteBox("Find a series…");
+            search.ItemsSource.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity" });
             dialog.Add(search);
             dialog.Show(figure);
 
@@ -154,9 +154,9 @@ namespace AtlasPlot.Cookbook.Pages
             ((AnchorPlacement)main.Placement).MarginRight = 290;
             main.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            var panel = new ScrollPanel();
+            var panel = new ScrollViewer();
             figure.Add(panel, AnchorPlacement.Right(280, 6));
-            panel.Add(new TextLabel("Spectrum") { Bold = true });
+            panel.Add(new TextBlock("Spectrum") { FontWeight = FontWeight.Bold });
             Axes2D spectrum = panel.Add(new Axes2D(), 150);
             spectrum.Plot.Add.Bars(new double[] { 1, 6, 3, 2, 1.2, 0.6, 0.3 });
             var view = panel.Add(new Expander("3D view", isExpanded: true));

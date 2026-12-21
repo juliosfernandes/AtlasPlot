@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Controls;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -50,7 +51,7 @@ namespace AtlasPlot.Icons
         /// <summary>Draws the icon into <paramref name="rect"/>, which has the icon's proportions.</summary>
         protected abstract void DrawFitted(SKCanvas canvas, SKRect rect, Color color);
 
-        /// <summary>The icon as a drawing for a <see cref="Interactivity.FigureMenuItem.Icon"/>, in <paramref name="color"/>.</summary>
+        /// <summary>The icon as a drawing for a <see cref="Controls.MenuItem.Icon"/>, in <paramref name="color"/>.</summary>
         public Action<SKCanvas, SKRect> ToDrawing(Color color)
         {
             return (canvas, rect) => Draw(canvas, rect, color);

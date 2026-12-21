@@ -15,7 +15,7 @@ namespace AtlasPlot.Native
 
         public ScottPlot.Color Color { get; set; }
 
-        protected override int DefaultZOrder { get { return 2000; } }
+        protected override int DefaultZIndex { get { return 2000; } }
 
         public override bool IsHitTestVisible { get { return false; } }
 

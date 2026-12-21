@@ -23,7 +23,7 @@ coordinate system of its own.
 | `Axes3D` | Cartesian 3D, the Plot3D engine: build its content on `axes.Plot` (`axes.Plot.Add.Surface(...)`) | available |
 | cylindrical, spherical | 3D transformations | planned |
 
-Every axes derives from `Axes`: `Placement`, `ZOrder`, `IsVisible` and `CoordinateSystem` work the same for all of them.
+Every axes derives from `Axes`: `Placement`, `ZIndex`, `IsVisible` and `CoordinateSystem` work the same for all of them.
 
 Every axis of an `Axes2D` has the same look, the left and bottom ones and the right, top and added ones: a second Y
 scale on `plot.Axes.Right` matches the left. `AlignYAxes = true` keeps the grid lines of the two Y axes on the same

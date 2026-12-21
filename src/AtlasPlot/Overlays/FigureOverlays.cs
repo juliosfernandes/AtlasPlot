@@ -7,7 +7,7 @@ namespace AtlasPlot.Overlays
 {
     /// <summary>
     /// A filled, outlined rectangle drawn over the figure, like the one that follows the mouse while dragging a zoom
-    /// rectangle. Overlays sit above axes and widgets, and the mouse goes through them.
+    /// rectangle. Overlays sit above axes and controls, and the mouse goes through them.
     /// </summary>
     public class RectangleOverlay : FigureElement, ISkiaRenderable
     {
@@ -31,7 +31,7 @@ namespace AtlasPlot.Overlays
         private float lineWidthValue = 1;
 
         /// <inheritdoc/>
-        protected override int DefaultZOrder { get { return 1000; } }
+        protected override int DefaultZIndex { get { return 1000; } }
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }

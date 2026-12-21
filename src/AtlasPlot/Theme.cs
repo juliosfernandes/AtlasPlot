@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 
 namespace AtlasPlot
@@ -163,6 +163,17 @@ namespace AtlasPlot
         private MenuStyle Menu() { return Styled(IsDark ? MenuStyle.Dark() : MenuStyle.Light()); }
         private PanelStyle Panel() { return Styled(IsDark ? PanelStyle.Dark() : PanelStyle.Light()); }
         private ListStyle List() { return Styled(IsDark ? ListStyle.Dark() : ListStyle.Light()); }
+        private ToggleStyle CheckBox()
+        {
+            // the box of the theme: its accent when checked, the dark switch's colors when dark
+            ToggleStyle box = Styled(ToggleStyle.Checkbox());
+            if (!IsDark) return box;
+            box.TrackOffColor = new Color(31, 41, 55);
+            box.BorderOffColor = new Color(107, 114, 128);
+            box.LabelColor = Styled(ToggleStyle.Dark()).LabelColor;
+            return box;
+        }
+
         private SliderStyle Slide() { return Styled(IsDark ? SliderStyle.Dark() : SliderStyle.Light()); }
 
         private static PanelStyle ForDialog(PanelStyle s)
@@ -231,12 +242,12 @@ namespace AtlasPlot
 
             var button = e as Button;
             if (button != null) yield return Of("Style", () => button.Style, v => button.Style = v, ControlStyle.Light, t => t.Control());
-            var menuButton = e as MenuButton;
+            var menuButton = e as DropDownButton;
             if (menuButton != null) yield return Of("MenuStyle", () => menuButton.MenuStyle, v => menuButton.MenuStyle = v, MenuStyle.Light, t => t.Menu());
-            var date = e as DatePicker;
+            var date = e as CalendarDatePicker;
             if (date != null) yield return Of("PanelStyle", () => date.PanelStyle, v => date.PanelStyle = v, PanelStyle.Light, t => t.Panel());
 
-            var field = e as TextField;
+            var field = e as TextBox;
             if (field != null)
             {
                 yield return Of("Style", () => field.Style, v => field.Style = v, ControlStyle.Light, t => t.Control());
@@ -244,7 +255,7 @@ namespace AtlasPlot
                 yield return Ink("FocusColor", () => field.FocusColor, v => field.FocusColor = v, accent, darkAccent);
                 yield return Ink("SelectionColor", () => field.SelectionColor, v => field.SelectionColor = v, accent.WithAlpha((byte)60), darkAccent.WithAlpha((byte)90));
             }
-            var search = e as SearchBox;
+            var search = e as AutoCompleteBox;
             if (search != null) yield return Of("ListStyle", () => search.ListStyle, v => search.ListStyle = v, MenuStyle.Light, t => t.Menu());
             var area = e as TextArea;
             if (area != null)
@@ -253,7 +264,7 @@ namespace AtlasPlot
                 yield return Ink("FocusColor", () => area.FocusColor, v => area.FocusColor = v, accent, darkAccent);
                 yield return Ink("SelectionColor", () => area.SelectionColor, v => area.SelectionColor = v, accent.WithAlpha((byte)60), darkAccent.WithAlpha((byte)90));
             }
-            var number = e as NumericBox;
+            var number = e as NumericUpDown;
             if (number != null)
             {
                 yield return Of("Style", () => number.Style, v => number.Style = v, ControlStyle.Light, t => t.Control());
@@ -266,22 +277,26 @@ namespace AtlasPlot
                 yield return Of("PanelStyle", () => color.PanelStyle, v => color.PanelStyle = v, PanelStyle.Light, t => t.Panel());
                 yield return Ink("LabelColor", () => color.LabelColor, v => color.LabelColor = v, ink, darkInk);
             }
-            var colorPanel = e as ColorPanel;
+            var colorPanel = e as ColorView;
             if (colorPanel != null) yield return Of("Style", () => colorPanel.Style, v => colorPanel.Style = v, PanelStyle.Light, t => t.Panel());
-            var calendar = e as CalendarPanel;
+            var calendar = e as Calendar;
             if (calendar != null)
             {
                 yield return Of("Style", () => calendar.Style, v => calendar.Style = v, PanelStyle.Light, t => t.Panel());
                 yield return Ink("AccentColor", () => calendar.AccentColor, v => calendar.AccentColor = v, accent, accent);
             }
             var toggle = e as ToggleSwitch;
-            if (toggle != null) yield return Of("Style", () => toggle.Style, v => toggle.Style = v, ToggleStyle.Light, t => t.Styled(t.IsDark ? ToggleStyle.Dark() : ToggleStyle.Light()));
+            if (toggle is CheckBox)
+                yield return Of("Style", () => toggle.Style, v => toggle.Style = v, () => ToggleStyle.Checkbox(), t => t.CheckBox());
+            else if (toggle != null) yield return Of("Style", () => toggle.Style, v => toggle.Style = v, ToggleStyle.Light, t => t.Styled(t.IsDark ? ToggleStyle.Dark() : ToggleStyle.Light()));
             var slider = e as Slider;
             if (slider != null) yield return Of("Style", () => slider.Style, v => slider.Style = v, SliderStyle.Light, t => t.Slide());
             var range = e as RangeSlider;
             if (range != null) yield return Of("Style", () => range.Style, v => range.Style = v, SliderStyle.Light, t => t.Slide());
             var segments = e as SegmentedControl;
             if (segments != null) yield return Of("Style", () => segments.Style, v => segments.Style = v, SegmentedStyle.Light, t => t.Styled(t.IsDark ? SegmentedStyle.Dark() : SegmentedStyle.Light()));
+            var choice = e as RadioButton;
+            if (choice != null) yield return Of("Style", () => choice.Style, v => choice.Style = v, () => RadioStyle.Light(), t => t.Styled(t.IsDark ? RadioStyle.Dark() : RadioStyle.Light()));
             var radio = e as RadioGroup;
             if (radio != null) yield return Of("Style", () => radio.Style, v => radio.Style = v, () => RadioStyle.Light(), t => t.Styled(t.IsDark ? RadioStyle.Dark() : RadioStyle.Light()));
             var progress = e as ProgressBar;
@@ -292,7 +307,7 @@ namespace AtlasPlot
                     t => OfKind(t.Styled(t.IsDark ? ProgressStyle.Dark() : ProgressStyle.Light()), kind));
             }
             var grid = e as DataGrid;
-            var items = e as ItemsView;
+            var items = e as ItemsControl;
             if (grid != null) yield return Of("Style", () => grid.Style, v => grid.Style = v, () => ForGrid(ListStyle.Light(), false), t => ForGrid(t.List(), t.IsDark));
             else if (items != null) yield return Of("Style", () => items.Style, v => items.Style = v, ListStyle.Light, t => t.List());
             var hover = e as HoverPanel;
@@ -319,17 +334,17 @@ namespace AtlasPlot
                 yield return Of("Style", () => ribbon.Style, v => ribbon.Style = v, RibbonStyle.Light, t => t.Styled(t.IsDark ? RibbonStyle.Dark() : RibbonStyle.Light()));
                 yield return Of("MenuStyle", () => ribbon.MenuStyle, v => ribbon.MenuStyle = v, MenuStyle.Light, t => t.Menu());
             }
-            var bar = e as MenuBar;
+            var bar = e as Menu;
             if (bar != null) yield return Of("Style", () => bar.Style, v => bar.Style = v, MenuStyle.Light, t => t.Menu());
-            var popup = e as PopupMenu;
+            var popup = e as ContextMenu;
             if (popup != null) yield return Of("Style", () => popup.Style, v => popup.Style = v, MenuStyle.Light, t => t.Menu());
             var toasts = e as Toasts;
             if (toasts != null) yield return Of("Style", () => toasts.Style, v => toasts.Style = v, ToastStyle.Light, t => t.Styled(t.IsDark ? ToastStyle.Dark() : ToastStyle.Light()));
             var tips = e as Tooltips;
             if (tips != null) yield return Of("Style", () => tips.Style, v => tips.Style = v, TooltipStyle.Dark, t => t.IsDark ? TooltipStyle.Light() : TooltipStyle.Dark());
 
-            var label = e as TextLabel;
-            if (label != null) yield return Ink("TextColor", () => label.TextColor, v => label.TextColor = v, soft, darkSoft);
+            var label = e as TextBlock;
+            if (label != null) yield return Ink("TextColor", () => label.Foreground, v => label.Foreground = v, soft, darkSoft);
             var knob = e as Knob;
             if (knob != null)
             {
@@ -358,9 +373,9 @@ namespace AtlasPlot
             var status = e as StatusBar;
             if (status != null)
             {
-                yield return Ink("FillColor", () => status.FillColor, v => status.FillColor = v, new Color(249, 250, 251), ink);
-                yield return Ink("TextColor", () => status.TextColor, v => status.TextColor = v, new Color(75, 85, 99), darkSoft);
-                yield return Ink("LineColor", () => status.LineColor, v => status.LineColor = v, line, darkLine);
+                yield return Ink("FillColor", () => status.Background, v => status.Background = v, new Color(249, 250, 251), ink);
+                yield return Ink("TextColor", () => status.Foreground, v => status.Foreground = v, new Color(75, 85, 99), darkSoft);
+                yield return Ink("LineColor", () => status.BorderBrush, v => status.BorderBrush = v, line, darkLine);
             }
             var pad = e as NavigationPad;
             if (pad != null)

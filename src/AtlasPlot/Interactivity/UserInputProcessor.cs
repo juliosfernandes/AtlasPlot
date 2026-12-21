@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Controls;
 using System.Collections.Generic;
 using AtlasPlot.Overlays;
 using Pixel = ScottPlot.Pixel;
@@ -123,7 +124,7 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>
-        /// True while an element (a widget, a player bar) or a response holds the mouse: it took the last press and gets
+        /// True while an element (a control, a player bar) or a response holds the mouse: it took the last press and gets
         /// every action until the release. A touch control uses it to give a drag to what took the press.
         /// </summary>
         public bool IsHeld { get { return captured != null || primary != null; } }
@@ -222,19 +223,19 @@ namespace AtlasPlot.Interactivity
         public event EventHandler<ContextMenuEventArgs> ContextMenuRequested;
 
         /// <summary>
-        /// True (the default): the context menu is drawn in the figure (<see cref="Widgets.PopupMenu"/>, with
+        /// True (the default): the context menu is drawn in the figure (<see cref="Controls.ContextMenu"/>, with
         /// <see cref="ContextMenuStyle"/>), the same in every control. False: the control shows its own native menu.
         /// </summary>
         public bool DrawsContextMenus { get; set; } = true;
 
-        /// <summary>The look of the drawn context menu (<see cref="Widgets.MenuStyle.Light"/> by default).</summary>
-        public Widgets.MenuStyle ContextMenuStyle
+        /// <summary>The look of the drawn context menu (<see cref="Controls.MenuStyle.Light"/> by default).</summary>
+        public Controls.MenuStyle ContextMenuStyle
         {
             get { return contextMenuStyle; }
             set { contextMenuStyle = value; contextMenuByHand = true; }
         }
 
-        private Widgets.MenuStyle contextMenuStyle = Widgets.MenuStyle.Light();
+        private Controls.MenuStyle contextMenuStyle = Controls.MenuStyle.Light();
         private bool contextMenuByHand;
 
         internal void ApplyTheme(Theme theme, bool force)
@@ -426,26 +427,26 @@ namespace AtlasPlot.Interactivity
             return -1;
         }
 
-        private Widgets.Dialog ModalDialog
+        private Controls.Dialog ModalDialog
         {
             get
             {
-                Widgets.Dialog top = null;
+                Controls.Dialog top = null;
                 foreach (FigureElement e in Figure.Elements)
                 {
-                    var d = e as Widgets.Dialog;
-                    if (d != null && d.IsVisible && (top == null || d.ZOrder >= top.ZOrder)) top = d;
+                    var d = e as Controls.Dialog;
+                    if (d != null && d.IsVisible && (top == null || d.ZIndex >= top.ZIndex)) top = d;
                 }
                 return top;
             }
         }
 
-        private Widgets.PopupMenu OpenMenu
+        private Controls.ContextMenu OpenMenu
         {
             get
             {
-                Widgets.PopupMenu menu = null;
-                foreach (FigureElement e in Figure.Elements) menu = e as Widgets.PopupMenu ?? menu;
+                Controls.ContextMenu menu = null;
+                foreach (FigureElement e in Figure.Elements) menu = e as Controls.ContextMenu ?? menu;
                 return menu;
             }
         }
@@ -456,7 +457,7 @@ namespace AtlasPlot.Interactivity
             var shown = new HashSet<FigureElement>();
             foreach (ElementLayout l in Figure.LastLayout) shown.Add(l.Element);
             var stops = new List<FocusStop>();
-            Widgets.Dialog dialog = ModalDialog;
+            Controls.Dialog dialog = ModalDialog;
             if (dialog != null) AddStops(dialog, shown, stops);
             else
             {
@@ -476,9 +477,9 @@ namespace AtlasPlot.Interactivity
         {
             if (!shown.Contains(e)) return;
             var container = e as ContainerElement;
-            bool after = container is Widgets.Dialog;   // a dialog's buttons come after what is in it
+            bool after = container is Controls.Dialog;   // a dialog's buttons come after what is in it
             if (container != null && after) AddStops(container.Children, shown, stops);
-            if (e.IsFocusable && e.CanTakeFocus && e.TabIndex >= 0 && e is IInputElement)
+            if (e.Focusable && e.CanTakeFocus && e.TabIndex >= 0 && e.IsTabStop && e is IInputElement)
                 for (int part = 0; part < e.FocusParts; part++) stops.Add(new FocusStop { Element = e, Part = part });
             if (container != null && !after) AddStops(container.Children, shown, stops);
         }
@@ -488,7 +489,7 @@ namespace AtlasPlot.Interactivity
             for (var slot = element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
             {
                 Figure.Layout(Width, Height);
-                var stack = slot.Container as Widgets.StackContainer;
+                var stack = slot.Container as Controls.StackContainer;
                 if (stack != null) stack.BringIntoView(element.LastRect);
             }
             Figure.Layout(Width, Height);
@@ -509,7 +510,7 @@ namespace AtlasPlot.Interactivity
             var element = keyboardFocus as FigureElement;
             if (element != null && (element.Figure != Figure || !element.IsVisible || !element.CanTakeFocus)) KeyboardFocus = null;
             if (keyboardFocus != null) return;
-            Widgets.Dialog dialog = ModalDialog;
+            Controls.Dialog dialog = ModalDialog;
             if (dialog == null) return;
             dialog.FocusPart = -1;
             KeyboardFocus = dialog;
@@ -523,7 +524,7 @@ namespace AtlasPlot.Interactivity
             var element = keyboardFocus as FigureElement;
             for (var slot = element == null ? null : element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
             {
-                var dialog = slot.Container as Widgets.Dialog;
+                var dialog = slot.Container as Controls.Dialog;
                 if (dialog != null) return ((IInputElement)dialog).Execute(this, key);
             }
             return InputResult.None;
@@ -540,12 +541,12 @@ namespace AtlasPlot.Interactivity
             FigureElement hit = null;
             foreach (FigureElement e in Figure.ElementsAt(button.Pixel)) { hit = e; break; }
             if (hit != null && focused != null && focused.Opener == hit) return;   // the box of an open calendar: the click closes it
-            if (hit != null && hit.IsFocusable && hit is IInputElement)
+            if (hit != null && hit.Focusable && hit is IInputElement)
             {
                 if (hit.CanTakeFocus && !hit.TakesAllKeys && !hit.TakesTab) KeyboardFocus = (IInputElement)hit;   // a text field takes it itself
                 return;
             }
-            if (focused != null && focused.IsFocusable && !focused.TakesAllKeys && (hit == null || hit is Axes || hit is Widgets.StackContainer))
+            if (focused != null && focused.Focusable && !focused.TakesAllKeys && (hit == null || hit is Axes || hit is Controls.StackContainer || hit is Controls.Panel))
                 KeyboardFocus = null;
         }
 
@@ -559,7 +560,7 @@ namespace AtlasPlot.Interactivity
                 CheckFocus();
                 var element = KeyboardFocus as FigureElement;
                 bool exclusive = KeyboardFocus != null && (element == null || element.TakesAllKeys);
-                Widgets.PopupMenu menu = OpenMenu;
+                Controls.ContextMenu menu = OpenMenu;
                 if (menu != null && !exclusive)
                 {
                     InputResult own = ((IInputElement)menu).Execute(this, action);
@@ -594,7 +595,7 @@ namespace AtlasPlot.Interactivity
             bool redraw = false;
             if (primary == null && !gestures.IsDragging) redraw |= UpdatePointerOver(action);
 
-            // elements that take input themselves (widgets, a player bar) get the actions over them before any gesture:
+            // elements that take input themselves (controls, a player bar) get the actions over them before any gesture:
             // the mouse where it is, the keys where the mouse is, the mouse leaving the control everywhere
             if (primary == null && !gestures.IsDragging)
             {
@@ -608,7 +609,7 @@ namespace AtlasPlot.Interactivity
                     // an axes over a panel or a dialog (one of their children) takes the mouse itself, through the
                     // gestures: what is below it gets nothing
                     if (e is Axes && mouse != null && !(action is UserActions.MouseLeave)) break;
-                    var disabled = e as Widgets.Widget;
+                    var disabled = e as Controls.Control;
                     if (disabled != null && !disabled.IsEnabled)
                     {
                         // a disabled control does nothing, and what is below it gets no click or wheel either
@@ -618,7 +619,7 @@ namespace AtlasPlot.Interactivity
                     var element = e as IInputElement;
                     if (element == null) continue;
                     // the keys go to the control under the mouse only while no control has the focus
-                    if (action is IKeyboardAction && e.IsFocusable && KeyboardFocus != null) continue;
+                    if (action is IKeyboardAction && e.Focusable && KeyboardFocus != null) continue;
                     InputResult own = element.Execute(this, action);
                     redraw |= own.NeedsRedraw;
                     if (own.IsPrimary) captured = element;
@@ -674,8 +675,8 @@ namespace AtlasPlot.Interactivity
             if (float.IsNaN(pixel.X)) return null;
             foreach (FigureElement element in Figure.ElementsAt(pixel))
             {
-                var widget = element as Widgets.Widget;
-                if (widget != null && !widget.IsEnabled) return null;   // no hover or click on a disabled control, nor below it
+                var control = element as Controls.Control;
+                if (control != null && !control.IsEnabled) return null;   // no hover or click on a disabled control, nor below it
                 if (click ? element is IClickable : element is IHoverable) return element;
                 var axes = element as Axes;
                 if (axes == null) continue;
@@ -855,13 +856,13 @@ namespace AtlasPlot.Interactivity
         private void OpenContextMenu(FigureActionEventArgs e)
         {
             var menu = new ContextMenuEventArgs(e.Pixel, e.Target) { Hit = e.Hit };
-            menu.Items.Add(new FigureMenuItem("Autoscale", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
-            menu.Items.Add(new FigureMenuItem("Autoscale all axes", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
+            menu.Items.Add(new MenuItem("Autoscale", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
+            menu.Items.Add(new MenuItem("Autoscale all axes", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
             EventHandler<ContextMenuEventArgs> handler = ContextMenuRequested;
             if (handler != null) handler(this, menu);
             if (DrawsContextMenus && !menu.Handled && menu.Items.Count > 0)
             {
-                Widgets.PopupMenu.Show(Figure, menu.Items, e.Pixel, ContextMenuStyle);
+                Controls.ContextMenu.Show(Figure, menu.Items, e.Pixel, ContextMenuStyle);
                 menu.Handled = true;
                 e.Changed = true;
             }
@@ -876,7 +877,7 @@ namespace AtlasPlot.Interactivity
         {
             Pixel = pixel;
             Target = target;
-            Items = new List<FigureMenuItem>();
+            Items = new List<MenuItem>();
         }
 
         /// <summary>Where the menu opens, in figure pixels.</summary>
@@ -889,129 +890,13 @@ namespace AtlasPlot.Interactivity
         public HitTestResult Hit { get; set; }
 
         /// <summary>The menu items; add yours, remove or reorder the built-in ones.</summary>
-        public List<FigureMenuItem> Items { get; private set; }
+        public List<MenuItem> Items { get; private set; }
 
         /// <summary>
         /// True when the menu was shown already (drawn in the figure, or by a handler of yours): the control does not
         /// show a native one.
         /// </summary>
         public bool Handled { get; set; }
-    }
-
-    /// <summary>One item of a figure's context menu.</summary>
-    public class FigureMenuItem
-    {
-        /// <summary>A menu item showing <paramref name="text"/> that runs <paramref name="onClick"/>.</summary>
-        public FigureMenuItem(string text, Action onClick)
-        {
-            Text = text;
-            OnClick = onClick;
-        }
-
-        /// <summary>An item for <paramref name="command"/>: its text, icon, shortcut, state and action.</summary>
-        public FigureMenuItem(FigureCommand command)
-        {
-            Command = command;
-            if (command != null && command.Icon != null) SetIcon(command.Icon);
-        }
-
-        private string text, shortcut;
-        private bool isEnabled = true;
-        private bool? isChecked;
-
-        /// <summary>
-        /// The command this item shows and runs, or null. Its text, shortcut, enabled and checked state are used where
-        /// the item's own are not set, and choosing the item runs it.
-        /// </summary>
-        public FigureCommand Command { get; set; }
-
-        /// <summary>The text shown.</summary>
-        public string Text { get { return text ?? (Command != null ? Command.Text : null); } set { text = value; } }
-
-        /// <summary>What the item does when chosen (with a <see cref="Command"/> and no action, the command runs).</summary>
-        public Action OnClick { get; set; }
-
-        /// <summary>False to show the item grayed out.</summary>
-        public bool IsEnabled { get { return isEnabled && (Command == null || Command.CanExecute); } set { isEnabled = value; } }
-
-        /// <summary>A key or shortcut shown at the right ("Ctrl+S"); only shown, it does not bind the key.</summary>
-        public string Shortcut { get { return shortcut ?? (Command != null ? Command.Shortcut : null); } set { shortcut = value; } }
-
-        /// <summary>
-        /// Null: a plain item. True or false: an item with a check mark, which a drawn menu flips before
-        /// <see cref="OnClick"/> runs.
-        /// </summary>
-        public bool? IsChecked
-        {
-            get { return Command != null && Command.IsChecked.HasValue ? Command.IsChecked : isChecked; }
-            set { if (Command != null && Command.IsChecked.HasValue) Command.IsChecked = value; else isChecked = value; }
-        }
-
-        /// <summary>
-        /// Chooses the item from code, as a native menu does: runs <see cref="OnClick"/>, or else the command (flipping
-        /// its checked state).
-        /// </summary>
-        public void Invoke()
-        {
-            if (OnClick != null) OnClick();
-            else if (Command != null) Command.Run(false);
-        }
-
-        /// <summary>What choosing the item runs: <see cref="OnClick"/>, or the command (its check already flipped).</summary>
-        internal Action Action
-        {
-            get
-            {
-                if (OnClick != null) return OnClick;
-                if (Command == null) return null;
-                FigureCommand command = Command;
-                return () => command.Run(true);
-            }
-        }
-
-        /// <summary>
-        /// A picture drawn before the text in drawn menus (a colormap's gradient, a color, an icon): the canvas and the
-        /// square to fill. Null: none. Native menus show no picture.
-        /// </summary>
-        public Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> Icon { get; set; }
-
-        /// <summary>Width of the <see cref="Icon"/> in drawn menus, in pixels (0: a square).</summary>
-        public float IconWidth { get; set; }
-
-        /// <summary>
-        /// Shows <paramref name="icon"/> (an SVG, an image or a drawing; see <see cref="Icons.IconSource"/>) before the
-        /// text, in <paramref name="color"/> where its SVG says <c>currentColor</c> (default: dark gray). Returns this item.
-        /// </summary>
-        public FigureMenuItem SetIcon(Icons.IconSource icon, ScottPlot.Color? color = null)
-        {
-            if (icon == null) { Icon = null; return this; }
-            Icon = icon.ToDrawing(color ?? new ScottPlot.Color(64, 64, 64));
-            IconWidth = 0;
-            return this;
-        }
-
-        /// <summary>Items of a submenu that opens beside this one (drawn menus), or null.</summary>
-        public List<FigureMenuItem> Items { get; set; }
-
-        /// <summary>True for a separator line (its text is "-").</summary>
-        public bool IsSeparator { get { return string.IsNullOrEmpty(Text) || Text == "-"; } }
-
-        /// <summary>A separator line between groups of items.</summary>
-        public static FigureMenuItem Separator() { return new FigureMenuItem("-", null); }
-
-        /// <summary>An item with a check mark; <paramref name="changed"/> gets the new state.</summary>
-        public static FigureMenuItem Check(string text, bool isChecked, Action<bool> changed)
-        {
-            var item = new FigureMenuItem(text, null) { IsChecked = isChecked };
-            item.OnClick = () => { if (changed != null) changed(item.IsChecked == true); };
-            return item;
-        }
-
-        /// <summary>An item that opens a submenu of <paramref name="items"/>.</summary>
-        public static FigureMenuItem Submenu(string text, params FigureMenuItem[] items)
-        {
-            return new FigureMenuItem(text, null) { Items = new List<FigureMenuItem>(items) };
-        }
     }
 
     /// <summary>

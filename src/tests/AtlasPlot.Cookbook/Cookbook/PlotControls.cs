@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using AtlasPlot.Interactivity.UserActions;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 

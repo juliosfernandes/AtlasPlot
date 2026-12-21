@@ -11,7 +11,7 @@ namespace AtlasPlot.WinForms.Inspection
 {
     /// <summary>
     /// ScottPlot colors: a swatch (over a checkerboard, for the alpha), and AtlasPlot's own color chooser
-    /// (<see cref="AtlasPlot.Widgets.ColorPanel"/>) dropped down below the row: a saturation and brightness square, hue
+    /// (<see cref="AtlasPlot.Controls.ColorView"/>) dropped down below the row: a saturation and brightness square, hue
     /// and opacity bars and swatches. The color is kept when the drop-down closes; Escape keeps the old one.
     /// </summary>
     internal sealed class ColorEditor : UITypeEditor
@@ -28,7 +28,7 @@ namespace AtlasPlot.WinForms.Inspection
             {
                 service.DropDownControl(chooser);
                 if (cancelled) return value;
-                var panel = chooser.Figure.Elements.OfType<AtlasPlot.Widgets.ColorPanel>().First();
+                var panel = chooser.Figure.Elements.OfType<AtlasPlot.Controls.ColorView>().First();
                 return panel.Color;
             }
         }
@@ -36,7 +36,7 @@ namespace AtlasPlot.WinForms.Inspection
         /// <summary>A small figure holding only a color panel, the size it wants.</summary>
         internal static FigureControl MakeChooser(ScottPlot.Color color, Action cancel)
         {
-            var panel = new AtlasPlot.Widgets.ColorPanel(color);
+            var panel = new AtlasPlot.Controls.ColorView(color);
             panel.Style.CornerRadius = 0;
             panel.Style.BorderWidth = 0;
             panel.Style.ShadowColor = ScottPlot.Colors.Transparent;

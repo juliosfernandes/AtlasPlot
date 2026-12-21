@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AtlasPlot.Icons;
-using AtlasPlot.Widgets;
+using AtlasPlot.Controls;
 using SkiaSharp;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;

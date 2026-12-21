@@ -1,0 +1,64 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace AtlasPlot.Controls
+{
+    /// <summary>
+    /// The children of a container (<see cref="ContainerElement.Children"/>), in order: what is added joins the
+    /// container and its figure, what is removed leaves both.
+    /// </summary>
+    public sealed class ElementCollection : IReadOnlyList<FigureElement>
+    {
+        private readonly ContainerElement owner;
+        private readonly List<FigureElement> list = new List<FigureElement>();
+
+        internal ElementCollection(ContainerElement owner) { this.owner = owner; }
+
+        /// <summary>The child at <paramref name="index"/>.</summary>
+        public FigureElement this[int index] { get { return list[index]; } }
+
+        /// <summary>How many there are.</summary>
+        public int Count { get { return list.Count; } }
+
+        /// <summary>Adds <paramref name="child"/> at the end.</summary>
+        public void Add(FigureElement child) { owner.Add(child); }
+
+        /// <summary>Adds each of <paramref name="children"/>, in order.</summary>
+        public void AddRange(IEnumerable<FigureElement> children) { foreach (FigureElement c in children) owner.Add(c); }
+
+        /// <summary>Puts <paramref name="child"/> at <paramref name="index"/>.</summary>
+        public void Insert(int index, FigureElement child)
+        {
+            if (index < 0 || index > list.Count) throw new ArgumentOutOfRangeException(nameof(index));
+            owner.Add(child);
+            list.Remove(child);
+            list.Insert(Math.Min(index, list.Count), child);
+            owner.Invalidate();
+        }
+
+        /// <summary>Takes <paramref name="child"/> out; false when it is not here.</summary>
+        public bool Remove(FigureElement child) { return owner.Remove(child); }
+
+        /// <summary>Takes out the child at <paramref name="index"/>.</summary>
+        public void RemoveAt(int index) { owner.Remove(list[index]); }
+
+        /// <summary>Takes them all out.</summary>
+        public void Clear() { while (list.Count > 0) owner.Remove(list[list.Count - 1]); }
+
+        /// <summary>True if <paramref name="child"/> is here.</summary>
+        public bool Contains(FigureElement child) { return list.Contains(child); }
+
+        /// <summary>Where <paramref name="child"/> is (-1: not here).</summary>
+        public int IndexOf(FigureElement child) { return list.IndexOf(child); }
+
+        internal void Append(FigureElement child) { if (!list.Contains(child)) list.Add(child); }
+
+        internal bool Drop(FigureElement child) { return list.Remove(child); }
+
+        /// <inheritdoc/>
+        public IEnumerator<FigureElement> GetEnumerator() { return list.GetEnumerator(); }
+
+        IEnumerator IEnumerable.GetEnumerator() { return list.GetEnumerator(); }
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Controls;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -109,17 +110,17 @@ namespace AtlasPlot.Interactivity
         public event EventHandler<ContextMenuEventArgs> ContextMenuShowing;
 
         /// <summary>
-        /// Raised when a <see cref="Widgets.TextField"/> starts being edited, for a control that edits text with a
-        /// native box of its own (see <see cref="Widgets.TextEditSession"/>). Without a handler the field edits itself.
+        /// Raised when a <see cref="Controls.TextBox"/> starts being edited, for a control that edits text with a
+        /// native box of its own (see <see cref="Controls.TextEditSession"/>). Without a handler the field edits itself.
         /// </summary>
-        public event EventHandler<Widgets.TextEditSession> TextEditStarted;
+        public event EventHandler<Controls.TextEditSession> TextEditStarted;
 
-        private Widgets.TextEditSession textEditing;
+        private Controls.TextEditSession textEditing;
 
         /// <summary>The native text editing in progress, or null.</summary>
-        public Widgets.TextEditSession TextEditing { get { return textEditing; } }
+        public Controls.TextEditSession TextEditing { get { return textEditing; } }
 
-        internal void EndTextEditing(Widgets.TextEditSession session)
+        internal void EndTextEditing(Controls.TextEditSession session)
         {
             if (textEditing == session) textEditing = null;
         }
@@ -127,12 +128,12 @@ namespace AtlasPlot.Interactivity
         /// <summary>Starts or ends the native editing as the keyboard moves to a text field or away from it.</summary>
         internal void SyncTextEditing()
         {
-            Widgets.TextField field;
-            lock (Sync) field = Input.KeyboardFocus as Widgets.TextField;
+            Controls.TextBox field;
+            lock (Sync) field = Input.KeyboardFocus as Controls.TextBox;
             if (textEditing != null && textEditing.Field != field) textEditing.End();
-            EventHandler<Widgets.TextEditSession> handler = TextEditStarted;
+            EventHandler<Controls.TextEditSession> handler = TextEditStarted;
             if (field == null || textEditing != null || handler == null) return;
-            var session = new Widgets.TextEditSession(field, this);
+            var session = new Controls.TextEditSession(field, this);
             lock (Sync) field.Session = session;
             textEditing = session;
             handler(this, session);
@@ -149,7 +150,7 @@ namespace AtlasPlot.Interactivity
         /// the control's own commands, such as "Save image…". "Export animation…" follows them when the figure has a
         /// player bar and the control handles <see cref="ExportRequested"/>.
         /// </summary>
-        public List<FigureMenuItem> MenuItems { get; } = new List<FigureMenuItem>();
+        public List<MenuItem> MenuItems { get; } = new List<MenuItem>();
 
         /// <summary>The control's size changed.</summary>
         internal void SetSize(float width, float height)
@@ -524,7 +525,7 @@ namespace AtlasPlot.Interactivity
             e.Items.AddRange(MenuItems);
             PlayerOverlay overlay = Player;
             if (overlay != null && ExportRequested != null)
-                e.Items.Add(new FigureMenuItem("Export animation…", () => ExportRequested(this, overlay)));
+                e.Items.Add(new MenuItem("Export animation…", () => ExportRequested(this, overlay)));
             pendingMenu = e;
         }
 

@@ -45,12 +45,15 @@ Plots and controls that share one canvas do things that are hard to get from a p
 | the shell of an application | ribbon, menu bar, title bar, status bar, floating windows, dialogs, toasts, tooltips |
 | input | buttons, switches, radio buttons, combo boxes, sliders, knobs, numbers, text of one or many lines, dates, colors |
 | data | lists, trees and grids that draw only the rows seen, progress bars, gauges |
-| layout | docking, anchors, tables, grids, insets, scrolling and folding panels |
+| layout | a tree of panels (grid, dock, stack), docking, anchors, tables, insets, scrolling and folding panels |
 | the code behind | commands shared by buttons, menus and shortcuts; data binding; themes; icons from SVG |
 
 It is made for scientific and technical tools: measurement and data viewers, instrument panels, front ends of
 simulations, laboratory software, also on .NET Framework 4.6.1. It is not the right choice for business forms or
 document editors, nor for an application that must work with screen readers: they do not see the controls of a figure.
+
+The controls that Avalonia has too are called as there, with the same properties and events, so a user interface can
+move between the two ([Moving to Avalonia](docs/controls.md#moving-to-avalonia)).
 
 Start with the [Applications](docs/cookbook/applications.md) recipes and the [Controls](docs/controls.md) guide.
 

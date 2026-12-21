@@ -126,9 +126,8 @@ namespace AtlasPlot
                         // the largest desired size of the elements that sit in this row or column alone
                         foreach (TableCell cell in cells)
                         {
-                            var desired = cell.Element as IDesiredSize;
-                            if (desired == null || index(cell) != i || span(cell) != 1 || !cell.Element.IsVisible) continue;
-                            widths[i] = Math.Max(widths[i], extent(desired.DesiredSize) + cell.Margin * 2);
+                            if (cell.Element == null || !cell.Element.HasWantedSize || index(cell) != i || span(cell) != 1 || !cell.Element.IsVisible) continue;
+                            widths[i] = Math.Max(widths[i], extent(cell.Element.WantedSize()) + cell.Margin * 2);
                         }
                         break;
                     case TableSizeKind.Star: stars += (float)Math.Max(0, s.Value); break;
@@ -189,11 +188,11 @@ namespace AtlasPlot
             // the spacing after the last spanned column or row is not the cell's
             if (Column + ColumnSpan < Table.Columns.Count) right -= Table.ColumnSpacing;
             if (Row + RowSpan < Table.Rows.Count) bottom -= Table.RowSpacing;
-            var desired = element as IDesiredSize;
-            ScottPlot.PixelSize size = desired != null ? desired.DesiredSize : new ScottPlot.PixelSize(right - left, bottom - top);
+            ScottPlot.PixelSize size = element != null && element.HasWantedSize ? element.WantedSize() : new ScottPlot.PixelSize(right - left, bottom - top);
             Align(Horizontal, size.Width, ref left, ref right);
             Align(Vertical, size.Height, ref top, ref bottom);
-            return new PixelRect((float)Math.Round(left), (float)Math.Round(right), (float)Math.Round(bottom), (float)Math.Round(top));
+            var room = new PixelRect((float)Math.Round(left), (float)Math.Round(right), (float)Math.Round(bottom), (float)Math.Round(top));
+            return element != null ? element.PlaceIn(room) : room;
         }
 
         private static void Align(CellAlignment how, float size, ref float a, ref float b)

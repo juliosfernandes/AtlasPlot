@@ -32,7 +32,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Axes.SetLimits(0, 10, 0, 6);
-            Widgets.ShapeToolbar toolbar = Widgets.ShapeToolbar.AddTo(axes);
+            AtlasPlot.Controls.ShapeToolbar toolbar = AtlasPlot.Controls.ShapeToolbar.AddTo(axes);
             UserInputProcessor input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 
