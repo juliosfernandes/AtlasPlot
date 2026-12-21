@@ -91,7 +91,8 @@ var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed
 Action draw = () =>
 {
     axes.Plot.Clear();
-    var line = axes.Plot.Add.Signal(SampleData.Sin(settings.Points, amplitude: settings.Amplitude));
+    double[] ys = SampleData.Sin(settings.Points, amplitude: settings.Amplitude);
+    var line = axes.Plot.Add.ScatterLine(ScottPlot.Generate.Consecutive(ys.Length), ys);
     line.LineStyle.Pattern = patterns[(int)settings.Look];
     axes.Plot.Grid.IsVisible = settings.ShowGrid;
     axes.Invalidate();   // the plot changed: draw it again
