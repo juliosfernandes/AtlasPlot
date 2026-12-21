@@ -35,7 +35,7 @@ namespace AtlasPlot
             if (best == null || (yAxis != first && yAxis != second)) return limits;
             bool isFirst = yAxis == first;
             double min = isFirst ? best.Min1 : best.Min2, step = isFirst ? best.Step1 : best.Step2;
-            SetTicks(yAxis, step);
+            SetTicks(first, second, best);
             return new ScottPlot.AxisLimits(limits.Left, limits.Right, min, min + best.Intervals * step);
         }
 
@@ -46,8 +46,7 @@ namespace AtlasPlot
             ScottPlot.IYAxis first, second;
             Scale best = Align(list, out first, out second);
             if (best == null) return;
-            Apply(first, best.Min1, best.Step1, best.Intervals);
-            Apply(second, best.Min2, best.Step2, best.Intervals);
+            Apply(first, second, best);
         }
 
         /// <summary>
@@ -59,8 +58,7 @@ namespace AtlasPlot
             ScottPlot.IYAxis first, second;
             Scale best = Align(plot.PlottableList, out first, out second, true);
             if (best == null) return;
-            Apply(first, best.Min1, best.Step1, best.Intervals);
-            Apply(second, best.Min2, best.Step2, best.Intervals);
+            Apply(first, second, best);
         }
 
         // the best aligned scales of the first two Y axes with data, or null: around their data, or around the limits
@@ -89,23 +87,35 @@ namespace AtlasPlot
             return Best(ranges[first][0], ranges[first][1], ranges[second][0], ranges[second][1]);
         }
 
-        private void Apply(ScottPlot.IYAxis axis, double min, double step, int intervals)
+        private void Apply(ScottPlot.IYAxis first, ScottPlot.IYAxis second, Scale best)
         {
-            axis.Min = min;
-            axis.Max = min + intervals * step;
-            SetTicks(axis, step);
+            first.Min = best.Min1;
+            first.Max = best.Min1 + best.Intervals * best.Step1;
+            second.Min = best.Min2;
+            second.Max = best.Min2 + best.Intervals * best.Step2;
+            SetTicks(first, second, best);
         }
 
-        private void SetTicks(ScottPlot.IYAxis axis, double step)
+        // both axes tick on the same lattice: the first's lines at Min1 + k Step1 fall where the second's at Min2 + k Step2 do
+        private void SetTicks(ScottPlot.IYAxis first, ScottPlot.IYAxis second, Scale best)
+        {
+            var lattice = new AlignedLattice(best.Step1, best.Min1, best.Step2, best.Min2);
+            SetTicks(first, lattice, true);
+            SetTicks(second, lattice, false);
+        }
+
+        private void SetTicks(ScottPlot.IYAxis axis, AlignedLattice lattice, bool isFirst)
         {
             var aligned = axis.TickGenerator as AlignedTicks;
-            if (aligned != null) { aligned.Interval = step; return; }
+            if (aligned != null) { aligned.Set(lattice, isFirst); return; }
             if (!replaced.ContainsKey(axis)) replaced[axis] = axis.TickGenerator;
             // the minor ticks the axis had (they place the minor grid lines), between the aligned major ones
             var automatic = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
             ScottPlot.IMinorTickGenerator minor = automatic != null && automatic.MinorTickGenerator != null
                 ? automatic.MinorTickGenerator : new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
-            axis.TickGenerator = new AlignedTicks(step, minor);
+            var ticks = new AlignedTicks(minor);
+            ticks.Set(lattice, isFirst);
+            axis.TickGenerator = ticks;
         }
 
         /// <summary>Gives the axes back the tick generators they had.</summary>
@@ -186,32 +196,129 @@ namespace AtlasPlot
         }
     }
 
-    /// <summary>Major ticks every <see cref="Interval"/> (on its multiples), and minor ones between them.</summary>
-    internal sealed class AlignedTicks : ScottPlot.ITickGenerator
+    /// <summary>
+    /// The lines two aligned axes share: the first axis's values <c>Anchor1 + k Step1</c> and the second's
+    /// <c>Anchor2 + k Step2</c> fall on the same pixels for every k, through zooms and pans, which change both alike.
+    /// </summary>
+    internal sealed class AlignedLattice
     {
-        private readonly ScottPlot.TickGenerators.NumericFixedInterval major;
-        private readonly ScottPlot.IMinorTickGenerator minor;
-
-        public AlignedTicks(double interval, ScottPlot.IMinorTickGenerator minor)
+        public AlignedLattice(double step1, double anchor1, double step2, double anchor2)
         {
-            major = new ScottPlot.TickGenerators.NumericFixedInterval(interval);
-            this.minor = minor;
+            Step1 = step1;
+            Step2 = step2;
+            // anchors on multiples of their steps (they are: the aligned limits start on one)
+            Index1 = Math.Round(anchor1 / step1);
+            Index2 = Math.Round(anchor2 / step2);
         }
 
-        public double Interval { get { return major.Interval; } set { major.Interval = value; } }
+        public double Step1 { get; }
+
+        public double Step2 { get; }
+
+        // the anchors as multiples of the steps: the line Index1 Step1 of the first axis is the line Index2 Step2 of the second
+        public double Index1 { get; }
+
+        public double Index2 { get; }
+    }
+
+    /// <summary>
+    /// Major ticks on the lines of an <see cref="AlignedLattice"/>, as many as fit: as the axes zoom, both take the same
+    /// multiple or fraction of their step (a nice one on each), so their lines stay together; on the lines where both
+    /// labels are round numbers when there are such lines, else round on the first axis. Minor ticks between them.
+    /// </summary>
+    internal sealed class AlignedTicks : ScottPlot.ITickGenerator
+    {
+        private static readonly double[] Mantissas = { 1.0, 2.0, 2.5, 5.0 };
+        private readonly ScottPlot.TickGenerators.NumericFixedInterval formatter = new ScottPlot.TickGenerators.NumericFixedInterval(1);
+        private readonly ScottPlot.IMinorTickGenerator minor;
+        private AlignedLattice lattice;
+        private bool isFirst;
+
+        public AlignedTicks(ScottPlot.IMinorTickGenerator minor) { this.minor = minor; }
+
+        /// <summary>Pixels between two labeled lines, at least.</summary>
+        public float MinimumSpacing { get; set; } = 40;
 
         public ScottPlot.Tick[] Ticks { get; set; } = new ScottPlot.Tick[0];
 
-        public int MaxTickCount { get { return major.MaxTickCount; } set { major.MaxTickCount = value; } }
+        public int MaxTickCount { get; set; } = 1000;
+
+        public void Set(AlignedLattice lattice, bool isFirst)
+        {
+            this.lattice = lattice;
+            this.isFirst = isFirst;
+        }
 
         public void Regenerate(ScottPlot.CoordinateRange range, ScottPlot.Edge edge, ScottPlot.PixelLength size, ScottPlot.Paint paint, ScottPlot.LabelStyle labelStyle)
         {
-            major.Regenerate(range, edge, size, paint, labelStyle);
-            ScottPlot.Tick[] majors = major.Ticks;
-            if (minor == null || majors.Length == 0) { Ticks = majors; return; }
+            double lo = Math.Min(range.Min, range.Max), hi = Math.Max(range.Min, range.Max);
+            if (lattice == null || !(hi > lo) || size.Length <= 0) { Ticks = new ScottPlot.Tick[0]; return; }
+            double step = isFirst ? lattice.Step1 : lattice.Step2;
+            double pixelsPerStep = size.Length * step / (hi - lo);   // the same on both axes: they are aligned
+            int m, d;
+            Choose(pixelsPerStep, out m, out d);
+
+            // lines every m/d steps: units of step/d, the first axis's labels on multiples of m units
+            double unit = step / d, major = unit * m;
+            double first = d * lattice.Index1, own = d * (isFirst ? lattice.Index1 : lattice.Index2);
+            // in units from 0 on this axis, a line is own + t for t with first + t a multiple of m
+            double phase = Mod(-first, m);
+            double start = Math.Ceiling((lo / unit - own - phase) / m - 1e-9) * m + phase + own;
+            var majors = new List<ScottPlot.Tick>();
+            for (double u = start; u * unit <= hi + 1e-9 * major && majors.Count < MaxTickCount; u += m)
+            {
+                double value = u * unit;
+                if (Math.Abs(value) < 1e-9 * major) value = 0;
+                majors.Add(ScottPlot.Tick.Major(value, formatter.LabelFormatter(value)));
+            }
+            if (minor == null || majors.Count == 0) { Ticks = majors.ToArray(); return; }
             double[] positions = majors.Select(t => t.Position).ToArray();
             IEnumerable<ScottPlot.Tick> minors = minor.GetMinorTicks(positions, range).Select(p => ScottPlot.Tick.Minor(p));
             Ticks = majors.Concat(minors).ToArray();
+        }
+
+        // the factor of the step: m/d with both scaled steps nice, the labeled lines at least MinimumSpacing apart;
+        // lines round on both axes preferred, unless they would be much farther apart
+        private void Choose(double pixelsPerStep, out int m, out int d)
+        {
+            int bestM = 1, bestD = 1, anyM = 0, anyD = 0;
+            double best = double.MaxValue, any = double.MaxValue;
+            for (int power = -6; power <= 6; power++)
+                foreach (double mantissa in Mantissas)
+                {
+                    double f = mantissa * Math.Pow(10, power);
+                    int fm, fd;
+                    if (f >= 1)
+                    {
+                        if (Math.Abs(f - Math.Round(f)) < 1e-9) { fm = (int)Math.Round(f); fd = 1; }
+                        else { fm = (int)Math.Round(2 * f); fd = 2; }
+                    }
+                    else { fm = 1; fd = (int)Math.Round(1 / f); if (Math.Abs(1.0 / fd - f) > 1e-9 * f) continue; }
+                    double spacing = pixelsPerStep * fm / fd;
+                    if (spacing < MinimumSpacing) continue;
+                    if (!IsNice(lattice.Step1 * fm / fd) || !IsNice(lattice.Step2 * fm / fd)) continue;
+                    // both round: the second axis's lines on multiples of its scaled step too
+                    bool both = Mod(fd * (lattice.Index2 - lattice.Index1), fm) < 1e-6;
+                    if (spacing < any) { any = spacing; anyM = fm; anyD = fd; }
+                    if (both && spacing < best) { best = spacing; bestM = fm; bestD = fd; }
+                }
+            if (best < double.MaxValue && (anyM == 0 || best <= 2.5 * any)) { m = bestM; d = bestD; }
+            else if (anyM != 0) { m = anyM; d = anyD; }
+            else { m = bestM; d = bestD; }
+        }
+
+        private static bool IsNice(double value)
+        {
+            if (!(value > 0)) return false;
+            double power = Math.Pow(10, Math.Floor(Math.Log10(value) + 1e-9));
+            double mantissa = value / power;
+            return Mantissas.Any(x => Math.Abs(mantissa - x) < 1e-6);
+        }
+
+        private static double Mod(double a, double m)
+        {
+            double r = a - Math.Floor(a / m) * m;
+            return Math.Abs(r - m) < 1e-9 ? 0 : r;
         }
     }
 }
