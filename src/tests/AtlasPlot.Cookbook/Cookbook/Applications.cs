@@ -67,6 +67,7 @@ namespace AtlasPlot.Cookbook.Pages
                 var line = axes.Plot.Add.Signal(SampleData.Sin(settings.Points, amplitude: settings.Amplitude));
                 line.LineStyle.Pattern = patterns[(int)settings.Look];
                 axes.Plot.Grid.IsVisible = settings.ShowGrid;
+                axes.Invalidate();   // the plot changed: draw it again
             };
             settings.PropertyChanged += (sender, e) => draw();
 
