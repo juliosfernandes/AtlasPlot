@@ -428,6 +428,13 @@ namespace AtlasPlot.Native
                     EventHandler closed = Closed;
                     if (closed != null) closed(this, EventArgs.Empty);
                     break;
+                case Win32.WM_ENTERSIZEMOVE:
+                    IsSizing = true;
+                    break;
+                case Win32.WM_EXITSIZEMOVE:
+                    IsSizing = false;
+                    OnResize();   // the last size, settled
+                    break;
                 case Win32.WM_SIZE:
                     OnResize();
                     EventHandler resize = Resize;
@@ -454,6 +461,9 @@ namespace AtlasPlot.Native
             }
             return Win32.DefWindowProc(Handle, msg, wParam, lParam);
         }
+
+        /// <summary>True while the user moves or resizes the window with the mouse (Windows runs a loop of its own meanwhile).</summary>
+        protected bool IsSizing { get; private set; }
 
         /// <summary>Called when the window has moved to a screen of another scale, before <see cref="DpiChanged"/>.</summary>
         protected virtual void OnDpiChanged() { }

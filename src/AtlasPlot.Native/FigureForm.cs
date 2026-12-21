@@ -184,6 +184,9 @@ namespace AtlasPlot.Native
             if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
             if (editor != null) editor.Place();
             Invalidate();
+            // while the user drags a border, Windows paints only when no mouse move waits, which is rarely: paint each
+            // size now, or the window looks frozen until the mouse stops
+            if (IsSizing && Handle != IntPtr.Zero) Win32.UpdateWindow(Handle);
         }
 
         /// <inheritdoc/>
