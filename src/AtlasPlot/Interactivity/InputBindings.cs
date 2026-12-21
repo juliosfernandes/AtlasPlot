@@ -106,8 +106,8 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>
         /// The AtlasPlot defaults: left drag drags an item, or draws a rectangle (left to right zooms, right to left
-        /// autoscales); Ctrl + left drag selects (right to left deselects); left click selects (Ctrl adds); right drag
-        /// rotates (3D); right click opens the context menu; middle drag pans; middle click autoscales; the wheel zooms;
+        /// autoscales; an almost vertical or level one zooms one direction); Ctrl + left drag selects (right to left deselects); left click selects (Ctrl adds); right drag
+        /// rotates (3D); right click opens the context menu; middle drag pans (begun on an axis: that axis); middle click autoscales; the wheel zooms;
         /// moving the mouse highlights; A autoscales, Delete deletes, Escape clears the selection, 0 to 3 set a 3D view.
         /// </summary>
         public void RestoreDefaults()

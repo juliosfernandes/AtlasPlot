@@ -254,6 +254,34 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
         }
 
+        [Recipe("Pan one axis", "A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down from the left axis: only Y moved.")]
+        public static void PanOneAxis(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            axes.Plot.Axes.Left.Label.Text = "amplitude";
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            Pixel from = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
+            input.Process(new MiddleMouseDown(from));
+            for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X, from.Y + 12 * k)));
+            input.Process(new MiddleMouseUp(new Pixel(from.X, from.Y + 120)));
+        }
+
+        [Recipe("Zoom in one direction", "A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.")]
+        public static void ZoomOneDirection(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            input.Process(new LeftMouseDown(new Pixel(300, 110)));
+            input.Process(new MouseMove(new Pixel(303, 200)));
+            input.Process(new MouseMove(new Pixel(304, 260)));   // still dragging: the rectangle spans the whole width
+        }
+
         [Recipe("Turn gestures off in one axes", "Disable(intents) turns off what the user can do in one axes (FigureIntent.Pan, Zoom, Rotate, SelectRegion, DragItem...), as MATLAB's disableDefaultInteractivity; IsInteractive = false turns off every gesture but the context menu. Code can still change the axes. Here the same drag and wheel in both axes: the left one moved, the right one, with Pan and Zoom off, did not.")]
         public static void DisableGestures(Figure figure)
         {
