@@ -1,0 +1,33 @@
+<!--
+  The same sources as AtlasPlot.Native.csproj (old-style, net461, for VS2017 Express), built as an SDK-style
+  netstandard2.0 library by `dotnet build` (CI, .NET 8): what a .NET 8 program references to open native windows. Not
+  part of AtlasPlot.sln. Intermediate files go to obj.std so both projects can live in this folder.
+-->
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj.std\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>AtlasPlot.Native</AssemblyName>
+    <RootNamespace>AtlasPlot.Native</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin.std\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <WarningsAsErrors>CS1591;CS1573;CS1574;CS1734;CS0419</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="bin\**;obj\**;bin.std\**;obj.std\**" />
+    <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <ProjectReference Include="..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

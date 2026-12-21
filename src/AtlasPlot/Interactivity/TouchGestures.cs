@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using AtlasPlot.Animations;
+using UA = AtlasPlot.Interactivity.UserActions;
+using Pixel = ScottPlot.Pixel;
+
+namespace AtlasPlot.Interactivity
+{
+    /// <summary>
+    /// Fingers on a touch screen turned into the figure's mouse gestures, for the controls that get touches (the
+    /// browser, a native window): a tap clicks, a long press is the right click (the context menu), a drag moves what it
+    /// starts on (an object, a slider) or else rotates a 3D axes and pans the others, two fingers spread or closed zoom
+    /// at their middle (one wheel notch at a time), two fingers moving together pan, a two-finger tap is the middle
+    /// click (autoscale). Buttons and player bars under a finger take it as the left button; a tap on a hidden player
+    /// bar only shows it.
+    /// </summary>
+    internal sealed class TouchGestures
+    {
+        private readonly FigureHost host;
+
+        public TouchGestures(FigureHost host) { this.host = host; }
+
+        // what one or two fingers are doing
+        private enum TouchMode { None, Pending, Left, Rotate, Pan, Pinch, Done }
+
+        private readonly Dictionary<long, Pixel> touches = new Dictionary<long, Pixel>();
+        private TouchMode touchMode;
+        private Pixel touchStart, touchLast;
+        private DateTime touchStartTime;
+        private bool revealOnly;            // a tap on a hidden player bar only shows it
+        private float pinchDistance;        // distance at the last zoom step
+        private Pixel pinchStart, pinchLast;
+        private bool pinchPanning;
+        private DateTime pinchTime;
+        private bool pinchZoomed;
+
+        private const float TouchSlop = 8;       // pixels a finger may move and still tap
+        private const double LongPress = 0.5;    // seconds
+
+        /// <summary>A finger touches the figure at <paramref name="p"/> (<paramref name="id"/> tells the fingers apart).</summary>
+        public void Down(long id, Pixel p)
+        {
+            touches[id] = p;
+
+            if (touches.Count == 1)
+            {
+                touchStart = touchLast = p;
+                touchStartTime = DateTime.UtcNow;
+                revealOnly = false;
+                if (OnControl(p, out revealOnly))
+                {
+                    touchMode = TouchMode.Left;   // the player's bar, a button: the finger is the left button
+                    host.Send(new UA.MouseMove(p));
+                    host.Send(new UA.LeftMouseDown(p));
+                }
+                else touchMode = TouchMode.Pending;   // a tap, a long press or a drag: decided by what follows
+                return;
+            }
+
+            if (touches.Count == 2)
+            {
+                EndSingle(touchLast);
+                touchMode = TouchMode.Pinch;
+                Pixel a, b2;
+                TwoFingers(out a, out b2);
+                pinchStart = pinchLast = Mid(a, b2);
+                pinchDistance = Math.Max(1, Distance(a, b2));
+                pinchPanning = false;
+                pinchZoomed = false;
+                pinchTime = DateTime.UtcNow;
+            }
+        }
+
+        /// <summary>A finger moves to <paramref name="p"/>.</summary>
+        public void Move(long id, Pixel p)
+        {
+            if (!touches.ContainsKey(id)) return;
+            touches[id] = p;
+
+            switch (touchMode)
+            {
+                case TouchMode.Pending:
+                    if (Distance(p, touchStart) <= TouchSlop) return;
+                    host.Send(new UA.MouseMove(touchStart));
+                    if (TakesLeftDrag(touchStart)) touchMode = TouchMode.Left;
+                    else
+                    {
+                        // a drag of the view: rotate a 3D axes (unless its rotation is unbound), pan the others, as the
+                        // right and middle buttons do
+                        Axes axes = host.Figure.AxesAt(touchStart);
+                        touchMode = axes is IRotatable && RotateBound() ? TouchMode.Rotate : TouchMode.Pan;
+                        if (touchMode == TouchMode.Rotate) host.Send(new UA.RightMouseDown(touchStart));
+                        else host.Send(new UA.MiddleMouseDown(touchStart));
+                    }
+                    host.Send(new UA.MouseMove(p));
+                    break;
+                case TouchMode.Left:
+                case TouchMode.Rotate:
+                case TouchMode.Pan:
+                    host.Send(new UA.MouseMove(p));
+                    break;
+                case TouchMode.Pinch:
+                    if (touches.Count < 2) return;
+                    Pixel a, b2;
+                    TwoFingers(out a, out b2);
+                    Pixel mid = Mid(a, b2);
+                    float d = Math.Max(1, Distance(a, b2));
+                    // two fingers moving together pan (the middle button); started late so a pure pinch is no click
+                    if (!pinchPanning && Distance(mid, pinchStart) > TouchSlop)
+                    {
+                        pinchPanning = true;
+                        host.Send(new UA.MouseMove(pinchStart));
+                        host.Send(new UA.MiddleMouseDown(pinchStart));
+                    }
+                    if (pinchPanning) host.Send(new UA.MouseMove(mid));
+                    // spreading or closing them zooms at their middle, one wheel notch at a time
+                    double step = Math.Max(1.01, host.Input.WheelZoomFactor);
+                    while (d / pinchDistance > step) { host.Send(new UA.MouseWheelUp(mid)); pinchDistance *= (float)step; pinchZoomed = true; }
+                    while (pinchDistance / d > step) { host.Send(new UA.MouseWheelDown(mid)); pinchDistance /= (float)step; pinchZoomed = true; }
+                    pinchLast = mid;
+                    break;
+            }
+            touchLast = p;
+        }
+
+        /// <summary>A finger leaves the figure (or the touch is cancelled) at <paramref name="p"/>.</summary>
+        public void Up(long id, Pixel p)
+        {
+            if (!touches.ContainsKey(id)) return;
+            touches.Remove(id);
+
+            if (touchMode == TouchMode.Pinch)
+            {
+                if (touches.Count > 0) return;   // wait for the last finger
+                if (pinchPanning) host.Send(new UA.MiddleMouseUp(pinchLast));
+                else if (!pinchZoomed && (DateTime.UtcNow - pinchTime).TotalSeconds < 0.3)
+                {
+                    // a two-finger tap: the middle click (autoscale)
+                    host.Send(new UA.MouseMove(pinchStart));
+                    host.Send(new UA.MiddleMouseDown(pinchStart));
+                    host.Send(new UA.MiddleMouseUp(pinchStart));
+                }
+                touchMode = TouchMode.None;
+                return;
+            }
+
+            if (touches.Count > 0) return;
+            if (touchMode == TouchMode.Pending)
+            {
+                host.Send(new UA.MouseMove(touchStart));   // shows the player's bar, hovers what is under the finger
+                if (!revealOnly)
+                {
+                    host.Send(new UA.LeftMouseDown(touchStart));
+                    host.Send(new UA.LeftMouseUp(touchStart));
+                }
+            }
+            else EndSingle(p);
+            touchMode = TouchMode.None;
+        }
+
+        /// <summary>
+        /// Presses the left button where a finger starts to drag, and keeps it when something takes it: a response or an
+        /// element (moving an object, a vertex, a slider) or a draggable item under the finger (DragItem). Otherwise
+        /// the press is undone, and the finger moves the view.
+        /// </summary>
+        private bool TakesLeftDrag(Pixel start)
+        {
+            host.Send(new UA.LeftMouseDown(start));
+            lock (host.Sync)
+            {
+                UserInputProcessor input = host.Input;
+                if (input.IsHeld) return true;
+                Axes axes = host.Figure.AxesAt(start);
+                bool dragItem = false;
+                foreach (Gesture g in input.Bindings.GesturesFor(FigureIntent.DragItem))
+                    if (g.Equals(Gesture.Drag(MouseButton.Left))) dragItem = true;
+                if (dragItem && axes != null && axes.HitTest(start, HitTestPurpose.Drag) != null) return true;
+                input.Reset();   // nobody wanted the press: forget it (no click, no rectangle)
+                return false;
+            }
+        }
+
+        // the right drag still rotates (a recipe can unbind it, e.g. to lock the view of a map)
+        private bool RotateBound()
+        {
+            lock (host.Sync)
+                foreach (Gesture g in host.Input.Bindings.GesturesFor(FigureIntent.Rotate))
+                    if (g.Equals(Gesture.Drag(MouseButton.Right))) return true;
+            return false;
+        }
+
+        /// <summary>Releases the button the single finger was holding.</summary>
+        private void EndSingle(Pixel p)
+        {
+            switch (touchMode)
+            {
+                case TouchMode.Left: host.Send(new UA.LeftMouseUp(p)); break;
+                case TouchMode.Rotate: host.Send(new UA.RightMouseUp(p)); break;
+                case TouchMode.Pan: host.Send(new UA.MiddleMouseUp(p)); break;
+            }
+            touchMode = TouchMode.None;
+        }
+
+        /// <summary>
+        /// A finger held still is the right click (the context menu): call it often (on the control's timer). True when
+        /// it just did, for the control to answer (a vibration).
+        /// </summary>
+        public bool CheckLongPress()
+        {
+            if (touchMode != TouchMode.Pending || touches.Count != 1) return false;
+            if ((DateTime.UtcNow - touchStartTime).TotalSeconds < LongPress) return false;
+            touchMode = TouchMode.Done;
+            host.Send(new UA.MouseMove(touchStart));
+            host.Send(new UA.RightMouseDown(touchStart));
+            host.Send(new UA.RightMouseUp(touchStart));
+            return true;
+        }
+
+        /// <summary>True while a finger is on the figure.</summary>
+        public bool IsActive { get { return touches.Count > 0; } }
+
+        /// <summary>
+        /// True when the finger is on something that takes clicks and drags itself: a player's control bar or menu,
+        /// a button. A hidden player bar under the finger is only revealed by a tap (<paramref name="reveal"/>).
+        /// </summary>
+        private bool OnControl(Pixel p, out bool reveal)
+        {
+            reveal = false;
+            FigureElement element = host.Figure.ElementAt(p);
+            var player = element as PlayerOverlay;
+            if (player != null)
+            {
+                if (!player.IsBarShown && player.Player.IsPlaying)
+                {
+                    reveal = true;
+                    return false;
+                }
+                PlayerElement part = player.ElementAt(new Pixel(p.X - player.LastRect.Left, p.Y - player.LastRect.Top));
+                return part != PlayerElement.Scene;
+            }
+            return element is IInputElement;
+        }
+
+        private void TwoFingers(out Pixel a, out Pixel b)
+        {
+            a = b = new Pixel();
+            int i = 0;
+            foreach (Pixel t in touches.Values)
+            {
+                if (i == 0) a = t; else if (i == 1) b = t;
+                i++;
+            }
+        }
+
+        private static Pixel Mid(Pixel a, Pixel b) { return new Pixel((a.X + b.X) / 2, (a.Y + b.Y) / 2); }
+
+        private static float Distance(Pixel a, Pixel b)
+        {
+            float dx = a.X - b.X, dy = a.Y - b.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+}

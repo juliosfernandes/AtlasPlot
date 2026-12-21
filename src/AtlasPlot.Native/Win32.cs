@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>The Win32 calls, structures and constants the native windows use (user32, gdi32, kernel32, comdlg32).</summary>
     internal static class Win32
@@ -31,7 +31,9 @@ namespace AtlasPlot.WinForms.Native
             WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105, WM_SYSCHAR = 0x0106,
             WM_TIMER = 0x0113, WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202, WM_LBUTTONDBLCLK = 0x0203,
             WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205, WM_RBUTTONDBLCLK = 0x0206, WM_MBUTTONDOWN = 0x0207, WM_MBUTTONUP = 0x0208,
-            WM_MBUTTONDBLCLK = 0x0209, WM_MOUSEWHEEL = 0x020A, WM_CAPTURECHANGED = 0x0215, WM_MOUSELEAVE = 0x02A3, WM_APP = 0x8000;
+            WM_MBUTTONDBLCLK = 0x0209, WM_MOUSEWHEEL = 0x020A, WM_XBUTTONDOWN = 0x020B, WM_XBUTTONUP = 0x020C, WM_XBUTTONDBLCLK = 0x020D,
+            WM_POINTERUPDATE = 0x0245, WM_POINTERDOWN = 0x0246, WM_POINTERUP = 0x0247, WM_POINTERCAPTURECHANGED = 0x024C,
+            WM_CAPTURECHANGED = 0x0215, WM_DPICHANGED = 0x02E0, WM_MOUSELEAVE = 0x02A3, WM_APP = 0x8000;
 
         // hit test codes
         public const int HTCLIENT = 1, HTCAPTION = 2;
@@ -237,6 +239,25 @@ namespace AtlasPlot.WinForms.Native
         [DllImport("user32.dll")] public static extern IntPtr SetClipboardData(uint format, IntPtr hMem);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterClipboardFormat(string name);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        [DllImport("shcore.dll")] public static extern int SetProcessDpiAwareness(int value);
+        [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr hWnd, bool enable);
+        [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hWnd);
+        [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+        [DllImport("gdi32.dll")] public static extern int GetDeviceCaps(IntPtr hdc, int index);
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateBitmap(int width, int height, uint planes, uint bitsPerPixel, byte[] bits);
+        [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+        [DllImport("user32.dll")] public static extern IntPtr CreateIconIndirect(ref ICONINFO info);
+        [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+        [DllImport("user32.dll")] public static extern bool GetPointerType(uint pointerId, out int type);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct ICONINFO
+        {
+            public bool fIcon;
+            public int xHotspot, yHotspot;
+            public IntPtr hbmMask, hbmColor;
+        }
         [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hWnd);
 
         [DllImport("gdi32.dll")]

@@ -1,0 +1,15 @@
+<!-- Example: a figure in a native Win32 window, without Windows Forms (.NET 8, Windows; `dotnet run`). Shown in docs/getting-started.md. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\AtlasPlot.Native\AtlasPlot.Native.Standard.csproj" />
+    <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
+    <!-- Skia's native library for Windows -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.9" />
+  </ItemGroup>
+</Project>

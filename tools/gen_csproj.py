@@ -17,6 +17,7 @@ GUIDS = {
     'AtlasPlot.RenderTests': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E07}',
     'AtlasPlot.Examples.Headless': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E08}',
     'AtlasPlot.Examples.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E09}',
+    'AtlasPlot.Native': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0B}',
 }
 
 def ref(name, version, path):
@@ -84,7 +85,7 @@ PK_SKIA = '\n'.join([
 
 
 # Libraries whose every public member must have an XML comment: a missing or broken comment fails the build.
-DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.Vulkan', 'AtlasPlot.WinForms')
+DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.Vulkan', 'AtlasPlot.WinForms', 'AtlasPlot.Native')
 DOC_ERRORS = 'CS1591;CS1573;CS1574;CS1734;CS0419'
 
 
@@ -205,11 +206,18 @@ csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' 
         ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj')], netstandard=True)
 packages('src/AtlasPlot.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# native Win32 windows (no Windows Forms, no OpenTK): FigureForm, NativeForm, NativeApplication
+csproj('AtlasPlot.Native', 'src/AtlasPlot.Native', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys,
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj')], netstandard=True)
+packages('src/AtlasPlot.Native', PK_SKIA)
+
 csproj('AtlasPlot.Demo', 'src/tests/AtlasPlot.Demo', 'WinExe', OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT,
        core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
+        ('AtlasPlot.Native', '..\\..\\AtlasPlot.Native\\AtlasPlot.Native.csproj'),
         ('AtlasPlot.Cookbook', '..\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj')],
        netstandard=True)
 packages('src/tests/AtlasPlot.Demo', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
@@ -241,6 +249,7 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
                 ('AtlasPlot.Vulkan', 'AtlasPlot.Vulkan\\AtlasPlot.Vulkan.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
+                ('AtlasPlot.Native', 'AtlasPlot.Native\\AtlasPlot.Native.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
                 ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
                 ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),

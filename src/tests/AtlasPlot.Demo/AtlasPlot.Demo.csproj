@@ -106,6 +106,10 @@
       <Project>{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}</Project>
       <Name>AtlasPlot.WinForms</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\AtlasPlot.Native\AtlasPlot.Native.csproj">
+      <Project>{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0B}</Project>
+      <Name>AtlasPlot.Native</Name>
+    </ProjectReference>
     <ProjectReference Include="..\AtlasPlot.Cookbook\AtlasPlot.Cookbook.csproj">
       <Project>{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E06}</Project>
       <Name>AtlasPlot.Cookbook</Name>

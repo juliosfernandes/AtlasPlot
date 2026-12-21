@@ -4,7 +4,7 @@ using System.Text;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Widgets;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>
     /// The editing of a figure's text field in a native window: Windows' RichEdit control (Msftedit.dll, WordPad's),
@@ -47,7 +47,7 @@ namespace AtlasPlot.WinForms.Native
                 cbSize = (uint)Marshal.SizeOf(typeof(CHARFORMATW)),
                 dwMask = 0x40000000u | 0x20000000u | 0x80000000u | 0x1u,   // CFM_COLOR | CFM_FACE | CFM_SIZE | CFM_BOLD
                 dwEffects = session.Bold ? 1u : 0u,
-                yHeight = (int)Math.Round(session.FontSize * 15),           // pixels at 96 dpi, in twips
+                yHeight = (int)Math.Round(session.FontSize * 15),           // figure pixels are pixels at 100% (96 dpi): 15 twips each
                 crTextColor = (uint)(fore.R | (fore.G << 8) | (fore.B << 16)),
                 szFaceName = session.FontName,
             };
@@ -70,8 +70,9 @@ namespace AtlasPlot.WinForms.Native
         {
             if (hwnd == IntPtr.Zero) return;
             ScottPlot.PixelRect r = session.Rect;
-            int h = (int)Math.Ceiling(session.FontSize * 1.45f) + 2;
-            int x = (int)Math.Round(r.Left), y = (int)Math.Round((r.Top + r.Bottom) / 2 - h / 2f), w = Math.Max(10, (int)Math.Round(r.Width));
+            float s = owner.DpiScale;   // figure pixels to the screen's
+            int h = (int)Math.Ceiling(session.FontSize * 1.45f * s) + 2;
+            int x = (int)Math.Round(r.Left * s), y = (int)Math.Round((r.Top + r.Bottom) / 2 * s - h / 2f), w = Math.Max(10, (int)Math.Round(r.Width * s));
             Win32.SetWindowPos(hwnd, IntPtr.Zero, x, y, w, h, Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
         }
 

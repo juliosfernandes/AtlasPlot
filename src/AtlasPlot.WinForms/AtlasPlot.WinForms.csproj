@@ -92,13 +92,6 @@
     <Compile Include="Inspection\Adapters.cs" />
     <Compile Include="Inspection\Editors.cs" />
     <Compile Include="Inspection\InspectedObject.cs" />
-    <Compile Include="Native\FigureForm.cs" />
-    <Compile Include="Native\NativeApplication.cs" />
-    <Compile Include="Native\NativeDialogs.cs" />
-    <Compile Include="Native\NativeForm.cs" />
-    <Compile Include="Native\NativeTextEditor.cs" />
-    <Compile Include="Native\WglSurface.cs" />
-    <Compile Include="Native\Win32.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="WglContext.cs" />
   </ItemGroup>

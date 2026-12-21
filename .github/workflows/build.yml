@@ -163,6 +163,8 @@ jobs:
           sudo apt-get install -y -q xvfb libglx-mesa0 libgl1 > /dev/null
           dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
           dotnet build src/examples/AtlasPlot.Examples.Avalonia -c Release -v:minimal
+          # the native Win32 window as netstandard2.0, in a .NET 8 program (compiled here, run on Windows)
+          dotnet build src/examples/AtlasPlot.Examples.Native -c Release -v:minimal
           failed=0
           for mode in OpenGL Skia; do
             xvfb-run -a -s "-screen 0 1400x900x24" dotnet src/tests/AtlasPlot.Avalonia.Demo/bin/Release/net8.0/AtlasPlot.Avalonia.Demo.dll --smoke "avalonia-$mode.txt" $mode || failed=1

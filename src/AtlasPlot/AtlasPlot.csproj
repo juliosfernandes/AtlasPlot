@@ -118,6 +118,7 @@
     <Compile Include="Interactivity\InputBindings.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
     <Compile Include="Interactivity\Responses\Axes3DResponse.cs" />
+    <Compile Include="Interactivity\TouchGestures.cs" />
     <Compile Include="Interactivity\UserActionInterfaces.cs" />
     <Compile Include="Interactivity\UserActions\UserActions.cs" />
     <Compile Include="Interactivity\UserInputProcessor.cs" />

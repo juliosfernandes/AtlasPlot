@@ -4,12 +4,12 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using AtlasPlot.Cookbook;
-using AtlasPlot.WinForms.Native;
+using AtlasPlot.Native;
 
 namespace AtlasPlot.Demo
 {
     /// <summary>
-    /// A recipe in a native window (AtlasPlot.WinForms.Native: Win32 alone, no Windows Forms):
+    /// A recipe in a native window (AtlasPlot.Native: Win32 alone, no Windows Forms):
     /// <c>--native [recipe-slug] [titlebar]</c> opens it, with the figure's own title bar when asked;
     /// <c>--native-smoke out.png [Auto|OpenGL|Skia]</c> is the CI's check of the native window.
     /// </summary>
@@ -31,6 +31,9 @@ namespace AtlasPlot.Demo
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowEnabled(IntPtr hWnd);
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
 
@@ -49,13 +52,14 @@ namespace AtlasPlot.Demo
             string path = args.Length > 1 ? args[1] : "native.png";
             string report = System.IO.Path.ChangeExtension(path, ".txt");
             Recipe recipe = Recipes.All.First(r => r.Slug == Start);
-            var rendering = args.Length > 2 ? (WinForms.FigureRendering)Enum.Parse(typeof(WinForms.FigureRendering), args[2]) : WinForms.FigureRendering.Auto;
+            var rendering = args.Length > 2 ? (NativeRendering)Enum.Parse(typeof(NativeRendering), args[2]) : NativeRendering.Auto;
             Figure figure = recipe.CreateFigure();
             var field = new Widgets.TextField("Name", "abc");
             bool submitted = false;
             field.Submitted += (s, e) => submitted = true;
             figure.Add(field, new FigureRect(0.02, 0.92, 0.25, 0.06));
             var form = new FigureForm("AtlasPlot · native smoke test", 1000, 700, figure, rendering);
+            form.Icon = Icons.IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='#2563eb'/></svg>");
             form.Bounds = new NativeRect(0, 0, 1000, 700);
             int result = 1;
             string text = "";
@@ -95,18 +99,26 @@ namespace AtlasPlot.Demo
                     if (edit != IntPtr.Zero) PostMessage(edit, WM_KEYDOWN, new IntPtr(0x1B), IntPtr.Zero);   // Escape ends it
                     await Task.Delay(300);
                     bool editorGone = FindWindowEx(form.Handle, IntPtr.Zero, "RICHEDIT50W", null) == IntPtr.Zero;
+
+                    // a modal window over the figure: it answers OK, and the figure's window takes input again
+                    var dialog = new NativeForm("Dialog", 320, 200);
+                    NativeApplication.BeginInvoke(async () => { await Task.Delay(300); dialog.DialogResult = NativeDialogResult.OK; });
+                    NativeDialogResult answer = dialog.ShowDialog(form);
+                    bool ownerEnabled = IsWindowEnabled(form.Handle);
                     double difference = Compare(form, path);
                     text = "renderer: " + form.RendererInfo + "\r\n"
                         + "fallback: " + (form.FallbackReason ?? "none") + "\r\n"
                         + "frames: " + form.FrameCount + "\r\n"
                         + "last error: " + (form.LastRenderError == null ? "none" : form.LastRenderError.Message) + "\r\n"
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
+                        + "modal dialog: " + answer + ", owner enabled after: " + ownerEnabled + "\r\n"
+                        + "DPI scale: " + form.DpiScale + "\r\n"
                         + "text editor: " + (edit != IntPtr.Zero ? "shown" : "NOT shown") + ", field after typing: \"" + typed + "\", submitted by Enter: " + submitted + ", gone after Escape: " + editorGone + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture,
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
-                    bool fellBack = rendering == WinForms.FigureRendering.OpenGL && !form.IsOpenGL;
+                    bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);

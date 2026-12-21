@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>Windows' own dialogs and clipboard, without Windows Forms: file dialogs, message boxes, an image to the clipboard.</summary>
     public static class NativeDialogs
