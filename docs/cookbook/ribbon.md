@@ -12,6 +12,10 @@ Recipes on this page:
 - [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
+- [A ribbon at the bottom](#ribbon-bottom-ribbon)
+- [A ribbon on the side](#ribbon-side-ribbon)
+- [A minimized ribbon on the right](#ribbon-minimized-side-ribbon)
+- [A ribbon and a menu bar in a window](#ribbon-ribbon-in-window)
 - [A minimized ribbon](#ribbon-minimized-ribbon)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -256,6 +260,107 @@ Simulate.Move(figure.Input, new Pixel(1, 1));
 Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // no key tips yet: nothing happens
 Simulate.Key(figure.Input, Key.Alt, new Pixel(300, 300));              // Alt: the key tips of the tabs
 Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // S: the Surface tab, and its items' tips
+```
+
+<a id="ribbon-bottom-ribbon"></a>
+
+## A ribbon at the bottom
+
+Docked along the bottom (DockPlacement.Bottom) the ribbon is the same, upside down: its tabs are under the groups, and what it opens (a gallery's grid, a folded group, a drop-down menu, the File menu) opens above it. Here the gallery's grid is open.
+
+<img src="../images/cookbook/ribbon-bottom-ribbon.png" alt="A ribbon at the bottom">
+
+<sub>[PNG](../images/cookbook/ribbon-bottom-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.BottomRibbon`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+RibbonGallery gallery;
+Ribbon ribbon = SampleRibbon(axes, out gallery);
+figure.Add(ribbon, DockPlacement.Bottom);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenGallery(gallery);
+```
+
+<a id="ribbon-side-ribbon"></a>
+
+## A ribbon on the side
+
+Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. RailWidth and PanelWidth set their widths. When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.
+
+<img src="../images/cookbook/ribbon-side-ribbon.png" alt="A ribbon on the side">
+
+<sub>[PNG](../images/cookbook/ribbon-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.SideRibbon`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+RibbonGallery gallery;
+Ribbon ribbon = SampleRibbon(axes, out gallery);
+ribbon.Tabs[0].Groups[2].ReductionPriority = 1;
+figure.Add(ribbon, DockPlacement.Left);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+if (ribbon.LastRect.Height < 420) ribbon.OpenGroup(ribbon.Tabs[0].Groups[2]);
+Simulate.Move(figure.Input, new Pixel(ribbon.LastRect.Left + 32, ribbon.LastRect.Top + 110));   // over the Insert tab
+```
+
+<a id="ribbon-minimized-side-ribbon"></a>
+
+## A minimized ribbon on the right
+
+A minimized ribbon on a side is only its rail; a click on a tab opens the tab's panel over the figure, toward it, until something is chosen or the mouse clicks elsewhere. The arrow at the bottom of the rail (or a double click on a tab) restores it.
+
+<img src="../images/cookbook/ribbon-minimized-side-ribbon.png" alt="A minimized ribbon on the right">
+
+<sub>[PNG](../images/cookbook/ribbon-minimized-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedSideRibbon`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+RibbonGallery gallery;
+Ribbon ribbon = SampleRibbon(axes, out gallery);
+ribbon.IsMinimized = true;
+ribbon.Style = RibbonStyle.Office();
+figure.Add(ribbon, DockPlacement.Right);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRect.Top + 70));   // the Home tab
+```
+
+<a id="ribbon-ribbon-in-window"></a>
+
+## A ribbon and a menu bar in a window
+
+Any panel (a FloatingWindow, a Dialog, a ScrollPanel, a GroupBox) docks children along its edges: Add(child, DockSide.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.
+
+<img src="../images/cookbook/ribbon-ribbon-in-window.png" alt="A ribbon and a menu bar in a window">
+
+<sub>[PNG](../images/cookbook/ribbon-ribbon-in-window.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonInWindow`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var window = new FloatingWindow("Line tools", 40, 30, 340, 0);
+var bar = new MenuBar(
+    FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
+    FigureMenuItem.Submenu("View", new FigureMenuItem("Grid", null) { IsChecked = true }, new FigureMenuItem("Legend", null)));
+window.Add(bar, DockSide.Top);
+var ribbon = new Ribbon();
+RibbonGroup line = ribbon.AddTab("Line").AddGroup("Style");
+line.AddLarge("Line", LineIcon);
+line.AddLarge("Bars", BarsIcon);
+line.AddMedium("Light theme");
+line.AddMedium("Dark theme");
+ribbon.AddTab("Colors");
+window.Add(ribbon, DockSide.Top);
+window.Add(new Slider("Width", 0.5, 8, 1.5));
+window.Add(new ToggleSwitch("Markers"));
+figure.Add(window);
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+bar.OpenMenu(1);
 ```
 
 <a id="ribbon-minimized-ribbon"></a>
