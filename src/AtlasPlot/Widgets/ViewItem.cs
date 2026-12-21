@@ -29,6 +29,15 @@ namespace AtlasPlot.Widgets
         /// <summary>A small square of this color before the text (null: none), such as a series' color in a legend.</summary>
         public Color? Swatch { get; set; }
 
+        /// <summary>
+        /// A picture before the text (null: none): an SVG, an image or a drawing (see <see cref="Icons.IconSource"/>),
+        /// such as a file's type. It takes the row's text color where its SVG says <c>currentColor</c>.
+        /// </summary>
+        public Icons.IconSource Icon { get; set; }
+
+        /// <summary>The picture while the item is expanded in a tree (null: <see cref="Icon"/>), such as an open folder.</summary>
+        public Icons.IconSource ExpandedIcon { get; set; }
+
         /// <summary>Anything of yours: the plottable, the file... the item stands for.</summary>
         public object Tag { get; set; }
 
@@ -125,6 +134,8 @@ namespace AtlasPlot.Widgets
         public float Inset { get; set; } = 4;
         /// <summary>Space before a row's content and between its parts.</summary>
         public float PaddingX { get; set; } = 8;
+        /// <summary>Height of an item's icon, in pixels.</summary>
+        public float IconSize { get; set; } = 16;
         /// <summary>Indent of each level of a tree.</summary>
         public float Indent { get; set; } = 16;
         /// <summary>Font family (null: the default font).</summary>
