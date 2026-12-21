@@ -176,6 +176,8 @@ namespace AtlasPlot.Widgets
         public Color HeaderFillColor { get; set; } = new Color(249, 250, 251);
         /// <summary>Text of the column headers.</summary>
         public Color HeaderTextColor { get; set; } = new Color(75, 85, 99);
+        /// <summary>The short lines between two column headers (transparent: none).</summary>
+        public Color HeaderSeparatorColor { get; set; } = new Color(209, 213, 219);
         /// <summary>Lines between rows (transparent: none).</summary>
         public Color GridLineColor { get; set; } = ScottPlot.Colors.Transparent;
         /// <summary>The scroll bar's thumb.</summary>
@@ -203,7 +205,7 @@ namespace AtlasPlot.Widgets
                 HoverFillColor = new Color(55, 65, 81), SelectedFillColor = new Color(30, 58, 138), SelectedTextColor = new Color(255, 255, 255),
                 CheckColor = new Color(96, 165, 250), CheckBorderColor = new Color(107, 114, 128), ExpanderColor = new Color(156, 163, 175),
                 HeaderFillColor = new Color(17, 24, 39), HeaderTextColor = new Color(209, 213, 219), ScrollbarColor = new Color(255, 255, 255, 80),
-                ShadowColor = new Color(0, 0, 0, 80),
+                HeaderSeparatorColor = new Color(75, 85, 99), ShadowColor = new Color(0, 0, 0, 80),
             };
         }
 
@@ -214,6 +216,7 @@ namespace AtlasPlot.Widgets
             {
                 FillColor = new Color(255, 255, 255, 140), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 14,
                 HoverFillColor = new Color(0, 0, 0, 20), SelectedFillColor = new Color(37, 99, 235, 50), HeaderFillColor = new Color(255, 255, 255, 90),
+                HeaderSeparatorColor = new Color(0, 0, 0, 40),
             };
         }
 
@@ -226,6 +229,7 @@ namespace AtlasPlot.Widgets
             s.HoverFillColor = new Color(255, 255, 255, 30);
             s.SelectedFillColor = new Color(96, 165, 250, 70);
             s.HeaderFillColor = new Color(0, 0, 0, 60);
+            s.HeaderSeparatorColor = new Color(255, 255, 255, 50);
             s.BackdropBlur = 14;
             return s;
         }
