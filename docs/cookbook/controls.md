@@ -1029,7 +1029,7 @@ Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top 
 
 ## A control of your own
 
-A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, such as an event you raise. Here the mouse is on the cell 2C.
+A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.
 
 <img src="../images/cookbook/controls-own-control.png" alt="A control of your own">
 
@@ -1041,6 +1041,7 @@ double[] walk = SampleData.RandomNormal(1, 1000000);
 for (int i = 1; i < walk.Length; i++) walk[i] += walk[i - 1];   // a random walk, the same every time
 axes.Plot.Add.Signal(walk);
 var grid = figure.Add(new CellGrid(), new FigureRect(0.06, 0.06, 0.3, 0.3));
+grid.HoverColor = new SkiaSharp.SKColor(22, 163, 74);   // shown at the next frame, without a refresh
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 ScottPlot.PixelRect r = grid.LastRect;
