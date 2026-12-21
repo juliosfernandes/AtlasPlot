@@ -42,7 +42,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-200 recipes in 30 categories. Click a figure to see its code.
+201 recipes in 30 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -244,7 +244,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 **[Icons](docs/cookbook/icons.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-on-buttons"><img src="docs/images/cookbook/icons-icons-on-buttons.png" width="200" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-from-svg-text"><img src="docs/images/cookbook/icons-icons-from-svg-text.png" width="200" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-in-toolbar-and-menus"><img src="docs/images/cookbook/icons-icons-in-toolbar-and-menus.png" width="200" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-on-buttons"><img src="docs/images/cookbook/icons-icons-on-buttons.png" width="200" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-from-svg-text"><img src="docs/images/cookbook/icons-icons-from-svg-text.png" width="200" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-svg-style-sheets"><img src="docs/images/cookbook/icons-svg-style-sheets.png" width="200" alt="SVG icons with a style sheet"><br><sub>SVG icons with a style sheet</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/icons.md#icons-icons-in-toolbar-and-menus"><img src="docs/images/cookbook/icons-icons-in-toolbar-and-menus.png" width="200" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
 </table>
 
 **[Ribbon](docs/cookbook/ribbon.md)**
