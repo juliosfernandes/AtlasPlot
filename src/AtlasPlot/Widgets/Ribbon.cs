@@ -810,7 +810,12 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         protected internal override bool ShowsChild(FigureElement child)
         {
-            return arranged != null && BoxOf(arranged, child) != null;
+            if (arranged == null) return false;
+            ItemBox box = BoxOf(arranged, child);
+            if (box == null) return false;
+            // a control under an open popup (a gallery's grid over the next group) is hidden while it is open
+            if (popup != PopupKind.None && !arranged.PopupGroups.Any(g => g.Items.Contains(box)) && arranged.Popup.IntersectsWith(box.Rect)) return false;
+            return true;
         }
 
         /// <inheritdoc/>
