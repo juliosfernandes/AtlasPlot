@@ -81,6 +81,15 @@ namespace AtlasPlot.Widgets
         /// <summary>The title in the header.</summary>
         public string Header { get; set; }
 
+        /// <summary>
+        /// True (default): the user can drag the line at the column's right end in the header to change its width
+        /// (when <see cref="ItemsView.CanResizeColumns"/> lets them).
+        /// </summary>
+        public bool CanResize { get; set; } = true;
+
+        /// <summary>The narrowest the user can make the column, in pixels.</summary>
+        public float MinWidth { get; set; } = 30;
+
         /// <summary>Width in pixels (0: the room the fixed columns leave, shared by the other such columns).</summary>
         public float Width { get; set; }
 
