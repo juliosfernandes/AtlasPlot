@@ -16,7 +16,7 @@ namespace AtlasPlot.Avalonia.Tests
     /// <summary>
     /// Avalonia.Headless test of <see cref="FigureView"/> (Skia drawing): every recipe is shown in a window, captured
     /// into &lt;output&gt;/&lt;slug&gt;.png and compared with the same recipe saved by SavePng; then a right-button drag over a 3D
-    /// axes must turn its camera and a wheel step over a 2D axes must zoom it. Exit code: the number of failures.
+    /// axes must turn its camera and a wheel step over a 2D axes must zoom it, and the controls must do what <see cref="ControlTests"/> says. Exit code: the number of failures.
     /// Usage: AtlasPlot.Avalonia.Tests [output].
     /// </summary>
     internal static class Program
@@ -70,6 +70,7 @@ namespace AtlasPlot.Avalonia.Tests
             }
 
             failed += Gestures();
+            failed += ControlTests.All();
             Console.WriteLine(drawn + " recipes in a FigureView, " + failed + " failed");
             return failed;
         }

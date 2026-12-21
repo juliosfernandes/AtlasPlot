@@ -103,12 +103,13 @@ namespace AtlasPlot.Native
                         {
                             case 0x0D: session.Submit(); return IntPtr.Zero;                     // Enter
                             case 0x1B: session.End(); return IntPtr.Zero;                        // Escape
+                            case 0x09: session.MoveFocus(Win32.GetKeyState(Win32.VK_SHIFT) >= 0); return IntPtr.Zero;   // Tab
                             case 0x26: if (session.SendKey(Key.Up)) return IntPtr.Zero; break;   // a combo box's list
                             case 0x28: if (session.SendKey(Key.Down)) return IntPtr.Zero; break;
                         }
                         break;
                     case Win32.WM_CHAR:
-                        if ((int)wParam == 0x0D || (int)wParam == 0x1B) return IntPtr.Zero;   // no beep
+                        if ((int)wParam == 0x0D || (int)wParam == 0x1B || (int)wParam == 0x09) return IntPtr.Zero;   // no beep
                         break;
                     case Win32.WM_KILLFOCUS:
                         IntPtr result = CallWindowProc(previousProc, h, msg, wParam, lParam);

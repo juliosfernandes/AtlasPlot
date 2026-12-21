@@ -28,7 +28,7 @@ namespace AtlasPlot.Widgets
         public bool Bold { get { return bold; } set { SetProperty(ref bold, value); } }
         private bool bold;
         /// <summary>Text color.</summary>
-        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
         private Color textColor = new Color(55, 65, 81);
         /// <summary>Where the text sits in its rectangle (middle left by default).</summary>
         public ScottPlot.Alignment Alignment { get { return alignment; } set { SetProperty(ref alignment, value); } }

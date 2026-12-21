@@ -228,7 +228,20 @@ namespace AtlasPlot.Interactivity
         public bool DrawsContextMenus { get; set; } = true;
 
         /// <summary>The look of the drawn context menu (<see cref="Widgets.MenuStyle.Light"/> by default).</summary>
-        public Widgets.MenuStyle ContextMenuStyle { get; set; } = Widgets.MenuStyle.Light();
+        public Widgets.MenuStyle ContextMenuStyle
+        {
+            get { return contextMenuStyle; }
+            set { contextMenuStyle = value; contextMenuByHand = true; }
+        }
+
+        private Widgets.MenuStyle contextMenuStyle = Widgets.MenuStyle.Light();
+        private bool contextMenuByHand;
+
+        internal void ApplyTheme(Theme theme, bool force)
+        {
+            if (force) contextMenuByHand = false;
+            if (!contextMenuByHand) contextMenuStyle = theme.ContextMenu();
+        }
 
         private readonly List<Action> menuActions = new List<Action>();
 
@@ -292,9 +305,21 @@ namespace AtlasPlot.Interactivity
                 foreach (IPointerWatcher w in watchers) watched |= w.Watch(this, action);
             }
             // with an element holding the keyboard (a text field being edited), the keys go to it, not to the filters
-            bool typing = KeyboardFocus != null && (action is IKeyboardAction || action is UserActions.TextInput)
-                && (!(KeyboardFocus is FigureElement) || ((FigureElement)KeyboardFocus).Figure == Figure);
-            if (!typing)
+            bool isKey = action is IKeyboardAction || action is UserActions.TextInput;
+            if (isKey) CheckFocus();
+            var focused = KeyboardFocus as FigureElement;
+            bool typing = isKey && KeyboardFocus != null && (focused == null || focused.TakesAllKeys);
+            bool modal = isKey && ModalDialog != null;   // no shortcut of the figure runs under a dialog
+            // a focused control (a slider) gets a plain key before the shortcuts, which come first with Ctrl or Alt
+            var down = action as UserActions.KeyDown;
+            bool menuOpen = isKey && OpenMenu != null;
+            if (down != null && !menuOpen && MoveFocusWith(down)) { Keys.Process(action); return true; }
+            if (down != null && focused != null && !typing && !menuOpen && (Keys.Modifiers & (Modifiers.Control | Modifiers.Alt)) == 0)
+            {
+                InputResult own = SendToFocused(down);
+                if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
+            }
+            if (!typing && !modal)
                 foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
                 {
                     var filter = e as IActionFilter;
@@ -309,24 +334,253 @@ namespace AtlasPlot.Interactivity
         /// The element that gets the keys and the typed text first, wherever the mouse is (a text box being edited),
         /// or null. An element sets it on itself when clicked and clears it when done.
         /// </summary>
-        public IInputElement KeyboardFocus { get; set; }
+        public IInputElement KeyboardFocus
+        {
+            get { return keyboardFocus; }
+            set
+            {
+                if (value == keyboardFocus) return;
+                var before = keyboardFocus as FigureElement;
+                var now = value as FigureElement;
+                keyboardFocus = value;
+                if (before != null) before.RaiseLostFocus();
+                if (now != null && keyboardFocus == value) now.RaiseGotFocus();
+                Figure.Invalidate();
+            }
+        }
+
+        private IInputElement keyboardFocus;
+
+        #region Keyboard focus
+
+        /// <summary>
+        /// True while the focused control shows a ring around it: when the keyboard moved the focus there. A click hides
+        /// it, as the mouse already shows where the user is.
+        /// </summary>
+        public bool ShowsFocusRing { get; set; }
+
+        /// <summary>
+        /// True (the default): after the last control, Tab goes back to the first. False: it lets the focus go, so that the
+        /// page around a view (a browser's) gets it next.
+        /// </summary>
+        public bool WrapsFocus { get; set; } = true;
+
+        /// <summary>The clipboard the text controls copy to and paste from: the control sets the system's.</summary>
+        public IFigureClipboard Clipboard
+        {
+            get { return clipboard; }
+            set { clipboard = value ?? new MemoryClipboard(); }
+        }
+
+        private IFigureClipboard clipboard = new MemoryClipboard();
+
+        private struct FocusStop
+        {
+            public FigureElement Element;
+            public int Part;
+        }
+
+        /// <summary>Moves the keyboard focus to the next control, or the previous one, as Tab and Shift+Tab do. Returns false when there is none.</summary>
+        public bool MoveFocus(bool forward = true)
+        {
+            Figure.Layout(Width, Height);
+            CheckFocus();
+            List<FocusStop> stops = FocusStops();
+            if (stops.Count == 0) return false;
+            int at = IndexOfFocus(stops);
+            int next = at < 0 ? (forward ? 0 : stops.Count - 1) : at + (forward ? 1 : -1);
+            if (next < 0 || next >= stops.Count)
+            {
+                if (!WrapsFocus && ModalDialog == null) { KeyboardFocus = null; return false; }
+                next = (next + stops.Count) % stops.Count;
+            }
+            FocusStop stop = stops[next];
+            ShowsFocusRing = true;
+            stop.Element.FocusPart = stop.Part;
+            KeyboardFocus = (IInputElement)stop.Element;
+            BringIntoView(stop.Element);
+            Figure.Invalidate();
+            return true;
+        }
+
+        /// <summary>True if <see cref="MoveFocus"/> has a control to go to (a browser asks before it takes Tab from the page).</summary>
+        internal bool HasNextFocus(bool forward)
+        {
+            List<FocusStop> stops = FocusStops();
+            if (stops.Count == 0) return false;
+            if (WrapsFocus || ModalDialog != null) return true;
+            int at = IndexOfFocus(stops);
+            return at < 0 || (forward ? at < stops.Count - 1 : at > 0);
+        }
+
+        // where the focus is among the stops: the element, or the control that opened it (a grid's cell editor)
+        private int IndexOfFocus(List<FocusStop> stops)
+        {
+            for (var e = keyboardFocus as FigureElement; e != null; e = e.Opener)
+            {
+                FigureElement element = e;
+                int at = stops.FindIndex(s => s.Element == element && s.Part == element.FocusPart);
+                if (at >= 0) return at;
+                if (e.Opener == e) break;
+            }
+            return -1;
+        }
+
+        private Widgets.Dialog ModalDialog
+        {
+            get
+            {
+                Widgets.Dialog top = null;
+                foreach (FigureElement e in Figure.Elements)
+                {
+                    var d = e as Widgets.Dialog;
+                    if (d != null && d.IsVisible && (top == null || d.ZOrder >= top.ZOrder)) top = d;
+                }
+                return top;
+            }
+        }
+
+        private Widgets.PopupMenu OpenMenu
+        {
+            get
+            {
+                Widgets.PopupMenu menu = null;
+                foreach (FigureElement e in Figure.Elements) menu = e as Widgets.PopupMenu ?? menu;
+                return menu;
+            }
+        }
+
+        // the controls Tab goes through: shown, enabled, container by container; only those of an open dialog
+        private List<FocusStop> FocusStops()
+        {
+            var shown = new HashSet<FigureElement>();
+            foreach (ElementLayout l in Figure.LastLayout) shown.Add(l.Element);
+            var stops = new List<FocusStop>();
+            Widgets.Dialog dialog = ModalDialog;
+            if (dialog != null) AddStops(dialog, shown, stops);
+            else
+            {
+                var top = new List<FigureElement>();
+                foreach (FigureElement e in Figure.Elements) if (!(e.Placement is ContainerSlot)) top.Add(e);
+                AddStops(top, shown, stops);
+            }
+            return stops;
+        }
+
+        private static void AddStops(IEnumerable<FigureElement> siblings, HashSet<FigureElement> shown, List<FocusStop> stops)
+        {
+            foreach (FigureElement e in System.Linq.Enumerable.OrderBy(siblings, s => s.TabIndex)) AddStops(e, shown, stops);
+        }
+
+        private static void AddStops(FigureElement e, HashSet<FigureElement> shown, List<FocusStop> stops)
+        {
+            if (!shown.Contains(e)) return;
+            var container = e as ContainerElement;
+            bool after = container is Widgets.Dialog;   // a dialog's buttons come after what is in it
+            if (container != null && after) AddStops(container.Children, shown, stops);
+            if (e.IsFocusable && e.CanTakeFocus && e.TabIndex >= 0 && e is IInputElement)
+                for (int part = 0; part < e.FocusParts; part++) stops.Add(new FocusStop { Element = e, Part = part });
+            if (container != null && !after) AddStops(container.Children, shown, stops);
+        }
+
+        private void BringIntoView(FigureElement element)
+        {
+            for (var slot = element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
+            {
+                Figure.Layout(Width, Height);
+                var stack = slot.Container as Widgets.StackContainer;
+                if (stack != null) stack.BringIntoView(element.LastRect);
+            }
+            Figure.Layout(Width, Height);
+        }
+
+        // Tab and Shift+Tab, unless the element that has the keyboard uses them
+        private bool MoveFocusWith(UserActions.KeyDown key)
+        {
+            if (key.Key.Name != "Tab" || (Keys.Modifiers & (Modifiers.Control | Modifiers.Alt)) != 0) return false;
+            var focused = keyboardFocus as FigureElement;
+            if (keyboardFocus != null && (focused == null || focused.TakesTab)) return false;
+            return MoveFocus((Keys.Modifiers & Modifiers.Shift) == 0);
+        }
+
+        // an element that left the figure, was hidden or disabled has the focus no more; an open dialog keeps it
+        private void CheckFocus()
+        {
+            var element = keyboardFocus as FigureElement;
+            if (element != null && (element.Figure != Figure || !element.IsVisible || !element.CanTakeFocus)) KeyboardFocus = null;
+            if (keyboardFocus != null) return;
+            Widgets.Dialog dialog = ModalDialog;
+            if (dialog == null) return;
+            dialog.FocusPart = -1;
+            KeyboardFocus = dialog;
+        }
+
+        // a key for the focused control, then for the containers it is in (Enter for a dialog's default button)
+        private InputResult SendToFocused(UserActions.KeyDown key)
+        {
+            InputResult own = keyboardFocus.Execute(this, key);
+            if (own.Handled) { if (!key.Key.IsModifier) ShowsFocusRing = true; return own; }
+            var element = keyboardFocus as FigureElement;
+            for (var slot = element == null ? null : element.Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
+            {
+                var dialog = slot.Container as Widgets.Dialog;
+                if (dialog != null) return ((IInputElement)dialog).Execute(this, key);
+            }
+            return InputResult.None;
+        }
+
+        // a press gives the focus to the control under it; on an axes, a panel or nothing, the focused control loses it
+        private void FocusWithMouse(IUserAction action)
+        {
+            var button = action as IMouseButtonAction;
+            if (button == null || !button.IsPressed) return;
+            ShowsFocusRing = false;
+            if (!button.Button.Equals(MouseButton.Left)) return;
+            var focused = keyboardFocus as FigureElement;
+            FigureElement hit = null;
+            foreach (FigureElement e in Figure.ElementsAt(button.Pixel)) { hit = e; break; }
+            if (hit != null && focused != null && focused.Opener == hit) return;   // the box of an open calendar: the click closes it
+            if (hit != null && hit.IsFocusable && hit is IInputElement)
+            {
+                if (hit.CanTakeFocus && !hit.TakesAllKeys && !hit.TakesTab) KeyboardFocus = (IInputElement)hit;   // a text field takes it itself
+                return;
+            }
+            if (focused != null && focused.IsFocusable && !focused.TakesAllKeys && (hit == null || hit is Axes || hit is Widgets.StackContainer))
+                KeyboardFocus = null;
+        }
+
+        #endregion
 
         private bool ProcessAction(IUserAction action)
         {
             Keys.Process(action);
-            if (KeyboardFocus != null && (action is IKeyboardAction || action is UserActions.TextInput))
+            if (action is IKeyboardAction || action is UserActions.TextInput)
             {
+                CheckFocus();
                 var element = KeyboardFocus as FigureElement;
-                if (element != null && element.Figure != Figure) KeyboardFocus = null;   // removed from the figure
-                else
+                bool exclusive = KeyboardFocus != null && (element == null || element.TakesAllKeys);
+                Widgets.PopupMenu menu = OpenMenu;
+                if (menu != null && !exclusive)
+                {
+                    InputResult own = ((IInputElement)menu).Execute(this, action);
+                    if (own.Handled) return own.NeedsRedraw;
+                }
+                else if (exclusive)
                 {
                     InputResult own = KeyboardFocus.Execute(this, action);
+                    if (own.Handled) return own.NeedsRedraw;
+                }
+                else if (KeyboardFocus != null && action is UserActions.KeyDown && (Keys.Modifiers & (Modifiers.Control | Modifiers.Alt)) != 0)
+                {
+                    // without Ctrl or Alt it had the key before the shortcuts
+                    InputResult own = SendToFocused((UserActions.KeyDown)action);
                     if (own.Handled) return own.NeedsRedraw;
                 }
             }
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it
+            if (captured == null) FocusWithMouse(action);
 
             // an element that holds the mouse (a pressed button) gets everything until it lets go
             if (captured != null)
@@ -363,6 +617,8 @@ namespace AtlasPlot.Interactivity
                     }
                     var element = e as IInputElement;
                     if (element == null) continue;
+                    // the keys go to the control under the mouse only while no control has the focus
+                    if (action is IKeyboardAction && e.IsFocusable && KeyboardFocus != null) continue;
                     InputResult own = element.Execute(this, action);
                     redraw |= own.NeedsRedraw;
                     if (own.IsPrimary) captured = element;

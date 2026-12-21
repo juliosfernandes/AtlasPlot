@@ -47,10 +47,20 @@ namespace AtlasPlot.Interactivity
                     Input.SetSize(Width, Height);
                     Input.ContextMenuRequested += OnContextMenuRequested;
                     Input.DefersMenuActions = true;
+                    if (clipboard != null) Input.Clipboard = clipboard;
                     if (Window != null) value.Window = Window;
                 }
                 RequestRedraw();
             }
+        }
+
+        private IFigureClipboard clipboard;
+
+        /// <summary>The system's clipboard, for the text controls of every figure shown: how to copy, and how to read (the text may come later).</summary>
+        internal void SetClipboard(Action<string> copy, Action<Action<string>> paste)
+        {
+            clipboard = new HostClipboard(this, copy, paste);
+            if (Input != null) Input.Clipboard = clipboard;
         }
 
         private IFigureWindow window;

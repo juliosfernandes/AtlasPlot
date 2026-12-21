@@ -22,6 +22,20 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Polar; } }
 
+        internal override void TintMore(ScottPlot.Color ink)
+        {
+            foreach (ScottPlot.PolarAxisCircle circle in PolarAxis.Circles)
+            {
+                Retint(circle.LabelStyle, ink);
+                if (IsInk(circle.LineColor)) circle.LineColor = ink.WithAlpha(circle.LineColor.A);
+            }
+            foreach (ScottPlot.PolarAxisSpoke spoke in PolarAxis.Spokes)
+            {
+                Retint(spoke.LabelStyle, ink);
+                if (IsInk(spoke.LineColor)) spoke.LineColor = ink.WithAlpha(spoke.LineColor.A);
+            }
+        }
+
         /// <summary>Sets the outer circle to <paramref name="radius"/>, with <paramref name="circles"/> circles and <paramref name="spokes"/> spokes.</summary>
         public void SetRadius(double radius, int circles = 5, int spokes = 12)
         {

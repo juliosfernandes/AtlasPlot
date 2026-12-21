@@ -152,7 +152,7 @@ namespace AtlasPlot.Widgets
         private bool canMove = true;
 
         /// <summary>The look.</summary>
-        public TitleBarStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public TitleBarStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private TitleBarStyle style = TitleBarStyle.Light();
 
         /// <summary>Raised when a button is clicked, before the window does it (set Cancel to stop it).</summary>

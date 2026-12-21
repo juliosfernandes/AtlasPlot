@@ -54,6 +54,53 @@ namespace AtlasPlot
         {
             foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes())
                 if (styled.Add(axis)) StyleAxis(axis);
+            if (theme != null) TintAxes();
+        }
+
+        private Theme theme;
+        private ScottPlot.Color lastInk = ScottPlot.Colors.Black;
+
+        internal override void ApplyTheme(Theme theme)
+        {
+            this.theme = theme;
+            Tint("data", Plot.DataBackground.Color, ScottPlot.Colors.White, theme.Surface, c => Plot.DataBackground.Color = c);
+            Tint("major", Plot.Grid.MajorLineColor, ScottPlot.Color.FromHex("#D4D4D4"), theme.MajorGrid, c => Plot.Grid.MajorLineColor = c);
+            Tint("minor", Plot.Grid.XAxisStyle.MinorLineStyle.Color, ScottPlot.Color.FromHex("#EFEFEF"), theme.MinorGrid, c => Plot.Grid.MinorLineColor = c);
+            ScottPlot.Legend legend = Plot.Legend;
+            Tint("legend", legend.BackgroundColor, ScottPlot.Colors.White, theme.Surface, c => legend.BackgroundColor = c);
+            Tint("legend line", legend.OutlineColor, ScottPlot.Colors.Black, theme.Border, c => legend.OutlineColor = c);
+            Tint("legend text", legend.FontColor ?? ScottPlot.Colors.Black, ScottPlot.Colors.Black, theme.Text, c => legend.FontColor = c);
+            TintAxes();
+        }
+
+        /// <summary>The frame, ticks and labels in the theme's text color, those of axes added since too: whatever is still black, or has the last theme's color.</summary>
+        internal virtual void TintAxes()
+        {
+            ScottPlot.Color ink = theme.Text;
+            Retint(Plot.Axes.Title.Label, ink);
+            foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes())
+            {
+                Retint(axis.Label, ink);
+                Retint(axis.TickLabelStyle, ink);
+                if (IsInk(axis.FrameLineStyle.Color)) axis.FrameLineStyle.Color = ink.WithAlpha(axis.FrameLineStyle.Color.A);
+                if (IsInk(axis.MajorTickStyle.Color)) axis.MajorTickStyle.Color = ink.WithAlpha(axis.MajorTickStyle.Color.A);
+            }
+            TintMore(ink);
+            lastInk = ink;
+        }
+
+        /// <summary>What a kind of axes draws besides, in <paramref name="ink"/>.</summary>
+        internal virtual void TintMore(ScottPlot.Color ink) { }
+
+        internal void Retint(ScottPlot.LabelStyle label, ScottPlot.Color ink)
+        {
+            if (IsInk(label.ForeColor)) label.ForeColor = ink.WithAlpha(label.ForeColor.A);
+        }
+
+        /// <summary>Black or the last theme's text color, whatever its opacity.</summary>
+        internal bool IsInk(ScottPlot.Color c)
+        {
+            return c.A > 0 && ((c.R == 0 && c.G == 0 && c.B == 0) || (c.R == lastInk.R && c.G == lastInk.G && c.B == lastInk.B));
         }
 
         private static void StyleAxis(ScottPlot.IAxis axis)

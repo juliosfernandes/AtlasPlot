@@ -221,6 +221,13 @@ namespace AtlasPlot.Blazor
 
         private ElementReference textInput;
         private string textRectsSent = "";
+        private string keysSent = "";
+
+        private async Task PasteTextAsync(Action<string> received) { received(await module.InvokeAsync<string>("pasteText")); }
+
+        /// <summary>Tab (or Shift+Tab) in the native box (called by atlasplot.js): the next control of the figure.</summary>
+        [JSInvokable]
+        public void OnNativeTab(bool forward) { if (nativeSession != null) nativeSession.MoveFocus(forward); }
 
         /// <summary>
         /// Tells atlasplot.js where the figure's text fields are: a tap on one focuses the invisible input inside the
@@ -229,6 +236,15 @@ namespace AtlasPlot.Blazor
         private void SyncTextRects()
         {
             if (module == null || host.Figure == null) return;
+            // Tab goes through the figure's controls and then on through the page: atlasplot.js has to know before the key
+            // comes whether the figure takes it, and whether a control has the arrows and Space (which scroll the page)
+            host.Input.WrapsFocus = false;
+            string keys = (host.Input.HasNextFocus(true) ? "n" : "") + (host.Input.HasNextFocus(false) ? "p" : "") + (host.Input.KeyboardFocus != null ? "f" : "");
+            if (keys != keysSent)
+            {
+                keysSent = keys;
+                var sent = module.InvokeVoidAsync("setKeys", element, keys);
+            }
             var rects = new List<float>();
             foreach (ElementLayout item in host.Figure.LastLayout)
             {
@@ -398,6 +414,7 @@ namespace AtlasPlot.Blazor
                 await module.InvokeVoidAsync("init", element, self);
                 await module.InvokeVoidAsync("initText", element, textInput, self);
                 host.TextEditStarted += (s, session) => BeginNativeEdit(session);
+                host.SetClipboard(text => Invoke("copyText", text), received => { var task = PasteTextAsync(received); });
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);
                 if (Rendering != FigureRendering.Skia) await ChooseWebGlAsync();
             }

@@ -59,12 +59,12 @@ namespace AtlasPlot.Widgets
         public CultureInfo Culture { get { return cultureValue; } set { SetProperty(ref cultureValue, value); } }
         private CultureInfo cultureValue;
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
         /// <summary>The chosen day's fill.</summary>
-        public Color AccentColor { get { return accentColor; } set { SetProperty(ref accentColor, value); } }
+        public Color AccentColor { get { return accentColor; } set { SetProperty(ref accentColor, value); SetByHand("AccentColor"); } }
         private Color accentColor = new Color(37, 99, 235);
 
         /// <summary>Raised when the date or time changes.</summary>
@@ -314,7 +314,7 @@ namespace AtlasPlot.Widgets
         public DateTime? Maximum { get { return maximum; } set { SetProperty(ref maximum, value); } }
         private DateTime? maximum;
         /// <summary>The look of the calendar.</summary>
-        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); } }
+        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); SetByHand("PanelStyle"); } }
         private PanelStyle panelStyle = PanelStyle.Light();
         /// <summary>True while the calendar is open.</summary>
         public bool IsOpen { get { return open != null && open.Figure != null; } }
@@ -355,18 +355,18 @@ namespace AtlasPlot.Widgets
             open = panel;
             Figure.Add(panel, new PixelPlacement(new PixelRect((float)Math.Round(x), (float)Math.Round(x) + size.Width, (float)Math.Round(y) + size.Height, (float)Math.Round(y))));
             Figure.Input.KeyboardFocus = panel;
+            panel.LostFocus += (s, e) => Close();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
         }
 
         /// <summary>Closes the calendar.</summary>
         public void Close()
         {
-            if (open != null && open.Figure != null)
-            {
-                if (open.Figure.Input.KeyboardFocus == open) open.Figure.Input.KeyboardFocus = null;
-                open.Figure.Remove(open);
-            }
+            CalendarPanel panel = open;
             open = null;
+            if (panel == null || panel.Figure == null) return;
+            if (panel.IsFocused) panel.Figure.Input.KeyboardFocus = Figure == panel.Figure && IsFocusable ? this : null;
+            panel.Figure.Remove(panel);
         }
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)

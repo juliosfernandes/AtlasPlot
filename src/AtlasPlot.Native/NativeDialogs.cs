@@ -161,6 +161,23 @@ namespace AtlasPlot.Native
             finally { Win32.CloseClipboard(); }
         }
 
+        /// <summary>Puts <paramref name="text"/> on the clipboard (nothing when it is empty, or while another program holds the clipboard).</summary>
+        public static void SetClipboardText(NativeForm owner, string text)
+        {
+            const uint CF_UNICODETEXT = 13;
+            if (string.IsNullOrEmpty(text)) return;
+            // Windows' line ends, and the zero that ends the string
+            string lines = text.Replace("\r\n", "\n").Replace("\n", "\r\n") + "\0";
+            IntPtr mem = Global(System.Text.Encoding.Unicode.GetBytes(lines), 0, null);
+            bool taken = false;
+            WithClipboard(owner, () =>
+            {
+                Win32.EmptyClipboard();
+                taken = Win32.SetClipboardData(CF_UNICODETEXT, mem) != IntPtr.Zero;   // the clipboard owns what it takes
+            });
+            if (!taken) Win32.GlobalFree(mem);
+        }
+
         /// <summary>Puts <paramref name="image"/> on the clipboard, as a bitmap and as PNG (which keeps transparency).</summary>
         public static void CopyImage(NativeForm owner, SKImage image)
         {

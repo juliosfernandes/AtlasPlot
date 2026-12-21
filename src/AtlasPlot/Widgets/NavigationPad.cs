@@ -46,19 +46,19 @@ namespace AtlasPlot.Widgets
         private double zoomSpeed = 2.5;
 
         /// <summary>The ring and the buttons.</summary>
-        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
         private Color fillColor = new Color(255, 255, 255, 220);
         /// <summary>The joystick, the arrows and the icons.</summary>
-        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); } }
+        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); SetByHand("InkColor"); } }
         private Color inkColor = new Color(55, 65, 81);
         /// <summary>The joystick's knob.</summary>
-        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); } }
+        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); SetByHand("KnobColor"); } }
         private Color knobColor = new Color(37, 99, 235);
         /// <summary>What is held or under the mouse.</summary>
         public Color HoverColor { get { return hoverColor; } set { SetProperty(ref hoverColor, value); } }
         private Color hoverColor = new Color(37, 99, 235, 40);
         /// <summary>Border of the ring and the buttons.</summary>
-        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); } }
+        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); SetByHand("BorderColor"); } }
         private Color borderColor = new Color(209, 213, 219);
 
         /// <inheritdoc/>

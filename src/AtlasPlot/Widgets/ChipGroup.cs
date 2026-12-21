@@ -45,6 +45,32 @@ namespace AtlasPlot.Widgets
     /// </summary>
     public class ChipGroup : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        private int current;   // the chip the keys work on
+
+        internal override PixelRect FocusRing(PixelRect rect)
+        {
+            if (Chips.Count == 0) return rect;
+            Arrange(rect.Left, rect.Top, rect.Width);
+            SKRect r = Chips[Math.Max(0, Math.Min(current, Chips.Count - 1))].Rect;
+            return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+        }
+
+        // the arrows go from chip to chip, Space selects, Delete removes
+        private bool OnKey(Key key)
+        {
+            if (Chips.Count == 0) return false;
+            current = Math.Max(0, Math.Min(current, Chips.Count - 1));
+            if (key.Equals(Key.Right) || key.Equals(Key.Down)) current = Math.Min(Chips.Count - 1, current + 1);
+            else if (key.Equals(Key.Left) || key.Equals(Key.Up)) current = Math.Max(0, current - 1);
+            else if (key.Equals(Key.Space)) Click(Chips[current]);
+            else if (key.Equals(Key.Delete) && Chips[current].CanRemove) RemoveAt(current);
+            else return false;
+            return true;
+        }
+
         private int hover = -1;
         private bool hoverClose;
 
@@ -72,22 +98,22 @@ namespace AtlasPlot.Widgets
         public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
         private float fontSize = 13;
         /// <summary>A chip.</summary>
-        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
         private Color fillColor = new Color(243, 244, 246);
         /// <summary>A selected chip.</summary>
-        public Color SelectedFillColor { get { return selectedFillColor; } set { SetProperty(ref selectedFillColor, value); } }
+        public Color SelectedFillColor { get { return selectedFillColor; } set { SetProperty(ref selectedFillColor, value); SetByHand("SelectedFillColor"); } }
         private Color selectedFillColor = new Color(219, 234, 254);
         /// <summary>Text of a chip.</summary>
-        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
         private Color textColor = new Color(55, 65, 81);
         /// <summary>Text of a selected chip.</summary>
-        public Color SelectedTextColor { get { return selectedTextColor; } set { SetProperty(ref selectedTextColor, value); } }
+        public Color SelectedTextColor { get { return selectedTextColor; } set { SetProperty(ref selectedTextColor, value); SetByHand("SelectedTextColor"); } }
         private Color selectedTextColor = new Color(30, 64, 175);
         /// <summary>Border of a chip.</summary>
-        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); } }
+        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); SetByHand("BorderColor"); } }
         private Color borderColor = new Color(229, 231, 235);
         /// <summary>Border of a selected chip.</summary>
-        public Color SelectedBorderColor { get { return selectedBorderColor; } set { SetProperty(ref selectedBorderColor, value); } }
+        public Color SelectedBorderColor { get { return selectedBorderColor; } set { SetProperty(ref selectedBorderColor, value); SetByHand("SelectedBorderColor"); } }
         private Color selectedBorderColor = new Color(147, 197, 253);
 
         /// <summary>Raised when chips are selected or unselected.</summary>
@@ -142,6 +168,9 @@ namespace AtlasPlot.Widgets
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
+            if (!IsEnabled) return InputResult.None;
+            var key = action as KeyDown;
+            if (key != null) return IsFocused && OnKey(key.Key) ? InputResult.Done : InputResult.None;
             var mouse = action as IMouseAction;
             if (mouse == null) return InputResult.None;
             bool onClose;
@@ -151,20 +180,9 @@ namespace AtlasPlot.Widgets
             {
                 if (button.IsPressed) return at >= 0 ? InputResult.Primary : InputResult.None;
                 if (at < 0) return InputResult.Done;
-                Chip chip = Chips[at];
-                if (onClose)
-                {
-                    Chips.RemoveAt(at);
-                    hover = -1;
-                    EventHandler<ChipEventArgs> removed = ChipRemoved;
-                    if (removed != null) removed(this, new ChipEventArgs(chip));
-                    if (chip.IsSelected) RaiseSelection();
-                    return InputResult.Done;
-                }
-                if (SelectionMode == SelectionMode.None) return InputResult.Done;
-                if (SelectionMode == SelectionMode.Single) foreach (Chip other in Chips) if (other != chip) other.IsSelected = false;
-                chip.IsSelected = SelectionMode == SelectionMode.Single || !chip.IsSelected;
-                RaiseSelection();
+                current = at;
+                if (onClose) RemoveAt(at);
+                else Click(Chips[at]);
                 return InputResult.Done;
             }
             if (mouse is MouseMove)
@@ -176,6 +194,24 @@ namespace AtlasPlot.Widgets
                 return InputResult.Consumed;
             }
             return InputResult.None;
+        }
+
+        private void RemoveAt(int at)
+        {
+            Chip chip = Chips[at];
+            Chips.RemoveAt(at);
+            hover = -1;
+            EventHandler<ChipEventArgs> removed = ChipRemoved;
+            if (removed != null) removed(this, new ChipEventArgs(chip));
+            if (chip.IsSelected) RaiseSelection();
+        }
+
+        private void Click(Chip chip)
+        {
+            if (SelectionMode == SelectionMode.None) return;
+            if (SelectionMode == SelectionMode.Single) foreach (Chip other in Chips) if (other != chip) other.IsSelected = false;
+            chip.IsSelected = SelectionMode == SelectionMode.Single || !chip.IsSelected;
+            RaiseSelection();
         }
 
         private void RaiseSelection()

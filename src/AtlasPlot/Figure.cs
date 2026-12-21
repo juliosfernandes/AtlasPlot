@@ -116,7 +116,37 @@ namespace AtlasPlot
         public string Title { get; set; } = "";
 
         /// <summary>Background color of the whole figure.</summary>
-        public Color Background { get; set; } = Colors.White;
+        public Color Background
+        {
+            get { return background; }
+            set { background = value; backgroundByHand = true; }
+        }
+
+        private Color background = Colors.White;
+        private bool backgroundByHand;
+        private Theme theme;
+
+        /// <summary>
+        /// The look of the whole figure: its background, its axes and its controls, those added later too. What you styled
+        /// yourself (a control's style, a color, the background) keeps your style. Null (the default): every element has
+        /// the look it was made with. Change a theme's values before setting it, or set it again after.
+        /// </summary>
+        public Theme Theme
+        {
+            get { return theme; }
+            set { SetTheme(value, false); }
+        }
+
+        /// <summary>Sets the theme; with <paramref name="force"/>, over what was styled by hand until now.</summary>
+        internal void SetTheme(Theme value, bool force)
+        {
+            theme = value;
+            if (value == null) return;
+            if (value.StylesAxes && !backgroundByHand) background = value.Background;
+            Input.ApplyTheme(value, force);
+            foreach (FigureElement e in elements.ToList()) value.ApplyTo(e, force);
+            Invalidate();
+        }
 
         /// <summary>
         /// The input processor of this figure, made with it: bindings, responses and events. Every control that shows the
@@ -181,6 +211,7 @@ namespace AtlasPlot
             InvalidateAll();
             var container = element as ContainerElement;
             if (container != null) container.AttachChildren(this);
+            if (theme != null) theme.ApplyTo(element);
             element.OnAdded();
             // what left with it comes back (when nothing else was done with it meanwhile)
             List<FigureElement> hosted = element.Hosted.ToList();

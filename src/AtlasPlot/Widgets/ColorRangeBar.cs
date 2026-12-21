@@ -60,7 +60,7 @@ namespace AtlasPlot.Widgets
         public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
         private float thickness = 16;
         /// <summary>Text and handles.</summary>
-        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); } }
+        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); SetByHand("InkColor"); } }
         private Color inkColor = new Color(55, 65, 81);
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }

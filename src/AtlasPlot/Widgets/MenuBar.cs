@@ -57,7 +57,7 @@ namespace AtlasPlot.Widgets
         private bool IsVertical { get { return Side == DockSide.Left || Side == DockSide.Right; } }
 
         /// <summary>The look of the bar (its background, text and highlight) and of its menus.</summary>
-        public MenuStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public MenuStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private MenuStyle style = MenuStyle.Light();
 
         /// <summary>Space on each side of a title, in pixels.</summary>

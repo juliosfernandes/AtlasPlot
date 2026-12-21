@@ -48,7 +48,7 @@ namespace AtlasPlot.Widgets
         public PopupMenu(IEnumerable<FigureMenuItem> items, MenuStyle style = null)
         {
             Items = new List<FigureMenuItem>(items ?? Enumerable.Empty<FigureMenuItem>());
-            Style = style ?? MenuStyle.Light();
+            if (style != null) Style = style;
             Placement = WholeFigure.Instance;   // it takes the whole figure, a ribbon too: a click anywhere else closes it
             IsExported = false;
         }
@@ -57,8 +57,8 @@ namespace AtlasPlot.Widgets
         public List<FigureMenuItem> Items { get; private set; }
 
         /// <summary>The look.</summary>
-        public MenuStyle Style { get { return styleValue; } set { SetProperty(ref styleValue, value); } }
-        private MenuStyle styleValue;
+        public MenuStyle Style { get { return styleValue; } set { SetProperty(ref styleValue, value); SetByHand("Style"); } }
+        private MenuStyle styleValue = MenuStyle.Light();
 
         /// <summary>Where the menu's top left corner goes, in figure pixels (it moves to stay in the figure).</summary>
         public Pixel Anchor { get { return anchorValue; } set { SetProperty(ref anchorValue, value); } }
@@ -412,6 +412,16 @@ namespace AtlasPlot.Widgets
             Close();
             if (item.IsChecked.HasValue) item.IsChecked = !item.IsChecked.Value;
             input.RunMenuAction(item.Action);
+        }
+
+        /// <summary>Highlights the checked item, or the first one that can be chosen.</summary>
+        internal void PointAtChecked()
+        {
+            Arrange();
+            if (levels.Count == 0) return;
+            Level root = levels[0];
+            int at = root.Items.FindIndex(i => CanUse(i) && i.IsChecked == true);
+            root.Hover = at >= 0 ? at : root.Items.FindIndex(CanUse);
         }
 
         /// <summary>Highlights the item at <paramref name="pixel"/> (opening its submenu) as if the mouse were there: for tests and recipes.</summary>

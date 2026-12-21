@@ -97,6 +97,9 @@ namespace AtlasPlot.Widgets
     public class SegmentedControl : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -123,7 +126,7 @@ namespace AtlasPlot.Widgets
         public List<string> Options { get; private set; }
 
         /// <summary>The look.</summary>
-        public SegmentedStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public SegmentedStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private SegmentedStyle style = SegmentedStyle.Ios();
 
 

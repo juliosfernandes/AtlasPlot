@@ -72,6 +72,14 @@ namespace AtlasPlot.Widgets
         protected virtual float TextIndent { get { return 0; } }
 
         /// <inheritdoc/>
+        protected override InputResult OnKey(Key key)
+        {
+            if (IsOpen || Options.Count == 0 || !(key.Equals(Key.Up) || key.Equals(Key.Down))) return base.OnKey(key);
+            SelectedIndex = Math.Max(0, Math.Min(Options.Count - 1, selected + (key.Equals(Key.Down) ? 1 : -1)));
+            return InputResult.Done;
+        }
+
+        /// <inheritdoc/>
         protected override void OnOpening()
         {
             Items.Clear();

@@ -20,6 +20,9 @@ namespace AtlasPlot.Widgets
     public class ColorPicker : Widget, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -58,17 +61,17 @@ namespace AtlasPlot.Widgets
         };
 
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); } }
+        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); SetByHand("PanelStyle"); } }
         private PanelStyle panelStyle = PanelStyle.Light();
 
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
         private Color labelColor = new Color(17, 24, 39);
 
 
@@ -156,14 +159,19 @@ namespace AtlasPlot.Widgets
             panel.CloseRequested += (sender, e) => Close();
             open = panel;
             Figure.Add(panel, new PixelPlacement(new PixelRect(x, x + size.Width, y + size.Height, y)));
+            Figure.Input.KeyboardFocus = panel;
+            panel.LostFocus += (sender, e) => Close();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
         }
 
         /// <summary>Closes the panel.</summary>
         public void Close()
         {
-            if (open != null && open.Figure != null) open.Figure.Remove(open);
+            ColorPanel panel = open;
             open = null;
+            if (panel == null || panel.Figure == null) return;
+            if (panel.IsFocused) panel.Figure.Input.KeyboardFocus = Figure == panel.Figure && IsFocusable ? this : null;
+            panel.Figure.Remove(panel);
         }
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
@@ -187,6 +195,12 @@ namespace AtlasPlot.Widgets
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
+            var key = action as KeyDown;
+            if (key != null && IsFocused && IsEnabled && (key.Key.Equals(Key.Enter) || key.Key.Equals(Key.Space)))
+            {
+                Open();
+                return InputResult.Done;
+            }
             var button = action as IMouseButtonAction;
             if (button == null || button.Button != MouseButton.Left || !IsEnabled) return pressed ? InputResult.Primary : InputResult.None;
             if (button.IsPressed) { pressed = true; return InputResult.Primary; }
@@ -296,7 +310,7 @@ namespace AtlasPlot.Widgets
         };
 
         /// <summary>The look (background, border, corners, shadow, frosted glass).</summary>
-        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
@@ -363,6 +377,16 @@ namespace AtlasPlot.Widgets
             return SKRect.Create(p.Left + Pad + (i % 10) * step, top + (i / 10) * (SwatchSize + 4), SwatchSize, SwatchSize);
         }
 
+        // the arrows move in the square (saturation, brightness); with Shift, along the hue and the opacity bars
+        private bool OnArrow(string key, bool shift)
+        {
+            int dx = key == "Right" ? 1 : key == "Left" ? -1 : 0, dy = key == "Up" ? 1 : key == "Down" ? -1 : 0;
+            if (dx == 0 && dy == 0) return false;
+            if (!shift) SetHsv(hue, saturation + dx * 0.02, brightness + dy * 0.02, color.A);
+            else SetHsv((hue + dx * 5 + 360) % 360, saturation, brightness, ShowAlpha ? (byte)Math.Max(0, Math.Min(255, color.A + dy * 8)) : color.A);
+            return true;
+        }
+
         private void DragTo(Pixel p)
         {
             SKRect panel = Panel;
@@ -388,7 +412,8 @@ namespace AtlasPlot.Widgets
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
             var key = action as KeyDown;
-            if (key != null && key.Key.Equals(Key.Escape))
+            if (key != null && OnArrow(key.Key.Name, (input.Keys.Modifiers & Modifiers.Shift) != 0)) return InputResult.Done;
+            if (key != null && (key.Key.Equals(Key.Escape) || key.Key.Equals(Key.Enter)))
             {
                 RaiseChanged(CloseRequested);
                 return InputResult.Done;

@@ -22,7 +22,33 @@ namespace AtlasPlot
         private void ApplyDefaultStyle()
         {
             Plot.Axes.ApplyStyle(Plot3D.AxesStyle.AtlasPlot);
+            frameInk = Plot.Axes.XAxis.FrameLineStyle.Color;
         }
+
+        internal override void ApplyTheme(Theme theme)
+        {
+            var white = new ScottPlot.Color(255, 255, 255);
+            var ink = new ScottPlot.Color(30, 30, 30);
+            Plot3D.Grids.DefaultGrid3D grid = Plot.Axes.DefaultGrid;
+            Tint("back", Plot.Background, white, theme.StylesAxes ? theme.Background : white, c => Plot.Background = c);
+            Tint("pane", grid.PaneFillColor, white, theme.Surface, c => grid.PaneFillColor = c);
+            Tint("major", grid.MajorLineStyle.Color, new ScottPlot.Color(212, 212, 212), theme.MajorGrid, c => grid.MajorLineStyle.Color = c);
+            Tint("minor", grid.MinorLineStyle.Color, new ScottPlot.Color(239, 239, 239), theme.MinorGrid, c => grid.MinorLineStyle.Color = c);
+            Tint("box", grid.BoxLineStyle.Color, new ScottPlot.Color(0, 0, 0), theme.Text, c => grid.BoxLineStyle.Color = c);
+            foreach (Plot3D.IAxis3D axis in new[] { Plot.Axes.XAxis, Plot.Axes.YAxis, Plot.Axes.ZAxis })
+            {
+                Plot3D.IAxis3D a = axis;
+                string name = a == Plot.Axes.XAxis ? "x" : a == Plot.Axes.YAxis ? "y" : "z";
+                Tint(name + " label", a.Label.ForeColor, ink, theme.Text, c => a.Label.ForeColor = c);
+                Tint(name + " ticks", a.TickLabelStyle.ForeColor, ink, theme.Text, c => a.TickLabelStyle.ForeColor = c);
+                Tint(name + " frame", a.FrameLineStyle.Color, frameInk, theme.Text, c => a.FrameLineStyle.Color = c);
+            }
+            Tint("legend", Plot.Legend.FillColor, new ScottPlot.Color(255, 255, 255, 230), theme.Surface.WithAlpha((byte)230), c => Plot.Legend.FillColor = c);
+            Tint("legend text", Plot.Legend.FontColor, ink, theme.Text, c => Plot.Legend.FontColor = c);
+            Tint("legend line", Plot.Legend.OutlineStyle.Color, new ScottPlot.Color(0, 0, 0, 120), theme.Border, c => Plot.Legend.OutlineStyle.Color = c);
+        }
+
+        private ScottPlot.Color frameInk;   // the frame's color in the default style
 
         /// <summary>The 3D plot that holds this axes' content: plottables, camera, axes, lighting, legend.</summary>
         public Plot3D.Plot Plot { get; private set; }

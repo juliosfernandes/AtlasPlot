@@ -17,6 +17,9 @@ namespace AtlasPlot.Widgets
     public class NumericBox : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -64,12 +67,12 @@ namespace AtlasPlot.Widgets
         public string Unit { get { return unit; } set { SetProperty(ref unit, value); } }
         private string unit;
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
         private Color labelColor = new Color(17, 24, 39);
         /// <summary>Raised when the value changes (from the mouse or from code).</summary>
         public event EventHandler ValueChanged;

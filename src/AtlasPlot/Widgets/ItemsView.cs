@@ -19,6 +19,9 @@ namespace AtlasPlot.Widgets
     /// </summary>
     public abstract class ItemsView : Widget, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
     {
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
         private struct Row
         {
             public ViewItem Item;
@@ -45,7 +48,7 @@ namespace AtlasPlot.Widgets
         public List<ViewColumn> Columns { get; } = new List<ViewColumn>();
 
         /// <summary>The look.</summary>
-        public ListStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ListStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ListStyle style = ListStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, 2); } }
@@ -602,9 +605,9 @@ namespace AtlasPlot.Widgets
         {
             int row = focus < 0 ? 0 : focus;
             ViewItem item = rows[row].Item;
-            if (key.Equals(Key.Down) || key.Equals(Key.Up) || key.Equals(Key.Home))
+            if (key.Equals(Key.Down) || key.Equals(Key.Up) || key.Equals(Key.Home) || key.Equals(Key.End))
             {
-                int next = key.Equals(Key.Home) ? 0 : Math.Max(0, Math.Min(rows.Count - 1, focus < 0 ? 0 : row + (key.Equals(Key.Down) ? 1 : -1)));
+                int next = key.Equals(Key.Home) ? 0 : key.Equals(Key.End) ? rows.Count - 1 : Math.Max(0, Math.Min(rows.Count - 1, focus < 0 ? 0 : row + (key.Equals(Key.Down) ? 1 : -1)));
                 Select(next, input.Keys.Modifiers & Modifiers.Shift);
                 ScrollIntoView(rows[next].Item);
                 return InputResult.Done;

@@ -1,6 +1,7 @@
 using System;
 using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
 using SkiaSharp;
 using Color = ScottPlot.Color;
@@ -177,6 +178,9 @@ namespace AtlasPlot.Widgets
     public class ToggleSwitch : Widget, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
         /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
             get
@@ -207,7 +211,7 @@ namespace AtlasPlot.Widgets
         private string labelValue;
 
         /// <summary>The look.</summary>
-        public ToggleStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ToggleStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ToggleStyle style = ToggleStyle.Ios();
 
 
@@ -265,6 +269,13 @@ namespace AtlasPlot.Widgets
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
+            var key = action as KeyDown;
+            if (key != null)
+            {
+                if (!IsFocused || !IsEnabled || !key.Key.Equals(Key.Space)) return InputResult.None;
+                IsOn = !IsOn;
+                return InputResult.Done;
+            }
             var button = action as IMouseButtonAction;
             if (button != null && button.Button == MouseButton.Left && IsEnabled)
             {

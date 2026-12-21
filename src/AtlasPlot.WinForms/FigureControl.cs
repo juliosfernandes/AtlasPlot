@@ -53,6 +53,9 @@ namespace AtlasPlot.WinForms
             host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
             host.TextEditStarted += (s, session) => BeginNativeEdit(session);
             host.RedrawRequested += (s, e) => PlaceNativeEdit();
+            host.SetClipboard(
+                text => { try { if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text.Replace("\n", Environment.NewLine)); } catch (System.Runtime.InteropServices.ExternalException) { } },   // held by another program
+                received => { try { received(Clipboard.GetText()); } catch (System.Runtime.InteropServices.ExternalException) { } });
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
             host.CursorChanged += (s, cursor) =>
             {
@@ -339,12 +342,14 @@ namespace AtlasPlot.WinForms
                 BackColor = System.Drawing.Color.FromArgb(back.R, back.G, back.B),   // a Windows text box is opaque
             };
             box.TextChanged += (s, e) => session.SetText(box.Text);
+            box.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Tab) e.IsInputKey = true; };   // Tab moves in the figure, not in the form
             box.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Escape) { session.End(); e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Tab) { session.MoveFocus(!e.Shift); e.SuppressKeyPress = e.Handled = true; }
             };
             box.LostFocus += (s, e) => session.End();
             session.Ended += (s, e) => BeginInvoke((Action)(() => { if (nativeSession == session) EndNativeEdit(); }));

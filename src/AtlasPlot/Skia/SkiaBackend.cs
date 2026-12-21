@@ -182,7 +182,7 @@ namespace AtlasPlot.Skia
         {
             PixelRect r = item.Rect, c = item.Clip;
             if (r.Width < 1 || r.Height < 1) return SKRect.Empty;
-            float ink = Math.Max(0, item.Element.InkOverflow);
+            float ink = Ink(item.Element);
             var b = new SKRect(Math.Max(r.Left - ink, c.Left), Math.Max(r.Top - ink, c.Top), Math.Min(r.Right + ink, c.Right), Math.Min(r.Bottom + ink, c.Bottom));
             return b.Width > 0 && b.Height > 0 ? b : SKRect.Empty;
         }
@@ -199,8 +199,9 @@ namespace AtlasPlot.Skia
             }
             if (title && !string.IsNullOrEmpty(figure.Title))
             {
+                Color ink = figure.Theme != null && figure.Theme.StylesAxes ? figure.Theme.Text : new Color(0, 0, 0);
                 PixelRect content = figure.ContentArea(width, height);
-                using (var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, TextSize = 22, TextAlign = SKTextAlign.Center })
+                using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(ink.R, ink.G, ink.B), TextSize = 22, TextAlign = SKTextAlign.Center })
                     canvas.DrawText(figure.Title, (content.Left + content.Right) / 2, content.Top + figure.Padding + figure.TitleHeight / 2 + 8, paint);
             }
         }
@@ -217,7 +218,7 @@ namespace AtlasPlot.Skia
             if (r.Width < 1 || r.Height < 1) return;
             if (options.Export && !item.Element.IsExportedWithContainers) return;
             canvas.Save();
-            float ink = Math.Max(0, item.Element.InkOverflow);   // room for a shadow or a focus ring
+            float ink = Ink(item.Element);   // room for a shadow or a focus ring
             canvas.ClipRect(new SKRect(r.Left - ink, r.Top - ink, r.Right + ink, r.Bottom + ink));
             PixelRect c = item.Clip;
             canvas.ClipRect(new SKRect(c.Left, c.Top, c.Right, c.Bottom));   // the viewport of its containers
@@ -228,6 +229,7 @@ namespace AtlasPlot.Skia
             if (renderable != null) renderable.Render(canvas, r, options);
             else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
             else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r);
+            if (ShowsRing(item.Element) && !options.Vector && !options.Export) DrawFocusRing(canvas, item.Element, r);
             canvas.Restore();
         }
 
@@ -273,6 +275,24 @@ namespace AtlasPlot.Skia
                     }
                 }
             }
+        }
+
+        private const float RingRoom = 4;
+
+        private static bool ShowsRing(FigureElement e) { return e.IsFocusable && e.IsFocused && e.Figure.Input.ShowsFocusRing; }
+
+        private static float Ink(FigureElement e) { return Math.Max(ShowsRing(e) ? RingRoom : 0, e.InkOverflow); }
+
+        // the ring around the control the keyboard is on
+        private static void DrawFocusRing(SKCanvas canvas, FigureElement element, PixelRect rect)
+        {
+            PixelRect r = element.FocusRing(rect);
+            if (r.Width < 1 || r.Height < 1) return;
+            Color c = element.Figure.Theme != null ? element.Figure.Theme.Accent : new Color(37, 99, 235);
+            var around = new SKRect(r.Left - 2, r.Top - 2, r.Right + 2, r.Bottom + 2);
+            float radius = Math.Min(8, around.Height / 2);
+            using (var ring = new SKPaint { IsAntialias = true, Color = new SKColor(c.R, c.G, c.B), Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
+                canvas.DrawRoundRect(around, radius, radius, ring);
         }
 
         // an axes this backend cannot draw: a frame with its name, so the layout stays visible

@@ -54,7 +54,7 @@ namespace AtlasPlot.Widgets
         private int maxSuggestions = 8;
 
         /// <summary>The look of the list.</summary>
-        public MenuStyle ListStyle { get { return listStyle; } set { SetProperty(ref listStyle, value); } }
+        public MenuStyle ListStyle { get { return listStyle; } set { SetProperty(ref listStyle, value); SetByHand("ListStyle"); } }
         private MenuStyle listStyle = MenuStyle.Light();
 
         /// <summary>Raised when a suggestion is chosen (its text is then the box's).</summary>

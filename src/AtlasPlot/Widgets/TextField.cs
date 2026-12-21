@@ -59,29 +59,26 @@ namespace AtlasPlot.Widgets
         private int maxLength;
 
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return Math.Max(ControlPainter.ShadowRoom(Style), 3); } }
 
         /// <summary>The ring around the box while it is edited.</summary>
-        public Color FocusColor { get { return focusColor; } set { SetProperty(ref focusColor, value); } }
+        public Color FocusColor { get { return focusColor; } set { SetProperty(ref focusColor, value); SetByHand("FocusColor"); } }
         private Color focusColor = new Color(37, 99, 235);
 
         /// <summary>The selection highlight.</summary>
-        public Color SelectionColor { get { return selectionColor; } set { SetProperty(ref selectionColor, value); } }
+        public Color SelectionColor { get { return selectionColor; } set { SetProperty(ref selectionColor, value); SetByHand("SelectionColor"); } }
         private Color selectionColor = new Color(37, 99, 235, 60);
 
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
         private Color labelColor = new Color(17, 24, 39);
 
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
-
-        /// <summary>True while it is being edited (it has the keyboard).</summary>
-        public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
 
         /// <summary>Raised when the text changes (typing or code).</summary>
         public event EventHandler TextChanged;
@@ -89,19 +86,18 @@ namespace AtlasPlot.Widgets
         /// <summary>Raised when Enter is pressed in it.</summary>
         public event EventHandler Submitted;
 
-        /// <summary>Raised when it starts being edited (it takes the keyboard).</summary>
-        public event EventHandler GotFocus;
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
 
-        /// <summary>Raised when the editing ends (a click elsewhere, Escape, the native box losing the focus).</summary>
-        public event EventHandler LostFocus;
+        internal override bool TakesAllKeys { get { return true; } }
 
-        private bool editing;
+        internal override PixelRect FocusRing(PixelRect rect) { return default(PixelRect); }   // the box draws its own
 
-        internal void RaiseLostFocus()
+        internal override void OnFocusChanged(bool focused)
         {
-            if (!editing) return;
-            editing = false;
-            RaiseChanged(LostFocus);
+            // with the keyboard, the whole text is selected, ready to be typed over; a click puts the caret instead
+            if (focused && Figure != null && Figure.Input.ShowsFocusRing) Select(0, text.Length);
+            else if (!focused) anchor = caret;
         }
 
         /// <summary>A key, before the field edits with it (also from a native box: ↑, ↓, Enter). Return true when handled.</summary>
@@ -165,24 +161,6 @@ namespace AtlasPlot.Widgets
         internal void RaiseSubmitted()
         {
             RaiseChanged(Submitted);
-        }
-
-        /// <summary>Starts editing (takes the keyboard).</summary>
-        public void Focus()
-        {
-            if (Figure == null || !IsEnabled) return;
-            Figure.Input.KeyboardFocus = this;
-            if (editing) return;
-            editing = true;
-            RaiseChanged(GotFocus);
-        }
-
-        /// <summary>Stops editing.</summary>
-        public void Unfocus()
-        {
-            if (IsFocused) Figure.Input.KeyboardFocus = null;
-            anchor = caret;
-            RaiseLostFocus();
         }
 
         #region Geometry
@@ -324,6 +302,14 @@ namespace AtlasPlot.Widgets
                 if (caret != anchor) Insert("");
             }
             else if (ctrl && k.Equals(Key.Character('A'))) Select(0, text.Length);
+            else if (ctrl && (k.Equals(Key.Character('C')) || k.Equals(Key.Character('X'))))
+            {
+                if (caret == anchor) return InputResult.Consumed;
+                input.Clipboard.SetText(SelectedText);
+                if (k.Equals(Key.Character('X'))) Insert("");
+            }
+            else if (ctrl && k.Equals(Key.Character('V')))
+                input.Clipboard.GetText(pasted => { Insert(pasted.Replace("\r", "").Replace('\n', ' ')); KeepCaretVisible(); });
             else if (k.Equals(Key.Enter))
             {
                 RaiseChanged(Submitted);

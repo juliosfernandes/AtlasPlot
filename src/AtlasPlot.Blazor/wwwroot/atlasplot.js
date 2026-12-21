@@ -28,6 +28,19 @@ export function focus(element) {
     element.focus({ preventScroll: true });
 }
 
+const SCROLL_KEYS = [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
+
+// what the figure does with the keys now: 'n' and 'p', Tab and Shift+Tab have a control to go to; 'f', one has the focus
+export function setKeys(element, keys) { element._atlasKeys = keys; }
+function keysOf(element) { return element._atlasKeys || ''; }
+function takesTab(element, e) { return !e.ctrlKey && !e.altKey && !e.metaKey && keysOf(element).includes(e.shiftKey ? 'p' : 'n'); }
+
+// the browser may refuse the clipboard (a page without https, the user said no): then nothing is copied or pasted
+export function copyText(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { }); }
+export async function pasteText() {
+    try { return navigator.clipboard ? await navigator.clipboard.readText() : ''; } catch (e) { return ''; }
+}
+
 export function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
 // the wheel zooms the figure, not the page (Blazor's own listeners are passive and cannot stop the scroll);
@@ -46,6 +59,12 @@ export function init(element, view) {
         element._atlasResize.observe(element);
     }
     element.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+    // the keys a control of the figure uses do nothing in the page: Tab while there is another control to go to, the
+    // arrows and Space (which scroll) while one has the focus
+    element.addEventListener('keydown', e => {
+        if (e.key === 'Tab') { if (takesTab(element, e)) e.preventDefault(); }
+        else if (keysOf(element).includes('f') && SCROLL_KEYS.includes(e.key)) e.preventDefault();
+    });
     const onMenu = e => e.target && e.target.closest && e.target.closest('[data-atlas-menu]');
     element.addEventListener('touchstart', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
     element.addEventListener('touchmove', e => { if (!onMenu(e)) e.preventDefault(); }, { passive: false });
@@ -71,6 +90,7 @@ export function initText(element, input, view) {
         if (!editing) return;
         if (e.key === 'Enter') { e.preventDefault(); view.invokeMethodAsync('OnNativeSubmit'); }
         else if (e.key === 'Escape') { e.preventDefault(); view.invokeMethodAsync('OnNativeEnd'); }
+        else if (e.key === 'Tab') { if (takesTab(element, e)) { e.preventDefault(); view.invokeMethodAsync('OnNativeTab', !e.shiftKey); } }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); view.invokeMethodAsync('OnNativeKey', e.key); }
     });
     input.addEventListener('keyup', e => e.stopPropagation());

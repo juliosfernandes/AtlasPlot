@@ -22,6 +22,8 @@ namespace AtlasPlot.Widgets
         private const float ButtonHeight = 32;
         private readonly Backdrop backdrop;
         private int hover = -1, pressed = -1;
+        private int focusPart = -1;           // the button Tab is at (-1: none yet)
+        private IInputElement returnFocus;   // what had the keyboard before it opened
 
         /// <summary>A dialog titled <paramref name="title"/> with <paramref name="message"/> and <paramref name="buttons"/> (default: OK).</summary>
         public Dialog(string title, string message = null, params string[] buttons)
@@ -35,6 +37,7 @@ namespace AtlasPlot.Widgets
             Style = PanelStyle.Light();
             Style.ShadowBlur = 30;
             Style.ShadowColor = new Color(0, 0, 0, 70);
+            LooksDefault();
         }
 
         /// <summary>The title.</summary>
@@ -51,10 +54,10 @@ namespace AtlasPlot.Widgets
         public Color BackdropColor { get { return backdropColor; } set { SetProperty(ref backdropColor, value); } }
         private Color backdropColor = new Color(17, 24, 39, 110);
         /// <summary>The look of the default button.</summary>
-        public ControlStyle DefaultButtonStyle { get { return defaultButtonStyle; } set { SetProperty(ref defaultButtonStyle, value); } }
+        public ControlStyle DefaultButtonStyle { get { return defaultButtonStyle; } set { SetProperty(ref defaultButtonStyle, value); SetByHand("DefaultButtonStyle"); } }
         private ControlStyle defaultButtonStyle = ControlStyle.Accent();
         /// <summary>The look of the other buttons.</summary>
-        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); } }
+        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); SetByHand("ButtonStyle"); } }
         private ControlStyle buttonStyle = ControlStyle.Light();
 
         /// <summary>Raised when it closes; <see cref="Result"/> says how.</summary>
@@ -62,6 +65,22 @@ namespace AtlasPlot.Widgets
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 3000; } }
+
+        /// <inheritdoc/>
+        protected override bool FocusableByDefault { get { return true; } }
+
+        internal override bool TakesAllKeys { get { return true; } }
+
+        internal override int FocusParts { get { return Buttons.Count; } }
+
+        internal override int FocusPart { get { return focusPart; } set { focusPart = value; } }
+
+        internal override PixelRect FocusRing(PixelRect rect)
+        {
+            if (focusPart < 0 || focusPart >= Buttons.Count) return default(PixelRect);
+            SKRect b = ButtonRect(rect, focusPart);
+            return new PixelRect(b.Left, b.Right, b.Bottom, b.Top);
+        }
 
         /// <summary>True while it is shown.</summary>
         public bool IsOpen { get { return Figure != null; } }
@@ -81,6 +100,8 @@ namespace AtlasPlot.Widgets
             Result = null;
             figure.Add(backdrop, new PixelPlacement(new PixelRect(-100000, 100000, 100000, -100000)));   // all of the figure
             figure.Add(this, Placement);
+            returnFocus = figure.Input.KeyboardFocus;
+            focusPart = -1;
             figure.Input.KeyboardFocus = this;
             figure.Layout(figure.Input.Width, figure.Input.Height);
         }
@@ -91,9 +112,12 @@ namespace AtlasPlot.Widgets
             Figure figure = Figure;
             if (figure == null) return;
             Result = result;
-            if (figure.Input.KeyboardFocus == this) figure.Input.KeyboardFocus = null;
             figure.Remove(this);
             figure.Remove(backdrop);
+            // the keyboard goes back to where it was
+            var before = returnFocus as FigureElement;
+            figure.Input.KeyboardFocus = before != null && before.Figure == figure ? returnFocus : null;
+            returnFocus = null;
             RaiseChanged(Closed);
         }
 
@@ -200,7 +224,9 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         protected override InputResult OnKey(UserInputProcessor input, Key key)
         {
-            if (key.Equals(Key.Enter)) { Close(Buttons[0]); return InputResult.Done; }
+            // the button Tab is at, otherwise the default one
+            bool onButton = IsFocused && focusPart >= 0 && focusPart < Buttons.Count;
+            if (key.Equals(Key.Enter) || (onButton && key.Equals(Key.Space))) { Close(Buttons[onButton ? focusPart : 0]); return InputResult.Done; }
             if (key.Equals(Key.Escape)) { Close(null); return InputResult.Done; }
             return InputResult.Consumed;
         }
