@@ -19,6 +19,7 @@ Recipes on this page:
 - [Docked elements](#layout-docked)
 - [Two Y axes with aligned grids](#layout-two-yaxes)
 - [Two Y axes after a zoom](#layout-two-yaxes-zoomed)
+- [Two Y axes after the wheel](#layout-two-yaxes-wheel)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -362,6 +363,32 @@ axes.AlignYAxes = true;
 var input = figure.Input;
 Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
 Simulate.Drag(input, axes.GetPixel(60, 28), axes.GetPixel(140, 14));
+```
+
+<a id="layout-two-yaxes-wheel"></a>
+
+## Two Y axes after the wheel
+
+Zooming with the wheel (or pinching, or panning) changes both Y axes alike, so their lines stay together; the ticks follow the zoom: both axes take the same multiple or fraction of their step, a nice step on each, so the labels stay readable and round (on both axes whenever their lines allow it). Here the wheel zoomed out twelve notches.
+
+<img src="../images/cookbook/layout-two-yaxes-wheel.png" alt="Two Y axes after the wheel">
+
+<sub>[PNG](../images/cookbook/layout-two-yaxes-wheel.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesWheel`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var temperature = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 12).Select(v => v + 21).ToArray());
+var pressure = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 35, phase: 1.3).Select(v => v + 1013).ToArray());
+pressure.Axes.YAxis = axes.Plot.Axes.Right;
+axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
+axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
+axes.AlignYAxes = true;
+
+var input = figure.Input;
+Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
+ScottPlot.Pixel center = axes.GetPixel(100, 21);
+Simulate.Move(input, center);
+for (int i = 0; i < 12; i++) input.Process(new AtlasPlot.Interactivity.UserActions.MouseWheelDown(center));
 ```
 
 ---
