@@ -814,7 +814,9 @@ namespace AtlasPlot.Cookbook.Pages
         public static void OwnControl(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(ScottPlot.Generate.RandomWalk(1000000));
+            double[] walk = SampleData.RandomNormal(1, 1000000);
+            for (int i = 1; i < walk.Length; i++) walk[i] += walk[i - 1];   // a random walk, the same every time
+            axes.Plot.Add.Signal(walk);
             var grid = figure.Add(new CellGrid(), new FigureRect(0.06, 0.06, 0.3, 0.3));
 
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
