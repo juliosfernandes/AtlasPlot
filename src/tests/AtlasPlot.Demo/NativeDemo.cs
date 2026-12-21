@@ -212,10 +212,11 @@ namespace AtlasPlot.Demo
 
                     // a translucent background over a red window: the screen must show through (blue at half over red:
                     // purple), with Skia and OpenGL; and the shadow outside the border (shown only where Windows' effects are on)
-                    var back = new FigureForm("behind", 1300, 950, new Figure { Background = new ScottPlot.Color(220, 30, 30) });
-                    back.Bounds = new NativeRect(0, 0, 1300, 950);
+                    // (inside a 1024 × 768 screen, the CI's)
+                    var back = new FigureForm("behind", 1000, 740, new Figure { Background = new ScottPlot.Color(220, 30, 30) });
+                    back.Bounds = new NativeRect(0, 0, 1000, 740);
                     back.Show();
-                    form.Bounds = new NativeRect(100, 100, 1000, 700);
+                    form.Bounds = new NativeRect(80, 80, 700, 480);
                     form.Activate();
                     Figure original = form.Figure;
                     form.Figure = new Figure { Background = new ScottPlot.Color(30, 30, 220, 128) };
@@ -224,7 +225,7 @@ namespace AtlasPlot.Demo
                     Color through = ScreenPixel(at.X, at.Y);
                     NativeRect outer = form.Bounds;
                     Color shadowPixel = ScreenPixel(outer.X + outer.Width + 3, outer.Y + outer.Height / 2);
-                    bool translucentOk = form.IsTranslucent && through.R > 80 && through.R < 180 && through.B > 70 && through.B < 180;
+                    bool translucentOk = form.IsTranslucent && through.R > 80 && through.R < 180 && through.G < 80 && through.B > 70 && through.B < 180;
                     form.Figure = original;
                     back.Close();
                     form.Bounds = new NativeRect(0, 0, 1000, 700);

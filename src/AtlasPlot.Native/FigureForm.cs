@@ -67,7 +67,11 @@ namespace AtlasPlot.Native
         private bool shadow = true;
         private ScottPlot.Color borderColor = new ScottPlot.Color(0, 0, 0, 70);
         private WindowBorder border;
-        private bool glass;           // the window is DWM's glass: the figure's transparent background shows the screen
+        private bool glass;           // a layered window: the figure's translucent background shows the screen
+        private bool layeredPaintPosted;
+        private IntPtr layeredDc, layeredBitmap, layeredBits, layeredOld;
+        private int layeredWidth, layeredHeight;
+        private const uint WM_LAYERED_PAINT = Win32.WM_APP + 2;
         private bool wantsBorder;     // the figure draws the window's border (Windows does not)
         private bool allowFileDrop;
 
@@ -83,13 +87,14 @@ namespace AtlasPlot.Native
             touch = new TouchGestures(host);
             host = new FigureHost(figure ?? new Figure());
             cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(32512));
-            host.RedrawRequested += (s, e) => Invalidate();
+            host.RedrawRequested += (s, e) => RequestPaint();
             host.CursorChanged += (s, c) => SetFigureCursor(c);
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
             host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
-            host.ExportProgressChanged += (s, e) => Invalidate();
+            host.ExportProgressChanged += (s, e) => RequestPaint();
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
-            host.TextEditStarted += (s, session) => { if (NativeTextEditing) BeginEdit(session); };
+            // (no editor over a translucent window: Windows does not show the child windows of a layered window)
+            host.TextEditStarted += (s, session) => { if (NativeTextEditing && !glass) BeginEdit(session); };
             host.RedrawRequested += (s, e) => { if (editor != null) editor.Place(); };
             host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
@@ -195,8 +200,10 @@ namespace AtlasPlot.Native
         }
 
         /// <summary>
-        /// True while the figure's background is translucent (<see cref="Figure.Background"/> with alpha below 255):
-        /// then the window is see-through there, the screen behind it showing through, with Skia and with OpenGL.
+        /// True while the figure's background is translucent (<see cref="Figure.Background"/> with alpha below 255) and
+        /// the window has the figure's title bar: then it is a layered window, see-through where the figure is, the screen
+        /// behind showing through (and the mouse going through where nothing at all is drawn). Meanwhile it draws with
+        /// Skia, has no shadow, and its text fields edit themselves (Windows shows no child window over a layered one).
         /// </summary>
         public bool IsTranslucent { get { return glass; } }
 
@@ -229,7 +236,7 @@ namespace AtlasPlot.Native
             int w = ClientWidth, h = ClientHeight;
             if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
             if (editor != null) editor.Place();
-            Invalidate();
+            RequestPaint();
             // while the user drags a border, Windows paints only when no mouse move waits, which is rarely: paint each
             // size now, or the window looks frozen until the mouse stops
             if (IsSizing && Handle != IntPtr.Zero) Win32.UpdateWindow(Handle);
@@ -258,7 +265,8 @@ namespace AtlasPlot.Native
                 int w = ClientWidth, h = ClientHeight;
                 if (w <= 0 || h <= 0) return;
                 if (!host.IsExporting && frozen != null) { frozen.Dispose(); frozen = null; }
-                if ((Figure.Background.A < 255) != glass) ApplyFrameStyle();   // a translucent background: the screen shows through
+                if (WantsGlass() != glass) { ApplyFrameStyle(); if (glass) return; }   // a translucent background: the screen shows through
+                if (glass) return;   // a layered window paints through UpdateLayeredWindow
                 if (gl != null && !host.IsExporting)
                 {
                     PaintOpenGL(w, h);
@@ -416,6 +424,10 @@ namespace AtlasPlot.Native
             {
                 case Win32.WM_PAINT:
                     Paint();
+                    return IntPtr.Zero;
+                case WM_LAYERED_PAINT:
+                    try { PaintLayered(); }
+                    catch (Exception ex) { LastRenderError = ex; System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex); }
                     return IntPtr.Zero;
                 case Win32.WM_ERASEBKGND:
                     return new IntPtr(1);   // the frame covers everything
@@ -618,6 +630,7 @@ namespace AtlasPlot.Native
             }
             frameCache.Dispose();
             if (frozen != null) { frozen.Dispose(); frozen = null; }
+            FreeLayered();
             if (pixels != IntPtr.Zero) { Marshal.FreeHGlobal(pixels); pixels = IntPtr.Zero; }
         }
 
@@ -898,17 +911,13 @@ namespace AtlasPlot.Native
         {
             if (Handle == IntPtr.Zero || host == null) return;
             bool custom = titleBar != null && !fullscreen;
-            glass = Figure.Background.A < 255;
+            SetLayered(WantsGlass());
             try
             {
-                // the frame extended into the window: all of it for glass, a pixel for the shadow of a frameless window
-                int m = glass ? -1 : custom && shadow ? 1 : 0;
+                // the frame extended a pixel into the window: the shadow of a frameless window
+                int m = custom && shadow && !glass ? 1 : 0;
                 var margins = new Win32.MARGINS { left = m, right = m, top = m, bottom = m };
                 Win32.DwmExtendFrameIntoClientArea(Handle, ref margins);
-                // OpenGL's alpha reaches the compositor only with blur behind enabled over an empty region
-                var blur = new Win32.DWM_BLURBEHIND { dwFlags = 0x1 | 0x2, fEnable = glass && gl != null, hRgnBlur = glass && gl != null ? Win32.CreateRectRgn(0, 0, -1, -1) : IntPtr.Zero };
-                Win32.DwmEnableBlurBehindWindow(Handle, ref blur);
-                if (blur.hRgnBlur != IntPtr.Zero) Win32.DeleteObject(blur.hRgnBlur);
                 // Windows 11: rounded corners and its own border, in BorderColor (none, or the default, without the figure's bar)
                 int corners = custom ? 2 : 0;   // DWMWCP_ROUND, DWMWCP_DEFAULT
                 Win32.DwmSetWindowAttribute(Handle, 33, ref corners, 4);
@@ -919,6 +928,83 @@ namespace AtlasPlot.Native
             catch (DllNotFoundException) { ShowBorder(custom && borderColor.A > 0); }
             catch (EntryPointNotFoundException) { ShowBorder(custom && borderColor.A > 0); }
             host.RequestRedraw();
+        }
+
+        // see-through needs a translucent background and the figure's title bar (a layered window has no frame of Windows')
+        private bool WantsGlass() { return Figure.Background.A < 255 && titleBar != null && !fullscreen; }
+
+        // a layered window takes its pixels, with their alpha, from UpdateLayeredWindow instead of painting
+        private void SetLayered(bool on)
+        {
+            if (on == glass) return;
+            glass = on;
+            long ex = Win32.GetWindowLongPtr(Handle, Win32.GWL_EXSTYLE).ToInt64();
+            ex = on ? ex | 0x80000 : ex & ~0x80000L;   // WS_EX_LAYERED
+            Win32.SetWindowLongPtr(Handle, Win32.GWL_EXSTYLE, new IntPtr(ex));
+            if (on) { EndEdit(); RequestPaint(); }
+            else
+            {
+                FreeLayered();
+                Invalidate();
+            }
+        }
+
+        // a repaint: WM_PAINT, or for a layered window a message of its own (Windows sends it no WM_PAINT), once
+        private void RequestPaint()
+        {
+            if (!glass) { Invalidate(); return; }
+            if (layeredPaintPosted || Handle == IntPtr.Zero) return;
+            layeredPaintPosted = true;
+            Win32.PostMessage(Handle, WM_LAYERED_PAINT, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        // the figure, drawn by Skia with its alpha into a DIB section, given to Windows as the window's pixels
+        private void PaintLayered()
+        {
+            layeredPaintPosted = false;
+            if (!glass || host.IsExporting) return;
+            if (WantsGlass() != glass) { ApplyFrameStyle(); return; }
+            Win32.RECT wr;
+            Win32.GetWindowRect(Handle, out wr);
+            int w = wr.Width, h = wr.Height;
+            if (w <= 0 || h <= 0) return;
+            if (layeredDc == IntPtr.Zero || w != layeredWidth || h != layeredHeight)
+            {
+                FreeLayered();
+                var header = new Win32.BITMAPINFOHEADER
+                {
+                    biSize = (uint)Marshal.SizeOf(typeof(Win32.BITMAPINFOHEADER)), biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32,
+                };
+                layeredDc = Win32.CreateCompatibleDC(IntPtr.Zero);
+                layeredBitmap = Win32.CreateDIBSection(layeredDc, ref header, 0, out layeredBits, IntPtr.Zero, 0);
+                layeredOld = Win32.SelectObject(layeredDc, layeredBitmap);
+                layeredWidth = w;
+                layeredHeight = h;
+            }
+            var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using (SKSurface surface = SKSurface.Create(info, layeredBits, w * 4))
+            {
+                host.PrepareFrame();
+                surface.Canvas.Clear(SKColors.Transparent);
+                surface.Canvas.Scale(scale);
+                frameCache.Render(host, surface.Canvas, FigureWidth, FigureHeight, scale);
+                surface.Canvas.Flush();
+            }
+            var size = new Win32.SIZE { cx = w, cy = h };
+            var origin = new Win32.POINT();
+            var blend = new Win32.BLENDFUNCTION { BlendOp = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };   // AC_SRC_OVER, AC_SRC_ALPHA
+            Win32.UpdateLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, ref size, layeredDc, ref origin, 0, ref blend, 2);   // ULW_ALPHA
+            LastRenderError = null;
+            FrameCount++;
+        }
+
+        private void FreeLayered()
+        {
+            if (layeredDc == IntPtr.Zero) return;
+            Win32.SelectObject(layeredDc, layeredOld);
+            Win32.DeleteObject(layeredBitmap);
+            Win32.DeleteDC(layeredDc);
+            layeredDc = layeredBitmap = layeredBits = IntPtr.Zero;
         }
 
         // the figure's own border, where Windows draws none; not when maximized (the screen's edge is the border)
