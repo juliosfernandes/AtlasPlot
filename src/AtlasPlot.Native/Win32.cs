@@ -264,6 +264,23 @@ namespace AtlasPlot.Native
         [DllImport("kernel32.dll")] public static extern UIntPtr GlobalSize(IntPtr hMem);
 
         [StructLayout(LayoutKind.Sequential)]
+        public struct MARGINS { public int left, right, top, bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DWM_BLURBEHIND
+        {
+            public uint dwFlags;
+            public bool fEnable;
+            public IntPtr hRgnBlur;
+            public bool fTransitionOnMaximized;
+        }
+
+        [DllImport("dwmapi.dll")] public static extern int DwmExtendFrameIntoClientArea(IntPtr hWnd, ref MARGINS margins);
+        [DllImport("dwmapi.dll")] public static extern int DwmEnableBlurBehindWindow(IntPtr hWnd, ref DWM_BLURBEHIND blur);
+        [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+        [StructLayout(LayoutKind.Sequential)]
         public struct ICONINFO
         {
             public bool fIcon;

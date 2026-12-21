@@ -210,6 +210,26 @@ namespace AtlasPlot.Demo
                     form.Bounds = before;
                     await Task.Delay(500);
 
+                    // a translucent background over a red window: the screen must show through (blue at half over red:
+                    // purple), with Skia and OpenGL; and the shadow outside the border (shown only where Windows' effects are on)
+                    var back = new FigureForm("behind", 1300, 950, new Figure { Background = new ScottPlot.Color(220, 30, 30) });
+                    back.Bounds = new NativeRect(0, 0, 1300, 950);
+                    back.Show();
+                    form.Bounds = new NativeRect(100, 100, 1000, 700);
+                    form.Activate();
+                    Figure original = form.Figure;
+                    form.Figure = new Figure { Background = new ScottPlot.Color(30, 30, 220, 128) };
+                    await Task.Delay(800);
+                    NativeRect at = form.PointToScreen(form.ClientWidth / 2, form.ClientHeight / 2);
+                    Color through = ScreenPixel(at.X, at.Y);
+                    NativeRect outer = form.Bounds;
+                    Color shadowPixel = ScreenPixel(outer.X + outer.Width + 3, outer.Y + outer.Height / 2);
+                    bool translucentOk = form.IsTranslucent && through.R > 80 && through.R < 180 && through.B > 70 && through.B < 180;
+                    form.Figure = original;
+                    back.Close();
+                    form.Bounds = new NativeRect(0, 0, 1000, 700);
+                    await Task.Delay(600);
+
                     double difference = Compare(form, path);
                     text = "renderer: " + form.RendererInfo + "\r\n"
                         + "fallback: " + (form.FallbackReason ?? "none") + "\r\n"
@@ -221,6 +241,8 @@ namespace AtlasPlot.Demo
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "as opened: differs from the Skia image by {0:0.0}", startDifference) + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {5} sizes, {2} frames in {3:0.0} s{4} (full window drag was {6})",
                             before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + "\r\n"
+                        + "translucent background over red: " + through + (translucentOk ? "" : " (NOT see-through)") + "\r\n"
+                        + "just outside the border (shadow over red): " + shadowPixel + "\r\n"
                         + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
                         + "pasted image width: " + pastedWidth + " (123 expected)\r\n"
                         + "drawn at half size and stretched, vsync on: " + (stretchedOk ? "ok" : "FAILED") + "\r\n"
@@ -229,7 +251,7 @@ namespace AtlasPlot.Demo
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && startDifference <= 12 && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && startDifference <= 12 && translucentOk && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);
@@ -237,6 +259,15 @@ namespace AtlasPlot.Demo
             });
             NativeApplication.Run(form);
             return result;
+        }
+
+        private static Color ScreenPixel(int x, int y)
+        {
+            using (var bitmap = new Bitmap(1, 1, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bitmap)) g.CopyFromScreen(new Point(x, y), Point.Empty, new Size(1, 1));
+                return bitmap.GetPixel(0, 0);
+            }
         }
 
         private static double Compare(FigureForm form, string path)

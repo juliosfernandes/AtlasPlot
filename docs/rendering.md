@@ -88,7 +88,10 @@ as in the control. Text fields are edited in Windows' RichEdit control laid over
 undo and redo in many steps, selection by word, Ctrl+Backspace, the clipboard as plain text, input methods
 (`NativeTextEditing = false` lets the fields edit themselves). Its title bar is a `TitleBar` drawn in the figure
 (`form.TitleBar`, styled like the rest), with the window's text and icon, while Windows still resizes, snaps and
-minimizes the window; `UseNativeTitleBar()` gives it Windows' own bar instead. On a scaled screen
+minimizes the window; `UseNativeTitleBar()` gives it Windows' own bar instead. The frameless window keeps Windows'
+shadow (`Shadow`) and has a 1-pixel border (`BorderColor`): Windows 11 draws it, with rounded corners; on Windows 10
+the figure does. Where `Figure.Background` is translucent (alpha below 255), the window is see-through: the
+desktop compositor shows the screen behind it, with Skia and with OpenGL (`IsTranslucent`). On a scaled screen
 (125%, 150%) the program is DPI aware per monitor (`NativeApplication.HighDpi`): the figure is laid out at 100% and
 drawn at the screen's resolution (`DpiScale`), following the window from one screen to another; sizes given in code
 are at 100%. Touches become the figure's gestures as in the browser (a tap clicks, a long press opens the menu, a
