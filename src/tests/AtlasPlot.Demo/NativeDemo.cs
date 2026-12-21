@@ -226,6 +226,26 @@ namespace AtlasPlot.Demo
                     NativeRect outer = form.Bounds;
                     Color shadowPixel = ScreenPixel(outer.X + outer.Width + 3, outer.Y + outer.Height / 2);
                     bool translucentOk = form.IsTranslucent && through.R > 80 && through.R < 180 && through.G < 80 && through.B > 70 && through.B < 180;
+
+                    // the same with an axes on the right half, after a pan inside it and after the window is moved by its
+                    // title bar, both with the mouse: the left half (the figure's background) must still show the red window
+                    Figure translucent = form.Figure;
+                    Axes2D panned = translucent.AddAxes2D(new FigureRect(0.5, 0.1, 0.45, 0.8));
+                    panned.Plot.Add.Signal(ScottPlot.Generate.Sin(100));
+                    form.Redraw();
+                    await Task.Delay(500);
+                    Func<Color> left = () => { NativeRect p = form.PointToScreen(form.ClientWidth / 5, form.ClientHeight / 2); return ScreenPixel(p.X, p.Y); };
+                    Func<Color, bool> purple = c => c.R > 80 && c.R < 180 && c.G < 80 && c.B > 70 && c.B < 180;
+                    Color beforePan = left();
+                    NativeRect a0 = form.PointToScreen((int)(form.ClientWidth * 0.72), form.ClientHeight / 2);
+                    await Drag(a0.X, a0.Y, a0.X - 120, a0.Y + 40);
+                    await Task.Delay(400);
+                    Color afterPan = left();
+                    NativeRect bar = form.PointToScreen(form.ClientWidth / 3, 12);   // the figure's title bar
+                    await Drag(bar.X, bar.Y, bar.X + 60, bar.Y + 30);
+                    await Task.Delay(400);
+                    Color afterMove = left();
+                    bool interactionOk = purple(beforePan) && purple(afterPan) && purple(afterMove);
                     form.Figure = original;
                     back.Close();
                     form.Bounds = new NativeRect(0, 0, 1000, 700);
@@ -243,6 +263,8 @@ namespace AtlasPlot.Demo
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {5} sizes, {2} frames in {3:0.0} s{4} (full window drag was {6})",
                             before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)", sizes, fullDrag != 0 ? "on" : "off") + "\r\n"
                         + "translucent background over red: " + through + (translucentOk ? "" : " (NOT see-through)") + "\r\n"
+                        + "translucent, left half: before " + beforePan + ", after a pan " + afterPan + ", after moving the window " + afterMove
+                            + (interactionOk ? "" : " (NOT see-through)") + "\r\n"
                         + "just outside the border (shadow over red): " + shadowPixel + "\r\n"
                         + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
                         + "pasted image width: " + pastedWidth + " (123 expected)\r\n"
@@ -252,7 +274,7 @@ namespace AtlasPlot.Demo
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && startDifference <= 12 && translucentOk && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && startDifference <= 12 && translucentOk && interactionOk && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);
@@ -260,6 +282,22 @@ namespace AtlasPlot.Demo
             });
             NativeApplication.Run(form);
             return result;
+        }
+
+        // a left drag with the real mouse, in steps
+        private static async Task Drag(int x0, int y0, int x1, int y1)
+        {
+            SetCursorPos(x0, y0);
+            mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
+            await Task.Delay(100);
+            mouse_event(0x2, 0, 0, 0, UIntPtr.Zero);
+            for (int i = 1; i <= 15; i++)
+            {
+                SetCursorPos(x0 + (x1 - x0) * i / 15, y0 + (y1 - y0) * i / 15);
+                mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);
+                await Task.Delay(30);
+            }
+            mouse_event(0x4, 0, 0, 0, UIntPtr.Zero);
         }
 
         private static Color ScreenPixel(int x, int y)
