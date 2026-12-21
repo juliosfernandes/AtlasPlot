@@ -37,6 +37,12 @@ namespace AtlasPlot.Demo
         [DllImport("user32.dll")]
         private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
+        [DllImport("user32.dll")]
+        private static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetCursorPos(int x, int y);
+
         [DllImport("kernel32.dll")]
         private static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
 
@@ -164,6 +170,29 @@ namespace AtlasPlot.Demo
                     form.MaxLayerScale = 2;
                     form.Redraw();
                     await Task.Delay(200);
+                    // a border dragged with the mouse: Windows' sizing loop; the window must paint as it goes
+                    NativeRect before = form.Bounds;
+                    long framesAtStart = form.FrameCount;
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    int cx = before.X + before.Width - 3, cy = before.Y + before.Height - 3;   // the bottom right corner
+                    SetCursorPos(cx, cy);
+                    await Task.Delay(100);
+                    mouse_event(0x2, 0, 0, 0, UIntPtr.Zero);   // left down: Windows starts sizing
+                    for (int i = 1; i <= 40; i++)
+                    {
+                        SetCursorPos(cx - 6 * i, cy - 4 * i);
+                        mouse_event(0x1, 0, 0, 0, UIntPtr.Zero);   // a move
+                        await Task.Delay(25);
+                    }
+                    mouse_event(0x4, 0, 0, 0, UIntPtr.Zero);   // left up
+                    await Task.Delay(300);
+                    long resizeFrames = form.FrameCount - framesAtStart;
+                    NativeRect after = form.Bounds;
+                    double resizeSeconds = clock.Elapsed.TotalSeconds;
+                    bool resized = after.Width < before.Width - 100;
+                    form.Bounds = before;
+                    await Task.Delay(500);
+
                     double difference = Compare(form, path);
                     text = "renderer: " + form.RendererInfo + "\r\n"
                         + "fallback: " + (form.FallbackReason ?? "none") + "\r\n"
@@ -172,6 +201,8 @@ namespace AtlasPlot.Demo
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
                         + "modal dialog: " + answer + ", owner enabled after: " + ownerEnabled + "\r\n"
                         + "DPI scale: " + form.DpiScale + "\r\n"
+                        + string.Format(System.Globalization.CultureInfo.InvariantCulture, "resize by the mouse: {0} -> {1} wide, {2} frames in {3:0.0} s{4}",
+                            before.Width, after.Width, resizeFrames, resizeSeconds, resized ? "" : " (NOT resized)") + "\r\n"
                         + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
                         + "pasted image width: " + pastedWidth + " (123 expected)\r\n"
                         + "drawn at half size and stretched, vsync on: " + (stretchedOk ? "ok" : "FAILED") + "\r\n"
@@ -180,7 +211,7 @@ namespace AtlasPlot.Demo
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && resized && resizeFrames >= 15 && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);
