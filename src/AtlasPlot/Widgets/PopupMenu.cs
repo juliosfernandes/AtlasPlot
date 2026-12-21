@@ -68,6 +68,15 @@ namespace AtlasPlot.Widgets
         /// </summary>
         public float FlipTop { get; set; } = float.NaN;
 
+        /// <summary>
+        /// The thing it opens from (a title, a button), in figure pixels: when set, the menu opens beside it toward
+        /// <see cref="OpensToward"/>, or on the other side where there is no room, and <see cref="Anchor"/> is not used.
+        /// </summary>
+        public PixelRect? OpenedFrom { get; set; }
+
+        /// <summary>The side of <see cref="OpenedFrom"/> it opens on (below by default; above for a bar at the bottom).</summary>
+        public DockSide OpensToward { get; set; } = DockSide.Bottom;
+
         /// <summary>True while it is shown.</summary>
         public bool IsOpen { get { return Figure != null; } }
 
@@ -103,6 +112,18 @@ namespace AtlasPlot.Widgets
         internal static PopupMenu Show(Figure figure, IEnumerable<FigureMenuItem> items, Pixel at, MenuStyle style, FigureElement opener)
         {
             var menu = new PopupMenu(items, style) { Anchor = at, Opener = opener };
+            menu.Show(figure);
+            return menu;
+        }
+
+        // opened by a control from one of its parts, beside it toward a side
+        internal static PopupMenu Show(Figure figure, IEnumerable<FigureMenuItem> items, SKRect from, DockSide toward, MenuStyle style, FigureElement opener)
+        {
+            var menu = new PopupMenu(items, style)
+            {
+                Anchor = new Pixel(from.Left, from.Bottom), Opener = opener,
+                OpenedFrom = new PixelRect(from.Left, from.Right, from.Bottom, from.Top), OpensToward = toward,
+            };
             menu.Show(figure);
             return menu;
         }
@@ -145,11 +166,45 @@ namespace AtlasPlot.Widgets
             Level root = Measure(Items);
             float w = root.Rect.Width, h = root.Rect.Height;
             float x = Anchor.X, y = Anchor.Y;
-            if (x + w > area.Right) x = Math.Max(area.Left, x - w);
-            if (y + h > area.Bottom)
-                y = Math.Max(area.Top, (float.IsNaN(FlipTop) ? y : FlipTop) - h);
+            if (OpenedFrom.HasValue) Beside(OpenedFrom.Value, area, w, h, out x, out y);
+            else
+            {
+                if (x + w > area.Right) x = Math.Max(area.Left, x - w);
+                if (y + h > area.Bottom)
+                    y = Math.Max(area.Top, (float.IsNaN(FlipTop) ? y : FlipTop) - h);
+            }
             root.Rect = SKRect.Create(x, y, w, h);
             levels.Add(root);
+        }
+
+        // beside the opener, toward OpensToward or on the other side where there is no room, and kept in the figure
+        private void Beside(PixelRect from, PixelRect area, float w, float h, out float x, out float y)
+        {
+            switch (OpensToward)
+            {
+                case DockSide.Top:
+                    x = from.Left;
+                    y = from.Top - 1 - h;
+                    if (y < area.Top && from.Bottom + 1 + h <= area.Bottom) y = from.Bottom + 1;
+                    break;
+                case DockSide.Right:
+                    x = from.Right + 1;
+                    y = from.Top;
+                    if (x + w > area.Right && from.Left - 1 - w >= area.Left) x = from.Left - 1 - w;
+                    break;
+                case DockSide.Left:
+                    x = from.Left - 1 - w;
+                    y = from.Top;
+                    if (x < area.Left && from.Right + 1 + w <= area.Right) x = from.Right + 1;
+                    break;
+                default:
+                    x = from.Left;
+                    y = from.Bottom + 1;
+                    if (y + h > area.Bottom && from.Top - 1 - h >= area.Top) y = from.Top - 1 - h;
+                    break;
+            }
+            x = Math.Max(area.Left, Math.Min(x, area.Right - w));
+            y = Math.Max(area.Top, Math.Min(y, area.Bottom - h));
         }
 
         private static bool Same(PixelRect a, PixelRect b)

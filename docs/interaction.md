@@ -91,7 +91,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - `Ribbon` is Office's ribbon: tabs of groups of large, medium and small buttons (plain, toggle, drop-down, split),
   galleries and any control of the figure, an application menu and quick access buttons. Docked along the top, its
   groups shrink and then fold into buttons when the figure is narrow; it minimizes to its tabs, has contextual tabs,
-  and shows key tips with Alt. See [Ribbon](cookbook/ribbon.md).
+  and shows key tips with Alt. Along the bottom it is the same upside down, its popups opening above it; on the left
+  or right side it is a rail of tabs (`RibbonTab.Icon` over each title) beside a panel of groups one below the
+  other. It can also be docked in a panel. See [Ribbon](cookbook/ribbon.md).
+- `MenuBar` follows its side too: along the bottom its menus open above it; on a side its titles stand one below the
+  other and their menus open toward the figure.
 - `HoverPanel` is a button (a gear, or `Tune`, `Menu`, `Dots`, `Info`, `Palette`, or `DrawIcon` for your own picture)
   that opens a panel of controls when the mouse comes over it; it stays open while the mouse is over the button or
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click

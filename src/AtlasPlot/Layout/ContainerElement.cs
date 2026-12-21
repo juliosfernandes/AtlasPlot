@@ -29,6 +29,25 @@ namespace AtlasPlot
             return child;
         }
 
+        /// <summary>
+        /// Adds <paramref name="child"/> docked along <paramref name="side"/> of the container, <paramref name="size"/>
+        /// pixels thick (0: its desired size), as <see cref="DockPlacement"/> does in a figure: a ribbon or a menu bar
+        /// in a window. Containers that do not dock (a grid) place it as any other child. Returns it.
+        /// </summary>
+        public T Add<T>(T child, DockSide side, float size = 0) where T : FigureElement
+        {
+            Add(child, size);
+            ((ContainerSlot)child.Placement).Dock = side;
+            return child;
+        }
+
+        /// <summary>The side <paramref name="child"/> is docked on, or null for an ordinary child.</summary>
+        protected DockSide? DockOf(FigureElement child)
+        {
+            var slot = child.Placement as ContainerSlot;
+            return slot != null && slot.Container == this ? slot.Dock : null;
+        }
+
         /// <summary>Removes <paramref name="child"/> (from the figure too).</summary>
         public bool Remove(FigureElement child)
         {
@@ -72,6 +91,9 @@ namespace AtlasPlot
 
         /// <summary>The container.</summary>
         public ContainerElement Container { get; private set; }
+
+        /// <summary>The side of the container the child is docked on, or null.</summary>
+        public DockSide? Dock { get; internal set; }
 
         /// <inheritdoc/>
         public override FigureElement Host { get { return Container; } }

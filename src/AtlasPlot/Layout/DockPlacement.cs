@@ -16,6 +16,18 @@ namespace AtlasPlot
         Right,
     }
 
+    internal static class DockSides
+    {
+        // the side an element is docked on, in the figure or in a container; the top otherwise
+        public static DockSide DockSide(this Placement placement)
+        {
+            var dock = placement as DockPlacement;
+            if (dock != null) return dock.Side;
+            var slot = placement as ContainerSlot;
+            return slot != null && slot.Dock.HasValue ? slot.Dock.Value : AtlasPlot.DockSide.Top;
+        }
+    }
+
     /// <summary>
     /// Keeps an element along one side of the figure and takes that strip from it, as WinForms' <c>Dock</c> and WPF's
     /// <c>DockPanel</c>: the title, the axes and the other placements share what is left, so a ribbon or a status bar

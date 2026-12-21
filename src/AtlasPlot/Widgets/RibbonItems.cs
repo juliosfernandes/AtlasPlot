@@ -359,13 +359,16 @@ namespace AtlasPlot.Widgets
         internal Ribbon Owner;
 
         /// <summary>A tab titled <paramref name="header"/>.</summary>
-        public RibbonTab(string header) { Header = header; }
+        public RibbonTab(string header, IconSource icon = null) { Header = header; Icon = icon; }
 
         /// <summary>The title.</summary>
         public string Header { get; set; }
 
         /// <summary>The letters that select it after Alt (null: chosen from its header).</summary>
         public string KeyTip { get; set; }
+
+        /// <summary>The icon above its title when the ribbon stands on a side (optional).</summary>
+        public IconSource Icon { get; set; }
 
         /// <summary>False to hide it.</summary>
         public bool IsVisible { get; set; } = true;

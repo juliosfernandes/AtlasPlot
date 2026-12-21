@@ -13,7 +13,9 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// A container that stacks its children top to bottom, each as wide as it and as high as asked (or as it wants),
-    /// on a panel in the look of a <see cref="PanelStyle"/> (its Padding and Spacing are the spacing). Subclasses add a
+    /// on a panel in the look of a <see cref="PanelStyle"/> (its Padding and Spacing are the spacing). Children added
+    /// docked (<see cref="ContainerElement.Add{T}(T, DockSide, float)"/>: a ribbon, a menu bar) first take strips along
+    /// its edges, between the header and the footer, in the order they were added; the others stack in what is left. Subclasses add a
     /// header (a title, a title bar), a footer, collapsing, and scrolling when the children do not fit.
     /// </summary>
     public abstract class StackContainer : ContainerElement, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur
@@ -63,7 +65,36 @@ namespace AtlasPlot.Widgets
             return desired != null ? desired.DesiredSize.Height : child is Axes ? AxesHeight : 32;
         }
 
-        private IEnumerable<FigureElement> Stacked { get { return Children.Where(c => c.IsVisible); } }
+        private IEnumerable<FigureElement> Stacked { get { return Children.Where(c => c.IsVisible && !DockOf(c).HasValue); } }
+
+        // the strips of the docked children, from the area between the header and the footer; returns what they leave
+        private SKRect Dock(PixelRect rect, Dictionary<FigureElement, SKRect> docked)
+        {
+            var area = new SKRect(rect.Left + 1, rect.Top + HeaderHeight, rect.Right - 1, Math.Max(rect.Top + HeaderHeight, rect.Bottom - FooterHeight));
+            foreach (FigureElement c in Children)
+            {
+                DockSide? side = DockOf(c);
+                if (!side.HasValue || !c.IsVisible) continue;
+                bool across = side == DockSide.Top || side == DockSide.Bottom;
+                float size = DockThickness(c, across);
+                switch (side.Value)
+                {
+                    case DockSide.Top: size = Math.Min(size, area.Height); if (docked != null) docked[c] = new SKRect(area.Left, area.Top, area.Right, area.Top + size); area.Top += size; break;
+                    case DockSide.Bottom: size = Math.Min(size, area.Height); if (docked != null) docked[c] = new SKRect(area.Left, area.Bottom - size, area.Right, area.Bottom); area.Bottom -= size; break;
+                    case DockSide.Left: size = Math.Min(size, area.Width); if (docked != null) docked[c] = new SKRect(area.Left, area.Top, area.Left + size, area.Bottom); area.Left += size; break;
+                    default: size = Math.Min(size, area.Width); if (docked != null) docked[c] = new SKRect(area.Right - size, area.Top, area.Right, area.Bottom); area.Right -= size; break;
+                }
+            }
+            return area;
+        }
+
+        private float DockThickness(FigureElement c, bool across)
+        {
+            float size = FixedHeight(c);
+            var desired = c as IDesiredSize;
+            if (size <= 0 && desired != null) size = across ? desired.DesiredSize.Height : desired.DesiredSize.Width;
+            return size > 0 ? size : 32;
+        }
 
         /// <summary>Height of all the children with the gaps between them.</summary>
         protected float ContentHeight
@@ -75,11 +106,14 @@ namespace AtlasPlot.Widgets
             }
         }
 
-        /// <summary>Where the children go: inside the padding, between the header and the footer.</summary>
+        /// <summary>Where the stacked children go: inside the padding, between the header, the footer and the docked children.</summary>
         protected SKRect Content(PixelRect rect)
         {
-            float top = rect.Top + HeaderHeight + Style.Padding, bottom = rect.Bottom - FooterHeight - Style.Padding;
-            var content = new SKRect(rect.Left + Style.Padding, top, rect.Right - Style.Padding, Math.Max(top, bottom));
+            SKRect area = Dock(rect, null);
+            bool docked = Children.Any(c => DockOf(c).HasValue && c.IsVisible);
+            float left = docked ? area.Left - 1 : rect.Left, right = docked ? area.Right + 1 : rect.Right;
+            float top = area.Top + Style.Padding, bottom = area.Bottom - Style.Padding;
+            var content = new SKRect(left + Style.Padding, top, Math.Max(left + Style.Padding, right - Style.Padding), Math.Max(top, bottom));
             if (CanScroll && ContentHeight > content.Height) content.Right -= 8;   // room for the scroll bar
             return content;
         }
@@ -93,6 +127,14 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         protected internal override PixelRect ChildRect(FigureElement child, PixelRect rect)
         {
+            if (DockOf(child).HasValue)
+            {
+                var docked = new Dictionary<FigureElement, SKRect>();
+                Dock(rect, docked);
+                SKRect d;
+                if (!docked.TryGetValue(child, out d)) return new PixelRect(rect.Left, rect.Left, rect.Top, rect.Top);
+                return new PixelRect(d.Left, d.Right, d.Bottom, d.Top);
+            }
             SKRect content = Content(rect);
             float y = content.Top - offset;
             foreach (FigureElement c in Stacked)
@@ -117,7 +159,17 @@ namespace AtlasPlot.Widgets
             get
             {
                 float body = ShowsChildren ? 2 * Style.Padding + ContentHeight : 0;
-                return new ScottPlot.PixelSize(PreferredWidth, Math.Min(MaxPreferredHeight, HeaderHeight + FooterHeight + body));
+                float width = PreferredWidth;
+                if (ShowsChildren)
+                    foreach (FigureElement c in Children)
+                    {
+                        DockSide? side = DockOf(c);
+                        if (!side.HasValue || !c.IsVisible) continue;
+                        // a strip across adds its height; one on a side adds its width
+                        if (side == DockSide.Top || side == DockSide.Bottom) body += DockThickness(c, true);
+                        else width += DockThickness(c, false);
+                    }
+                return new ScottPlot.PixelSize(width, Math.Min(MaxPreferredHeight, HeaderHeight + FooterHeight + body));
             }
         }
 
