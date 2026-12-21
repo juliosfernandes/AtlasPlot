@@ -21,6 +21,8 @@ Recipes on this page:
 - [Change which gesture does what](#interaction-rebind)
 - [A drag intent of your own](#interaction-measure-intent)
 - [Zoom one axis with the wheel](#interaction-zoom-one-axis)
+- [Pan one axis](#interaction-pan-one-axis)
+- [Zoom in one direction](#interaction-zoom-one-direction)
 - [Turn gestures off in one axes](#interaction-disable-gestures)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -383,6 +385,50 @@ Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
 for (int i = 0; i < 3; i++) input.Process(new MouseWheelUp(overLeftAxis));
 axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
+```
+
+<a id="interaction-pan-one-axis"></a>
+
+## Pan one axis
+
+A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down from the left axis: only Y moved.
+
+<img src="../images/cookbook/interaction-pan-one-axis.png" alt="Pan one axis">
+
+<sub>[PNG](../images/cookbook/interaction-pan-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PanOneAxis`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Axes.Left.Label.Text = "amplitude";
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+Pixel from = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
+input.Process(new MiddleMouseDown(from));
+for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X, from.Y + 12 * k)));
+input.Process(new MiddleMouseUp(new Pixel(from.X, from.Y + 120)));
+```
+
+<a id="interaction-zoom-one-direction"></a>
+
+## Zoom in one direction
+
+A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.
+
+<img src="../images/cookbook/interaction-zoom-one-direction.png" alt="Zoom in one direction">
+
+<sub>[PNG](../images/cookbook/interaction-zoom-one-direction.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneDirection`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+input.Process(new LeftMouseDown(new Pixel(300, 110)));
+input.Process(new MouseMove(new Pixel(303, 200)));
+input.Process(new MouseMove(new Pixel(304, 260)));   // still dragging: the rectangle spans the whole width
 ```
 
 <a id="interaction-disable-gestures"></a>
