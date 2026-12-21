@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [Icons on buttons](#icons-icons-on-buttons)
 - [Icons from SVG text, on the data and as shapes](#icons-icons-from-svg-text)
+- [SVG icons with a style sheet](#icons-svg-style-sheets)
 - [Icons in a toolbar and in menus](#icons-icons-in-toolbar-and-menus)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -79,6 +80,33 @@ IconShape gear = shapes.AddIcon(Asset("icon-gear.svg"), new Coordinates(8.2, 3),
 gear.Color = new Color(220, 38, 38);
 gear.Rotation = 20;
 shapes.Select(gear);
+```
+
+<a id="icons-svg-style-sheets"></a>
+
+## SVG icons with a style sheet
+
+Icons exported by Illustrator, Figma or Inkscape put their colors in a <style> sheet and give the shapes classes (class=\"cls-1\"). IconSource.FromSvg reads those sheets: rules for tags, .classes and #ids, compound selectors (path.a.b), descendant and child selectors (g .a, g > .a), comma lists and @media blocks, with !important and comments ignored. A rule wins over a fill attribute by its specificity and loses to a style attribute, as in a browser; display: none and visibility: hidden hide a shape. Here a badge drawn only with classes, on three buttons.
+
+<img src="../images/cookbook/icons-svg-style-sheets.png" alt="SVG icons with a style sheet">
+
+<sub>[PNG](../images/cookbook/icons-svg-style-sheets.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgStyleSheets`</sub>
+
+```cs
+const string badge = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+    + "<defs><style>/* as a design tool writes it */ .cls-1 { fill: #2563eb } .cls-2, .cls-3 { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }"
+    + " g > .cls-3 { stroke: #fde047 } #hidden { display: none }</style></defs>"
+    + "<circle class='cls-1' cx='12' cy='12' r='10'/>"
+    + "<path class='cls-2' d='M7 12.5l3.2 3.2L17 9'/>"
+    + "<g><path class='cls-3' d='M6 6.5l1.5-1.5M18 6.5l-1.5-1.5'/></g>"
+    + "<rect id='hidden' x='0' y='0' width='24' height='24' fill='red'/></svg>";
+IconSource icon = IconSource.FromSvg(badge);
+
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+figure.Add(new Button(icon, "Approved"), new FigureRect(0.06, 0.06, 0.22, 0.09));
+figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.31, 0.06, 0.09, 0.09));
+figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
 ```
 
 <a id="icons-icons-in-toolbar-and-menus"></a>
