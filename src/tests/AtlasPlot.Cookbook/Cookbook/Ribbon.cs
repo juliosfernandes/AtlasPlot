@@ -297,7 +297,7 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenGallery(gallery);
         }
 
-        [Recipe("A ribbon on the side", "Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. RailWidth and PanelWidth (188) set their widths; a gallery stands as a column of its first items with its arrow under them. When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.")]
+        [Recipe("A ribbon on the side", "Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. With AutoSize (the default) the panel is as wide as the widest group of its tabs, at most PanelWidth (188) and 45% of the figure, so it is narrow on a phone; AutoSize = false gives RailWidth and PanelWidth exactly. A gallery stands as a column of its first items with its arrow under them (RibbonGallery.Orientation chooses). When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.")]
         public static void SideRibbon(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -351,6 +351,34 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
             bar.OpenMenu(1);
+        }
+
+        [Recipe("Gallery orientation", "RibbonGallery.Orientation chooses how a gallery's items stand in the ribbon: Horizontal, a row with the arrow at its right; Vertical, a column with the arrow under it (two short items along the top, three on a side). Left null, a gallery is a row along the top or bottom and a column on a side, where a row would widen the panel. Here the same items both ways.")]
+        public static void GalleryOrientation(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonTab home = ribbon.AddTab("Home");
+            Color[] swatches = { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74), new Color(217, 119, 6), new Color(147, 51, 234) };
+            string[] names = { "Blue", "Red", "Green", "Amber", "Violet" };
+            foreach (Orientation orientation in new[] { Orientation.Horizontal, Orientation.Vertical })
+            {
+                RibbonGallery gallery = home.AddGroup(orientation.ToString()).AddGallery("Color", PaletteIcon);
+                gallery.Orientation = orientation;
+                for (int k = 0; k < swatches.Length; k++)
+                {
+                    Color c = swatches[k];
+                    gallery.Add(names[k], (canvas, rect) =>
+                    {
+                        using (var paint = new SKPaint { Color = ToSk(c), IsAntialias = true })
+                            canvas.DrawRoundRect(rect, 4, 4, paint);
+                    });
+                }
+                gallery.SelectedIndex = 0;
+            }
+            Simulate.Move(figure.Input, new Pixel(1, 1));
         }
 
         [Recipe("A minimized ribbon", "IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.")]

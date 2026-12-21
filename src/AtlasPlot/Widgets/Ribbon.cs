@@ -37,7 +37,8 @@ namespace AtlasPlot.Widgets
             public RibbonItemSize Size;
             public bool Folded;   // a gallery shown as a button
             public int Visible;   // the gallery items shown in the ribbon
-            public bool Column;   // a gallery in a side panel: its items one below the other, the arrow under them
+            public bool Column;   // a gallery in a column: its items one below the other, the arrow under them
+            public float TileHeight;   // the height of an item of a column
         }
 
         private sealed class GroupLayout
@@ -125,10 +126,17 @@ namespace AtlasPlot.Widgets
 
         private bool IsVertical { get { DockSide side = Side; return side == DockSide.Left || side == DockSide.Right; } }
 
-        /// <summary>The width of the rail of tabs of a ribbon on a side (64).</summary>
+        /// <summary>The width of the rail of tabs of a ribbon on a side, or its most with <see cref="AutoSize"/> (64).</summary>
         public float RailWidth { get; set; } = 64;
 
-        /// <summary>The width of the panel of groups of a ribbon on a side (188).</summary>
+        /// <summary>
+        /// True (the default) for a ribbon on a side as wide as its content: the panel takes the width of the widest
+        /// group of its tabs (at most <see cref="PanelWidth"/>, and at most 45% of the figure), and a rail of tabs
+        /// without icons the width of their titles (at most <see cref="RailWidth"/>). False: those widths exactly.
+        /// </summary>
+        public bool AutoSize { get; set; } = true;
+
+        /// <summary>The width of the panel of groups of a ribbon on a side, or its most with <see cref="AutoSize"/> (188).</summary>
         public float PanelWidth { get; set; } = 188;
 
         /// <summary>Raised when another tab is selected.</summary>
@@ -194,7 +202,7 @@ namespace AtlasPlot.Widgets
         {
             get
             {
-                if (IsVertical) return new ScottPlot.PixelSize(RailWidth + (isMinimized ? 0 : PanelWidth) + 1, 400);
+                if (IsVertical) return new ScottPlot.PixelSize(SideRailWidth() + (isMinimized ? 0 : SidePanelWidth()) + 1, 400);
                 return new ScottPlot.PixelSize(600, Style.TabHeight + (isMinimized ? 1 : BodyHeight + 1));
             }
         }
@@ -383,7 +391,7 @@ namespace AtlasPlot.Widgets
             var a = new Arrangement { Bounds = bounds };
             SKRect r = Sk(bounds);
             bool left = Side == DockSide.Left;
-            float railW = Math.Min(RailWidth, r.Width);
+            float railW = Math.Min(SideRailWidth(), r.Width);
             SKRect rail = left ? new SKRect(r.Left, r.Top, r.Left + railW, r.Bottom) : new SKRect(r.Right - railW, r.Top, r.Right, r.Bottom);
             a.TabRow = rail;
             float y = rail.Top + 4;
@@ -410,7 +418,7 @@ namespace AtlasPlot.Widgets
             }
 
             RibbonTab selected = ShownSelectedTab();
-            float panelW = Math.Max(80, PanelWidth);
+            float panelW = SidePanelWidth();
             if (!isMinimized && selected != null)
             {
                 a.Body = left ? new SKRect(rail.Right, r.Top, r.Right, r.Bottom) : new SKRect(r.Left, r.Top, rail.Left, r.Bottom);
@@ -460,6 +468,63 @@ namespace AtlasPlot.Widgets
         }
 
         private float FoldedSideHeight { get { return Style.RowHeight + 8; } }
+
+        // the rail's width: RailWidth, or with AutoSize and no tab icons the widest title (or the File button)
+        private float SideRailWidth()
+        {
+            if (!AutoSize || Tabs.Any(t => t.IsShown && t.Icon != null)) return RailWidth;
+            float widest = 0;
+            using (SKPaint paint = TextPaint(Style.TextColor, Style.FontSize - 1))
+            {
+                foreach (RibbonTab tab in Tabs)
+                    if (tab.IsShown) widest = Math.Max(widest, paint.MeasureText(tab.Header ?? ""));
+                if (ApplicationMenu.Count > 0) widest = Math.Max(widest, paint.MeasureText(ApplicationMenuText) + 6);
+            }
+            return Math.Max(40, Math.Min(RailWidth, (float)Math.Ceiling(widest) + 22));
+        }
+
+        // the panel's width: PanelWidth, or with AutoSize the widest group of the shown tabs (the same for every tab,
+        // so the axes beside it do not move when the tab changes), at most PanelWidth and 45% of the figure
+        private float SidePanelWidth()
+        {
+            if (!AutoSize) return Math.Max(80, PanelWidth);
+            float widest = 0;
+            using (SKPaint paint = TextPaint(Style.TextColor))
+                foreach (RibbonTab tab in Tabs)
+                {
+                    if (!tab.IsShown) continue;
+                    foreach (RibbonGroup group in tab.Groups) widest = Math.Max(widest, SideGroupWidth(group, paint));
+                }
+            float most = Math.Max(80, PanelWidth);
+            if (Figure != null && Figure.LastWidth > 0) most = Math.Min(most, Math.Max(80, 0.45f * Figure.LastWidth - SideRailWidth()));
+            return Math.Max(80, Math.Min(most, (float)Math.Ceiling(widest)));
+        }
+
+        // the width a group needs in a side panel: its header, its widest row item, and each run of buttons that stand
+        // side by side (large and small buttons, galleries)
+        private float SideGroupWidth(RibbonGroup group, SKPaint paint)
+        {
+            float widest = paint.MeasureText(group.Header ?? "") + 14 + (group.Launcher != null ? HeaderHeight : 0);
+            float run = 0;
+            foreach (RibbonItem item in group.Items)
+            {
+                if (!item.IsVisible) continue;
+                RibbonItemSize size; bool folded; int visible;
+                float w = ItemWidth(item, 0, paint, out size, out folded, out visible);
+                var gallery = item as RibbonGallery;
+                bool row = gallery != null && gallery.Orientation == Orientation.Horizontal;
+                bool beside = (item is RibbonButton && size != RibbonItemSize.Medium) || (gallery != null && !row);
+                if (gallery != null && gallery.VisibleItems > 0)
+                    w = row ? Math.Min(gallery.Items.Count, gallery.VisibleItems) * gallery.ItemWidth + 18 : gallery.ItemWidth + 2;
+                if (beside) { run += (run > 0 ? 2 : 0) + w; widest = Math.Max(widest, run); }
+                else
+                {
+                    run = 0;
+                    if (!(item is RibbonSeparator)) widest = Math.Max(widest, w);
+                }
+            }
+            return widest + 12;   // the group's margins
+        }
 
         // a gallery item in a side panel's column, and the arrow under the column
         private float SideTileHeight { get { return Math.Max(36, (float)Math.Round(ContentHeight * 0.7f)); } }
@@ -548,6 +613,17 @@ namespace AtlasPlot.Widgets
                     put(box, w, Style.LargeIconSize + Style.FontSize + 14 + (button.HasMenu ? 8 : 0));
                 else if (button != null && size == RibbonItemSize.Small)
                     put(box, w, Style.RowHeight);
+                else if (gallery != null && gallery.Orientation == Orientation.Horizontal)
+                {
+                    // a row as wide as the panel lets it be, on a row of its own
+                    newLine();
+                    box.Visible = Math.Max(0, Math.Min(Math.Min(gallery.Items.Count, Math.Max(1, gallery.VisibleItems)), (int)((right - left - 18) / Math.Max(1, gallery.ItemWidth))));
+                    box.Folded = box.Visible < 1;
+                    box.Size = RibbonItemSize.Large;
+                    if (box.Folded) put(box, w, Style.LargeIconSize + Style.FontSize + 22);
+                    else put(box, box.Visible * gallery.ItemWidth + 18, ContentHeight);
+                    newLine();
+                }
                 else if (gallery != null)
                 {
                     // a column of its first items (at most three) with the arrow under them, beside the other buttons
@@ -558,6 +634,7 @@ namespace AtlasPlot.Widgets
                     else
                     {
                         box.Column = true;
+                        box.TileHeight = SideTileHeight;
                         put(box, gallery.ItemWidth + 2, box.Visible * SideTileHeight + 2 + ColumnArrowHeight);
                     }
                 }
@@ -586,8 +663,8 @@ namespace AtlasPlot.Widgets
             switch (Side)
             {
                 case DockSide.Bottom: return new SKRect(r.Left, Math.Max(r.Top, r.Bottom - Style.TabHeight - 1), r.Right, r.Bottom);
-                case DockSide.Left: return new SKRect(r.Left, r.Top, Math.Min(r.Right, r.Left + RailWidth + 1), r.Bottom);
-                case DockSide.Right: return new SKRect(Math.Max(r.Left, r.Right - RailWidth - 1), r.Top, r.Right, r.Bottom);
+                case DockSide.Left: return new SKRect(r.Left, r.Top, Math.Min(r.Right, r.Left + SideRailWidth() + 1), r.Bottom);
+                case DockSide.Right: return new SKRect(Math.Max(r.Left, r.Right - SideRailWidth() - 1), r.Top, r.Right, r.Bottom);
                 default: return new SKRect(r.Left, r.Top, r.Right, Math.Min(r.Bottom, r.Top + Style.TabHeight + 1));
             }
         }
@@ -684,6 +761,11 @@ namespace AtlasPlot.Widgets
                     folded = true;
                     return Math.Max(Style.LargeIconSize, paint.MeasureText(gallery.Text)) + 14;
                 }
+                if (gallery.Orientation == Orientation.Vertical)
+                {
+                    visible = Math.Min(gallery.Items.Count, 2);   // two short items fit the height of the groups
+                    return gallery.ItemWidth + 2;
+                }
                 visible = Math.Min(gallery.Items.Count, level == 1 ? Math.Max(2, (gallery.VisibleItems + 1) / 2) : gallery.VisibleItems);
                 return visible * gallery.ItemWidth + 18;
             }
@@ -768,6 +850,12 @@ namespace AtlasPlot.Widgets
                 RibbonItemSize size; bool folded; int visible;
                 float w = ItemWidth(item, level, paint, out size, out folded, out visible);
                 var box = new ItemBox { Item = item, Size = size, Folded = folded, Visible = visible };
+                var columnGallery = item as RibbonGallery;
+                if (columnGallery != null && !folded && columnGallery.Orientation == Orientation.Vertical && visible > 0)
+                {
+                    box.Column = true;
+                    box.TileHeight = (ContentHeight - 2 - ColumnArrowHeight) / visible;
+                }
                 if (TakesColumn(item, size))
                 {
                     flush();
@@ -878,7 +966,7 @@ namespace AtlasPlot.Widgets
                     if (gallery != null && box.Column)
                     {
                         if (y >= box.Rect.Bottom - ColumnArrowHeight) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
-                        int row = (int)((y - box.Rect.Top - 1) / SideTileHeight), top = GalleryFirst(gallery, box.Visible);
+                        int row = (int)((y - box.Rect.Top - 1) / box.TileHeight), top = GalleryFirst(gallery, box.Visible);
                         return row < box.Visible && top + row < gallery.Items.Count
                             ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = top + row } : new Hit { Kind = HitKind.Background };
                     }
@@ -1679,7 +1767,7 @@ namespace AtlasPlot.Widgets
             {
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(new SKRoundRect(br, s.CornerRadius), line);
                 int first = GalleryFirst(gallery, box.Visible);
-                float tileH = SideTileHeight;
+                float tileH = box.TileHeight;
                 for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
                 {
                     var tile = new SKRect(br.Left + 1, br.Top + 1 + i * tileH, br.Right - 1, br.Top + 1 + (i + 1) * tileH);
@@ -1744,7 +1832,11 @@ namespace AtlasPlot.Widgets
                 x += S + 4;
             }
             if (box.Size == RibbonItemSize.Medium)
-                using (SKPaint p = TextPaint(text)) ControlPainter.DrawTextMiddle(canvas, item.Text, x + (icon != null ? 0 : 2), br.MidY, p);
+                using (SKPaint p = TextPaint(text))
+                {
+                    float tx = x + (icon != null ? 0 : 2);
+                    ControlPainter.DrawTextMiddle(canvas, Fit(item.Text ?? "", br.Right - tx - (hasArrow ? 12 : 4), p), tx, br.MidY, p);
+                }
             if (hasArrow) Arrow(canvas, br.Right - 6, br.MidY, text);
         }
 

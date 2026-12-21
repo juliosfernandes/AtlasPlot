@@ -193,6 +193,13 @@ namespace AtlasPlot.Widgets
         /// <summary>How many items show in the ribbon when there is room.</summary>
         public int VisibleItems { get; set; } = 4;
 
+        /// <summary>
+        /// How its items stand in the ribbon: <see cref="Widgets.Orientation.Horizontal"/> in a row with the arrow at
+        /// its right, <see cref="Widgets.Orientation.Vertical"/> in a column with the arrow under it; null (the
+        /// default) for a row along the top or bottom and a column on a side, where a row would widen the panel.
+        /// </summary>
+        public Orientation? Orientation { get; set; }
+
         /// <summary>Columns of the grid that opens with all the items.</summary>
         public int PopupColumns { get; set; } = 5;
 
