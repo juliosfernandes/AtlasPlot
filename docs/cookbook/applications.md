@@ -6,6 +6,7 @@ A figure as the whole window of an application: the keyboard, a theme for everyt
 
 Recipes on this page:
 
+- [A whole application](#applications-whole-application)
 - [The keyboard in a form](#applications-keyboard-focus)
 - [One theme for the whole figure](#applications-whole-theme)
 - [Data binding](#applications-data-binding)
@@ -13,6 +14,45 @@ Recipes on this page:
 - [A log](#applications-log)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
+
+<a id="applications-whole-application"></a>
+
+## A whole application
+
+A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.
+
+<img src="../images/cookbook/applications-whole-application.png" alt="A whole application">
+
+<sub>[PNG](../images/cookbook/applications-whole-application.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeApplication`</sub>
+
+```cs
+var settings = new SampleSettings();
+var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+figure.Add(new StatusBar(), DockPlacement.Bottom).Items.Add("Ready");
+var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 220));
+side.Add(new TextField("Name")).Bind(settings, s => s.Name);
+side.Add(new Slider("Amplitude", 0, 4)).Bind(settings, s => s.Amplitude);
+side.Add(new NumericBox("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
+side.Add(new ToggleSwitch("Grid")).Bind(settings, s => s.ShowGrid);
+
+Axes2D axes = figure.AddAxes2D();
+Action draw = () =>
+{
+    axes.Plot.Clear();
+    axes.Plot.Add.Signal(SampleData.Sin(settings.Points, amplitude: settings.Amplitude));
+    axes.Plot.Title(settings.Name);
+    axes.Plot.Grid.IsVisible = settings.ShowGrid;
+    axes.Invalidate();
+};
+settings.PropertyChanged += (sender, e) => draw();
+draw();
+
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup file = home.AddGroup("File");
+file.AddLarge(new FigureCommand("Save", () => figure.SavePng("signal.png", 1280, 720), Icon("icon-save.svg")) { Shortcut = "Ctrl+S" });
+RibbonGroup view = home.AddGroup("View");
+view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon) { Shortcut = "Ctrl+0" });
+```
 
 <a id="applications-keyboard-focus"></a>
 
