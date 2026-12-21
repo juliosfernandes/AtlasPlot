@@ -195,6 +195,25 @@ namespace AtlasPlot
             PushLimits();
         }
 
+        /// <summary>
+        /// Pans a drag that began at <paramref name="start"/>: begun on an axis (its tick labels or its label), only that
+        /// axis moves, along its own direction; begun anywhere else, every axis does, as <see cref="Pan(float, float)"/>.
+        /// </summary>
+        public void Pan(float dx, float dy, Pixel start)
+        {
+            EnsureLaidOut();
+            AxesPartHit part = PartAt(start);
+            if (!part.IsAxis || part.Axis == null) { Pan(dx, dy); return; }
+            ScottPlot.IAxis axis = part.Axis;
+            ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
+            bool horizontal = axis.Edge == ScottPlot.Edge.Bottom || axis.Edge == ScottPlot.Edge.Top;
+            float from = horizontal ? start.X : start.Y, to = from + (horizontal ? dx : dy);
+            double shift = axis.GetCoordinate(from, data) - axis.GetCoordinate(to, data);
+            axis.Min += shift;
+            axis.Max += shift;
+            PushLimits();
+        }
+
         /// <inheritdoc/>
         public void Zoom(double factor, Pixel center)
         {

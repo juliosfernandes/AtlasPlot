@@ -474,7 +474,7 @@ namespace AtlasPlot.Interactivity
         {
             return new Dictionary<FigureIntent, Action<FigureActionEventArgs>>
             {
-                { FigureIntent.Pan, e => { if (e.Phase == DragPhase.Move) Apply<IPannable>(e, a => a.Pan(e.Delta.X, e.Delta.Y)); } },
+                { FigureIntent.Pan, e => { if (e.Phase == DragPhase.Move) Apply<IPannable>(e, a => PanFrom(a, e)); } },
                 { FigureIntent.Zoom, e => Apply<IZoomable>(e, a => a.Zoom(e.Factor, e.Pixel)) },
                 { FigureIntent.Rotate, e => { if (e.Phase == DragPhase.Move) Apply<IRotatable>(e, a => a.Rotate(-e.Delta.X * RotationDegreesPerPixel, e.Delta.Y * RotationDegreesPerPixel)); } },
                 { FigureIntent.ZoomToRectangle, e => Apply<IZoomToRectangle>(e, a => a.ZoomTo(e.Rectangle)) },
@@ -528,6 +528,14 @@ namespace AtlasPlot.Interactivity
             if (e.Target == null) return;
             act(e.Target);
             e.Changed = true;
+        }
+
+        // a 2D pan begun on an axis moves that axis only
+        private static void PanFrom(IPannable pannable, FigureActionEventArgs e)
+        {
+            var axes = pannable as Axes2D;
+            if (axes != null) axes.Pan(e.Delta.X, e.Delta.Y, e.Start);
+            else pannable.Pan(e.Delta.X, e.Delta.Y);
         }
 
         private static void Apply<T>(FigureActionEventArgs e, Action<T> act) where T : class
