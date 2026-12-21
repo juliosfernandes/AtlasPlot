@@ -254,7 +254,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
         }
 
-        [Recipe("Pan one axis", "A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down from the left axis: only Y moved.")]
+        [Recipe("Pan one axis", "A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down and to the right from the left axis: only Y moved.")]
         public static void PanOneAxis(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -265,8 +265,9 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
             Pixel from = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
             input.Process(new MiddleMouseDown(from));
-            for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X, from.Y + 12 * k)));
-            input.Process(new MiddleMouseUp(new Pixel(from.X, from.Y + 120)));
+            // down and to the right: only Y follows, the axis's own direction
+            for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X + 15 * k, from.Y + 12 * k)));
+            input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
         }
 
         [Recipe("Zoom in one direction", "A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.")]
