@@ -1066,8 +1066,8 @@ namespace AtlasPlot.Widgets
                 Hit h = inside ? HitTest(pixel) : default(Hit);
                 bool changed = !h.Same(hover);
                 hover = h;
-                if (!inside) return changed ? InputResult.Redraw : InputResult.None;
-                return changed ? InputResult.Done : InputResult.Consumed;
+                if (changed) Invalidate();
+                return inside ? InputResult.Consumed : InputResult.None;
             }
             if (action is MouseWheelUp || action is MouseWheelDown)
             {

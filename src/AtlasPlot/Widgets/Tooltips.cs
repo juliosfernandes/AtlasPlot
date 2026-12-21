@@ -133,16 +133,20 @@ namespace AtlasPlot.Widgets
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
         {
+            // the tooltips alone change, unless a delay starts: its frames draw everything
             if (action is MouseLeave || action is IMouseButtonAction || action is MouseWheelUp || action is MouseWheelDown)
-                return Hide();
+            {
+                if (Hide()) Invalidate();
+                return false;
+            }
             var move = action as MouseMove;
             if (move == null) return false;
             string now = TextAt(move.Pixel);
-            if (now == text && text != null) { at = move.Pixel; return true; }   // follows the mouse
-            bool changed = Hide();
-            if (now == null) return changed;
+            if (now == text && text != null) { at = move.Pixel; Invalidate(); return false; }   // follows the mouse
+            if (Hide()) Invalidate();
+            if (now == null) return false;
             at = move.Pixel;
-            if (Delay <= 0 || Figure == null) { text = now; return true; }
+            if (Delay <= 0 || Figure == null) { text = now; Invalidate(); return false; }
             pending = now;
             waitStart = double.NaN;
             if (waiting == null)

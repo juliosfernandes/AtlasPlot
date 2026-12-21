@@ -202,7 +202,8 @@ namespace AtlasPlot.Widgets
                 int at = SegmentAt(mouse.Pixel);
                 if (at == hover) return InputResult.Consumed;
                 hover = at;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             var key = action as KeyDown;
             if (key != null && (key.Key.Equals(Key.Left) || key.Key.Equals(Key.Right)))

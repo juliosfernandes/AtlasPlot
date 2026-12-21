@@ -161,7 +161,8 @@ namespace AtlasPlot.Widgets
                 if (at == hover && onClose == hoverClose) return at >= 0 ? InputResult.Consumed : InputResult.None;
                 hover = at;
                 hoverClose = onClose;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return InputResult.None;
         }

@@ -174,7 +174,8 @@ namespace AtlasPlot.Widgets
                 int at = OptionAt(mouse.Pixel);
                 if (at == hover) return InputResult.None;
                 hover = at;
-                return InputResult.Redraw;
+                Invalidate();   // only its own look changed
+                return InputResult.None;
             }
             var key = action as KeyDown;
             if (key != null && (key.Key.Equals(Key.Up) || key.Key.Equals(Key.Down) || key.Key.Equals(Key.Left) || key.Key.Equals(Key.Right)))

@@ -479,7 +479,11 @@ namespace AtlasPlot.Widgets
             if (mouse is MouseMove)
             {
                 int at = RowAt(mouse.Pixel);
-                return SetHover(at) ? InputResult.Done : InputResult.Consumed;
+                if (!SetHover(at)) return InputResult.Consumed;
+                // with a handler of ItemHovered, your code may have changed anything
+                if (ItemHovered != null) return InputResult.Done;
+                Invalidate();
+                return InputResult.Consumed;
             }
 
             var key = action as KeyDown;
@@ -492,7 +496,10 @@ namespace AtlasPlot.Widgets
             if (row == hover) return false;
             hover = row;
             EventHandler<ViewItemEventArgs> handler = ItemHovered;
-            if (handler != null) handler(this, new ViewItemEventArgs(HoveredItem));
+            if (handler == null) return true;
+            handler(this, new ViewItemEventArgs(HoveredItem));
+            // your code may have changed anything (a plot's lines, as an interactive legend does): the whole figure
+            if (Figure != null) Figure.Invalidate();
             return true;
         }
 

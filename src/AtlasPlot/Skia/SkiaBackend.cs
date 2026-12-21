@@ -100,6 +100,70 @@ namespace AtlasPlot.Skia
             }
         }
 
+        /// <summary>
+        /// Draws again the part of the figure in <paramref name="region"/> (figure pixels), over a canvas that holds the
+        /// last frame: the background and every element of <paramref name="layout"/> that reaches the region, clipped to
+        /// it, replayed from <paramref name="pictures"/>: the elements that changed have no recording any more and are
+        /// recorded as they are drawn now. Frosted elements are drawn directly, as their backdrop may have changed.
+        /// </summary>
+        internal static void RenderRegion(Figure figure, SKCanvas canvas, int width, int height, IReadOnlyList<ElementLayout> layout,
+                                          SKRect region, SkiaRenderOptions options, ElementPictureCache pictures)
+        {
+            NativeSkia.EnsureLoaded();
+            options = options ?? new SkiaRenderOptions();
+            canvas.Save();
+            canvas.ClipRect(region);
+            DrawBackground(figure, canvas, width, height, true);
+            foreach (ElementLayout item in layout)
+            {
+                SKRect bounds = InkBounds(item);
+                if (bounds.IsEmpty || !bounds.IntersectsWith(region)) continue;
+                var frosted = item.Element as IBackdropBlur;
+                if (pictures == null || (frosted != null && frosted.BackdropBlur > 0)) DrawElement(canvas, item, options, true);
+                else
+                {
+                    ElementLayout l = item;
+                    pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
+                }
+            }
+            canvas.Restore();
+        }
+
+        /// <summary>
+        /// Draws the whole figure as <see cref="Render"/> does, each element through a recording kept in
+        /// <paramref name="pictures"/>: a later partial frame replays exactly what this frame shows. Frosted elements are
+        /// drawn directly, as their backdrop may change.
+        /// </summary>
+        internal static void RenderRecorded(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options, ElementPictureCache pictures)
+        {
+            NativeSkia.EnsureLoaded();
+            options = options ?? new SkiaRenderOptions();
+            DrawBackground(figure, canvas, width, height, true);
+            pictures.Clear();
+            foreach (ElementLayout item in figure.Layout(width, height))
+            {
+                SKRect bounds = InkBounds(item);
+                if (bounds.IsEmpty) continue;
+                var frosted = item.Element as IBackdropBlur;
+                if (frosted != null && frosted.BackdropBlur > 0) DrawElement(canvas, item, options, true);
+                else
+                {
+                    ElementLayout l = item;
+                    pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
+                }
+            }
+        }
+
+        /// <summary>All an element can draw on, in figure pixels: its rectangle grown by its ink, within its containers' viewport.</summary>
+        internal static SKRect InkBounds(ElementLayout item)
+        {
+            PixelRect r = item.Rect, c = item.Clip;
+            if (r.Width < 1 || r.Height < 1) return SKRect.Empty;
+            float ink = Math.Max(0, item.Element.InkOverflow);
+            var b = new SKRect(Math.Max(r.Left - ink, c.Left), Math.Max(r.Top - ink, c.Top), Math.Min(r.Right + ink, c.Right), Math.Min(r.Bottom + ink, c.Bottom));
+            return b.Width > 0 && b.Height > 0 ? b : SKRect.Empty;
+        }
+
         private static void DrawBackground(Figure figure, SKCanvas canvas, int width, int height, bool fill, bool title = true)
         {
             if (fill)

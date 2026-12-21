@@ -269,7 +269,8 @@ namespace AtlasPlot.Widgets
                 int at = ItemAt(mouse.Pixel);
                 if (at == hover) return InputResult.Consumed;
                 hover = at;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             // a click elsewhere on the panel (or the wheel) does not reach the axes below it
             return mouse != null ? InputResult.Consumed : InputResult.None;

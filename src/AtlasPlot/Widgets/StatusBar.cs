@@ -88,7 +88,8 @@ namespace AtlasPlot.Widgets
             else if (action is MouseLeave) now = "";
             if (now == pointer) return false;
             pointer = now;
-            return true;
+            Invalidate();   // the bar alone changed
+            return false;
         }
 
         /// <inheritdoc/>

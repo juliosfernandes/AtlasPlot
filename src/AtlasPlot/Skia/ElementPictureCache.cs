@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using SkiaSharp;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Skia
+{
+    /// <summary>
+    /// What each element drew, recorded (an <see cref="SKPicture"/>) as a full frame drew it, and replayed while the
+    /// element does not change: an axes under a button whose hover changed is not drawn again, its
+    /// drawing commands are played back, and Skia skips those outside the region being redrawn.
+    /// </summary>
+    internal sealed class ElementPictureCache : IDisposable
+    {
+        private sealed class Entry
+        {
+            public SKPicture Picture;
+            public PixelRect Rect, Clip;
+        }
+
+        private readonly Dictionary<FigureElement, Entry> entries = new Dictionary<FigureElement, Entry>();
+
+        /// <summary>How many recordings were made and replayed since it was made (for tests and measurements).</summary>
+        public int Recorded { get; private set; }
+
+        /// <summary>How many recordings were replayed.</summary>
+        public int Replayed { get; private set; }
+
+        /// <summary>
+        /// Draws <paramref name="item"/> with <paramref name="draw"/>, through its recording: made now if there is none
+        /// for its rectangle, replayed otherwise. <paramref name="bounds"/> is all it can cover.
+        /// </summary>
+        public void Draw(SKCanvas canvas, ElementLayout item, SKRect bounds, Action<SKCanvas> draw)
+        {
+            Entry entry;
+            if (!entries.TryGetValue(item.Element, out entry) || !Same(entry.Rect, item.Rect) || !Same(entry.Clip, item.Clip))
+            {
+                if (entry != null) entry.Picture.Dispose();
+                entry = new Entry { Rect = item.Rect, Clip = item.Clip, Picture = Record(bounds, draw) };
+                entries[item.Element] = entry;
+                Recorded++;
+            }
+            else Replayed++;
+            canvas.DrawPicture(entry.Picture);
+        }
+
+        private static SKPicture Record(SKRect bounds, Action<SKCanvas> draw)
+        {
+            using (var recorder = new SKPictureRecorder())
+            {
+                SKCanvas canvas = recorder.BeginRecording(bounds);
+                draw(canvas);
+                return recorder.EndRecording();
+            }
+        }
+
+        internal static bool Same(PixelRect a, PixelRect b)
+        {
+            return a.Left == b.Left && a.Right == b.Right && a.Top == b.Top && a.Bottom == b.Bottom;
+        }
+
+        /// <summary>Drops the recording of <paramref name="element"/>, which changed.</summary>
+        public void Forget(FigureElement element)
+        {
+            Entry entry;
+            if (!entries.TryGetValue(element, out entry)) return;
+            entry.Picture.Dispose();
+            entries.Remove(element);
+        }
+
+        /// <summary>Drops every recording: after a frame that drew everything, any element may have changed.</summary>
+        public void Clear()
+        {
+            foreach (Entry entry in entries.Values) entry.Picture.Dispose();
+            entries.Clear();
+        }
+
+        public void Dispose() { Clear(); }
+    }
+}

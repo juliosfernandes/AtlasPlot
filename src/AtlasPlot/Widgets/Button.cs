@@ -127,7 +127,7 @@ namespace AtlasPlot.Widgets
                 return InputResult.Done;
             }
             // while held, the button keeps the mouse; elsewhere it lets the gestures have it
-            return IsPressed ? InputResult.Primary : InputResult.None;
+            return IsPressed ? InputResult.Held : InputResult.None;
         }
 
         private void Raise(EventHandler<ItemPointerEventArgs> handler, ItemPointerEventArgs e)

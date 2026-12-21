@@ -182,7 +182,8 @@ namespace AtlasPlot.Widgets
                 Part now = PartAt(mouse.Pixel);
                 if (now == hover) return now == Part.None ? InputResult.None : InputResult.Consumed;
                 hover = now;
-                return InputResult.Done;
+                Invalidate();   // only its own look changed
+                return InputResult.Consumed;
             }
             return PartAt(mouse.Pixel) == Part.None ? InputResult.None : InputResult.Consumed;
         }

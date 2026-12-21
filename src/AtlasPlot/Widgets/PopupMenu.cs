@@ -310,7 +310,8 @@ namespace AtlasPlot.Widgets
             if (button == null)
             {
                 if (!(mouse is MouseMove)) return InputResult.Consumed;   // the wheel
-                return Hover(k, i) ? InputResult.Done : InputResult.Consumed;
+                if (Hover(k, i)) Invalidate();   // only the menu changed
+                return InputResult.Consumed;
             }
             if (button.IsPressed)
             {
