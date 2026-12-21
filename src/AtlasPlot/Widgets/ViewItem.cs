@@ -87,7 +87,10 @@ namespace AtlasPlot.Widgets
         /// </summary>
         public bool CanResize { get; set; } = true;
 
-        /// <summary>The narrowest the user can make the column, in pixels.</summary>
+        /// <summary>
+        /// The narrowest the column gets, in pixels: by the user's dragging, and when the view is too narrow for every
+        /// column (a fixed one gives up room down to it, a filling one keeps it).
+        /// </summary>
         public float MinWidth { get; set; } = 30;
 
         /// <summary>Width in pixels (0: the room the fixed columns leave, shared by the other such columns).</summary>

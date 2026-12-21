@@ -516,10 +516,11 @@ namespace AtlasPlot.Cookbook.Pages
 
             var tree = new TreeView();
             tree.Style.IconSize = 18;
-            tree.Columns.Add(new ViewColumn("Name"));
-            tree.Columns.Add(new ViewColumn("Date modified", 140));
-            tree.Columns.Add(new ViewColumn("Type", 135));
-            tree.Columns.Add(new ViewColumn("Size", 85, alignRight: true));
+            // on a narrow screen (a phone) the other columns give way, down to their MinWidth
+            tree.Columns.Add(new ViewColumn("Name") { MinWidth = 140 });
+            tree.Columns.Add(new ViewColumn("Date modified", 140) { MinWidth = 84 });
+            tree.Columns.Add(new ViewColumn("Type", 135) { MinWidth = 70 });
+            tree.Columns.Add(new ViewColumn("Size", 85, alignRight: true) { MinWidth = 72 });
 
             Func<ViewItem, string, string, ViewItem> dir = (parent, name, date) =>
             {
