@@ -84,6 +84,13 @@ namespace AtlasPlot
             get { lock (damageLock) return damagedAll || damaged.Count > 0; }
         }
 
+        /// <summary>What changed since the last frame, for tests: "all", or the types of the elements.</summary>
+        internal string DescribeDamage()
+        {
+            lock (damageLock)
+                return damagedAll ? "all" : string.Join(", ", damaged.Select(e => e.GetType().Name));
+        }
+
         /// <summary>What changed since the last call, and forgets it.</summary>
         internal Skia.FrameDamage TakeDamage()
         {

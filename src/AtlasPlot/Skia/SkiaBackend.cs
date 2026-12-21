@@ -67,8 +67,14 @@ namespace AtlasPlot.Skia
         public static void Render(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options = null)
         {
             NativeSkia.EnsureLoaded();
-            DrawBackground(figure, canvas, width, height, true);
-            DrawElements(canvas, figure.Layout(width, height), options);
+            // a property an element sets while it is drawn asks for no other frame
+            figure.DeferInvalidated(true);
+            try
+            {
+                DrawBackground(figure, canvas, width, height, true);
+                DrawElements(canvas, figure.Layout(width, height), options);
+            }
+            finally { figure.DeferInvalidated(false); }
         }
 
         /// <summary>
@@ -81,8 +87,13 @@ namespace AtlasPlot.Skia
                                           bool title, SkiaRenderOptions options = null)
         {
             NativeSkia.EnsureLoaded();
-            DrawBackground(figure, canvas, width, height, false, title);
-            DrawElements(canvas, elements, options);
+            figure.DeferInvalidated(true);
+            try
+            {
+                DrawBackground(figure, canvas, width, height, false, title);
+                DrawElements(canvas, elements, options);
+            }
+            finally { figure.DeferInvalidated(false); }
         }
 
         /// <summary>Draws the overlays (<see cref="IFrameOverlay"/>) of the last layout of <paramref name="figure"/>, each clipped to its element.</summary>
@@ -111,22 +122,27 @@ namespace AtlasPlot.Skia
         {
             NativeSkia.EnsureLoaded();
             options = options ?? new SkiaRenderOptions();
-            canvas.Save();
-            canvas.ClipRect(region);
-            DrawBackground(figure, canvas, width, height, true);
-            foreach (ElementLayout item in layout)
+            figure.DeferInvalidated(true);
+            try
             {
-                SKRect bounds = InkBounds(item);
-                if (bounds.IsEmpty || !bounds.IntersectsWith(region)) continue;
-                var frosted = item.Element as IBackdropBlur;
-                if (pictures == null || (frosted != null && frosted.BackdropBlur > 0)) DrawElement(canvas, item, options, true);
-                else
+                canvas.Save();
+                canvas.ClipRect(region);
+                DrawBackground(figure, canvas, width, height, true);
+                foreach (ElementLayout item in layout)
                 {
-                    ElementLayout l = item;
-                    pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
+                    SKRect bounds = InkBounds(item);
+                    if (bounds.IsEmpty || !bounds.IntersectsWith(region)) continue;
+                    var frosted = item.Element as IBackdropBlur;
+                    if (pictures == null || (frosted != null && frosted.BackdropBlur > 0)) DrawElement(canvas, item, options, true);
+                    else
+                    {
+                        ElementLayout l = item;
+                        pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
+                    }
                 }
+                canvas.Restore();
             }
-            canvas.Restore();
+            finally { figure.DeferInvalidated(false); }
         }
 
         /// <summary>
@@ -138,6 +154,13 @@ namespace AtlasPlot.Skia
         {
             NativeSkia.EnsureLoaded();
             options = options ?? new SkiaRenderOptions();
+            figure.DeferInvalidated(true);
+            try { DrawRecorded(figure, canvas, width, height, options, pictures); }
+            finally { figure.DeferInvalidated(false); }
+        }
+
+        private static void DrawRecorded(Figure figure, SKCanvas canvas, int width, int height, SkiaRenderOptions options, ElementPictureCache pictures)
+        {
             DrawBackground(figure, canvas, width, height, true);
             pictures.Clear();
             foreach (ElementLayout item in figure.Layout(width, height))

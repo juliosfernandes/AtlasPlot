@@ -124,28 +124,36 @@ namespace AtlasPlot.Widgets
         public TitleBar(string title = "") { Title = title; }
 
         /// <summary>The title.</summary>
-        public string Title { get; set; }
+        public string Title { get { return titleValue; } set { SetProperty(ref titleValue, value); } }
+        private string titleValue;
 
         /// <summary>The picture at the left, or null.</summary>
-        public IconSource Icon { get; set; }
+        public IconSource Icon { get { return iconValue; } set { SetProperty(ref iconValue, value); } }
+        private IconSource iconValue;
 
         /// <summary>Where the title goes: at the left (after the icon) or centered.</summary>
-        public bool CenterTitle { get; set; }
+        public bool CenterTitle { get { return centerTitle; } set { SetProperty(ref centerTitle, value); } }
+        private bool centerTitle;
 
         /// <summary>Whether the minimize button shows.</summary>
-        public bool ShowMinimize { get; set; } = true;
+        public bool ShowMinimize { get { return showMinimize; } set { SetProperty(ref showMinimize, value); } }
+        private bool showMinimize = true;
 
         /// <summary>Whether the maximize (restore) button shows.</summary>
-        public bool ShowMaximize { get; set; } = true;
+        public bool ShowMaximize { get { return showMaximize; } set { SetProperty(ref showMaximize, value); } }
+        private bool showMaximize = true;
 
         /// <summary>Whether the close button shows.</summary>
-        public bool ShowClose { get; set; } = true;
+        public bool ShowClose { get { return showClose; } set { SetProperty(ref showClose, value); } }
+        private bool showClose = true;
 
         /// <summary>Whether a drag on the bar moves the window and a double click maximizes it (default true).</summary>
-        public bool CanMove { get; set; } = true;
+        public bool CanMove { get { return canMove; } set { SetProperty(ref canMove, value); } }
+        private bool canMove = true;
 
         /// <summary>The look.</summary>
-        public TitleBarStyle Style { get; set; } = TitleBarStyle.Light();
+        public TitleBarStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private TitleBarStyle style = TitleBarStyle.Light();
 
         /// <summary>Raised when a button is clicked, before the window does it (set Cancel to stop it).</summary>
         public event EventHandler<TitleBarButtonEventArgs> ButtonClicked;

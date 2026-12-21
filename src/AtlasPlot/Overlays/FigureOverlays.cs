@@ -19,13 +19,16 @@ namespace AtlasPlot.Overlays
         }
 
         /// <summary>Fill color (use a translucent color to see the content through it).</summary>
-        public Color FillColor { get; set; } = new Color(0, 160, 0, 50);
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        private Color fillColor = new Color(0, 160, 0, 50);
 
         /// <summary>Outline color.</summary>
-        public Color LineColor { get; set; } = new Color(0, 140, 0, 200);
+        public Color LineColor { get { return lineColor; } set { SetProperty(ref lineColor, value); } }
+        private Color lineColor = new Color(0, 140, 0, 200);
 
         /// <summary>Outline width in pixels (0: no outline).</summary>
-        public float LineWidth { get; set; } = 1;
+        public float LineWidth { get { return lineWidthValue; } set { SetProperty(ref lineWidthValue, value); } }
+        private float lineWidthValue = 1;
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 1000; } }

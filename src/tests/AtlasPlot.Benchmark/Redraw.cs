@@ -111,7 +111,8 @@ namespace AtlasPlot.Benchmark
         // every recipe: the mouse crosses it; each partial frame must match the whole figure drawn again
         private static int Check()
         {
-            int failed = 0, partialFrames = 0, recipes = 0;
+            int failed = 0, partialFrames = 0, recipes = 0, inputRedraws = 0;
+            var askedBy = new System.Collections.Generic.Dictionary<string, int>();
             const int W = 640, H = 480;
             var info = new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul);
             foreach (Recipe recipe in Recipes.All)
@@ -131,11 +132,40 @@ namespace AtlasPlot.Benchmark
                     {
                         // a plot may change between its first frames (autoscaled by the first): compare once it is settled
                         for (int i = 0; i < 3; i++) { host.RequestRedraw(); cache.Render(host, screen.Canvas, W, H); }
+                        // drawing must not mark anything as changed: the next frame would draw it again for nothing
+                        if (figure.HasDamage)
+                        {
+                            failed++;
+                            Console.WriteLine("FAIL  drawing {0} marks as changed: {1}", recipe.Slug, figure.DescribeDamage());
+                            continue;
+                        }
                         for (int y = 0; y < 6; y++)
                             for (int x = 0; x < 8; x++)
                             {
                                 var p = new Pixel(20 + x * (W - 40) / 7f, 20 + y * (H - 40) / 5f);
                                 host.Send(new MouseMove(p));
+                                // the same move again changes nothing: no frame for it
+                                int version = figure.DamageVersion;
+                                string had = figure.DescribeDamage();
+                                bool asked = host.Send(new MouseMove(p));
+                                // a gesture in progress (a zoom rectangle, a pressed button) may redraw on each move: the
+                                // input asked for it; a property or an event that marks a change on the same move is waste
+                                if (asked)
+                                {
+                                    inputRedraws++;
+                                    int n;
+                                    askedBy.TryGetValue(recipe.Slug, out n);
+                                    askedBy[recipe.Slug] = n + 1;
+                                    continue;
+                                }
+                                if (figure.DamageVersion != version)
+                                {
+                                    failed++;
+                                    Console.WriteLine("FAIL  in {0}, moving again to ({1:F0}, {2:F0}) marks as changed: {3} (after the first move: {4})",
+                                        recipe.Slug, p.X, p.Y, figure.DescribeDamage(), had);
+                                    x = 8; y = 6;
+                                    continue;
+                                }
                                 if (!figure.HasDamage) continue;
                                 int before = cache.PartialFrames;
                                 cache.Render(host, screen.Canvas, W, H);
@@ -167,7 +197,9 @@ namespace AtlasPlot.Benchmark
                     }
                 }
             }
-            Console.WriteLine("partial redraws: {0} recipes crossed by the mouse, {1} partial frames compared, {2} failed", recipes, partialFrames, failed);
+            Console.WriteLine("partial redraws: {0} recipes crossed by the mouse, {1} partial frames compared, {2} failed; {3} moves repeated where the input asked for a frame again",
+                recipes, partialFrames, failed, inputRedraws);
+            foreach (var pair in askedBy.OrderByDescending(p => p.Value)) Console.WriteLine("  {0,3} {1}", pair.Value, pair.Key);
             return failed;
         }
 

@@ -15,6 +15,9 @@ namespace AtlasPlot
         /// </summary>
         public abstract PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf);
 
+        /// <summary>True if <paramref name="other"/> places an element as this one does (setting it changes nothing).</summary>
+        internal virtual bool SameAs(Placement other) { return ReferenceEquals(this, other); }
+
         /// <summary>
         /// The rectangle of <paramref name="element"/>: what <see cref="Resolve"/> gives, unless the placement depends
         /// on the element itself (its <see cref="IDesiredSize"/>), as anchors and table cells do.
@@ -127,6 +130,12 @@ namespace AtlasPlot
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf)
         {
             return Rect;
+        }
+
+        internal override bool SameAs(Placement other)
+        {
+            var p = other as PixelPlacement;
+            return p != null && Skia.ElementPictureCache.Same(p.Rect, Rect);
         }
     }
 

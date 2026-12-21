@@ -81,13 +81,16 @@ namespace AtlasPlot.Animations
         protected override int DefaultZOrder { get { return 900; } }
 
         /// <summary>A left click on the scene plays or pauses (default true; false leaves the click to the axes).</summary>
-        public bool ClickToTogglePlay { get; set; } = true;
+        public bool ClickToTogglePlay { get { return clickToTogglePlay; } set { SetProperty(ref clickToTogglePlay, value); } }
+        private bool clickToTogglePlay = true;
 
         /// <summary>Seconds moved by J and L (default 10).</summary>
-        public double LongStep { get; set; } = 10;
+        public double LongStep { get { return longStep; } set { SetProperty(ref longStep, value); } }
+        private double longStep = 10;
 
         /// <summary>Seconds moved by the arrow keys and the back/forward buttons (default 5).</summary>
-        public double ShortStep { get; set; } = 5;
+        public double ShortStep { get { return shortStep; } set { SetProperty(ref shortStep, value); } }
+        private double shortStep = 5;
 
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
@@ -105,27 +108,34 @@ namespace AtlasPlot.Animations
         }
 
         /// <summary>Seconds without mouse movement before the bar hides while playing (default 2.5).</summary>
-        public double AutoHideSeconds { get; set; } = 2.5;
+        public double AutoHideSeconds { get { return autoHideSeconds; } set { SetProperty(ref autoHideSeconds, value); } }
+        private double autoHideSeconds = 2.5;
 
         /// <summary>Color of the played part of the progress bar and of the scrubber (default YouTube red).</summary>
-        public Color AccentColor { get; set; } = new Color(255, 0, 0);
+        public Color AccentColor { get { return accentColor; } set { SetProperty(ref accentColor, value); } }
+        private Color accentColor = new Color(255, 0, 0);
 
         /// <summary>Speeds the speed button cycles through.</summary>
-        public double[] Speeds { get; set; } = { 0.25, 0.5, 1, 1.5, 2 };
+        public double[] Speeds { get { return speeds; } set { SetProperty(ref speeds, value); } }
+        private double[] speeds = { 0.25, 0.5, 1, 1.5, 2 };
 
         /// <summary>Shows the export button (it raises <see cref="ExportRequested"/>).</summary>
-        public bool ShowExport { get; set; } = true;
+        public bool ShowExport { get { return showExport; } set { SetProperty(ref showExport, value); } }
+        private bool showExport = true;
 
         /// <summary>Shows the speed button (hide it when the speed is in the settings menu).</summary>
-        public bool ShowSpeed { get; set; } = true;
+        public bool ShowSpeed { get { return showSpeed; } set { SetProperty(ref showSpeed, value); } }
+        private bool showSpeed = true;
 
         /// <summary>Shows the loop button (hide it when loop is in the settings menu).</summary>
-        public bool ShowLoop { get; set; } = true;
+        public bool ShowLoop { get { return showLoop; } set { SetProperty(ref showLoop, value); } }
+        private bool showLoop = true;
 
         /// <summary>
         /// Shows the gear button that opens <see cref="SettingsMenu"/>, like YouTube's settings (default false).
         /// </summary>
-        public bool ShowSettings { get; set; }
+        public bool ShowSettings { get { return showSettings; } set { SetProperty(ref showSettings, value); } }
+        private bool showSettings;
 
         /// <summary>
         /// Rows of the settings menu: <see cref="MenuAction"/> (button), <see cref="MenuToggle"/> (on/off),
@@ -135,10 +145,12 @@ namespace AtlasPlot.Animations
         public List<PlayerMenuItem> SettingsMenu { get; } = new List<PlayerMenuItem>();
 
         /// <summary>Shows the fullscreen button (it raises <see cref="FullscreenRequested"/>).</summary>
-        public bool ShowFullscreen { get; set; } = true;
+        public bool ShowFullscreen { get { return showFullscreen; } set { SetProperty(ref showFullscreen, value); } }
+        private bool showFullscreen = true;
 
         /// <summary>Shown instead of the time while a long task runs (an export: "Exporting… 43%"). Null: the time.</summary>
-        public string Status { get; set; }
+        public string Status { get { return status; } set { SetProperty(ref status, value); } }
+        private string status;
 
         /// <summary>Raised by the export button.</summary>
         public event EventHandler ExportRequested;

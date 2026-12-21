@@ -57,27 +57,38 @@ namespace AtlasPlot.Widgets
         /// <summary>The chips, in order.</summary>
         public List<Chip> Chips { get; } = new List<Chip>();
         /// <summary>None, Single or Multiple (the default) chips selected.</summary>
-        public SelectionMode SelectionMode { get; set; } = SelectionMode.Multiple;
+        public SelectionMode SelectionMode { get { return selectionMode; } set { SetProperty(ref selectionMode, value); } }
+        private SelectionMode selectionMode = SelectionMode.Multiple;
         /// <summary>Width used to work out the desired height.</summary>
-        public float PreferredWidth { get; set; } = 320;
+        public float PreferredWidth { get { return preferredWidth; } set { SetProperty(ref preferredWidth, value); } }
+        private float preferredWidth = 320;
         /// <summary>Height of a chip.</summary>
-        public float ChipHeight { get; set; } = 28;
+        public float ChipHeight { get { return chipHeight; } set { SetProperty(ref chipHeight, value); } }
+        private float chipHeight = 28;
         /// <summary>Space between chips.</summary>
-        public float Spacing { get; set; } = 6;
+        public float Spacing { get { return spacing; } set { SetProperty(ref spacing, value); } }
+        private float spacing = 6;
         /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 13;
+        public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
+        private float fontSize = 13;
         /// <summary>A chip.</summary>
-        public Color FillColor { get; set; } = new Color(243, 244, 246);
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        private Color fillColor = new Color(243, 244, 246);
         /// <summary>A selected chip.</summary>
-        public Color SelectedFillColor { get; set; } = new Color(219, 234, 254);
+        public Color SelectedFillColor { get { return selectedFillColor; } set { SetProperty(ref selectedFillColor, value); } }
+        private Color selectedFillColor = new Color(219, 234, 254);
         /// <summary>Text of a chip.</summary>
-        public Color TextColor { get; set; } = new Color(55, 65, 81);
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        private Color textColor = new Color(55, 65, 81);
         /// <summary>Text of a selected chip.</summary>
-        public Color SelectedTextColor { get; set; } = new Color(30, 64, 175);
+        public Color SelectedTextColor { get { return selectedTextColor; } set { SetProperty(ref selectedTextColor, value); } }
+        private Color selectedTextColor = new Color(30, 64, 175);
         /// <summary>Border of a chip.</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); } }
+        private Color borderColor = new Color(229, 231, 235);
         /// <summary>Border of a selected chip.</summary>
-        public Color SelectedBorderColor { get; set; } = new Color(147, 197, 253);
+        public Color SelectedBorderColor { get { return selectedBorderColor; } set { SetProperty(ref selectedBorderColor, value); } }
+        private Color selectedBorderColor = new Color(147, 197, 253);
 
         /// <summary>Raised when chips are selected or unselected.</summary>
         public event EventHandler SelectionChanged;
@@ -169,8 +180,7 @@ namespace AtlasPlot.Widgets
 
         private void RaiseSelection()
         {
-            EventHandler handler = SelectionChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(SelectionChanged);
         }
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }

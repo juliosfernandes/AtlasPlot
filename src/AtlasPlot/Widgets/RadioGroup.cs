@@ -92,10 +92,12 @@ namespace AtlasPlot.Widgets
         public List<string> Options { get; private set; }
 
         /// <summary>The look.</summary>
-        public RadioStyle Style { get; set; } = RadioStyle.Light();
+        public RadioStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private RadioStyle style = RadioStyle.Light();
 
         /// <summary>Vertical (the default: one below the other) or horizontal (side by side).</summary>
-        public Orientation Orientation { get; set; } = Orientation.Vertical;
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation = Orientation.Vertical;
 
         private bool IsHorizontal { get { return Orientation == Orientation.Horizontal; } }
 
@@ -115,8 +117,7 @@ namespace AtlasPlot.Widgets
                 int v = Math.Max(0, Math.Min(Options.Count - 1, value));
                 if (v == selected) return;
                 selected = v;
-                EventHandler handler = SelectionChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(SelectionChanged);
             }
         }
 

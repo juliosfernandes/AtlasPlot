@@ -34,11 +34,14 @@ namespace AtlasPlot.Widgets
         /// <summary>The axes it is drawn over (the whole data).</summary>
         public Axes2D Overview { get; private set; }
         /// <summary>The shade over what is outside the range.</summary>
-        public Color ShadeColor { get; set; } = new Color(17, 24, 39, 70);
+        public Color ShadeColor { get { return shadeColor; } set { SetProperty(ref shadeColor, value); } }
+        private Color shadeColor = new Color(17, 24, 39, 70);
         /// <summary>The window's border and handles.</summary>
-        public Color WindowColor { get; set; } = new Color(37, 99, 235);
+        public Color WindowColor { get { return windowColor; } set { SetProperty(ref windowColor, value); } }
+        private Color windowColor = new Color(37, 99, 235);
         /// <summary>The narrowest range, as a fraction of the overview's X range.</summary>
-        public double MinimumFraction { get; set; } = 0.01;
+        public double MinimumFraction { get { return minimumFraction; } set { SetProperty(ref minimumFraction, value); } }
+        private double minimumFraction = 0.01;
 
         /// <summary>Raised when the window changes the main axes' range.</summary>
         public event EventHandler RangeChanged;
@@ -81,8 +84,7 @@ namespace AtlasPlot.Widgets
             double span = all.Right - all.Left, min = span * MinimumFraction;
             if (right - left < min) { if (grab == Grab.Left) left = right - min; else right = left + min; }
             Main.Plot.Axes.SetLimitsX(left, right);
-            EventHandler handler = RangeChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(RangeChanged);
         }
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)

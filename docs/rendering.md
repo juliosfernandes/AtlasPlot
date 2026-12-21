@@ -86,8 +86,12 @@ only what changed since it:
 - **nothing**, when only a caret blinks: the kept frame is copied and the caret drawn on it.
 
 An element says it changed with `Invalidate()`. The controls of the library call it themselves when only their own
-look changes, and return a redraw of the whole figure when they raise an event of yours, since your code may change
-anything. A control of your own does the same (see the recipe "A control of your own"). `figure.PartialRedraws =
+look changes, and every property of an element does when it is set to a new value: `label.Text = "…"` or
+`button.IsEnabled = false` shows at the next frame, without a refresh.
+An object changed inside (the colors of a style, the items of a list, the data of a plot) is not seen: call the
+element's `Invalidate()` after, or the control's refresh for a plot. When a control raises an event of yours, the
+whole figure is drawn again, since your code may change anything. A control of your own does the same with
+`SetProperty` in its setters and `RaiseChanged` for its events (see the recipe "A control of your own"). `figure.PartialRedraws =
 false` draws the whole figure in every frame. Drawing with OpenGL, every frame draws the figure, the 3D axes from
 the meshes kept on the GPU.
 

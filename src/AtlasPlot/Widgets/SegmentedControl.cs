@@ -123,7 +123,8 @@ namespace AtlasPlot.Widgets
         public List<string> Options { get; private set; }
 
         /// <summary>The look.</summary>
-        public SegmentedStyle Style { get; set; } = SegmentedStyle.Ios();
+        public SegmentedStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private SegmentedStyle style = SegmentedStyle.Ios();
 
 
         /// <summary>Raised when the chosen segment changes (from a click or from code).</summary>
@@ -143,8 +144,7 @@ namespace AtlasPlot.Widgets
                 from = Position;
                 selected = v;
                 Slide();
-                EventHandler handler = SelectionChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(SelectionChanged);
             }
         }
 

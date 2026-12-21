@@ -48,21 +48,29 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the slider (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
         /// <summary>The smallest value.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
         /// <summary>The largest value.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
         /// <summary>Values go in steps of this size from <see cref="Minimum"/> (0: any value).</summary>
-        public double Step { get; set; }
+        public double Step { get { return stepValue; } set { SetProperty(ref stepValue, value); } }
+        private double stepValue;
         /// <summary>The smallest range allowed.</summary>
-        public double MinimumRange { get; set; }
+        public double MinimumRange { get { return minimumRange; } set { SetProperty(ref minimumRange, value); } }
+        private double minimumRange;
         /// <summary>Shows the range after the slider.</summary>
-        public bool ShowValue { get; set; } = true;
+        public bool ShowValue { get { return showValue; } set { SetProperty(ref showValue, value); } }
+        private bool showValue = true;
         /// <summary>How the values are shown (a .NET format).</summary>
-        public string ValueFormat { get; set; } = "0.##";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.##";
         /// <summary>The look.</summary>
-        public SliderStyle Style { get; set; } = SliderStyle.Modern();
+        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private SliderStyle style = SliderStyle.Modern();
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
         /// <summary>Raised when the range changes (from the mouse or from code).</summary>
@@ -89,8 +97,7 @@ namespace AtlasPlot.Widgets
             if (lo == lower && hi == upper) return;
             lower = lo;
             upper = hi;
-            EventHandler handler = RangeChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(RangeChanged);
         }
 
         private double Snap(double v)

@@ -43,10 +43,12 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the box (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
 
         /// <summary>Shows the opacity bar (and the alpha in the hex code).</summary>
-        public bool ShowAlpha { get; set; } = true;
+        public bool ShowAlpha { get { return showAlphaValue; } set { SetProperty(ref showAlphaValue, value); } }
+        private bool showAlphaValue = true;
 
         /// <summary>Ready-made colors in the panel (default: ten bright colors and gray).</summary>
         public List<Color> Swatches { get; } = new List<Color>
@@ -56,15 +58,18 @@ namespace AtlasPlot.Widgets
         };
 
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get; set; } = ControlStyle.Light();
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle PanelStyle { get; set; } = PanelStyle.Light();
+        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); } }
+        private PanelStyle panelStyle = PanelStyle.Light();
 
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        private Color labelColor = new Color(17, 24, 39);
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -101,8 +106,7 @@ namespace AtlasPlot.Widgets
             if (open != null && fromRgb) open.Color = c;   // the open panel follows a color set from code
             if (c.R == color.R && c.G == color.G && c.B == color.B && c.A == color.A) return;
             color = c;
-            EventHandler handler = ColorChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(ColorChanged);
         }
 
         internal static void ToHsv(Color c, out double h, out double s, out double v)
@@ -281,7 +285,8 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>Shows the opacity bar.</summary>
-        public bool ShowAlpha { get; set; } = true;
+        public bool ShowAlpha { get { return showAlphaValue; } set { SetProperty(ref showAlphaValue, value); } }
+        private bool showAlphaValue = true;
 
         /// <summary>Ready-made colors (default: ten bright colors and gray).</summary>
         public List<Color> Swatches { get; } = new List<Color>
@@ -291,7 +296,8 @@ namespace AtlasPlot.Widgets
         };
 
         /// <summary>The look (background, border, corners, shadow, frosted glass).</summary>
-        public PanelStyle Style { get; set; } = PanelStyle.Light();
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
 
@@ -334,8 +340,7 @@ namespace AtlasPlot.Widgets
             }
             if (c.R == color.R && c.G == color.G && c.B == color.B && c.A == color.A) return;
             color = c;
-            EventHandler handler = ColorChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(ColorChanged);
         }
 
         private void SetHsv(double h, double sat, double v, byte alpha)
@@ -385,8 +390,7 @@ namespace AtlasPlot.Widgets
             var key = action as KeyDown;
             if (key != null && key.Key.Equals(Key.Escape))
             {
-                EventHandler handler = CloseRequested;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(CloseRequested);
                 return InputResult.Done;
             }
             var mouse = action as IMouseAction;

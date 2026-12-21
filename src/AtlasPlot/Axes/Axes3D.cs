@@ -34,7 +34,8 @@ namespace AtlasPlot
         /// Fits the camera to the content at every render (keeping its rotation) until the view is moved by
         /// <see cref="Rotate"/>, <see cref="Pan"/> or <see cref="Zoom"/>. On by default, so a new axes frames its data.
         /// </summary>
-        public bool AutoZoomOnRender { get; set; } = true;
+        public bool AutoZoomOnRender { get { return autoZoomOnRender; } set { SetProperty(ref autoZoomOnRender, value); } }
+        private bool autoZoomOnRender = true;
 
         /// <summary>The 3D axes that share this one's view direction (null if none): see <see cref="ShareView"/>.</summary>
         public AxesLink<Axes3D> SharedView { get; private set; }
@@ -144,7 +145,8 @@ namespace AtlasPlot
         }
 
         /// <summary>Distance, in pixels, within which a click or the mouse reaches an item.</summary>
-        public float HitTolerance { get; set; } = 8;
+        public float HitTolerance { get { return hitTolerance; } set { SetProperty(ref hitTolerance, value); } }
+        private float hitTolerance = 8;
 
         /// <inheritdoc/>
         public override HitTestResult HitTest(Pixel pixel, HitTestPurpose purpose = HitTestPurpose.Any)

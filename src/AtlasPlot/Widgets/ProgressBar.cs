@@ -84,13 +84,16 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the bar, or under the ring (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
 
         /// <summary>Shows the percentage after the bar, or in the ring.</summary>
-        public bool ShowPercent { get; set; } = true;
+        public bool ShowPercent { get { return showPercent; } set { SetProperty(ref showPercent, value); } }
+        private bool showPercent = true;
 
         /// <summary>The look.</summary>
-        public ProgressStyle Style { get; set; } = ProgressStyle.Light();
+        public ProgressStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ProgressStyle style = ProgressStyle.Light();
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }
@@ -102,7 +105,7 @@ namespace AtlasPlot.Widgets
         public double Value
         {
             get { return value; }
-            set { this.value = double.IsNaN(value) ? 0 : Math.Max(0, Math.Min(1, value)); }
+            set { SetProperty(ref this.value, double.IsNaN(value) ? 0 : Math.Max(0, Math.Min(1, value))); }
         }
 
         /// <summary>True when the end is not known: a moving segment (or a spinning ring) instead of a fill.</summary>
@@ -112,6 +115,7 @@ namespace AtlasPlot.Widgets
             set
             {
                 wantsSpin = value;
+                Invalidate();
                 if (!value && spinning != null)
                 {
                     if (Figure != null) Figure.FrameUpdates.Remove(spinning);

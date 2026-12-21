@@ -138,15 +138,18 @@ namespace AtlasPlot.Widgets
         internal Toasts() { Placement = new StackPlacement(this); IsExported = false; }
 
         /// <summary>The look.</summary>
-        public ToastStyle Style { get; set; } = ToastStyle.Light();
+        public ToastStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ToastStyle style = ToastStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, 16, 4); } }
 
         /// <summary>Where they stack.</summary>
-        public ToastPosition Position { get; set; } = ToastPosition.TopRight;
+        public ToastPosition Position { get { return position; } set { SetProperty(ref position, value); } }
+        private ToastPosition position = ToastPosition.TopRight;
 
         /// <summary>The most shown at once (the oldest go first).</summary>
-        public int MaxVisible { get; set; } = 4;
+        public int MaxVisible { get { return maxVisible; } set { SetProperty(ref maxVisible, value); } }
+        private int maxVisible = 4;
 
         /// <summary>The toasts shown now, oldest first.</summary>
         public IReadOnlyList<Toast> Shown { get { return toasts; } }

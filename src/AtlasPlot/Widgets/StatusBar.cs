@@ -23,21 +23,29 @@ namespace AtlasPlot.Widgets
         /// <summary>The texts at the right, left to right.</summary>
         public List<string> Items { get; } = new List<string>();
         /// <summary>Shows what is under the mouse at the left.</summary>
-        public bool ShowPointer { get; set; } = true;
+        public bool ShowPointer { get { return showPointer; } set { SetProperty(ref showPointer, value); } }
+        private bool showPointer = true;
         /// <summary>How coordinates are shown (a .NET number format).</summary>
-        public string ValueFormat { get; set; } = "0.###";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.###";
         /// <summary>Makes the text for the pixel under the mouse (null: the default, the coordinates there).</summary>
-        public Func<Pixel, string> PointerText { get; set; }
+        public Func<Pixel, string> PointerText { get { return pointerText; } set { SetProperty(ref pointerText, value); } }
+        private Func<Pixel, string> pointerText;
         /// <summary>Background.</summary>
-        public Color FillColor { get; set; } = new Color(249, 250, 251);
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        private Color fillColor = new Color(249, 250, 251);
         /// <summary>Text.</summary>
-        public Color TextColor { get; set; } = new Color(75, 85, 99);
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        private Color textColor = new Color(75, 85, 99);
         /// <summary>The line above the bar and between the items.</summary>
-        public Color LineColor { get; set; } = new Color(229, 231, 235);
+        public Color LineColor { get { return lineColor; } set { SetProperty(ref lineColor, value); } }
+        private Color lineColor = new Color(229, 231, 235);
         /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 12;
+        public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
+        private float fontSize = 12;
         /// <summary>Font family (null: the default font, monospaced digits read better: e.g. "Consolas").</summary>
-        public string FontName { get; set; }
+        public string FontName { get { return fontName; } set { SetProperty(ref fontName, value); } }
+        private string fontName;
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }

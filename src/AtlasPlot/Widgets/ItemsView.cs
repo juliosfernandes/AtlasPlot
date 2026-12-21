@@ -45,12 +45,14 @@ namespace AtlasPlot.Widgets
         public List<ViewColumn> Columns { get; } = new List<ViewColumn>();
 
         /// <summary>The look.</summary>
-        public ListStyle Style { get; set; } = ListStyle.Light();
+        public ListStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ListStyle style = ListStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, 2); } }
 
         /// <summary>Which items can be selected.</summary>
-        public SelectionMode SelectionMode { get; set; } = SelectionMode.Single;
+        public SelectionMode SelectionMode { get { return selectionMode; } set { SetProperty(ref selectionMode, value); } }
+        private SelectionMode selectionMode = SelectionMode.Single;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -80,7 +82,7 @@ namespace AtlasPlot.Widgets
         public float ScrollOffset
         {
             get { return offset; }
-            set { offset = value; Clamp(); }
+            set { offset = value; Clamp(); Invalidate(); }
         }
 
         /// <summary>Every item, children included (depth first).</summary>
@@ -107,7 +109,8 @@ namespace AtlasPlot.Widgets
         /// taking the room (with no filling column, the columns after it move along). False: the columns keep the widths
         /// given.
         /// </summary>
-        public bool CanResizeColumns { get; set; } = true;
+        public bool CanResizeColumns { get { return canResizeColumns; } set { SetProperty(ref canResizeColumns, value); } }
+        private bool canResizeColumns = true;
 
         /// <summary>A column's width was changed by the user (dragging its line in the header).</summary>
         public event EventHandler ColumnResized;
@@ -124,6 +127,7 @@ namespace AtlasPlot.Widgets
                 int row = IndexOf(value);
                 focus = anchor = row;
                 if (row >= 0) ScrollIntoView(value);
+                Invalidate();
                 if (changed) RaiseSelectionChanged();
             }
         }
@@ -591,8 +595,7 @@ namespace AtlasPlot.Widgets
 
         private void RaiseSelectionChanged()
         {
-            EventHandler handler = SelectionChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(SelectionChanged);
         }
 
         private InputResult OnKey(UserInputProcessor input, Key key)
@@ -813,6 +816,7 @@ namespace AtlasPlot.Widgets
         {
             var item = new ViewItem(text, values);
             Items.Add(item);
+            Invalidate();
             return item;
         }
     }
@@ -835,6 +839,7 @@ namespace AtlasPlot.Widgets
         {
             var item = new ViewItem(text, values);
             Items.Add(item);
+            Invalidate();
             return item;
         }
 

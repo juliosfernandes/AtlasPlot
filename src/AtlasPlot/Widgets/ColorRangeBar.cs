@@ -37,25 +37,34 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The colormap.</summary>
-        public ScottPlot.IColormap Colormap { get; set; }
+        public ScottPlot.IColormap Colormap { get { return colormapValue; } set { SetProperty(ref colormapValue, value); } }
+        private ScottPlot.IColormap colormapValue;
         /// <summary>The smallest value of the data.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
         /// <summary>The largest value of the data.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
         /// <summary>Vertical (the default: the maximum at the top) or horizontal.</summary>
-        public Orientation Orientation { get; set; } = Orientation.Vertical;
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation = Orientation.Vertical;
 
         private bool IsVertical { get { return Orientation == Orientation.Vertical; } }
         /// <summary>How the values are shown.</summary>
-        public string ValueFormat { get; set; } = "0.##";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.##";
         /// <summary>A title next to the bar (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
         /// <summary>Thickness of the bar, in pixels.</summary>
-        public float Thickness { get; set; } = 16;
+        public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
+        private float thickness = 16;
         /// <summary>Text and handles.</summary>
-        public Color InkColor { get; set; } = new Color(55, 65, 81);
+        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); } }
+        private Color inkColor = new Color(55, 65, 81);
         /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 12;
+        public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
+        private float fontSize = 12;
 
         /// <summary>Raised when <see cref="LowerValue"/> or <see cref="UpperValue"/> changes.</summary>
         public event EventHandler RangeChanged;
@@ -80,8 +89,7 @@ namespace AtlasPlot.Widgets
             if (lo == low && hi == high) return;
             low = lo;
             high = hi;
-            EventHandler handler = RangeChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(RangeChanged);
         }
 
         /// <summary>The whole data again.</summary>

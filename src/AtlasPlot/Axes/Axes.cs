@@ -72,7 +72,8 @@ namespace AtlasPlot
         public bool IsEnabled(Interactivity.FigureIntent intent) { return intent == null || !disabled.Contains(intent); }
 
         /// <summary>False to turn off every gesture in this axes (pan, zoom, rotate, selection, dragging); default true.</summary>
-        public bool IsInteractive { get; set; } = true;
+        public bool IsInteractive { get { return isInteractive; } set { SetProperty(ref isInteractive, value); } }
+        private bool isInteractive = true;
 
         /// <summary>
         /// The part of this axes under <paramref name="pixel"/> (figure pixels): the data area, the tick labels or the

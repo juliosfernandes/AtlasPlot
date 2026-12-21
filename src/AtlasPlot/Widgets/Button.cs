@@ -44,19 +44,23 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text on the button.</summary>
-        public string Text { get; set; } = "";
+        public string Text { get { return textValue; } set { SetProperty(ref textValue, value); } }
+        private string textValue = "";
 
         /// <summary>
         /// A picture on the button, beside or instead of its text: an SVG (<see cref="IconSource.FromSvg"/>, a file or an
         /// embedded resource), an image or a drawing. It takes the text color where its SVG says <c>currentColor</c>.
         /// </summary>
-        public IconSource Icon { get; set; }
+        public IconSource Icon { get { return iconValue; } set { SetProperty(ref iconValue, value); } }
+        private IconSource iconValue;
 
         /// <summary>Height of the <see cref="Icon"/>, in pixels (16 by default).</summary>
-        public float IconSize { get; set; } = 16;
+        public float IconSize { get { return iconSize; } set { SetProperty(ref iconSize, value); } }
+        private float iconSize = 16;
 
         /// <summary>Where the <see cref="Icon"/> goes, next to the text (left by default).</summary>
-        public IconPlacement IconPlacement { get; set; } = IconPlacement.Left;
+        public IconPlacement IconPlacement { get { return iconPlacement; } set { SetProperty(ref iconPlacement, value); } }
+        private IconPlacement iconPlacement = IconPlacement.Left;
 
         /// <summary>Pressed and released over the button (as <see cref="Plottables.Button2D.Clicked"/> and the 3D plottables' Clicked).</summary>
         public event EventHandler<ItemPointerEventArgs> Clicked;
@@ -75,24 +79,25 @@ namespace AtlasPlot.Widgets
 
 
         /// <summary>The look: corners, colors of each state, border, shadow, font. Presets: <see cref="ControlStyle.Light"/>, Dark, Accent, Outline.</summary>
-        public ControlStyle Style { get; set; } = ControlStyle.Light();
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
 
         /// <summary>Background color (<see cref="ControlStyle.FillColor"/> of <see cref="Style"/>).</summary>
-        public Color FillColor { get { return Style.FillColor; } set { Style.FillColor = value; } }
+        public Color FillColor { get { return Style.FillColor; } set { Style.FillColor = value; Invalidate(); } }
 
         /// <summary>Background color while pressed (<see cref="ControlStyle.PressedFillColor"/>).</summary>
-        public Color PressedFillColor { get { return Style.PressedFillColor; } set { Style.PressedFillColor = value; } }
+        public Color PressedFillColor { get { return Style.PressedFillColor; } set { Style.PressedFillColor = value; Invalidate(); } }
 
         /// <summary>Border color (<see cref="ControlStyle.BorderColor"/>).</summary>
-        public Color LineColor { get { return Style.BorderColor; } set { Style.BorderColor = value; } }
+        public Color LineColor { get { return Style.BorderColor; } set { Style.BorderColor = value; Invalidate(); } }
 
         /// <summary>Text color (<see cref="ControlStyle.TextColor"/>).</summary>
-        public Color FontColor { get { return Style.TextColor; } set { Style.TextColor = value; } }
+        public Color FontColor { get { return Style.TextColor; } set { Style.TextColor = value; Invalidate(); } }
 
         /// <summary>Text size, in pixels (<see cref="ControlStyle.FontSize"/>).</summary>
-        public float FontSize { get { return Style.FontSize; } set { Style.FontSize = value; } }
+        public float FontSize { get { return Style.FontSize; } set { Style.FontSize = value; Invalidate(); } }
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }

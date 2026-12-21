@@ -284,6 +284,7 @@ namespace AtlasPlot
                     Plot.Axes.AutoScaler = scaler.Inner;
                     scaler.Release(Plot);
                 }
+                Invalidate();
             }
         }
 
@@ -369,7 +370,8 @@ namespace AtlasPlot
         private Shapes.ShapeLayer shapes;
 
         /// <summary>Distance, in pixels, within which a click or the mouse reaches a point.</summary>
-        public float HitTolerance { get; set; } = 8;
+        public float HitTolerance { get { return hitTolerance; } set { SetProperty(ref hitTolerance, value); } }
+        private float hitTolerance = 8;
 
         // topmost first: the last plottable added is drawn on top, so it gets the mouse first
         private System.Collections.Generic.IEnumerable<T> Capable<T>() where T : class

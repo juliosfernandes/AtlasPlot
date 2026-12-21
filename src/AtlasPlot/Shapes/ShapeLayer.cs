@@ -41,35 +41,42 @@ namespace AtlasPlot.Shapes
                 if (value == mode) return;
                 if (value == ShapeLayerMode.View) { EndTextEditing(); CancelGesture(); ExitEditPoints(); CancelDrawing(); ClearSelection(); }
                 mode = value;
+                Invalidate();
             }
         }
 
         private ShapeLayerMode mode = ShapeLayerMode.Edit;
 
         /// <summary>What the next left drag does: select (default) or draw a shape. Drawing a shape goes back to Select, unless <see cref="KeepTool"/>.</summary>
-        public ShapeTool Tool { get; set; }
+        public ShapeTool Tool { get { return toolValue; } set { SetProperty(ref toolValue, value); } }
+        private ShapeTool toolValue;
 
         /// <summary>True: the tool stays after a shape is drawn, to draw several in a row.</summary>
-        public bool KeepTool { get; set; }
+        public bool KeepTool { get { return keepTool; } set { SetProperty(ref keepTool, value); } }
+        private bool keepTool;
 
         /// <summary>
         /// True: a left drag on an empty part of the axes draws a lasso that selects the shapes inside it, as in
         /// PowerPoint. False (default): that drag is the axes' own (the zoom rectangle), and Shift + drag draws the lasso.
         /// With no shapes there is no lasso: the drag is the axes' own either way.
         /// </summary>
-        public bool LassoOnEmptyDrag { get; set; }
+        public bool LassoOnEmptyDrag { get { return lassoOnEmptyDrag; } set { SetProperty(ref lassoOnEmptyDrag, value); } }
+        private bool lassoOnEmptyDrag;
 
         /// <summary>
         /// The grid that moved and drawn shapes snap to, in data units (0, the default: no grid). Alt held while
         /// dragging lets the shape move freely.
         /// </summary>
-        public double GridSize { get; set; }
+        public double GridSize { get { return gridSize; } set { SetProperty(ref gridSize, value); } }
+        private double gridSize;
 
         /// <summary>How the selection is drawn; <see cref="ShapeHandleStyle.Office"/> by default.</summary>
-        public ShapeHandleStyle HandleStyle { get; set; } = ShapeHandleStyle.Office();
+        public ShapeHandleStyle HandleStyle { get { return handleStyle; } set { SetProperty(ref handleStyle, value); } }
+        private ShapeHandleStyle handleStyle = ShapeHandleStyle.Office();
 
         /// <summary>The size of a shape drawn with a click instead of a drag, in pixels.</summary>
-        public float DefaultSize { get; set; } = 96;
+        public float DefaultSize { get { return defaultSize; } set { SetProperty(ref defaultSize, value); } }
+        private float defaultSize = 96;
 
         /// <summary>The shapes, from the bottom to the top.</summary>
         public IReadOnlyList<Shape2D> Shapes
@@ -280,8 +287,7 @@ namespace AtlasPlot.Shapes
         private void OnSelectionChanged()
         {
             UpdateKeyboardFocus();
-            EventHandler handler = SelectionChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(SelectionChanged);
         }
 
         // the keys go to the layer while something is selected or typed, wherever the mouse is
@@ -319,7 +325,8 @@ namespace AtlasPlot.Shapes
         public bool CanRedo { get { return redo.Count > 0; } }
 
         /// <summary>The most changes kept for undo (100 by default).</summary>
-        public int MaxUndo { get; set; } = 100;
+        public int MaxUndo { get { return maxUndo; } set { SetProperty(ref maxUndo, value); } }
+        private int maxUndo = 100;
 
         /// <summary>Undoes the last change (Ctrl+Z).</summary>
         public bool Undo()

@@ -36,33 +36,47 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text under the knob (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
         /// <summary>The smallest value.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
         /// <summary>The largest value.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
         /// <summary>Values go in steps of this size (0: any value).</summary>
-        public double Step { get; set; }
+        public double Step { get { return stepValue; } set { SetProperty(ref stepValue, value); } }
+        private double stepValue;
         /// <summary>The value a double click sets.</summary>
-        public double DefaultValue { get; set; }
+        public double DefaultValue { get { return defaultValue; } set { SetProperty(ref defaultValue, value); } }
+        private double defaultValue;
         /// <summary>How the value is shown in the knob (a .NET format).</summary>
-        public string ValueFormat { get; set; } = "0.##";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.##";
         /// <summary>A text after the value ("%", " dB").</summary>
-        public string Unit { get; set; }
+        public string Unit { get { return unit; } set { SetProperty(ref unit, value); } }
+        private string unit;
         /// <summary>Pixels of drag for the whole range.</summary>
-        public float DragDistance { get; set; } = 200;
+        public float DragDistance { get { return dragDistance; } set { SetProperty(ref dragDistance, value); } }
+        private float dragDistance = 200;
         /// <summary>The arc's track.</summary>
-        public Color TrackColor { get; set; } = new Color(229, 231, 235);
+        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); } }
+        private Color trackColor = new Color(229, 231, 235);
         /// <summary>The arc up to the value.</summary>
-        public Color FillColor { get; set; } = new Color(37, 99, 235);
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        private Color fillColor = new Color(37, 99, 235);
         /// <summary>The knob's face.</summary>
-        public Color KnobColor { get; set; } = new Color(255, 255, 255);
+        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); } }
+        private Color knobColor = new Color(255, 255, 255);
         /// <summary>Text and the knob's mark.</summary>
-        public Color TextColor { get; set; } = new Color(31, 41, 55);
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        private Color textColor = new Color(31, 41, 55);
         /// <summary>Thickness of the arc.</summary>
-        public float Thickness { get; set; } = 6;
+        public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
+        private float thickness = 6;
         /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 12;
+        public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
+        private float fontSize = 12;
 
         /// <summary>Raised when the value changes.</summary>
         public event EventHandler ValueChanged;
@@ -82,8 +96,7 @@ namespace AtlasPlot.Widgets
                 double v = Clamp(value);
                 if (v == this.value) return;
                 this.value = v;
-                EventHandler handler = ValueChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ValueChanged);
             }
         }
 
@@ -202,31 +215,43 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text under the value (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
         /// <summary>The start of the dial.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
         /// <summary>The end of the dial.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
         /// <summary>The value shown (kept on the dial when drawn).</summary>
-        public double Value { get; set; }
+        public double Value { get { return valueValue; } set { SetProperty(ref valueValue, value); } }
+        private double valueValue;
         /// <summary>How the value is shown.</summary>
-        public string ValueFormat { get; set; } = "0.#";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.#";
         /// <summary>A text after the value.</summary>
-        public string Unit { get; set; }
+        public string Unit { get { return unit; } set { SetProperty(ref unit, value); } }
+        private string unit;
         /// <summary>Colored bands of the dial.</summary>
         public List<GaugeZone> Zones { get; } = new List<GaugeZone>();
         /// <summary>Number of major ticks (0: none).</summary>
-        public int TickCount { get; set; } = 6;
+        public int TickCount { get { return tickCount; } set { SetProperty(ref tickCount, value); } }
+        private int tickCount = 6;
         /// <summary>True: a needle. False: the arc filled up to the value.</summary>
-        public bool ShowNeedle { get; set; } = true;
+        public bool ShowNeedle { get { return showNeedle; } set { SetProperty(ref showNeedle, value); } }
+        private bool showNeedle = true;
         /// <summary>The dial's track.</summary>
-        public Color TrackColor { get; set; } = new Color(229, 231, 235);
+        public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); } }
+        private Color trackColor = new Color(229, 231, 235);
         /// <summary>The needle, or the filled arc.</summary>
-        public Color NeedleColor { get; set; } = new Color(31, 41, 55);
+        public Color NeedleColor { get { return needleColor; } set { SetProperty(ref needleColor, value); } }
+        private Color needleColor = new Color(31, 41, 55);
         /// <summary>Text and ticks.</summary>
-        public Color TextColor { get; set; } = new Color(55, 65, 81);
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        private Color textColor = new Color(55, 65, 81);
         /// <summary>Thickness of the arc.</summary>
-        public float Thickness { get; set; } = 12;
+        public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
+        private float thickness = 12;
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }

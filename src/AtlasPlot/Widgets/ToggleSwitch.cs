@@ -203,10 +203,12 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The label beside it (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
 
         /// <summary>The look.</summary>
-        public ToggleStyle Style { get; set; } = ToggleStyle.Ios();
+        public ToggleStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ToggleStyle style = ToggleStyle.Ios();
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -230,8 +232,7 @@ namespace AtlasPlot.Widgets
                 if (value == isOn) return;
                 isOn = value;
                 Slide();
-                EventHandler handler = Toggled;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(Toggled);
             }
         }
 
