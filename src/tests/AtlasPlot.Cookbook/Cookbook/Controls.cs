@@ -266,6 +266,29 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(view.ItemRect("Grid")));
         }
 
+        [Recipe("Menu bars on any side", "A MenuBar follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, DockSide.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.")]
+        public static void MenuBarsOnSides(Figure figure)
+        {
+            var side = new MenuBar(
+                FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
+                FigureMenuItem.Submenu("View",
+                    new FigureMenuItem("Grid", null) { IsChecked = true },
+                    new FigureMenuItem("Legend", null) { IsChecked = false },
+                    FigureMenuItem.Submenu("Theme", new FigureMenuItem("Light", null), new FigureMenuItem("Dark", null))),
+                FigureMenuItem.Submenu("Tools", new FigureMenuItem("Measure", null)),
+                FigureMenuItem.Submenu("Help", new FigureMenuItem("About", null)));
+            figure.Add(side, DockPlacement.Left);
+            var bottom = new MenuBar(
+                FigureMenuItem.Submenu("Data", new FigureMenuItem("Import…", null), new FigureMenuItem("Export…", null)),
+                FigureMenuItem.Submenu("Plot", new FigureMenuItem("Line", null), new FigureMenuItem("Bars", null), new FigureMenuItem("Scatter", null)));
+            figure.Add(bottom, DockPlacement.Bottom);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            side.OpenMenu(1);
+        }
+
         [Recipe("A settings panel on hover", "HoverPanel is a button (a gear here; also Tune, Menu, Dots, Info, Palette, or a picture of your own) that opens a panel of controls when the mouse comes over it. The panel stays open while the mouse is over the button or the panel, and closes shortly after it leaves; on a touch screen a tap opens it and a tap outside closes it. Add any controls: they are stacked one per row.")]
         public static void SettingsPanel(Figure figure)
         {

@@ -11,12 +11,14 @@ namespace AtlasPlot.Widgets
 {
     /// <summary>
     /// A menu bar drawn in the figure (File, Edit, View...): each item of <see cref="Items"/> is a title whose
-    /// <see cref="FigureMenuItem.Items"/> open below it; a title without items runs its action. While a menu is open,
+    /// <see cref="FigureMenuItem.Items"/> open beside it; a title without items runs its action. While a menu is open,
     /// moving over another title opens that one. The bar and its menus take their colors from <see cref="Style"/>.
+    /// Docked on any side (<see cref="DockPlacement"/>) it follows it: along the bottom its menus open above it, on the
+    /// left or right side its titles stand one below the other and their menus open toward the figure.
     /// </summary>
     public class MenuBar : Widget, ISkiaRenderable, IInputElement, IHoverable, IMenuOwner, IDesiredSize
     {
-        private readonly List<float> lefts = new List<float>();
+        private readonly List<SKRect> titles = new List<SKRect>();
         private int hover = -1, opened = -1;
         private PopupMenu open;
 
@@ -30,10 +32,29 @@ namespace AtlasPlot.Widgets
         public List<FigureMenuItem> Items { get; private set; }
 
         /// <summary>
-        /// The size it would like: as wide as the figure, one menu item high. Dock it along the top
-        /// (<c>figure.Add(bar, DockPlacement.Top)</c>) so the axes, the windows and the other controls stay below it.
+        /// The size it would like: one menu item high across the figure, or as wide as its longest title on a side.
+        /// Dock it (<c>figure.Add(bar, DockPlacement.Top)</c>) so the axes, the windows and the other controls stay beside it.
         /// </summary>
-        public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(400, Style.ItemHeight + 2); } }
+        public ScottPlot.PixelSize DesiredSize
+        {
+            get
+            {
+                if (!IsVertical) return new ScottPlot.PixelSize(400, Style.ItemHeight + 2);
+                float width = 0;
+                using (SKPaint text = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
+                    foreach (FigureMenuItem item in Items)
+                        if (item != null) width = Math.Max(width, text.MeasureText(item.Text));
+                return new ScottPlot.PixelSize(width + 2 * TitlePadding + 8, 300);
+            }
+        }
+
+        /// <summary>
+        /// The side it is docked on, in the figure (<see cref="DockPlacement"/>) or in a panel
+        /// (<see cref="ContainerElement.Add{T}(T, DockSide, float)"/>); <see cref="DockSide.Top"/> otherwise.
+        /// </summary>
+        public DockSide Side { get { return Placement.DockSide(); } }
+
+        private bool IsVertical { get { return Side == DockSide.Left || Side == DockSide.Right; } }
 
         /// <summary>The look of the bar (its background, text and highlight) and of its menus.</summary>
         public MenuStyle Style { get; set; } = MenuStyle.Light();
@@ -44,24 +65,30 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
 
+        // the titles left to right, or top to bottom on a side
         private void Arrange(PixelRect rect)
         {
-            lefts.Clear();
-            float x = rect.Left + 4;
+            titles.Clear();
+            bool vertical = IsVertical;
+            float x = rect.Left + 4, y = rect.Top + 4;
             using (SKPaint text = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
                 foreach (FigureMenuItem item in Items)
                 {
-                    lefts.Add(x);
-                    x += text.MeasureText(item == null ? "" : item.Text) + 2 * TitlePadding;
+                    if (vertical)
+                    {
+                        titles.Add(new SKRect(rect.Left + 3, y, rect.Right - 3, y + Style.ItemHeight));
+                        y += Style.ItemHeight + 1;
+                    }
+                    else
+                    {
+                        float w = text.MeasureText(item == null ? "" : item.Text) + 2 * TitlePadding;
+                        titles.Add(new SKRect(x, rect.Top + 3, x + w, rect.Bottom - 3));
+                        x += w;
+                    }
                 }
-            lefts.Add(x);
         }
 
-        private SKRect TitleRect(int i)
-        {
-            PixelRect r = LastRect;
-            return new SKRect(lefts[i], r.Top + 3, lefts[i + 1], r.Bottom - 3);
-        }
+        private SKRect TitleRect(int i) { return titles[i]; }
 
         private int TitleAt(Pixel pixel)
         {
@@ -84,10 +111,19 @@ namespace AtlasPlot.Widgets
             Arrange(LastRect);
             SKRect title = TitleRect(index);
             opened = index;
+            // from the bar's edge facing the figure, at the title
+            PixelRect r = LastRect;
+            DockSide side = Side;
+            PixelRect from = side == DockSide.Left ? new PixelRect(title.Left, r.Right + 1, title.Bottom, title.Top)
+                : side == DockSide.Right ? new PixelRect(r.Left - 1, title.Right, title.Bottom, title.Top)
+                : side == DockSide.Bottom ? new PixelRect(title.Left, title.Right, r.Bottom, r.Top - 1)
+                : new PixelRect(title.Left, title.Right, r.Bottom + 1, r.Top);
             open = new PopupMenu(item.Items, Style)
             {
-                Anchor = new Pixel(title.Left, LastRect.Bottom + 2),
-                FlipTop = LastRect.Top - 2,
+                Anchor = new Pixel(title.Left, r.Bottom + 2),
+                OpenedFrom = from,
+                OpensToward = side == DockSide.Left ? DockSide.Right : side == DockSide.Right ? DockSide.Left
+                    : side == DockSide.Bottom ? DockSide.Top : DockSide.Bottom,
                 Owner = this,
                 Opener = this,
             };
@@ -146,10 +182,21 @@ namespace AtlasPlot.Widgets
             var bar = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
             using (SKPaint fill = ControlPainter.Fill(s.FillColor))
                 canvas.DrawRect(bar, fill);
+            // the border on the edge facing the figure
             if (s.BorderWidth > 0)
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.BorderColor), StrokeWidth = s.BorderWidth })
-                    canvas.DrawLine(bar.Left, bar.Bottom - s.BorderWidth / 2, bar.Right, bar.Bottom - s.BorderWidth / 2, line);
-            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor, SKTextAlign.Center))
+                {
+                    float b = s.BorderWidth / 2;
+                    switch (Side)
+                    {
+                        case DockSide.Bottom: canvas.DrawLine(bar.Left, bar.Top + b, bar.Right, bar.Top + b, line); break;
+                        case DockSide.Left: canvas.DrawLine(bar.Right - b, bar.Top, bar.Right - b, bar.Bottom, line); break;
+                        case DockSide.Right: canvas.DrawLine(bar.Left + b, bar.Top, bar.Left + b, bar.Bottom, line); break;
+                        default: canvas.DrawLine(bar.Left, bar.Bottom - b, bar.Right, bar.Bottom - b, line); break;
+                    }
+                }
+            bool vertical = IsVertical;
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor, vertical ? SKTextAlign.Left : SKTextAlign.Center))
             {
                 for (int i = 0; i < Items.Count; i++)
                 {
@@ -161,7 +208,7 @@ namespace AtlasPlot.Widgets
                         using (SKPaint highlight = ControlPainter.Fill(s.HoverFillColor))
                             canvas.DrawRoundRect(title, s.ItemCornerRadius, s.ItemCornerRadius, highlight);
                     text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : hot ? s.HoverTextColor : s.TextColor);
-                    ControlPainter.DrawTextMiddle(canvas, item.Text, title.MidX, title.MidY, text);
+                    ControlPainter.DrawTextMiddle(canvas, item.Text, vertical ? title.Left + TitlePadding - 3 : title.MidX, title.MidY, text);
                 }
             }
         }

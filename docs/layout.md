@@ -17,7 +17,10 @@ Where each axes goes in its figure is its `Placement`:
 - **docking**: a `DockPlacement` (`Top`, `Bottom`, `Left`, `Right`, with a thickness or the element's desired size)
   keeps an element along one side of the figure and takes that strip from it, as WinForms' `Dock` and WPF's
   `DockPanel`: the title, the axes and every other placement share what is left, so a ribbon, a toolbar or a status
-  line never covers a plot. Docked elements take their strips in the order they were added.
+  line never covers a plot. Docked elements take their strips in the order they were added. Panels (a
+  `FloatingWindow`, a `Dialog`, a `ScrollPanel`, a `GroupBox`) dock their children the same way:
+  `window.Add(child, DockSide.Top)` gives it a strip between the title and the footer, and the other children stack in
+  what is left. A ribbon and a menu bar follow the side they are docked on.
 - **tables**: a `TableLayout` has columns and rows sized each its own way: `TableSize.Pixels(n)`,
   `Fraction(f)` of its region, `Star(weight)` (a share of what is left) or `Auto` (as large as its elements want).
   `table.Cell(row, column, rowSpan, columnSpan, horizontal, vertical)` is a placement: the element fills the cell

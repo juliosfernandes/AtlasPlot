@@ -241,6 +241,118 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // S: the Surface tab, and its items' tips
         }
 
+        // the tabs and groups of the side and bottom recipes
+        private static Ribbon SampleRibbon(Axes2D axes, out RibbonGallery gallery)
+        {
+            var ribbon = new Ribbon();
+            ribbon.ApplicationMenu.Add(new FigureMenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
+            ribbon.ApplicationMenu.Add(new FigureMenuItem("Save", null).SetIcon(Asset("icon-save.svg")));
+            ribbon.QuickAccess.Add(new FigureCommand("Undo", null, UndoIcon) { CanExecute = false });
+            RibbonTab home = ribbon.AddTab("Home");
+            home.Icon = LineIcon;
+            RibbonGroup view = home.AddGroup("View", FitIcon);
+            view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
+            view.AddLarge(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
+            view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
+            view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
+            RibbonGroup line = home.AddGroup("Line", LineIcon);
+            line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
+                new FigureMenuItem("Solid", null), new FigureMenuItem("Dashed", null));
+            line.AddLarge("Bars", BarsIcon);
+            line.AddControl(new NumericBox(null, 1.5, 0.5, 8) { Style = Compact(), Step = 0.5 }, 90, "Width");
+            line.Launcher = () => { };
+            RibbonGroup colors = home.AddGroup("Colors", PaletteIcon);
+            gallery = colors.AddGallery("Palette", PaletteIcon);
+            Color[] swatches = { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74), new Color(217, 119, 6), new Color(147, 51, 234), new Color(8, 145, 178) };
+            string[] names = { "Blue", "Red", "Green", "Amber", "Violet", "Cyan" };
+            for (int k = 0; k < swatches.Length; k++)
+            {
+                Color c = swatches[k];
+                gallery.Add(names[k], (canvas, rect) =>
+                {
+                    using (var paint = new SKPaint { Color = ToSk(c), IsAntialias = true })
+                        canvas.DrawRoundRect(rect, 4, 4, paint);
+                });
+            }
+            gallery.SelectedIndex = 0;
+            RibbonTab insert = ribbon.AddTab("Insert");
+            insert.Icon = ImageIcon;
+            insert.AddGroup("Plots").AddLarge("Image", ImageIcon);
+            RibbonTab view3d = ribbon.AddTab("3D");
+            view3d.Icon = CubeIcon;
+            view3d.AddGroup("Scene").AddLarge("Cube", CubeIcon);
+            return ribbon;
+        }
+
+        [Recipe("A ribbon at the bottom", "Docked along the bottom (DockPlacement.Bottom) the ribbon is the same, upside down: its tabs are under the groups, and what it opens (a gallery's grid, a folded group, a drop-down menu, the File menu) opens above it. Here the gallery's grid is open.")]
+        public static void BottomRibbon(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonGallery gallery;
+            Ribbon ribbon = SampleRibbon(axes, out gallery);
+            figure.Add(ribbon, DockPlacement.Bottom);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenGallery(gallery);
+        }
+
+        [Recipe("A ribbon on the side", "Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. RailWidth and PanelWidth set their widths. When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.")]
+        public static void SideRibbon(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonGallery gallery;
+            Ribbon ribbon = SampleRibbon(axes, out gallery);
+            ribbon.Tabs[0].Groups[2].ReductionPriority = 1;
+            figure.Add(ribbon, DockPlacement.Left);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            if (ribbon.LastRect.Height < 420) ribbon.OpenGroup(ribbon.Tabs[0].Groups[2]);
+            Simulate.Move(figure.Input, new Pixel(ribbon.LastRect.Left + 32, ribbon.LastRect.Top + 110));   // over the Insert tab
+        }
+
+        [Recipe("A minimized ribbon on the right", "A minimized ribbon on a side is only its rail; a click on a tab opens the tab's panel over the figure, toward it, until something is chosen or the mouse clicks elsewhere. The arrow at the bottom of the rail (or a double click on a tab) restores it.")]
+        public static void MinimizedSideRibbon(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonGallery gallery;
+            Ribbon ribbon = SampleRibbon(axes, out gallery);
+            ribbon.IsMinimized = true;
+            ribbon.Style = RibbonStyle.Office();
+            figure.Add(ribbon, DockPlacement.Right);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRect.Top + 70));   // the Home tab
+        }
+
+        [Recipe("A ribbon and a menu bar in a window", "Any panel (a FloatingWindow, a Dialog, a ScrollPanel, a GroupBox) docks children along its edges: Add(child, DockSide.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.")]
+        public static void RibbonInWindow(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var window = new FloatingWindow("Line tools", 40, 30, 340, 0);
+            var bar = new MenuBar(
+                FigureMenuItem.Submenu("File", new FigureMenuItem("Open…", null), new FigureMenuItem("Save", null)),
+                FigureMenuItem.Submenu("View", new FigureMenuItem("Grid", null) { IsChecked = true }, new FigureMenuItem("Legend", null)));
+            window.Add(bar, DockSide.Top);
+            var ribbon = new Ribbon();
+            RibbonGroup line = ribbon.AddTab("Line").AddGroup("Style");
+            line.AddLarge("Line", LineIcon);
+            line.AddLarge("Bars", BarsIcon);
+            line.AddMedium("Light theme");
+            line.AddMedium("Dark theme");
+            ribbon.AddTab("Colors");
+            window.Add(ribbon, DockSide.Top);
+            window.Add(new Slider("Width", 0.5, 8, 1.5));
+            window.Add(new ToggleSwitch("Markers"));
+            figure.Add(window);
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            bar.OpenMenu(1);
+        }
+
         [Recipe("A minimized ribbon", "IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.")]
         public static void MinimizedRibbon(Figure figure)
         {

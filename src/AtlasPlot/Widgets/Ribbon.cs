@@ -13,10 +13,14 @@ using PixelRect = ScottPlot.PixelRect;
 namespace AtlasPlot.Widgets
 {
     /// <summary>
-    /// Office's ribbon, drawn in the figure: tabs of groups of buttons, galleries and controls. Dock it along the top
+    /// Office's ribbon, drawn in the figure: tabs of groups of buttons, galleries and controls. Dock it
     /// (<c>figure.Add(ribbon, DockPlacement.Top)</c>) so the axes take the rest. When the figure is narrow its groups
     /// shrink, large buttons first, then fold into one button each that opens the group below. A double click on a
-    /// tab (or the arrow at the right) minimizes it to its tabs. Alt shows key tips; the shortcuts of its commands
+    /// tab (or the arrow at the right) minimizes it to its tabs. Docked along the bottom it is the same ribbon upside
+    /// down: the tabs under the groups, the popups above. Docked on the left or right side it becomes a rail of tabs
+    /// (<see cref="RibbonTab.Icon"/> above each title) beside a panel of the selected tab's groups, one below the
+    /// other; groups with no room fold into their header, which opens them beside the panel, and a minimized ribbon
+    /// is only its rail, a tab opening its panel over the figure. Alt shows key tips; the shortcuts of its commands
     /// (<see cref="FigureCommand.Shortcut"/>) work anywhere in the figure. Any control of the figure can sit in a group
     /// (<see cref="RibbonGroup.AddControl"/>).
     /// </summary>
@@ -57,6 +61,8 @@ namespace AtlasPlot.Widgets
             public readonly List<RibbonGroup> Overflow = new List<RibbonGroup>();   // groups with no room, behind the » button
             public SKRect OverflowButton;
             public readonly List<SKRect> PopupTiles = new List<SKRect>();
+            public SKRect TabRow;   // the row of tabs, or the rail on a side
+            public SKRect Body;     // where the groups are (empty when minimized)
         }
 
         private struct Hit
@@ -109,6 +115,20 @@ namespace AtlasPlot.Widgets
 
         /// <summary>Whether the shortcuts of the commands in the ribbon run them (default true).</summary>
         public bool BindsShortcuts { get; set; } = true;
+
+        /// <summary>
+        /// The side it is docked on, in the figure (<see cref="DockPlacement"/>) or in a panel
+        /// (<see cref="ContainerElement.Add{T}(T, DockSide, float)"/>); <see cref="DockSide.Top"/> otherwise.
+        /// </summary>
+        public DockSide Side { get { return Placement.DockSide(); } }
+
+        private bool IsVertical { get { DockSide side = Side; return side == DockSide.Left || side == DockSide.Right; } }
+
+        /// <summary>The width of the rail of tabs of a ribbon on a side (64).</summary>
+        public float RailWidth { get; set; } = 64;
+
+        /// <summary>The width of the panel of groups of a ribbon on a side (236).</summary>
+        public float PanelWidth { get; set; } = 236;
 
         /// <summary>Raised when another tab is selected.</summary>
         public event EventHandler SelectionChanged;
@@ -171,7 +191,11 @@ namespace AtlasPlot.Widgets
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
         {
-            get { return new ScottPlot.PixelSize(600, Style.TabHeight + (isMinimized ? 1 : BodyHeight + 1)); }
+            get
+            {
+                if (IsVertical) return new ScottPlot.PixelSize(RailWidth + (isMinimized ? 0 : PanelWidth) + 1, 400);
+                return new ScottPlot.PixelSize(600, Style.TabHeight + (isMinimized ? 1 : BodyHeight + 1));
+            }
         }
 
         /// <inheritdoc/>
@@ -183,8 +207,10 @@ namespace AtlasPlot.Widgets
             get
             {
                 if (popup == PopupKind.None || Figure == null) return 0;
-                // read before the ribbon is drawn: the popup reaches below its rectangle
-                return Math.Max(0, Arranged(LastRect).Popup.Bottom - LastRect.Bottom) + 16;
+                // read before the ribbon is drawn: the popup reaches out of its rectangle
+                SKRect p = Arranged(LastRect).Popup;
+                PixelRect r = LastRect;
+                return Math.Max(Math.Max(0, Math.Max(p.Bottom - r.Bottom, r.Top - p.Top)), Math.Max(p.Right - r.Right, r.Left - p.Left)) + 16;
             }
         }
 
@@ -269,43 +295,51 @@ namespace AtlasPlot.Widgets
 
         private Arrangement Arrange(PixelRect bounds, SKPaint paint)
         {
+            if (IsVertical) return ArrangeSide(bounds, paint);
             var a = new Arrangement { Bounds = bounds };
             SKRect r = Sk(bounds);
-            float tabBottom = r.Top + Style.TabHeight;
+            // along the bottom the tab row is under the groups, and the popups open above
+            bool up = Side == DockSide.Bottom;
+            float tabTop = up ? r.Bottom - Style.TabHeight : r.Top, tabBottom = tabTop + Style.TabHeight;
+            a.TabRow = new SKRect(r.Left, tabTop, r.Right, tabBottom);
             float x = r.Left + 4;
             if (ApplicationMenu.Count > 0)
             {
                 float w = paint.MeasureText(ApplicationMenuText) + 24;
-                a.File = new SKRect(x, r.Top + 2, x + w, tabBottom);
+                a.File = up ? new SKRect(x, tabTop, x + w, tabBottom - 2) : new SKRect(x, tabTop + 2, x + w, tabBottom);
                 x += w + 4;
             }
             foreach (RibbonTab tab in Tabs)
             {
                 if (!tab.IsShown) continue;
                 float w = paint.MeasureText(tab.Header ?? "") + 22;
-                a.Tabs.Add(new KeyValuePair<RibbonTab, SKRect>(tab, new SKRect(x, r.Top + 2, x + w, tabBottom + 1)));
+                a.Tabs.Add(new KeyValuePair<RibbonTab, SKRect>(tab, up ? new SKRect(x, tabTop - 1, x + w, tabBottom - 2) : new SKRect(x, tabTop + 2, x + w, tabBottom + 1)));
                 x += w + 2;
             }
             float right = r.Right - 4;
             float s = Style.TabHeight - 6;
-            a.Minimize = new SKRect(right - s, r.Top + 3, right, r.Top + 3 + s);
+            a.Minimize = new SKRect(right - s, tabTop + 3, right, tabTop + 3 + s);
             right -= s + 6;
             for (int i = QuickAccess.Count - 1; i >= 0; i--)
             {
-                a.QuickAccess.Insert(0, new KeyValuePair<FigureCommand, SKRect>(QuickAccess[i], new SKRect(right - s, r.Top + 3, right, r.Top + 3 + s)));
+                a.QuickAccess.Insert(0, new KeyValuePair<FigureCommand, SKRect>(QuickAccess[i], new SKRect(right - s, tabTop + 3, right, tabTop + 3 + s)));
                 right -= s + 2;
             }
 
             RibbonTab selected = ShownSelectedTab();
             if (!isMinimized && selected != null)
-                a.Groups = LayoutGroups(selected, new SKRect(r.Left, tabBottom, r.Right, tabBottom + BodyHeight), paint, a);
+            {
+                a.Body = up ? new SKRect(r.Left, tabTop - BodyHeight, r.Right, tabTop) : new SKRect(r.Left, tabBottom, r.Right, tabBottom + BodyHeight);
+                a.Groups = LayoutGroups(selected, a.Body, paint, a);
+            }
 
-            // the popup under the ribbon or the item it opens from; a minimized ribbon is only its tab row, whatever
-            // height it was given
-            float bottom = ShownBottom(r);
+            // the popup beside the ribbon (below it, or above one along the bottom) or the item it opens from; a
+            // minimized ribbon is only its tab row, whatever height it was given
+            SKRect shown = Shown(r);
+            Func<float, SKRect> strip = (h) => up ? new SKRect(r.Left, shown.Top - h, r.Right, shown.Top) : new SKRect(r.Left, shown.Bottom, r.Right, shown.Bottom + h);
             if (popup == PopupKind.Body && selected != null)
             {
-                a.Popup = new SKRect(r.Left, bottom, r.Right, bottom + BodyHeight);
+                a.Popup = strip(BodyHeight);
                 a.PopupGroups = LayoutGroups(selected, a.Popup, paint, a);
             }
             else if (popup == PopupKind.Group)
@@ -316,7 +350,8 @@ namespace AtlasPlot.Widgets
                 float left = folded != null ? folded.Rect.Left
                     : a.Overflow.Contains(group) ? a.OverflowButton.Right - width : r.Left;   // opened from the » button
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
-                a.Popup = new SKRect(left, bottom, left + width, bottom + BodyHeight);
+                SKRect band = strip(BodyHeight);
+                a.Popup = new SKRect(left, band.Top, left + width, band.Bottom);
                 a.PopupGroups = new List<GroupLayout> { PlaceGroup(group, 0, left, a.Popup, paint) };
             }
             else if (popup == PopupKind.Gallery)
@@ -328,6 +363,7 @@ namespace AtlasPlot.Widgets
                 int rows = Math.Max(1, (gallery.Items.Count + columns - 1) / columns);
                 float width = columns * gallery.ItemWidth + 8, height = rows * tileH + 8;
                 float left = box != null ? box.Rect.Left : r.Left, top = box != null ? box.Rect.Top : r.Bottom;
+                if (up) top = box != null ? box.Rect.Bottom - height : r.Top - height;   // grows upward from the gallery
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
                 a.Popup = new SKRect(left, top, left + width, top + height);
                 for (int i = 0; i < gallery.Items.Count; i++)
@@ -339,10 +375,211 @@ namespace AtlasPlot.Widgets
             return a;
         }
 
-        // the bottom of what is drawn: the tab row of a minimized ribbon, else the whole rectangle
-        private float ShownBottom(SKRect r)
+        // a ribbon on a side: the rail of tabs on the outer edge, the panel of groups beside it; the popups open toward
+        // the figure
+        private Arrangement ArrangeSide(PixelRect bounds, SKPaint paint)
         {
-            return isMinimized ? Math.Min(r.Bottom, r.Top + Style.TabHeight + 1) : r.Bottom;
+            var a = new Arrangement { Bounds = bounds };
+            SKRect r = Sk(bounds);
+            bool left = Side == DockSide.Left;
+            float railW = Math.Min(RailWidth, r.Width);
+            SKRect rail = left ? new SKRect(r.Left, r.Top, r.Left + railW, r.Bottom) : new SKRect(r.Right - railW, r.Top, r.Right, r.Bottom);
+            a.TabRow = rail;
+            float y = rail.Top + 4;
+            if (ApplicationMenu.Count > 0)
+            {
+                a.File = new SKRect(rail.Left + 5, y, rail.Right - 5, y + Style.TabHeight - 2);
+                y = a.File.Bottom + 6;
+            }
+            float tabH = Tabs.Any(t => t.IsShown && t.Icon != null) ? 6 + RailIconSize + 4 + Style.FontSize + 6 : Style.TabHeight + 6;
+            foreach (RibbonTab tab in Tabs)
+            {
+                if (!tab.IsShown) continue;
+                a.Tabs.Add(new KeyValuePair<RibbonTab, SKRect>(tab, new SKRect(rail.Left + 4, y, rail.Right - 4, y + tabH)));
+                y += tabH + 2;
+            }
+            float s = Style.TabHeight - 6;
+            float bottom = rail.Bottom - 4;
+            a.Minimize = new SKRect(rail.MidX - s / 2, bottom - s, rail.MidX + s / 2, bottom);
+            bottom -= s + 6;
+            for (int i = QuickAccess.Count - 1; i >= 0; i--)
+            {
+                a.QuickAccess.Insert(0, new KeyValuePair<FigureCommand, SKRect>(QuickAccess[i], new SKRect(rail.MidX - s / 2, bottom - s, rail.MidX + s / 2, bottom)));
+                bottom -= s + 2;
+            }
+
+            RibbonTab selected = ShownSelectedTab();
+            float panelW = Math.Max(80, PanelWidth);
+            if (!isMinimized && selected != null)
+            {
+                a.Body = left ? new SKRect(rail.Right, r.Top, r.Right, r.Bottom) : new SKRect(r.Left, r.Top, rail.Left, r.Bottom);
+                a.Groups = LayoutSideGroups(selected, a.Body, paint, a);
+            }
+            // a popup beside the rail (a minimized ribbon's panel), beside the panel (a folded group) or below a gallery
+            SKRect inner = isMinimized || a.Body.Width <= 0 ? rail : (left ? new SKRect(rail.Left, r.Top, a.Body.Right, r.Bottom) : new SKRect(a.Body.Left, r.Top, rail.Right, r.Bottom));
+            Func<float, float, SKRect> beside = (top, h) =>
+            {
+                top = Math.Max(r.Top, Math.Min(top, r.Bottom - h));
+                return left ? new SKRect(inner.Right + 1, top, inner.Right + 1 + panelW, top + h) : new SKRect(inner.Left - 1 - panelW, top, inner.Left - 1, top + h);
+            };
+            if (popup == PopupKind.Body && selected != null)
+            {
+                a.Popup = beside(r.Top, r.Height);
+                a.PopupGroups = LayoutSideGroups(selected, a.Popup, paint, a);
+            }
+            else if (popup == PopupKind.Group)
+            {
+                var group = (RibbonGroup)popupOwner;
+                GroupLayout folded = a.Groups.FirstOrDefault(g => g.Group == group);
+                float h = PlaceSideGroup(group, 0, 0, panelW, paint).Rect.Height;
+                float top = folded != null ? folded.Rect.Top : a.Overflow.Contains(group) ? a.OverflowButton.Bottom - h : r.Top;
+                a.Popup = beside(top, Math.Min(h, r.Height));
+                a.PopupGroups = new List<GroupLayout> { PlaceSideGroup(group, a.Popup.Left, a.Popup.Top, panelW, paint) };
+            }
+            else if (popup == PopupKind.Gallery)
+            {
+                var gallery = (RibbonGallery)popupOwner;
+                ItemBox box = a.Groups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
+                float tileH = ContentHeight;
+                int columns = Math.Max(1, gallery.PopupColumns);
+                int rows = Math.Max(1, (gallery.Items.Count + columns - 1) / columns);
+                float width = columns * gallery.ItemWidth + 8, height = rows * tileH + 8;
+                SKRect from = box != null ? box.Rect : a.Body;
+                // below the gallery, growing toward the figure; above it where there is no room below
+                float x = left ? from.Left : from.Right - width;
+                float top = from.Top + height <= r.Bottom ? from.Top : Math.Max(r.Top, from.Bottom - height);
+                a.Popup = new SKRect(x, top, x + width, top + height);
+                for (int i = 0; i < gallery.Items.Count; i++)
+                {
+                    float tx = x + 4 + (i % columns) * gallery.ItemWidth, ty = top + 4 + (i / columns) * tileH;
+                    a.PopupTiles.Add(new SKRect(tx, ty, tx + gallery.ItemWidth, ty + tileH));
+                }
+            }
+            return a;
+        }
+
+        private float FoldedSideHeight { get { return Style.RowHeight + 8; } }
+
+        // the groups one below the other; with no room, groups fold into their header (the highest
+        // ReductionPriority first, then from the bottom), and the ones that still have none go behind a » button
+        private List<GroupLayout> LayoutSideGroups(RibbonTab tab, SKRect panel, SKPaint paint, Arrangement a)
+        {
+            List<RibbonGroup> groups = tab.Groups.Where(g => g.Items.Any(i => i.IsVisible)).ToList();
+            float[] full = groups.Select(g => PlaceSideGroup(g, 0, 0, panel.Width, paint).Rect.Height).ToArray();
+            var folded = new bool[groups.Count];
+            Func<float> total = () =>
+            {
+                float t = 2;
+                for (int i = 0; i < groups.Count; i++) t += (folded[i] ? FoldedSideHeight : full[i]) + 1;
+                return t;
+            };
+            float available = panel.Height - 4;
+            foreach (int i in Enumerable.Range(0, groups.Count).OrderByDescending(i => groups[i].ReductionPriority).ThenByDescending(i => i))
+            {
+                if (total() <= available) break;
+                folded[i] = true;
+            }
+            int shown = groups.Count;
+            if (total() > available)
+            {
+                float room = available - OverflowWidth, used = 2;
+                shown = 0;
+                while (shown < groups.Count && used + FoldedSideHeight + 1 <= room) { used += FoldedSideHeight + 1; shown++; }
+            }
+            var result = new List<GroupLayout>();
+            float y = panel.Top + 2;
+            for (int i = 0; i < shown; i++)
+            {
+                GroupLayout g;
+                if (folded[i])
+                {
+                    g = new GroupLayout { Group = groups[i], Folded = true, Rect = new SKRect(panel.Left, y, panel.Right, y + FoldedSideHeight) };
+                }
+                else g = PlaceSideGroup(groups[i], panel.Left, y, panel.Width, paint);
+                result.Add(g);
+                y = g.Rect.Bottom + 1;
+            }
+            if (shown < groups.Count)
+            {
+                a.Overflow.AddRange(groups.Skip(shown));
+                a.OverflowButton = new SKRect(panel.Left + 4, y + 2, panel.Right - 4, y + OverflowWidth - 2);
+            }
+            return result;
+        }
+
+        // a group in a side panel: its header on top, then its items in rows: large and small buttons side by side,
+        // medium buttons, galleries and controls each on a row of their own
+        private GroupLayout PlaceSideGroup(RibbonGroup group, float x0, float y0, float width, SKPaint paint)
+        {
+            var g = new GroupLayout { Group = group };
+            float left = x0 + 6, right = x0 + width - 6;
+            float x = left, y = y0 + HeaderHeight + 2, rowH = 0;
+            Action newLine = () => { if (x > left) { y += rowH + 2; x = left; rowH = 0; } };
+            Action<ItemBox, float, float> put = (box, w, h) =>
+            {
+                if (x + w > right && x > left) newLine();
+                box.Rect = new SKRect(x, y, Math.Min(right, x + w), y + h);
+                g.Items.Add(box);
+                x += w + 2;
+                rowH = Math.Max(rowH, h);
+            };
+            foreach (RibbonItem item in group.Items)
+            {
+                if (!item.IsVisible) continue;
+                RibbonItemSize size; bool folded; int visible;
+                float w = ItemWidth(item, 0, paint, out size, out folded, out visible);
+                var box = new ItemBox { Item = item, Size = size };
+                var button = item as RibbonButton;
+                var gallery = item as RibbonGallery;
+                if (item is RibbonSeparator)
+                {
+                    newLine();
+                    box.Rect = new SKRect(left, y, right, y + 5);
+                    g.Items.Add(box);
+                    y += 7;
+                }
+                else if (button != null && size == RibbonItemSize.Large)
+                    put(box, w, Style.LargeIconSize + Style.FontSize + 14 + (button.HasMenu ? 8 : 0));
+                else if (button != null && size == RibbonItemSize.Small)
+                    put(box, w, Style.RowHeight);
+                else if (gallery != null)
+                {
+                    newLine();
+                    box.Visible = Math.Max(0, Math.Min(gallery.Items.Count, (int)((right - left - 18) / Math.Max(1, gallery.ItemWidth))));
+                    box.Folded = box.Visible < 1;
+                    if (box.Folded) { box.Size = RibbonItemSize.Large; put(box, w, Style.LargeIconSize + Style.FontSize + 22); }
+                    else put(box, box.Visible * gallery.ItemWidth + 18, ContentHeight);
+                    newLine();
+                }
+                else
+                {
+                    // a medium button or a control: the whole row
+                    newLine();
+                    put(box, right - left, Style.RowHeight);
+                    newLine();
+                }
+            }
+            newLine();
+            g.Rect = new SKRect(x0, y0, x0 + width, y + 4);
+            if (group.Launcher != null)
+            {
+                float s = HeaderHeight - 4;
+                g.Launcher = new SKRect(g.Rect.Right - s - 4, y0 + 3, g.Rect.Right - 4, y0 + 3 + s);
+            }
+            return g;
+        }
+
+        // what is drawn: the tab row (or rail) of a minimized ribbon, else the whole rectangle
+        private SKRect Shown(SKRect r)
+        {
+            if (!isMinimized) return r;
+            switch (Side)
+            {
+                case DockSide.Bottom: return new SKRect(r.Left, Math.Max(r.Top, r.Bottom - Style.TabHeight - 1), r.Right, r.Bottom);
+                case DockSide.Left: return new SKRect(r.Left, r.Top, Math.Min(r.Right, r.Left + RailWidth + 1), r.Bottom);
+                case DockSide.Right: return new SKRect(Math.Max(r.Left, r.Right - RailWidth - 1), r.Top, r.Right, r.Bottom);
+                default: return new SKRect(r.Left, r.Top, r.Right, Math.Min(r.Bottom, r.Top + Style.TabHeight + 1));
+            }
         }
 
         private RibbonTab ShownSelectedTab()
@@ -600,7 +837,7 @@ namespace AtlasPlot.Widgets
                 Hit inGroups = HitGroups(a.PopupGroups, x, y);
                 return inGroups.Kind != HitKind.None ? inGroups : new Hit { Kind = HitKind.Background };
             }
-            if (!LastRect.Contains(pixel) || y > ShownBottom(Sk(LastRect))) return none;   // below a minimized ribbon: what is there
+            if (!Shown(Sk(LastRect)).Contains(x, y)) return none;   // below a minimized ribbon: what is there
             if (a.File.Contains(x, y)) return new Hit { Kind = HitKind.File };
             foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
                 if (t.Value.Contains(x, y)) return new Hit { Kind = HitKind.Tab, Target = t.Key };
@@ -701,7 +938,7 @@ namespace AtlasPlot.Widgets
             if (mouse == null) return InputResult.None;
             Pixel pixel = mouse.Pixel;
             Arranged(LastRect);
-            bool inside = (LastRect.Contains(pixel) && pixel.Y <= ShownBottom(Sk(LastRect))) || (popup != PopupKind.None && arranged.Popup.Contains(pixel.X, pixel.Y));
+            bool inside = Shown(Sk(LastRect)).Contains(pixel.X, pixel.Y) || (popup != PopupKind.None && arranged.Popup.Contains(pixel.X, pixel.Y));
             var button = action as IMouseButtonAction;
 
             // the controls in the groups take their own input
@@ -725,7 +962,8 @@ namespace AtlasPlot.Widgets
             if (action is MouseWheelUp || action is MouseWheelDown)
             {
                 if (!inside) return InputResult.None;
-                if (popup == PopupKind.None) StepTab(action is MouseWheelUp ? -1 : 1);
+                // the wheel steps through the tabs over a tab row, but not over a side panel (it may hold sliders)
+                if (popup == PopupKind.None && (!IsVertical || arranged.TabRow.Contains(pixel.X, pixel.Y))) StepTab(action is MouseWheelUp ? -1 : 1);
                 return InputResult.Done;
             }
             if (button == null) return InputResult.None;
@@ -828,7 +1066,7 @@ namespace AtlasPlot.Widgets
             Arrangement a = Arranged(LastRect);
             ItemBox box = a.PopupGroups.Concat(a.Groups).SelectMany(g => g.Items).FirstOrDefault(b => b.Item == button);
             if (box == null || button.Items.Count == 0) return;
-            PopupMenu.Show(Figure, button.Items, new Pixel(box.Rect.Left, box.Rect.Bottom + 1), MenuStyle, this);
+            PopupMenu.Show(Figure, button.Items, box.Rect, Side == DockSide.Bottom ? DockSide.Top : DockSide.Bottom, MenuStyle, this);
         }
 
         /// <summary>
@@ -849,14 +1087,26 @@ namespace AtlasPlot.Widgets
             }).ToList();
             SKRect b = a.OverflowButton;
             if (popup == PopupKind.Group) ClosePopup();
-            PopupMenu.Show(Figure, items, new Pixel(b.Left, b.Bottom + 1), MenuStyle, this);
+            PopupMenu.Show(Figure, items, b, Side == DockSide.Bottom ? DockSide.Top : DockSide.Bottom, MenuStyle, this);
         }
 
         private void OpenApplicationMenu()
         {
             Arrangement a = Arranged(LastRect);
             ClosePopup();
-            PopupMenu.Show(Figure, ApplicationMenu, new Pixel(a.File.Left, a.File.Bottom + 1), MenuStyle, this);
+            PopupMenu.Show(Figure, ApplicationMenu, a.File, Outward(), MenuStyle, this);
+        }
+
+        // the direction away from the ribbon, toward the figure
+        private DockSide Outward()
+        {
+            switch (Side)
+            {
+                case DockSide.Bottom: return DockSide.Top;
+                case DockSide.Left: return DockSide.Right;
+                case DockSide.Right: return DockSide.Left;
+                default: return DockSide.Bottom;
+            }
         }
 
         private IEnumerable<FigureCommand> Commands()
@@ -949,11 +1199,12 @@ namespace AtlasPlot.Widgets
             var used = new HashSet<string>();
             if (keyTipLevel == 1)
             {
-                if (ApplicationMenu.Count > 0) AddTip("F", ApplicationMenuText, new SKPoint(a.File.MidX, a.File.Bottom), OpenApplicationMenu, false, used);
+                bool up = Side == DockSide.Bottom;
+                if (ApplicationMenu.Count > 0) AddTip("F", ApplicationMenuText, new SKPoint(a.File.MidX, up ? a.File.Top : a.File.Bottom), OpenApplicationMenu, false, used);
                 foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
                 {
                     RibbonTab tab = t.Key;
-                    AddTip(tab.KeyTip, tab.Header, new SKPoint(t.Value.MidX, t.Value.Bottom), () =>
+                    AddTip(tab.KeyTip, tab.Header, new SKPoint(t.Value.MidX, up ? t.Value.Top : t.Value.Bottom), () =>
                     {
                         SelectedTab = tab;
                         if (isMinimized) { popup = PopupKind.Body; popupOwner = tab; }
@@ -964,7 +1215,7 @@ namespace AtlasPlot.Widgets
                 {
                     FigureCommand command = a.QuickAccess[i].Key;
                     SKRect q = a.QuickAccess[i].Value;
-                    AddTip((i + 1).ToString(), null, new SKPoint(q.MidX, q.Bottom), () => command.Run(), false, used);
+                    AddTip((i + 1).ToString(), null, new SKPoint(q.MidX, up ? q.Top : q.Bottom), () => command.Run(), false, used);
                 }
                 return;
             }
@@ -1030,70 +1281,10 @@ namespace AtlasPlot.Widgets
         {
             arranged = null;
             Arrangement a = Arranged(rect);
-            SKRect r = Sk(rect);
-            RibbonStyle s = Style;
-            float tabBottom = r.Top + s.TabHeight;
             bool live = !options.Vector;
-
-            using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(new SKRect(r.Left, r.Top, r.Right, tabBottom), fill);
-            if (!isMinimized)
-                using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(new SKRect(r.Left, tabBottom, r.Right, r.Bottom), fill);
-            using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
-            {
-                canvas.DrawLine(r.Left, tabBottom + 0.5f, r.Right, tabBottom + 0.5f, line);
-                if (!isMinimized) canvas.DrawLine(r.Left, r.Bottom - 0.5f, r.Right, r.Bottom - 0.5f, line);
-            }
-
-            // the application button, the tabs, the quick access buttons and the minimize arrow
-            if (ApplicationMenu.Count > 0)
-            {
-                bool over = live && hover.Kind == HitKind.File;
-                using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
-                    canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
-                using (SKPaint text = TextPaint(s.AccentTextColor, 0, SKTextAlign.Center))
-                    ControlPainter.DrawTextMiddle(canvas, ApplicationMenuText, a.File.MidX, a.File.MidY, text);
-            }
-            RibbonTab selected = ShownSelectedTab();
-            foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
-            {
-                RibbonTab tab = t.Key;
-                SKRect tr = t.Value;
-                bool isSelected = tab == selected && (!isMinimized || popup == PopupKind.Body);
-                if (tab.Contextual != null)
-                    using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color.WithAlpha((byte)40)))
-                        canvas.DrawRect(new SKRect(tr.Left, tr.Top - 2, tr.Right, tabBottom), band);
-                if (isSelected)
-                {
-                    using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(new SKRect(tr.Left, tr.Top, tr.Right, tabBottom + 1), fill);
-                    using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
-                    using (var path = new SKPath())
-                    {
-                        path.MoveTo(tr.Left + 0.5f, tabBottom + 0.5f);
-                        path.LineTo(tr.Left + 0.5f, tr.Top + 0.5f);
-                        path.LineTo(tr.Right - 0.5f, tr.Top + 0.5f);
-                        path.LineTo(tr.Right - 0.5f, tabBottom + 0.5f);
-                        canvas.DrawPath(path, line);
-                    }
-                }
-                else if (live && hover.Kind == HitKind.Tab && hover.Target == tab)
-                    using (SKPaint fill = ControlPainter.Fill(s.HoverColor.WithAlpha((byte)110))) canvas.DrawRect(new SKRect(tr.Left, tr.Top, tr.Right, tabBottom), fill);
-                if (tab.Contextual != null)
-                    using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color)) canvas.DrawRect(new SKRect(tr.Left, tr.Top - 2, tr.Right, tr.Top + 1), band);
-                Color textColor = isSelected ? (tab.Contextual != null ? tab.Contextual.Color : s.SelectedTabTextColor) : s.TabTextColor;
-                using (SKPaint text = TextPaint(textColor, 0, SKTextAlign.Center))
-                    ControlPainter.DrawTextMiddle(canvas, tab.Header ?? "", tr.MidX, (tr.Top + tabBottom) / 2, text);
-            }
-            foreach (KeyValuePair<FigureCommand, SKRect> q in a.QuickAccess)
-            {
-                FigureCommand command = q.Key;
-                bool over = live && hover.Kind == HitKind.QuickAccess && hover.Target == command;
-                if (over || command.IsChecked == true) Highlight(canvas, q.Value, over && pressed.Kind == HitKind.QuickAccess ? s.PressedColor : over ? s.HoverColor : s.CheckedColor);
-                Color c = command.CanExecute ? s.TabTextColor : s.DisabledTextColor;
-                if (command.Icon != null) command.Icon.Draw(canvas, Inset(q.Value, (q.Value.Height - s.SmallIconSize) / 2), c);
-                else using (SKPaint text = TextPaint(c, s.FontSize - 1, SKTextAlign.Center)) ControlPainter.DrawTextMiddle(canvas, (command.Text ?? "?").Substring(0, 1), q.Value.MidX, q.Value.MidY, text);
-            }
-            if (live && hover.Kind == HitKind.Minimize) Highlight(canvas, a.Minimize, s.HoverColor);
-            Chevron(canvas, a.Minimize.MidX, a.Minimize.MidY, !isMinimized, s.TabTextColor);
+            RibbonStyle s = Style;
+            if (IsVertical) DrawRail(canvas, a, live);
+            else DrawTabRow(canvas, a, live);
 
             DrawGroups(canvas, a.Groups, live);
             if (!isMinimized) DrawOverflow(canvas, a, live);
@@ -1131,6 +1322,173 @@ namespace AtlasPlot.Widgets
                         ControlPainter.DrawTextMiddle(canvas, t.Tip, box.MidX, box.MidY, text);
                     }
                 }
+        }
+
+        // the tab row with the application button, the tabs, the quick access buttons and the minimize arrow, and the
+        // body under it (over it along the bottom)
+        private void DrawTabRow(SKCanvas canvas, Arrangement a, bool live)
+        {
+            RibbonStyle s = Style;
+            SKRect row = a.TabRow;
+            bool up = Side == DockSide.Bottom;
+            float tabTop = row.Top, tabBottom = row.Bottom;
+            float edge = up ? tabTop : tabBottom;   // the edge between the tabs and the body
+
+            using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(row, fill);
+            if (!isMinimized)
+                using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(a.Body, fill);
+            using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
+            {
+                canvas.DrawLine(row.Left, up ? edge - 0.5f : edge + 0.5f, row.Right, up ? edge - 0.5f : edge + 0.5f, line);
+                if (!isMinimized)
+                {
+                    float far = up ? a.Body.Top + 0.5f : a.Body.Bottom - 0.5f;
+                    canvas.DrawLine(row.Left, far, row.Right, far, line);
+                }
+            }
+
+            if (ApplicationMenu.Count > 0)
+            {
+                bool over = live && hover.Kind == HitKind.File;
+                using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
+                    canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
+                using (SKPaint text = TextPaint(s.AccentTextColor, 0, SKTextAlign.Center))
+                    ControlPainter.DrawTextMiddle(canvas, ApplicationMenuText, a.File.MidX, a.File.MidY, text);
+            }
+            RibbonTab selected = ShownSelectedTab();
+            foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
+            {
+                RibbonTab tab = t.Key;
+                SKRect tr = t.Value;
+                bool isSelected = tab == selected && (!isMinimized || popup == PopupKind.Body);
+                // the outer edge of the tab (its top, or its bottom along the bottom) and the tab joined to the body
+                float outer = up ? tr.Bottom : tr.Top;
+                SKRect joined = up ? new SKRect(tr.Left, edge - 1, tr.Right, tr.Bottom) : new SKRect(tr.Left, tr.Top, tr.Right, edge + 1);
+                if (tab.Contextual != null)
+                    using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color.WithAlpha((byte)40)))
+                        canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom + 2) : new SKRect(tr.Left, tr.Top - 2, tr.Right, edge), band);
+                if (isSelected)
+                {
+                    using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(joined, fill);
+                    using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
+                    using (var path = new SKPath())
+                    {
+                        float e = up ? edge - 0.5f : edge + 0.5f, o = up ? outer - 0.5f : outer + 0.5f;
+                        path.MoveTo(tr.Left + 0.5f, e);
+                        path.LineTo(tr.Left + 0.5f, o);
+                        path.LineTo(tr.Right - 0.5f, o);
+                        path.LineTo(tr.Right - 0.5f, e);
+                        canvas.DrawPath(path, line);
+                    }
+                }
+                else if (live && hover.Kind == HitKind.Tab && hover.Target == tab)
+                    using (SKPaint fill = ControlPainter.Fill(s.HoverColor.WithAlpha((byte)110)))
+                        canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom) : new SKRect(tr.Left, tr.Top, tr.Right, edge), fill);
+                if (tab.Contextual != null)
+                    using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color))
+                        canvas.DrawRect(up ? new SKRect(tr.Left, tr.Bottom - 1, tr.Right, tr.Bottom + 2) : new SKRect(tr.Left, tr.Top - 2, tr.Right, tr.Top + 1), band);
+                Color textColor = isSelected ? (tab.Contextual != null ? tab.Contextual.Color : s.SelectedTabTextColor) : s.TabTextColor;
+                using (SKPaint text = TextPaint(textColor, 0, SKTextAlign.Center))
+                    ControlPainter.DrawTextMiddle(canvas, tab.Header ?? "", tr.MidX, (tabTop + tabBottom) / 2, text);
+            }
+            DrawQuickAccess(canvas, a, live);
+            if (live && hover.Kind == HitKind.Minimize) Highlight(canvas, a.Minimize, s.HoverColor);
+            // the arrow points where the body goes when it is minimized: up for a ribbon on top
+            Chevron(canvas, a.Minimize.MidX, a.Minimize.MidY, up ? isMinimized : !isMinimized, s.TabTextColor);
+        }
+
+        private void DrawQuickAccess(SKCanvas canvas, Arrangement a, bool live)
+        {
+            RibbonStyle s = Style;
+            foreach (KeyValuePair<FigureCommand, SKRect> q in a.QuickAccess)
+            {
+                FigureCommand command = q.Key;
+                bool over = live && hover.Kind == HitKind.QuickAccess && hover.Target == command;
+                if (over || command.IsChecked == true) Highlight(canvas, q.Value, over && pressed.Kind == HitKind.QuickAccess ? s.PressedColor : over ? s.HoverColor : s.CheckedColor);
+                Color c = command.CanExecute ? s.TabTextColor : s.DisabledTextColor;
+                if (command.Icon != null) command.Icon.Draw(canvas, Inset(q.Value, (q.Value.Height - s.SmallIconSize) / 2), c);
+                else using (SKPaint text = TextPaint(c, s.FontSize - 1, SKTextAlign.Center)) ControlPainter.DrawTextMiddle(canvas, (command.Text ?? "?").Substring(0, 1), q.Value.MidX, q.Value.MidY, text);
+            }
+        }
+
+        // the rail of a ribbon on a side: the application button, the tabs (icon over title), the quick access
+        // buttons and the minimize arrow; and the panel of groups beside it
+        private void DrawRail(SKCanvas canvas, Arrangement a, bool live)
+        {
+            RibbonStyle s = Style;
+            SKRect rail = a.TabRow;
+            bool left = Side == DockSide.Left;
+            using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(rail, fill);
+            if (!isMinimized)
+                using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(a.Body, fill);
+            using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
+            {
+                float inner = left ? rail.Right - 0.5f : rail.Left + 0.5f;
+                canvas.DrawLine(inner, rail.Top, inner, rail.Bottom, line);
+                if (!isMinimized)
+                {
+                    float far = left ? a.Body.Right - 0.5f : a.Body.Left + 0.5f;
+                    canvas.DrawLine(far, rail.Top, far, rail.Bottom, line);
+                }
+            }
+            if (ApplicationMenu.Count > 0)
+            {
+                bool over = live && hover.Kind == HitKind.File;
+                using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
+                    canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
+                using (SKPaint text = TextPaint(s.AccentTextColor, 0, SKTextAlign.Center))
+                    ControlPainter.DrawTextMiddle(canvas, Fit(ApplicationMenuText, a.File.Width - 6, text), a.File.MidX, a.File.MidY, text);
+            }
+            RibbonTab selected = ShownSelectedTab();
+            foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs)
+            {
+                RibbonTab tab = t.Key;
+                SKRect tr = t.Value;
+                bool isSelected = tab == selected && (!isMinimized || popup == PopupKind.Body);
+                bool over = live && hover.Kind == HitKind.Tab && hover.Target == tab;
+                if (isSelected) Highlight(canvas, tr, s.CheckedColor);
+                else if (over) Highlight(canvas, tr, s.HoverColor);
+                Color mark = tab.Contextual != null ? tab.Contextual.Color : s.AccentColor;
+                if (isSelected || tab.Contextual != null)
+                    using (SKPaint bar = ControlPainter.Fill(isSelected ? mark : mark.WithAlpha((byte)120)))
+                    {
+                        // a bar on the edge toward the panel
+                        float x0 = left ? tr.Right - 3 : tr.Left;
+                        canvas.DrawRoundRect(new SKRoundRect(new SKRect(x0, tr.Top + 6, x0 + 3, tr.Bottom - 6), 1.5f), bar);
+                    }
+                Color textColor = isSelected ? (tab.Contextual != null ? tab.Contextual.Color : s.SelectedTabTextColor) : s.TabTextColor;
+                float L = RailIconSize;
+                if (tab.Icon != null)
+                {
+                    tab.Icon.Draw(canvas, new SKRect(tr.MidX - L / 2, tr.Top + 6, tr.MidX + L / 2, tr.Top + 6 + L), textColor);
+                    using (SKPaint text = TextPaint(textColor, s.FontSize - 1.5f, SKTextAlign.Center))
+                        canvas.DrawText(Fit(tab.Header ?? "", tr.Width - 6, text), tr.MidX, tr.Bottom - 7, text);
+                }
+                else
+                    using (SKPaint text = TextPaint(textColor, s.FontSize - 1, SKTextAlign.Center))
+                        ControlPainter.DrawTextMiddle(canvas, Fit(tab.Header ?? "", tr.Width - 6, text), tr.MidX, tr.MidY, text);
+            }
+            DrawQuickAccess(canvas, a, live);
+            if (live && hover.Kind == HitKind.Minimize) Highlight(canvas, a.Minimize, s.HoverColor);
+            // the arrow points where the panel goes when it is minimized
+            SideChevron(canvas, a.Minimize.MidX, a.Minimize.MidY, left != isMinimized, s.TabTextColor);
+        }
+
+        private float RailIconSize { get { return Math.Min(24, Style.LargeIconSize); } }
+
+        private static void SideChevron(SKCanvas canvas, float cx, float cy, bool pointsLeft, Color color)
+        {
+            using (SKPaint line = ControlPainter.Stroke(color, 1.4f))
+            using (var path = new SKPath())
+            {
+                float d = pointsLeft ? 2 : -2;
+                path.MoveTo(cx + d, cy - 4);
+                path.LineTo(cx - d, cy);
+                path.LineTo(cx + d, cy + 4);
+                line.StrokeCap = SKStrokeCap.Round;
+                line.StrokeJoin = SKStrokeJoin.Round;
+                canvas.DrawPath(path, line);
+            }
         }
 
         private static Color Lighten(Color c)
@@ -1199,6 +1557,7 @@ namespace AtlasPlot.Widgets
 
         private void DrawGroups(SKCanvas canvas, List<GroupLayout> groups, bool live)
         {
+            if (IsVertical) { DrawSideGroups(canvas, groups, live); return; }
             RibbonStyle s = Style;
             foreach (GroupLayout g in groups)
             {
@@ -1222,20 +1581,52 @@ namespace AtlasPlot.Widgets
                 foreach (ItemBox box in g.Items) DrawItem(canvas, box, live);
                 using (SKPaint text = TextPaint(s.GroupHeaderColor, s.FontSize - 1, SKTextAlign.Center))
                     ControlPainter.DrawTextMiddle(canvas, g.Group.Header ?? "", (gr.Left + (g.Group.Launcher != null ? gr.Right - 14 : gr.Right)) / 2, gr.Bottom - HeaderHeight / 2 - 2, text);
-                if (g.Group.Launcher != null)
+                if (g.Group.Launcher != null) DrawLauncher(canvas, g, live);
+            }
+        }
+
+        private void DrawLauncher(SKCanvas canvas, GroupLayout g, bool live)
+        {
+            RibbonStyle s = Style;
+            SKRect l = g.Launcher;
+            if (live && hover.Kind == HitKind.Launcher && hover.Target == g.Group) Highlight(canvas, l, s.HoverColor);
+            using (SKPaint line = ControlPainter.Stroke(s.GroupHeaderColor, 1))
+            {
+                float m = 3.5f;
+                canvas.DrawLine(l.Left + m, l.Top + m, l.Right - m, l.Top + m, line);
+                canvas.DrawLine(l.Left + m, l.Top + m, l.Left + m, l.Bottom - m, line);
+                canvas.DrawLine(l.MidX - 1, l.MidY - 1, l.Right - m, l.Bottom - m, line);
+                canvas.DrawLine(l.Right - m - 3, l.Bottom - m, l.Right - m, l.Bottom - m, line);
+                canvas.DrawLine(l.Right - m, l.Bottom - m - 3, l.Right - m, l.Bottom - m, line);
+            }
+        }
+
+        // the groups of a side panel: a header on top of each (or the folded group's whole row), a line under it
+        private void DrawSideGroups(SKCanvas canvas, List<GroupLayout> groups, bool live)
+        {
+            RibbonStyle s = Style;
+            foreach (GroupLayout g in groups)
+            {
+                SKRect gr = g.Rect;
+                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1))
+                    canvas.DrawLine(gr.Left + 6, gr.Bottom + 0.5f, gr.Right - 6, gr.Bottom + 0.5f, line);
+                if (g.Folded)
                 {
-                    SKRect l = g.Launcher;
-                    if (live && hover.Kind == HitKind.Launcher && hover.Target == g.Group) Highlight(canvas, l, s.HoverColor);
-                    using (SKPaint line = ControlPainter.Stroke(s.GroupHeaderColor, 1))
-                    {
-                        float m = 3.5f;
-                        canvas.DrawLine(l.Left + m, l.Top + m, l.Right - m, l.Top + m, line);
-                        canvas.DrawLine(l.Left + m, l.Top + m, l.Left + m, l.Bottom - m, line);
-                        canvas.DrawLine(l.MidX - 1, l.MidY - 1, l.Right - m, l.Bottom - m, line);
-                        canvas.DrawLine(l.Right - m - 3, l.Bottom - m, l.Right - m, l.Bottom - m, line);
-                        canvas.DrawLine(l.Right - m, l.Bottom - m - 3, l.Right - m, l.Bottom - m, line);
-                    }
+                    bool open = popup == PopupKind.Group && popupOwner == g.Group;
+                    bool over = live && hover.Kind == HitKind.Folded && hover.Target == g.Group;
+                    var face = new SKRect(gr.Left + 3, gr.Top + 3, gr.Right - 3, gr.Bottom - 3);
+                    if (open || over) Highlight(canvas, face, open ? s.PressedColor : s.HoverColor);
+                    IconSource icon = g.Group.Icon ?? g.Group.Items.Select(i => i.Icon).FirstOrDefault(i => i != null);
+                    float S = s.SmallIconSize, x = face.Left + 6;
+                    if (icon != null) { icon.Draw(canvas, new SKRect(x, face.MidY - S / 2, x + S, face.MidY + S / 2), s.TextColor); x += S + 6; }
+                    using (SKPaint text = TextPaint(s.TextColor)) ControlPainter.DrawTextMiddle(canvas, g.Group.Header ?? "", x, face.MidY, text);
+                    SideChevron(canvas, face.Right - 9, face.MidY, Side == DockSide.Right, s.TextColor);
+                    continue;
                 }
+                using (SKPaint text = TextPaint(s.GroupHeaderColor, s.FontSize - 1))
+                    ControlPainter.DrawTextMiddle(canvas, g.Group.Header ?? "", gr.Left + 7, gr.Top + HeaderHeight / 2 + 1, text);
+                foreach (ItemBox box in g.Items) DrawItem(canvas, box, live);
+                if (g.Group.Launcher != null) DrawLauncher(canvas, g, live);
             }
         }
 
@@ -1247,7 +1638,11 @@ namespace AtlasPlot.Widgets
             Color text = item.IsEnabled ? s.TextColor : s.DisabledTextColor;
             if (item is RibbonSeparator)
             {
-                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawLine(br.MidX, br.Top + 2, br.MidX, br.Bottom - 2, line);
+                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1))
+                {
+                    if (br.Width > br.Height) canvas.DrawLine(br.Left + 2, br.MidY, br.Right - 2, br.MidY, line);   // in a side panel
+                    else canvas.DrawLine(br.MidX, br.Top + 2, br.MidX, br.Bottom - 2, line);
+                }
                 return;
             }
             var control = item as RibbonControl;
