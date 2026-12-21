@@ -161,7 +161,7 @@ Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var dialog = new Dialog("Add a series", "Find the quantity to plot.", "Add", "Cancel");
 var search = new SearchBox("Find a series…");
-search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Thrust", "Velocity" });
+search.Items.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity" });
 dialog.Add(search);
 dialog.Show(figure);
 
