@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Plot3D.Plottables;
@@ -483,6 +484,87 @@ namespace AtlasPlot.Cookbook.Pages
             ScottPlot.PixelRect r = tree.ItemRect(post);
             Simulate.Click(input, Center(r));                                               // selects "Post"
             Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
+        }
+
+        // icons drawn for this example, as SVG text
+        private const string FolderSvg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+            + "<path d='M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z' fill='#E8A93B'/>"
+            + "<path d='M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z' fill='#F7C75A'/></svg>";
+
+        private const string OpenFolderSvg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+            + "<path d='M2 6a2 2 0 0 1 2-2h5l2 2h8a2 2 0 0 1 2 2v2H6.5a2 2 0 0 0-1.9 1.4L2 18z' fill='#E8A93B'/>"
+            + "<path d='M4.6 11.4A2 2 0 0 1 6.5 10H22a1 1 0 0 1 .95 1.3l-2.3 7.3A2 2 0 0 1 18.7 20H3a1 1 0 0 1-.95-1.3z' fill='#F7C75A'/></svg>";
+
+        // a page with a folded corner, a colored band and a mark of its type
+        private static IconSource FileIcon(string band, string mark)
+        {
+            return IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+                + "<path d='M5 2h10l5 5v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z' fill='#FFFFFF' stroke='#9AA3AF' stroke-width='1'/>"
+                + "<path d='M15 2v5h5' fill='#E5E7EB' stroke='#9AA3AF' stroke-width='1' stroke-linejoin='round'/>"
+                + "<rect x='4' y='13' width='12' height='7' rx='1' fill='" + band + "'/>" + mark + "</svg>");
+        }
+
+        [Recipe("A file explorer", "An example only (made with no file system): a TreeView with columns, as Windows Explorer shows a folder in details view. Each ViewItem has an Icon, here SVG text, and folders also an ExpandedIcon, shown while they are open; the columns hold the metadata (date modified, type, size), sizes aligned right. A double click or the arrow opens a folder; the bar above shows the path of the selected item.")]
+        public static void FileExplorer(Figure figure)
+        {
+            IconSource folder = IconSource.FromSvg(FolderSvg), open = IconSource.FromSvg(OpenFolderSvg);
+            IconSource text = FileIcon("#6B7280", "<path d='M6 15.5h8M6 17.5h6' stroke='#fff' stroke-width='1'/>");
+            IconSource csv = FileIcon("#16A34A", "<path d='M6 15h8M6 17.5h8M10 13.5v6' stroke='#fff' stroke-width='0.9'/>");
+            IconSource image = FileIcon("#7C3AED", "<path d='M5.5 19l3-3.2 2 2 2-1.6 2 2.8z' fill='#fff'/><circle cx='12.8' cy='14.8' r='1' fill='#fff'/>");
+            IconSource pdf = FileIcon("#DC2626", "<path d='M6 15.5h8M6 17.5h5' stroke='#fff' stroke-width='1.2'/>");
+            IconSource code = FileIcon("#2563EB", "<path d='M8.5 14.5l-2 2 2 2M11.5 14.5l2 2-2 2' fill='none' stroke='#fff' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/>");
+
+            var tree = new TreeView();
+            tree.Style.IconSize = 18;
+            tree.Columns.Add(new ViewColumn("Name"));
+            tree.Columns.Add(new ViewColumn("Date modified", 140));
+            tree.Columns.Add(new ViewColumn("Type", 135));
+            tree.Columns.Add(new ViewColumn("Size", 85, alignRight: true));
+
+            Func<ViewItem, string, string, ViewItem> dir = (parent, name, date) =>
+            {
+                var item = new ViewItem(name, date, "File folder", "") { Icon = folder, ExpandedIcon = open };
+                if (parent == null) tree.Items.Add(item); else parent.Add(item);
+                return item;
+            };
+            Func<ViewItem, string, string, string, string, IconSource, ViewItem> file = (parent, name, date, type, size, icon) =>
+                parent.Add(new ViewItem(name, date, type, size) { Icon = icon });
+
+            ViewItem project = dir(null, "Wind tunnel 2026", "12/18/2026 16:42");
+            project.IsExpanded = true;
+            ViewItem data = dir(project, "Data", "12/18/2026 16:40");
+            data.IsExpanded = true;
+            ViewItem runs = dir(data, "Runs", "12/17/2026 09:15");
+            file(runs, "run_001.csv", "12/15/2026 10:03", "CSV file", "1,284 KB", csv);
+            file(runs, "run_002.csv", "12/15/2026 10:41", "CSV file", "1,311 KB", csv);
+            file(data, "calibration.csv", "12/12/2026 14:20", "CSV file", "48 KB", csv);
+            file(data, "sensors.txt", "12/10/2026 08:55", "Text document", "3 KB", text);
+            ViewItem figures = dir(project, "Figures", "12/18/2026 16:41");
+            figures.IsExpanded = true;
+            file(figures, "lift_curve.png", "12/18/2026 16:41", "PNG image", "212 KB", image);
+            file(figures, "pressure_map.png", "12/18/2026 16:39", "PNG image", "540 KB", image);
+            dir(project, "Scripts", "12/16/2026 11:02").Add(new ViewItem("analysis.py", "12/16/2026 11:02", "Python file", "9 KB") { Icon = code });
+            file(project, "report.pdf", "12/18/2026 17:05", "PDF document", "2,906 KB", pdf);
+            file(project, "notes.txt", "12/14/2026 19:30", "Text document", "1 KB", text);
+            dir(null, "Archive", "11/30/2026 12:00").Add(new ViewItem("2025.zip", "11/30/2026 12:00", "Compressed folder", "88,120 KB") { Icon = text });
+
+            var path = new TextLabel("Wind tunnel 2026") { FontSize = 13 };
+            figure.Add(path, new FigureRect(0.02, 0.01, 0.96, 0.07));
+            figure.Add(tree, new FigureRect(0.02, 0.08, 0.96, 0.9));
+
+            // the path of the selected item, as in the address bar
+            tree.SelectionChanged += (sender, e) =>
+            {
+                var names = new System.Collections.Generic.List<string>();
+                for (ViewItem item = tree.SelectedItem; item != null; item = Parent(tree, item)) names.Insert(0, item.Text);
+                path.Text = string.Join("  >  ", names);   // redrawn with the click that selected it
+            };
+            tree.SelectedItem = tree.AllItems.First(i => i.Text == "lift_curve.png");
+        }
+
+        private static ViewItem Parent(TreeView tree, ViewItem child)
+        {
+            return tree.AllItems.FirstOrDefault(i => i.Children.Contains(child));
         }
 
         [Recipe("Choices: segmented, combo box, radio", "Three ways to choose one option. SegmentedControl is a row of segments with a thumb that slides to the chosen one (SegmentedStyle presets Ios, Accent, Outline, Dark). ComboBox shows the chosen option and drops a menu of the others (here the colormap; the mouse is on Turbo). RadioGroup is a column (or row) of radio buttons (here the interpolation). Each raises SelectionChanged.")]

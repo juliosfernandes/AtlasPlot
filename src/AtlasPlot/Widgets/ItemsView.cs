@@ -252,6 +252,7 @@ namespace AtlasPlot.Widgets
                 x += size + s.PaddingX * 0.75f;
             }
             if (item.Swatch.HasValue) x += 12 + s.PaddingX * 0.75f;
+            if (item.Icon != null || item.ExpandedIcon != null) x += s.IconSize + s.PaddingX * 0.6f;
             textLeft = x;
         }
 
@@ -636,6 +637,9 @@ namespace AtlasPlot.Widgets
             }
 
             Color main = !item.IsEnabled ? s.DisabledTextColor : item.IsSelected ? s.SelectedTextColor : s.TextColor;
+            Icons.IconSource icon = item.IsExpanded && item.ExpandedIcon != null ? item.ExpandedIcon : item.Icon ?? item.ExpandedIcon;
+            if (icon != null)
+                icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main);
             text.Color = ControlPainter.Sk(main);
             DrawCell(canvas, item.Text, x, edges[1] - s.PaddingX, row.MidY, false, text);
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : item.IsSelected ? s.SelectedTextColor : s.SecondaryTextColor);
