@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
+using AtlasPlot.OpenGL;
 using AtlasPlot.Skia;
 using AtlasPlot.Widgets;
 using SkiaSharp;
@@ -14,9 +15,12 @@ namespace AtlasPlot.WinForms.Native
 {
     /// <summary>
     /// A native window (<see cref="NativeForm"/>, Win32 alone, no Windows Forms) showing a <see cref="AtlasPlot.Figure"/>,
-    /// drawn by Skia: interactive as <see cref="FigureControl"/> (the mouse, the wheel and the keyboard go to the
-    /// figure, its cursors show), with the figure's own context menu (Save image…, Copy image), animation players that
-    /// play, export with a progress over the frozen frame and go fullscreen, and text fields that edit themselves.
+    /// drawn as <see cref="FigureControl"/> draws it: with OpenGL (a WGL context of its own, OpenGL 3.3) where the
+    /// machine has it, the 3D axes on the GPU, else with Skia (<see cref="FigureRendering"/>). Interactive as the
+    /// control (the mouse, the wheel and the keyboard go to the figure, its cursors show), with the figure's own context
+    /// menu (Save image…, Copy image), animation players that play, export (on the GPU with OpenGL) with a progress over
+    /// the frozen frame and go fullscreen, and text fields edited in Windows' RichEdit control over them
+    /// (<see cref="NativeTextEditing"/>).
     /// <see cref="UseFigureTitleBar"/> replaces the window's title bar with a <see cref="TitleBar"/> drawn in the
     /// figure, keeping Windows' resizing, snapping and minimizing.
     /// <code>
@@ -45,11 +49,19 @@ namespace AtlasPlot.WinForms.Native
         private bool fullscreen;
         private IntPtr savedStyle;
         private Win32.WINDOWPLACEMENT savedPlacement;
+        private WglSurface gl;
+        private GlFigureRenderer glRenderer;
+        private NativeTextEditor editor;
 
-        /// <summary>A window showing <paramref name="figure"/> (a new empty one when null), hidden until <see cref="NativeForm.Show"/>.</summary>
-        public FigureForm(string text = "AtlasPlot", int width = 900, int height = 650, Figure figure = null)
+        /// <summary>
+        /// A window showing <paramref name="figure"/> (a new empty one when null), drawn as <paramref name="rendering"/>
+        /// says, hidden until <see cref="NativeForm.Show"/>.
+        /// </summary>
+        public FigureForm(string text = "AtlasPlot", int width = 900, int height = 650, Figure figure = null, FigureRendering rendering = FigureRendering.Auto)
             : base(text, width, height)
         {
+            Rendering = rendering;
+            if (rendering != FigureRendering.Skia) StartOpenGL();
             host = new FigureHost(figure ?? new Figure());
             cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(32512));
             host.RedrawRequested += (s, e) => Invalidate();
@@ -58,6 +70,9 @@ namespace AtlasPlot.WinForms.Native
             host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
             host.ExportProgressChanged += (s, e) => Invalidate();
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            host.TextEditStarted += (s, session) => { if (NativeTextEditing) BeginEdit(session); };
+            host.RedrawRequested += (s, e) => { if (editor != null) editor.Place(); };
+            host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
@@ -78,8 +93,23 @@ namespace AtlasPlot.WinForms.Native
         /// <summary>False to show no context menu on a right click.</summary>
         public bool ShowContextMenu { get; set; } = true;
 
-        /// <summary>How the figure is drawn: always "Skia" in a native window.</summary>
-        public string RendererInfo { get { return "Skia"; } }
+        /// <summary>How it was asked to draw.</summary>
+        public FigureRendering Rendering { get; private set; }
+
+        /// <summary>How the figure is drawn: "OpenGL" with the version and the GPU, or "Skia".</summary>
+        public string RendererInfo { get; private set; } = "Skia";
+
+        /// <summary>True while it draws with OpenGL.</summary>
+        public bool IsOpenGL { get { return gl != null; } }
+
+        /// <summary>Why OpenGL was given up for Skia, or null.</summary>
+        public string FallbackReason { get; private set; }
+
+        /// <summary>
+        /// True (the default) to edit the figure's text fields in Windows' RichEdit control over them (undo, word
+        /// selection, the clipboard, input methods); false to let the fields edit themselves.
+        /// </summary>
+        public bool NativeTextEditing { get; set; } = true;
 
         /// <summary>The frames drawn so far.</summary>
         public long FrameCount { get; private set; }
@@ -109,6 +139,11 @@ namespace AtlasPlot.WinForms.Native
                 int w = ClientWidth, h = ClientHeight;
                 if (w <= 0 || h <= 0) return;
                 if (!host.IsExporting && frozen != null) { frozen.Dispose(); frozen = null; }
+                if (gl != null && !host.IsExporting)
+                {
+                    PaintOpenGL(w, h);
+                    return;
+                }
                 if (host.IsExporting && pixels != IntPtr.Zero && w == pixelWidth && h == pixelHeight) DrawExportProgress(w, h);
                 else Render(w, h);
                 var header = new Win32.BITMAPINFOHEADER
@@ -124,6 +159,63 @@ namespace AtlasPlot.WinForms.Native
                 System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex);
             }
             finally { Win32.EndPaint(Handle, ref ps); }
+        }
+
+        private void StartOpenGL()
+        {
+            try
+            {
+                gl = WglSurface.Create(Handle);
+                if (!GL.IsLoaded) GL.Load(WglSurface.GetProcAddress);
+                string version = GL.GetString(0x1F02) ?? "";
+                int major, minor;
+                string[] parts = version.Split(' ')[0].Split('.');
+                if (parts.Length < 2 || !int.TryParse(parts[0], out major) || !int.TryParse(parts[1], out minor) || major < 3 || (major == 3 && minor < 3))
+                    throw new NotSupportedException("OpenGL 3.3 is needed, the driver has " + version);
+                glRenderer = new GlFigureRenderer(WglSurface.GetProcAddress);
+                RendererInfo = "OpenGL " + version + ", " + GL.GetString(0x1F01);
+            }
+            catch (Exception ex) { FallBackToSkia(ex); }
+        }
+
+        private void FallBackToSkia(Exception reason)
+        {
+            LastRenderError = reason;
+            FallbackReason = reason.Message;
+            System.Diagnostics.Trace.WriteLine("AtlasPlot: OpenGL unavailable, drawing with Skia: " + reason.Message);
+            if (glRenderer != null) { try { gl.MakeCurrent(); glRenderer.Dispose(); } catch (Exception) { } }
+            glRenderer = null;
+            if (gl != null) gl.Dispose();
+            gl = null;
+            RendererInfo = "Skia";
+        }
+
+        private void PaintOpenGL(int w, int h)
+        {
+            try
+            {
+                gl.MakeCurrent();
+                host.PrepareFrame();
+                glRenderer.Render(Figure, w, h, 0);
+                gl.SwapBuffers();
+                LastRenderError = null;
+                FrameCount++;
+            }
+            catch (Exception ex)
+            {
+                if (FrameCount == 0) { FallBackToSkia(ex); Invalidate(); return; }   // it never worked: Skia
+                LastRenderError = ex;
+                System.Diagnostics.Trace.WriteLine("AtlasPlot: frame failed: " + ex);
+            }
+        }
+
+        // a video export draws its frames on the GPU when the window draws with OpenGL: on the export's thread, in the
+        // window's context, which the window leaves alone meanwhile (it shows the frozen frame drawn by Skia)
+        private IExportFrameRenderer CreateGlExportRenderer(Figure figure, int width, int height)
+        {
+            WglSurface surface = gl;
+            if (surface == null || glRenderer == null) return null;   // Skia
+            return new GlExportRenderer(figure, width, height, surface.MakeCurrent, surface.Release, WglSurface.GetProcAddress);
         }
 
         // the figure into the window's pixels, with Skia
@@ -261,6 +353,9 @@ namespace AtlasPlot.WinForms.Native
                     return IntPtr.Zero;
                 case Win32.WM_SYSCHAR:
                     return IntPtr.Zero;   // no beep for Alt+letter: the figure's key tips use them
+                case 0x0111:   // WM_COMMAND: the text editor's changes
+                    if (editor != null && editor.Command(wParam, lParam)) return IntPtr.Zero;
+                    break;
                 case Win32.WM_KILLFOCUS:
                     host.Input.Reset();
                     break;
@@ -317,6 +412,15 @@ namespace AtlasPlot.WinForms.Native
         {
             if (Handle != IntPtr.Zero) Win32.KillTimer(Handle, new IntPtr(TimerId));
             if (host.IsExporting) host.CancelExport();
+            EndEdit();
+            if (gl != null)
+            {
+                try { gl.MakeCurrent(); if (glRenderer != null) glRenderer.Dispose(); }
+                catch (Exception) { }
+                glRenderer = null;
+                gl.Dispose();
+                gl = null;
+            }
             frameCache.Dispose();
             if (frozen != null) { frozen.Dispose(); frozen = null; }
             if (pixels != IntPtr.Zero) { Marshal.FreeHGlobal(pixels); pixels = IntPtr.Zero; }
@@ -427,6 +531,31 @@ namespace AtlasPlot.WinForms.Native
 
         #endregion
 
+        #region Text editing
+
+        private void BeginEdit(TextEditSession session)
+        {
+            EndEdit();
+            try { editor = new NativeTextEditor(this, session); }
+            catch (Exception ex)
+            {
+                // no RichEdit (a stripped Windows): the field edits itself
+                System.Diagnostics.Trace.WriteLine("AtlasPlot: native text editing unavailable: " + ex.Message);
+                return;
+            }
+            session.Ended += (s, e) => NativeApplication.BeginInvoke(() => { if (editor != null && editor.Session == session) EndEdit(); });
+        }
+
+        private void EndEdit()
+        {
+            NativeTextEditor e = editor;
+            editor = null;
+            if (e != null) e.Dispose();
+            Invalidate();
+        }
+
+        #endregion
+
         #region Menu, images and export
 
         // the figure's own menu, drawn in it
@@ -483,6 +612,12 @@ namespace AtlasPlot.WinForms.Native
         /// </summary>
         public Task ExportAnimationAsync(PlayerOverlay overlay, string path)
         {
+            if (gl != null && !host.IsExporting)
+            {
+                // the frame shown meanwhile, drawn by Skia now (the context goes to the export's thread)
+                Render(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight));
+                gl.Release();
+            }
             Task export = host.ExportAsync(overlay, path, Math.Max(2, ClientWidth), Math.Max(2, ClientHeight), a => NativeApplication.BeginInvoke(a));
             export.ContinueWith(t => NativeApplication.BeginInvoke(() =>
                     NativeDialogs.ShowMessage(this, "The export failed:\n" + t.Exception.GetBaseException().Message, "Export", true)),

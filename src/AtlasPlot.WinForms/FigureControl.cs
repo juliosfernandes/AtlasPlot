@@ -16,22 +16,6 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.WinForms
 {
-    /// <summary>How a <see cref="FigureControl"/> draws its figure.</summary>
-    public enum FigureRendering
-    {
-        /// <summary>OpenGL when the machine has OpenGL 3.3, otherwise Skia (the default).</summary>
-        Auto,
-
-        /// <summary>
-        /// 3D axes on the GPU, everything else drawn by Skia and composited as textures. Falls back to Skia, with
-        /// <see cref="FigureControl.LastRenderError"/> telling why, if OpenGL 3.3 is not available.
-        /// </summary>
-        OpenGL,
-
-        /// <summary>Everything with Skia on the CPU, the same drawing as the image files. Works everywhere.</summary>
-        Skia,
-    }
-
     /// <summary>
     /// Windows Forms control that shows a <see cref="AtlasPlot.Figure"/>: one control for 2D, 3D and mixed figures,
     /// interactive (mouse and keyboard go to <see cref="AtlasPlot.Figure.Input"/>, the figure's <see cref="UserInputProcessor"/>), with

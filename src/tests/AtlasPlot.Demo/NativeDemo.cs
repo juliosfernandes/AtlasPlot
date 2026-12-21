@@ -11,7 +11,7 @@ namespace AtlasPlot.Demo
     /// <summary>
     /// A recipe in a native window (AtlasPlot.WinForms.Native: Win32 alone, no Windows Forms):
     /// <c>--native [recipe-slug] [titlebar]</c> opens it, with the figure's own title bar when asked;
-    /// <c>--native-smoke out.png</c> is the CI's check of the native window.
+    /// <c>--native-smoke out.png [Auto|OpenGL|Skia]</c> is the CI's check of the native window.
     /// </summary>
     internal static class NativeDemo
     {
@@ -23,6 +23,7 @@ namespace AtlasPlot.Demo
             Recipe recipe = Recipes.All.FirstOrDefault(r => r.Slug == slug) ?? Recipes.All.First(r => r.Slug == Start);
             var form = new FigureForm("AtlasPlot · " + recipe.Title, 1100, 760, recipe.CreateFigure());
             if (args.Contains("titlebar")) form.UseFigureTitleBar();
+            form.Text += " · " + form.RendererInfo;
             NativeApplication.Run(form);
             return 0;
         }
@@ -30,11 +31,15 @@ namespace AtlasPlot.Demo
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+
         private static IntPtr At(int x, int y) { return new IntPtr((y << 16) | (x & 0xFFFF)); }
 
         /// <summary>
         /// Opens the first demo figure in a FigureForm, then, from an async method that must come back to the window's
-        /// thread: moves the mouse over it and right-clicks (the figure's menu must open, Escape closes it), captures the
+        /// thread: moves the mouse over it and right-clicks (the figure's menu must open, Escape closes it), focuses a
+        /// text field (the RichEdit editor must appear, take typed text to the field and go with Enter), captures the
         /// window from the screen into out.png and compares it with the figure drawn by Skia, and closes. The report
         /// goes to out.txt; exit code 1 when something failed.
         /// </summary>
@@ -43,7 +48,11 @@ namespace AtlasPlot.Demo
             string path = args.Length > 1 ? args[1] : "native.png";
             string report = System.IO.Path.ChangeExtension(path, ".txt");
             Recipe recipe = Recipes.All.First(r => r.Slug == Start);
-            var form = new FigureForm("AtlasPlot · native smoke test", 1000, 700, recipe.CreateFigure());
+            var rendering = args.Length > 2 ? (WinForms.FigureRendering)Enum.Parse(typeof(WinForms.FigureRendering), args[2]) : WinForms.FigureRendering.Auto;
+            Figure figure = recipe.CreateFigure();
+            var field = new Widgets.TextField("Name", "abc");
+            figure.Add(field, new FigureRect(0.02, 0.92, 0.25, 0.06));
+            var form = new FigureForm("AtlasPlot · native smoke test", 1000, 700, figure, rendering);
             form.Bounds = new NativeRect(0, 0, 1000, 700);
             int result = 1;
             string text = "";
@@ -65,13 +74,34 @@ namespace AtlasPlot.Demo
                     PostMessage(form.Handle, 0x2A3, IntPtr.Zero, IntPtr.Zero);   // WM_MOUSELEAVE
                     await Task.Delay(500);
                     bool menuClosed = !form.Figure.Elements.OfType<Widgets.PopupMenu>().Any();
+
+                    // the text editor: focused from code, typed into, submitted
+                    field.Focus();
+                    await Task.Delay(300);
+                    IntPtr edit = FindWindowEx(form.Handle, IntPtr.Zero, "RICHEDIT50W", null);
+                    if (edit != IntPtr.Zero)
+                    {
+                        const uint EM_SETSEL = 0xB1, WM_CHAR = 0x102;
+                        PostMessage(edit, EM_SETSEL, new IntPtr(3), new IntPtr(3));
+                        foreach (char c in "-déf") PostMessage(edit, WM_CHAR, new IntPtr(c), IntPtr.Zero);
+                        await Task.Delay(200);
+                    }
+                    string typed = field.Text;
+                    if (edit != IntPtr.Zero) PostMessage(edit, WM_KEYDOWN, new IntPtr(0x0D), IntPtr.Zero);
+                    await Task.Delay(300);
+                    bool editorGone = FindWindowEx(form.Handle, IntPtr.Zero, "RICHEDIT50W", null) == IntPtr.Zero;
                     double difference = Compare(form, path);
-                    text = "frames: " + form.FrameCount + "\r\n"
+                    text = "renderer: " + form.RendererInfo + "\r\n"
+                        + "fallback: " + (form.FallbackReason ?? "none") + "\r\n"
+                        + "frames: " + form.FrameCount + "\r\n"
                         + "last error: " + (form.LastRenderError == null ? "none" : form.LastRenderError.Message) + "\r\n"
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
+                        + "text editor: " + (edit != IntPtr.Zero ? "shown" : "NOT shown") + ", field after typing: \"" + typed + "\", gone after Enter: " + editorGone + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture,
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
-                    result = form.FrameCount > 0 && form.LastRenderError == null && menu && menuClosed && difference <= 12 ? 0 : 1;
+                    bool fellBack = rendering == WinForms.FigureRendering.OpenGL && !form.IsOpenGL;
+                    result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
+                        && edit != IntPtr.Zero && typed == "abc-déf" && editorGone && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);

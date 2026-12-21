@@ -81,9 +81,13 @@ deletes the file begun.
 Windows Forms: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
 synchronization context, so `await` comes back to the window's thread), `NativeForm` is the window (title, size,
 state, `Closing`, `Closed`, `Resize`, and `WndProc` to override for any message) and `FigureForm` draws the figure
-into it with Skia. Input, cursors, the figure's own context menu (save and copy image through Windows' dialogs and
-clipboard), animation players, export and fullscreen work as in the control, and `UseFigureTitleBar()` replaces the
-window's title bar with a `TitleBar` drawn in the figure while Windows still resizes, snaps and minimizes it.
+into it as the control does: with OpenGL 3.3 through a WGL context of its own (no OpenTK), else with Skia
+(`FigureRendering`, `RendererInfo`, `FallbackReason`). Input, cursors, the figure's own context menu (save and copy
+image through Windows' dialogs and clipboard), animation players, export (on the GPU with OpenGL) and fullscreen work
+as in the control. Text fields are edited in Windows' RichEdit control laid over them, in their font and colors:
+undo and redo in many steps, selection by word, Ctrl+Backspace, the clipboard as plain text, input methods
+(`NativeTextEditing = false` lets the fields edit themselves). `UseFigureTitleBar()` replaces the window's title bar
+with a `TitleBar` drawn in the figure while Windows still resizes, snaps and minimizes it.
 `NativeDialogs` has the file dialogs, message boxes and the clipboard. The WinForms demo opens any recipe this way
 with `--native [recipe-slug] [titlebar]`.
 
