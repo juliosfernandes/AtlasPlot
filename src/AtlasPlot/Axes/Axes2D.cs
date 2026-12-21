@@ -491,5 +491,21 @@ namespace AtlasPlot
             if (SharedX != null) InitializeLink(SharedX, true);
             if (SharedY != null) InitializeLink(SharedY, false);
         }
+
+        /// <summary>
+        /// Autoscales from <paramref name="pixel"/> (a middle click, the A key): over an axis (its tick labels or its
+        /// label), that axis only fits its data; anywhere else, every axis does, as <see cref="AutoScale()"/>.
+        /// </summary>
+        public void AutoScale(Pixel pixel)
+        {
+            EnsureLaidOut();
+            AxesPartHit part = PartAt(pixel);
+            if (!part.IsAxis || part.Axis == null) { AutoScale(); return; }
+            var x = part.Axis as ScottPlot.IXAxis;
+            var y = part.Axis as ScottPlot.IYAxis;
+            if (x != null) Plot.Axes.AutoScaleX(x);
+            else if (y != null) Plot.Axes.AutoScaleY(y);
+            PushLimits();
+        }
     }
 }

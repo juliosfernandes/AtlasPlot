@@ -270,6 +270,21 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
         }
 
+        [Recipe("Autoscale one axis", "A middle click (or the A key) over an axis, on its tick labels or its label, fits that axis only to the data; anywhere else it fits them all. Here both axes were zoomed in, then a middle click on the left axis: Y shows all the data again, X stays zoomed.")]
+        public static void AutoScaleOneAxis(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            axes.Plot.Axes.Left.Label.Text = "amplitude";
+            axes.Plot.Axes.SetLimits(60, 110, 0.5, 2);
+
+            var input = figure.Input;
+            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+            Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
+            input.Process(new MiddleMouseDown(overLeftAxis));
+            input.Process(new MiddleMouseUp(overLeftAxis));
+        }
+
         [Recipe("Zoom in one direction", "A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.")]
         public static void ZoomOneDirection(Figure figure)
         {
