@@ -59,6 +59,9 @@ namespace AtlasPlot.Native
         private TouchGestures touch;
         private int wheelDelta;   // a high-precision wheel's part of a notch, kept for the next message
         private float scale = 1;  // the screen's pixels per figure pixel (DpiScale)
+        private float drawScale = 1;  // the pixels per figure pixel drawn by Skia (at most MaxLayerScale), stretched to the screen's
+        private bool vsync;
+        private bool allowFileDrop;
 
         /// <summary>
         /// A window showing <paramref name="figure"/> (a new empty one when null), drawn as <paramref name="rendering"/>
@@ -129,6 +132,49 @@ namespace AtlasPlot.Native
         /// <summary>Schedules a repaint (call it after changing the figure).</summary>
         public void Redraw() { host.RequestRedraw(); }
 
+        /// <summary>
+        /// The most pixels per figure pixel drawn on the CPU (default 2): the Skia layers with OpenGL, everything with
+        /// Skia. On a 4K screen at 250% or 300% the figure is drawn at twice its size and stretched, which keeps the
+        /// frames fast; the 3D axes on the GPU always have the screen's full resolution. 0 or less: no limit.
+        /// </summary>
+        public float MaxLayerScale { get; set; } = 2;
+
+        private float CpuScale { get { return MaxLayerScale > 0 ? Math.Min(scale, MaxLayerScale) : scale; } }
+
+        /// <summary>
+        /// True to show each frame at the screen's refresh (no tearing in animations, at most its rate), with OpenGL;
+        /// false (the default) to show it at once. Skia frames are copied to the window, which does not tear.
+        /// </summary>
+        public bool VSync
+        {
+            get { return vsync; }
+            set
+            {
+                vsync = value;
+                if (gl != null) { gl.MakeCurrent(); gl.SetVSync(value); }
+            }
+        }
+
+        /// <summary>True to take files dragged from the Explorer and dropped on the window (<see cref="FilesDropped"/>).</summary>
+        public bool AllowFileDrop
+        {
+            get { return allowFileDrop; }
+            set
+            {
+                allowFileDrop = value;
+                if (Handle != IntPtr.Zero) Win32.DragAcceptFiles(Handle, value);
+            }
+        }
+
+        /// <summary>Raised when files are dropped on the window (with <see cref="AllowFileDrop"/>): their paths and where.</summary>
+        public event EventHandler<NativeFilesEventArgs> FilesDropped;
+
+        /// <summary>
+        /// Raised on Ctrl+V when no text field is being edited, with what the clipboard holds: text, an image or files.
+        /// The figure gets the keys as well.
+        /// </summary>
+        public event EventHandler<NativePasteEventArgs> Pasted;
+
         #region Drawing
 
         /// <inheritdoc/>
@@ -167,14 +213,22 @@ namespace AtlasPlot.Native
                     PaintOpenGL(w, h);
                     return;
                 }
-                if (host.IsExporting && pixels != IntPtr.Zero && w == pixelWidth && h == pixelHeight) DrawExportProgress(w, h);
+                if (host.IsExporting && pixels != IntPtr.Zero) DrawExportProgress(pixelWidth, pixelHeight);
                 else Render(w, h);
                 var header = new Win32.BITMAPINFOHEADER
                 {
                     biSize = (uint)Marshal.SizeOf(typeof(Win32.BITMAPINFOHEADER)), biWidth = pixelWidth, biHeight = -pixelHeight,   // rows top-down
                     biPlanes = 1, biBitCount = 32,
                 };
-                Win32.SetDIBitsToDevice(hdc, 0, 0, (uint)pixelWidth, (uint)pixelHeight, 0, 0, 0, (uint)pixelHeight, pixels, ref header, 0);
+                if (pixelWidth == w && pixelHeight == h)
+                    Win32.SetDIBitsToDevice(hdc, 0, 0, (uint)pixelWidth, (uint)pixelHeight, 0, 0, 0, (uint)pixelHeight, pixels, ref header, 0);
+                else
+                {
+                    // drawn smaller than the screen (MaxLayerScale): stretched, smoothly
+                    Win32.SetStretchBltMode(hdc, 4);   // HALFTONE
+                    Win32.SetBrushOrgEx(hdc, 0, 0, IntPtr.Zero);
+                    Win32.StretchDIBits(hdc, 0, 0, w, h, 0, 0, pixelWidth, pixelHeight, pixels, ref header, 0, 0x00CC0020);   // SRCCOPY
+                }
             }
             catch (Exception ex)
             {
@@ -189,6 +243,7 @@ namespace AtlasPlot.Native
             try
             {
                 gl = WglSurface.Create(Handle);
+                gl.SetVSync(vsync);
                 if (!GL.IsLoaded) GL.Load(WglSurface.GetProcAddress);
                 string version = GL.GetString(0x1F02) ?? "";
                 int major, minor;
@@ -220,7 +275,7 @@ namespace AtlasPlot.Native
                 gl.MakeCurrent();
                 host.PrepareFrame();
                 glRenderer.PixelScale = scale;   // the 3D axes and the Skia layers at the screen's resolution
-                glRenderer.LayerScale = scale;
+                glRenderer.LayerScale = CpuScale;
                 glRenderer.Render(Figure, FigureWidth, FigureHeight, 0);
                 gl.SwapBuffers();
                 LastRenderError = null;
@@ -246,13 +301,20 @@ namespace AtlasPlot.Native
         // the figure into the window's pixels, with Skia
         private void Render(int w, int h)
         {
+            // at the screen's resolution, or at MaxLayerScale and stretched
+            drawScale = CpuScale;
+            if (drawScale < scale)
+            {
+                w = Math.Max(1, (int)Math.Round(w * drawScale / scale));
+                h = Math.Max(1, (int)Math.Round(h * drawScale / scale));
+            }
             EnsurePixels(w, h);
             var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
             using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
             {
                 host.PrepareFrame();
-                surface.Canvas.Scale(scale);   // laid out at 100%, drawn at the screen's resolution
-                frameCache.Render(host, surface.Canvas, FigureWidth, FigureHeight, scale);   // a blinking caret alone redraws only the caret
+                surface.Canvas.Scale(drawScale);   // laid out at 100%, drawn at the screen's resolution
+                frameCache.Render(host, surface.Canvas, FigureWidth, FigureHeight, drawScale);   // a blinking caret alone redraws only the caret
                 surface.Canvas.Flush();
             }
             LastRenderError = null;
@@ -273,6 +335,7 @@ namespace AtlasPlot.Native
         {
             var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
             if (frozen == null) frozen = SKImage.FromPixelCopy(info, pixels, w * 4);
+            float scale = drawScale;   // the badge in the buffer's pixels
             using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
             using (var text = new SKPaint { Color = SKColors.White, IsAntialias = true, TextSize = 14 * scale, Typeface = SKTypeface.FromFamilyName("Segoe UI") })
             using (var back = new SKPaint { Color = new SKColor(0, 0, 0, 200), IsAntialias = true })
@@ -307,6 +370,7 @@ namespace AtlasPlot.Native
                     if (wParam == new IntPtr(TimerId) && Visible && WindowState != NativeWindowState.Minimized)
                     {
                         host.Tick();
+                        touch.Tick();             // a view still going after a swipe
                         touch.CheckLongPress();   // a finger held still: the context menu
                     }
                     return IntPtr.Zero;
@@ -324,7 +388,11 @@ namespace AtlasPlot.Native
                 case Win32.WM_LBUTTONDOWN:
                 case Win32.WM_LBUTTONDBLCLK:   // the figure counts the clicks itself
                     Press();
-                    if (host.IsExporting && progressRect.Contains((float)Win32.LoWord(lParam), Win32.HiWord(lParam))) { host.CancelExport(); return IntPtr.Zero; }
+                    if (host.IsExporting)
+                    {
+                        float k = drawScale / scale;   // the window's pixels to the buffer's
+                        if (progressRect.Contains(Win32.LoWord(lParam) * k, Win32.HiWord(lParam) * k)) { host.CancelExport(); return IntPtr.Zero; }
+                    }
                     Send(new UA.LeftMouseDown(Point(lParam)), wParam);
                     return IntPtr.Zero;
                 case Win32.WM_RBUTTONDOWN:
@@ -392,6 +460,7 @@ namespace AtlasPlot.Native
                 {
                     int vk = (int)wParam;
                     if (vk == Win32.VK_ESCAPE && fullscreen) { ToggleFullscreen(); return IntPtr.Zero; }
+                    if (vk == 0x56 && msg == Win32.WM_KEYDOWN && Win32.GetKeyState(Win32.VK_CONTROL) < 0 && Win32.GetKeyState(Win32.VK_SHIFT) >= 0) Paste();   // Ctrl+V
                     Key key = ToKey(vk);
                     if (key != null) host.Send(new UA.KeyDown(key));
                     // Alt and F10 alone would open the window menu (and take the keyboard from the figure's key tips);
@@ -411,6 +480,16 @@ namespace AtlasPlot.Native
                 case Win32.WM_CHAR:
                     Character((char)(long)wParam);
                     return IntPtr.Zero;
+                case Win32.WM_DROPFILES:
+                {
+                    Win32.POINT p;
+                    Win32.DragQueryPoint(wParam, out p);
+                    string[] files = NativeDialogs.DroppedFiles(wParam);
+                    Win32.DragFinish(wParam);
+                    EventHandler<NativeFilesEventArgs> dropped = FilesDropped;
+                    if (dropped != null && files != null) dropped(this, new NativeFilesEventArgs(files, new Pixel(p.x / scale, p.y / scale)));
+                    return IntPtr.Zero;
+                }
                 case Win32.WM_SYSCHAR:
                     return IntPtr.Zero;   // no beep for Alt+letter: the figure's key tips use them
                 case 0x0111:   // WM_COMMAND: the text editor's changes
@@ -606,6 +685,15 @@ namespace AtlasPlot.Native
         }
 
         #endregion
+
+        private void Paste()
+        {
+            EventHandler<NativePasteEventArgs> handler = Pasted;
+            if (handler == null || editor != null) return;
+            SKImage image = NativeDialogs.GetClipboardImage(this);
+            try { handler(this, new NativePasteEventArgs(NativeDialogs.GetClipboardText(this), image, NativeDialogs.GetClipboardFiles(this))); }
+            finally { if (image != null) image.Dispose(); }
+        }
 
         #region Text editing
 

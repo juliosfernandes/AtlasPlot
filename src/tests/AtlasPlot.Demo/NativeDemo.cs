@@ -34,6 +34,34 @@ namespace AtlasPlot.Demo
         [DllImport("user32.dll")]
         private static extern bool IsWindowEnabled(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GlobalLock(IntPtr mem);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool GlobalUnlock(IntPtr mem);
+
+        // an HDROP as the Explorer makes it: DROPFILES (20 bytes, wide names) and the paths, each ending with a zero
+        private static IntPtr MakeDrop(int x, int y, params string[] paths)
+        {
+            string names = string.Join("\0", paths) + "\0\0";
+            byte[] text = System.Text.Encoding.Unicode.GetBytes(names);
+            IntPtr mem = GlobalAlloc(0x42, new UIntPtr((uint)(20 + text.Length)));   // GMEM_MOVEABLE | GMEM_ZEROINIT
+            IntPtr p = GlobalLock(mem);
+            Marshal.WriteInt32(p, 0, 20);
+            Marshal.WriteInt32(p, 4, x);
+            Marshal.WriteInt32(p, 8, y);
+            Marshal.WriteInt32(p, 16, 1);
+            Marshal.Copy(text, 0, IntPtr.Add(p, 20), text.Length);
+            GlobalUnlock(mem);
+            return mem;
+        }
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
 
@@ -105,6 +133,37 @@ namespace AtlasPlot.Demo
                     NativeApplication.BeginInvoke(async () => { await Task.Delay(300); dialog.DialogResult = NativeDialogResult.OK; });
                     NativeDialogResult answer = dialog.ShowDialog(form);
                     bool ownerEnabled = IsWindowEnabled(form.Handle);
+
+                    // files dropped from the Explorer
+                    string[] dropped = null;
+                    form.AllowFileDrop = true;
+                    form.FilesDropped += (s, e) => dropped = e.Paths;
+                    PostMessage(form.Handle, 0x233, MakeDrop(100, 100, @"C:\data\flight.csv", @"C:\data\plane.stl"), IntPtr.Zero);   // WM_DROPFILES
+                    await Task.Delay(200);
+                    bool dropOk = dropped != null && dropped.Length == 2 && dropped[1] == @"C:\data\plane.stl";
+
+                    // an image copied, then Ctrl+V pressed on the keyboard
+                    int pastedWidth = 0;
+                    form.Pasted += (s, e) => { if (e.Image != null) pastedWidth = e.Image.Width; };
+                    using (SkiaSharp.SKImage copied = form.Figure.GetImage(123, 45)) NativeDialogs.CopyImage(form, copied);
+                    form.Activate();
+                    keybd_event(0x11, 0, 0, UIntPtr.Zero);
+                    keybd_event(0x56, 0, 0, UIntPtr.Zero);
+                    keybd_event(0x56, 0, 2, UIntPtr.Zero);
+                    keybd_event(0x11, 0, 2, UIntPtr.Zero);
+                    await Task.Delay(400);
+
+                    // drawn smaller and stretched (as MaxLayerScale does on a 4K screen), and vsync on and off
+                    long framesBefore = form.FrameCount;
+                    form.MaxLayerScale = 0.5f;
+                    form.VSync = true;
+                    form.Redraw();
+                    await Task.Delay(300);
+                    bool stretchedOk = form.FrameCount > framesBefore && form.LastRenderError == null;
+                    form.VSync = false;
+                    form.MaxLayerScale = 2;
+                    form.Redraw();
+                    await Task.Delay(200);
                     double difference = Compare(form, path);
                     text = "renderer: " + form.RendererInfo + "\r\n"
                         + "fallback: " + (form.FallbackReason ?? "none") + "\r\n"
@@ -113,12 +172,15 @@ namespace AtlasPlot.Demo
                         + "context menu opened: " + menu + ", closed by Escape: " + menuClosed + "\r\n"
                         + "modal dialog: " + answer + ", owner enabled after: " + ownerEnabled + "\r\n"
                         + "DPI scale: " + form.DpiScale + "\r\n"
+                        + "files dropped: " + (dropped == null ? "none" : string.Join(", ", dropped)) + "\r\n"
+                        + "pasted image width: " + pastedWidth + " (123 expected)\r\n"
+                        + "drawn at half size and stretched, vsync on: " + (stretchedOk ? "ok" : "FAILED") + "\r\n"
                         + "text editor: " + (edit != IntPtr.Zero ? "shown" : "NOT shown") + ", field after typing: \"" + typed + "\", submitted by Enter: " + submitted + ", gone after Escape: " + editorGone + "\r\n"
                         + string.Format(System.Globalization.CultureInfo.InvariantCulture,
                             "{0} x {1}, differs from the Skia image by {2:0.0} (mean per channel, 0-255)", w, h, difference) + "\r\n";
                     bool fellBack = rendering == NativeRendering.OpenGL && !form.IsOpenGL;
                     result = form.FrameCount > 0 && form.LastRenderError == null && !fellBack && menu && menuClosed
-                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && difference <= 12 ? 0 : 1;
+                        && edit != IntPtr.Zero && typed == "abc-déf" && submitted && editorGone && answer == NativeDialogResult.OK && ownerEnabled && dropOk && pastedWidth == 123 && stretchedOk && difference <= 12 ? 0 : 1;
                 }
                 catch (Exception ex) { text += "smoke test failed: " + ex; }
                 System.IO.File.WriteAllText(report, text);

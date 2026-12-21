@@ -17,6 +17,7 @@ namespace AtlasPlot.Native
         private static IntPtr opengl32;
         private readonly IntPtr hwnd;
         private IntPtr hdc, context;
+        private SwapInterval swapInterval;
 
         private WglSurface(IntPtr hwnd) { this.hwnd = hwnd; }
 
@@ -62,7 +63,17 @@ namespace AtlasPlot.Native
                 else wglMakeCurrent(hdc, legacy);
             }
             IntPtr interval = wglGetProcAddress("wglSwapIntervalEXT");
-            if (Valid(interval)) ((SwapInterval)Marshal.GetDelegateForFunctionPointer(interval, typeof(SwapInterval)))(0);
+            if (Valid(interval)) swapInterval = (SwapInterval)Marshal.GetDelegateForFunctionPointer(interval, typeof(SwapInterval));
+            SetVSync(false);
+        }
+
+        /// <summary>
+        /// Waits for the screen's refresh to show a frame (no tearing, at most the screen's rate) or not; the context is
+        /// current. False when the driver cannot change it.
+        /// </summary>
+        public bool SetVSync(bool on)
+        {
+            return swapInterval != null && swapInterval(on ? 1 : 0);
         }
 
         /// <summary>Makes the context current on this thread.</summary>
