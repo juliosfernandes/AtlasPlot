@@ -83,6 +83,7 @@ jobs:
           if ($failed) { throw "the native window smoke test failed" }
       - name: Native window resize profile
         continue-on-error: true
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $p = Start-Process "demo-gl/AtlasPlot.Demo.exe" -ArgumentList "--native-resize-profile", "$PWD\resize-profile.txt" -Wait -PassThru

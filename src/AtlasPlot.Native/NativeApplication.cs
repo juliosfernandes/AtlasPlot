@@ -133,7 +133,8 @@ namespace AtlasPlot.Native
         {
             if (action == null) return;
             queue.Enqueue(action);
-            if (Interlocked.Exchange(ref posted, 1) == 0 && messageWindow != IntPtr.Zero)
+            // (before the first window there is no message window yet: Initialize posts what waits)
+            if (messageWindow != IntPtr.Zero && Interlocked.Exchange(ref posted, 1) == 0)
                 Win32.PostMessage(messageWindow, WM_INVOKE, IntPtr.Zero, IntPtr.Zero);
         }
 
