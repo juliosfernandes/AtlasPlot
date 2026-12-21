@@ -549,6 +549,14 @@ namespace AtlasPlot.Interactivity
         // the target if there is one, otherwise every axes
         private void AutoScale(FigureActionEventArgs e)
         {
+            // a click or a key over an axis of a 2D axes fits that axis only (not a reset rectangle)
+            var flat = e.Target as Axes2D;
+            if (flat != null && e.Rectangle.Width <= 0 && e.Rectangle.Height <= 0)
+            {
+                flat.AutoScale(e.Pixel);
+                e.Changed = true;
+                return;
+            }
             IEnumerable<Axes> targets = e.Target != null ? new[] { e.Target } : (IEnumerable<Axes>)Figure.Axes;
             foreach (Axes a in targets)
             {
