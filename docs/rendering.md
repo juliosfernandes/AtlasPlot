@@ -77,8 +77,8 @@ The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.I
 frame, and fullscreen. A click on that progress, Escape or the control's `CancelExport()` stops the export and
 deletes the file begun.
 
-`FigureForm` (in `AtlasPlot.WinForms.Native`) shows a figure in a window made with the Win32 API alone, without
-Windows Forms: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
+`FigureForm` (in the `AtlasPlot.Native` project and namespace) shows a figure in a window made with the Win32 API
+alone, without Windows Forms or OpenTK, for .NET Framework and (as netstandard2.0) .NET 8: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
 synchronization context, so `await` comes back to the window's thread), `NativeForm` is the window (title, size,
 state, `Closing`, `Closed`, `Resize`, and `WndProc` to override for any message) and `FigureForm` draws the figure
 into it as the control does: with OpenGL 3.3 through a WGL context of its own (no OpenTK), else with Skia
@@ -87,7 +87,13 @@ image through Windows' dialogs and clipboard), animation players, export (on the
 as in the control. Text fields are edited in Windows' RichEdit control laid over them, in their font and colors:
 undo and redo in many steps, selection by word, Ctrl+Backspace, the clipboard as plain text, input methods
 (`NativeTextEditing = false` lets the fields edit themselves). `UseFigureTitleBar()` replaces the window's title bar
-with a `TitleBar` drawn in the figure while Windows still resizes, snaps and minimizes it.
+with a `TitleBar` drawn in the figure while Windows still resizes, snaps and minimizes it. On a scaled screen
+(125%, 150%) the program is DPI aware per monitor (`NativeApplication.HighDpi`): the figure is laid out at 100% and
+drawn at the screen's resolution (`DpiScale`), following the window from one screen to another; sizes given in code
+are at 100%. Touches become the figure's gestures as in the browser (a tap clicks, a long press opens the menu, a
+drag rotates or pans, a pinch zooms), a pen is the mouse, a high-precision wheel adds up to whole steps, and the
+mouse's side buttons are the keys `BrowserBack` and `BrowserForward`. `NativeForm` also has an owner, modal use
+(`ShowDialog`, `DialogResult`), centering and an `Icon` drawn from any `IconSource`.
 `NativeDialogs` has the file dialogs, message boxes and the clipboard. The WinForms demo opens any recipe this way
 with `--native [recipe-slug] [titlebar]`.
 

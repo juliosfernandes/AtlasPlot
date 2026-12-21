@@ -83,6 +83,17 @@ namespace AtlasPlot.Examples.WinForms
 
 The demo ([`src/tests/AtlasPlot.Demo`](../src/tests/AtlasPlot.Demo/Program.cs)) shows every cookbook recipe this way.
 
+## In a native window, without Windows Forms (Windows)
+
+`FigureForm` (namespace `AtlasPlot.Native`) is a window made with the Win32 API alone: no Windows Forms, no OpenTK.
+It draws like `FigureControl` (OpenGL 3.3 through WGL, otherwise Skia), sharp on scaled screens, with touch, the
+figure's context menu, players and text fields edited in Windows' RichEdit; `NativeApplication.Run` runs its message
+loop. `AtlasPlot.Native.csproj` builds it for .NET Framework 4.6.1 (VS2017), `AtlasPlot.Native.Standard.csproj` as
+netstandard2.0 for .NET 8, as this example does.
+
+<!-- include: src/examples/AtlasPlot.Examples.Native/Program.cs -->
+<!-- /include -->
+
 ## In an Avalonia window (Windows, Linux, macOS)
 
 `FigureView` (namespace `AtlasPlot.Avalonia`) is the same control for Avalonia 11: OpenGL where the platform has it,

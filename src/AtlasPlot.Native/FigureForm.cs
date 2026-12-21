@@ -11,18 +11,22 @@ using SkiaSharp;
 using UA = AtlasPlot.Interactivity.UserActions;
 using Pixel = ScottPlot.Pixel;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>
     /// A native window (<see cref="NativeForm"/>, Win32 alone, no Windows Forms) showing a <see cref="AtlasPlot.Figure"/>,
-    /// drawn as <see cref="FigureControl"/> draws it: with OpenGL (a WGL context of its own, OpenGL 3.3) where the
-    /// machine has it, the 3D axes on the GPU, else with Skia (<see cref="FigureRendering"/>). Interactive as the
+    /// drawn as the Windows Forms control (FigureControl) draws it: with OpenGL (a WGL context of its own, OpenGL 3.3) where the
+    /// machine has it, the 3D axes on the GPU, else with Skia (<see cref="NativeRendering"/>). Interactive as that
     /// control (the mouse, the wheel and the keyboard go to the figure, its cursors show), with the figure's own context
     /// menu (Save image…, Copy image), animation players that play, export (on the GPU with OpenGL) with a progress over
     /// the frozen frame and go fullscreen, and text fields edited in Windows' RichEdit control over them
     /// (<see cref="NativeTextEditing"/>).
     /// <see cref="UseFigureTitleBar"/> replaces the window's title bar with a <see cref="TitleBar"/> drawn in the
-    /// figure, keeping Windows' resizing, snapping and minimizing.
+    /// figure, keeping Windows' resizing, snapping and minimizing. On a scaled screen the figure is laid out at 100%
+    /// and drawn at the screen's resolution (<see cref="NativeForm.DpiScale"/>), sharp and as large as the rest of
+    /// Windows, following the window from one screen to another. Fingers on a touch screen become the figure's mouse
+    /// gestures (a tap clicks, a long press opens the menu, a drag rotates or pans, a pinch zooms); a pen is the mouse;
+    /// the mouse's side buttons are the keys BrowserBack and BrowserForward.
     /// <code>
     /// [STAThread] static void Main()
     /// {
@@ -52,16 +56,21 @@ namespace AtlasPlot.WinForms.Native
         private WglSurface gl;
         private GlFigureRenderer glRenderer;
         private NativeTextEditor editor;
+        private TouchGestures touch;
+        private int wheelDelta;   // a high-precision wheel's part of a notch, kept for the next message
+        private float scale = 1;  // the screen's pixels per figure pixel (DpiScale)
 
         /// <summary>
         /// A window showing <paramref name="figure"/> (a new empty one when null), drawn as <paramref name="rendering"/>
         /// says, hidden until <see cref="NativeForm.Show"/>.
         /// </summary>
-        public FigureForm(string text = "AtlasPlot", int width = 900, int height = 650, Figure figure = null, FigureRendering rendering = FigureRendering.Auto)
+        public FigureForm(string text = "AtlasPlot", int width = 900, int height = 650, Figure figure = null, NativeRendering rendering = NativeRendering.Auto)
             : base(text, width, height)
         {
             Rendering = rendering;
-            if (rendering != FigureRendering.Skia) StartOpenGL();
+            scale = DpiScale;
+            touch = new TouchGestures(host);
+            if (rendering != NativeRendering.Skia) StartOpenGL();
             host = new FigureHost(figure ?? new Figure());
             cursor = Win32.LoadCursor(IntPtr.Zero, new IntPtr(32512));
             host.RedrawRequested += (s, e) => Invalidate();
@@ -76,7 +85,7 @@ namespace AtlasPlot.WinForms.Native
             host.Window = this;
             host.MenuItems.Add(new FigureMenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new FigureMenuItem("Copy image", CopyImage));
-            host.SetSize(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight));
+            host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
             Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
         }
 
@@ -94,7 +103,7 @@ namespace AtlasPlot.WinForms.Native
         public bool ShowContextMenu { get; set; } = true;
 
         /// <summary>How it was asked to draw.</summary>
-        public FigureRendering Rendering { get; private set; }
+        public NativeRendering Rendering { get; private set; }
 
         /// <summary>How the figure is drawn: "OpenGL" with the version and the GPU, or "Skia".</summary>
         public string RendererInfo { get; private set; } = "Skia";
@@ -126,9 +135,23 @@ namespace AtlasPlot.WinForms.Native
         protected override void OnResize()
         {
             int w = ClientWidth, h = ClientHeight;
-            if (w > 0 && h > 0) host.SetSize(w, h);
+            if (w > 0 && h > 0) host.SetSize(w / scale, h / scale);
+            if (editor != null) editor.Place();
             Invalidate();
         }
+
+        /// <inheritdoc/>
+        protected override void OnDpiChanged()
+        {
+            scale = DpiScale;
+            OnResize();
+            host.RequestRedraw();
+        }
+
+        // the figure's size: the window's at 100% scale
+        private int FigureWidth { get { return Math.Max(1, (int)Math.Round(ClientWidth / scale)); } }
+
+        private int FigureHeight { get { return Math.Max(1, (int)Math.Round(ClientHeight / scale)); } }
 
         private void Paint()
         {
@@ -196,7 +219,9 @@ namespace AtlasPlot.WinForms.Native
             {
                 gl.MakeCurrent();
                 host.PrepareFrame();
-                glRenderer.Render(Figure, w, h, 0);
+                glRenderer.PixelScale = scale;   // the 3D axes and the Skia layers at the screen's resolution
+                glRenderer.LayerScale = scale;
+                glRenderer.Render(Figure, FigureWidth, FigureHeight, 0);
                 gl.SwapBuffers();
                 LastRenderError = null;
                 FrameCount++;
@@ -226,7 +251,8 @@ namespace AtlasPlot.WinForms.Native
             using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
             {
                 host.PrepareFrame();
-                frameCache.Render(host, surface.Canvas, w, h);   // a blinking caret alone redraws only the caret
+                surface.Canvas.Scale(scale);   // laid out at 100%, drawn at the screen's resolution
+                frameCache.Render(host, surface.Canvas, FigureWidth, FigureHeight, scale);   // a blinking caret alone redraws only the caret
                 surface.Canvas.Flush();
             }
             LastRenderError = null;
@@ -248,16 +274,17 @@ namespace AtlasPlot.WinForms.Native
             var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
             if (frozen == null) frozen = SKImage.FromPixelCopy(info, pixels, w * 4);
             using (SKSurface surface = SKSurface.Create(info, pixels, w * 4))
-            using (var text = new SKPaint { Color = SKColors.White, IsAntialias = true, TextSize = 14, Typeface = SKTypeface.FromFamilyName("Segoe UI") })
+            using (var text = new SKPaint { Color = SKColors.White, IsAntialias = true, TextSize = 14 * scale, Typeface = SKTypeface.FromFamilyName("Segoe UI") })
             using (var back = new SKPaint { Color = new SKColor(0, 0, 0, 200), IsAntialias = true })
             {
                 SKCanvas canvas = surface.Canvas;
                 canvas.DrawImage(frozen, 0, 0);
                 string label = host.ExportProgressText + "   (click to cancel)";
                 float tw = text.MeasureText(label);
-                progressRect = new SKRect(w / 2f - tw / 2 - 16, h - 16 - 36, w / 2f + tw / 2 + 16, h - 16);
-                canvas.DrawRoundRect(progressRect, 8, 8, back);
-                canvas.DrawText(label, progressRect.MidX - tw / 2, progressRect.MidY + 5, text);
+                float m = 16 * scale;
+                progressRect = new SKRect(w / 2f - tw / 2 - m, h - m - 36 * scale, w / 2f + tw / 2 + m, h - m);
+                canvas.DrawRoundRect(progressRect, 8 * scale, 8 * scale, back);
+                canvas.DrawText(label, progressRect.MidX - tw / 2, progressRect.MidY + 5 * scale, text);
                 canvas.Flush();
             }
         }
@@ -277,7 +304,11 @@ namespace AtlasPlot.WinForms.Native
                 case Win32.WM_ERASEBKGND:
                     return new IntPtr(1);   // the frame covers everything
                 case Win32.WM_TIMER:
-                    if (wParam == new IntPtr(TimerId) && Visible && WindowState != NativeWindowState.Minimized) host.Tick();
+                    if (wParam == new IntPtr(TimerId) && Visible && WindowState != NativeWindowState.Minimized)
+                    {
+                        host.Tick();
+                        touch.CheckLongPress();   // a finger held still: the context menu
+                    }
                     return IntPtr.Zero;
                 case Win32.WM_SETCURSOR:
                     if (Win32.LoWord(lParam) == Win32.HTCLIENT) { Win32.SetCursor(cursor); return new IntPtr(1); }
@@ -320,11 +351,40 @@ namespace AtlasPlot.WinForms.Native
                     return IntPtr.Zero;
                 case Win32.WM_MOUSEWHEEL:
                 {
-                    // the wheel's position is on the screen
-                    var p = new Win32.POINT { x = Win32.LoWord(lParam), y = Win32.HiWord(lParam) };
-                    Win32.ScreenToClient(Handle, ref p);
-                    var at = new Pixel(p.x, p.y);
-                    Send(Win32.HiWord(wParam) > 0 ? (IUserAction)new UA.MouseWheelUp(at) : new UA.MouseWheelDown(at), new IntPtr(Win32.LoWord(wParam)));
+                    // the wheel's position is on the screen; a high-precision wheel or a touchpad sends parts of a
+                    // notch (120), which add up to whole steps of the figure's zoom
+                    Pixel at = ScreenPoint(lParam);
+                    wheelDelta += Win32.HiWord(wParam);
+                    while (Math.Abs(wheelDelta) >= 120)
+                    {
+                        bool up = wheelDelta > 0;
+                        wheelDelta -= up ? 120 : -120;
+                        Send(up ? (IUserAction)new UA.MouseWheelUp(at) : new UA.MouseWheelDown(at), new IntPtr(Win32.LoWord(wParam)));
+                    }
+                    return IntPtr.Zero;
+                }
+                case Win32.WM_XBUTTONDOWN:
+                case Win32.WM_XBUTTONDBLCLK:
+                case Win32.WM_XBUTTONUP:
+                {
+                    // the mouse's side buttons are the browser's back and forward keys
+                    var key = new Key(Win32.HiWord(wParam) == 1 ? "BrowserBack" : "BrowserForward");
+                    host.Send(msg == Win32.WM_XBUTTONUP ? (IUserAction)new UA.KeyUp(key) : new UA.KeyDown(key));
+                    return new IntPtr(1);
+                }
+                case Win32.WM_POINTERDOWN:
+                case Win32.WM_POINTERUPDATE:
+                case Win32.WM_POINTERUP:
+                case Win32.WM_POINTERCAPTURECHANGED:
+                {
+                    // fingers become the figure's gestures; a pen and the mouse go on as mouse messages
+                    uint id = (uint)(Win32.LoWord(wParam) & 0xFFFF);
+                    int type;
+                    if (!IsTouch(id, out type)) break;
+                    Pixel at = ScreenPoint(lParam);
+                    if (msg == Win32.WM_POINTERDOWN) { Win32.SetFocus(Handle); touch.Down(id, at); }
+                    else if (msg == Win32.WM_POINTERUPDATE) touch.Move(id, at);
+                    else touch.Up(id, at);
                     return IntPtr.Zero;
                 }
                 case Win32.WM_KEYDOWN:
@@ -381,8 +441,9 @@ namespace AtlasPlot.WinForms.Native
                         Win32.RECT r;
                         Win32.GetWindowRect(Handle, out r);
                         int x = Win32.LoWord(lParam), y = Win32.HiWord(lParam);
-                        bool left = x < r.left + ResizeBorder, right = x >= r.right - ResizeBorder;
-                        bool top = y < r.top + ResizeBorder, bottom = y >= r.bottom - ResizeBorder;
+                        int border = (int)Math.Round(ResizeBorder * scale);
+                        bool left = x < r.left + border, right = x >= r.right - border;
+                        bool top = y < r.top + border, bottom = y >= r.bottom - border;
                         if (top && left) return new IntPtr(13);
                         if (top && right) return new IntPtr(14);
                         if (bottom && left) return new IntPtr(16);
@@ -426,7 +487,22 @@ namespace AtlasPlot.WinForms.Native
             if (pixels != IntPtr.Zero) { Marshal.FreeHGlobal(pixels); pixels = IntPtr.Zero; }
         }
 
-        private static Pixel Point(IntPtr lParam) { return new Pixel(Win32.LoWord(lParam), Win32.HiWord(lParam)); }
+        // a point of the window in figure pixels
+        private Pixel Point(IntPtr lParam) { return new Pixel(Win32.LoWord(lParam) / scale, Win32.HiWord(lParam) / scale); }
+
+        private Pixel ScreenPoint(IntPtr lParam)
+        {
+            var p = new Win32.POINT { x = Win32.LoWord(lParam), y = Win32.HiWord(lParam) };
+            Win32.ScreenToClient(Handle, ref p);
+            return new Pixel(p.x / scale, p.y / scale);
+        }
+
+        private static bool IsTouch(uint id, out int type)
+        {
+            type = 0;
+            try { return Win32.GetPointerType(id, out type) && type == 2; }   // PT_TOUCH
+            catch (EntryPointNotFoundException) { return false; }           // before Windows 8
+        }
 
         // the window keeps the mouse while a button is down, even outside it
         private void Press()
@@ -566,7 +642,7 @@ namespace AtlasPlot.WinForms.Native
             host.RequestRedraw();
         }
 
-        /// <summary>Asks for a file name and saves the figure at the window's size: PNG, JPEG, SVG or PDF by the extension.</summary>
+        /// <summary>Asks for a file name and saves the figure at the window's size (at 100% scale): PNG, JPEG, SVG or PDF by the extension.</summary>
         public void SaveImageWithDialog()
         {
             string path = NativeDialogs.SaveFile(this, "Save image",
@@ -574,10 +650,10 @@ namespace AtlasPlot.WinForms.Native
             if (path != null) SaveImage(path);
         }
 
-        /// <summary>Saves the figure at the window's size: PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
+        /// <summary>Saves the figure at the window's size (at 100% scale): PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
         public void SaveImage(string path)
         {
-            int w = Math.Max(1, ClientWidth), h = Math.Max(1, ClientHeight);
+            int w = FigureWidth, h = FigureHeight;
             switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
             {
                 case ".svg": Figure.SaveSvg(path, w, h); break;
@@ -590,7 +666,7 @@ namespace AtlasPlot.WinForms.Native
         /// <summary>Copies the figure to the clipboard as an image, at the window's size.</summary>
         public void CopyImage()
         {
-            using (SKImage image = Figure.GetImage(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight)))
+            using (SKImage image = Figure.GetImage(FigureWidth, FigureHeight))
                 NativeDialogs.CopyImage(this, image);
         }
 
@@ -618,7 +694,7 @@ namespace AtlasPlot.WinForms.Native
                 Render(Math.Max(1, ClientWidth), Math.Max(1, ClientHeight));
                 gl.Release();
             }
-            Task export = host.ExportAsync(overlay, path, Math.Max(2, ClientWidth), Math.Max(2, ClientHeight), a => NativeApplication.BeginInvoke(a));
+            Task export = host.ExportAsync(overlay, path, Math.Max(2, FigureWidth), Math.Max(2, FigureHeight), a => NativeApplication.BeginInvoke(a));
             export.ContinueWith(t => NativeApplication.BeginInvoke(() =>
                     NativeDialogs.ShowMessage(this, "The export failed:\n" + t.Exception.GetBaseException().Message, "Export", true)),
                 TaskContinuationOptions.OnlyOnFaulted);

@@ -2,7 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>
     /// An OpenGL context on a native window, made with WGL alone: a double-buffered RGBA pixel format with depth and

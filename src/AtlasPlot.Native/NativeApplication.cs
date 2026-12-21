@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 
-namespace AtlasPlot.WinForms.Native
+namespace AtlasPlot.Native
 {
     /// <summary>
     /// The message loop of native windows (<see cref="NativeForm"/>, <see cref="FigureForm"/>), with no Windows Forms:
@@ -36,12 +36,22 @@ namespace AtlasPlot.WinForms.Native
         public static bool IsUiThread { get { return uiThread == Thread.CurrentThread.ManagedThreadId; } }
 
         /// <summary>
-        /// Draws at the screen's real resolution (DPI aware) instead of letting Windows stretch the window on scaled
-        /// screens: sharp, but the figure is as many pixels as at 100%, so smaller. Call it before the first window.
+        /// True (the default) for windows sharp on scaled screens (125%, 150%...): the program tells Windows it scales
+        /// itself, per monitor, and the windows draw at the screen's resolution with everything as large as Windows
+        /// scales the rest (<see cref="NativeForm.DpiScale"/>). False lets Windows stretch them, blurred. Set it before
+        /// the first window; a manifest that says otherwise wins.
         /// </summary>
-        public static void EnableHighDpi()
+        public static bool HighDpi { get; set; } = true;
+
+        private static void SetDpiAwareness()
         {
-            try { Win32.SetProcessDPIAware(); }
+            if (!HighDpi) return;
+            try { if (Win32.SetProcessDpiAwarenessContext(new IntPtr(-4))) return; }   // per monitor v2 (Windows 10 1703)
+            catch (EntryPointNotFoundException) { }
+            try { if (Win32.SetProcessDpiAwareness(2) == 0) return; }                   // per monitor (Windows 8.1)
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+            try { Win32.SetProcessDPIAware(); }                                         // the system's (Vista)
             catch (EntryPointNotFoundException) { }
         }
 
@@ -83,6 +93,21 @@ namespace AtlasPlot.WinForms.Native
         {
             if (IsUiThread) Win32.PostQuitMessage(0);
             else BeginInvoke(() => Win32.PostQuitMessage(0));
+        }
+
+        // a nested loop for a modal window: until done() or WM_QUIT (posted again for the outer loop)
+        internal static void RunModal(Func<bool> done)
+        {
+            Win32.MSG msg;
+            while (!done())
+            {
+                int got = Win32.GetMessage(out msg, IntPtr.Zero, 0, 0);
+                if (got == 0) { Win32.PostQuitMessage((int)msg.wParam); return; }
+                if (got < 0) return;
+                Win32.TranslateMessage(ref msg);
+                Win32.DispatchMessage(ref msg);
+                ThrowPending();
+            }
         }
 
         /// <summary>Handles the messages waiting now and returns (a long job on the window's thread can call it now and then).</summary>
@@ -136,6 +161,7 @@ namespace AtlasPlot.WinForms.Native
         {
             if (messageWindow != IntPtr.Zero) return;
             uiThread = Thread.CurrentThread.ManagedThreadId;
+            SetDpiAwareness();
             messageWindow = NativeForm.CreateMessageWindow(MessageWindowProc);
             if (!queue.IsEmpty) BeginInvoke(() => { });   // actions queued before the window existed
         }

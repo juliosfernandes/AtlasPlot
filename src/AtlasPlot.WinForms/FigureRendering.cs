@@ -1,6 +1,6 @@
 namespace AtlasPlot.WinForms
 {
-    /// <summary>How a <see cref="FigureControl"/> or a <see cref="Native.FigureForm"/> draws its figure.</summary>
+    /// <summary>How a <see cref="FigureControl"/> draws its figure.</summary>
     public enum FigureRendering
     {
         /// <summary>OpenGL when the machine has OpenGL 3.3, otherwise Skia (the default).</summary>
