@@ -26,18 +26,21 @@ namespace AtlasPlot.Widgets
         private float pressOffset;
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get; set; } = PanelStyle.Light();
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return DrawsPanel ? ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY) : 0; } }
 
         /// <summary>Width it wants when placed by its desired size, in pixels.</summary>
-        public float PreferredWidth { get; set; } = 260;
+        public float PreferredWidth { get { return preferredWidth; } set { SetProperty(ref preferredWidth, value); } }
+        private float preferredWidth = 260;
 
         /// <summary>The most height it wants when placed by its desired size (its children scroll beyond, if it scrolls).</summary>
-        public float MaxPreferredHeight { get; set; } = float.PositiveInfinity;
+        public float MaxPreferredHeight { get { return maxPreferredHeight; } set { SetProperty(ref maxPreferredHeight, value); } }
+        private float maxPreferredHeight = float.PositiveInfinity;
 
         /// <summary>How far the children are scrolled, in pixels.</summary>
-        public float ScrollOffset { get { return offset; } set { offset = value; Clamp(); } }
+        public float ScrollOffset { get { return offset; } set { offset = value; Clamp(); Invalidate(); } }
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }
@@ -55,7 +58,8 @@ namespace AtlasPlot.Widgets
         protected virtual bool DrawsPanel { get { return true; } }
 
         /// <summary>Height of an axes added with no height (240 pixels by default).</summary>
-        public float AxesHeight { get; set; } = 240;
+        public float AxesHeight { get { return axesHeight; } set { SetProperty(ref axesHeight, value); } }
+        private float axesHeight = 240;
 
         private float HeightOf(FigureElement child)
         {
@@ -324,7 +328,8 @@ namespace AtlasPlot.Widgets
         public GroupBox(string title) { Title = title; }
 
         /// <summary>The title.</summary>
-        public string Title { get; set; }
+        public string Title { get { return titleValue; } set { SetProperty(ref titleValue, value); } }
+        private string titleValue;
 
         /// <inheritdoc/>
         protected override float HeaderHeight { get { return string.IsNullOrEmpty(Title) ? 0 : Style.TitleFontSize + 18; } }
@@ -350,7 +355,8 @@ namespace AtlasPlot.Widgets
         public Expander(string title, bool isExpanded = false) : base(title) { expanded = isExpanded; }
 
         /// <summary>An accordion name: of the expanders with the same group in the same container, one is open.</summary>
-        public string Group { get; set; }
+        public string Group { get { return groupValue; } set { SetProperty(ref groupValue, value); } }
+        private string groupValue;
 
         /// <summary>Raised when it opens or closes.</summary>
         public event EventHandler ExpandedChanged;
@@ -370,8 +376,7 @@ namespace AtlasPlot.Widgets
                     foreach (Expander other in siblings.OfType<Expander>().ToList())
                         if (other != this && other.Group == Group) other.IsExpanded = false;
                 }
-                EventHandler handler = ExpandedChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ExpandedChanged);
             }
         }
 

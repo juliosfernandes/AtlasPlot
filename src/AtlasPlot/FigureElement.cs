@@ -22,8 +22,10 @@ namespace AtlasPlot
             get { return placement; }
             set
             {
+                Placement before = placement;
                 placement = value ?? FigureRect.Full;
                 placement.OnAttached(this);
+                if (before == null || !before.SameAs(placement)) Invalidate();
             }
         }
 
@@ -45,7 +47,12 @@ namespace AtlasPlot
                 if (Placement is InsetRect || Placement is ContainerSlot) return host.ZOrder + 1;
                 return Math.Max(DefaultZOrder, host.ZOrder + 1);
             }
-            set { zOrder = value; }
+            set
+            {
+                if (zOrder == value) return;
+                zOrder = value;
+                Invalidate();
+            }
         }
 
         /// <summary>Called when the element has been added to <see cref="Figure"/>.</summary>
@@ -97,8 +104,42 @@ namespace AtlasPlot
             if (figure != null) figure.Invalidate(this);
         }
 
+        /// <summary>
+        /// Sets the field of a property and, if the value changed, calls <see cref="Invalidate"/>: what the properties of
+        /// the library's elements do, so a change made from code shows without a refresh. Returns true if it changed.
+        /// Use it in the setters of your own elements; an object changed inside (a style's color, the items of a list)
+        /// is not seen: call <see cref="Invalidate"/> after.
+        /// </summary>
+        protected bool SetProperty<T>(ref T field, T value)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+            field = value;
+            Invalidate();
+            return true;
+        }
+
+        /// <summary>
+        /// Raises <paramref name="handler"/> (when someone listens) after a change of this element, and asks for a frame:
+        /// of the whole figure when there was a handler, since your code may change anything, else of this element.
+        /// </summary>
+        protected void RaiseChanged(EventHandler handler)
+        {
+            if (handler != null) handler(this, EventArgs.Empty);
+            InvalidateAfter(handler);
+        }
+
+        /// <summary>After an event of this element: the whole figure when it had a handler, else this element.</summary>
+        internal void InvalidateAfter(Delegate handler)
+        {
+            Figure figure = Figure;
+            if (figure == null) return;
+            if (handler != null) figure.Invalidate();
+            else figure.Invalidate(this);
+        }
+
         /// <summary>Hidden elements are neither drawn nor hit by the mouse.</summary>
-        public bool IsVisible { get; set; } = true;
+        public bool IsVisible { get { return isVisible; } set { SetProperty(ref isVisible, value); } }
+        private bool isVisible = true;
 
         /// <summary>
         /// False: the element is drawn on screen but left out of what is saved (PNG, JPEG, SVG and PDF files, the image
@@ -106,7 +147,8 @@ namespace AtlasPlot
         /// screen. The elements in a container that is not exported are not exported either. True by default; false for
         /// the animation player bar, tooltips, toasts and popup menus.
         /// </summary>
-        public bool IsExported { get; set; } = true;
+        public bool IsExported { get { return isExported; } set { SetProperty(ref isExported, value); } }
+        private bool isExported = true;
 
         /// <summary>False when this element or a container it is in is not exported (<see cref="IsExported"/>).</summary>
         internal bool IsExportedWithContainers

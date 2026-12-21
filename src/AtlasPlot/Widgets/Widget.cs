@@ -12,7 +12,8 @@ namespace AtlasPlot.Widgets
         private string toolTip;
 
         /// <summary>False to show it faded and ignore the mouse and the keys.</summary>
-        public bool IsEnabled { get; set; } = true;
+        public bool IsEnabled { get { return isEnabled; } set { SetProperty(ref isEnabled, value); } }
+        private bool isEnabled = true;
 
         /// <summary>A short text shown when the mouse rests on it (null: none).</summary>
         public string ToolTip

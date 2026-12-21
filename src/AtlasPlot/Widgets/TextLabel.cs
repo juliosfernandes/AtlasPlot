@@ -16,17 +16,23 @@ namespace AtlasPlot.Widgets
         public TextLabel(string text) { Text = text; }
 
         /// <summary>The text.</summary>
-        public string Text { get; set; }
+        public string Text { get { return textValue; } set { SetProperty(ref textValue, value); } }
+        private string textValue;
         /// <summary>Font family (null: the default font).</summary>
-        public string FontName { get; set; }
+        public string FontName { get { return fontName; } set { SetProperty(ref fontName, value); } }
+        private string fontName;
         /// <summary>Text size, in pixels.</summary>
-        public float FontSize { get; set; } = 13;
+        public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
+        private float fontSize = 13;
         /// <summary>Bold text.</summary>
-        public bool Bold { get; set; }
+        public bool Bold { get { return bold; } set { SetProperty(ref bold, value); } }
+        private bool bold;
         /// <summary>Text color.</summary>
-        public Color TextColor { get; set; } = new Color(55, 65, 81);
+        public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); } }
+        private Color textColor = new Color(55, 65, 81);
         /// <summary>Where the text sits in its rectangle (middle left by default).</summary>
-        public ScottPlot.Alignment Alignment { get; set; } = ScottPlot.Alignment.MiddleLeft;
+        public ScottPlot.Alignment Alignment { get { return alignment; } set { SetProperty(ref alignment, value); } }
+        private ScottPlot.Alignment alignment = ScottPlot.Alignment.MiddleLeft;
 
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }

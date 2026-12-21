@@ -46,7 +46,8 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>True: the cells cannot be edited.</summary>
-        public bool IsReadOnly { get; set; }
+        public bool IsReadOnly { get { return isReadOnly; } set { SetProperty(ref isReadOnly, value); } }
+        private bool isReadOnly;
 
         /// <summary>Raised before an edit is kept: change NewText, or set Cancel.</summary>
         public event EventHandler<CellEditEventArgs> CellEditing;

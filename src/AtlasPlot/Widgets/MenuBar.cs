@@ -57,10 +57,12 @@ namespace AtlasPlot.Widgets
         private bool IsVertical { get { return Side == DockSide.Left || Side == DockSide.Right; } }
 
         /// <summary>The look of the bar (its background, text and highlight) and of its menus.</summary>
-        public MenuStyle Style { get; set; } = MenuStyle.Light();
+        public MenuStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private MenuStyle style = MenuStyle.Light();
 
         /// <summary>Space on each side of a title, in pixels.</summary>
-        public float TitlePadding { get; set; } = 10;
+        public float TitlePadding { get { return titlePadding; } set { SetProperty(ref titlePadding, value); } }
+        private float titlePadding = 10;
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return 100; } }

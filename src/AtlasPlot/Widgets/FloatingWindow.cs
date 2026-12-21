@@ -37,19 +37,26 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The title.</summary>
-        public string Title { get; set; }
+        public string Title { get { return titleValue; } set { SetProperty(ref titleValue, value); } }
+        private string titleValue;
         /// <summary>Left edge, in figure pixels (kept inside the figure).</summary>
-        public float X { get; set; }
+        public float X { get { return xValue; } set { SetProperty(ref xValue, value); } }
+        private float xValue;
         /// <summary>Top edge, in figure pixels (kept inside the figure).</summary>
-        public float Y { get; set; }
+        public float Y { get { return yValue; } set { SetProperty(ref yValue, value); } }
+        private float yValue;
         /// <summary>Width, in pixels.</summary>
-        public float Width { get; set; }
+        public float Width { get { return widthValue; } set { SetProperty(ref widthValue, value); } }
+        private float widthValue;
         /// <summary>Height when open, in pixels (0: as high as its controls want).</summary>
-        public float Height { get; set; }
+        public float Height { get { return heightValue; } set { SetProperty(ref heightValue, value); } }
+        private float heightValue;
         /// <summary>Shows the button that collapses it to its title bar.</summary>
-        public bool CanCollapse { get; set; } = true;
+        public bool CanCollapse { get { return canCollapse; } set { SetProperty(ref canCollapse, value); } }
+        private bool canCollapse = true;
         /// <summary>Shows the button that closes (hides) it.</summary>
-        public bool CanClose { get; set; } = true;
+        public bool CanClose { get { return canClose; } set { SetProperty(ref canClose, value); } }
+        private bool canClose = true;
 
         /// <summary>Raised when the close button hides it.</summary>
         public event EventHandler Closed;
@@ -58,7 +65,7 @@ namespace AtlasPlot.Widgets
         protected override int DefaultZOrder { get { return 500; } }
 
         /// <summary>True when only its title bar shows.</summary>
-        public bool IsCollapsed { get { return collapsed; } set { collapsed = value; } }
+        public bool IsCollapsed { get { return collapsed; } set { SetProperty(ref collapsed, value); } }
 
         /// <inheritdoc/>
         protected internal override bool ShowsChildren { get { return !collapsed; } }
@@ -150,8 +157,7 @@ namespace AtlasPlot.Widgets
                 if (ButtonAt(pixel) != held) return InputResult.Done;
                 if (held == 0) { collapsed = !collapsed; return InputResult.Done; }
                 IsVisible = false;
-                EventHandler handler = Closed;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(Closed);
                 return InputResult.Done;
             }
             if (button == null || button.Button != MouseButton.Left || !button.IsPressed) return InputResult.Consumed;

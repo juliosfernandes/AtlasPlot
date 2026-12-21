@@ -39,27 +39,33 @@ namespace AtlasPlot.Widgets
                 shown = new DateTime(v.Year, v.Month, 1);
                 if (v == this.value) return;
                 this.value = v;
-                EventHandler handler = ValueChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ValueChanged);
             }
         }
 
         /// <summary>The earliest date that can be chosen (null: none).</summary>
-        public DateTime? Minimum { get; set; }
+        public DateTime? Minimum { get { return minimum; } set { SetProperty(ref minimum, value); } }
+        private DateTime? minimum;
         /// <summary>The latest date that can be chosen (null: none).</summary>
-        public DateTime? Maximum { get; set; }
+        public DateTime? Maximum { get { return maximum; } set { SetProperty(ref maximum, value); } }
+        private DateTime? maximum;
         /// <summary>Shows hours and minutes under the days.</summary>
-        public bool ShowTime { get; set; }
+        public bool ShowTime { get { return showTime; } set { SetProperty(ref showTime, value); } }
+        private bool showTime;
         /// <summary>Minutes a click on the minutes' − or + moves.</summary>
-        public int MinuteStep { get; set; } = 5;
+        public int MinuteStep { get { return minuteStep; } set { SetProperty(ref minuteStep, value); } }
+        private int minuteStep = 5;
         /// <summary>The culture of the names of the months and days and of the first day of the week (null: the current one).</summary>
-        public CultureInfo Culture { get; set; }
+        public CultureInfo Culture { get { return cultureValue; } set { SetProperty(ref cultureValue, value); } }
+        private CultureInfo cultureValue;
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get; set; } = PanelStyle.Light();
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private PanelStyle style = PanelStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
         /// <summary>The chosen day's fill.</summary>
-        public Color AccentColor { get; set; } = new Color(37, 99, 235);
+        public Color AccentColor { get { return accentColor; } set { SetProperty(ref accentColor, value); } }
+        private Color accentColor = new Color(37, 99, 235);
 
         /// <summary>Raised when the date or time changes.</summary>
         public event EventHandler ValueChanged;
@@ -291,21 +297,25 @@ namespace AtlasPlot.Widgets
                 if (value == this.value) return;
                 this.value = value;
                 if (open != null) open.Value = value;
-                EventHandler handler = ValueChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ValueChanged);
             }
         }
 
         /// <summary>Shows and sets hours and minutes too.</summary>
-        public bool ShowTime { get; set; }
+        public bool ShowTime { get { return showTime; } set { SetProperty(ref showTime, value); } }
+        private bool showTime;
         /// <summary>How the date is shown (null: the culture's short date, and short time with <see cref="ShowTime"/>).</summary>
-        public string Format { get; set; }
+        public string Format { get { return format; } set { SetProperty(ref format, value); } }
+        private string format;
         /// <summary>The earliest date (null: none).</summary>
-        public DateTime? Minimum { get; set; }
+        public DateTime? Minimum { get { return minimum; } set { SetProperty(ref minimum, value); } }
+        private DateTime? minimum;
         /// <summary>The latest date (null: none).</summary>
-        public DateTime? Maximum { get; set; }
+        public DateTime? Maximum { get { return maximum; } set { SetProperty(ref maximum, value); } }
+        private DateTime? maximum;
         /// <summary>The look of the calendar.</summary>
-        public PanelStyle PanelStyle { get; set; } = PanelStyle.Light();
+        public PanelStyle PanelStyle { get { return panelStyle; } set { SetProperty(ref panelStyle, value); } }
+        private PanelStyle panelStyle = PanelStyle.Light();
         /// <summary>True while the calendar is open.</summary>
         public bool IsOpen { get { return open != null && open.Figure != null; } }
 

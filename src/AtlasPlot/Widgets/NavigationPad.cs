@@ -36,22 +36,30 @@ namespace AtlasPlot.Widgets
         public Axes Axes { get; private set; }
 
         /// <summary>Degrees a second the view turns with the joystick pushed all the way.</summary>
-        public double RotationSpeed { get; set; } = 120;
+        public double RotationSpeed { get { return rotationSpeed; } set { SetProperty(ref rotationSpeed, value); } }
+        private double rotationSpeed = 120;
         /// <summary>Pixels a second the view pans (an arrow, or the joystick of a 2D axes).</summary>
-        public double PanSpeed { get; set; } = 300;
+        public double PanSpeed { get { return panSpeed; } set { SetProperty(ref panSpeed, value); } }
+        private double panSpeed = 300;
         /// <summary>Zoom factor a second while a zoom button is held.</summary>
-        public double ZoomSpeed { get; set; } = 2.5;
+        public double ZoomSpeed { get { return zoomSpeed; } set { SetProperty(ref zoomSpeed, value); } }
+        private double zoomSpeed = 2.5;
 
         /// <summary>The ring and the buttons.</summary>
-        public Color FillColor { get; set; } = new Color(255, 255, 255, 220);
+        public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); } }
+        private Color fillColor = new Color(255, 255, 255, 220);
         /// <summary>The joystick, the arrows and the icons.</summary>
-        public Color InkColor { get; set; } = new Color(55, 65, 81);
+        public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); } }
+        private Color inkColor = new Color(55, 65, 81);
         /// <summary>The joystick's knob.</summary>
-        public Color KnobColor { get; set; } = new Color(37, 99, 235);
+        public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); } }
+        private Color knobColor = new Color(37, 99, 235);
         /// <summary>What is held or under the mouse.</summary>
-        public Color HoverColor { get; set; } = new Color(37, 99, 235, 40);
+        public Color HoverColor { get { return hoverColor; } set { SetProperty(ref hoverColor, value); } }
+        private Color hoverColor = new Color(37, 99, 235, 40);
         /// <summary>Border of the ring and the buttons.</summary>
-        public Color BorderColor { get; set; } = new Color(209, 213, 219);
+        public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); } }
+        private Color borderColor = new Color(209, 213, 219);
 
         /// <inheritdoc/>
         protected override int DefaultZOrder { get { return Axes.ZOrder + 50; } }

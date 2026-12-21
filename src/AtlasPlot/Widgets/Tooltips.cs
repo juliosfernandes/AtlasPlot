@@ -79,10 +79,12 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The look.</summary>
-        public TooltipStyle Style { get; set; } = TooltipStyle.Dark();
+        public TooltipStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private TooltipStyle style = TooltipStyle.Dark();
 
         /// <summary>Seconds the mouse rests before a tooltip shows (0: at once).</summary>
-        public double Delay { get; set; } = 0.5;
+        public double Delay { get { return delayValue; } set { SetProperty(ref delayValue, value); } }
+        private double delayValue = 0.5;
 
         /// <summary>
         /// Functions asked for a text at the mouse when no element with a tooltip is there (null: none), in order:
@@ -142,7 +144,13 @@ namespace AtlasPlot.Widgets
             var move = action as MouseMove;
             if (move == null) return false;
             string now = TextAt(move.Pixel);
-            if (now == text && text != null) { at = move.Pixel; Invalidate(); return false; }   // follows the mouse
+            if (now == text && text != null)
+            {
+                // follows the mouse
+                if (move.Pixel.X != at.X || move.Pixel.Y != at.Y) Invalidate();
+                at = move.Pixel;
+                return false;
+            }
             if (Hide()) Invalidate();
             if (now == null) return false;
             at = move.Pixel;

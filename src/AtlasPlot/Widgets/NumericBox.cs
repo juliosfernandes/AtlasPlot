@@ -46,23 +46,31 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the box (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
         /// <summary>The smallest value.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
         /// <summary>The largest value.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
         /// <summary>How much a click on − or + changes it.</summary>
-        public double Step { get; set; }
+        public double Step { get { return stepValue; } set { SetProperty(ref stepValue, value); } }
+        private double stepValue;
         /// <summary>How the value is shown (a .NET format).</summary>
-        public string ValueFormat { get; set; } = "0.##";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.##";
         /// <summary>A text after the number ("°", " px").</summary>
-        public string Unit { get; set; }
+        public string Unit { get { return unit; } set { SetProperty(ref unit, value); } }
+        private string unit;
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get; set; } = ControlStyle.Light();
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        private Color labelColor = new Color(17, 24, 39);
         /// <summary>Raised when the value changes (from the mouse or from code).</summary>
         public event EventHandler ValueChanged;
 
@@ -78,8 +86,7 @@ namespace AtlasPlot.Widgets
                 double v = Clamp(value);
                 if (v == this.value) return;
                 this.value = v;
-                EventHandler handler = ValueChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ValueChanged);
             }
         }
 

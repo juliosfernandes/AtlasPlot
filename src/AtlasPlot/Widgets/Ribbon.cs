@@ -101,13 +101,16 @@ namespace AtlasPlot.Widgets
         public List<RibbonTab> Tabs { get; } = new List<RibbonTab>();
 
         /// <summary>The look.</summary>
-        public RibbonStyle Style { get; set; } = RibbonStyle.Light();
+        public RibbonStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private RibbonStyle style = RibbonStyle.Light();
 
         /// <summary>The look of the drop-down menus and the application menu.</summary>
-        public MenuStyle MenuStyle { get; set; } = MenuStyle.Light();
+        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); } }
+        private MenuStyle menuStyle = MenuStyle.Light();
 
         /// <summary>The text of the application button at the left of the tabs.</summary>
-        public string ApplicationMenuText { get; set; } = "File";
+        public string ApplicationMenuText { get { return applicationMenuText; } set { SetProperty(ref applicationMenuText, value); } }
+        private string applicationMenuText = "File";
 
         /// <summary>The menu the application button opens; empty for no application button.</summary>
         public List<FigureMenuItem> ApplicationMenu { get; } = new List<FigureMenuItem>();
@@ -116,7 +119,8 @@ namespace AtlasPlot.Widgets
         public List<FigureCommand> QuickAccess { get; } = new List<FigureCommand>();
 
         /// <summary>Whether the shortcuts of the commands in the ribbon run them (default true).</summary>
-        public bool BindsShortcuts { get; set; } = true;
+        public bool BindsShortcuts { get { return bindsShortcuts; } set { SetProperty(ref bindsShortcuts, value); } }
+        private bool bindsShortcuts = true;
 
         /// <summary>
         /// The side it is docked on, in the figure (<see cref="DockPlacement"/>) or in a panel
@@ -127,17 +131,20 @@ namespace AtlasPlot.Widgets
         private bool IsVertical { get { DockSide side = Side; return side == DockSide.Left || side == DockSide.Right; } }
 
         /// <summary>The width of the rail of tabs of a ribbon on a side, or its most with <see cref="AutoSize"/> (64).</summary>
-        public float RailWidth { get; set; } = 64;
+        public float RailWidth { get { return railWidth; } set { SetProperty(ref railWidth, value); } }
+        private float railWidth = 64;
 
         /// <summary>
         /// True (the default) for a ribbon on a side as wide as its content: the panel takes the width of the widest
         /// group of its tabs (at most <see cref="PanelWidth"/>, and at most 45% of the figure), and a rail of tabs
         /// without icons the width of their titles (at most <see cref="RailWidth"/>). False: those widths exactly.
         /// </summary>
-        public bool AutoSize { get; set; } = true;
+        public bool AutoSize { get { return autoSize; } set { SetProperty(ref autoSize, value); } }
+        private bool autoSize = true;
 
         /// <summary>The width of the panel of groups of a ribbon on a side, or its most with <see cref="AutoSize"/> (188).</summary>
-        public float PanelWidth { get; set; } = 188;
+        public float PanelWidth { get { return panelWidth; } set { SetProperty(ref panelWidth, value); } }
+        private float panelWidth = 188;
 
         /// <summary>Raised when another tab is selected.</summary>
         public event EventHandler SelectionChanged;
@@ -155,8 +162,7 @@ namespace AtlasPlot.Widgets
                 selectedIndex = value;
                 ClosePopup();
                 arranged = null;
-                EventHandler handler = SelectionChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(SelectionChanged);
             }
         }
 
@@ -178,8 +184,7 @@ namespace AtlasPlot.Widgets
                 if (isMinimized == value) return;
                 isMinimized = value;
                 ClosePopup();
-                EventHandler handler = MinimizedChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(MinimizedChanged);
             }
         }
 
@@ -187,7 +192,7 @@ namespace AtlasPlot.Widgets
         public bool ShowKeyTips
         {
             get { return keyTipLevel > 0; }
-            set { SetKeyTips(value ? 1 : 0); }
+            set { SetKeyTips(value ? 1 : 0); Invalidate(); }
         }
 
         /// <summary>Height of the content under the tabs.</summary>

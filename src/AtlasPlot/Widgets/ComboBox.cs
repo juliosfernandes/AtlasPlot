@@ -29,7 +29,8 @@ namespace AtlasPlot.Widgets
         public List<string> Options { get; private set; }
 
         /// <summary>Shown when nothing is chosen.</summary>
-        public string Placeholder { get; set; } = "Choose…";
+        public string Placeholder { get { return placeholder; } set { SetProperty(ref placeholder, value); } }
+        private string placeholder = "Choose…";
 
         /// <summary>Raised when the choice changes (from the menu or from code).</summary>
         public event EventHandler SelectionChanged;
@@ -43,8 +44,7 @@ namespace AtlasPlot.Widgets
                 int v = value < -1 || value >= Options.Count ? -1 : value;
                 if (v == selected) return;
                 selected = v;
-                EventHandler handler = SelectionChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(SelectionChanged);
             }
         }
 

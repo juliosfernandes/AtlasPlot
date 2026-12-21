@@ -310,21 +310,29 @@ namespace AtlasPlot.Interactivity
             if (IsExporting) return;
             lock (Sync)
             {
-                bool changed = false;
-                foreach (FigureElement element in figure.Elements)
-                {
-                    var overlay = element as PlayerOverlay;
-                    if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) { overlay.Player.Update(); changed = true; }
-                }
-                // the figure's own updates (a simulation, a game): more frames while one of them asks
-                bool more = false;
-                double now = clock.Elapsed.TotalSeconds;
-                IFrameUpdate[] updates = figure.FrameUpdates.ToArray();
-                foreach (IFrameUpdate update in updates) more |= update.Update(now);
-                framesWanted = more;
-                // an animation or an update may change anything: this frame draws everything
-                if (changed || updates.Length > 0) figure.InvalidateAll();
+                // what an animation or an update sets asks for no frame of its own: this frame draws everything anyway
+                figure.DeferInvalidated(true);
+                try { PrepareFrameLocked(); }
+                finally { figure.DeferInvalidated(false); }
             }
+        }
+
+        private void PrepareFrameLocked()
+        {
+            bool changed = false;
+            foreach (FigureElement element in figure.Elements)
+            {
+                var overlay = element as PlayerOverlay;
+                if (overlay != null && overlay.IsVisible && overlay.Player.IsPlaying) { overlay.Player.Update(); changed = true; }
+            }
+            // the figure's own updates (a simulation, a game): more frames while one of them asks
+            bool more = false;
+            double now = clock.Elapsed.TotalSeconds;
+            IFrameUpdate[] updates = figure.FrameUpdates.ToArray();
+            foreach (IFrameUpdate update in updates) more |= update.Update(now);
+            framesWanted = more;
+            // an animation or an update may change anything: this frame draws everything
+            if (changed || updates.Length > 0) figure.InvalidateAll();
         }
 
         private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();

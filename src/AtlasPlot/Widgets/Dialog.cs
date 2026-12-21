@@ -38,19 +38,24 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The title.</summary>
-        public string Title { get; set; }
+        public string Title { get { return titleValue; } set { SetProperty(ref titleValue, value); } }
+        private string titleValue;
         /// <summary>The message under the title (wrapped; null: none).</summary>
-        public string Message { get; set; }
+        public string Message { get { return messageValue; } set { SetProperty(ref messageValue, value); } }
+        private string messageValue;
         /// <summary>The buttons, left to right in reading order; the first is the default (Enter).</summary>
         public List<string> Buttons { get; private set; }
         /// <summary>The button that closed it, or null (Escape).</summary>
         public string Result { get; private set; }
         /// <summary>How dark the figure gets behind it.</summary>
-        public Color BackdropColor { get; set; } = new Color(17, 24, 39, 110);
+        public Color BackdropColor { get { return backdropColor; } set { SetProperty(ref backdropColor, value); } }
+        private Color backdropColor = new Color(17, 24, 39, 110);
         /// <summary>The look of the default button.</summary>
-        public ControlStyle DefaultButtonStyle { get; set; } = ControlStyle.Accent();
+        public ControlStyle DefaultButtonStyle { get { return defaultButtonStyle; } set { SetProperty(ref defaultButtonStyle, value); } }
+        private ControlStyle defaultButtonStyle = ControlStyle.Accent();
         /// <summary>The look of the other buttons.</summary>
-        public ControlStyle ButtonStyle { get; set; } = ControlStyle.Light();
+        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); } }
+        private ControlStyle buttonStyle = ControlStyle.Light();
 
         /// <summary>Raised when it closes; <see cref="Result"/> says how.</summary>
         public event EventHandler Closed;
@@ -89,8 +94,7 @@ namespace AtlasPlot.Widgets
             if (figure.Input.KeyboardFocus == this) figure.Input.KeyboardFocus = null;
             figure.Remove(this);
             figure.Remove(backdrop);
-            EventHandler handler = Closed;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(Closed);
         }
 
         // PreferredWidth, or narrower in a narrow figure (a phone), with a margin on each side

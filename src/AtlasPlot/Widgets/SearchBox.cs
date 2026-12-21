@@ -46,13 +46,16 @@ namespace AtlasPlot.Widgets
         public List<string> Items { get; } = new List<string>();
 
         /// <summary>Gives the suggestions for a text instead of <see cref="Items"/> (null: use the items).</summary>
-        public Func<string, IEnumerable<string>> SuggestionProvider { get; set; }
+        public Func<string, IEnumerable<string>> SuggestionProvider { get { return suggestionProvider; } set { SetProperty(ref suggestionProvider, value); } }
+        private Func<string, IEnumerable<string>> suggestionProvider;
 
         /// <summary>The most suggestions shown.</summary>
-        public int MaxSuggestions { get; set; } = 8;
+        public int MaxSuggestions { get { return maxSuggestions; } set { SetProperty(ref maxSuggestions, value); } }
+        private int maxSuggestions = 8;
 
         /// <summary>The look of the list.</summary>
-        public MenuStyle ListStyle { get; set; } = MenuStyle.Light();
+        public MenuStyle ListStyle { get { return listStyle; } set { SetProperty(ref listStyle, value); } }
+        private MenuStyle listStyle = MenuStyle.Light();
 
         /// <summary>Raised when a suggestion is chosen (its text is then the box's).</summary>
         public event EventHandler<SuggestionEventArgs> SuggestionChosen;

@@ -810,7 +810,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
         }
 
-        [Recipe("A control of your own", "A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, such as an event you raise. Here the mouse is on the cell 2C.")]
+        [Recipe("A control of your own", "A widget is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.")]
         public static void OwnControl(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -818,6 +818,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int i = 1; i < walk.Length; i++) walk[i] += walk[i - 1];   // a random walk, the same every time
             axes.Plot.Add.Signal(walk);
             var grid = figure.Add(new CellGrid(), new FigureRect(0.06, 0.06, 0.3, 0.3));
+            grid.HoverColor = new SkiaSharp.SKColor(22, 163, 74);   // shown at the next frame, without a refresh
 
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
             ScottPlot.PixelRect r = grid.LastRect;
@@ -829,6 +830,9 @@ namespace AtlasPlot.Cookbook.Pages
         {
             private const int Columns = 4, Rows = 3;
             private int hover = -1;
+            private SkiaSharp.SKColor hoverColor = new SkiaSharp.SKColor(234, 88, 12);
+
+            public SkiaSharp.SKColor HoverColor { get { return hoverColor; } set { SetProperty(ref hoverColor, value); } }
 
             public void Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options)
             {
@@ -838,7 +842,7 @@ namespace AtlasPlot.Cookbook.Pages
                     for (int i = 0; i < Columns * Rows; i++)
                     {
                         var cell = SkiaSharp.SKRect.Create(rect.Left + (i % Columns) * w + 2, rect.Top + (i / Columns) * h + 2, w - 4, h - 4);
-                        fill.Color = i == hover ? new SkiaSharp.SKColor(234, 88, 12) : new SkiaSharp.SKColor(37, 99, 235, 210);
+                        fill.Color = i == hover ? hoverColor : new SkiaSharp.SKColor(37, 99, 235, 210);
                         canvas.DrawRoundRect(cell, 6, 6, fill);
                         canvas.DrawText((i / Columns + 1) + "" + (char)('A' + i % Columns), cell.MidX, cell.MidY + 5, text);
                     }

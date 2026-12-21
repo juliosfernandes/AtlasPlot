@@ -28,7 +28,8 @@ namespace AtlasPlot.Widgets
         public List<FigureMenuItem> Items { get; private set; }
 
         /// <summary>The look of the menu.</summary>
-        public MenuStyle MenuStyle { get; set; } = MenuStyle.Light();
+        public MenuStyle MenuStyle { get { return menuStyle; } set { SetProperty(ref menuStyle, value); } }
+        private MenuStyle menuStyle = MenuStyle.Light();
 
         /// <inheritdoc/>
         public override ScottPlot.PixelSize DesiredSize
@@ -37,7 +38,8 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>True: the menu is at least as wide as the button (a combo box).</summary>
-        public bool MenuMatchesWidth { get; set; }
+        public bool MenuMatchesWidth { get { return menuMatchesWidth; } set { SetProperty(ref menuMatchesWidth, value); } }
+        private bool menuMatchesWidth;
 
         /// <summary>Called right before the menu opens: a subclass can fill <see cref="Items"/> then.</summary>
         protected virtual void OnOpening() { }

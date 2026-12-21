@@ -162,33 +162,42 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the slider (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
 
         /// <summary>The smallest value.</summary>
-        public double Minimum { get; set; }
+        public double Minimum { get { return minimumValue; } set { SetProperty(ref minimumValue, value); } }
+        private double minimumValue;
 
         /// <summary>The largest value.</summary>
-        public double Maximum { get; set; }
+        public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
+        private double maximumValue;
 
         /// <summary>Values go in steps of this size from <see cref="Minimum"/> (0: any value).</summary>
-        public double Step { get; set; }
+        public double Step { get { return stepValue; } set { SetProperty(ref stepValue, value); } }
+        private double stepValue;
 
         /// <summary>Number of tick marks along the track (0: none; with a <see cref="Step"/>, one per step looks right).</summary>
-        public int TickCount { get; set; }
+        public int TickCount { get { return tickCount; } set { SetProperty(ref tickCount, value); } }
+        private int tickCount;
 
         /// <summary>Shows the value after the slider.</summary>
-        public bool ShowValue { get; set; } = true;
+        public bool ShowValue { get { return showValue; } set { SetProperty(ref showValue, value); } }
+        private bool showValue = true;
 
         /// <summary>How the value is shown (a .NET format, "0.##" by default; "0%" shows 0.5 as 50%).</summary>
-        public string ValueFormat { get; set; } = "0.##";
+        public string ValueFormat { get { return valueFormat; } set { SetProperty(ref valueFormat, value); } }
+        private string valueFormat = "0.##";
 
         /// <summary>Horizontal (the default) or vertical (the minimum at the bottom).</summary>
-        public Orientation Orientation { get; set; }
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation;
 
         private bool IsVertical { get { return Orientation == Orientation.Vertical; } }
 
         /// <summary>The look.</summary>
-        public SliderStyle Style { get; set; } = SliderStyle.Modern();
+        public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private SliderStyle style = SliderStyle.Modern();
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -212,8 +221,7 @@ namespace AtlasPlot.Widgets
                 double v = Clamp(value);
                 if (v == this.value) return;
                 this.value = v;
-                EventHandler handler = ValueChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(ValueChanged);
             }
         }
 

@@ -208,34 +208,43 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The title at the top of the panel (null: none).</summary>
-        public string Title { get; set; }
+        public string Title { get { return titleValue; } set { SetProperty(ref titleValue, value); } }
+        private string titleValue;
 
         /// <summary>The picture on the button.</summary>
-        public PanelIcon Icon { get; set; }
+        public PanelIcon Icon { get { return iconValue; } set { SetProperty(ref iconValue, value); } }
+        private PanelIcon iconValue;
 
         /// <summary>Draws the button's picture instead of <see cref="Icon"/>: the canvas, the square to fill, the color.</summary>
-        public Action<SKCanvas, SKRect, Color> DrawIcon { get; set; }
+        public Action<SKCanvas, SKRect, Color> DrawIcon { get { return drawIcon; } set { SetProperty(ref drawIcon, value); } }
+        private Action<SKCanvas, SKRect, Color> drawIcon;
 
         /// <summary>The look of the button (a rounded square, <see cref="ControlStyle.Light"/> by default).</summary>
-        public ControlStyle ButtonStyle { get; set; } = ControlStyle.Light();
+        public ControlStyle ButtonStyle { get { return buttonStyle; } set { SetProperty(ref buttonStyle, value); } }
+        private ControlStyle buttonStyle = ControlStyle.Light();
 
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(ButtonStyle); } }
 
         /// <summary>The look of the panel.</summary>
-        public PanelStyle Style { get; set; } = PanelStyle.Light();
+        public PanelStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private PanelStyle style = PanelStyle.Light();
 
         /// <summary>Where the panel opens.</summary>
-        public PanelSide Side { get; set; } = PanelSide.Auto;
+        public PanelSide Side { get { return sideValue; } set { SetProperty(ref sideValue, value); } }
+        private PanelSide sideValue = PanelSide.Auto;
 
         /// <summary>True: the panel opens when the mouse comes over the button. False: only on a click.</summary>
-        public bool OpensOnHover { get; set; } = true;
+        public bool OpensOnHover { get { return opensOnHover; } set { SetProperty(ref opensOnHover, value); } }
+        private bool opensOnHover = true;
 
         /// <summary>True: the panel closes when the mouse leaves it. False: it stays until a click outside it.</summary>
-        public bool ClosesOnLeave { get; set; } = true;
+        public bool ClosesOnLeave { get { return closesOnLeave; } set { SetProperty(ref closesOnLeave, value); } }
+        private bool closesOnLeave = true;
 
         /// <summary>Time the mouse may spend outside before the panel closes, in seconds.</summary>
-        public double CloseDelay { get; set; } = 0.35;
+        public double CloseDelay { get { return closeDelay; } set { SetProperty(ref closeDelay, value); } }
+        private double closeDelay = 0.35;
 
         /// <summary>True while the panel is open.</summary>
         public bool IsOpen { get { return surface.IsVisible; } }
@@ -277,8 +286,7 @@ namespace AtlasPlot.Widgets
                 selectedTab = v;
                 ShowRows();
                 if (Figure != null) { Place(Figure.Input.Width, Figure.Input.Height); Figure.Layout(Figure.Input.Width, Figure.Input.Height); }
-                EventHandler handler = TabChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(TabChanged);
             }
         }
 
@@ -352,8 +360,7 @@ namespace AtlasPlot.Widgets
             surface.IsVisible = true;
             ShowRows();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
-            EventHandler handler = Opened;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(Opened);
         }
 
         /// <summary>Closes the panel.</summary>
@@ -363,8 +370,7 @@ namespace AtlasPlot.Widgets
             if (!IsOpen) return;
             surface.IsVisible = false;
             foreach (Row row in rows) row.Element.IsVisible = false;
-            EventHandler handler = Closed;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(Closed);
         }
 
         private float TitleHeight { get { return string.IsNullOrEmpty(Title) ? 0 : Style.TitleFontSize + 14; } }

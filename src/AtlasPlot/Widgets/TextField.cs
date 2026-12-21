@@ -47,27 +47,34 @@ namespace AtlasPlot.Widgets
         }
 
         /// <summary>The text before the box (null: none).</summary>
-        public string Label { get; set; }
+        public string Label { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
+        private string labelValue;
 
         /// <summary>Shown in gray while the box is empty.</summary>
-        public string Placeholder { get; set; }
+        public string Placeholder { get { return placeholder; } set { SetProperty(ref placeholder, value); } }
+        private string placeholder;
 
         /// <summary>The most characters it takes (0: no limit).</summary>
-        public int MaxLength { get; set; }
+        public int MaxLength { get { return maxLength; } set { SetProperty(ref maxLength, value); } }
+        private int maxLength;
 
         /// <summary>The look of the box.</summary>
-        public ControlStyle Style { get; set; } = ControlStyle.Light();
+        public ControlStyle Style { get { return style; } set { SetProperty(ref style, value); } }
+        private ControlStyle style = ControlStyle.Light();
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return Math.Max(ControlPainter.ShadowRoom(Style), 3); } }
 
         /// <summary>The ring around the box while it is edited.</summary>
-        public Color FocusColor { get; set; } = new Color(37, 99, 235);
+        public Color FocusColor { get { return focusColor; } set { SetProperty(ref focusColor, value); } }
+        private Color focusColor = new Color(37, 99, 235);
 
         /// <summary>The selection highlight.</summary>
-        public Color SelectionColor { get; set; } = new Color(37, 99, 235, 60);
+        public Color SelectionColor { get { return selectionColor; } set { SetProperty(ref selectionColor, value); } }
+        private Color selectionColor = new Color(37, 99, 235, 60);
 
         /// <summary>Color of the label.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); } }
+        private Color labelColor = new Color(17, 24, 39);
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -94,8 +101,7 @@ namespace AtlasPlot.Widgets
         {
             if (!editing) return;
             editing = false;
-            EventHandler handler = LostFocus;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(LostFocus);
         }
 
         /// <summary>A key, before the field edits with it (also from a native box: ↑, ↓, Enter). Return true when handled.</summary>
@@ -127,13 +133,12 @@ namespace AtlasPlot.Widgets
                 text = v;
                 caret = Math.Min(caret, text.Length);
                 anchor = Math.Min(anchor, text.Length);
-                EventHandler handler = TextChanged;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(TextChanged);
             }
         }
 
         /// <summary>Where the caret is, in characters.</summary>
-        public int CaretIndex { get { return caret; } set { caret = anchor = Math.Max(0, Math.Min(text.Length, value)); } }
+        public int CaretIndex { get { return caret; } set { caret = anchor = Math.Max(0, Math.Min(text.Length, value)); Invalidate(); } }
 
         /// <summary>The selected text ("" when none).</summary>
         public string SelectedText { get { return text.Substring(Math.Min(caret, anchor), Math.Abs(caret - anchor)); } }
@@ -159,8 +164,7 @@ namespace AtlasPlot.Widgets
 
         internal void RaiseSubmitted()
         {
-            EventHandler handler = Submitted;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(Submitted);
         }
 
         /// <summary>Starts editing (takes the keyboard).</summary>
@@ -170,8 +174,7 @@ namespace AtlasPlot.Widgets
             Figure.Input.KeyboardFocus = this;
             if (editing) return;
             editing = true;
-            EventHandler handler = GotFocus;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(GotFocus);
         }
 
         /// <summary>Stops editing.</summary>
@@ -238,8 +241,7 @@ namespace AtlasPlot.Widgets
             if (MaxLength > 0 && next.Length > MaxLength) return;
             text = next;
             caret = anchor = start + s.Length;
-            EventHandler handler = TextChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(TextChanged);
         }
 
         private static bool IsWordChar(char c) { return char.IsLetterOrDigit(c) || c == '_'; }
@@ -324,8 +326,7 @@ namespace AtlasPlot.Widgets
             else if (ctrl && k.Equals(Key.Character('A'))) Select(0, text.Length);
             else if (k.Equals(Key.Enter))
             {
-                EventHandler handler = Submitted;
-                if (handler != null) handler(this, EventArgs.Empty);
+                RaiseChanged(Submitted);
             }
             else if (k.Equals(Key.Escape)) Unfocus();
             else return InputResult.Consumed;   // other keys are typing: no shortcut of the figure runs

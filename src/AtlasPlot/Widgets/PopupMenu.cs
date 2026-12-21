@@ -57,25 +57,30 @@ namespace AtlasPlot.Widgets
         public List<FigureMenuItem> Items { get; private set; }
 
         /// <summary>The look.</summary>
-        public MenuStyle Style { get; set; }
+        public MenuStyle Style { get { return styleValue; } set { SetProperty(ref styleValue, value); } }
+        private MenuStyle styleValue;
 
         /// <summary>Where the menu's top left corner goes, in figure pixels (it moves to stay in the figure).</summary>
-        public Pixel Anchor { get; set; }
+        public Pixel Anchor { get { return anchorValue; } set { SetProperty(ref anchorValue, value); } }
+        private Pixel anchorValue;
 
         /// <summary>
         /// When it opens below something (a button), the top of that thing: a menu with no room below opens above
         /// it, ending here. NaN: above the anchor.
         /// </summary>
-        public float FlipTop { get; set; } = float.NaN;
+        public float FlipTop { get { return flipTop; } set { SetProperty(ref flipTop, value); } }
+        private float flipTop = float.NaN;
 
         /// <summary>
         /// The thing it opens from (a title, a button), in figure pixels: when set, the menu opens beside it toward
         /// <see cref="OpensToward"/>, or on the other side where there is no room, and <see cref="Anchor"/> is not used.
         /// </summary>
-        public PixelRect? OpenedFrom { get; set; }
+        public PixelRect? OpenedFrom { get { return openedFrom; } set { SetProperty(ref openedFrom, value); } }
+        private PixelRect? openedFrom;
 
         /// <summary>The side of <see cref="OpenedFrom"/> it opens on (below by default; above for a bar at the bottom).</summary>
-        public DockSide OpensToward { get; set; } = DockSide.Bottom;
+        public DockSide OpensToward { get { return opensToward; } set { SetProperty(ref opensToward, value); } }
+        private DockSide opensToward = DockSide.Bottom;
 
         /// <summary>True while it is shown.</summary>
         public bool IsOpen { get { return Figure != null; } }
@@ -147,8 +152,7 @@ namespace AtlasPlot.Widgets
             if (figure == null) return;
             figure.Remove(this);
             levels.Clear();
-            EventHandler handler = Closed;
-            if (handler != null) handler(this, EventArgs.Empty);
+            RaiseChanged(Closed);
         }
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }   // being hoverable, it hides what is below from the mouse

@@ -143,6 +143,7 @@ namespace AtlasPlot.Widgets
             set
             {
                 showCommands = value;
+                Invalidate();
                 items.RemoveAll(i => i.Command.HasValue);
                 if (!value) return;
                 items.Add(new Item { Command = ShapeToolbarCommand.Undo, GroupStart = true });
@@ -154,19 +155,24 @@ namespace AtlasPlot.Widgets
         private bool showCommands;
 
         /// <summary>Vertical (default): <see cref="Columns"/> buttons across, as many rows as needed. Horizontal: <see cref="Columns"/> rows.</summary>
-        public Orientation Orientation { get; set; } = Orientation.Vertical;
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation = Orientation.Vertical;
 
         /// <summary>Buttons across a vertical panel (rows of a horizontal one); 3 by default.</summary>
-        public int Columns { get; set; } = 3;
+        public int Columns { get { return columnsValue; } set { SetProperty(ref columnsValue, value); } }
+        private int columnsValue = 3;
 
         /// <summary>Side of a button, in pixels.</summary>
-        public float ButtonSize { get; set; } = 28;
+        public float ButtonSize { get { return buttonSize; } set { SetProperty(ref buttonSize, value); } }
+        private float buttonSize = 28;
 
         /// <summary>Space around the buttons, in pixels.</summary>
-        public float Padding { get; set; } = 5;
+        public float Padding { get { return padding; } set { SetProperty(ref padding, value); } }
+        private float padding = 5;
 
         /// <summary>How the panel looks.</summary>
-        public ShapeToolbarStyle Style { get; set; } = ShapeToolbarStyle.Light();
+        public ShapeToolbarStyle Style { get { return styleValue; } set { SetProperty(ref styleValue, value); } }
+        private ShapeToolbarStyle styleValue = ShapeToolbarStyle.Light();
 
         /// <summary>A button was clicked: its tool (or null for a command) is in use.</summary>
         public event EventHandler<ShapeTool> ToolChosen;
