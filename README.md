@@ -1,7 +1,7 @@
 # AtlasPlot
 
 Scientific figures for .NET with any number of axes: 2D, 3D, polar and more, side by side, in grids, or drawn over one
-another, in a single control.
+another, in a single control, together with the buttons, panels and menus of your application.
 
 In mathematics an *atlas* is a set of charts, the coordinate systems that together cover a space. An AtlasPlot figure is
 the same idea: one figure, as many coordinate systems as you need.
@@ -22,13 +22,46 @@ AtlasPlot follows matplotlib's structure:
 There is no separate 2D or 3D control: a 2D inset over a 3D view, or a 3D view inside a 2D plot, is just another axes
 with a higher z-order.
 
+## A GUI framework where the plot is a control
+
+A figure can hold more than axes. Buttons, sliders, lists, grids, menus, a ribbon, panels and dialogs are elements of
+the figure too, so one figure can be the whole window of an application.
+
+<a href="docs/cookbook/applications.md#applications-whole-application"><img src="docs/images/cookbook/applications-whole-application.png" width="480" alt="A tool with a ribbon, a panel of settings, a plot and a status bar, all in one figure"></a>
+
+<sub>[The code of this figure](docs/cookbook/applications.md#applications-whole-application)</sub>
+
+Plots and controls that share one canvas do things that are hard to get from a plot control inside another toolkit:
+
+- **They mix freely**: a slider over a 3D view, axes in a dialog or a scroll panel, a frosted glass panel over a plot.
+- **One look**: `figure.Theme` gives the background, the axes and every control their colors and font.
+- **One input**: every gesture and key, of a plot or a control, can be intercepted, cancelled or bound to something else in
+  one place, and Tab goes from control to control.
+- **The same everywhere**: the same code runs in Windows Forms, in a native window without it, in Avalonia and in the
+  browser, and is saved to PNG, SVG and PDF, or to a video.
+
+| For | There is |
+|---|---|
+| the shell of an application | ribbon, menu bar, title bar, status bar, floating windows, dialogs, toasts, tooltips |
+| input | buttons, switches, radio buttons, combo boxes, sliders, knobs, numbers, text of one or many lines, dates, colors |
+| data | lists, trees and grids that draw only the rows seen, progress bars, gauges |
+| layout | docking, anchors, tables, grids, insets, scrolling and folding panels |
+| the code behind | commands shared by buttons, menus and shortcuts; data binding; themes; icons from SVG |
+
+It is made for scientific and technical tools: measurement and data viewers, instrument panels, front ends of
+simulations, laboratory software, also on .NET Framework 4.6.1. It is not the right choice for business forms or
+document editors, nor for an application that must work with screen readers: they do not see the controls of a figure.
+
+Start with the [Applications](docs/cookbook/applications.md) recipes and the [Controls](docs/controls.md) guide.
+
 ## Projects
 
 | Project | Contents | Depends on |
 |---|---|---|
-| `AtlasPlot` | figures, axes, 2D (ScottPlot) and 3D plotting, the Skia renderer (screen, PNG, SVG) | SkiaSharp, ScottPlot (`libs/`) |
+| `AtlasPlot` | figures, axes, 2D (ScottPlot) and 3D plotting, the controls, the Skia renderer (screen, PNG, SVG) | SkiaSharp, ScottPlot (`libs/`) |
 | `AtlasPlot.OpenGL` | OpenGL drawing: 3D axes on the GPU, whole figures composited with Skia layers | |
 | `AtlasPlot.WinForms` | the Windows Forms control | OpenTK.GLControl |
+| `AtlasPlot.Native` | a window made with the Win32 API alone (no Windows Forms) | |
 | `AtlasPlot.Avalonia` | the Avalonia control (Windows, Linux, macOS) | Avalonia 11 |
 | `AtlasPlot.Blazor` | the Blazor component (WebAssembly, Skia in the browser) | SkiaSharp.Views.Blazor |
 | `tests/AtlasPlot.Demo`, `tests/AtlasPlot.Avalonia.Demo`, `tests/AtlasPlot.Blazor.Demo` | demo applications: every recipe, interactive | |
