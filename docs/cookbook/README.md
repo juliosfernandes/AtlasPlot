@@ -2,7 +2,7 @@
 
 # Cookbook
 
-239 recipes in 31 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+244 recipes in 32 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -35,6 +35,7 @@
 - [Shapes](shapes.md) — Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.
 - [Icons](icons.md) — An IconSource is a picture for a button, a menu item, a toolbar or a shape: an SVG drawing (SVG text, a file, or a resource embedded in the assembly), an image, or code that draws. It is fitted into its place keeping its proportions, and takes the control's text color where the SVG says currentColor, so one icon follows every style and state.
 - [Ribbon](ribbon.md) — Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.
+- [Applications](applications.md) — A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.
 
 ## [Quickstart](quickstart.md)
 
@@ -279,4 +280,11 @@
 <tr><td align="center" valign="top"><a href="ribbon.md#ribbon-groups-with-no-room"><img src="../images/cookbook/ribbon-groups-with-no-room.png" width="250" alt="Groups with no room"><br><sub>Groups with no room</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-galleries"><img src="../images/cookbook/ribbon-galleries.png" width="250" alt="Galleries"><br><sub>Galleries</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-contextual-and-key-tips"><img src="../images/cookbook/ribbon-contextual-and-key-tips.png" width="250" alt="Contextual tabs, key tips and a dark ribbon"><br><sub>Contextual tabs, key tips and a dark ribbon</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="ribbon.md#ribbon-bottom-ribbon"><img src="../images/cookbook/ribbon-bottom-ribbon.png" width="250" alt="A ribbon at the bottom"><br><sub>A ribbon at the bottom</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-side-ribbon"><img src="../images/cookbook/ribbon-side-ribbon.png" width="250" alt="A ribbon on the side"><br><sub>A ribbon on the side</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-minimized-side-ribbon"><img src="../images/cookbook/ribbon-minimized-side-ribbon.png" width="250" alt="A minimized ribbon on the right"><br><sub>A minimized ribbon on the right</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="ribbon.md#ribbon-ribbon-in-window"><img src="../images/cookbook/ribbon-ribbon-in-window.png" width="250" alt="A ribbon and a menu bar in a window"><br><sub>A ribbon and a menu bar in a window</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-gallery-orientation"><img src="../images/cookbook/ribbon-gallery-orientation.png" width="250" alt="Gallery orientation"><br><sub>Gallery orientation</sub></a></td><td align="center" valign="top"><a href="ribbon.md#ribbon-minimized-ribbon"><img src="../images/cookbook/ribbon-minimized-ribbon.png" width="250" alt="A minimized ribbon"><br><sub>A minimized ribbon</sub></a></td></tr>
+</table>
+
+## [Applications](applications.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="applications.md#applications-keyboard-focus"><img src="../images/cookbook/applications-keyboard-focus.png" width="250" alt="The keyboard in a form"><br><sub>The keyboard in a form</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-whole-theme"><img src="../images/cookbook/applications-whole-theme.png" width="250" alt="One theme for the whole figure"><br><sub>One theme for the whole figure</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-data-binding"><img src="../images/cookbook/applications-data-binding.png" width="250" alt="Data binding"><br><sub>Data binding</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="applications.md#applications-text-area-recipe"><img src="../images/cookbook/applications-text-area-recipe.png" width="250" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-log"><img src="../images/cookbook/applications-log.png" width="250" alt="A log"><br><sub>A log</sub></a></td></tr>
 </table>
