@@ -252,11 +252,10 @@ namespace AtlasPlot.Examples.BlazorApp
 The demos [`src/tests/AtlasPlot.Avalonia.Demo`](../src/tests/AtlasPlot.Avalonia.Demo/Program.cs) and
 [`src/tests/AtlasPlot.Blazor.Demo`](../src/tests/AtlasPlot.Blazor.Demo/Program.cs) show every recipe there too.
 
-`FigureInspector` (also in `AtlasPlot.Blazor`) is a property panel for a figure: a tree of its elements, their
-plottables and their parts (axes, camera, lighting, legend...), and an editor for the selected one, with check boxes,
-lists, numbers, colors and implementations of an interface. Give it the `Figure` and, in `OnChanged`, call the view's
-`Redraw()`. The Blazor demo shows it under the figure on a phone and on the right on a wide screen. Touch gestures are
-in [Interaction](interaction.md#touch-blazor).
+`FigureInspector.CreateFigure(figure)` makes a figure with a property panel for another one: a tree of its elements, their
+plottables and their parts, and editors for the selected one ([Rendering](rendering.md#controls)). Show it in a second `FigureView`. The
+Blazor demo has it under the figure on a phone and on the right on a wide screen. Touch gestures are
+in [Interaction](interaction.md#touch-blazor-avalonia).
 
 ## Next
 

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
 using AtlasPlot.Blazor;
+using AtlasPlot.Controls;
 using AtlasPlot.Cookbook;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -31,7 +32,7 @@ namespace AtlasPlot.Blazor.Demo
     public sealed class DemoPage : ComponentBase
     {
         private readonly Recipe[] recipes = Recipes.All.ToArray();
-        private Figure figure;
+        private Figure figure, inspected;
         private FigureView view;
         private int selected = -1;
         private long frames;
@@ -58,6 +59,7 @@ namespace AtlasPlot.Blazor.Demo
                 foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.Player.Play();
             }
             else figure = recipes[index].CreateFigure();
+            inspected = FigureInspector.CreateFigure(figure);
         }
 
         private string CurrentTitle { get { return selected < 0 ? "Subplots and insets" : recipes[selected].Title; } }
@@ -85,6 +87,14 @@ namespace AtlasPlot.Blazor.Demo
                 lastStatus = DateTime.UtcNow;
                 StateHasChanged();
             }
+        }
+
+        // where the first check box of the inspector is, for the smoke test to tap
+        private string FirstCheckBox()
+        {
+            ScrollViewer rows = ((FigureInspector)inspected.Content).Children.OfType<ScrollViewer>().First();
+            CheckBox box = ((Grid)rows.Content).Children.OfType<CheckBox>().FirstOrDefault(c => c.IsEnabled && c.LastRect.Bottom < rows.LastRect.Bottom && c.LastRect.Height > 0);
+            return box == null ? "" : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0} {1:0}", box.LastRect.Left + 10, (box.LastRect.Top + box.LastRect.Bottom) / 2);
         }
 
         /// <inheritdoc/>
@@ -194,12 +204,19 @@ namespace AtlasPlot.Blazor.Demo
             b.AddContent(64, "Properties");
             IconButton(b, 65, "close", "Close", "✕", () => inspectorToggled = !inspectorToggled);
             b.CloseElement();
-            b.OpenComponent<FigureInspector>(66);
-            b.AddAttribute(67, "Figure", figure);
-            b.AddAttribute(68, "OnChanged", EventCallback.Factory.Create<object>(this, o => { if (view != null) view.Redraw(); }));
+            b.OpenElement(66, "div");
+            b.AddAttribute(67, "class", "inspector-body");
+            b.OpenComponent<FigureView>(68);
+            b.AddAttribute(69, "Figure", inspected);
             b.CloseComponent();
             b.CloseElement();
+            b.CloseElement();
 
+            b.OpenElement(110, "span");
+            b.AddAttribute(111, "id", "checkbox");
+            b.AddAttribute(112, "style", "display:none");
+            b.AddContent(113, FirstCheckBox());
+            b.CloseElement();
             b.OpenElement(70, "span");
             b.AddAttribute(71, "id", "frames");
             b.AddAttribute(72, "style", "display:none");

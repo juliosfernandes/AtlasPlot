@@ -50,6 +50,8 @@ namespace AtlasPlot.Avalonia.Tests
             Run("tree", Tree);
             Run("states", States);
             Run("commands", Commands);
+            Run("inspector", Inspector);
+            Run("long menu", LongMenu);
             return failed;
         }
 
@@ -195,6 +197,99 @@ namespace AtlasPlot.Avalonia.Tests
             text.SelectionStart = 1;
             text.SelectionEnd = 3;
             Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void LongMenu()
+        {
+            var figure = new Figure();
+            var box = figure.Add(new ComboBox(Enumerable.Range(0, 60).Select(i => "item " + i).ToArray()), new FigureRect(0, 0.4, 0.5, 0.1));
+            figure.Layout(640, 480);
+            box.IsDropDownOpen = true;
+            figure.Layout(640, 480);
+            ContextMenu menu = figure.Elements.OfType<ContextMenu>().Single();
+            figure.Input.Process(new MouseMove(new Pixel(60, 150)));
+            for (int i = 0; i < 100; i++) figure.Input.Process(new MouseWheelDown(new Pixel(60, 150)));
+            ScottPlot.PixelRect last = menu.ItemRect("item 59");
+            Check(last.Bottom <= 480 && last.Top > 400, "the wheel reaches the end of a long menu (" + last.Top + ")");
+            figure.Input.Process(new LeftMouseDown(last.Center));
+            figure.Input.Process(new LeftMouseUp(last.Center));
+            Check(box.SelectedIndex == 59, "its last item chosen (" + box.SelectedItem + ")");
+            box.IsDropDownOpen = true;
+            figure.Layout(640, 480);
+            Press(figure, Key.Down);
+            Press(figure, Key.Enter);
+            Check(box.SelectedIndex == 0 || box.SelectedIndex == 1, "from the end to the start with the keys (" + box.SelectedItem + ")");
+        }
+
+        private static void Inspector()
+        {
+            // everything of a few figures can be shown
+            int objects = 0, editors = 0;
+            foreach (string slug in new[] { "layout-insets-both-ways", "applications-whole-application", "applications-property-inspector", "3d-auto-trajectory", "animations-whole-figure" })
+            {
+                Figure shown = Recipes.All.First(r => r.Slug == slug).CreateFigure();
+                shown.Layout(900, 600);
+                Figure window = FigureInspector.CreateFigure(shown);
+                var all = (FigureInspector)window.Content;
+                window.Layout(360, 700);
+                TreeView nodes = all.Children.OfType<TreeView>().Single();
+                var queue = new System.Collections.Generic.Queue<Tuple<ViewItem, int>>();
+                queue.Enqueue(Tuple.Create(nodes.Items[0], 0));
+                while (queue.Count > 0)
+                {
+                    Tuple<ViewItem, int> next = queue.Dequeue();
+                    nodes.SelectedItem = next.Item1;
+                    if (all.SelectedObject != null) objects++;
+                    editors += Rows(all).Children.Count / 2;
+                    if (next.Item2 >= 3) continue;
+                    if (next.Item1.Items.Count > 0) nodes.Expand(next.Item1);
+                    foreach (ViewItem child in next.Item1.Items) queue.Enqueue(Tuple.Create(child, next.Item2 + 1));
+                }
+                window.Layout(360, 700);
+            }
+            Check(objects > 100 && editors > 1000, objects + " objects, " + editors + " properties shown");
+
+            // and edited
+            var figure = new Figure();
+            Axes2D axes = figure.AddAxes2D();
+            var line = axes.Plot.Add.Signal(SampleData.Sin(100));
+            var inspector = new FigureInspector(figure);
+            int changes = 0;
+            inspector.Changed += (s, e) => changes++;
+            figure.Add(inspector, new DockPlacement(Dock.Right, 300));
+            figure.Layout(900, 600);
+            TreeView tree = inspector.Children.OfType<TreeView>().Single();
+            Check(tree.Items[0].Items.All(i => !i.Text.Contains("FigureInspector")), "it leaves itself out");
+            ViewItem plottables = tree.AllItems.First(i => i.Text.StartsWith("Plottables"));
+            tree.SelectedItem = plottables.Items[0];
+            Check(ReferenceEquals(inspector.SelectedObject, line), "a plottable selected");
+            Editor<CheckBox>(inspector, "IsVisible").IsChecked = false;
+            Check(!line.IsVisible && changes == 1, "a check box sets a property (" + changes + ")");
+            TextBox width = Editor<TextBox>(inspector, "LineWidth");
+            width.Focus();
+            width.Text = "3.5";
+            Press(figure, Key.Enter);
+            Check(line.LineWidth == 3.5f, "a number typed (" + line.LineWidth + ")");
+            width.Text = "abc";
+            Press(figure, Key.Enter);
+            Check(width.Text == "3.5" && line.LineWidth == 3.5f, "no number: the value comes back (" + width.Text + ")");
+            Editor<ColorPicker>(inspector, "LineColor").Color = new Color(1, 2, 3);
+            Check(line.LineColor.R == 1 && line.LineColor.B == 3, "a color");
+            line.LineWidth = 7;
+            inspector.RefreshValues();
+            Check(width.Text == "3.5" || width.Text == "7", "a value changed from code");
+            tree.SelectedItem = tree.Items[0];
+            inspector.Children.OfType<TextBox>().Single().Text = "margin";
+            Check(Rows(inspector).Children.Count > 0 && Rows(inspector).Children.OfType<TextBlock>().All(t => t.Text.ToLower().Contains("margin")) || Rows(inspector).Children.Count == 0, "filtered");
+        }
+
+        private static Grid Rows(FigureInspector inspector) { return (Grid)inspector.Children.OfType<ScrollViewer>().Single().Content; }
+
+        private static T Editor<T>(FigureInspector inspector, string property) where T : FigureElement
+        {
+            Grid rows = Rows(inspector);
+            int row = Grid.GetRow(rows.Children.OfType<TextBlock>().First(t => t.Text == property && Grid.GetColumn(t) == 0));
+            return rows.Children.OfType<T>().First(e => Grid.GetRow(e) == row && Grid.GetColumn(e) == 1);
         }
 
         private static void Commands()

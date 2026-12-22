@@ -37,10 +37,10 @@ An axes can turn gestures off: `axes.Disable(FigureIntent.Pan, FigureIntent.Zoom
 still change it. `axes.PartAt(pixel)` tells which part of an axes is under a pixel: the data area, the tick labels or
 the label of an axis (and which axis), the title, or a margin.
 
-## Touch (Blazor)
+## Touch (Blazor, Avalonia)
 
 On a phone or a tablet, `FigureView` turns touches into the same mouse actions, so the bindings above decide what
-they do. A pen counts as a finger; a mouse keeps its own gestures. `TouchGestures = false` turns this off.
+they do. In the browser a pen counts as a finger; a mouse keeps its own gestures. `TouchGestures = false` turns this off.
 
 | Touch | Sent as | What it does by default |
 |---|---|---|

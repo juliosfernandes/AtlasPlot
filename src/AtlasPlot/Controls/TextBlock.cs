@@ -36,6 +36,18 @@ namespace AtlasPlot.Controls
         public TextAlignment TextAlignment { get { return alignment; } set { SetProperty(ref alignment, value); } }
         private TextAlignment alignment;
 
+        /// <summary>What it does when its room is narrower than the text (it goes on, by default).</summary>
+        public TextTrimming TextTrimming { get { return trimming; } set { SetProperty(ref trimming, value); } }
+        private TextTrimming trimming;
+
+        // the longest start of the text that fits, with an ellipsis
+        private string Fitted(SKPaint p, float width)
+        {
+            if (TextTrimming == TextTrimming.None || p.MeasureText(Text) <= width) return Text;
+            int n = (int)p.BreakText(Text, Math.Max(0, width - p.MeasureText("…")));
+            return Text.Substring(0, Math.Min(n, Text.Length)).TrimEnd() + "…";
+        }
+
         /// <inheritdoc/>
         public override bool IsHitTestVisible { get { return false; } }
 
@@ -60,7 +72,7 @@ namespace AtlasPlot.Controls
             float x = align == SKTextAlign.Left ? rect.Left : align == SKTextAlign.Right ? rect.Right : (rect.Left + rect.Right) / 2;
             float y = (rect.Top + rect.Bottom) / 2;
             using (SKPaint p = ControlPainter.Text(FontFamily, FontSize, Bold, Foreground, align))
-                ControlPainter.DrawTextMiddle(canvas, Text, x, y, p);
+                ControlPainter.DrawTextMiddle(canvas, Fitted(p, rect.Width), x, y, p);
         }
     }
 }

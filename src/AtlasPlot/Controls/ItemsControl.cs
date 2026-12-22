@@ -846,6 +846,16 @@ namespace AtlasPlot.Controls
             return item;
         }
 
+        /// <summary>Expands (or collapses) <paramref name="item"/> as a click on its arrow does: <see cref="ItemExpanded"/> is raised.</summary>
+        public void Expand(ViewItem item, bool expand = true)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+            if (item.IsExpanded == expand) return;
+            item.IsExpanded = expand;
+            OnExpandedChanged(item);
+            Invalidate();
+        }
+
         /// <summary>Expands every node (or collapses them).</summary>
         public void ExpandAll(bool expand = true)
         {

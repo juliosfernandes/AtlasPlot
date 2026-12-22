@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using AtlasPlot.Animations;
 using AtlasPlot.Cookbook;
 using AtlasPlot.WinForms;
+using FigureInspector = AtlasPlot.Controls.FigureInspector;
 
 namespace AtlasPlot.Demo
 {
@@ -74,7 +75,12 @@ namespace AtlasPlot.Demo
                     // opened, closed and opened again: it must work every time
                     form.OpenInspector().FindForm().Close();
                     Application.DoEvents();
-                    if (InspectorCheck(form.OpenInspector(), path) > 0) result = 1;
+                    FigureControl inspector = form.OpenInspector();
+                    inspector.Refresh();
+                    Application.DoEvents();
+                    System.IO.File.AppendAllText(System.IO.Path.ChangeExtension(path, ".txt"),
+                        "inspector: " + inspector.FrameCount + " frames, last error: " + (inspector.LastRenderError == null ? "none" : inspector.LastRenderError.ToString()) + "\r\n");
+                    if (inspector.FrameCount == 0 || inspector.LastRenderError != null) result = 1;
                 }
                 catch (Exception ex) { System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".txt"), "smoke test failed: " + ex); }
                 form.Close();
@@ -130,11 +136,14 @@ namespace AtlasPlot.Demo
             Text = "AtlasPlot · Properties";
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.SizableToolWindow;
-            Inspector = new FigureInspector { Dock = DockStyle.Fill };
-            Controls.Add(Inspector);
+            View = new FigureControl { Dock = DockStyle.Fill };
+            Controls.Add(View);
         }
 
-        public FigureInspector Inspector { get; private set; }
+        public FigureControl View { get; private set; }
+
+        /// <summary>Shows what is in <paramref name="figure"/>.</summary>
+        public void Inspect(Figure figure) { View.Figure = FigureInspector.CreateFigure(figure); }
     }
 
     /// <summary>The demo window: a list of figures on the left, the figure on the right, the renderer below.</summary>
@@ -151,7 +160,7 @@ namespace AtlasPlot.Demo
         /// The property inspector, in a window of its own (not a dialog: the demo stays usable beside it). Made when
         /// first opened, and again after it was closed.
         /// </summary>
-        public FigureInspector OpenInspector()
+        public FigureControl OpenInspector()
         {
             if (inspectorForm == null || inspectorForm.IsDisposed)
             {
@@ -168,9 +177,8 @@ namespace AtlasPlot.Demo
                 if (inspectorForm.WindowState == FormWindowState.Minimized) inspectorForm.WindowState = FormWindowState.Normal;
                 inspectorForm.Activate();
             }
-            inspectorForm.Inspector.View = control;
-            inspectorForm.Inspector.Figure = control == null ? null : control.Figure;
-            return inspectorForm.Inspector;
+            inspectorForm.Inspect(control == null ? null : control.Figure);
+            return inspectorForm.View;
         }
         private FigureControl control;
 
@@ -234,8 +242,7 @@ namespace AtlasPlot.Demo
             if (inspectorForm != null)
             {
                 // the open inspector follows the figure shown
-                inspectorForm.Inspector.View = control;
-                inspectorForm.Inspector.Figure = control.Figure;
+                inspectorForm.Inspect(control.Figure);
             }
             UpdateStatus();
         }
@@ -250,7 +257,6 @@ namespace AtlasPlot.Demo
         {
             if (control == null) return;
             renderer.Text = control.RendererInfo + (control.LastRenderError != null ? "  ·  " + control.LastRenderError.Message : "");
-            if (inspectorForm != null && inspectorForm.Visible) inspectorForm.Inspector.RefreshValues();   // the camera turns, animations play
         }
 
         private sealed class Entry

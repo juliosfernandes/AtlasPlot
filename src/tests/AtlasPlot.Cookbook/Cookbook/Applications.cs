@@ -61,6 +61,18 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Input.Process(new KeyDown(Key.Right));
         }
 
+        [Recipe("A property inspector", "FigureInspector shows everything in a figure as a tree, and an editor for each property of what is selected: check boxes, lists, numbers, colors, points, colormaps and tick generators, found by reflection, so your own plottables show up too. It is made of the figure's own controls, so it is the same in every window and in the browser. Here it is docked in the figure it inspects; new FigureControl { Figure = FigureInspector.CreateFigure(figure) } shows it in a control of its own (a FigureView in Avalonia and Blazor).")]
+        public static void PropertyInspector(Figure figure)
+        {
+            var axes = new Axes3D();
+            axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+            figure.Add(axes);
+
+            var inspector = new FigureInspector(figure);
+            inspector.Changed += (sender, e) => figure.Title = "Changed: " + inspector.SelectedObject.GetType().Name;
+            figure.Add(inspector, new DockPlacement(Dock.Right, 330));
+        }
+
         [Recipe("One theme for the whole figure", "figure.Theme gives the background, the axes and every control their colors and font, those added later too. Start from Theme.Light() or Theme.Dark() and change what you like: Accent, Surface, Text, Border, FontName, FontSize, CornerRadius. What you styled yourself keeps your style, as the red button here.")]
         public static void WholeTheme(Figure figure)
         {

@@ -70,6 +70,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions`, `Child` | — | the same, in WPF and Avalonia |
+| `FigureInspector` | a tree of a figure's parts and editors for their properties | `Target`, `SelectedObject`, `TreeShare` | `Changed` | PropertyGrid |
 | `FloatingWindow` | a window in the figure | `Title`, `X`, `Y`, `IsCollapsed` | `Closed` | tool window |
 | `Dialog` | a modal dialog | `Show`, `Buttons`, `Result` | `Closed` | MessageBox, ContentDialog |
 | toasts | `figure.Toasts().Show(...)` | `Position`, `Style` | — | toast, snackbar |
@@ -112,5 +113,5 @@ A file that uses both needs an alias for a name that both have: `using AButton =
 
 These have no counterpart there: `Knob`, `Gauge`, `RangeSlider`, `SegmentedControl`, `RadioGroup`, `ChipGroup`, `Ribbon`, `HoverPanel`,
 `FloatingWindow`, `Dialog`, `StatusBar`, toasts, and what belongs to a plot (`ViewCube`, `NavigationPad`, `ColorRangeBar`, `ColormapPicker`,
-`LegendView`, `OverviewNavigator`, `ShapeToolbar`). Neither do `TableLayout`, anchors and docking in the figure: use the panels where the layout
+`LegendView`, `OverviewNavigator`, `ShapeToolbar`, `FigureInspector`). Neither do `TableLayout`, anchors and docking in the figure: use the panels where the layout
 should move.
