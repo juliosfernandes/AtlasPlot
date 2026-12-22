@@ -155,8 +155,12 @@ with sync_playwright() as p:
     print('phone: recipe "%s", one-finger drag %s' % (title, 'rotated the view' if dragged else 'did NOT change the view'))
 
     phone.tap('.inspector-button')
-    phone.wait_for_timeout(1500)
-    where = phone.text_content('#checkbox')
+    where = ''
+    for _ in range(40):   # until the inspector has drawn itself, and stays where it is
+        phone.wait_for_timeout(500)
+        last, where = where, phone.text_content('#checkbox')
+        if where and where == last:
+            break
     edited = False
     if where:
         x, y = map(float, where.split())
