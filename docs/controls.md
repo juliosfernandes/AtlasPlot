@@ -69,7 +69,9 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
-| `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions`, `Child` | — | the same, in WPF and Avalonia |
+| `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
+| `GridSplitter` | the bar between two columns or rows of a `Grid` that the mouse drags to resize them | `ResizeDirection`, `ResizeBehavior`, `ShowsPreview`, `DragIncrement`, `KeyboardIncrement` | `DragStarted`, `DragDelta`, `DragCompleted` | SplitContainer, GridSplitter |
+| `Thumb` | a control the mouse drags, the base of a splitter or a grip of your own | `IsDragging`, `Background` | `DragStarted`, `DragDelta`, `DragCompleted` | Thumb |
 | `FigureInspector` | a tree of a figure's parts and editors for their properties | `Target`, `SelectedObject`, `TreeShare` | `Changed` | PropertyGrid |
 | `FloatingWindow` | a window in the figure | `Title`, `X`, `Y`, `IsCollapsed` | `Closed` | tool window |
 | `Dialog` | a modal dialog | `Show`, `Buttons`, `Result` | `Closed` | MessageBox, ContentDialog |
@@ -108,6 +110,7 @@ to change:
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
 | `DropDownButton.MenuItems` | `DropDownButton.Flyout`, a `MenuFlyout` |
 | `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |
+| `GridSplitter.PreviewColor` | `PreviewContent`, a template |
 | `DragDrop.SetAllowDrop(element, true)`, `element.AddHandler(DragDrop.DropEvent, h)`, `DragDrop.DoDragDrop(e, data, effects)` | the same (`Avalonia.Input`); `DataObject`, `DataFormats` and `DragEventArgs` too |
 | `ListBox.CanDragItems` and the rows a list places itself (`ItemsDropped`) | handlers of your own on the list: Avalonia's lists drag nothing by themselves |
 | `e.GetPosition(element)` returns a `Pixel` | a `Point` |

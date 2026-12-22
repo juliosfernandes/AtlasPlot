@@ -242,6 +242,12 @@ namespace AtlasPlot.Controls
         public RowDefinition() : this(GridLength.Star) { }
         /// <summary>Its height.</summary>
         public GridLength Height { get; set; }
+        /// <summary>The least height it gets, in pixels.</summary>
+        public double MinHeight { get; set; }
+        /// <summary>The most height it gets, in pixels.</summary>
+        public double MaxHeight { get; set; } = double.PositiveInfinity;
+        /// <summary>The height it got at the last layout, in pixels.</summary>
+        public double ActualHeight { get; internal set; }
     }
 
     /// <summary>A column of a <see cref="Grid"/>.</summary>
@@ -253,6 +259,12 @@ namespace AtlasPlot.Controls
         public ColumnDefinition() : this(GridLength.Star) { }
         /// <summary>Its width.</summary>
         public GridLength Width { get; set; }
+        /// <summary>The least width it gets, in pixels.</summary>
+        public double MinWidth { get; set; }
+        /// <summary>The most width it gets, in pixels.</summary>
+        public double MaxWidth { get; set; } = double.PositiveInfinity;
+        /// <summary>The width it got at the last layout, in pixels.</summary>
+        public double ActualWidth { get; internal set; }
     }
 
     /// <summary>The rows of a <see cref="Grid"/>, top to bottom.</summary>
@@ -320,6 +332,23 @@ namespace AtlasPlot.Controls
             return sizes;
         }
 
+        // the least and the most size of row or column i
+        private void Limits(bool down, int i, out float min, out float max)
+        {
+            min = 0;
+            max = float.PositiveInfinity;
+            if (down && i < RowDefinitions.Count) { min = (float)RowDefinitions[i].MinHeight; max = (float)RowDefinitions[i].MaxHeight; }
+            else if (!down && i < ColumnDefinitions.Count) { min = (float)ColumnDefinitions[i].MinWidth; max = (float)ColumnDefinitions[i].MaxWidth; }
+            if (max < min) max = min;
+        }
+
+        /// <summary>The sizes of the columns (or the rows) at the last layout (what a <see cref="GridSplitter"/> starts from).</summary>
+        internal float[] ActualLengths(bool rows)
+        {
+            if (rows) return RowDefinitions.Count == 0 ? new[] { LastRect.Height } : RowDefinitions.Select(r => (float)r.ActualHeight).ToArray();
+            return ColumnDefinitions.Count == 0 ? new[] { LastRect.Width } : ColumnDefinitions.Select(c => (float)c.ActualWidth).ToArray();
+        }
+
         private static void SpanOf(FigureElement c, bool down, int count, out int first, out int span)
         {
             first = Math.Min(count - 1, down ? c.PanelRow : c.PanelColumn);
@@ -348,11 +377,36 @@ namespace AtlasPlot.Controls
                     float has = result.Skip(first).Take(span).Sum() + spacing * (span - 1), wants = down ? s.Height : s.Width;
                     if (wants > has) result[last] += wants - has;
                 }
-            if (float.IsNaN(length)) return result;
-            double weights = sizes.Where(s => s.GridUnitType == GridUnitType.Star).Sum(s => s.Value);
-            float left = Math.Max(0, length - result.Sum() - spacing * (result.Length - 1));
+            // within their least and most sizes
             for (int i = 0; i < result.Length; i++)
-                if (sizes[i].GridUnitType == GridUnitType.Star) result[i] = weights > 0 ? (float)(left * sizes[i].Value / weights) : 0;
+            {
+                if (sizes[i].GridUnitType == GridUnitType.Star && !float.IsNaN(length)) continue;
+                float min, max;
+                Limits(down, i, out min, out max);
+                result[i] = Math.Max(min, Math.Min(max, result[i]));
+            }
+            if (float.IsNaN(length)) return result;
+            // the shares of what is left; one held by its least or most size is set, and the others share the rest
+            var free = Enumerable.Range(0, result.Length).Where(i => sizes[i].GridUnitType == GridUnitType.Star).ToList();
+            float left = Math.Max(0, length - result.Where((r, i) => sizes[i].GridUnitType != GridUnitType.Star).Sum() - spacing * (result.Length - 1));
+            while (free.Count > 0)
+            {
+                double weights = free.Sum(i => sizes[i].Value);
+                bool held = false;
+                foreach (int i in free.ToArray())
+                {
+                    float min, max, share = weights > 0 ? (float)(left * sizes[i].Value / weights) : 0;
+                    Limits(down, i, out min, out max);
+                    if (share >= min && share <= max) continue;
+                    result[i] = share < min ? min : max;
+                    left = Math.Max(0, left - result[i]);
+                    free.Remove(i);
+                    held = true;
+                }
+                if (held) continue;
+                foreach (int i in free) result[i] = weights > 0 ? (float)(left * sizes[i].Value / weights) : 0;
+                break;
+            }
             return result;
         }
 
@@ -367,6 +421,8 @@ namespace AtlasPlot.Controls
         protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
         {
             float[] w = Lengths(false, rect.Width), h = Lengths(true, rect.Height);
+            for (int i = 0; i < ColumnDefinitions.Count && i < w.Length; i++) ColumnDefinitions[i].ActualWidth = w[i];
+            for (int i = 0; i < RowDefinitions.Count && i < h.Length; i++) RowDefinitions[i].ActualHeight = h[i];
             foreach (FigureElement c in VisibleChildren)
             {
                 int column, columns, row, rows;
