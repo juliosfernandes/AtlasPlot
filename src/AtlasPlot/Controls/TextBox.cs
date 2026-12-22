@@ -379,7 +379,8 @@ namespace AtlasPlot.Controls
                 }
 
             DrawAdornments(canvas, box, options);
-            if (Session != null && !options.Vector) return;   // a native box shows the text being edited
+            // with a native box editing it, the text is drawn too: the box covers it, and where a frame painted over the
+            // box (with OpenGL) the text is still there; the caret is the box's
             SKRect area = TextArea(box);
             canvas.Save();
             canvas.ClipRect(area);

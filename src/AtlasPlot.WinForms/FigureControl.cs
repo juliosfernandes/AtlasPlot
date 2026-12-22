@@ -454,6 +454,8 @@ namespace AtlasPlot.WinForms
                     host.PrepareFrame();
                     glRenderer.Render(Figure, w, h, 0);
                     gl.SwapBuffers();
+                    // the swap paints over child windows: the native text box draws itself again on top
+                    if (nativeBox != null) nativeBox.Refresh();
                     FrameDone();
                 }
                 catch (Exception ex)

@@ -252,11 +252,6 @@ namespace AtlasPlot.Interactivity
             return redraw;
         }
 
-        /// <summary>
-        /// Call it on a timer (about 60 times a second): asks for a redraw while a player plays or a bar changes, and
-        /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
-        /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
-        /// </summary>
         private volatile bool overlayFrame;
         private int damageBefore;
         private Skia.IBlinkingCaret blinking;
@@ -289,6 +284,10 @@ namespace AtlasPlot.Interactivity
             var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
             double now = clock.Elapsed.TotalSeconds;
             if (caret == null) { blinking = null; return; }
+            // a native text box edits it and blinks its own caret: no frame of the figure for it (with OpenGL, a frame
+            // would paint over that box)
+            var field = caret as Controls.TextBox;
+            if (field != null && field.Session != null) return;
             if (caret != blinking) { blinking = caret; blinkStart = now; caret.CaretVisible = true; return; }
             bool on = (now - blinkStart) % 1.06 < 0.53;
             if (on == caret.CaretVisible) return;
@@ -296,6 +295,11 @@ namespace AtlasPlot.Interactivity
             RequestOverlayFrame();
         }
 
+        /// <summary>
+        /// Call it on a timer (about 60 times a second): asks for a redraw while a player plays or a bar changes, and
+        /// applies a paused player that was not applied yet. Returns true if it asked for a redraw. A playing animation
+        /// is applied by <see cref="PrepareFrame"/>, when the frame is drawn, not here.
+        /// </summary>
         internal bool Tick()
         {
             if (IsExporting) return false;
