@@ -147,6 +147,7 @@ namespace AtlasPlot.Blazor
                 case FigureCursor.Rotate: return "grab";
                 case FigureCursor.Text: return "text";
                 case FigureCursor.Hand: return "pointer";
+                case FigureCursor.No: return "not-allowed";
                 default: return "default";
             }
         }

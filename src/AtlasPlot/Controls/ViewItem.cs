@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Color = ScottPlot.Color;
 
 namespace AtlasPlot.Controls
@@ -45,7 +46,7 @@ namespace AtlasPlot.Controls
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>The child nodes (in a <see cref="TreeView"/>).</summary>
-        public List<ViewItem> Items { get; } = new List<ViewItem>();
+        public List<ViewItem> Items { get; private set; } = new List<ViewItem>();
 
         /// <summary>True when its children are shown (in a <see cref="TreeView"/>).</summary>
         public bool IsExpanded { get; set; }
@@ -62,6 +63,19 @@ namespace AtlasPlot.Controls
 
         /// <summary>Adds a child showing <paramref name="text"/> and returns it.</summary>
         public ViewItem Add(string text, params string[] values) { return Add(new ViewItem(text, values)); }
+
+        /// <summary>
+        /// A copy of the item and of its children, not selected (what a drop with Ctrl inserts). <see cref="Tag"/> and
+        /// the icons are shared, not copied.
+        /// </summary>
+        public virtual ViewItem Clone()
+        {
+            var copy = (ViewItem)MemberwiseClone();
+            copy.Values = Values == null ? null : (string[])Values.Clone();
+            copy.Items = Items.Select(child => child.Clone()).ToList();
+            copy.IsSelected = false;
+            return copy;
+        }
 
         /// <inheritdoc/>
         public override string ToString() { return Text; }

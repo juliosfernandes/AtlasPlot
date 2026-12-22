@@ -17,7 +17,7 @@ namespace AtlasPlot.Controls
     /// swatches, selection, a scroll bar. The wheel, a drag on the rows (a finger) or the scroll bar scroll it; the
     /// arrow keys, Space and Enter work while the mouse is over it; a double click activates an item.
     /// </summary>
-    public abstract class ItemsControl : Control, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    public abstract partial class ItemsControl : Control, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
     {
         /// <inheritdoc/>
         protected override bool FocusableByDefault { get { return true; } }
@@ -445,6 +445,7 @@ namespace AtlasPlot.Controls
                     scrolling = false;
                     pressPixel = button.Pixel;
                     pressOffset = offset;
+                    pressRow = RowAt(button.Pixel);
                     SKRect thumb = Thumb(LastRect);
                     thumbDrag = !thumb.IsEmpty && button.Pixel.X >= thumb.Left - 4;
                     if (thumbDrag && !thumb.Contains(thumb.MidX, button.Pixel.Y))
@@ -474,6 +475,8 @@ namespace AtlasPlot.Controls
                         offset = pressOffset + dy * TotalHeight / Math.Max(1, content.Height);
                     else
                     {
+                        // with the mouse, a drag on a row may take the rows away (CanDragItems)
+                        if (!scrolling && TryStartItemDrag(input, mouse.Pixel)) return InputResult.Done;
                         // a drag on the rows scrolls them, as a finger does
                         if (!scrolling && Math.Abs(dy) > 6 && TotalHeight > content.Height) { scrolling = true; SetHover(-1); }
                         if (scrolling) offset = pressOffset - dy;
@@ -673,6 +676,7 @@ namespace AtlasPlot.Controls
                 int last = Math.Min(rows.Count - 1, (int)Math.Ceiling((offset + content.Height) / s.RowHeight));
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
                     for (int i = first; i <= last; i++) DrawRow(canvas, content, edges, i, text, options);
+                DrawDrop(canvas, content);
                 canvas.Restore();
 
                 SKRect thumb = Thumb(rect);

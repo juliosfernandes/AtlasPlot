@@ -1035,6 +1035,7 @@ namespace AtlasPlot.Avalonia
                 case FigureCursor.Text: return StandardCursorType.Ibeam;
                 case FigureCursor.Rotate:
                 case FigureCursor.Hand: return StandardCursorType.Hand;
+                case FigureCursor.No: return StandardCursorType.No;
                 default: return StandardCursorType.Arrow;
             }
         }

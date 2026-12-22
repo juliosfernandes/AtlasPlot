@@ -96,12 +96,6 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected override bool IsEnabledCore { get { return command == null || command.CanExecute(CommandParameter); } }
 
-        /// <summary>The left button (or a finger) went down on the button.</summary>
-        public event EventHandler<ItemPointerEventArgs> PointerPressed;
-
-        /// <summary>The press ended, over the button or not.</summary>
-        public event EventHandler<ItemPointerEventArgs> PointerReleased;
-
         /// <summary>True while the left button is held down on it.</summary>
         public bool IsPressed { get; private set; }
 
@@ -154,14 +148,12 @@ namespace AtlasPlot.Controls
                 if (button.IsPressed)
                 {
                     IsPressed = true;
-                    Raise(PointerPressed, new ItemPointerEventArgs(button.Pixel, null, keys));
                     return InputResult.Primary;
                 }
                 if (!IsPressed) return InputResult.None;
                 IsPressed = false;
                 bool over = LastRect.Contains(button.Pixel);
                 var e = new ItemPointerEventArgs(button.Pixel, null, keys, over);
-                Raise(PointerReleased, e);
                 if (over) { Raise(Click, e); RunCommand(); }
                 return InputResult.Done;
             }

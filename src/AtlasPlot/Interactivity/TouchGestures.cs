@@ -21,6 +21,15 @@ namespace AtlasPlot.Interactivity
 
         public TouchGestures(FigureHost host) { this.host = host; }
 
+        // an action made from a finger: the pointer events say so (a list scrolls with a finger, drags with the mouse)
+        private void SendTouch(IUserAction action)
+        {
+            if (host.Input != null) host.Input.IsTouch = true;
+            try { host.Send(action); }
+            finally { if (host.Input != null) host.Input.IsTouch = false; }
+        }
+
+
         // what one or two fingers are doing
         private enum TouchMode { None, Pending, Left, Rotate, Pan, Pinch, Done }
 
@@ -54,8 +63,8 @@ namespace AtlasPlot.Interactivity
                 if (OnControl(p, out revealOnly))
                 {
                     touchMode = TouchMode.Left;   // the player's bar, a button: the finger is the left button
-                    host.Send(new UA.MouseMove(p));
-                    host.Send(new UA.LeftMouseDown(p));
+                    SendTouch(new UA.MouseMove(p));
+                    SendTouch(new UA.LeftMouseDown(p));
                 }
                 else touchMode = TouchMode.Pending;   // a tap, a long press or a drag: decided by what follows
                 return;
@@ -85,7 +94,7 @@ namespace AtlasPlot.Interactivity
             {
                 case TouchMode.Pending:
                     if (Distance(p, touchStart) <= TouchSlop) return;
-                    host.Send(new UA.MouseMove(touchStart));
+                    SendTouch(new UA.MouseMove(touchStart));
                     if (TakesLeftDrag(touchStart)) touchMode = TouchMode.Left;
                     else
                     {
@@ -93,18 +102,18 @@ namespace AtlasPlot.Interactivity
                         // right and middle buttons do
                         Axes axes = host.Figure.AxesAt(touchStart);
                         touchMode = axes is IRotatable && RotateBound() ? TouchMode.Rotate : TouchMode.Pan;
-                        if (touchMode == TouchMode.Rotate) host.Send(new UA.RightMouseDown(touchStart));
-                        else host.Send(new UA.MiddleMouseDown(touchStart));
+                        if (touchMode == TouchMode.Rotate) SendTouch(new UA.RightMouseDown(touchStart));
+                        else SendTouch(new UA.MiddleMouseDown(touchStart));
                     }
-                    host.Send(new UA.MouseMove(p));
+                    SendTouch(new UA.MouseMove(p));
                     break;
                 case TouchMode.Rotate:
                 case TouchMode.Pan:
                     Track(p);
-                    host.Send(new UA.MouseMove(p));
+                    SendTouch(new UA.MouseMove(p));
                     break;
                 case TouchMode.Left:
-                    host.Send(new UA.MouseMove(p));
+                    SendTouch(new UA.MouseMove(p));
                     break;
                 case TouchMode.Pinch:
                     if (touches.Count < 2) return;
@@ -116,14 +125,14 @@ namespace AtlasPlot.Interactivity
                     if (!pinchPanning && Distance(mid, pinchStart) > TouchSlop)
                     {
                         pinchPanning = true;
-                        host.Send(new UA.MouseMove(pinchStart));
-                        host.Send(new UA.MiddleMouseDown(pinchStart));
+                        SendTouch(new UA.MouseMove(pinchStart));
+                        SendTouch(new UA.MiddleMouseDown(pinchStart));
                     }
-                    if (pinchPanning) host.Send(new UA.MouseMove(mid));
+                    if (pinchPanning) SendTouch(new UA.MouseMove(mid));
                     // spreading or closing them zooms at their middle, one wheel notch at a time
                     double step = Math.Max(1.01, host.Input.WheelZoomFactor);
-                    while (d / pinchDistance > step) { host.Send(new UA.MouseWheelUp(mid)); pinchDistance *= (float)step; pinchZoomed = true; }
-                    while (pinchDistance / d > step) { host.Send(new UA.MouseWheelDown(mid)); pinchDistance /= (float)step; pinchZoomed = true; }
+                    while (d / pinchDistance > step) { SendTouch(new UA.MouseWheelUp(mid)); pinchDistance *= (float)step; pinchZoomed = true; }
+                    while (pinchDistance / d > step) { SendTouch(new UA.MouseWheelDown(mid)); pinchDistance /= (float)step; pinchZoomed = true; }
                     pinchLast = mid;
                     break;
             }
@@ -139,13 +148,13 @@ namespace AtlasPlot.Interactivity
             if (touchMode == TouchMode.Pinch)
             {
                 if (touches.Count > 0) return;   // wait for the last finger
-                if (pinchPanning) host.Send(new UA.MiddleMouseUp(pinchLast));
+                if (pinchPanning) SendTouch(new UA.MiddleMouseUp(pinchLast));
                 else if (!pinchZoomed && (DateTime.UtcNow - pinchTime).TotalSeconds < 0.3)
                 {
                     // a two-finger tap: the middle click (autoscale)
-                    host.Send(new UA.MouseMove(pinchStart));
-                    host.Send(new UA.MiddleMouseDown(pinchStart));
-                    host.Send(new UA.MiddleMouseUp(pinchStart));
+                    SendTouch(new UA.MouseMove(pinchStart));
+                    SendTouch(new UA.MiddleMouseDown(pinchStart));
+                    SendTouch(new UA.MiddleMouseUp(pinchStart));
                 }
                 touchMode = TouchMode.None;
                 return;
@@ -154,11 +163,11 @@ namespace AtlasPlot.Interactivity
             if (touches.Count > 0) return;
             if (touchMode == TouchMode.Pending)
             {
-                host.Send(new UA.MouseMove(touchStart));   // shows the player's bar, hovers what is under the finger
+                SendTouch(new UA.MouseMove(touchStart));   // shows the player's bar, hovers what is under the finger
                 if (!revealOnly)
                 {
-                    host.Send(new UA.LeftMouseDown(touchStart));
-                    host.Send(new UA.LeftMouseUp(touchStart));
+                    SendTouch(new UA.LeftMouseDown(touchStart));
+                    SendTouch(new UA.LeftMouseUp(touchStart));
                 }
             }
             else if ((touchMode == TouchMode.Rotate || touchMode == TouchMode.Pan) && Inertia && StartCoasting(p)) return;
@@ -173,7 +182,7 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         private bool TakesLeftDrag(Pixel start)
         {
-            host.Send(new UA.LeftMouseDown(start));
+            SendTouch(new UA.LeftMouseDown(start));
             lock (host.Sync)
             {
                 UserInputProcessor input = host.Input;
@@ -202,9 +211,9 @@ namespace AtlasPlot.Interactivity
         {
             switch (touchMode)
             {
-                case TouchMode.Left: host.Send(new UA.LeftMouseUp(p)); break;
-                case TouchMode.Rotate: host.Send(new UA.RightMouseUp(p)); break;
-                case TouchMode.Pan: host.Send(new UA.MiddleMouseUp(p)); break;
+                case TouchMode.Left: SendTouch(new UA.LeftMouseUp(p)); break;
+                case TouchMode.Rotate: SendTouch(new UA.RightMouseUp(p)); break;
+                case TouchMode.Pan: SendTouch(new UA.MiddleMouseUp(p)); break;
             }
             touchMode = TouchMode.None;
         }
@@ -273,7 +282,7 @@ namespace AtlasPlot.Interactivity
             velocityY *= decay;
             coastX += (float)(velocityX * dt);
             coastY += (float)(velocityY * dt);
-            host.Send(new UA.MouseMove(new Pixel(coastX, coastY)));
+            SendTouch(new UA.MouseMove(new Pixel(coastX, coastY)));
             if (Math.Sqrt(velocityX * velocityX + velocityY * velocityY) < CoastStop) StopCoasting();
         }
 
@@ -282,8 +291,8 @@ namespace AtlasPlot.Interactivity
             if (!coasting) return;
             coasting = false;
             var at = new Pixel(coastX, coastY);
-            if (coastMode == TouchMode.Rotate) host.Send(new UA.RightMouseUp(at));
-            else host.Send(new UA.MiddleMouseUp(at));
+            if (coastMode == TouchMode.Rotate) SendTouch(new UA.RightMouseUp(at));
+            else SendTouch(new UA.MiddleMouseUp(at));
             velocityX = velocityY = 0;
         }
 
@@ -292,9 +301,9 @@ namespace AtlasPlot.Interactivity
             if (touchMode != TouchMode.Pending || touches.Count != 1) return false;
             if ((DateTime.UtcNow - touchStartTime).TotalSeconds < LongPress) return false;
             touchMode = TouchMode.Done;
-            host.Send(new UA.MouseMove(touchStart));
-            host.Send(new UA.RightMouseDown(touchStart));
-            host.Send(new UA.RightMouseUp(touchStart));
+            SendTouch(new UA.MouseMove(touchStart));
+            SendTouch(new UA.RightMouseDown(touchStart));
+            SendTouch(new UA.RightMouseUp(touchStart));
             return true;
         }
 

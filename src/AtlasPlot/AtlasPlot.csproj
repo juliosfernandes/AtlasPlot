@@ -122,6 +122,7 @@
     <Compile Include="Controls\HoverPanel.cs" />
     <Compile Include="Controls\InspectedMembers.cs" />
     <Compile Include="Controls\ItemsControl.cs" />
+    <Compile Include="Controls\ItemsControlDragDrop.cs" />
     <Compile Include="Controls\Knob.cs" />
     <Compile Include="Controls\LayoutTypes.cs" />
     <Compile Include="Controls\LegendView.cs" />
@@ -162,6 +163,8 @@
     <Compile Include="Icons\CssRule.cs" />
     <Compile Include="Icons\IconSource.cs" />
     <Compile Include="Icons\SvgIcon.cs" />
+    <Compile Include="Interactivity\DragDrop.cs" />
+    <Compile Include="Interactivity\DragSession.cs" />
     <Compile Include="Interactivity\FigureActions.cs" />
     <Compile Include="Interactivity\FigureClipboard.cs" />
     <Compile Include="Interactivity\FigureCommand.cs" />
@@ -172,7 +175,9 @@
     <Compile Include="Interactivity\IFigureWindow.cs" />
     <Compile Include="Interactivity\InputBindings.cs" />
     <Compile Include="Interactivity\InputPrimitives.cs" />
+    <Compile Include="Interactivity\PointerEvents.cs" />
     <Compile Include="Interactivity\Responses\Axes3DResponse.cs" />
+    <Compile Include="Interactivity\RoutedEvents.cs" />
     <Compile Include="Interactivity\TouchGestures.cs" />
     <Compile Include="Interactivity\UserActionInterfaces.cs" />
     <Compile Include="Interactivity\UserActions\UserActions.cs" />

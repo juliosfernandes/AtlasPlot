@@ -54,6 +54,33 @@ they do. In the browser a pen counts as a finger; a mouse keeps its own gestures
 
 The page does not scroll or zoom while a finger is on the figure; the context menu stays inside it.
 
+## Pointer events, routed events and drag and drop
+
+As in Avalonia, every element has `PointerPressed`, `PointerMoved` and `PointerReleased` (`e.GetPosition(element)`,
+`e.GetCurrentPoint(element).Properties.IsLeftButtonPressed`, `e.KeyModifiers`, `e.Pointer.Type`, `ClickCount`). They are
+routed events: raised on the element under the pointer, then on the containers holding it, until a handler sets
+`Handled` (a handled press keeps the press from the element itself and from the gestures). `AddHandler(routedEvent,
+handler)` listens to any of them on a container, and `RaiseEvent` raises one of your own (`new RoutedEvent<TArgs>(...)`).
+The element pressed gets the moves and the release that follow, wherever the pointer goes.
+
+Drag and drop has the API of Avalonia 11.2:
+
+- **A source** calls `DragDrop.DoDragDrop(e, data, allowedEffects)` in a `PointerPressed` or `PointerMoved` handler,
+  with a `DataObject` holding the data (`data.Set(DataFormats.Text, "...")`, or formats of its own). The task ends with
+  what the drop did; with `DragDropEffects.Move`, the source removes what it gave.
+- **A target** says `DragDrop.SetAllowDrop(element, true)` and listens to `DragDrop.DragEnterEvent`, `DragOverEvent`
+  (where it sets `e.DragEffects`: `None` refuses), `DragLeaveEvent` and `DropEvent`. The effect starts as what the
+  modifier keys ask for among what the source allows: Ctrl copies, Shift moves, Alt (or Ctrl+Shift) links, else move.
+  While a drag rests, DragOver comes again a few times a second.
+- **Lists and trees**: `CanDragItems` lets the mouse drag the rows (the selection, when the row pressed is in it); a
+  list or tree that allows drops places the rows dropped: before or after a row, inside a node (the middle of its row),
+  moved or copied with Ctrl, and raises `ItemsDropped`. A line or a box shows where; the rows scroll by the edges and a
+  closed node opens when the pointer rests on it. Other data dropped on a list goes to your `DropEvent` handlers, and
+  `GetDropLocation(e)` says where. With a finger, a drag on the rows still scrolls them.
+
+Inside the figure, a ghost by the pointer shows the data and the effect, and Esc cancels the drag
+([Drag and drop](cookbook/drag-and-drop.md)).
+
 ## Controls and clickable plottables
 
 The whole list of controls, what they share and their names in other libraries: [Controls](controls.md).
