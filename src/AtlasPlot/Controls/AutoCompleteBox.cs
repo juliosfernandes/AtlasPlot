@@ -31,6 +31,9 @@ namespace AtlasPlot.Controls
         private List<string> suggestions = new List<string>();
         private int highlighted = -1;
         private bool listOpen;
+        // the editing ended with the mouse on the list: a native text box loses the keyboard as the press on the
+        // figure begins, before the figure hears of it; the list stays for that press to choose
+        private bool awaitingClick;
 
         /// <summary>A search box showing <paramref name="placeholder"/> while empty.</summary>
         public AutoCompleteBox(string placeholder = "Search…") : base(null)
@@ -38,8 +41,13 @@ namespace AtlasPlot.Controls
             PlaceholderText = placeholder;
             list = new SuggestionList(this);
             TextChanged += (sender, e) => Update();
-            GotFocus += (sender, e) => Update();
-            LostFocus += (sender, e) => listOpen = false;
+            GotFocus += (sender, e) => { awaitingClick = false; Update(); };
+            LostFocus += (sender, e) =>
+            {
+                awaitingClick = listOpen && list.IsPointerOver;
+                if (!awaitingClick) listOpen = false;
+                Invalidate();
+            };
         }
 
         /// <summary>The texts suggested from (those containing what is typed, case ignored).</summary>
@@ -64,7 +72,7 @@ namespace AtlasPlot.Controls
         public IReadOnlyList<string> Suggestions { get { return suggestions; } }
 
         /// <summary>True while the list of suggestions shows.</summary>
-        public bool IsDropDownOpen { get { return listOpen && IsFocused && suggestions.Count > 0; } }
+        public bool IsDropDownOpen { get { return listOpen && (IsFocused || awaitingClick) && suggestions.Count > 0; } }
 
         /// <inheritdoc/>
         protected override float TextIndentLeft { get { return 20; } }
@@ -94,10 +102,18 @@ namespace AtlasPlot.Controls
         public void Choose(string suggestion)
         {
             Text = suggestion;
-            listOpen = false;
+            listOpen = awaitingClick = false;
             Unfocus();
+            Invalidate();
             EventHandler<SuggestionEventArgs> handler = SelectionChanged;
             if (handler != null) handler(this, new SuggestionEventArgs(suggestion));
+        }
+
+        // the list closes without a choice (a press beside it after the editing ended)
+        private void CloseList()
+        {
+            listOpen = awaitingClick = false;
+            Invalidate();
         }
 
         /// <inheritdoc/>
@@ -148,6 +164,9 @@ namespace AtlasPlot.Controls
             private readonly AutoCompleteBox box;
             private int hover = -1;
 
+            /// <summary>True while the mouse is over the list.</summary>
+            public bool IsPointerOver { get; private set; }
+
             protected internal override float InkOverflow
             {
                 get { return ControlPainter.ShadowRoom(box.ListStyle.ShadowColor, box.ListStyle.ShadowBlur, box.ListStyle.ShadowOffsetY); }
@@ -187,7 +206,11 @@ namespace AtlasPlot.Controls
             {
                 // a click on the box's × clears it (before the box handles the click)
                 var button = action as IMouseButtonAction;
-                return button != null && button.IsPressed && box.Figure != null && box.ClearAt(button.Pixel);
+                if (button == null || !button.IsPressed || box.Figure == null) return false;
+                if (box.ClearAt(button.Pixel)) return true;
+                // the editing ended, waiting for a press on the list: a press elsewhere closes it
+                if (box.awaitingClick && !LastRect.Contains(button.Pixel)) { box.CloseList(); return true; }
+                return false;
             }
 
             InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
@@ -200,14 +223,15 @@ namespace AtlasPlot.Controls
                 if (button != null && button.Button == MouseButton.Left)
                 {
                     if (!button.IsPressed && at >= 0) box.Choose(box.suggestions[at]);
+                    else if (!button.IsPressed && box.awaitingClick) box.CloseList();   // released beside the rows
                     return InputResult.Done;
                 }
                 if (mouse is MouseMove && at != hover) { hover = at; box.highlighted = at; return InputResult.Done; }
                 return InputResult.Consumed;
             }
 
-            void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
-            void IHoverable.OnPointerExited(ItemPointerEventArgs e) { hover = -1; }
+            void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }
+            void IHoverable.OnPointerExited(ItemPointerEventArgs e) { IsPointerOver = false; hover = -1; }
 
             public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
             {
