@@ -156,6 +156,7 @@ namespace AtlasPlot.Controls
             public SuggestionList(AutoCompleteBox box)
             {
                 this.box = box;
+                Opener = box;
                 Placement = new BelowPlacement(box);
             }
 

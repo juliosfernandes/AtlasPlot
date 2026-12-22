@@ -320,7 +320,9 @@ namespace AtlasPlot.Interactivity
                 InputResult own = SendToFocused(down);
                 if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
             }
-            if (!typing && !modal)
+            // a drag belongs to what it started on until the button is up, also while it crosses a ribbon
+            bool held = action is IMouseAction && (captured != null || primary != null || gestures.IsDragging);
+            if (!typing && !modal && !held)
                 foreach (FigureElement e in new List<FigureElement>(Figure.Elements))
                 {
                     var filter = e as IActionFilter;

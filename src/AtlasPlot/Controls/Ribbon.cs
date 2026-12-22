@@ -1056,8 +1056,23 @@ namespace AtlasPlot.Controls
             bool inside = Shown(Sk(LastRect)).Contains(pixel.X, pixel.Y) || (popup != PopupKind.None && arranged.Popup.Contains(pixel.X, pixel.Y));
             var button = action as IMouseButtonAction;
 
+            // what is above the ribbon has the mouse there: the panel of a color picker or a calendar opened from it, a dialog
+            FigureElement under = Figure.ElementAt(pixel);
+            if (under != null && under != this && under.ZIndex > ZIndex && !Children.Contains(under))
+            {
+                bool changed = hover.Kind != HitKind.None;
+                hover = default(Hit);
+                if (button != null && button.IsPressed)
+                {
+                    pressed = default(Hit);
+                    if (keyTipLevel > 0) SetKeyTips(0);
+                    if (popup != PopupKind.None && !OpenedFromHere(under)) { ClosePopup(); changed = true; }
+                }
+                return changed ? InputResult.Redraw : InputResult.None;
+            }
+
             // the controls in the groups take their own input
-            FigureElement under = inside ? Figure.ElementAt(pixel) : null;
+            if (!inside) under = null;
             if (under != null && under != this && Children.Contains(under))
             {
                 if (button != null && button.IsPressed && keyTipLevel > 0) SetKeyTips(0);
@@ -1104,6 +1119,13 @@ namespace AtlasPlot.Controls
             pressed = default(Hit);
             if (released.Same(was)) Activate(input, was);
             return InputResult.Done;
+        }
+
+        // a panel opened by a control of the ribbon, or by one in such a panel
+        private bool OpenedFromHere(FigureElement element)
+        {
+            for (FigureElement e = element; e != null; e = e.Opener == e ? null : e.Opener) if (Children.Contains(e)) return true;
+            return false;
         }
 
         private void StepTab(int step)
