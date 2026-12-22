@@ -155,3 +155,45 @@ export function endEdit(input) {
     Object.assign(input.style, { left: '0px', top: '0px', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', transform: 'none' });
     if (focused) input.parentElement.focus({ preventScroll: true });   // back to the view: its keys work again
 }
+
+// text and files dragged from other programs over the view: the figure's elements that take drops say what a drop
+// does (the answer comes back late, so the effect shown is the one of the last move)
+export function initDrops(element, view) {
+    let effect = 'none';
+    const allowed = a => ({ none: 0, copy: 1, move: 2, copyMove: 3, link: 4, copyLink: 5, linkMove: 6, all: 7 })[a] ?? 7;
+    const keys = e => (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0) | (e.metaKey ? 8 : 0);
+    const at = e => { const r = element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const kinds = dt => { const t = Array.from((dt && dt.types) || []); return [t.includes('text/plain'), t.includes('Files')]; };
+    element.addEventListener('dragover', e => {
+        const [text, files] = kinds(e.dataTransfer);
+        if (!text && !files) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = effect;
+        const [x, y] = at(e);
+        view.invokeMethodAsync('OnBrowserDragOver', x, y, text, files, allowed(e.dataTransfer.effectAllowed), keys(e)).then(r => { effect = r; });
+    });
+    element.addEventListener('dragleave', e => {
+        if (e.relatedTarget && element.contains(e.relatedTarget)) return;
+        effect = 'none';
+        view.invokeMethodAsync('OnBrowserDragLeave');
+    });
+    element.addEventListener('drop', async e => {
+        const dt = e.dataTransfer;
+        const [hasText, hasFiles] = kinds(dt);
+        if (!hasText && !hasFiles) return;
+        e.preventDefault();
+        const [x, y] = at(e);
+        const text = hasText ? dt.getData('text/plain') : null;
+        const list = Array.from(dt.files || []);
+        const effects = allowed(dt.effectAllowed), held = keys(e);
+        effect = 'none';
+        const files = [];
+        for (const f of list) {
+            const bytes = new Uint8Array(await f.arrayBuffer());
+            let s = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            files.push({ name: f.name, data: btoa(s) });
+        }
+        view.invokeMethodAsync('OnBrowserDrop', x, y, text, files, effects, held);
+    });
+}

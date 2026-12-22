@@ -91,6 +91,7 @@ namespace AtlasPlot.Avalonia
             host.Window = new ViewWindow(this);
             host.RedrawRequested += (s, e) => Dispatcher.UIThread.Post(PlaceNativeEdit);
             host.FullscreenRequested += (s, overlay) => ToggleFullscreen();
+            HookDragDrop();
             host.SetClipboard(text => { var task = CopyTextAsync(text); }, received => { var task = PasteTextAsync(received); });
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
@@ -446,6 +447,140 @@ namespace AtlasPlot.Avalonia
         #region Input
 
         private static Pixel ToPixel(Point p) { return new Pixel((float)p.X, (float)p.Y); }
+
+        #region Avalonia's drag and drop
+
+        // drags from other programs, other controls or this figure over the view: the figure's elements that take drops
+        // hear them; DragDrop.DoDragDrop in the figure starts one of Avalonia's
+        private void HookDragDrop()
+        {
+            DragDrop.SetAllowDrop(this, true);
+            AddHandler(DragDrop.DragEnterEvent, OnSystemDragOver);
+            AddHandler(DragDrop.DragOverEvent, OnSystemDragOver);
+            AddHandler(DragDrop.DragLeaveEvent, (s, e) => host.SystemDragLeave());
+            AddHandler(DragDrop.DropEvent, (s, e) =>
+            {
+                e.DragEffects = (DragDropEffects)(int)host.SystemDrop(ToPixel(e.GetPosition(this)), new SystemData(e.Data), Allowed(e.DragEffects), KeysOf(e.KeyModifiers));
+                e.Handled = true;
+            });
+            host.UseSystemDragDrop(StartSystemDrag);
+        }
+
+        private void OnSystemDragOver(object sender, DragEventArgs e)
+        {
+            e.DragEffects = (DragDropEffects)(int)host.SystemDragOver(ToPixel(e.GetPosition(this)), new SystemData(e.Data), Allowed(e.DragEffects), KeysOf(e.KeyModifiers));
+            e.Handled = true;
+        }
+
+        private static Interactivity.DragDropEffects Allowed(DragDropEffects effects)
+        {
+            return (Interactivity.DragDropEffects)((int)effects & 7);   // copy, move and link have the same values
+        }
+
+        private static Interactivity.KeyModifiers KeysOf(KeyModifiers keys)
+        {
+            return (Interactivity.KeyModifiers)((int)keys & 15);   // the same values too
+        }
+
+        private System.Threading.Tasks.Task<Interactivity.DragDropEffects> StartSystemDrag(Interactivity.IDataObject data, Interactivity.DragDropEffects allowed)
+        {
+            var done = new System.Threading.Tasks.TaskCompletionSource<Interactivity.DragDropEffects>();
+            PointerPressedEventArgs press = lastPress;
+            if (press == null) { done.SetResult(Interactivity.DragDropEffects.None); return done.Task; }
+            Dispatcher.UIThread.Post(async () =>
+            {
+                Interactivity.DragDropEffects effect = Interactivity.DragDropEffects.None;
+                try { effect = Allowed(await DragDrop.DoDragDrop(press, ToSystem(data), (DragDropEffects)(int)allowed)); }
+                catch (Exception ex) { System.Diagnostics.Trace.WriteLine("AtlasPlot: drag failed: " + ex.Message); }
+                finally { done.SetResult(effect); }
+            });
+            return done.Task;
+        }
+
+        // the figure's data for Avalonia: text and file names as Avalonia has them, the other formats as objects
+        private static DataObject ToSystem(Interactivity.IDataObject data)
+        {
+            var result = new DataObject();
+            foreach (string format in data.GetDataFormats())
+            {
+                object value = data.Get(format);
+                if (value == null) continue;
+                if (format == Interactivity.DataFormats.Text) result.Set(DataFormats.Text, value);
+                else if (format == Interactivity.DataFormats.FileNames || format == Interactivity.DataFormats.Files)
+                {
+                    string[] paths = Interactivity.DataObjectExtensions.GetFileNames(data).ToArray();
+#pragma warning disable CS0618   // FileNames is what every platform takes without a storage provider
+                    if (paths.Length > 0) result.Set(DataFormats.FileNames, paths);
+#pragma warning restore CS0618
+                }
+                else result.Set(format, value);
+            }
+            return result;
+        }
+
+        /// <summary>Avalonia's data as the figure reads it.</summary>
+        private sealed class SystemData : Interactivity.IDataObject
+        {
+            private readonly IDataObject data;
+
+            public SystemData(IDataObject data) { this.data = data; }
+
+            public System.Collections.Generic.IEnumerable<string> GetDataFormats()
+            {
+                var formats = new System.Collections.Generic.List<string>();
+                foreach (string f in data.GetDataFormats())
+                {
+#pragma warning disable CS0618
+                    if (f == DataFormats.Files || f == DataFormats.FileNames)
+#pragma warning restore CS0618
+                    {
+                        if (!formats.Contains(Interactivity.DataFormats.Files)) { formats.Add(Interactivity.DataFormats.Files); formats.Add(Interactivity.DataFormats.FileNames); }
+                    }
+                    else if (f == DataFormats.Text) formats.Add(Interactivity.DataFormats.Text);
+                    else formats.Add(f);
+                }
+                return formats;
+            }
+
+            public bool Contains(string dataFormat) { return GetDataFormats().Contains(dataFormat); }
+
+            public object Get(string dataFormat)
+            {
+                try
+                {
+                    if (dataFormat == Interactivity.DataFormats.Text) return data.GetText();
+                    if (dataFormat == Interactivity.DataFormats.Files || dataFormat == Interactivity.DataFormats.FileNames)
+                    {
+                        var items = data.GetFiles();
+                        Interactivity.IStorageItem[] files = items == null ? null : items.Select(ToFigure).ToArray();
+                        if (dataFormat == Interactivity.DataFormats.Files) return files;
+                        return files == null ? null : files.Select(Interactivity.StorageItems.TryGetLocalPath).Where(p => p != null).ToArray();
+                    }
+                    return data.Get(dataFormat);
+                }
+                catch (Exception) { return null; }
+            }
+
+            private static Interactivity.IStorageItem ToFigure(IStorageItem item)
+            {
+                string path = item.TryGetLocalPath();
+                if (path != null) return Interactivity.StorageItems.FromPath(path);
+                var file = item as IStorageFile;
+                return new BrowserFile(item.Name, file);
+            }
+        }
+
+        // a file without a path (from a browser): its name, and its content through Avalonia
+        private sealed class BrowserFile : Interactivity.IStorageFile
+        {
+            private readonly IStorageFile file;
+            public BrowserFile(string name, IStorageFile file) { Name = name; this.file = file; }
+            public string Name { get; private set; }
+            public Uri Path { get { return null; } }
+            public System.Threading.Tasks.Task<Stream> OpenReadAsync() { return file != null ? file.OpenReadAsync() : System.Threading.Tasks.Task.FromResult<Stream>(Stream.Null); }
+        }
+
+        #endregion
 
         /// <summary>Turns touches into mouse gestures (default true): a finger is the left button, two zoom and move, one held still opens the context menu.</summary>
         public bool TouchGestures { get; set; } = true;

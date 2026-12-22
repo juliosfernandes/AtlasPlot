@@ -80,6 +80,7 @@
     <Compile Include="FigureForm.cs" />
     <Compile Include="NativeApplication.cs" />
     <Compile Include="NativeDialogs.cs" />
+    <Compile Include="NativeDragDrop.cs" />
     <Compile Include="NativeEvents.cs" />
     <Compile Include="NativeForm.cs" />
     <Compile Include="NativeFrameStats.cs" />

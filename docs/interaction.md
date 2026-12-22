@@ -78,8 +78,17 @@ Drag and drop has the API of Avalonia 11.2:
   closed node opens when the pointer rests on it. Other data dropped on a list goes to your `DropEvent` handlers, and
   `GetDropLocation(e)` says where. With a finger, a drag on the rows still scrolls them.
 
-Inside the figure, a ghost by the pointer shows the data and the effect, and Esc cancels the drag
-([Drag and drop](cookbook/drag-and-drop.md)).
+With the system's drag and drop, the data also comes from other programs and goes to them:
+
+| Control | Drags from the figure | Drops on the figure |
+|---|---|---|
+| WinForms `FigureControl` | OLE (`Control.DoDragDrop`): text and files for other programs, every format within the program | OLE: text, files, and the formats of the program |
+| native `FigureForm` | OLE, done by the window itself (the thread must be STA: `[STAThread]` on `Main`) | OLE: text and files; `AllowFileDrop` and `FilesDropped` still take the files that no element took |
+| Avalonia `FigureView` | Avalonia's `DragDrop.DoDragDrop` | Avalonia's drag events: text, files, other formats |
+| Blazor `FigureView` | in the figure only (a browser starts drags from page elements) | text and files of other programs; a file has no path (`TryGetLocalPath` is null) and is read with `OpenReadAsync` |
+
+A drag of the system shows the system's cursor; in the figure only (Blazor, or with no control), a ghost by the pointer
+shows the data and the effect, and Esc cancels the drag ([Drag and drop](cookbook/drag-and-drop.md)).
 
 ## Controls and clickable plottables
 

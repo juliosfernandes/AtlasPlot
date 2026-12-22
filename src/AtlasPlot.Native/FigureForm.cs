@@ -39,7 +39,7 @@ namespace AtlasPlot.Native
     /// }
     /// </code>
     /// </summary>
-    public class FigureForm : NativeForm, IFigureWindow
+    public partial class FigureForm : NativeForm, IFigureWindow
     {
         private const int TimerId = 1, ResizeBorder = 6;
         private const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
@@ -110,6 +110,7 @@ namespace AtlasPlot.Native
             // OpenGL last, once the frame is settled: its buffers take the size of the inside as it is now
             if (rendering != NativeRendering.Skia) StartOpenGL();
             ApplyFrameStyle();
+            StartOleDragDrop();   // drags from other programs reach the figure, and the figure's go to them
         }
 
         /// <summary>The figure shown; replace it to show another.</summary>
@@ -704,6 +705,7 @@ namespace AtlasPlot.Native
         /// <inheritdoc/>
         protected override void OnClosed()
         {
+            StopOleDragDrop();
             if (Handle != IntPtr.Zero) Win32.KillTimer(Handle, new IntPtr(TimerId));
             if (host.IsExporting) host.CancelExport();
             EndEdit();
