@@ -255,6 +255,45 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Content = root;
         }
 
+        [Recipe("Panes resized with a GridSplitter", "A GridSplitter is the bar between two columns (or rows) of a Grid that the mouse drags, as in Avalonia: in a column of its own (\"220,6,*\"), it resizes the columns before and after it, within their MinWidth and MaxWidth; a column in pixels gets its new width, two shares stay shares with new weights. ResizeDirection is Columns or Rows (or decided by its shape), ResizeBehavior says which columns it resizes, the arrow keys move it and Esc undoes a drag. ShowsPreview shows a line and resizes when the button goes up. Here the left pane was made 80 pixels wider and the bottom one 40 pixels taller.")]
+        public static void Splitters(Figure figure)
+        {
+            var tree = new TreeView();
+            ViewItem signals = tree.Add("Signals");
+            foreach (string name in new[] { "Pressure", "Temperature", "Flow" }) signals.Add(name);
+            signals.IsExpanded = true;
+
+            var axes = new Axes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var log = new TextBlock("Messages: a pane under the plot") { Margin = new Thickness(8) };
+
+            // the columns: the tree (at least 120 pixels), the splitter, the rest
+            var root = new Grid { ColumnDefinitions = new ColumnDefinitions("220,6,*") };
+            root.ColumnDefinitions[0].MinWidth = 120;
+            var columnSplitter = new GridSplitter();   // taller than wide: it resizes columns
+            Grid.SetColumn(columnSplitter, 1);
+
+            // on the right, rows: the plot, a splitter, the messages
+            var right = new Grid { RowDefinitions = new RowDefinitions("*,6,90") };
+            var rowSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows };
+            Grid.SetRow(rowSplitter, 1);
+            Grid.SetRow(log, 2);
+            right.Children.Add(axes);
+            right.Children.Add(rowSplitter);
+            right.Children.Add(log);
+            Grid.SetColumn(right, 2);
+
+            root.Children.Add(tree);
+            root.Children.Add(columnSplitter);
+            root.Children.Add(right);
+            figure.Content = root;
+
+            Simulate.Move(figure.Input, new ScottPlot.Pixel(1, 1));   // lays the figure out
+            ScottPlot.Pixel c = columnSplitter.LastRect.Center, r = rowSplitter.LastRect.Center;
+            Simulate.Drag(figure.Input, c, new ScottPlot.Pixel(c.X + 80, c.Y));
+            Simulate.Drag(figure.Input, r, new ScottPlot.Pixel(r.X, r.Y - 40));
+        }
+
         [Recipe("Docked elements", "A DockPlacement keeps an element along one side of the figure and takes that strip from it, as WinForms' Dock and WPF's DockPanel: the title, the axes and every other placement share what is left, so nothing covers a plot. Docked elements take their strips in the order they were added, each as thick as given or as the element wants. Here a toolbar row along the top, a side panel on the left and a status line along the bottom.")]
         public static void Docked(Figure figure)
         {
