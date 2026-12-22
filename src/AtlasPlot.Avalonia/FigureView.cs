@@ -307,7 +307,7 @@ namespace AtlasPlot.Avalonia
                 FontSize = session.FontSize,
                 FontWeight = session.Bold ? FontWeight.Bold : FontWeight.Normal,
                 Foreground = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(fore.A, fore.R, fore.G, fore.B)),
-                Background = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(back.A, back.R, back.G, back.B)),
+                Background = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(255, back.R, back.G, back.B)),   // opaque: the figure draws the text under it too
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(0),
                 MinHeight = 0,
