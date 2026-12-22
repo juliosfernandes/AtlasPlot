@@ -53,6 +53,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("inspector", Inspector);
             Run("long menu", LongMenu);
             Run("popups over a ribbon", PopupsOverRibbon);
+            Run("suggestion clicked", SuggestionClicked);
             return failed;
         }
 
@@ -547,6 +548,40 @@ namespace AtlasPlot.Avalonia.Tests
             press(PhysicalKey.Enter, RawInputModifiers.None);
             window.KeyTextInput("world");
             Check(area.Text == "hello\nworld", "typing in a text area (" + area.Text.Replace("\n", "|") + ")");
+            window.Close();
+        }
+
+        // typed in the native text box, a suggestion chosen with the mouse: the native box loses the keyboard as the
+        // press begins, before the figure hears of the press
+        private static void SuggestionClicked()
+        {
+            var figure = new Figure();
+            var box = figure.Add(new AutoCompleteBox(), new FigureRect(0.1, 0.1, 0.5, 0.08));
+            box.ItemsSource.AddRange(new[] { "apple", "apricot", "banana" });
+            string chosen = null;
+            box.SelectionChanged += (sender, e) => chosen = e.Suggestion;
+            var view = new FigureView(FigureRendering.Skia) { Figure = figure };
+            var window = new global::Avalonia.Controls.Window { Width = 640, Height = 480, Content = view };
+            window.Show();
+            view.Focus();
+            Action run = () => { for (int i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs(); window.CaptureRenderedFrame(); };
+            run();
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            run();
+            window.KeyTextInput("ap");
+            run();
+            Check(box.IsDropDownOpen && box.Suggestions.Count == 2, "suggestions while typing (" + box.Suggestions.Count + ")");
+            MenuStyle s = box.ListStyle;
+            var row = new global::Avalonia.Point(box.LastRect.Left + 30, box.LastRect.Bottom + 4 + s.Inset + s.ItemHeight * 1.5);
+            window.MouseMove(row, RawInputModifiers.None);
+            run();
+            window.MouseDown(row, global::Avalonia.Input.MouseButton.Left, RawInputModifiers.None);
+            run();
+            window.MouseUp(row, global::Avalonia.Input.MouseButton.Left, RawInputModifiers.None);
+            run();
+            Check(box.Text == "apricot" && chosen == "apricot", "a click on a suggestion takes it (" + box.Text + ", " + chosen + ")");
+            Check(!box.IsDropDownOpen && !box.IsFocused, "and closes the list");
             window.Close();
         }
 
