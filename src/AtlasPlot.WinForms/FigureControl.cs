@@ -53,6 +53,7 @@ namespace AtlasPlot.WinForms
             host.ExportRequested += (s, overlay) => ExportAnimationWithDialog(overlay);
             host.TextEditStarted += (s, session) => BeginNativeEdit(session);
             host.RedrawRequested += (s, e) => PlaceNativeEdit();
+            host.UseSystemDragDrop(StartSystemDrag);
             host.SetClipboard(
                 text => { try { if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text.Replace("\n", Environment.NewLine)); } catch (System.Runtime.InteropServices.ExternalException) { } },   // held by another program
                 received => { try { received(Clipboard.GetText()); } catch (System.Runtime.InteropServices.ExternalException) { } });
@@ -314,8 +315,131 @@ namespace AtlasPlot.WinForms
                 surface.Invalidate();
             };
             HookInput(surface);
+            HookDragDrop(surface);
             Controls.Add(surface);
         }
+
+        #region The system's drag and drop (OLE)
+
+        // drags from other programs, or from this figure, over the surface: the figure's elements that take drops hear them
+        private void HookDragDrop(Control c)
+        {
+            c.AllowDrop = true;
+            c.DragEnter += (s, e) => e.Effect = SystemDragOver(c, e);
+            c.DragOver += (s, e) => e.Effect = SystemDragOver(c, e);
+            c.DragLeave += (s, e) => host.SystemDragLeave();
+            c.DragDrop += (s, e) =>
+            {
+                System.Drawing.Point p = c.PointToClient(new System.Drawing.Point(e.X, e.Y));
+                Interactivity.DragDropEffects done = host.SystemDrop(new Pixel(p.X, p.Y), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
+                e.Effect = (System.Windows.Forms.DragDropEffects)(int)done;
+            };
+        }
+
+        private System.Windows.Forms.DragDropEffects SystemDragOver(Control c, System.Windows.Forms.DragEventArgs e)
+        {
+            System.Drawing.Point p = c.PointToClient(new System.Drawing.Point(e.X, e.Y));
+            Interactivity.DragDropEffects effect = host.SystemDragOver(new Pixel(p.X, p.Y), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
+            return (System.Windows.Forms.DragDropEffects)(int)effect;
+        }
+
+        private static Interactivity.DragDropEffects Allowed(System.Windows.Forms.DragDropEffects effects)
+        {
+            return (Interactivity.DragDropEffects)((int)effects & 7);   // copy, move and link have the same values
+        }
+
+        // the state of the keys in an OLE drag: 4 Shift, 8 Ctrl, 32 Alt
+        private static Interactivity.KeyModifiers KeysOf(int keyState)
+        {
+            Interactivity.KeyModifiers keys = Interactivity.KeyModifiers.None;
+            if ((keyState & 4) != 0) keys |= Interactivity.KeyModifiers.Shift;
+            if ((keyState & 8) != 0) keys |= Interactivity.KeyModifiers.Control;
+            if ((keyState & 32) != 0) keys |= Interactivity.KeyModifiers.Alt;
+            return keys;
+        }
+
+        // DragDrop.DoDragDrop in the figure: an OLE drag, after the input being processed; other programs can take it
+        private System.Threading.Tasks.Task<Interactivity.DragDropEffects> StartSystemDrag(Interactivity.IDataObject data, Interactivity.DragDropEffects allowed)
+        {
+            var done = new System.Threading.Tasks.TaskCompletionSource<Interactivity.DragDropEffects>();
+            if (surface == null || !IsHandleCreated) { done.SetResult(Interactivity.DragDropEffects.None); return done.Task; }
+            BeginInvoke(new Action(() =>
+            {
+                Interactivity.DragDropEffects effect = Interactivity.DragDropEffects.None;
+                try { effect = Allowed(surface.DoDragDrop(ToSystem(data), (System.Windows.Forms.DragDropEffects)(int)allowed)); }
+                catch (Exception ex) { System.Diagnostics.Trace.WriteLine("AtlasPlot: drag failed: " + ex.Message); }
+                finally { done.SetResult(effect); }
+            }));
+            return done.Task;
+        }
+
+        // the figure's data for OLE: text and files as Windows has them, the other formats as objects (in this program)
+        private static System.Windows.Forms.DataObject ToSystem(Interactivity.IDataObject data)
+        {
+            var result = new System.Windows.Forms.DataObject();
+            foreach (string format in data.GetDataFormats())
+            {
+                object value = data.Get(format);
+                if (value == null) continue;
+                if (format == Interactivity.DataFormats.Text)
+                {
+                    var text = value as string;
+                    if (!string.IsNullOrEmpty(text)) result.SetText(text);
+                }
+                else if (format == Interactivity.DataFormats.FileNames || format == Interactivity.DataFormats.Files)
+                {
+                    string[] paths = Interactivity.DataObjectExtensions.GetFileNames(data).ToArray();
+                    if (paths.Length > 0) result.SetData(System.Windows.Forms.DataFormats.FileDrop, paths);
+                }
+                else result.SetData(format, value);
+            }
+            return result;
+        }
+
+        /// <summary>OLE's data as the figure reads it: text, files, and the formats of this program.</summary>
+        private sealed class SystemData : Interactivity.IDataObject
+        {
+            private readonly System.Windows.Forms.IDataObject data;
+
+            public SystemData(System.Windows.Forms.IDataObject data) { this.data = data; }
+
+            public System.Collections.Generic.IEnumerable<string> GetDataFormats()
+            {
+                var formats = new System.Collections.Generic.List<string>();
+                foreach (string f in data.GetFormats())
+                {
+                    if (f == System.Windows.Forms.DataFormats.UnicodeText || f == System.Windows.Forms.DataFormats.Text || f == System.Windows.Forms.DataFormats.StringFormat)
+                    {
+                        if (!formats.Contains(Interactivity.DataFormats.Text)) formats.Add(Interactivity.DataFormats.Text);
+                    }
+                    else if (f == System.Windows.Forms.DataFormats.FileDrop)
+                    {
+                        formats.Add(Interactivity.DataFormats.Files);
+                        formats.Add(Interactivity.DataFormats.FileNames);
+                    }
+                    else formats.Add(f);
+                }
+                return formats;
+            }
+
+            public bool Contains(string dataFormat) { return GetDataFormats().Contains(dataFormat); }
+
+            public object Get(string dataFormat)
+            {
+                try
+                {
+                    if (dataFormat == Interactivity.DataFormats.Text)
+                        return data.GetData(System.Windows.Forms.DataFormats.UnicodeText) as string ?? data.GetData(System.Windows.Forms.DataFormats.Text) as string;
+                    var names = data.GetData(System.Windows.Forms.DataFormats.FileDrop) as string[];
+                    if (dataFormat == Interactivity.DataFormats.FileNames) return names;
+                    if (dataFormat == Interactivity.DataFormats.Files) return names == null ? null : names.Select(Interactivity.StorageItems.FromPath).ToArray();
+                    return data.GetData(dataFormat);
+                }
+                catch (Exception) { return null; }   // a format another program announces but cannot give
+            }
+        }
+
+        #endregion
 
         #region Native text editing
 

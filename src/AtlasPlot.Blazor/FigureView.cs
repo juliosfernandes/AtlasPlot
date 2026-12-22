@@ -228,6 +228,81 @@ namespace AtlasPlot.Blazor
 
         private async Task PasteTextAsync(Action<string> received) { received(await module.InvokeAsync<string>("pasteText")); }
 
+        /// <summary>Text or files of another program dragged over the view (called by atlasplot.js): what a drop would do.</summary>
+        [JSInvokable]
+        public string OnBrowserDragOver(double x, double y, bool text, bool files, int allowed, int keys)
+        {
+            DragDropEffects effect = host.SystemDragOver(new Pixel((float)x, (float)y), new BrowserData(text, files, null, null),
+                (DragDropEffects)(allowed & 7), (KeyModifiers)(keys & 15));
+            return effect == DragDropEffects.Copy ? "copy" : effect == DragDropEffects.Move ? "move" : effect == DragDropEffects.Link ? "link" : "none";
+        }
+
+        /// <summary>The drag of another program left the view (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnBrowserDragLeave() { host.SystemDragLeave(); }
+
+        /// <summary>Text or files of another program dropped on the view (called by atlasplot.js).</summary>
+        [JSInvokable]
+        public void OnBrowserDrop(double x, double y, string text, BrowserFileData[] files, int allowed, int keys)
+        {
+            var data = new BrowserData(text != null, files != null && files.Length > 0, text, files);
+            host.SystemDrop(new Pixel((float)x, (float)y), data, (DragDropEffects)(allowed & 7), (KeyModifiers)(keys & 15));
+        }
+
+        /// <summary>A file dropped from another program, as atlasplot.js sends it: its name and its bytes in base64.</summary>
+        public sealed class BrowserFileData
+        {
+            /// <summary>The file's name.</summary>
+            public string Name { get; set; }
+
+            /// <summary>Its bytes, in base64.</summary>
+            public string Data { get; set; }
+        }
+
+        // what the browser says of a drag: over the view only its kinds, dropped also its text and files
+        private sealed class BrowserData : Interactivity.IDataObject
+        {
+            private readonly bool hasText, hasFiles;
+            private readonly string text;
+            private readonly BrowserFileData[] files;
+
+            public BrowserData(bool hasText, bool hasFiles, string text, BrowserFileData[] files)
+            {
+                this.hasText = hasText;
+                this.hasFiles = hasFiles;
+                this.text = text;
+                this.files = files;
+            }
+
+            public IEnumerable<string> GetDataFormats()
+            {
+                var formats = new List<string>();
+                if (hasText) formats.Add(DataFormats.Text);
+                if (hasFiles) formats.Add(DataFormats.Files);
+                return formats;
+            }
+
+            public bool Contains(string dataFormat) { return (hasText && dataFormat == DataFormats.Text) || (hasFiles && dataFormat == DataFormats.Files); }
+
+            public object Get(string dataFormat)
+            {
+                if (dataFormat == DataFormats.Text) return text;
+                if (dataFormat == DataFormats.Files && files != null)
+                    return Array.ConvertAll(files, f => (IStorageItem)new BrowserFile(f.Name, f.Data));
+                return null;
+            }
+        }
+
+        // a file from the browser: no path, its bytes
+        private sealed class BrowserFile : IStorageFile
+        {
+            private readonly string data;
+            public BrowserFile(string name, string data) { Name = name; this.data = data; }
+            public string Name { get; private set; }
+            public Uri Path { get { return null; } }
+            public Task<Stream> OpenReadAsync() { return Task.FromResult<Stream>(new MemoryStream(Convert.FromBase64String(data ?? ""), false)); }
+        }
+
         /// <summary>Tab (or Shift+Tab) in the native box (called by atlasplot.js): the next control of the figure.</summary>
         [JSInvokable]
         public void OnNativeTab(bool forward) { if (nativeSession != null) nativeSession.MoveFocus(forward); }
@@ -416,6 +491,7 @@ namespace AtlasPlot.Blazor
                 if (self == null) self = DotNetObjectReference.Create(this);
                 await module.InvokeVoidAsync("init", element, self);
                 await module.InvokeVoidAsync("initText", element, textInput, self);
+                await module.InvokeVoidAsync("initDrops", element, self);
                 host.TextEditStarted += (s, session) => BeginNativeEdit(session);
                 host.SetClipboard(text => Invoke("copyText", text), received => { var task = PasteTextAsync(received); });
                 timer = new Timer(_ => { var task = InvokeAsync(() => { host.Tick(); CheckLongPress(); }); }, null, 15, 15);

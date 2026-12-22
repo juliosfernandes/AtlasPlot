@@ -54,6 +54,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("long menu", LongMenu);
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("suggestion clicked", SuggestionClicked);
+            Run("a drop from the system", SystemDrop);
             return failed;
         }
 
@@ -582,6 +583,48 @@ namespace AtlasPlot.Avalonia.Tests
             run();
             Check(box.Text == "apricot" && chosen == "apricot", "a click on a suggestion takes it (" + box.Text + ", " + chosen + ")");
             Check(!box.IsDropDownOpen && !box.IsFocused, "and closes the list");
+            window.Close();
+        }
+
+        // text dragged by Avalonia over the view (as from another program) and dropped on a list of the figure
+        private static void SystemDrop()
+        {
+            var figure = new Figure();
+            var list = figure.Add(new ListBox(), new FigureRect(0.1, 0.1, 0.5, 0.6));
+            list.Add("first");
+            list.Add("second");
+            AtlasPlot.Interactivity.DragDrop.SetAllowDrop(list, true);
+            string dropped = null;
+            int index = -1;
+            int over = 0;
+            list.AddHandler(AtlasPlot.Interactivity.DragDrop.DragOverEvent, (sender, e) =>
+            {
+                over++;
+                e.DragEffects = e.Data.Contains(AtlasPlot.Interactivity.DataFormats.Text) ? AtlasPlot.Interactivity.DragDropEffects.Copy : AtlasPlot.Interactivity.DragDropEffects.None;
+            });
+            list.AddHandler(AtlasPlot.Interactivity.DragDrop.DropEvent, (sender, e) =>
+            {
+                dropped = AtlasPlot.Interactivity.DataObjectExtensions.GetText(e.Data);
+                index = list.GetDropLocation(e).Index;
+                list.Items.Insert(index, new ViewItem(dropped));
+            });
+            var view = new FigureView(FigureRendering.Skia) { Figure = figure };
+            var window = new global::Avalonia.Controls.Window { Width = 640, Height = 480, Content = view };
+            window.Show();
+            Action run = () => { for (int i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs(); window.CaptureRenderedFrame(); };
+            run();
+            ScottPlot.PixelRect second = list.ItemRect(list.Items[1]);
+            var at = new global::Avalonia.Point(second.Center.X, second.Bottom - 3);
+            var data = new global::Avalonia.Input.DataObject();
+            data.Set(global::Avalonia.Input.DataFormats.Text, "from outside");
+            window.DragDrop(at, global::Avalonia.Input.Raw.RawDragEventType.DragEnter, data, global::Avalonia.Input.DragDropEffects.Copy | global::Avalonia.Input.DragDropEffects.Move);
+            window.DragDrop(at, global::Avalonia.Input.Raw.RawDragEventType.DragOver, data, global::Avalonia.Input.DragDropEffects.Copy);
+            run();
+            Check(over > 0, "the list heard the drag over it (" + over + ")");
+            window.DragDrop(at, global::Avalonia.Input.Raw.RawDragEventType.Drop, data, global::Avalonia.Input.DragDropEffects.Copy);
+            run();
+            Check(dropped == "from outside" && index == 2 && list.Items.Count == 3 && list.Items[2].Text == "from outside",
+                "the text went after the second row (" + dropped + ", " + index + ")");
             window.Close();
         }
 
