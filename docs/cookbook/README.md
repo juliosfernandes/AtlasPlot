@@ -2,7 +2,7 @@
 
 # Cookbook
 
-248 recipes in 32 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+251 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -36,6 +36,7 @@
 - [Icons](icons.md) — An IconSource is a picture for a button, a menu item, a toolbar or a shape: an SVG drawing (SVG text, a file, or a resource embedded in the assembly), an image, or code that draws. It is fitted into its place keeping its proportions, and takes the control's text color where the SVG says currentColor, so one icon follows every style and state.
 - [Ribbon](ribbon.md) — Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.
 - [Applications](applications.md) — A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.
+- [Drag and drop](drag-and-drop.md) — Drag and drop as in Avalonia: DragDrop.DoDragDrop starts a drag from a pointer event and ends with what the drop did; an element takes drops with DragDrop.SetAllowDrop and hears DragEnter, DragOver, DragLeave and Drop through AddHandler, which bubble up through the containers holding it. A ListBox or TreeView with CanDragItems lets the mouse drag its rows, and one that allows drops places the rows dropped: a line shows where, Ctrl copies, a closed node opens when the pointer rests on it. In a control with the system's drag and drop (WinForms, Avalonia, the native window, a browser for drops), the data also comes from other programs and goes to them; elsewhere, a ghost by the pointer shows the drag, and Esc cancels it.
 
 ## [Quickstart](quickstart.md)
 
@@ -288,4 +289,10 @@
 <tr><td align="center" valign="top"><a href="applications.md#applications-whole-application"><img src="../images/cookbook/applications-whole-application.png" width="250" alt="A whole application"><br><sub>A whole application</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-keyboard-focus"><img src="../images/cookbook/applications-keyboard-focus.png" width="250" alt="The keyboard in a form"><br><sub>The keyboard in a form</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-property-inspector"><img src="../images/cookbook/applications-property-inspector.png" width="250" alt="A property inspector"><br><sub>A property inspector</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="applications.md#applications-whole-theme"><img src="../images/cookbook/applications-whole-theme.png" width="250" alt="One theme for the whole figure"><br><sub>One theme for the whole figure</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-data-binding"><img src="../images/cookbook/applications-data-binding.png" width="250" alt="Data binding"><br><sub>Data binding</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-text-area-recipe"><img src="../images/cookbook/applications-text-area-recipe.png" width="250" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="applications.md#applications-log"><img src="../images/cookbook/applications-log.png" width="250" alt="A log"><br><sub>A log</sub></a></td></tr>
+</table>
+
+## [Drag and drop](drag-and-drop.md)
+
+<table>
+<tr><td align="center" valign="top"><a href="drag-and-drop.md#drag-and-drop-reorder-list"><img src="../images/cookbook/drag-and-drop-reorder-list.png" width="250" alt="Reorder a list"><br><sub>Reorder a list</sub></a></td><td align="center" valign="top"><a href="drag-and-drop.md#drag-and-drop-list-to-tree"><img src="../images/cookbook/drag-and-drop-list-to-tree.png" width="250" alt="From a list to a tree"><br><sub>From a list to a tree</sub></a></td><td align="center" valign="top"><a href="drag-and-drop.md#drag-and-drop-own-drag"><img src="../images/cookbook/drag-and-drop-own-drag.png" width="250" alt="A drag of your own, a drop on a plot"><br><sub>A drag of your own, a drop on a plot</sub></a></td></tr>
 </table>

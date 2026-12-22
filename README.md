@@ -78,7 +78,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-248 recipes in 32 categories. Click a figure to see its code.
+251 recipes in 33 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -311,6 +311,12 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-whole-application"><img src="docs/images/cookbook/applications-whole-application.png" width="200" alt="A whole application"><br><sub>A whole application</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-keyboard-focus"><img src="docs/images/cookbook/applications-keyboard-focus.png" width="200" alt="The keyboard in a form"><br><sub>The keyboard in a form</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-property-inspector"><img src="docs/images/cookbook/applications-property-inspector.png" width="200" alt="A property inspector"><br><sub>A property inspector</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-whole-theme"><img src="docs/images/cookbook/applications-whole-theme.png" width="200" alt="One theme for the whole figure"><br><sub>One theme for the whole figure</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-data-binding"><img src="docs/images/cookbook/applications-data-binding.png" width="200" alt="Data binding"><br><sub>Data binding</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-text-area-recipe"><img src="docs/images/cookbook/applications-text-area-recipe.png" width="200" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-log"><img src="docs/images/cookbook/applications-log.png" width="200" alt="A log"><br><sub>A log</sub></a></td></tr>
+</table>
+
+**[Drag and drop](docs/cookbook/drag-and-drop.md)**
+
+<table>
+<tr><td align="center" valign="top"><a href="docs/cookbook/drag-and-drop.md#drag-and-drop-reorder-list"><img src="docs/images/cookbook/drag-and-drop-reorder-list.png" width="200" alt="Reorder a list"><br><sub>Reorder a list</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/drag-and-drop.md#drag-and-drop-list-to-tree"><img src="docs/images/cookbook/drag-and-drop-list-to-tree.png" width="200" alt="From a list to a tree"><br><sub>From a list to a tree</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/drag-and-drop.md#drag-and-drop-own-drag"><img src="docs/images/cookbook/drag-and-drop-own-drag.png" width="200" alt="A drag of your own, a drop on a plot"><br><sub>A drag of your own, a drop on a plot</sub></a></td></tr>
 </table>
 
 <!-- cookbook:end -->
