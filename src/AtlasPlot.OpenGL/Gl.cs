@@ -283,7 +283,7 @@ namespace AtlasPlot.OpenGL
             genQueries = Load<GenD>(get, "glGenQueries");
             beginQuery = Load<UIntUIntD>(get, "glBeginQuery");
             endQuery = Load<UIntD>(get, "glEndQuery");
-            getQueryObjectui64v = Load<GetQueryObjectUi64D>(get, "glGetQueryObjectui64v");
+            getQueryObjectui64v = Load<GetQueryObjectUi64D>(getProcAddress, "glGetQueryObjectui64v");   // OpenGL ES may have none (ANGLE)
             genBuffers = Load<GenD>(get, "glGenBuffers");
             generateMipmap = Load<UIntD>(get, "glGenerateMipmap");
             genTextures = Load<GenD>(get, "glGenTextures");

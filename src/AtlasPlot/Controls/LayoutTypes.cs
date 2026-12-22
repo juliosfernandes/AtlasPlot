@@ -74,6 +74,15 @@ namespace AtlasPlot.Controls
         Wrap,
     }
 
+    /// <summary>What a line of text does where its room ends.</summary>
+    public enum TextTrimming
+    {
+        /// <summary>It goes on over what is beside it.</summary>
+        None,
+        /// <summary>It is cut, and ends with an ellipsis.</summary>
+        CharacterEllipsis,
+    }
+
     /// <summary>How heavy a text is.</summary>
     public enum FontWeight
     {

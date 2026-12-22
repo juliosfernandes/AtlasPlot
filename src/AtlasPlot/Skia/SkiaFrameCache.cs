@@ -87,6 +87,16 @@ namespace AtlasPlot.Skia
             SkiaBackend.RenderOverlays(figure, canvas, new SkiaRenderOptions());
         }
 
+        /// <summary>Draws the last frame again, without the figure (it is being exported on another thread).</summary>
+        public void RenderKept(SKCanvas canvas)
+        {
+            if (surface == null) return;
+            canvas.Save();
+            canvas.Scale(1 / scale);
+            surface.Draw(canvas, 0, 0, null);
+            canvas.Restore();
+        }
+
         private void DrawAll(Figure figure, SKCanvas c, int w, int h, SkiaRenderOptions options)
         {
             c.ResetMatrix();

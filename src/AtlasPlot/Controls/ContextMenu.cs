@@ -24,7 +24,8 @@ namespace AtlasPlot.Controls
     /// <summary>
     /// A menu drawn in the figure: a panel of <see cref="MenuItem"/>s with check marks, shortcuts, separators and
     /// submenus, in the look of a <see cref="MenuStyle"/>. Open it with <see cref="Show(Figure, IEnumerable{MenuItem}, Pixel, MenuStyle)"/>; it closes when an item is
-    /// chosen, on a click outside it, or with Escape. The arrow keys move through it, Enter chooses. While it is open it
+    /// chosen, on a click outside it, or with Escape. The arrow keys move through it, Enter chooses. One higher than the
+    /// figure scrolls: with the wheel, the arrow keys, or dragging it. While it is open it
     /// takes the mouse and the keys of the whole figure. The context menu of the figure is one
     /// (<see cref="UserInputProcessor.DrawsContextMenus"/>).
     /// </summary>
@@ -38,6 +39,12 @@ namespace AtlasPlot.Controls
             public int Hover = -1;
             public bool HasChecks;
             public float IconWidth;
+            public float Full;     // the height it wants; more than its rectangle has: it scrolls
+            public float Offset;   // how far it is scrolled
+
+            public float MaxOffset { get { return Math.Max(0, Full - Rect.Height); } }
+
+            public void ScrollTo(float offset) { Offset = Math.Max(0, Math.Min(MaxOffset, offset)); }
         }
 
         private readonly List<Level> levels = new List<Level>();
@@ -167,7 +174,7 @@ namespace AtlasPlot.Controls
             arrangedFor = area;
             levels.Clear();
             if (Items.Count == 0) return;
-            Level root = Measure(Items);
+            Level root = Measure(Items, area.Height);
             float w = root.Rect.Width, h = root.Rect.Height;
             float x = Anchor.X, y = Anchor.Y;
             if (OpenedFrom.HasValue) Beside(OpenedFrom.Value, area, w, h, out x, out y);
@@ -216,7 +223,7 @@ namespace AtlasPlot.Controls
             return a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
         }
 
-        private Level Measure(List<MenuItem> items)
+        private Level Measure(List<MenuItem> items, float room)
         {
             var level = new Level { Items = items, Tops = new float[items.Count + 1], HasChecks = items.Any(i => i != null && i.IsChecked.HasValue) };
             level.IconWidth = items.Where(i => i != null && i.Icon != null).Select(i => i.IconWidth > 0 ? i.IconWidth : Style.ItemHeight - 12).DefaultIfEmpty(0).Max();
@@ -239,14 +246,15 @@ namespace AtlasPlot.Controls
             float left = (level.HasChecks ? Style.ItemHeight - 6 : 0) + (level.IconWidth > 0 ? level.IconWidth + 8 : 0);
             float right = arrows ? 18 : 0;
             float total = Math.Max(Style.MinWidth, width + left + right + 2 * Style.PaddingX + 2 * Style.Inset);
-            level.Rect = SKRect.Create(0, 0, (float)Math.Ceiling(total), y + Style.Inset);
+            level.Full = y + Style.Inset;
+            level.Rect = SKRect.Create(0, 0, (float)Math.Ceiling(total), Math.Min(level.Full, Math.Max(Style.ItemHeight, room - 2)));
             return level;
         }
 
         private SKRect ItemRect(Level level, int i)
         {
-            float bottom = level.Tops[i] + (IsSeparator(level.Items[i]) ? Style.SeparatorHeight : Style.ItemHeight);
-            return new SKRect(level.Rect.Left + Style.Inset, level.Rect.Top + level.Tops[i], level.Rect.Right - Style.Inset, level.Rect.Top + bottom);
+            float y = level.Rect.Top - level.Offset, bottom = level.Tops[i] + (IsSeparator(level.Items[i]) ? Style.SeparatorHeight : Style.ItemHeight);
+            return new SKRect(level.Rect.Left + Style.Inset, y + level.Tops[i], level.Rect.Right - Style.Inset, y + bottom);
         }
 
         private static bool IsSeparator(MenuItem item) { return item == null || item.IsSeparator; }
@@ -280,7 +288,7 @@ namespace AtlasPlot.Controls
             if (levels.Count > k + 1) levels.RemoveRange(k + 1, levels.Count - k - 1);
             MenuItem item = i >= 0 ? l.Items[i] : null;
             if (item == null || !item.IsEnabled || !item.HasSubMenu) return;
-            Level sub = Measure(item.Items);
+            Level sub = Measure(item.Items, arrangedFor.Height);
             SKRect row = ItemRect(l, i);
             float w = sub.Rect.Width, h = sub.Rect.Height;
             float x = l.Rect.Right - 2;
@@ -313,7 +321,23 @@ namespace AtlasPlot.Controls
             var button = mouse as IMouseButtonAction;
             if (button == null)
             {
-                if (!(mouse is MouseMove)) return InputResult.Consumed;   // the wheel
+                if (!(mouse is MouseMove))
+                {
+                    // the wheel
+                    if (k >= 0) Scroll(k, mouse is MouseWheelUp ? -2 * Style.ItemHeight : 2 * Style.ItemHeight);
+                    return InputResult.Consumed;
+                }
+                if (dragged != null)
+                {
+                    // held and moved: a list that scrolls follows the finger, and nothing is chosen
+                    float moved = mouse.Pixel.Y - dragFrom;
+                    if (pressedItem != null && Math.Abs(moved) < 6) return InputResult.Consumed;
+                    pressedItem = null;
+                    dragged.ScrollTo(dragOffset - moved);
+                    dragged.Hover = -1;
+                    Invalidate();
+                    return InputResult.Consumed;
+                }
                 if (Hover(k, i)) Invalidate();   // only the menu changed
                 return InputResult.Consumed;
             }
@@ -321,8 +345,12 @@ namespace AtlasPlot.Controls
             {
                 if (k < 0) { Close(); return InputResult.Done; }   // a click outside closes it, and goes nowhere else
                 pressedItem = i >= 0 ? levels[k].Items[i] : null;
+                dragged = levels[k].MaxOffset > 0 ? levels[k] : null;
+                dragFrom = mouse.Pixel.Y;
+                dragOffset = levels[k].Offset;
                 return InputResult.Consumed;
             }
+            dragged = null;
             // released: chosen when pressed and released on the same item
             MenuItem released = k >= 0 && i >= 0 ? levels[k].Items[i] : null;
             bool chosen = released != null && released == pressedItem;
@@ -331,6 +359,29 @@ namespace AtlasPlot.Controls
             if (released.HasSubMenu) { Point(k, i); return InputResult.Done; }   // a submenu: opens on a click too (touch)
             Choose(input, released);
             return InputResult.Done;
+        }
+
+        private Level dragged;
+        private float dragFrom, dragOffset;
+
+        private void Scroll(int k, float by)
+        {
+            Level l = levels[k];
+            float before = l.Offset;
+            l.ScrollTo(before + by);
+            if (l.Offset == before) return;
+            l.Hover = -1;
+            if (levels.Count > k + 1) levels.RemoveRange(k + 1, levels.Count - k - 1);
+            Invalidate();
+        }
+
+        // scrolls so that the highlighted item is seen
+        private void Reveal(Level l)
+        {
+            if (l.Hover < 0 || l.MaxOffset <= 0) return;
+            float top = l.Tops[l.Hover], bottom = top + Style.ItemHeight, edge = Style.ItemHeight;
+            if (top - edge < l.Offset) l.ScrollTo(top - edge);
+            else if (bottom + edge > l.Offset + l.Rect.Height) l.ScrollTo(bottom + edge - l.Rect.Height);
         }
 
         private bool Hover(int k, int i)
@@ -379,6 +430,7 @@ namespace AtlasPlot.Controls
                     if (CanUse(deepest.Items[i])) break;
                 }
                 deepest.Hover = i;
+                Reveal(deepest);
             }
             else if (key.Equals(AtlasPlot.Interactivity.Key.Right))
             {
@@ -422,6 +474,7 @@ namespace AtlasPlot.Controls
             Level root = levels[0];
             int at = root.Items.FindIndex(i => CanUse(i) && i.IsChecked == true);
             root.Hover = at >= 0 ? at : root.Items.FindIndex(CanUse);
+            Reveal(root);
         }
 
         /// <summary>Highlights the item at <paramref name="pixel"/> (opening its submenu) as if the mouse were there: for tests and recipes.</summary>
@@ -473,6 +526,12 @@ namespace AtlasPlot.Controls
                     canvas.DrawRoundRect(new SKRect(panel.Left + inset, panel.Top + inset, panel.Right - inset, panel.Bottom - inset), s.CornerRadius, s.CornerRadius, border);
             }
 
+            bool scrolls = level.MaxOffset > 0;
+            if (scrolls)
+            {
+                canvas.Save();
+                canvas.ClipRect(new SKRect(panel.Left, panel.Top + 1, panel.Right, panel.Bottom - 1));
+            }
             float checkColumn = level.HasChecks ? s.ItemHeight - 6 : 0;
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
             using (SKPaint shortcut = ControlPainter.Text(s.FontName, s.FontSize, false, s.ShortcutColor, SKTextAlign.Right))
@@ -481,6 +540,7 @@ namespace AtlasPlot.Controls
                 {
                     MenuItem item = level.Items[i];
                     SKRect row = ItemRect(level, i);
+                    if (row.Bottom < panel.Top || row.Top > panel.Bottom) continue;
                     if (IsSeparator(item))
                     {
                         float y = (float)Math.Round(row.MidY) + 0.5f;
@@ -535,6 +595,12 @@ namespace AtlasPlot.Controls
                         ControlPainter.DrawTextMiddle(canvas, item.InputGesture, row.Right - s.PaddingX, row.MidY, shortcut);
                 }
             }
+            if (!scrolls) return;
+            // a thumb, as in a panel that scrolls
+            float length = Math.Max(20, panel.Height * panel.Height / level.Full), at = (panel.Height - 8 - length) * level.Offset / level.MaxOffset;
+            using (SKPaint thumb = ControlPainter.Fill(s.ShortcutColor.WithAlpha(140)))
+                canvas.DrawRoundRect(SKRect.Create(panel.Right - 7, panel.Top + 4 + at, 4, length), 2, 2, thumb);
+            canvas.Restore();
         }
 
         #endregion

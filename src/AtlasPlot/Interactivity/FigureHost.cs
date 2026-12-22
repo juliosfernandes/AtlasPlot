@@ -8,6 +8,13 @@ using Tick = ScottPlot.Tick;
 
 namespace AtlasPlot.Interactivity
 {
+    /// <summary>An element that does something on the control's timer, about 60 times a second, on the UI thread.</summary>
+    internal interface IHostTick
+    {
+        /// <summary>The time, in seconds.</summary>
+        void OnHostTick(double seconds);
+    }
+
     /// <summary>
     /// What every control that shows a figure does, whatever its UI framework (Windows Forms, Avalonia, Blazor...):
     /// sends the user's actions to the figure's <see cref="UserInputProcessor"/>, collects the context menu, advances
@@ -306,6 +313,7 @@ namespace AtlasPlot.Interactivity
                     redraw |= overlay.NeedsRedraw();
                 }
                 redraw |= framesWanted && figure.FrameUpdates.Count > 0;
+                foreach (IHostTick element in figure.Elements.OfType<IHostTick>().ToArray()) element.OnHostTick(clock.Elapsed.TotalSeconds);
             }
             if (redraw) RequestRedraw();
             return redraw;

@@ -15,6 +15,7 @@ using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Rendering.Composition;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
@@ -41,7 +42,8 @@ namespace AtlasPlot.Avalonia
     /// Avalonia control that shows a <see cref="AtlasPlot.Figure"/>: one control for 2D, 3D and mixed figures,
     /// interactive (pointer and keys go to <see cref="AtlasPlot.Figure.Input"/>, the figure's <see cref="UserInputProcessor"/>), with a
     /// context menu, and animation players (<see cref="PlayerOverlay"/>) that play, export and go fullscreen. The
-    /// figure is laid out in device-independent pixels with Skia, and in physical pixels with OpenGL.
+    /// figure is laid out in device-independent pixels, as the rest of the window, and drawn at the screen's resolution.
+    /// Fingers are turned into mouse gestures (<see cref="TouchGestures"/>).
     /// </summary>
     public class FigureView : UserControl
     {
@@ -75,8 +77,17 @@ namespace AtlasPlot.Avalonia
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", () => { var task = CopyImageFromMenuAsync(); }));
+            host.ExportRenderer = CreateGlExportRenderer;
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
-            timer.Tick += (s, e) => { if (IsVisible) host.Tick(); };
+            timer.Tick += (s, e) =>
+            {
+                if (!IsVisible) return;
+                host.Tick();
+                if (gestures == null) return;
+                gestures.Tick();             // a view still going after a swipe
+                gestures.CheckLongPress();   // a finger held still: the context menu
+            };
         }
 
         private PointerPressedEventArgs lastPress;
@@ -98,9 +109,20 @@ namespace AtlasPlot.Avalonia
                 if (e.Property == Window.TitleProperty) bar.Title = window.Title ?? "";
                 if (e.Property == Window.TitleProperty || e.Property == Window.WindowStateProperty) host.RequestRedraw();
             };
+            if (bar.Icon == null && window.Icon != null) bar.Icon = IconOf(window.Icon);
             if (bar.Figure == null) Figure.Add(bar, DockPlacement.Top);
             host.RequestRedraw();
             return bar;
+        }
+
+        private static AtlasPlot.Icons.IconSource IconOf(WindowIcon icon)
+        {
+            using (var stream = new MemoryStream())
+            {
+                icon.Save(stream);
+                SKImage image = SKImage.FromEncodedData(stream.ToArray());
+                return image != null ? AtlasPlot.Icons.IconSource.FromImage(image) : null;
+            }
         }
 
         /// <summary>The window this view is in, as the figure's window.</summary>
@@ -216,6 +238,7 @@ namespace AtlasPlot.Avalonia
         /// <summary>Asks for a new frame (call it after changing the figure).</summary>
         public void Redraw()
         {
+            if (host.IsExporting) return;   // the figure belongs to the export: the view keeps its last frame
             var gl = surface as GlSurface;
             if (gl != null) gl.RequestNextFrameRendering();
             else if (surface != null) surface.InvalidateVisual();
@@ -226,16 +249,26 @@ namespace AtlasPlot.Avalonia
         {
             base.OnAttachedToVisualTree(e);
             timer.Start();
+            topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel != null) topLevel.ScalingChanged += OnScalingChanged;   // moved to a screen of another resolution
             // OpenGL that never starts (no OpenGL in the platform) falls back to Skia
             if (surface is GlSurface)
-                DispatcherTimer.RunOnce(() => { var gl = surface as GlSurface; if (gl != null && !gl.IsReady) FallBackToSkia(new NotSupportedException("OpenGL did not start")); },
-                                        TimeSpan.FromSeconds(2));
+            {
+                TopLevel started = topLevel;
+                DispatcherTimer.RunOnce(() =>
+                {
+                    var gl = surface as GlSurface;
+                    if (gl != null && !gl.IsReady && topLevel == started) FallBackToSkia(new NotSupportedException("OpenGL did not start"));
+                }, TimeSpan.FromSeconds(2));
+            }
         }
 
         /// <inheritdoc/>
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             timer.Stop();
+            if (topLevel != null) topLevel.ScalingChanged -= OnScalingChanged;
+            topLevel = null;
             base.OnDetachedFromVisualTree(e);
         }
 
@@ -243,10 +276,13 @@ namespace AtlasPlot.Avalonia
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {
             base.OnSizeChanged(e);
-            float k = surface is GlSurface ? (float)Scaling : 1f;
-            host.SetSize((float)e.NewSize.Width * k, (float)e.NewSize.Height * k);
+            host.SetSize((int)e.NewSize.Width, (int)e.NewSize.Height);
             Redraw();
         }
+
+        private TopLevel topLevel;
+
+        private void OnScalingChanged(object sender, EventArgs e) { Redraw(); }
 
         #region Native text editing
 
@@ -254,9 +290,6 @@ namespace AtlasPlot.Avalonia
         private Canvas editLayer;
         private TextBox nativeBox;
         private Controls.TextEditSession nativeSession;
-
-        /// <summary>Figure pixels per Avalonia unit: the GPU surface counts device pixels.</summary>
-        private double FigureScale { get { return surface is GlSurface ? Scaling : 1; } }
 
         /// <summary>
         /// A text field of the figure is being edited: a borderless Avalonia text box over its text, in its font and
@@ -267,12 +300,11 @@ namespace AtlasPlot.Avalonia
             EndNativeEdit();
             if (!session.IsActive || editLayer == null) return;
             ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
-            double k = FigureScale;
             var box = new TextBox
             {
                 Text = session.Text,
                 FontFamily = new FontFamily(session.FontName),
-                FontSize = session.FontSize / k,
+                FontSize = session.FontSize,
                 FontWeight = session.Bold ? FontWeight.Bold : FontWeight.Normal,
                 Foreground = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(fore.A, fore.R, fore.G, fore.B)),
                 Background = new SolidColorBrush(global::Avalonia.Media.Color.FromArgb(back.A, back.R, back.G, back.B)),
@@ -322,11 +354,10 @@ namespace AtlasPlot.Avalonia
         {
             if (nativeBox == null || nativeSession == null) return;
             ScottPlot.PixelRect r = nativeSession.Rect;
-            double k = FigureScale;
-            double h = Math.Ceiling(nativeSession.FontSize / k * 1.5);
-            Canvas.SetLeft(nativeBox, r.Left / k);
-            Canvas.SetTop(nativeBox, (r.Top + r.Bottom) / 2 / k - h / 2);
-            nativeBox.Width = Math.Max(10, r.Width / k);
+            double h = Math.Ceiling(nativeSession.FontSize * 1.5);
+            Canvas.SetLeft(nativeBox, r.Left);
+            Canvas.SetTop(nativeBox, (r.Top + r.Bottom) / 2 - h / 2);
+            nativeBox.Width = Math.Max(10, r.Width);
             nativeBox.Height = h;
         }
 
@@ -370,13 +401,18 @@ namespace AtlasPlot.Avalonia
                     IsVisible = false,
                     Cursor = new Cursor(StandardCursorType.Hand),
                 };
-                exportBadge.PointerPressed += (s, e) => { host.CancelExport(); e.Handled = true; };   // a click cancels the export
+                exportBadge.PointerPressed += (s, e) =>
+                {
+                    // a click cancels the export, or puts away why it failed
+                    if (host.IsExporting) host.CancelExport();
+                    else exportBadge.IsVisible = false;
+                    e.Handled = true;
+                };
                 root.Children.Add(exportBadge);
                 Content = root;
             }
             else root.Children[0] = newSurface;
-            float k = surface is GlSurface ? (float)Scaling : 1f;
-            host.SetSize((float)Bounds.Width * k, (float)Bounds.Height * k);
+            host.SetSize((int)Bounds.Width, (int)Bounds.Height);
             Redraw();
         }
 
@@ -391,18 +427,23 @@ namespace AtlasPlot.Avalonia
 
         #region Input
 
-        /// <summary>Figure pixels of a pointer position (DIPs with Skia, physical pixels with OpenGL).</summary>
-        private Pixel ToPixel(Point p)
-        {
-            float k = surface is GlSurface ? (float)Scaling : 1f;
-            return new Pixel((float)p.X * k, (float)p.Y * k);
-        }
+        private static Pixel ToPixel(Point p) { return new Pixel((float)p.X, (float)p.Y); }
+
+        /// <summary>Turns touches into mouse gestures (default true): a finger is the left button, two zoom and move, one held still opens the context menu.</summary>
+        public bool TouchGestures { get; set; } = true;
+
+        // the class, not the property of the view
+        private AtlasPlot.Interactivity.TouchGestures gestures;
+
+        private bool IsFinger(PointerEventArgs e) { return TouchGestures && e.Pointer.Type == PointerType.Touch; }
+
+        private static readonly bool IsMac = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX);
 
         // a mouse action with the modifiers its event says are held
         private void Send(IUserAction action, PointerEventArgs e)
         {
             KeyModifiers m = e.KeyModifiers;
-            host.Send(action, (m & KeyModifiers.Shift) != 0, (m & KeyModifiers.Control) != 0, (m & KeyModifiers.Alt) != 0);
+            host.Send(action, (m & KeyModifiers.Shift) != 0, (m & (IsMac ? KeyModifiers.Control | KeyModifiers.Meta : KeyModifiers.Control)) != 0, (m & KeyModifiers.Alt) != 0);
         }
 
         /// <inheritdoc/>
@@ -413,6 +454,13 @@ namespace AtlasPlot.Avalonia
             lastPress = e;   // a title bar in the figure moves the window with it (BeginMoveDrag)
             PointerPoint point = e.GetCurrentPoint(this);
             Pixel p = ToPixel(point.Position);
+            if (IsFinger(e))
+            {
+                if (gestures == null) gestures = new AtlasPlot.Interactivity.TouchGestures(host);
+                gestures.Down(e.Pointer.Id, p);
+                e.Handled = true;
+                return;
+            }
             switch (point.Properties.PointerUpdateKind)
             {
                 case PointerUpdateKind.LeftButtonPressed: Send(new UA.LeftMouseDown(p), e); break;
@@ -428,6 +476,12 @@ namespace AtlasPlot.Avalonia
             base.OnPointerReleased(e);
             PointerPoint point = e.GetCurrentPoint(this);
             Pixel p = ToPixel(point.Position);
+            if (IsFinger(e))
+            {
+                if (gestures != null) gestures.Up(e.Pointer.Id, p);
+                e.Handled = true;
+                return;
+            }
             switch (point.Properties.PointerUpdateKind)
             {
                 case PointerUpdateKind.LeftButtonReleased: Send(new UA.LeftMouseUp(p), e); break;
@@ -441,13 +495,31 @@ namespace AtlasPlot.Avalonia
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
+            if (IsFinger(e))
+            {
+                lastTouch = ToPixel(e.GetPosition(this));
+                if (gestures != null) gestures.Move(e.Pointer.Id, lastTouch);
+                e.Handled = true;
+                return;
+            }
             Send(new UA.MouseMove(ToPixel(e.GetPosition(this))), e);
+        }
+
+        private Pixel lastTouch;
+
+        /// <inheritdoc/>
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+        {
+            base.OnPointerCaptureLost(e);
+            // the system took the finger (a swipe from the edge, a dialog): it is up; after a release it is already gone
+            if (gestures != null && gestures.IsActive && e.Pointer.Type == PointerType.Touch) gestures.Up(e.Pointer.Id, lastTouch);
         }
 
         /// <inheritdoc/>
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
+            if (IsFinger(e)) return;
             host.Send(new UA.MouseLeave());
         }
 
@@ -466,8 +538,10 @@ namespace AtlasPlot.Avalonia
         {
             base.OnKeyDown(e);
             if (e.Key == global::Avalonia.Input.Key.Escape && IsFullscreen) { ToggleFullscreen(); e.Handled = true; return; }
-            host.Send(new UA.KeyDown(ToKey(e.Key)));
-            e.Handled = true;
+            bool used = host.Send(new UA.KeyDown(ToKey(e.Key)));
+            // a shortcut the figure has no use for goes on to the window (its menu, its key bindings)
+            bool shortcut = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || (e.Key >= global::Avalonia.Input.Key.F1 && e.Key <= global::Avalonia.Input.Key.F24);
+            e.Handled = used || !shortcut;
         }
 
         /// <inheritdoc/>
@@ -496,6 +570,7 @@ namespace AtlasPlot.Avalonia
 
         private static AtlasPlot.Interactivity.Key ToKey(global::Avalonia.Input.Key key)
         {
+            if (IsMac && (key == global::Avalonia.Input.Key.LWin || key == global::Avalonia.Input.Key.RWin)) return AtlasPlot.Interactivity.Key.Control;   // Command
             switch (key)
             {
                 case global::Avalonia.Input.Key.LeftShift: case global::Avalonia.Input.Key.RightShift: return AtlasPlot.Interactivity.Key.Shift;
@@ -528,19 +603,46 @@ namespace AtlasPlot.Avalonia
         private void ShowMenu(ContextMenuEventArgs e)
         {
             var menu = new ContextMenu();
-            foreach (AtlasPlot.Controls.MenuItem item in e.Items)
+            Fill(menu.Items, e.Items);
+            menu.Open(this);
+        }
+
+        private void Fill(ItemCollection to, System.Collections.Generic.IEnumerable<AtlasPlot.Controls.MenuItem> items)
+        {
+            foreach (AtlasPlot.Controls.MenuItem item in items)
             {
-                if (item == null || string.IsNullOrEmpty(item.Header) || item.Header == "-") { menu.Items.Add(new Separator()); continue; }
+                if (item == null || item.IsSeparator) { to.Add(new Separator()); continue; }
                 AtlasPlot.Controls.MenuItem captured = item;
                 var entry = new MenuItem { Header = item.Header, IsEnabled = item.IsEnabled };
-                entry.Click += (s, a) =>
+                if (item.IsChecked.HasValue)
+                {
+                    entry.ToggleType = MenuItemToggleType.CheckBox;
+                    entry.IsChecked = item.IsChecked.Value;
+                }
+                if (item.HasSubMenu) Fill(entry.Items, item.Items);
+                else entry.Click += (s, a) =>
                 {
                     captured.Invoke();
-                    Redraw();
+                    host.RequestRedraw();
                 };
-                menu.Items.Add(entry);
+                to.Add(entry);
             }
-            menu.Open(this);
+        }
+
+        /// <summary>Copies the figure to the clipboard as an image, at the view's size.</summary>
+        public async Task CopyImageAsync()
+        {
+            TopLevel top = TopLevel.GetTopLevel(this);
+            if (top == null) throw new InvalidOperationException("The view is in no window.");
+            SKImage image;
+            lock (host.Sync) image = Figure.GetImage(Math.Max(1, (int)Bounds.Width), Math.Max(1, (int)Bounds.Height));
+            using (image) await ClipboardImage.CopyAsync(top, image);
+        }
+
+        private async Task CopyImageFromMenuAsync()
+        {
+            try { await CopyImageAsync(); }
+            catch (Exception ex) { ShowMessage("The image was not copied: " + ex.Message); }
         }
 
         /// <summary>Asks for a file name and saves the figure at the view's size: PNG, JPEG, SVG or PDF by the extension.</summary>
@@ -599,7 +701,14 @@ namespace AtlasPlot.Avalonia
             if (path == null) return;
             try { await ExportAnimationAsync(overlay, path); }
             catch (OperationCanceledException) { }   // cancelled: nothing was written
-            catch (Exception ex) { LastRenderError = ex; }
+            catch (Exception ex) { ShowMessage("The export failed: " + ex.GetBaseException().Message); }
+        }
+
+        // a line over the figure, until it is clicked
+        private void ShowMessage(string text)
+        {
+            exportText.Text = text;
+            exportBadge.IsVisible = true;
         }
 
         private Border exportBadge;
@@ -621,30 +730,168 @@ namespace AtlasPlot.Avalonia
         /// on a background thread: the view keeps its last frame, with the progress shown over it, and ignores input
         /// until it is done.
         /// </summary>
-        public Task ExportAnimationAsync(PlayerOverlay overlay, string path)
+        public async Task ExportAnimationAsync(PlayerOverlay overlay, string path)
         {
-            return host.ExportAsync(overlay, path, (int)Bounds.Width, (int)Bounds.Height, a => Dispatcher.UIThread.Post(a));
+            // made here, on the UI thread; the export makes it current on its own
+            exportContext = IsOpenGL ? await CreateSharedContextAsync() : null;
+            exportRenderer = "Skia";
+            int w = (int)Bounds.Width, h = (int)Bounds.Height;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                await host.ExportAsync(overlay, path, w, h, a => Dispatcher.UIThread.Post(a));
+                LastExport = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} {1}x{2}, drawn with {3} in {4:0.0} s",
+                    (Path.GetExtension(path) ?? "").TrimStart('.').ToUpperInvariant(), w, h, exportRenderer, clock.Elapsed.TotalSeconds);
+            }
+            catch (OperationCanceledException) { LastExport = "cancelled"; throw; }
+            catch (Exception ex) { LastExport = "failed: " + ex.GetBaseException().Message; throw; }
+            finally
+            {
+                if (exportContext != null) exportContext.Dispose();
+                exportContext = null;
+                EventHandler handler = ExportFinished;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
         }
 
-        private WindowState stateBeforeFullscreen;
+        /// <summary>What the last animation export made: the format, the size, what drew it and how long it took; or that it failed or was cancelled.</summary>
+        public string LastExport { get; private set; }
 
-        /// <summary>True while the window of the view is fullscreen by <see cref="ToggleFullscreen"/>.</summary>
-        public bool IsFullscreen { get; private set; }
+        /// <summary>Raised on the UI thread when an export has finished, failed or was cancelled (<see cref="LastExport"/>).</summary>
+        public event EventHandler ExportFinished;
 
-        /// <summary>Makes the view's window fullscreen, or puts it back (Escape also leaves).</summary>
+        private IGlContext exportContext;
+        private string exportRenderer;
+
+        // an OpenGL context of its own for the export, or null where the platform makes none
+        private async Task<IGlContext> CreateSharedContextAsync()
+        {
+            try
+            {
+                CompositionVisual visual = ElementComposition.GetElementVisual(this);
+                if (visual == null) return null;
+                var sharing = await visual.Compositor.TryGetRenderInterfaceFeature(typeof(IOpenGlTextureSharingRenderInterfaceContextFeature)) as IOpenGlTextureSharingRenderInterfaceContextFeature;
+                return sharing != null && sharing.CanCreateSharedContext ? sharing.CreateSharedContext() : ContextOfPlatform();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("AtlasPlot: the export draws with Skia: " + ex.Message);
+                return null;
+            }
+        }
+
+        // where contexts are not shared (ANGLE on Windows), the factory Avalonia's own OpenGL control uses; it is in no public
+        // call of Avalonia 11, so it is asked for by name, and the export draws with Skia without it
+        private static IGlContext ContextOfPlatform()
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+            Type locator = typeof(AvaloniaObject).Assembly.GetType("Avalonia.AvaloniaLocator");
+            Type service = typeof(IGlContext).Assembly.GetType("Avalonia.OpenGL.IPlatformGraphicsOpenGlContextFactory");
+            var current = locator != null ? locator.GetProperty("Current", Any) : null;
+            object services = current != null ? current.GetValue(null) : null;
+            if (services == null || service == null) return null;
+            var get = services.GetType().GetMethod("GetService", Any, null, new[] { typeof(Type) }, null);
+            object factory = get != null ? get.Invoke(services, new object[] { service }) : null;
+            return factory != null ? service.GetMethod("CreateContext").Invoke(factory, new object[] { null }) as IGlContext : null;
+        }
+
+        // the frames of a video export on the GPU, on the export's thread; null: Skia
+        private IExportFrameRenderer CreateGlExportRenderer(Figure figure, int width, int height)
+        {
+            IGlContext context = exportContext;
+            if (context == null) return null;
+            IDisposable current = null;
+            try
+            {
+                var renderer = new GlExportRenderer(figure, width, height,
+                    () => current = context.MakeCurrent(),
+                    () => { if (current != null) current.Dispose(); current = null; },
+                    context.GlInterface.GetProcAddress, context.Version.Type == GlProfileType.OpenGLES ? GlProfile.Es30 : GlProfile.Core33);
+                exportRenderer = "OpenGL";
+                return renderer;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("AtlasPlot: the export draws with Skia: " + ex.Message);
+                return null;
+            }
+        }
+
+        private Action leaveFullscreen;
+
+        /// <summary>True while the view is alone on the screen (<see cref="ToggleFullscreen"/>).</summary>
+        public bool IsFullscreen { get { return leaveFullscreen != null; } }
+
+        /// <summary>
+        /// Shows the view alone on the whole screen, or puts it back (Escape also leaves). It moves to a window of its own
+        /// meanwhile; a view that is all its window has, or whose parent cannot give it away (one made by a template), makes
+        /// its window fullscreen instead.
+        /// </summary>
         public void ToggleFullscreen()
         {
-            var window = TopLevel.GetTopLevel(this) as Window;
-            if (window == null) return;
-            if (!IsFullscreen)
+            if (leaveFullscreen != null)
             {
-                stateBeforeFullscreen = window.WindowState;
-                window.WindowState = WindowState.FullScreen;
+                Action leave = leaveFullscreen;
+                leaveFullscreen = null;
+                leave();
             }
-            else window.WindowState = stateBeforeFullscreen;
-            IsFullscreen = !IsFullscreen;
+            else
+            {
+                var window = TopLevel.GetTopLevel(this) as Window;
+                if (window == null) return;
+                Action back = window.Content == this ? null : TakeOut();
+                if (back == null)
+                {
+                    WindowState before = window.WindowState;
+                    window.WindowState = WindowState.FullScreen;
+                    leaveFullscreen = () => window.WindowState = before;
+                }
+                else
+                {
+                    var alone = new Window
+                    {
+                        Title = window.Title, Icon = window.Icon, SystemDecorations = SystemDecorations.None, ShowInTaskbar = false, Background = Brushes.Black,
+                        WindowStartupLocation = WindowStartupLocation.Manual, Position = window.Position,   // on the same screen
+                        Width = window.Width, Height = window.Height, WindowState = WindowState.FullScreen,
+                        DataContext = DataContext, RequestedThemeVariant = window.ActualThemeVariant, Content = this,
+                    };
+                    alone.Closing += (s, e) => { if (IsFullscreen) { e.Cancel = true; ToggleFullscreen(); } };
+                    leaveFullscreen = () =>
+                    {
+                        alone.Content = null;
+                        back();
+                        alone.Close();
+                    };
+                    alone.Show(window);
+                }
+            }
             host.SetFullscreen(IsFullscreen);
             Focus();
+        }
+
+        // takes the view out of its parent, and returns how to put it back; null when the parent is not one that can
+        private Action TakeOut()
+        {
+            var panel = Parent as Panel;
+            if (panel != null)
+            {
+                int at = panel.Children.IndexOf(this);
+                panel.Children.RemoveAt(at);
+                return () => panel.Children.Insert(Math.Min(at, panel.Children.Count), this);
+            }
+            var content = Parent as ContentControl;
+            if (content != null && content.Content == this)
+            {
+                content.Content = null;
+                return () => content.Content = this;
+            }
+            var decorator = Parent as Decorator;
+            if (decorator != null)
+            {
+                decorator.Child = null;
+                return () => decorator.Child = this;
+            }
+            return null;
         }
 
         #endregion
@@ -698,6 +945,8 @@ namespace AtlasPlot.Avalonia
                     canvas.Save();
                     try
                     {
+                        // Avalonia draws again under the export's progress, but the figure belongs to the export
+                        if (view.host.IsExporting) { view.frameCache.RenderKept(canvas); return; }
                         view.host.PrepareFrame();
                         // a blinking caret alone redraws only the caret, over a kept frame at the screen's resolution
                         lock (view.host.Sync) view.frameCache.Render(view.host, canvas, w, h, Math.Max(1, canvas.TotalMatrix.ScaleX));
@@ -730,7 +979,6 @@ namespace AtlasPlot.Avalonia
                     if (!GL.IsLoaded) GL.Load(gl.GetProcAddress);
                     renderer = new GlFigureRenderer(gl.GetProcAddress, es ? GlProfile.Es30 : GlProfile.Core33);
                     view.RendererInfo = (es ? "OpenGL ES " : "OpenGL ") + GL.GetString(0x1F02) + ", " + GL.GetString(0x1F01);
-                    view.host.SetSize((float)(Bounds.Width * view.Scaling), (float)(Bounds.Height * view.Scaling));
                 }
                 catch (Exception ex)
                 {
@@ -753,8 +1001,11 @@ namespace AtlasPlot.Avalonia
             protected override void OnOpenGlRender(GlInterface gl, int fb)
             {
                 if (renderer == null || view.host.IsExporting) return;
+                int w = Math.Max(1, (int)Bounds.Width), h = Math.Max(1, (int)Bounds.Height);
+                // the framebuffer is in device pixels, and its rows count from below: the figure's height fits it exactly
                 double k = view.Scaling;
-                int w = Math.Max(1, (int)(Bounds.Width * k)), h = Math.Max(1, (int)(Bounds.Height * k));
+                renderer.PixelScale = Math.Max(1, (int)(Bounds.Height * k)) / (float)h;
+                renderer.LayerScale = Math.Min(renderer.PixelScale, 2);   // what Skia draws, on the CPU
                 try
                 {
                     view.host.PrepareFrame();

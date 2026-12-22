@@ -63,13 +63,13 @@ the image files; `new FigureControl(FigureRendering.Skia)` asks for that directl
 `LastRenderError` tell what happened. The OpenGL surface is OpenTK's GLControl, a private child: an application
 needs no reference to OpenTK, only its DLLs next to the executable.
 
-`FigureInspector` (also in `AtlasPlot.WinForms`) is a property panel: a tree of the figure's elements, plottables and
-parts, and a `PropertyGrid` that edits every public property and field of the selected one, nested objects
-included. Colors (text `#RRGGBBAA`, the color dialog, the R, G, B, A parts), fonts (the installed families, the font
-dialog), line patterns, marker shapes, colormaps and palettes (drawn in the lists), structs (edited part by part)
-and interfaces (a list of their implementations) have their own editors. Set its `Figure` and its `View` (the
-`FigureControl`, redrawn after each change); the WinForms demo opens it in a window of its own (⚙ Properties in
-the status bar).
+`FigureInspector` (in `AtlasPlot.Controls`) is a property panel: a tree of the figure's elements, plottables and parts, and
+an editor for every public property and field of the selected one: check boxes, lists, numbers, colors, fonts, line
+patterns, structs part by part, and the implementations of an interface (colormaps, palettes, tick generators). It is
+drawn in a figure with AtlasPlot's own controls, so it is the same in Windows Forms, a native window, Avalonia and
+the browser. Dock it in the figure it inspects (`figure.Add(new FigureInspector(figure), new DockPlacement(Dock.Right, 330))`), or
+show `FigureInspector.CreateFigure(figure)` in a control of its own; the demos open it with ⚙ Properties. The target is redrawn
+after each change, and the values follow what the user or an animation does to it.
 
 ### What a frame draws
 
@@ -136,8 +136,11 @@ and `GetClipboardFiles` read it at any time). `NativeForm` also has an owner, mo
 with `--native [recipe-slug] [titlebar]`.
 
 `FigureView` (in `AtlasPlot.Avalonia`) does the same in Avalonia 11: with OpenGL in Avalonia's OpenGL control (OpenGL
-3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. With OpenGL the figure
-is laid out in physical pixels, with Skia in device-independent pixels. `FallbackReason` tells why OpenGL was given up.
+3.3, or OpenGL ES 3.0 such as ANGLE on Windows), else with Skia inside Avalonia's own drawing. The figure is laid out in
+device-independent pixels, as the rest of the window, and drawn at the screen's resolution (what Skia draws for the
+OpenGL layers, at most at twice the figure's size). `FallbackReason` tells why OpenGL was given up. It saves and copies images, exports animations
+(on the GPU when it draws with OpenGL; `LastExport` says what the last one made), shows itself alone on the
+screen (`ToggleFullscreen`), and turns fingers into mouse gestures (`TouchGestures`), as in the browser.
 
 `FigureView` (in `AtlasPlot.Blazor`) is a Blazor component for the browser (WebAssembly). Where the browser has
 WebGL2 (desktop and phone browsers today) it draws like the OpenGL controls: each 3D axes on the GPU, with a depth

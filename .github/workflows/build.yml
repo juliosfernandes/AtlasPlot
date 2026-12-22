@@ -10,6 +10,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # the Avalonia demo in a window on Windows: OpenGL ES through ANGLE (Avalonia's default there), then Skia
+  avalonia-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
+      - name: Avalonia demo window smoke test
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($mode in 'OpenGL', 'Skia') {
+            $p = Start-Process "src/tests/AtlasPlot.Avalonia.Demo/bin/Release/net8.0/AtlasPlot.Avalonia.Demo.exe" -ArgumentList "--smoke", "$PWD\avalonia-$mode.txt", $mode -Wait -PassThru
+            Write-Host "$($mode): exit $($p.ExitCode)"
+            Get-Content "avalonia-$mode.txt"
+            if ($p.ExitCode -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw "the Avalonia window smoke test failed" }
+
   windows:
     runs-on: windows-latest
     permissions:
@@ -171,7 +192,7 @@ jobs:
       # the Avalonia demo in a real X server (Xvfb): with OpenGL (Mesa llvmpipe through GLX), then with Skia
       - name: Avalonia demo window smoke test
         run: |
-          sudo apt-get install -y -q xvfb libglx-mesa0 libgl1 > /dev/null
+          sudo apt-get install -y -q xvfb libglx-mesa0 libgl1 xclip > /dev/null
           dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
           dotnet build src/examples/AtlasPlot.Examples.Avalonia -c Release -v:minimal
           # the native Win32 window as netstandard2.0, in a .NET 8 program (compiled here, run on Windows)
@@ -181,6 +202,9 @@ jobs:
             xvfb-run -a -s "-screen 0 1400x900x24" dotnet src/tests/AtlasPlot.Avalonia.Demo/bin/Release/net8.0/AtlasPlot.Avalonia.Demo.dll --smoke "avalonia-$mode.txt" $mode || failed=1
             echo "$mode:"; cat "avalonia-$mode.txt" || failed=1
           done
+          # a screen at 150%
+          AVALONIA_GLOBAL_SCALE_FACTOR=1.5 xvfb-run -a -s "-screen 0 2000x1300x24" dotnet src/tests/AtlasPlot.Avalonia.Demo/bin/Release/net8.0/AtlasPlot.Avalonia.Demo.dll --smoke avalonia-scaled.txt OpenGL || failed=1
+          cat avalonia-scaled.txt || failed=1
           exit $failed
       # the Blazor demo, published for WebAssembly (Skia linked into it) and opened in a headless Chromium
       - uses: actions/setup-python@v5

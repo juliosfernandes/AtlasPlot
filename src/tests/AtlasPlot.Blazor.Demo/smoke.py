@@ -155,20 +155,16 @@ with sync_playwright() as p:
     print('phone: recipe "%s", one-finger drag %s' % (title, 'rotated the view' if dragged else 'did NOT change the view'))
 
     phone.tap('.inspector-button')
-    phone.wait_for_timeout(500)
-    nodes = phone.query_selector_all('.ai-node')
-    if len(nodes) > 1:
-        nodes[1].tap()
-        phone.wait_for_timeout(500)
-    boxes = phone.query_selector_all('.ai-props input[type=checkbox]')
+    phone.wait_for_timeout(1500)
+    where = phone.text_content('#checkbox')
     edited = False
-    if boxes:
+    if where:
+        x, y = map(float, where.split())
         before = frame_count()
-        boxes[0].tap()
+        phone.locator('.inspector-body canvas').tap(position={'x': x, 'y': y})
         phone.wait_for_timeout(1000)
         edited = frame_count() > before
-    print('phone: inspector shows %d nodes, %d checkboxes; editing one %s' % (
-        len(nodes), len(boxes), 'redrew the figure' if edited else 'did NOT redraw'))
+    print('phone: inspector, a check box at %s; tapping it %s' % (where or 'nowhere', 'redrew the figure' if edited else 'did NOT redraw'))
     phone.screenshot(path=shot.replace('.png', '-phone.png'))
     print('phone renderer: ' + phone.text_content('#renderer'))
     phone_error = phone.text_content('#error')
