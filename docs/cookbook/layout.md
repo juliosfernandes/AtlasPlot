@@ -16,6 +16,7 @@ Recipes on this page:
 - [Axes anywhere, in z-order](#layout-free-rectangles)
 - [Anchored controls](#layout-anchored-controls)
 - [A table layout](#layout-table-form)
+- [A tree of panels](#layout-tree-of-panels)
 - [Docked elements](#layout-docked)
 - [Two Y axes with aligned grids](#layout-two-yaxes)
 - [Two Y axes after a zoom](#layout-two-yaxes-zoomed)
@@ -200,7 +201,7 @@ left.Rotate(-60, 25);   // turns both
 
 ## Axes anywhere, in z-order
 
-A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZOrder decides which axes is drawn on top.
+A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZIndex decides which axes is drawn on top.
 
 <img src="../images/cookbook/layout-free-rectangles.png" alt="Axes anywhere, in z-order">
 
@@ -209,7 +210,7 @@ A FigureRect puts an axes in any rectangle of the figure, as fractions from its 
 ```cs
 Axes2D back = figure.AddAxes2D(new FigureRect(0, 0, 0.7, 0.7));
 Axes2D front = figure.AddAxes2D(new FigureRect(0.35, 0.35, 0.65, 0.65));
-front.ZOrder = 1;
+front.ZIndex = 1;
 front.Plot.FigureBackground.Color = ScottPlot.Colors.White;   // opaque, so it hides what is behind
 
 back.Plot.Add.Signal(SampleData.Sin(100));
@@ -238,7 +239,7 @@ axes.Plot.Add.Signal(ys);
 figure.Add(new SegmentedControl("Pan", "Zoom", "Select"), AnchorPlacement.TopLeft(margin: 6));
 figure.Add(new Button("Export") { Style = ControlStyle.Accent() }, AnchorPlacement.TopRight(margin: 6));
 var reset = new Button("Reset");
-reset.Clicked += (sender, e) => axes.Plot.Axes.AutoScale();
+reset.Click += (sender, e) => axes.Plot.Axes.AutoScale();
 var beside = AnchorPlacement.TopRight(margin: 6);
 beside.MarginRight = 96;   // left of Export
 figure.Add(reset, beside);
@@ -271,7 +272,7 @@ var line = axes.Plot.Add.Signal(ys, 0.05);
 line.LineWidth = 2;
 
 var amplitude = new Slider(null, 0, 4, 2) { ShowValue = true };
-var frequency = new NumericBox(null, 1, 0.5, 6, 0.5) { Unit = " Hz" };
+var frequency = new NumericUpDown(null, 1, 0.5, 6, 0.5) { Unit = " Hz" };
 var color = new ColorPicker(null, line.Color);
 var grid = new ToggleSwitch(null, true);
 var style = new SegmentedControl("Line", "Steps");
@@ -282,18 +283,78 @@ Action update = () =>
 amplitude.ValueChanged += (sender, e) => update();
 frequency.ValueChanged += (sender, e) => update();
 color.ColorChanged += (sender, e) => line.Color = color.Color;
-grid.Toggled += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsOn;
+grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
 update();
 
 string[] labels = { "Amplitude", "Frequency", "Color", "Grid", "Style" };
 FigureElement[] controls = { amplitude, frequency, color, grid, style };
 for (int r = 0; r < labels.Length; r++)
 {
-    figure.Add(new TextLabel(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
+    figure.Add(new TextBlock(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
     // a toggle keeps its size; the others fill the column
     CellAlignment across = controls[r] is ToggleSwitch ? CellAlignment.Start : CellAlignment.Stretch;
     figure.Add(controls[r], table.Cell(r, 1, horizontal: across, vertical: CellAlignment.Center));
 }
+```
+
+<a id="layout-tree-of-panels"></a>
+
+## A tree of panels
+
+Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment.
+
+<img src="../images/cookbook/layout-tree-of-panels.png" alt="A tree of panels">
+
+<sub>[PNG](../images/cookbook/layout-tree-of-panels.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TreeOfPanels`</sub>
+
+```cs
+var bar = new Border { Background = new Color(30, 41, 59), Padding = new Thickness(14, 8) };
+bar.Child = new TextBlock("Two channels") { Foreground = Colors.White, FontSize = 16, FontWeight = FontWeight.Bold };
+DockPanel.SetDock(bar, Dock.Top);
+
+// a form: the labels as wide as they want, the fields what is left
+var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 10, RowSpacing = 8 };
+FigureElement[] fields = { new TextBox(null, "Signal 1"), new ComboBox("Sine", "Square") { SelectedIndex = 0 }, new NumericUpDown(null, 200) { Maximum = 1000 } };
+string[] labels = { "Name", "Shape", "Points" };
+for (int row = 0; row < fields.Length; row++)
+{
+    var label = new TextBlock(labels[row]);
+    Grid.SetRow(label, row);
+    Grid.SetRow(fields[row], row);
+    Grid.SetColumn(fields[row], 1);
+    form.Children.Add(label);
+    form.Children.Add(fields[row]);
+}
+
+var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+buttons.Children.Add(new Button("Reset"));
+buttons.Children.Add(new Button("Apply") { Style = ControlStyle.Accent() });
+
+var settings = new StackPanel { Spacing = 14 };
+settings.Children.Add(form);
+settings.Children.Add(buttons);
+var card = new Border
+{
+    Child = settings, Width = 240, Margin = 12, Padding = 14, VerticalAlignment = VerticalAlignment.Top,
+    Background = new Color(248, 250, 252), BorderBrush = new Color(203, 213, 225), BorderThickness = 1, CornerRadius = 8,
+};
+DockPanel.SetDock(card, Dock.Left);
+
+// the plots: the first takes twice the room of the second
+var plots = new Grid { RowDefinitions = new RowDefinitions("2*,*"), RowSpacing = 6, Margin = new Thickness(0, 12, 12, 12) };
+for (int row = 0; row < 2; row++)
+{
+    var axes = new Axes2D();
+    axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3 - 2 * row, phase: row));
+    Grid.SetRow(axes, row);
+    plots.Children.Add(axes);
+}
+
+var root = new DockPanel();
+root.Children.Add(bar);
+root.Children.Add(card);
+root.Children.Add(plots);
+figure.Content = root;
 ```
 
 <a id="layout-docked"></a>
@@ -307,14 +368,14 @@ A DockPlacement keeps an element along one side of the figure and takes that str
 <sub>[PNG](../images/cookbook/layout-docked.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Docked`</sub>
 
 ```cs
-var top = new TextLabel("  Toolbar (docked along the top)") { Bold = true };
-figure.Add(top, new DockPlacement(DockSide.Top, 32));
-var side = new ScrollPanel();
-figure.Add(side, new DockPlacement(DockSide.Left, 170));
-side.Add(new TextLabel("Side panel") { Bold = true });
+var top = new TextBlock("  Toolbar (docked along the top)") { FontWeight = FontWeight.Bold };
+figure.Add(top, new DockPlacement(Dock.Top, 32));
+var side = new ScrollViewer();
+figure.Add(side, new DockPlacement(Dock.Left, 170));
+side.Add(new TextBlock("Side panel") { FontWeight = FontWeight.Bold });
 side.Add(new ToggleSwitch("Grid", true));
 side.Add(new Slider("Width", 0.5, 6, 2));
-figure.Add(new TextLabel("  Status: ready (docked along the bottom)"), new DockPlacement(DockSide.Bottom, 26));
+figure.Add(new TextBlock("  Status: ready (docked along the bottom)"), new DockPlacement(Dock.Bottom, 26));
 figure.Title = "The axes take what is left";
 
 Axes2D axes = figure.AddAxes2D();

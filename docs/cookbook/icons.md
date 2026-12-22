@@ -113,7 +113,7 @@ figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSiz
 
 ## Icons in a toolbar and in menus
 
-ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and FigureMenuItem.SetIcon puts one before a menu item's text.
+ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.
 
 <img src="../images/cookbook/icons-icons-in-toolbar-and-menus.png" alt="Icons in a toolbar and in menus">
 
@@ -132,14 +132,14 @@ axes.Shapes.AddRectangle(new Coordinates(6, 2), 2.4, 1.6);
 UserInputProcessor input = figure.Input;
 input.ContextMenuRequested += (sender, menu) =>
 {
-    menu.Items.Add(FigureMenuItem.Separator());
-    menu.Items.Add(new FigureMenuItem("Open...", null).SetIcon(Asset("icon-folder.svg")));
-    menu.Items.Add(new FigureMenuItem("Save", null) { Shortcut = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
-    menu.Items.Add(new FigureMenuItem("Settings", null).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
+    menu.Items.Add(MenuItem.Separator());
+    menu.Items.Add(new MenuItem("Open...", null).SetIcon(Asset("icon-folder.svg")));
+    menu.Items.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+    menu.Items.Add(new MenuItem("Settings", null).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
 };
 Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 Simulate.RightClick(input, axes.GetPixel(4.5, 4.5));
-PopupMenu popup = figure.Elements.OfType<PopupMenu>().First();
+ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
 ScottPlot.PixelRect save = popup.ItemRect("Save");
 Simulate.Move(input, new Pixel(save.HorizontalCenter, save.VerticalCenter));
 ```

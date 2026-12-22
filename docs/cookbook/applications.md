@@ -29,10 +29,10 @@ A figure can be the whole window of a tool: a ribbon docked along the top, a sta
 var settings = new SampleSettings();
 var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
 figure.Add(new StatusBar(), DockPlacement.Bottom).Items.Add("Ready");
-var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 220));
-side.Add(new TextField("Name")).Bind(settings, s => s.Name);
+var side = figure.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 220));
+side.Add(new TextBox("Name")).Bind(settings, s => s.Name);
 side.Add(new Slider("Amplitude", 0, 4)).Bind(settings, s => s.Amplitude);
-side.Add(new NumericBox("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
+side.Add(new NumericUpDown("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
 side.Add(new ToggleSwitch("Grid")).Bind(settings, s => s.ShowGrid);
 
 Axes2D axes = figure.AddAxes2D();
@@ -66,9 +66,9 @@ Tab and Shift+Tab move the focus through the controls, in the order they were ad
 
 ```cs
 var dialog = new Dialog("New signal", null, "Create", "Cancel");
-dialog.Add(new TextField("Name", "Signal 1"));
+dialog.Add(new TextBox("Name", "Signal 1"));
 dialog.Add(new ComboBox("Sine", "Square", "Noise"));
-var amplitude = dialog.Add(new Slider("Amplitude", 0, 4, 2) { Step = 0.5 });
+var amplitude = dialog.Add(new Slider("Amplitude", 0, 4, 2) { TickFrequency = 0.5, IsSnapToTickEnabled = true });
 dialog.Add(new ToggleSwitch("Show markers"));
 dialog.Closed += (sender, e) => { if (dialog.Result == "Create") figure.Title = "Created, amplitude " + amplitude.Value; };
 dialog.Show(figure);
@@ -90,13 +90,13 @@ figure.Theme gives the background, the axes and every control their colors and f
 ```cs
 figure.Theme = new Theme(isDark: true) { Accent = new Color(245, 158, 11), CornerRadius = 4 };
 
-var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 220));
-side.Add(new TextLabel("Signal") { Bold = true });
+var side = figure.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 220));
+side.Add(new TextBlock("Signal") { FontWeight = FontWeight.Bold });
 side.Add(new Slider("Width", 0.5, 6, 2.5));
 side.Add(new ComboBox("Linear", "Logarithmic"));
-side.Add(new TextField(null, "Pressure"));
+side.Add(new TextBox(null, "Pressure"));
 side.Add(new RadioGroup("Volts", "Amperes"));
-side.Add(new ProgressBar("Loading", 0.6));
+side.Add(new ProgressBar("Loading", 60));
 side.Add(new Button("Delete") { Style = ControlStyle.Accent(new Color(220, 38, 38)) });
 GridSpec grid = figure.Grid(2, 1);
 Axes2D axes = figure.AddAxes2D(grid[0, 0]);
@@ -118,13 +118,13 @@ Bind ties a control to a property of an object of yours, named in code: the cont
 
 ```cs
 var settings = new SampleSettings();
-var side = figure.Add(new ScrollPanel(), new DockPlacement(DockSide.Left, 280));
-side.Add(new TextField("Name")).Bind(settings, s => s.Name);
+var side = figure.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 280));
+side.Add(new TextBox("Name")).Bind(settings, s => s.Name);
 side.Add(new Slider("Amplitude", 0, 4)).Bind(settings, s => s.Amplitude);
-side.Add(new NumericBox("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
+side.Add(new NumericUpDown("Points", 0, 10, 1000, 10)).Bind(settings, s => s.Points);
 side.Add(new ToggleSwitch("Grid")).Bind(settings, s => s.ShowGrid);
 side.Add(new SegmentedControl()).Bind(settings, s => s.Look);
-side.Add(new TextLabel("")).Bind(settings, s => s.Summary);
+side.Add(new TextBlock("")).Bind(settings, s => s.Summary);
 
 Axes2D axes = figure.AddAxes2D();
 var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
@@ -157,7 +157,7 @@ TextArea wraps and scrolls text, with selection, the clipboard (Ctrl+C, X, V) an
 
 ```cs
 var notes = new TextArea("Test 14, second run.\n\nThe pressure rises after 2.4 s, before the valve opens. Check the sensor of line B: its offset changed since the calibration.\n\n- repeat with the valve closed\n- compare with test 12");
-figure.Add(new TextLabel("Notes") { Bold = true }, new FigureRect(0.08, 0.05, 0.84, 0.08));
+figure.Add(new TextBlock("Notes") { FontWeight = FontWeight.Bold }, new FigureRect(0.08, 0.05, 0.84, 0.08));
 figure.Add(notes, new FigureRect(0.08, 0.14, 0.5, 0.5));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
@@ -170,7 +170,7 @@ Simulate.Click(figure.Input, word);
 
 ## A log
 
-A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end is in view, scrolls to it. Only the lines seen are drawn, so it may hold many thousands; MaxLines drops the first ones. The user can still select and copy.
+A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end is in view, scrolls to it. Only the lines seen are drawn, so it may hold many thousands; MaxLineCount drops the first ones. The user can still select and copy.
 
 <img src="../images/cookbook/applications-log.png" alt="A log">
 
@@ -179,7 +179,7 @@ A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end
 ```cs
 Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-var log = figure.Add(new TextArea { IsReadOnly = true, MaxLines = 5000 }, new DockPlacement(DockSide.Bottom, 130));
+var log = figure.Add(new TextArea { IsReadOnly = true, MaxLineCount = 5000 }, new DockPlacement(Dock.Bottom, 130));
 log.Style.FontSize = 12;
 for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.01).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s  converged");
 ```
