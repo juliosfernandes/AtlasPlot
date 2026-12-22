@@ -144,6 +144,8 @@ namespace AtlasPlot.Interactivity
             lock (Sync) field.Session = session;
             textEditing = session;
             handler(this, session);
+            // the box shows its own caret from now on: a frame without the figure's (the last one may have it)
+            RequestOverlayFrame();
         }
 
         /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
