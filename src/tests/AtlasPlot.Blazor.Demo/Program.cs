@@ -33,7 +33,8 @@ namespace AtlasPlot.Blazor.Demo
     {
         private readonly Recipe[] recipes = Recipes.All.ToArray();
         private Figure figure, inspected;
-        private FigureView view;
+        private FigureView view, inspectorView;
+        private string checkBox = "";
         private int selected = -1;
         private long frames;
         private string error = "";
@@ -87,6 +88,14 @@ namespace AtlasPlot.Blazor.Demo
                 lastStatus = DateTime.UtcNow;
                 StateHasChanged();
             }
+        }
+
+        private void OnInspectorFrame(object sender, EventArgs e)
+        {
+            string now = FirstCheckBox();
+            if (now == checkBox) return;
+            checkBox = now;
+            StateHasChanged();
         }
 
         // where the first check box of the inspector is, for the smoke test to tap
@@ -208,6 +217,12 @@ namespace AtlasPlot.Blazor.Demo
             b.AddAttribute(67, "class", "inspector-body");
             b.OpenComponent<FigureView>(68);
             b.AddAttribute(69, "Figure", inspected);
+            b.AddComponentReferenceCapture(120, r =>
+            {
+                if (ReferenceEquals(inspectorView, r)) return;
+                inspectorView = (FigureView)r;
+                inspectorView.FrameDrawn += OnInspectorFrame;
+            });
             b.CloseComponent();
             b.CloseElement();
             b.CloseElement();
@@ -215,7 +230,7 @@ namespace AtlasPlot.Blazor.Demo
             b.OpenElement(110, "span");
             b.AddAttribute(111, "id", "checkbox");
             b.AddAttribute(112, "style", "display:none");
-            b.AddContent(113, FirstCheckBox());
+            b.AddContent(113, checkBox);
             b.CloseElement();
             b.OpenElement(70, "span");
             b.AddAttribute(71, "id", "frames");
