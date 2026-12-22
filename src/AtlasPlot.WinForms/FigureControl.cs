@@ -673,6 +673,7 @@ namespace AtlasPlot.WinForms
                 case FigureCursor.Rotate: return Cursors.Hand;
                 case FigureCursor.Text: return Cursors.IBeam;
                 case FigureCursor.Hand: return Cursors.Hand;
+                case FigureCursor.No: return Cursors.No;
                 default: return Cursors.Default;
             }
         }

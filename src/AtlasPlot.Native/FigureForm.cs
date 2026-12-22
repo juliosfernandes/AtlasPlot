@@ -832,6 +832,7 @@ namespace AtlasPlot.Native
                 case FigureCursor.SizeNESW: id = 32643; break;
                 case FigureCursor.Rotate:
                 case FigureCursor.Hand: id = 32649; break;
+                case FigureCursor.No: id = 32648; break;   // IDC_NO
                 case FigureCursor.Text: id = 32513; break;
                 default: id = 32512; break;
             }

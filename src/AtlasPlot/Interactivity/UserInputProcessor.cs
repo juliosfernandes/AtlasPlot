@@ -2,6 +2,7 @@ using System;
 using AtlasPlot.Controls;
 using System.Collections.Generic;
 using AtlasPlot.Overlays;
+using System.Threading.Tasks;
 using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Interactivity
@@ -296,6 +297,15 @@ namespace AtlasPlot.Interactivity
         public bool Process(IUserAction action)
         {
             if (!IsEnabled || action == null) return false;
+            // a drag in progress has the mouse and the keys (Esc cancels it, a modifier changes the effect)
+            if (DragSession != null)
+            {
+                Keys.Process(action);
+                var pointer = action as IMouseAction;
+                if (pointer != null) LastMousePixel = pointer.Pixel;
+                Figure.Layout(Width, Height);
+                return DragSession.Process(action);
+            }
             // elements that watch the pointer everywhere (a panel that closes when the mouse leaves it) see it first
             bool watched = false;
             var watchers = new List<IPointerWatcher>();
@@ -554,6 +564,122 @@ namespace AtlasPlot.Interactivity
 
         #endregion
 
+        /// <summary>True while the actions come from a finger (the touch gestures make them).</summary>
+        internal bool IsTouch { get; set; }
+
+        /// <summary>The drag in progress (<see cref="DragDrop.DoDragDrop"/>), or null.</summary>
+        internal DragSession DragSession { get; set; }
+
+        private DropTargets dropTargets;
+
+        /// <summary>The element a drag is over, for drags of the figure and of the system.</summary>
+        internal DropTargets DropTargets { get { return dropTargets ?? (dropTargets = new DropTargets(this)); } }
+
+        /// <summary>
+        /// The system's drag and drop, when the control has it: starts dragging the data, after the input being processed,
+        /// and ends with what the drop did. Null: the drag stays in the figure.
+        /// </summary>
+        internal Func<IDataObject, DragDropEffects, Action<DragDropEffects>, Task<DragDropEffects>> SystemDragDrop { get; set; }
+
+        private static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>Seconds on a steady clock.</summary>
+        internal static double Now() { return clock.Elapsed.TotalSeconds; }
+
+        // DragDrop.DoDragDrop: what held the mouse lets go, then the system's drag or one in the figure
+        internal Task<DragDropEffects> StartDrag(FigureElement source, IDataObject data, DragDropEffects allowed, Pixel pixel,
+                                                 Action<DragDropEffects> completed = null)
+        {
+            if (DragSession != null || dragStarting) return Task.FromResult(DragDropEffects.None);
+            // what held the mouse (a pressed button) lets go, away from itself: no click
+            if (captured != null) captured.Execute(this, new UserActions.LeftMouseUp(new Pixel(-100000, -100000)));
+            captured = null;
+            primary = null;
+            pointerPressedOn = null;
+            pressHandled = false;
+            leftDown = rightDown = middleDown = false;
+            gestures.Reset();
+            // the source's own ending (a list removing the rows moved) runs with the input, before the task ends
+            Func<IDataObject, DragDropEffects, Action<DragDropEffects>, Task<DragDropEffects>> system = SystemDragDrop;
+            if (system != null)
+            {
+                dragStarting = true;
+                return system(data, allowed, effect => { dragStarting = false; if (completed != null) completed(effect); });
+            }
+            DragSession = new DragSession(this, data, allowed, pixel, completed);
+            return DragSession.Task;
+        }
+
+        private volatile bool dragStarting;
+
+        private FigureElement pointerPressedOn;   // gets the moves and the release after a press, as a capture
+        private bool pressHandled;                // a handler took the press: the release is not anyone else's either
+        private bool leftDown, rightDown, middleDown;
+        private DateTime lastPressTime;
+        private Pixel lastPressPixel;
+        private int clickCount;
+
+        // raises PointerPressed, PointerMoved and PointerReleased on the element concerned; true if a handler handled it
+        private bool RaisePointerEvent(IUserAction action, IMouseAction mouse)
+        {
+            var button = action as IMouseButtonAction;
+            if (button != null)
+            {
+                if (button.Button == MouseButton.Left) leftDown = button.IsPressed;
+                else if (button.Button == MouseButton.Right) rightDown = button.IsPressed;
+                else if (button.Button == MouseButton.Middle) middleDown = button.IsPressed;
+            }
+            bool release = button != null && !button.IsPressed;
+            bool press = button != null && button.IsPressed;
+            if (!press && !release && !(action is UserActions.MouseMove)) return false;
+            FigureElement target = (pointerPressedOn != null && !press) ? pointerPressedOn : TopmostAt(mouse.Pixel);
+            if (press)
+            {
+                bool again = (action.DateTime - lastPressTime).TotalMilliseconds < 500 && lastPressPixel.DistanceFrom(mouse.Pixel) <= DragThreshold;
+                clickCount = again ? clickCount + 1 : 1;
+                lastPressTime = action.DateTime;
+                lastPressPixel = mouse.Pixel;
+                pointerPressedOn = target;
+                pressHandled = false;
+            }
+            bool handled = false;
+            if (target != null)
+            {
+                RoutedEvent kind = press ? (RoutedEvent)FigureElement.PointerPressedEvent
+                    : release ? (RoutedEvent)FigureElement.PointerReleasedEvent : FigureElement.PointerMovedEvent;
+                if (target.HasRoute(kind))
+                {
+                    Pointer pointer = IsTouch ? Pointer.Touch : Pointer.Mouse;
+                    KeyModifiers keys = PointerEventArgs.From(Keys.Modifiers);
+                    var buttons = new PointerPointProperties(leftDown, rightDown, middleDown);
+                    PointerEventArgs e = press ? new PointerPressedEventArgs(target, this, pointer, mouse.Pixel, keys, buttons, action.DateTime, clickCount)
+                        : release ? new PointerReleasedEventArgs(target, this, pointer, mouse.Pixel, keys, buttons, action.DateTime, button.Button)
+                        : (PointerEventArgs)new PointerEventArgs(FigureElement.PointerMovedEvent, target, this, pointer, mouse.Pixel, keys, buttons, action.DateTime);
+                    target.RaiseEvent(e);
+                    handled = e.Handled;
+                }
+            }
+            if (press && handled) pressHandled = true;
+            if (release)
+            {
+                handled |= pressHandled;
+                if (!leftDown && !rightDown && !middleDown) { pointerPressedOn = null; pressHandled = false; }
+            }
+            return handled || (pressHandled && action is UserActions.MouseMove);
+        }
+
+        /// <summary>The topmost element under <paramref name="pixel"/> that takes the mouse (an enabled control, an axes...), or null.</summary>
+        internal FigureElement TopmostAt(Pixel pixel)
+        {
+            foreach (FigureElement e in Figure.ElementsAt(pixel))
+            {
+                var control = e as Controls.Control;
+                if (control != null && !control.IsEnabled) return null;
+                return e;
+            }
+            return null;
+        }
+
         private bool ProcessAction(IUserAction action)
         {
             Keys.Process(action);
@@ -583,6 +709,10 @@ namespace AtlasPlot.Interactivity
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it
+
+            // the pointer events of the elements: a handler that handles a press keeps it from the rest
+            if (mouse != null && RaisePointerEvent(action, mouse)) return false;   // a handler ran: the figure is drawn again
+            if (DragSession != null) return true;   // a handler started a drag
             if (captured == null) FocusWithMouse(action);
 
             // an element that holds the mouse (a pressed button) gets everything until it lets go

@@ -56,7 +56,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
 | `CalendarDatePicker`, `Calendar` | a date (and time), and the calendar | `SelectedDate`, `ShowTime`, `DisplayDateStart`, `DisplayDateEnd` | `SelectedDateChanged`, `SelectedDatesChanged` | DateTimePicker, Calendar |
 | `ChipGroup` | chips that select and remove | `Chips`, `SelectionMode` | `SelectionChanged`, `ChipRemoved` | chips, tags |
-| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode` | `SelectionChanged`, `ItemChecked`, `ItemActivated` | ListView, TreeView |
+| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `CanDragItems`, `GetDropLocation` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped` | ListView, TreeView |
 | `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`), `BeginEdit`, `CommitEdit`, `CancelEdit` | `CellEditEnding`, `CellEditEnded` | DataGrid |
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
@@ -108,6 +108,9 @@ to change:
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
 | `DropDownButton.MenuItems` | `DropDownButton.Flyout`, a `MenuFlyout` |
 | `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |
+| `DragDrop.SetAllowDrop(element, true)`, `element.AddHandler(DragDrop.DropEvent, h)`, `DragDrop.DoDragDrop(e, data, effects)` | the same (`Avalonia.Input`); `DataObject`, `DataFormats` and `DragEventArgs` too |
+| `ListBox.CanDragItems` and the rows a list places itself (`ItemsDropped`) | handlers of your own on the list: Avalonia's lists drag nothing by themselves |
+| `e.GetPosition(element)` returns a `Pixel` | a `Point` |
 
 A file that uses both needs an alias for a name that both have: `using AButton = AtlasPlot.Controls.Button;`.
 

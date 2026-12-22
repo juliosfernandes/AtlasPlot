@@ -308,6 +308,7 @@ namespace AtlasPlot.Interactivity
             bool redraw = false;
             SyncTextEditing();   // a text field focused from code
             lock (Sync) Blink();
+            lock (Sync) if (Input.DragSession != null) Input.DragSession.Tick(UserInputProcessor.Now());
             lock (Sync)
             {
                 foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>())

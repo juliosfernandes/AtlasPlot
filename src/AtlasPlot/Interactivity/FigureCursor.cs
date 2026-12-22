@@ -32,5 +32,8 @@ namespace AtlasPlot.Interactivity
 
         /// <summary>A pointing hand.</summary>
         Hand,
+
+        /// <summary>Not allowed here (a drag that cannot drop).</summary>
+        No,
     }
 }

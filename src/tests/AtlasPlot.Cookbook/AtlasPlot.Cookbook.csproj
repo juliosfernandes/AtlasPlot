@@ -92,6 +92,7 @@
     <Compile Include="Cookbook\Applications.cs" />
     <Compile Include="Cookbook\Containers.cs" />
     <Compile Include="Cookbook\Controls.cs" />
+    <Compile Include="Cookbook\DragAndDrop.cs" />
     <Compile Include="Cookbook\Dragging.cs" />
     <Compile Include="Cookbook\HitTests.cs" />
     <Compile Include="Cookbook\Icons.cs" />

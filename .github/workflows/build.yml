@@ -166,6 +166,8 @@ jobs:
       # recipe, while the mouse crosses it, must have the pixels of the whole figure drawn again
       - name: Partial redraws (timing and pixels)
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- redraw
+      - name: Drag and drop
+        run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- dragdrop
       # the video export, stage by stage (animation, drawing, reading the pixels, encoding), with the file sizes
       - name: Video export benchmark
         continue-on-error: true

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AtlasPlot.Interactivity;
 using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot
@@ -317,6 +318,145 @@ namespace AtlasPlot
 
         /// <summary>True while it has the keyboard focus.</summary>
         public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
+
+        // ---- routed events ----
+
+        private sealed class Handler
+        {
+            public Delegate Callback;
+            public bool HandledEventsToo;
+        }
+
+        private Dictionary<RoutedEvent, List<Handler>> handlers;
+
+        /// <summary>
+        /// Listens to <paramref name="routedEvent"/> on this element: raised on it, or on an element inside it (a
+        /// child of a panel, a control in a dialog). With <paramref name="handledEventsToo"/>, also after a handler
+        /// below set <see cref="RoutedEventArgs.Handled"/>.
+        /// </summary>
+        public void AddHandler<TEventArgs>(RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler, bool handledEventsToo = false)
+            where TEventArgs : RoutedEventArgs
+        {
+            if (routedEvent == null || handler == null) return;
+            if (handlers == null) handlers = new Dictionary<RoutedEvent, List<Handler>>();
+            List<Handler> list;
+            if (!handlers.TryGetValue(routedEvent, out list)) handlers[routedEvent] = list = new List<Handler>();
+            list.Add(new Handler { Callback = handler, HandledEventsToo = handledEventsToo });
+        }
+
+        /// <summary>Stops listening with <paramref name="handler"/>.</summary>
+        public void RemoveHandler<TEventArgs>(RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler)
+            where TEventArgs : RoutedEventArgs
+        {
+            List<Handler> list;
+            if (handlers == null || routedEvent == null || !handlers.TryGetValue(routedEvent, out list)) return;
+            int i = list.FindIndex(h => Equals(h.Callback, handler));
+            if (i >= 0) list.RemoveAt(i);
+        }
+
+        /// <summary>
+        /// Raises <paramref name="e"/> (its <see cref="RoutedEventArgs.RoutedEvent"/>) on this element, then on the
+        /// containers above it until a handler sets <see cref="RoutedEventArgs.Handled"/>. When someone heard it, the
+        /// whole figure is drawn again, since a handler may change anything.
+        /// </summary>
+        public void RaiseEvent(RoutedEventArgs e)
+        {
+            if (e == null || e.RoutedEvent == null) return;
+            if (e.Source == null) e.Source = this;
+            bool heard = false;
+            for (FigureElement element = this; element != null; element = element.RoutingParent)
+                heard |= element.InvokeHandlers(e);
+            if (heard && Figure != null) Figure.Invalidate();
+        }
+
+        /// <summary>True if this element or a container above it listens to <paramref name="routedEvent"/>.</summary>
+        internal bool HasRoute(RoutedEvent routedEvent)
+        {
+            for (FigureElement element = this; element != null; element = element.RoutingParent)
+            {
+                List<Handler> list;
+                if (element.handlers != null && element.handlers.TryGetValue(routedEvent, out list) && list.Count > 0) return true;
+            }
+            return false;
+        }
+
+        // a routed event goes from an element to the container holding it, or to the element hosting it
+        internal FigureElement RoutingParent
+        {
+            get
+            {
+                FigureElement parent = Parent;
+                if (parent != null) return parent;
+                return Placement != null && Placement.Host != this ? Placement.Host : null;
+            }
+        }
+
+        private bool InvokeHandlers(RoutedEventArgs e)
+        {
+            List<Handler> list;
+            if (handlers == null || !handlers.TryGetValue(e.RoutedEvent, out list) || list.Count == 0) return false;
+            bool heard = false;
+            foreach (Handler h in list.ToArray())
+            {
+                if (e.Handled && !h.HandledEventsToo) continue;
+                h.Callback.DynamicInvoke(this, e);
+                heard = true;
+            }
+            return heard;
+        }
+
+        /// <summary>True if it takes drops (<see cref="DragDrop.SetAllowDrop"/>).</summary>
+        internal bool AllowDrop { get; set; }
+
+        /// <summary>
+        /// What the element does itself when a drag is over it, after the handlers of <see cref="DragDrop.DragOverEvent"/>
+        /// that did not handle it: a list shows where the rows would go. It sets <see cref="DragEventArgs.DragEffects"/>.
+        /// </summary>
+        protected internal virtual void OnDragOver(DragEventArgs e) { }
+
+        /// <summary>
+        /// What the element does itself with a drop, after the handlers of <see cref="DragDrop.DropEvent"/> that did not
+        /// handle it: a list inserts the rows dropped. It sets <see cref="DragEventArgs.DragEffects"/> to what it did.
+        /// </summary>
+        protected internal virtual void OnDrop(DragEventArgs e) { }
+
+        /// <summary>The drag over it ended (left, dropped or cancelled): what <see cref="OnDragOver"/> showed goes.</summary>
+        protected internal virtual void OnDragLeave() { }
+
+        /// <summary>A button went down over the element (the containers above it hear it too).</summary>
+        public static readonly RoutedEvent<PointerPressedEventArgs> PointerPressedEvent = new RoutedEvent<PointerPressedEventArgs>("PointerPressed", typeof(FigureElement));
+
+        /// <summary>The pointer moved over the element, or anywhere while a button pressed on it is held.</summary>
+        public static readonly RoutedEvent<PointerEventArgs> PointerMovedEvent = new RoutedEvent<PointerEventArgs>("PointerMoved", typeof(FigureElement));
+
+        /// <summary>A button pressed on the element went up, wherever the pointer is.</summary>
+        public static readonly RoutedEvent<PointerReleasedEventArgs> PointerReleasedEvent = new RoutedEvent<PointerReleasedEventArgs>("PointerReleased", typeof(FigureElement));
+
+        /// <summary>
+        /// A button went down over the element, or over an element inside it. Setting <see cref="RoutedEventArgs.Handled"/>
+        /// keeps the press from the element itself and from the gestures; the element pressed gets the moves and the
+        /// release that follow, wherever the pointer goes. Starting a drag (<see cref="DragDrop.DoDragDrop"/>) is done here
+        /// or in <see cref="PointerMoved"/>.
+        /// </summary>
+        public event EventHandler<PointerPressedEventArgs> PointerPressed
+        {
+            add { AddHandler(PointerPressedEvent, value); }
+            remove { RemoveHandler(PointerPressedEvent, value); }
+        }
+
+        /// <summary>The pointer moved over the element, or anywhere while a button pressed on it is held.</summary>
+        public event EventHandler<PointerEventArgs> PointerMoved
+        {
+            add { AddHandler(PointerMovedEvent, value); }
+            remove { RemoveHandler(PointerMovedEvent, value); }
+        }
+
+        /// <summary>A button pressed on the element went up.</summary>
+        public event EventHandler<PointerReleasedEventArgs> PointerReleased
+        {
+            add { AddHandler(PointerReleasedEvent, value); }
+            remove { RemoveHandler(PointerReleasedEvent, value); }
+        }
 
         /// <summary>Raised when it gets the keyboard focus.</summary>
         public event EventHandler GotFocus;
