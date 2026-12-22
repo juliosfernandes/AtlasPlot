@@ -52,6 +52,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("commands", Commands);
             Run("inspector", Inspector);
             Run("long menu", LongMenu);
+            Run("popups over a ribbon", PopupsOverRibbon);
             return failed;
         }
 
@@ -197,6 +198,57 @@ namespace AtlasPlot.Avalonia.Tests
             text.SelectionStart = 1;
             text.SelectionEnd = 3;
             Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void PopupsOverRibbon()
+        {
+            var figure = new Figure();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            RibbonGroup group = ribbon.AddTab("Home").AddGroup("Line");
+            var picker = new ColorPicker(null, new Color(200, 30, 30));
+            var date = new CalendarDatePicker(new DateTime(2026, 6, 15));
+            group.AddControl(picker);
+            group.AddControl(date, 140);
+            figure.AddAxes2D();
+            figure.Layout(640, 480);
+            figure.Layout(640, 480);
+            Simulate.Move(figure.Input, new Pixel(5, 300));
+
+            // the panel hangs over the ribbon: its square, there too, takes the mouse
+            Simulate.Click(figure.Input, Center(picker));
+            ColorView panel = figure.Elements.OfType<ColorView>().Single();
+            var over = new Pixel(panel.LastRect.Left + 60, panel.LastRect.Top + 14);
+            Check(ribbon.LastRect.Contains(over), "the panel starts over the ribbon (" + over.Y + " of " + ribbon.LastRect.Bottom + ")");
+            Color before = picker.Color;
+            Simulate.Click(figure.Input, over);
+            Check(picker.IsDropDownOpen && picker.Color.ARGB != before.ARGB, "a color chosen over the ribbon");
+            before = picker.Color;
+            figure.Input.Process(new LeftMouseDown(over));
+            figure.Input.Process(new MouseMove(new Pixel(over.X + 50, over.Y + 5)));
+            Color dragged = picker.Color;
+            // off the panel, over the ribbon: the drag goes on, and ends there
+            var off = new Pixel(panel.LastRect.Right + 30, ribbon.LastRect.Bottom - 20);
+            figure.Input.Process(new MouseMove(off));
+            Color outside = picker.Color;
+            figure.Input.Process(new LeftMouseUp(off));
+            figure.Input.Process(new MouseMove(over));
+            Check(dragged.ARGB != before.ARGB && outside.ARGB != dragged.ARGB && picker.Color.ARGB == outside.ARGB, "a drag that crosses the ribbon ends with the button");
+            picker.Close();
+
+            Simulate.Click(figure.Input, Center(date));
+            Calendar calendar = figure.Elements.OfType<Calendar>().Single();
+            Simulate.Click(figure.Input, new Pixel(calendar.LastRect.Center.X, calendar.LastRect.Top + 8));
+            Check(date.IsDropDownOpen, "a calendar over the ribbon stays open");
+            date.IsDropDownOpen = false;
+
+            // in a group folded to a button, the panel leaves the group open
+            ribbon.OpenGroup(group);
+            figure.Layout(640, 480);
+            Simulate.Click(figure.Input, Center(picker));
+            panel = figure.Elements.OfType<ColorView>().Single();
+            before = picker.Color;
+            Simulate.Click(figure.Input, new Pixel(panel.LastRect.Left + 120, panel.LastRect.Top + 60));
+            Check(ribbon.IsPopupOpen && picker.IsDropDownOpen && picker.Color.ARGB != before.ARGB, "a color chosen from an opened group, which stays open");
         }
 
         private static void LongMenu()
