@@ -16,6 +16,7 @@ using SkiaSharp;
 using SkiaSharp.Views.Blazor;
 using UA = AtlasPlot.Interactivity.UserActions;
 using Pixel = ScottPlot.Pixel;
+using PointerEventArgs = Microsoft.AspNetCore.Components.Web.PointerEventArgs;   // the browser's, not the figure's
 
 namespace AtlasPlot.Blazor
 {

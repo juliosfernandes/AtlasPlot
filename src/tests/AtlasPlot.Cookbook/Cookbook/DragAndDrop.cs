@@ -84,7 +84,8 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
             Button green = figure.Elements.OfType<Button>().ElementAt(1);
-            Simulate.Drag(figure.Input, green.LastRect.Center, new Pixel(figure.LastWidth * 0.6f, figure.LastHeight * 0.55f));
+            ScottPlot.PixelRect plot = axes.LastRect;
+            Simulate.Drag(figure.Input, green.LastRect.Center, new Pixel(plot.Left + plot.Width * 0.6f, plot.Top + plot.Height * 0.55f));
         }
     }
 }

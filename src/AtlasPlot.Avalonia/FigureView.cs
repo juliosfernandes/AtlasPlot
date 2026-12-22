@@ -22,6 +22,21 @@ using Avalonia.Threading;
 using SkiaSharp;
 using UA = AtlasPlot.Interactivity.UserActions;
 using Pixel = ScottPlot.Pixel;
+// Avalonia's input types, not the figure's of the same names
+using PointerEventArgs = Avalonia.Input.PointerEventArgs;
+using PointerPressedEventArgs = Avalonia.Input.PointerPressedEventArgs;
+using PointerReleasedEventArgs = Avalonia.Input.PointerReleasedEventArgs;
+using KeyModifiers = Avalonia.Input.KeyModifiers;
+using PointerType = Avalonia.Input.PointerType;
+using DragEventArgs = Avalonia.Input.DragEventArgs;
+using DragDropEffects = Avalonia.Input.DragDropEffects;
+using DragDrop = Avalonia.Input.DragDrop;
+using DataFormats = Avalonia.Input.DataFormats;
+using DataObject = Avalonia.Input.DataObject;
+using IDataObject = Avalonia.Input.IDataObject;
+using IStorageItem = Avalonia.Platform.Storage.IStorageItem;
+using IStorageFile = Avalonia.Platform.Storage.IStorageFile;
+using IStorageFolder = Avalonia.Platform.Storage.IStorageFolder;
 
 namespace AtlasPlot.Avalonia
 {

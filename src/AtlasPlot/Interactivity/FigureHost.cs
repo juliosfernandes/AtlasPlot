@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AtlasPlot.Animations;
 using Tick = ScottPlot.Tick;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Interactivity
 {
@@ -146,6 +147,74 @@ namespace AtlasPlot.Interactivity
             handler(this, session);
             // the box shows its own caret from now on: a frame without the figure's (the last one may have it)
             RequestOverlayFrame();
+        }
+
+        // ---- the system's drag and drop: a drag from another program (or from this figure) over the control ----
+
+        private IDataObject systemDragData;
+        private Pixel systemDragPixel;
+
+        /// <summary>
+        /// A drag of the system is over the control at <paramref name="pixel"/> (figure pixels): raises the drag events of
+        /// the element there and returns what a drop would do.
+        /// </summary>
+        internal DragDropEffects SystemDragOver(Pixel pixel, IDataObject data, DragDropEffects allowed, KeyModifiers keys)
+        {
+            if (IsExporting || data == null) return DragDropEffects.None;
+            lock (Sync)
+            {
+                systemDragData = data;
+                systemDragPixel = pixel;
+                Input.Figure.Layout(Input.Width, Input.Height);
+                return Input.DropTargets.Over(pixel, data, allowed, keys);
+            }
+        }
+
+        /// <summary>The drag of the system left the control, or was cancelled.</summary>
+        internal void SystemDragLeave()
+        {
+            lock (Sync)
+            {
+                if (systemDragData != null) Input.DropTargets.Leave(systemDragData, systemDragPixel, KeyModifiers.None);
+                systemDragData = null;
+            }
+        }
+
+        /// <summary>The drag of the system was dropped at <paramref name="pixel"/>: what the element there did.</summary>
+        internal DragDropEffects SystemDrop(Pixel pixel, IDataObject data, DragDropEffects allowed, KeyModifiers keys)
+        {
+            if (IsExporting || data == null) return DragDropEffects.None;
+            lock (Sync)
+            {
+                systemDragData = null;
+                Input.Figure.Layout(Input.Width, Input.Height);
+                return Input.DropTargets.Drop(pixel, data, allowed, keys);
+            }
+        }
+
+        /// <summary>
+        /// Gives the figure the system's drag and drop: <see cref="DragDrop.DoDragDrop"/> then calls
+        /// <paramref name="start"/>, after the input being processed, with the data and the effects allowed; it runs the
+        /// system's drag and gives back what the drop did, on the control's thread. Null: drags stay in the figure.
+        /// </summary>
+        internal void UseSystemDragDrop(Func<IDataObject, DragDropEffects, Task<DragDropEffects>> start)
+        {
+            lock (Sync)
+            {
+                if (start == null) { Input.SystemDragDrop = null; return; }
+                Input.SystemDragDrop = (data, allowed, completed) =>
+                {
+                    var done = new TaskCompletionSource<DragDropEffects>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    start(data, allowed).ContinueWith(t =>
+                    {
+                        DragDropEffects effect = t.Status == TaskStatus.RanToCompletion ? t.Result : DragDropEffects.None;
+                        lock (Sync) completed(effect);
+                        RequestRedraw();
+                        done.TrySetResult(effect);
+                    }, TaskContinuationOptions.ExecuteSynchronously);
+                    return done.Task;
+                };
+            }
         }
 
         /// <summary>Raised when a player bar's export button is pressed: the control asks for a file, then calls <see cref="ExportAsync"/>.</summary>
