@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [A whole application](#applications-whole-application)
 - [The keyboard in a form](#applications-keyboard-focus)
+- [A property inspector](#applications-property-inspector)
 - [One theme for the whole figure](#applications-whole-theme)
 - [Data binding](#applications-data-binding)
 - [Text of many lines](#applications-text-area-recipe)
@@ -75,6 +76,26 @@ dialog.Show(figure);
 
 for (int i = 0; i < 3; i++) figure.Input.Process(new KeyDown(new Key("Tab")));
 figure.Input.Process(new KeyDown(Key.Right));
+```
+
+<a id="applications-property-inspector"></a>
+
+## A property inspector
+
+FigureInspector shows everything in a figure as a tree, and an editor for each property of what is selected: check boxes, lists, numbers, colors, points, colormaps and tick generators, found by reflection, so your own plottables show up too. It is made of the figure's own controls, so it is the same in every window and in the browser. Here it is docked in the figure it inspects; new FigureControl { Figure = FigureInspector.CreateFigure(figure) } shows it in a control of its own (a FigureView in Avalonia and Blazor).
+
+<img src="../images/cookbook/applications-property-inspector.png" alt="A property inspector">
+
+<sub>[PNG](../images/cookbook/applications-property-inspector.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.PropertyInspector`</sub>
+
+```cs
+var axes = new Axes3D();
+axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+figure.Add(axes);
+
+var inspector = new FigureInspector(figure);
+inspector.Changed += (sender, e) => figure.Title = "Changed: " + inspector.SelectedObject.GetType().Name;
+figure.Add(inspector, new DockPlacement(Dock.Right, 330));
 ```
 
 <a id="applications-whole-theme"></a>
