@@ -278,6 +278,7 @@ namespace AtlasPlot.Controls
             popup = PopupKind.Group;
             popupOwner = group;
             arranged = null;
+            RedrawPopup();
         }
 
         /// <summary>Opens the grid of all the items of <paramref name="gallery"/>, as its arrow does.</summary>
@@ -287,14 +288,23 @@ namespace AtlasPlot.Controls
             popup = PopupKind.Gallery;
             popupOwner = gallery;
             arranged = null;
+            RedrawPopup();
         }
 
         /// <summary>Closes the open popup (a folded group, a gallery, a minimized ribbon's tab), if any.</summary>
         public void ClosePopup()
         {
+            if (popup == PopupKind.None) return;
             popup = PopupKind.None;
             popupOwner = null;
             arranged = null;
+            RedrawPopup();
+        }
+
+        // what a popup covers is outside the ribbon's rectangle: the whole figure is drawn again
+        private void RedrawPopup()
+        {
+            if (Figure != null) Figure.Invalidate();
         }
 
         // ---------------------------------------------------------------- layout
