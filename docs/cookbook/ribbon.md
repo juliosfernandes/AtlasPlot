@@ -11,6 +11,7 @@ Recipes on this page:
 - [A narrow ribbon](#ribbon-narrow-ribbon)
 - [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
+- [A list gallery](#ribbon-list-gallery)
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
 - [A ribbon at the bottom](#ribbon-bottom-ribbon)
 - [A ribbon on the side](#ribbon-side-ribbon)
@@ -186,7 +187,7 @@ ribbon.OpenOverflow();
 
 ## Galleries
 
-A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
+A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
 
 <img src="../images/cookbook/ribbon-galleries.png" alt="Galleries">
 
@@ -221,11 +222,72 @@ for (int k = 0; k < maps.Length; k++)
                 canvas.DrawRect(rect.Left + i, rect.Top, 1.5f, rect.Height, paint);
     });
 }
+RibbonGalleryItem reverse = gallery.Add("Reverse", (canvas, rect) =>
+{
+    using (var paint = new SKPaint { Color = new SKColor(100, 116, 139), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
+    {
+        canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Right - 6, rect.MidY, paint);
+        canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Left + 11, rect.MidY - 5, paint);
+        canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Left + 11, rect.MidY + 5, paint);
+        canvas.DrawLine(rect.Right - 6, rect.MidY, rect.Right - 11, rect.MidY - 5, paint);
+        canvas.DrawLine(rect.Right - 6, rect.MidY, rect.Right - 11, rect.MidY + 5, paint);
+    }
+});
+reverse.OnClick = () => heatmap.Colormap = new ScottPlot.Colormaps.CustomInterpolated(
+    Enumerable.Range(0, 32).Select(i => heatmap.Colormap.GetColor(1 - i / 31.0)).ToArray());
 gallery.SelectionChanged += (sender, e) => heatmap.Colormap = maps[gallery.SelectedIndex];
 gallery.SelectedIndex = 0;
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+```
+
+<a id="ribbon-list-gallery"></a>
+
+## A list gallery
+
+With ItemLayout = GalleryLayout.List a RibbonGallery shows lines of an icon and a name in columns, as the scripts of Excel: ListRows lines in the ribbon, and in the open gallery each Category under its heading. Here the items are buttons (OnClick). A right click on one, or a finger held on it, opens its ContextMenu; ItemMenuOpening adds to it when it opens, here the same two entries for all of them, Remove for the user's own only.
+
+<img src="../images/cookbook/ribbon-list-gallery.png" alt="A list gallery">
+
+<sub>[PNG](../images/cookbook/ribbon-list-gallery.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ListGallery`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Title("Right click a script");
+
+RibbonTab tab = ribbon.AddTab("Automate");
+tab.AddGroup("Scripts").AddLarge(new FigureCommand("New", () => { }) { Icon = ScriptIcon });
+RibbonGallery scripts = tab.AddGroup("Script gallery").AddGallery("Scripts", ScriptIcon);
+scripts.ItemLayout = GalleryLayout.List;
+
+Action<string, string, Action> add = (category, name, run) =>
+{
+    RibbonGalleryItem item = scripts.Add(name, ScriptIcon);
+    item.Category = category;
+    item.OnClick = () => { run(); axes.Plot.Title("Ran: " + name); axes.Invalidate(); };
+};
+add("My recent scripts", "Thick red line", () => { line.LineWidth = 5; line.LineColor = ScottPlot.Colors.Red; });
+add("Samples", "Dashed line", () => line.LinePattern = ScottPlot.LinePattern.Dashed);
+add("Samples", "Solid line", () => line.LinePattern = ScottPlot.LinePattern.Solid);
+add("Samples", "Blue line of ordinary width", () => { line.LineWidth = 1.5f; line.LineColor = ScottPlot.Colors.Blue; });
+add("Samples", "Hide the grid", () => axes.Plot.Grid.IsVisible = false);
+add("Samples", "Show the grid", () => axes.Plot.Grid.IsVisible = true);
+add("Samples", "Fit the axes to the data", () => axes.Plot.Axes.AutoScale());
+add("Samples", "Zoom out", () => axes.Plot.Axes.ZoomOut(1.5, 1.5));
+
+scripts.ItemMenuOpening += (sender, e) =>
+{
+    RibbonGalleryItem item = e.Item;
+    e.Items.Add(new MenuItem("Run", item.PerformClick));
+    e.Items.Add(new MenuItem("Remove", () => scripts.Items.Remove(item)) { IsEnabled = item.Category != "Samples" });
+};
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenGallery(scripts);   // as a click on the arrow at its right
 ```
 
 <a id="ribbon-contextual-and-key-tips"></a>
