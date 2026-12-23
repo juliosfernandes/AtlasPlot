@@ -183,7 +183,7 @@ const string diagram = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320
     + "<text x='206' y='156' font-family='sans-serif' font-size='13' fill='#78350f'>fading out</text>"
     + "</svg>";
 IconSource picture = IconSource.FromSvg(diagram);
-figure.Add(new Button(picture) { IconSize = 360, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
 ```
 
 <a id="icons-icons-in-toolbar-and-menus"></a>
