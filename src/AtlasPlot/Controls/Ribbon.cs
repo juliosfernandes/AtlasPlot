@@ -1182,6 +1182,7 @@ namespace AtlasPlot.Controls
                     OpenMenu((RibbonButton)hit.Target);
                     return;
                 case HitKind.GalleryTile:
+                    if (RunTile(input, hit)) return;
                     ((RibbonGallery)hit.Target).SelectedIndex = hit.Index;
                     if (popup != PopupKind.Group) ClosePopup();
                     return;
@@ -1190,6 +1191,7 @@ namespace AtlasPlot.Controls
                     popupOwner = hit.Target;
                     return;
                 case HitKind.PopupTile:
+                    if (RunTile(input, hit)) return;
                     var gallery = (RibbonGallery)hit.Target;
                     ClosePopup();
                     gallery.SelectedIndex = hit.Index;
@@ -1208,6 +1210,16 @@ namespace AtlasPlot.Controls
                     popupOwner = hit.Target;
                     return;
             }
+        }
+
+        // a gallery's item that is a button runs, and is not selected; false for one to choose
+        private bool RunTile(UserInputProcessor input, Hit hit)
+        {
+            RibbonGalleryItem item = ((RibbonGallery)hit.Target).Items[hit.Index];
+            if (!item.IsButton) return false;
+            ClosePopup();
+            input.RunMenuAction(item.PerformClick);
+            return true;
         }
 
         private void OpenMenu(RibbonButton button)

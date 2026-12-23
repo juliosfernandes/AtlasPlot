@@ -154,6 +154,26 @@ namespace AtlasPlot.Controls
         /// <summary>A picture drawn by code into the given square (a colormap, a line style), used without an icon.</summary>
         public Action<SKCanvas, SKRect> Draw { get; set; }
 
+        /// <summary>
+        /// What a click runs, or null. An item with it (or with a <see cref="Click"/> handler) is a button: a click runs it
+        /// and leaves the selection of the gallery as it was.
+        /// </summary>
+        public Action OnClick { get; set; }
+
+        /// <summary>Raised when the item is clicked, before <see cref="OnClick"/> runs.</summary>
+        public event EventHandler Click;
+
+        /// <summary>True when the item is a button rather than a choice.</summary>
+        internal bool IsButton { get { return OnClick != null || Click != null; } }
+
+        /// <summary>Clicks the item from code: raises <see cref="Click"/> and runs <see cref="OnClick"/>.</summary>
+        public void PerformClick()
+        {
+            EventHandler handler = Click;
+            if (handler != null) handler(this, EventArgs.Empty);
+            if (OnClick != null) OnClick();
+        }
+
         /// <summary>Anything to keep with it.</summary>
         public object Tag { get; set; }
     }
