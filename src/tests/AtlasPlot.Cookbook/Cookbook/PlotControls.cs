@@ -9,7 +9,7 @@ namespace AtlasPlot.Cookbook.Pages
 {
     public static partial class Controls
     {
-        [Recipe("A view cube", "ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view. The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.")]
+        [Recipe("A view cube", "ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view, with the axes centered and fitted again (GoHome does it from code). The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.")]
         public static void ViewCubeRecipe(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();

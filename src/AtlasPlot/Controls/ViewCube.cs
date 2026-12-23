@@ -182,21 +182,41 @@ namespace AtlasPlot.Controls
             return -1;
         }
 
-        /// <summary>Turns the camera to look from <paramref name="azimuth"/>, <paramref name="elevation"/> (degrees).</summary>
-        public void TurnTo(double azimuth, double elevation)
+        /// <summary>Turns the camera to look from <paramref name="azimuth"/>, <paramref name="elevation"/> (degrees), keeping its zoom and its target.</summary>
+        public void TurnTo(double azimuth, double elevation) { MoveTo(azimuth, elevation, false); }
+
+        /// <summary>Goes back to the default view, as the house does: the default direction, the axes centered and fitted.</summary>
+        public void GoHome() { MoveTo(Plot3D.Camera.DefaultAzimuth, Plot3D.Camera.DefaultElevation, true); }
+
+        private void MoveTo(double azimuth, double elevation, bool fit)
         {
             if (turning != null && Figure != null) Figure.FrameUpdates.Remove(turning);
             turning = null;
             double fromAz = Axes.Plot.Camera.Azimuth, fromEl = Axes.Plot.Camera.Elevation;
             double dAz = ((azimuth - fromAz) % 360 + 540) % 360 - 180;   // the short way round
-            if (AnimationSeconds <= 0 || Figure == null) { Axes.SetOrientation(fromAz + dAz, elevation); return; }
+            System.Numerics.Vector3 from = Axes.Plot.Camera.Target, to = from;
+            double fromDistance = Axes.Plot.Camera.Distance, distance = fromDistance;
+            if (fit)
+            {
+                Axes.FittedView(fromAz + dAz, elevation, out to, out distance);
+                from = Axes.Plot.Camera.Target;   // of a view never drawn: fitted just now
+                fromDistance = Axes.Plot.Camera.Distance;
+            }
+            // the zoom changes by the same factor in equal times; e is 0 to 1
+            Action<double> move = e =>
+            {
+                double az = fromAz + dAz * e, el = fromEl + (elevation - fromEl) * e;
+                if (fit) Axes.SetCamera(az, el, from + (to - from) * (float)e, fromDistance * Math.Pow(distance / fromDistance, e));
+                else Axes.SetOrientation(az, el);
+            };
+            if (AnimationSeconds <= 0 || Figure == null) { move(1); return; }
             double start = double.NaN;
             turning = new FrameUpdate(time =>
             {
                 if (double.IsNaN(start)) start = time;
                 double t = Math.Min(1, (time - start) / AnimationSeconds);
                 double e = t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
-                Axes.SetOrientation(fromAz + dAz * e, fromEl + (elevation - fromEl) * e);
+                move(e);
                 if (t < 1) return true;
                 if (Figure != null) Figure.FrameUpdates.Remove(turning);
                 turning = null;
@@ -225,7 +245,7 @@ namespace AtlasPlot.Controls
             {
                 if (button.Button != MouseButton.Left) return at >= 0 || onHome ? InputResult.Consumed : InputResult.None;
                 if (button.IsPressed) return at >= 0 || onHome ? InputResult.Consumed : InputResult.None;
-                if (onHome) { TurnTo(Plot3D.Camera.DefaultAzimuth, Plot3D.Camera.DefaultElevation); return InputResult.Done; }
+                if (onHome) { GoHome(); return InputResult.Done; }
                 if (at < 0) return InputResult.None;
                 Go(regions[at].Direction);
                 return InputResult.Done;
