@@ -16,7 +16,8 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="..\AtlasPlot.Cookbook\Recipe.cs;..\AtlasPlot.Cookbook\SampleData.cs;..\AtlasPlot.Cookbook\Simulate.cs" />
-    <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
+    <!-- not the shapes of their own: this assembly sees the internals of AtlasPlot, where a protected internal member is overridden with both words -->
+    <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" Exclude="..\AtlasPlot.Cookbook\Cookbook\SampleShapes.cs;..\AtlasPlot.Cookbook\Cookbook\ShapesOwn.cs" />
     <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv;..\AtlasPlot.Cookbook\Assets\*.svg" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.Standard.csproj" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />

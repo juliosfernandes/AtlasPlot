@@ -48,8 +48,31 @@ namespace AtlasPlot.Shapes
         private ShapeLayerMode mode = ShapeLayerMode.Edit;
 
         /// <summary>What the next left drag does: select (default) or draw a shape. Drawing a shape goes back to Select, unless <see cref="KeepTool"/>.</summary>
-        public ShapeTool Tool { get { return toolValue; } set { SetProperty(ref toolValue, value); } }
+        public ShapeTool Tool
+        {
+            get { return toolValue; }
+            set
+            {
+                if (value != ShapeTool.Custom) customTool = null;
+                else if (customTool == null) value = ShapeTool.Select;   // CustomTool says which
+                SetProperty(ref toolValue, value);
+            }
+        }
         private ShapeTool toolValue;
+
+        /// <summary>The tool of the application's own that the next drag draws with (<see cref="Tool"/> is then <see cref="ShapeTool.Custom"/>); null: one of the library's.</summary>
+        public ShapeToolDefinition CustomTool
+        {
+            get { return customTool; }
+            set
+            {
+                if (customTool == value) return;
+                customTool = value;
+                Tool = value == null ? ShapeTool.Select : ShapeTool.Custom;
+                Invalidate();
+            }
+        }
+        private ShapeToolDefinition customTool;
 
         /// <summary>True: the tool stays after a shape is drawn, to draw several in a row.</summary>
         public bool KeepTool { get { return keepTool; } set { SetProperty(ref keepTool, value); } }

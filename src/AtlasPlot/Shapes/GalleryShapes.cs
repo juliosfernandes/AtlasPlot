@@ -513,6 +513,9 @@ namespace AtlasPlot.Shapes
         /// <summary>The image (owned by the caller).</summary>
         public SKImage Image { get; set; }
 
+        /// <inheritdoc/>
+        public override bool KeepsProportions { get { return LockAspect; } }
+
         /// <summary>The corner handles keep the proportions (true by default, as for pictures in PowerPoint).</summary>
         public bool LockAspect { get; set; } = true;
 
@@ -528,7 +531,8 @@ namespace AtlasPlot.Shapes
             path.AddRect(new SKRect(-hw, -hh, hw, hh));
         }
 
-        internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
+        /// <inheritdoc/>
+        protected internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
         {
             ShapeFrame f = GetFrame(map);
             if (Image != null)
@@ -569,7 +573,8 @@ namespace AtlasPlot.Shapes
         /// <summary>The icon's color where its SVG says <c>currentColor</c> (Office's dark gray by default).</summary>
         public ScottPlot.Color Color { get; set; } = new ScottPlot.Color(64, 64, 64);
 
-        internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
+        /// <inheritdoc/>
+        protected internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
         {
             ShapeFrame f = GetFrame(map);
             if (Icon != null)

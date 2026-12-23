@@ -141,6 +141,9 @@ namespace AtlasPlot.Shapes
         /// <inheritdoc/>
         public override string Kind { get { return "TextBox"; } }
 
+        /// <inheritdoc/>
+        public override bool CanEditPoints { get { return false; } }
+
         /// <summary>The height follows the text while it is typed (true by default).</summary>
         public bool AutoHeight { get; set; } = true;
 

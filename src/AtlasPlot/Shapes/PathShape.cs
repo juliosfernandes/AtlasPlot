@@ -156,6 +156,9 @@ namespace AtlasPlot.Shapes
         }
 
         /// <inheritdoc/>
+        protected internal override void SetPoints(IReadOnlyList<Pixel> points, bool closed, ShapeMap map) { ShapeLayer.SetPath(this, points, closed, false, map); }
+
+        /// <inheritdoc/>
         protected internal override SKRect GetTextRect(float hw, float hh)
         {
             float p = TextPadding;

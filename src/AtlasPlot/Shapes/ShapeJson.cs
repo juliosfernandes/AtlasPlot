@@ -8,7 +8,9 @@ using Coordinates = ScottPlot.Coordinates;
 
 namespace AtlasPlot.Shapes
 {
-    /// <summary>Shapes to and from JSON: geometry, style and text (not the events, the name of the layer or <see cref="Shape2D.Tag"/>).</summary>
+    /// <summary>Shapes to and from JSON: geometry, style and text, and what a
+    /// shape of the application's own writes (<see cref="Shape2D.WriteData"/>); not the events, the name of the layer or
+    /// <see cref="Shape2D.Tag"/>. A kind that is neither the library's nor registered in <see cref="ShapeRegistry"/> is left out when read.</summary>
     public static class ShapeJson
     {
         /// <summary>The shapes as a JSON array.</summary>
@@ -37,11 +39,15 @@ namespace AtlasPlot.Shapes
         /// <summary>A copy of <paramref name="shape"/> (not in any layer).</summary>
         public static Shape2D Clone(Shape2D shape)
         {
-            return FromDictionary(ToDictionary(shape));
+            Shape2D copy = shape.CreateNew();
+            Fill(copy, ToDictionary(shape));
+            return copy;
         }
 
-        /// <summary>A new shape of the kind <paramref name="kind"/> (<see cref="Shape2D.Kind"/>), or null.</summary>
-        public static Shape2D Create(string kind)
+        /// <summary>A new shape of the kind <paramref name="kind"/> (<see cref="Shape2D.Kind"/>), one registered in <see cref="ShapeRegistry"/> too, or null.</summary>
+        public static Shape2D Create(string kind) { return ShapeRegistry.Create(kind); }
+
+        internal static Shape2D CreateBuiltIn(string kind)
         {
             switch (kind)
             {
@@ -99,8 +105,8 @@ namespace AtlasPlot.Shapes
             {
                 d["lockAspect"] = image.LockAspect;
                 if (image.Image != null)
-                    using (SkiaSharp.SKData data = image.Image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
-                        d["image"] = Convert.ToBase64String(data.ToArray());
+                    using (SkiaSharp.SKData bytes = image.Image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                        d["image"] = Convert.ToBase64String(bytes.ToArray());
             }
             var icon = s as IconShape;
             if (icon != null && icon.Icon != null)
@@ -112,8 +118,8 @@ namespace AtlasPlot.Shapes
                 else
                     // an image or a drawing is kept as a picture of it
                     using (SkiaSharp.SKImage picture = Rasterize(icon.Icon))
-                    using (SkiaSharp.SKData data = picture.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
-                        d["icon"] = Convert.ToBase64String(data.ToArray());
+                    using (SkiaSharp.SKData bytes = picture.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                        d["icon"] = Convert.ToBase64String(bytes.ToArray());
             }
             var path = s as PathShape;
             if (path != null)
@@ -127,6 +133,8 @@ namespace AtlasPlot.Shapes
                 d["x1"] = line.Start.X; d["y1"] = line.Start.Y; d["x2"] = line.End.X; d["y2"] = line.End.Y;
                 d["startCap"] = line.StartCap.ToString(); d["endCap"] = line.EndCap.ToString();
             }
+            ShapeData data = s.OwnData();
+            if (data != null) d["data"] = data.ForJson();
             return d;
         }
 
@@ -134,6 +142,12 @@ namespace AtlasPlot.Shapes
         {
             Shape2D s = Create(Str(d, "kind"));
             if (s == null) return null;
+            Fill(s, d);
+            return s;
+        }
+
+        private static void Fill(Shape2D s, Dictionary<string, object> d)
+        {
             s.Units = Enum<ShapeUnits>(d, "units", ShapeUnits.Data);
             var rect = s as RectangleShape;
             if (rect != null) rect.IsRounded = Bool(d, "rounded", false);
@@ -205,6 +219,7 @@ namespace AtlasPlot.Shapes
             if (path != null && d.TryGetValue("nodes", out nodes) && nodes is List<object>)
             {
                 path.IsClosed = Bool(d, "closed", false);
+                path.Nodes.Clear();
                 foreach (List<object> n in ((List<object>)nodes).OfType<List<object>>())
                 {
                     if (n.Count < 6) continue;
@@ -214,7 +229,8 @@ namespace AtlasPlot.Shapes
                     path.Nodes.Add(new PathNode(v(0), v(1), type) { InX = v(2), InY = v(3), OutX = v(4), OutY = v(5) });
                 }
             }
-            return s;
+            object own;
+            s.ReadData(new ShapeData(d.TryGetValue("data", out own) && own is Dictionary<string, object> ? (Dictionary<string, object>)own : new Dictionary<string, object>()));
         }
 
         private static bool TryPattern(string name, out ScottPlot.LinePattern pattern)
@@ -284,6 +300,7 @@ namespace AtlasPlot.Shapes
                 for (int i = 0; i < list.Count; i++) { if (i > 0) sb.Append(','); WriteValue(sb, list[i]); }
                 sb.Append(']');
             }
+            else if (v is Dictionary<string, object>) WriteObject(sb, (Dictionary<string, object>)v);
             else WriteString(sb, v.ToString());
         }
 
