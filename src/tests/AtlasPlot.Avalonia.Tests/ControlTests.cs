@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("disabled ribbon items", DisabledRibbonItems);
             Run("gallery tooltips", GalleryTooltips);
             Run("suggestion clicked", SuggestionClicked);
             Run("a drop from the system", SystemDrop);
@@ -203,6 +204,62 @@ namespace AtlasPlot.Avalonia.Tests
             text.SelectionStart = 1;
             text.SelectionEnd = 3;
             Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void DisabledRibbonItems()
+        {
+            var figure = new Figure();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonButton drop = home.AddGroup("Menu").AddDropDown("Menu", null, RibbonItemSize.Large, new MenuItem("One", null));
+            int runs = 0;
+            var command = new FigureCommand("Run", () => runs++);
+            home.AddGroup("Run").AddLarge(command);
+            RibbonGallery gallery = home.AddGroup("Color").AddGallery("Color");
+            for (int i = 0; i < 3; i++) gallery.Add("Item " + i, (canvas, r) => { });
+            gallery.Items[1].ContextMenu.Add(new MenuItem("Own", null));
+            figure.AddAxes2D();
+            Action draw = () => { using (AtlasPlot.Skia.FigureExport.GetImage(figure, 640, 480, 1)) { } };
+            draw();
+            draw();
+            int menus = 0, opened = 0;
+            var chosen = new System.Collections.Generic.HashSet<int>();
+            Action clickAll = () =>
+            {
+                runs = menus = opened = 0;
+                chosen.Clear();
+                for (float x = 4; x < 420; x += 8)
+                    foreach (bool right in new[] { false, true })
+                    {
+                        gallery.SelectedIndex = -1;
+                        var at = new Pixel(x, ribbon.LastRect.Top + 60);
+                        if (right) Simulate.RightClick(figure.Input, at); else Simulate.Click(figure.Input, at);
+                        if (gallery.SelectedIndex >= 0) chosen.Add(gallery.SelectedIndex);
+                        foreach (ContextMenu menu in figure.Elements.OfType<ContextMenu>().ToArray()) { menus++; menu.Close(); }
+                        if (ribbon.IsPopupOpen) { opened++; ribbon.ClosePopup(); }
+                        figure.Layout(640, 480);
+                    }
+            };
+            clickAll();
+            Check(runs > 0 && menus > 1 && opened > 0 && chosen.Count == 3, "enabled, they all answer (" + runs + ", " + menus + ", " + opened + ", " + chosen.Count + ")");
+            gallery.Items[1].IsEnabled = false;
+            clickAll();
+            Check(chosen.Count == 2 && !chosen.Contains(1), "an item of a gallery disabled is not chosen");
+            drop.IsEnabled = false;
+            command.CanExecute = false;
+            gallery.IsEnabled = false;
+            clickAll();
+            Check(runs == 0 && menus == 0 && opened == 0 && chosen.Count == 0, "disabled, none does, menus and galleries do not open");
+
+            // what changes asks for a frame
+            int frames = 0;
+            figure.Invalidated += (s, e) => frames++;
+            Func<Action, bool> redraws = change => { draw(); frames = 0; change(); return frames > 0; };
+            Check(redraws(() => command.CanExecute = true), "a command that can run again draws the ribbon");
+            Check(redraws(() => drop.IsEnabled = true) && redraws(() => gallery.Items[1].IsEnabled = true), "so do a button and a gallery's item");
+            figure.Remove(ribbon);
+            command.CanExecute = false;
+            Check(!redraws(() => command.CanExecute = true), "not once it is out of the figure");
         }
 
         private static void ListGallery()

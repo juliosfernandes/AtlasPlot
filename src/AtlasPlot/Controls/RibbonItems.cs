@@ -55,7 +55,19 @@ namespace AtlasPlot.Controls
         public FigureCommand Command { get; set; }
 
         /// <summary>False to gray it out (also while its command cannot run).</summary>
-        public bool IsEnabled { get { return isEnabled && (Command == null || Command.CanExecute); } set { isEnabled = value; } }
+        public bool IsEnabled
+        {
+            get { return isEnabled && (Command == null || Command.CanExecute); }
+            set
+            {
+                if (isEnabled == value) return;
+                isEnabled = value;
+                if (Owner != null) Owner.RedrawItems();
+            }
+        }
+
+        /// <summary>The ribbon that last drew it, to draw it again.</summary>
+        internal Ribbon Owner { get; set; }
 
         /// <summary>False to leave it out of its group.</summary>
         public bool IsVisible { get; set; } = true;
@@ -154,6 +166,22 @@ namespace AtlasPlot.Controls
         /// <summary>A picture drawn by code into the given square (a colormap, a line style), used without an icon.</summary>
         public Action<SKCanvas, SKRect> Draw { get; set; }
 
+        /// <summary>False to gray it out: a click or a right click on it does nothing (as in a gallery that is disabled).</summary>
+        public bool IsEnabled
+        {
+            get { return isEnabled; }
+            set
+            {
+                if (isEnabled == value) return;
+                isEnabled = value;
+                if (Owner != null) Owner.RedrawItems();
+            }
+        }
+        private bool isEnabled = true;
+
+        /// <summary>The ribbon that last drew it, to draw it again.</summary>
+        internal Ribbon Owner { get; set; }
+
         /// <summary>
         /// What a click runs, or null. An item with it (or with a <see cref="Click"/> handler) is a button: a click runs it
         /// and leaves the selection of the gallery as it was.
@@ -178,6 +206,7 @@ namespace AtlasPlot.Controls
         /// <summary>Clicks the item from code: raises <see cref="Click"/> and runs <see cref="OnClick"/>.</summary>
         public void PerformClick()
         {
+            if (!IsEnabled) return;
             EventHandler handler = Click;
             if (handler != null) handler(this, EventArgs.Empty);
             if (OnClick != null) OnClick();
@@ -275,6 +304,8 @@ namespace AtlasPlot.Controls
 
         /// <summary>How its items look: pictures over their captions (the default), or lines of an icon and a name.</summary>
         public GalleryLayout ItemLayout { get; set; }
+
+        internal bool CanUse(int index) { return IsEnabled && index >= 0 && index < Items.Count && Items[index].IsEnabled; }
 
         internal bool IsList { get { return ItemLayout == GalleryLayout.List; } }
 
