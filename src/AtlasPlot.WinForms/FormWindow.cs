@@ -81,7 +81,7 @@ namespace AtlasPlot.WinForms
                 f.WindowState = FormWindowState.Normal;
                 return;
             }
-            if (f.FormBorderStyle == FormBorderStyle.None)
+            if (f.FormBorderStyle == FormBorderStyle.None && f.TopLevel)   // an MDI child fills its parent, not a screen
             {
                 // a borderless form would cover the taskbar: keep it to the working area of its screen
                 Screen s = Screen.FromHandle(f.Handle);

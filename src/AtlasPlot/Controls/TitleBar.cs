@@ -43,6 +43,9 @@ namespace AtlasPlot.Controls
         /// <summary>The title and the button glyphs.</summary>
         public Color TextColor { get; set; } = new Color(17, 24, 39);
 
+        /// <summary>The title and the button glyphs while another window is the active one (<see cref="TitleBar.IsActive"/>).</summary>
+        public Color InactiveTextColor { get; set; } = new Color(140, 146, 156);
+
         /// <summary>Background of a button under the mouse.</summary>
         public Color HoverColor { get; set; } = new Color(0, 0, 0, 22);
 
@@ -86,6 +89,7 @@ namespace AtlasPlot.Controls
             {
                 FillColor = new Color(32, 32, 32),
                 TextColor = new Color(243, 244, 246),
+                InactiveTextColor = new Color(140, 146, 156),
                 HoverColor = new Color(255, 255, 255, 25),
                 PressedColor = new Color(255, 255, 255, 45),
                 BorderColor = new Color(55, 65, 81),
@@ -100,6 +104,7 @@ namespace AtlasPlot.Controls
             {
                 FillColor = c,
                 TextColor = new Color(255, 255, 255),
+                InactiveTextColor = new Color(255, 255, 255, 150),
                 HoverColor = new Color(255, 255, 255, 40),
                 PressedColor = new Color(255, 255, 255, 70),
                 BorderColor = ScottPlot.Colors.Transparent,
@@ -150,6 +155,10 @@ namespace AtlasPlot.Controls
         /// <summary>Whether a drag on the bar moves the window and a double click maximizes it (default true).</summary>
         public bool CanMove { get { return canMove; } set { SetProperty(ref canMove, value); } }
         private bool canMove = true;
+
+        /// <summary>False to show the title and the glyphs in <see cref="TitleBarStyle.InactiveTextColor"/>, as a window that is not the active one does.</summary>
+        public bool IsActive { get { return isActive; } set { SetProperty(ref isActive, value); } }
+        private bool isActive = true;
 
         /// <summary>The look.</summary>
         public TitleBarStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
@@ -264,16 +273,17 @@ namespace AtlasPlot.Controls
             if (s.BorderColor.A > 0)
                 using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawLine(r.Left, r.Bottom - 0.5f, r.Right, r.Bottom - 0.5f, line);
 
+            Color ink = IsActive ? s.TextColor : s.InactiveTextColor;
             float x = r.Left + 10;
             if (Icon != null)
             {
                 float size = Math.Min(18, r.Height - 10);
-                Icon.Draw(canvas, new SKRect(x, r.MidY - size / 2, x + size, r.MidY + size / 2), s.TextColor);
+                Icon.Draw(canvas, new SKRect(x, r.MidY - size / 2, x + size, r.MidY + size / 2), ink);
                 x += size + 8;
             }
             float buttons = 0;
             for (int b = 0; b < 3; b++) if (Shows(b)) buttons += s.ButtonWidth;
-            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, s.TextColor, CenterTitle ? SKTextAlign.Center : SKTextAlign.Left))
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, ink, CenterTitle ? SKTextAlign.Center : SKTextAlign.Left))
             {
                 string title = Title ?? "";
                 float room = r.Right - buttons - 8 - x;
@@ -287,7 +297,7 @@ namespace AtlasPlot.Controls
                 if (!Shows(b)) continue;
                 SKRect br = ButtonRect(rect, b);
                 bool over = live && hover == b, down = over && pressed == b;
-                Color glyph = s.TextColor;
+                Color glyph = over ? s.TextColor : ink;
                 if (b == 2 && over)
                 {
                     using (SKPaint fill = ControlPainter.Fill(down ? Darker(s.CloseHoverColor) : s.CloseHoverColor)) canvas.DrawRect(br, fill);

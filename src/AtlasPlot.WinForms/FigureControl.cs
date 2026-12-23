@@ -121,10 +121,15 @@ namespace AtlasPlot.WinForms
         // the edge or corner of a borderless form under a point of the surface, while the title bar replaces the form's
         private Interactivity.WindowEdge? EdgeAt(Control c, System.Drawing.Point p)
         {
-            if (titleBar == null || titleBar.Figure != Figure) return null;
             Form f = FindForm();
-            if (f == null || f.WindowState != FormWindowState.Normal || f.FormBorderStyle != FormBorderStyle.None) return null;
-            System.Drawing.Point q = f.PointToClient(c.PointToScreen(p));
+            if (f == null || f.WindowState != FormWindowState.Normal) return null;
+            return FormEdgeAt(f, f.PointToClient(c.PointToScreen(p)));
+        }
+
+        /// <summary>The edge or corner to resize <paramref name="f"/> from at a point of its client area, or null.</summary>
+        internal virtual Interactivity.WindowEdge? FormEdgeAt(Form f, System.Drawing.Point q)
+        {
+            if (titleBar == null || titleBar.Figure != Figure || f.FormBorderStyle != FormBorderStyle.None) return null;
             bool left = q.X < ResizeBorder, right = q.X >= f.ClientSize.Width - ResizeBorder;
             bool top = q.Y < ResizeBorder, bottom = q.Y >= f.ClientSize.Height - ResizeBorder;
             if (top && left) return Interactivity.WindowEdge.TopLeft;
@@ -322,6 +327,9 @@ namespace AtlasPlot.WinForms
 
         /// <summary>The last frame drawn with Skia, as large as <see cref="FigureSize"/>; null with OpenGL.</summary>
         internal Bitmap SkiaFrame { get { return skiaFrame; } }
+
+        /// <summary>Whether a click gives the control the keyboard.</summary>
+        internal virtual bool TakesFocus { get { return true; } }
 
         /// <summary>Called after each frame drawn with Skia, before it is shown.</summary>
         internal virtual void OnSkiaFrame() { }
@@ -689,7 +697,7 @@ namespace AtlasPlot.WinForms
             };
             c.MouseDown += (s, e) =>
             {
-                if (offset == null) c.Focus();
+                if (offset == null) { if (TakesFocus) c.Focus(); }
                 else if (surface != null) surface.Focus();
                 // the edges of a borderless form resize it (when the figure's title bar replaces the form's)
                 Interactivity.WindowEdge? edge = e.Button == MouseButtons.Left && offset == null ? EdgeAt(c, e.Location) : null;
