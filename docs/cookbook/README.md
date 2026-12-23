@@ -2,7 +2,7 @@
 
 # Cookbook
 
-254 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+255 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -289,7 +289,7 @@
 <table>
 <tr><td align="center" valign="top"><a href="applications.md#applications-whole-application"><img src="../images/cookbook/applications-whole-application.png" width="250" alt="A whole application"><br><sub>A whole application</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-keyboard-focus"><img src="../images/cookbook/applications-keyboard-focus.png" width="250" alt="The keyboard in a form"><br><sub>The keyboard in a form</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-property-inspector"><img src="../images/cookbook/applications-property-inspector.png" width="250" alt="A property inspector"><br><sub>A property inspector</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="applications.md#applications-whole-theme"><img src="../images/cookbook/applications-whole-theme.png" width="250" alt="One theme for the whole figure"><br><sub>One theme for the whole figure</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-data-binding"><img src="../images/cookbook/applications-data-binding.png" width="250" alt="Data binding"><br><sub>Data binding</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-data-context-binding"><img src="../images/cookbook/applications-data-context-binding.png" width="250" alt="Bindings to the data context"><br><sub>Bindings to the data context</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="applications.md#applications-text-area-recipe"><img src="../images/cookbook/applications-text-area-recipe.png" width="250" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-log"><img src="../images/cookbook/applications-log.png" width="250" alt="A log"><br><sub>A log</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="applications.md#applications-xml-page"><img src="../images/cookbook/applications-xml-page.png" width="250" alt="A page in XML"><br><sub>A page in XML</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-text-area-recipe"><img src="../images/cookbook/applications-text-area-recipe.png" width="250" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td><td align="center" valign="top"><a href="applications.md#applications-log"><img src="../images/cookbook/applications-log.png" width="250" alt="A log"><br><sub>A log</sub></a></td></tr>
 </table>
 
 ## [Drag and drop](drag-and-drop.md)

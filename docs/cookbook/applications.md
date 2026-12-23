@@ -12,6 +12,7 @@ Recipes on this page:
 - [One theme for the whole figure](#applications-whole-theme)
 - [Data binding](#applications-data-binding)
 - [Bindings to the data context](#applications-data-context-binding)
+- [A page in XML](#applications-xml-page)
 - [Text of many lines](#applications-text-area-recipe)
 - [A log](#applications-log)
 
@@ -208,6 +209,41 @@ settings.Name = "Pressure";
 settings.Amplitude = 3.2;
 settings.Points = 400;
 settings.ShowGrid = false;
+```
+
+<a id="applications-xml-page"></a>
+
+## A page in XML
+
+A page of XML describes elements as Avalonia's XAML does: attributes set properties (numbers, enums, colors, thicknesses), attached properties (DockPanel.Dock, Grid.Row) and handlers; what is inside an element is its content (a panel's children, a button's text); {Binding}, {x:Static}, {x:Type} and {x:Null} are markup extensions. AxmlLoader.Load reads it at run time, with an object whose methods are the handlers and whose fields get the elements named with x:Name. Compiled with the project instead (an AtlasPlotXml item and AtlasPlot.Xml.targets, see the Controls guide), the same page becomes a class with InitializeComponent, checked by the compiler.
+
+<img src="../images/cookbook/applications-xml-page.png" alt="A page in XML">
+
+<sub>[PNG](../images/cookbook/applications-xml-page.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.XmlPage`</sub>
+
+```cs
+            const string page = @"
+<DockPanel xmlns=""https://github.com/juliosfernandes/AtlasPlot""
+           xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"">
+  <Border DockPanel.Dock=""Left"" Width=""280"" Padding=""10"" Background=""#F3F6FB"">
+    <StackPanel Spacing=""8"">
+      <TextBlock FontWeight=""Bold"" Text=""{Binding Name, StringFormat='Signal: {0}'}"" />
+      <TextBox Text=""{Binding Name, Mode=TwoWay}"" />
+      <Slider Minimum=""0"" Maximum=""4"" Value=""{Binding Amplitude}"" />
+      <TextBlock Text=""{Binding Amplitude, StringFormat='Amplitude: {0:F1}'}"" />
+      <ToggleSwitch Content=""Grid"" IsChecked=""{Binding ShowGrid}"" />
+      <ComboBox Items=""Solid, Dashed, Dotted"" SelectedIndex=""{Binding Look}"" />
+      <Button x:Name=""reset"" Click=""OnReset"">Reset</Button>
+    </StackPanel>
+  </Border>
+  <Axes2D x:Name=""axes"" />
+</DockPanel>";
+            var code = new XmlPageCode();
+            figure.DataContext = code.Settings;   // what the bindings read
+            figure.Content = AxmlLoader.Load<FigureElement>(page, code);
+            code.Draw();
+            code.Settings.Name = "Pressure";
+            code.Settings.Amplitude = 3.2;
 ```
 
 <a id="applications-text-area-recipe"></a>
