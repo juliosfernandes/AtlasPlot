@@ -11,6 +11,7 @@ namespace AtlasPlot.WinForms
     {
         private const int WM_NCLBUTTONDOWN = 0xA1;
         private const int HTCAPTION = 2;
+        private const int WM_SYSCOMMAND = 0x112, SC_RESTORE = 0xF120;
 
         [DllImport("user32.dll")]
         private static extern bool ReleaseCapture();
@@ -69,7 +70,10 @@ namespace AtlasPlot.WinForms
         public void Minimize()
         {
             Form f = Form;
-            if (f != null) f.WindowState = FormWindowState.Minimized;
+            if (f == null) return;
+            // minimized already, its bar in an MDI parent restores it, to the size it had or maximized
+            if (f.WindowState == FormWindowState.Minimized) SendMessage(f.Handle, WM_SYSCOMMAND, (IntPtr)SC_RESTORE, IntPtr.Zero);
+            else f.WindowState = FormWindowState.Minimized;
         }
 
         public void ToggleMaximize()

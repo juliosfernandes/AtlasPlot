@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("ribbon controls of several rows", TallRibbonControls);
             Run("view cube home", ViewCubeHome);
             Run("disabled ribbon items", DisabledRibbonItems);
             Run("gallery tooltips", GalleryTooltips);
@@ -304,6 +305,58 @@ namespace AtlasPlot.Avalonia.Tests
                 if (i == 3) Check(camera.Distance > distance && camera.Distance < fitted, "half way there (" + camera.Distance + ")");
             }
             check();
+        }
+
+        private static void TallRibbonControls()
+        {
+            foreach (bool minimized in new[] { false, true })
+            {
+                string how = minimized ? "minimized: " : "";
+                var figure = new Figure();
+                var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+                RibbonGroup group = ribbon.AddTab("Home").AddGroup("Group");
+                var one = group.AddControl(new Button("One"), 80);
+                var two = group.AddControl(new Button("Two"), 80, rows: 2);
+                var again = group.AddControl(new Button("Two more"), 80, rows: 2);
+                var other = group.AddControl(new Button("Two again"), 80, rows: 2);
+                var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+                var inside = new Button("In");
+                var combo = new ComboBox("First", "Second");
+                Grid.SetColumn(combo, 1);
+                grid.Add(inside);
+                grid.Add(combo);
+                group.AddControl(grid, 200, rows: 3);
+                figure.AddAxes2D();
+                Action layout = () => { figure.Layout(640, 480); figure.Layout(640, 480); };
+                layout();
+                float row = one.LastRect.Height;
+                Check(Math.Abs(two.LastRect.Height - 2 * row - 2) < 0.1 && two.LastRect.Top > one.LastRect.Bottom && two.LastRect.Left == one.LastRect.Left, "two rows under one, in a column");
+                Check(again.LastRect.Left > two.LastRect.Right && other.LastRect.Left > again.LastRect.Right, "those that do not fit go to the next one");
+                Check(Math.Abs(grid.LastRect.Height - 3 * row - 4) < 0.1 && grid.LastRect.Top == one.LastRect.Top, "three rows are the whole height");
+                int clicks = 0;
+                inside.Click += (s, e) => clicks++;
+                if (minimized)
+                {
+                    ribbon.IsMinimized = true;
+                    layout();
+                    // the tab is under the mouse somewhere in the row
+                    for (float x = 4; x < 120 && !ribbon.IsPopupOpen; x += 8) { Simulate.Click(figure.Input, new Pixel(x, ribbon.LastRect.Top + 12)); layout(); }
+                    Check(ribbon.IsPopupOpen, "minimized, a tab opens its groups");
+                }
+                Simulate.Click(figure.Input, inside.LastRect.Center);
+                layout();
+                Check(clicks == 1 && ribbon.IsPopupOpen == minimized, how + "a button in a grid is clicked, and the groups stay (" + clicks + ")");
+                Simulate.Click(figure.Input, combo.LastRect.Center);
+                layout();
+                ScottPlot.PixelRect list = combo.LastRect;
+                for (float y = list.Bottom + 6; y < list.Bottom + 80 && combo.SelectedIndex != 1; y += 6)
+                {
+                    Simulate.Click(figure.Input, new Pixel(list.Left + 20, y));
+                    layout();
+                    if (combo.SelectedIndex != 1) { Simulate.Click(figure.Input, combo.LastRect.Center); layout(); }
+                }
+                Check(combo.SelectedIndex == 1 && ribbon.IsPopupOpen == minimized, how + "and a combo box in it opens and chooses (" + combo.SelectedIndex + ")");
+            }
         }
 
         private static void ListGallery()

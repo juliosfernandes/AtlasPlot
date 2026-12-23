@@ -362,7 +362,8 @@ form, a main window, an MDI parent or an MDI child: `Controls.Add(new TitleBarHo
 - `UseNativeTitleBar` switches to Windows' own bar and back while the form is open; removing the control does it too.
 - `host.TitleBar` is the bar, to style it or to hear its buttons (`ButtonClicked`).
 
-A maximized MDI child keeps its bar, which restores it. A minimized one is the small bar Windows draws in the parent.
+A maximized MDI child keeps its bar, which restores it. A minimized one is a
+small bar of the same look at the bottom of the parent, with its restore, maximize and close buttons.
 A form whose whole content is one `FigureControl` can use `ReplaceTitleBar()` instead, which draws the bar in that figure.
 
 <!-- include: src/examples/AtlasPlot.Examples.Mdi/Program.cs -->

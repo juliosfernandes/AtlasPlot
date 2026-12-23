@@ -21,7 +21,7 @@ namespace AtlasPlot.WinForms
     /// The form keeps its <see cref="Form.FormBorderStyle"/>, and with it its border, shadow, snapping and animations: only
     /// the caption goes. The bar shows the form's text and icon, the buttons the form has (<see cref="Form.MinimizeBox"/>,
     /// <see cref="Form.MaximizeBox"/>, <see cref="Form.ControlBox"/>) and whether it is the active window. A minimized MDI
-    /// child is the small bar Windows draws. It draws with Skia.
+    /// child is a small bar of the same look at the bottom of its parent. It draws with Skia.
     /// </remarks>
     public class TitleBarHost : FigureControl
     {
@@ -124,6 +124,7 @@ namespace AtlasPlot.WinForms
             titleBar.ShowMaximize = form.ControlBox && form.MaximizeBox;
             titleBar.ShowClose = form.ControlBox;
             Redraw();
+            if (frame != null) frame.PaintMinimized();
         }
 
         private void ShowActive(bool active)
@@ -176,18 +177,23 @@ namespace AtlasPlot.WinForms
         /// <summary>
         /// The messages of the form that make its caption go. A main window keeps the caption style, for Windows to snap and
         /// animate it, and its client area starts where the caption did. Windows would paint the caption of an MDI child
-        /// over its client area, so that one loses the style, except while it is minimized: it is then nothing but a caption.
+        /// over its client area, so that one loses the style; minimized, it has no client area, and the bar is drawn here.
         /// Without a caption Windows draws the border of a child as it did long ago: it is drawn here, in the bar's color.
         /// </summary>
         private sealed class Frame : NativeWindow
         {
-            private const int WM_SIZE = 0x05, WM_WINDOWPOSCHANGING = 0x46, WM_WINDOWPOSCHANGED = 0x47, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCPAINT = 0x85, WM_NCACTIVATE = 0x86;
-            private const int GWL_STYLE = -16, WS_CHILD = 0x40000000, WS_DLGFRAME = 0x400000;
+            private const int WM_SIZE = 0x05, WM_WINDOWPOSCHANGING = 0x46, WM_WINDOWPOSCHANGED = 0x47, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCHITTEST = 0x84, WM_NCPAINT = 0x85, WM_NCACTIVATE = 0x86;
+            private const int WM_NCMOUSEMOVE = 0xA0, WM_NCLBUTTONDOWN = 0xA1, WM_NCLBUTTONUP = 0xA2, WM_NCLBUTTONDBLCLK = 0xA3, WM_NCMOUSELEAVE = 0x2A2;
+            private const int WM_NCUAHDRAWCAPTION = 0xAE, WM_NCUAHDRAWFRAME = 0xAF, WM_ENTERSIZEMOVE = 0x231, WM_EXITSIZEMOVE = 0x232;
+            private const int GWL_STYLE = -16, GWL_EXSTYLE = -20, WS_CHILD = 0x40000000, WS_DLGFRAME = 0x400000;
 
             private readonly TitleBarHost host;
             private readonly Form form;
             private bool released;
             private bool wasNormal = true;
+            private int hover = -1, pressed = -1;   // the buttons of the minimized bar
+            private bool moving;
+            private const int MinimizedWidth = 200;
             private Size? restored;   // the size Windows gives the window back, while the form hears of it
 
             public Frame(TitleBarHost host, Form form)
@@ -218,6 +224,119 @@ namespace AtlasPlot.WinForms
                 ReleaseHandle();
             }
 
+            private const int NoSize = 1, NoMove = 2, NoZOrder = 4, NoActivate = 0x10, FrameChanged = 0x20;
+
+            // ---- a minimized MDI child: a bar at the bottom of the parent, all of it drawn and clicked here ----
+
+            private bool DrawsMinimized { get { return Handle != IntPtr.Zero && Replaces && IsChild && IsIconic(Handle); } }
+
+            private ScottPlot.PixelRect MinimizedRect { get { Size size = SizeOf(Handle); return new ScottPlot.PixelRect(0, size.Width, size.Height, 0); } }
+
+            /// <summary>Draws the bar of the child while it is minimized.</summary>
+            public void PaintMinimized()
+            {
+                if (!DrawsMinimized) return;
+                Size size = SizeOf(Handle);
+                if (size.Width <= 0 || size.Height <= 0) return;
+                IntPtr dc = GetWindowDC(Handle);
+                if (dc == IntPtr.Zero) return;
+                try
+                {
+                    using (var picture = new SkiaSharp.SKBitmap(new SkiaSharp.SKImageInfo(size.Width, size.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul)))
+                    using (var canvas = new SkiaSharp.SKCanvas(picture))
+                    {
+                        host.titleBar.DrawMinimized(canvas, MinimizedRect, hover, pressed);
+                        canvas.Flush();
+                        using (var shown = new Bitmap(size.Width, size.Height, picture.RowBytes, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, picture.GetPixels()))
+                        using (Graphics g = Graphics.FromHdc(dc))
+                        using (var line = new Pen(host.titleBar.IsActive ? SystemColors.ControlDarkDark : SystemColors.ControlDark))
+                        {
+                            g.DrawImage(shown, new Rectangle(Point.Empty, size), new Rectangle(Point.Empty, size), GraphicsUnit.Pixel);
+                            g.DrawRectangle(line, 0, 0, size.Width - 1, size.Height - 1);
+                        }
+                    }
+                }
+                finally { ReleaseDC(Handle, dc); }
+            }
+
+            private int ButtonAt(IntPtr screen)
+            {
+                NativeRect r;
+                GetWindowRect(Handle, out r);
+                long l = screen.ToInt64();
+                return host.titleBar.MinimizedButtonAt(MinimizedRect, new ScottPlot.Pixel((short)(l & 0xFFFF) - r.Left, (short)((l >> 16) & 0xFFFF) - r.Top));
+            }
+
+            // the first place along the bottom of the parent where no other minimized child is
+            private Point MinimizedPlace()
+            {
+                NativeRect area;
+                IntPtr parent = GetParent(Handle);
+                GetClientRect(parent, out area);
+                int w = MinimizedWidth + 2, h = host.BarHeight + 2, columns = Math.Max(1, area.Right / w);
+                var taken = new System.Collections.Generic.List<Rectangle>();
+                var mdi = Control.FromHandle(parent) as MdiClient;
+                if (mdi != null)
+                    foreach (Form other in mdi.MdiChildren)
+                        if (other != form && other.IsHandleCreated && other.Visible && IsIconic(other.Handle))
+                        {
+                            NativeRect r;
+                            GetWindowRect(other.Handle, out r);
+                            taken.Add(new Rectangle(mdi.PointToClient(new Point(r.Left, r.Top)), new Size(r.Right - r.Left, r.Bottom - r.Top)));
+                        }
+                for (int n = 0; ; n++)
+                {
+                    var place = new Rectangle(n % columns * w, area.Bottom - (n / columns + 1) * h + 2, MinimizedWidth, host.BarHeight);
+                    if (n > 500 || !taken.Exists(place.IntersectsWith)) return place.Location;
+                }
+            }
+
+            // true for a message of the minimized bar that Windows must not see
+            private bool OnMinimizedBar(ref Message m)
+            {
+                switch (m.Msg)
+                {
+                    case WM_NCHITTEST:
+                        m.Result = (IntPtr)2;   // all of it moves the window, but for the buttons
+                        return true;
+                    case WM_NCPAINT:
+                        PaintMinimized();
+                        m.Result = IntPtr.Zero;
+                        return true;
+                    case WM_NCMOUSEMOVE:
+                        int over = ButtonAt(m.LParam);
+                        if ((Control.MouseButtons & MouseButtons.Left) == 0) pressed = -1;
+                        if (over == hover) return false;
+                        hover = over;
+                        PaintMinimized();
+                        var track = new TrackMouse { Size = Marshal.SizeOf(typeof(TrackMouse)), Flags = 0x12, Window = Handle };   // TME_LEAVE | TME_NONCLIENT
+                        TrackMouseEvent(ref track);
+                        return false;
+                    case WM_NCMOUSELEAVE:
+                        hover = pressed = -1;
+                        PaintMinimized();
+                        return false;
+                    case WM_NCLBUTTONDOWN:
+                    case WM_NCLBUTTONDBLCLK:
+                        hover = pressed = ButtonAt(m.LParam);
+                        if (pressed < 0) return false;   // moved, or restored by a double click
+                        PaintMinimized();
+                        return true;
+                    case WM_NCLBUTTONUP:
+                        int held = pressed;
+                        pressed = -1;
+                        if (held < 0) return false;
+                        if (ButtonAt(m.LParam) == held)
+                        {
+                            hover = -1;
+                            host.titleBar.PerformClick((TitleBarButton)held);
+                        }
+                        PaintMinimized();
+                        return true;
+                }
+                return false;
+            }
+
             /// <summary>Takes the caption away, or puts it back, as the host says.</summary>
             public void Apply()
             {
@@ -225,12 +344,26 @@ namespace AtlasPlot.WinForms
                 if (IsChild)
                 {
                     int style = GetWindowLong(Handle, GWL_STYLE);
-                    bool caption = form.FormBorderStyle != FormBorderStyle.None && (!Replaces || IsIconic(Handle));
+                    bool caption = form.FormBorderStyle != FormBorderStyle.None && !Replaces;
                     int wanted = caption ? style | WS_DLGFRAME : style & ~WS_DLGFRAME;
                     if (wanted == style) return;
                     SetWindowLong(Handle, GWL_STYLE, wanted);
+                    if (IsIconic(Handle))
+                    {
+                        Size size = Replaces ? new Size(MinimizedWidth, host.BarHeight) : SystemInformation.MinimizedWindowSize;
+                        SetWindowPos(Handle, IntPtr.Zero, 0, 0, size.Width, size.Height, NoMove | NoZOrder | NoActivate | FrameChanged);
+                        return;
+                    }
+                    if (IsZoomed(Handle))
+                    {
+                        // its frame is outside the parent: another frame, another place
+                        NativeRect r;
+                        GetClientRect(GetParent(Handle), out r);
+                        AdjustWindowRectEx(ref r, wanted, false, GetWindowLong(Handle, GWL_EXSTYLE));
+                        SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, NoZOrder | NoActivate | FrameChanged);
+                        return;
+                    }
                 }
-                const int NoSize = 1, NoMove = 2, NoZOrder = 4, NoActivate = 0x10, FrameChanged = 0x20;
                 SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, NoSize | NoMove | NoZOrder | NoActivate | FrameChanged);
             }
 
@@ -265,8 +398,19 @@ namespace AtlasPlot.WinForms
 
             protected override void WndProc(ref Message m)
             {
+                if (DrawsMinimized && OnMinimizedBar(ref m)) return;
                 switch (m.Msg)
                 {
+                    case WM_NCUAHDRAWCAPTION:   // the visual styles paint a caption of their own accord
+                    case WM_NCUAHDRAWFRAME:
+                        if (Replaces && IsChild) return;
+                        break;
+                    case WM_ENTERSIZEMOVE:
+                        moving = true;
+                        break;
+                    case WM_EXITSIZEMOVE:
+                        moving = false;
+                        break;
                     case WM_WINDOWPOSCHANGED:
                         bool normal = !IsIconic(Handle) && !IsZoomed(Handle);
                         if (normal && !wasNormal && Replaces) restored = SizeOf(Handle);
@@ -276,6 +420,23 @@ namespace AtlasPlot.WinForms
                         return;
                     case WM_WINDOWPOSCHANGING:
                         base.WndProc(ref m);
+                        if (DrawsMinimized)
+                        {
+                            // Windows gives it the size of its own small bar, and places it among those
+                            int first = 2 * IntPtr.Size, flags = Marshal.ReadInt32(m.LParam, first + 16);
+                            if ((flags & NoSize) == 0)
+                            {
+                                Marshal.WriteInt32(m.LParam, first + 8, MinimizedWidth);
+                                Marshal.WriteInt32(m.LParam, first + 12, host.BarHeight);
+                            }
+                            if ((flags & NoMove) == 0 && !moving)
+                            {
+                                Point place = MinimizedPlace();
+                                Marshal.WriteInt32(m.LParam, first, place.X);
+                                Marshal.WriteInt32(m.LParam, first + 4, place.Y);
+                            }
+                            return;
+                        }
                         if (!restored.HasValue) return;
                         // a form restored sizes itself for the client area it had plus a caption: it has none, so not that
                         int at = 2 * IntPtr.Size + 8, width = Marshal.ReadInt32(m.LParam, at), height = Marshal.ReadInt32(m.LParam, at + 4);
@@ -295,7 +456,7 @@ namespace AtlasPlot.WinForms
                     case WM_STYLECHANGING:
                         base.WndProc(ref m);
                         // Windows Forms sets the styles again when a property changes
-                        if ((int)m.WParam.ToInt64() == GWL_STYLE && Replaces && IsChild && !IsIconic(Handle))
+                        if ((int)m.WParam.ToInt64() == GWL_STYLE && Replaces && IsChild)
                             Marshal.WriteInt32(m.LParam, 4, Marshal.ReadInt32(m.LParam, 4) & ~WS_DLGFRAME);
                         return;
                     case WM_STYLECHANGED:
@@ -304,13 +465,15 @@ namespace AtlasPlot.WinForms
                         return;
                     case WM_SIZE:
                         base.WndProc(ref m);
-                        if (Handle != IntPtr.Zero && IsChild) Apply();   // minimized, or no longer
+                        hover = pressed = -1;
+                        if (Handle != IntPtr.Zero && IsChild) Apply();
                         return;
                     case WM_NCACTIVATE:
                         host.ShowActive(m.WParam != IntPtr.Zero);
-                        if (DrawsBorder) m.LParam = new IntPtr(-1);   // Windows paints nothing
+                        if (DrawsBorder || DrawsMinimized) m.LParam = new IntPtr(-1);   // Windows paints nothing
                         base.WndProc(ref m);
                         PaintBorder();
+                        PaintMinimized();
                         return;
                     case WM_NCPAINT:
                         base.WndProc(ref m);   // the scroll bars, if any
@@ -328,6 +491,8 @@ namespace AtlasPlot.WinForms
             return new Size(r.Right - r.Left, r.Bottom - r.Top);
         }
 
+        private struct TrackMouse { public int Size, Flags; public IntPtr Window; public int HoverTime; }
+
         private struct NativeRect { public int Left, Top, Right, Bottom; }
 
         private const int WM_SYSCOMMAND = 0x112, SC_SIZE = 0xF000, SC_MOVE = 0xF010, SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
@@ -339,6 +504,10 @@ namespace AtlasPlot.WinForms
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
         [DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr dc);
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hWnd, out NativeRect rect);
+        [DllImport("user32.dll")] private static extern bool AdjustWindowRectEx(ref NativeRect rect, int style, bool menu, int exStyle);
+        [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern bool TrackMouseEvent(ref TrackMouse track);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool revert);

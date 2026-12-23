@@ -84,11 +84,51 @@ namespace AtlasPlot.Examples.Mdi
             Is(two.Bounds == normal && !HasCaption(two), "restored where it was: " + two.Bounds + ", " + normal);
             two.Bar.TitleBar.PerformClick(TitleBarButton.Minimize);
             Pump(700);
-            Is(two.WindowState == FormWindowState.Minimized && HasCaption(two), "minimized, it is the small bar of Windows");
+            Rectangle small = Bounds(two);
+            Is(two.WindowState == FormWindowState.Minimized && !HasCaption(two) && small.Size == new Size(200, 32), "minimized, it is a small bar of ours: " + small);
+            one.Bar.TitleBar.PerformClick(TitleBarButton.Minimize);
+            Pump(500);
+            inside = mdi.RectangleToScreen(mdi.ClientRectangle);
+            Is(!Bounds(one).IntersectsWith(Bounds(two)) && inside.Contains(Bounds(one)) && inside.Contains(Bounds(two)), "two of them side by side in the parent: " + Bounds(one) + ", " + Bounds(two) + " in " + inside);
             Save(main, output, "minimized");
+            main.Height += 40;
+            Pump(500);
+            inside = mdi.RectangleToScreen(mdi.ClientRectangle);
+            Is(Bounds(two).Bottom == inside.Bottom && Bounds(one).Bottom == inside.Bottom && !Bounds(one).IntersectsWith(Bounds(two)), "they follow the bottom of the parent: " + Bounds(one) + ", " + Bounds(two) + " in " + inside);
+            main.Height -= 40;
+            Pump(500);
+            small = Bounds(one);
+            Drag(new Point(small.Left + 50, small.Top + 16), 30, -60);
+            Is(Bounds(one).Location == new Point(small.Left + 30, small.Top - 60), "dragged: " + small + " to " + Bounds(one));
+            small = Bounds(one);
+            Click(new Point(small.Right - 70, small.Top + 16));
+            Is(one.WindowState == FormWindowState.Normal, "its first button restores it: " + one.WindowState);
+            small = Bounds(two);
+            Click(new Point(small.Right - 42, small.Top + 16));
+            inside = mdi.RectangleToScreen(mdi.ClientRectangle);
+            client = two.RectangleToScreen(two.ClientRectangle);
+            Is(two.WindowState == FormWindowState.Maximized && client == inside && !HasCaption(two), "the second maximizes it, inside the parent: " + client + " of " + inside);
+            Is(two.Bar.Top == 0 && two.Bar.RectangleToScreen(two.Bar.ClientRectangle).Top == inside.Top, "its bar whole, under the ribbon");
+            Save(main, output, "minimized-maximized");
+            main.UseNativeBars(true);
+            Pump(400);
+            client = two.RectangleToScreen(two.ClientRectangle);
+            Is(client == inside, "with Windows' title bars it fills the parent too: " + client);
+            main.UseNativeBars(false);
+            Pump(400);
+            client = two.RectangleToScreen(two.ClientRectangle);
+            Is(client == inside, "and back: " + client);
+            two.WindowState = FormWindowState.Minimized;
+            Pump(500);
+            main.UseNativeBars(true);
+            Pump(400);
+            Is(HasCaption(two) && Bounds(two).Size == SystemInformation.MinimizedWindowSize, "minimized, Windows' small bar: " + Bounds(two));
+            main.UseNativeBars(false);
+            Pump(400);
+            Is(!HasCaption(two) && Bounds(two).Size == new Size(200, 32), "and ours: " + Bounds(two));
             two.WindowState = FormWindowState.Normal;
             Pump(700);
-            Is(two.Bounds == normal && !HasCaption(two), "and back: " + two.Bounds);
+            Is(two.Bounds == normal && !HasCaption(two), "restored where it was: " + two.Bounds + ", " + normal);
             two.MinimizeBox = false;
             Pump(200);
             Is(!two.Bar.TitleBar.ShowMinimize && !HasCaption(two), "a form without the minimize box has no such button");
@@ -123,6 +163,23 @@ namespace AtlasPlot.Examples.Mdi
             Pump(300);
             Is(main.MdiChildren.Length == 1, "the close button closes the child");
             main.Close();
+        }
+
+        private static Rectangle Bounds(Form form)
+        {
+            Rect r;
+            GetWindowRect(form.Handle, out r);
+            return Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
+        }
+
+        private static void Click(Point at)
+        {
+            SetCursorPos(at.X, at.Y);
+            Pump(200);
+            mouse_event(2, 0, 0, 0, IntPtr.Zero);
+            Pump(100);
+            mouse_event(4, 0, 0, 0, IntPtr.Zero);
+            Pump(700);
         }
 
         // from the top of the window to its client area

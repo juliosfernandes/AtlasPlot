@@ -235,6 +235,43 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
         }
 
+        [Recipe("Controls of several rows", "AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a knob under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.")]
+        public static void TallControls(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonTab home = ribbon.AddTab("Home");
+
+            var patterns = new ListBox();
+            patterns.Style.RowHeight = 20;
+            foreach (string name in new[] { "Solid", "Dashed", "Dotted", "Densely dashed" }) patterns.Add(name);
+            patterns.SelectedItem = patterns.Items[0];
+            home.AddGroup("Pattern").AddControl(patterns, 130, rows: 3);
+            ScottPlot.LinePattern[] all = { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted, ScottPlot.LinePattern.DenselyDashed };
+            patterns.SelectionChanged += (sender, e) => { if (patterns.SelectedItem != null) line.LinePattern = all[patterns.Items.IndexOf(patterns.SelectedItem)]; axes.Invalidate(); };
+
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("60,*"), RowDefinitions = new RowDefinitions("*,*,*"), RowSpacing = 2 };
+            string[] names = { "Width", "Phase", "Offset" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var name = new TextBlock(names[i]) { FontSize = 12 };
+                var box = new NumericUpDown(null, i == 0 ? 1.5 : 0, 0, 8) { Style = Compact(), Increment = 0.5 };
+                Grid.SetRow(name, i);
+                Grid.SetRow(box, i);
+                Grid.SetColumn(box, 1);
+                grid.Add(name);
+                grid.Add(box);
+                if (i == 0) box.ValueChanged += (sender, e) => { line.LineWidth = (float)box.Value; axes.Invalidate(); };
+            }
+            home.AddGroup("Line").AddControl(grid, 150, rows: 3);
+
+            RibbonGroup scale = home.AddGroup("Scale");
+            scale.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 110);
+            scale.AddControl(new Slider(null, 0, 100, 40), 110, rows: 2);
+        }
+
         [Recipe("Disabled ribbon items", "Set IsEnabled to false on a ribbon button, a gallery or one item of a gallery, or CanExecute to false on a FigureCommand (which disables everything that shows it, and its shortcut): the text and the picture turn gray and a click does nothing, a drop-down's menu does not open. The ribbon is drawn again by itself. Here Save waits for a change, as the Changed toggle says; the Export menu, one color and the second gallery are disabled.")]
         public static void DisabledItems(Figure figure)
         {

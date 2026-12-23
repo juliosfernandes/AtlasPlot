@@ -181,15 +181,17 @@ namespace AtlasPlot.Controls
         }
 
         // the buttons from the right: close, maximize, minimize
-        private SKRect ButtonRect(PixelRect r, int button)
+        private SKRect ButtonRect(PixelRect r, int button) { return ButtonRect(r, button, Style.ButtonWidth); }
+
+        private SKRect ButtonRect(PixelRect r, int button, float width)
         {
             float right = r.Right;
             for (int b = 2; b >= 0; b--)
             {
                 if (!Shows(b)) continue;
-                var rect = new SKRect(right - Style.ButtonWidth, r.Top, right, r.Bottom);
+                var rect = new SKRect(right - width, r.Top, right, r.Bottom);
                 if (b == button) return rect;
-                right -= Style.ButtonWidth;
+                right -= width;
             }
             return SKRect.Empty;
         }
@@ -265,7 +267,21 @@ namespace AtlasPlot.Controls
         void IHoverable.OnPointerExited(ItemPointerEventArgs e) { hover = -1; }
 
         /// <inheritdoc/>
-        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
+        public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options) { Draw(canvas, rect, !options.Vector, hover, pressed, Style.ButtonWidth, false); }
+
+        // of a minimized window inside another, which is nothing but its bar: short, and its first button restores
+        internal const float MinimizedButtonWidth = 28;
+
+        internal void DrawMinimized(SKCanvas canvas, PixelRect rect, int over, int down) { Draw(canvas, rect, true, over, down, MinimizedButtonWidth, true); }
+
+        internal int MinimizedButtonAt(PixelRect rect, Pixel p)
+        {
+            for (int b = 0; b < 3; b++)
+                if (Shows(b) && ButtonRect(rect, b, MinimizedButtonWidth).Contains(p.X, p.Y)) return b;
+            return -1;
+        }
+
+        private void Draw(SKCanvas canvas, PixelRect rect, bool live, int hover, int pressed, float buttonWidth, bool minimized)
         {
             TitleBarStyle s = Style;
             var r = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
@@ -282,7 +298,7 @@ namespace AtlasPlot.Controls
                 x += size + 8;
             }
             float buttons = 0;
-            for (int b = 0; b < 3; b++) if (Shows(b)) buttons += s.ButtonWidth;
+            for (int b = 0; b < 3; b++) if (Shows(b)) buttons += buttonWidth;
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, ink, CenterTitle ? SKTextAlign.Center : SKTextAlign.Left))
             {
                 string title = Title ?? "";
@@ -291,11 +307,10 @@ namespace AtlasPlot.Controls
                 ControlPainter.DrawTextMiddle(canvas, title, CenterTitle ? r.MidX : x, r.MidY, text);
             }
 
-            bool live = !options.Vector;
             for (int b = 0; b < 3; b++)
             {
                 if (!Shows(b)) continue;
-                SKRect br = ButtonRect(rect, b);
+                SKRect br = ButtonRect(rect, b, buttonWidth);
                 bool over = live && hover == b, down = over && pressed == b;
                 Color glyph = over ? s.TextColor : ink;
                 if (b == 2 && over)
@@ -305,7 +320,7 @@ namespace AtlasPlot.Controls
                 }
                 else if (over)
                     using (SKPaint fill = ControlPainter.Fill(down ? s.PressedColor : s.HoverColor)) canvas.DrawRect(br, fill);
-                DrawGlyph(canvas, b, br.MidX, br.MidY, IsEnabled ? glyph : glyph.WithAlpha((byte)110));
+                DrawGlyph(canvas, minimized && b == 0 ? 3 : b, br.MidX, br.MidY, IsEnabled ? glyph : glyph.WithAlpha((byte)110));
             }
         }
 
@@ -317,9 +332,9 @@ namespace AtlasPlot.Controls
             {
                 const float h = 5;
                 if (button == 0) canvas.DrawLine(cx - h, cy + 0.5f, cx + h, cy + 0.5f, line);
-                else if (button == 1)
+                else if (button == 1 || button == 3)
                 {
-                    if (IsMaximized)
+                    if (IsMaximized || button == 3)
                     {
                         // restore: two overlapping squares
                         canvas.DrawRect(new SKRect(cx - h + 0.5f, cy - h + 2.5f, cx + h - 1.5f, cy + h + 0.5f), line);
