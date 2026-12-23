@@ -98,7 +98,7 @@ namespace AtlasPlot.WinForms
             Form form = FindForm();
             if (form == null) throw new InvalidOperationException("Put the control in its form before replacing the form's title bar.");
             if (bar == null) bar = new Controls.TitleBar(form.Text);
-            if (bar.Icon == null && form.ShowIcon && form.Icon != null) bar.Icon = IconOf(form.Icon);
+            if (bar.Icon == null && form.ShowIcon && form.Icon != null) bar.Icon = form.Icon.ToIconSource();
             form.TextChanged += (s, e) => { bar.Title = form.Text; host.RequestRedraw(); };
             form.Resize += (s, e) => host.RequestRedraw();   // the maximize button shows restore when maximized
             form.FormBorderStyle = FormBorderStyle.None;
@@ -116,16 +116,6 @@ namespace AtlasPlot.WinForms
             const int GWL_STYLE = -16, WS_MINIMIZEBOX = 0x20000;
             int style = GetWindowLong(form.Handle, GWL_STYLE);
             SetWindowLong(form.Handle, GWL_STYLE, style | WS_MINIMIZEBOX);
-        }
-
-        private static Icons.IconSource IconOf(Icon icon)
-        {
-            using (Bitmap bitmap = icon.ToBitmap())
-            using (var stream = new MemoryStream())
-            {
-                bitmap.Save(stream, ImageFormat.Png);
-                return Icons.IconSource.FromImage(SKImage.FromEncodedData(stream.ToArray()));
-            }
         }
 
         // the edge or corner of a borderless form under a point of the surface, while the title bar replaces the form's
