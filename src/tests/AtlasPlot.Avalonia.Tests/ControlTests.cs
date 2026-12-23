@@ -53,6 +53,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("inspector", Inspector);
             Run("long menu", LongMenu);
             Run("popups over a ribbon", PopupsOverRibbon);
+            Run("gallery buttons", GalleryButtons);
             Run("suggestion clicked", SuggestionClicked);
             Run("a drop from the system", SystemDrop);
             return failed;
@@ -200,6 +201,41 @@ namespace AtlasPlot.Avalonia.Tests
             text.SelectionStart = 1;
             text.SelectionEnd = 3;
             Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void GalleryButtons()
+        {
+            var figure = new Figure();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            RibbonGallery gallery = ribbon.AddTab("Home").AddGroup("Color").AddGallery("Color");
+            for (int i = 0; i < 3; i++) gallery.Add("Item " + i);
+            int runs = 0, clicks = 0, changes = 0;
+            gallery.Items[1].OnClick = () => runs++;
+            gallery.Items[2].Click += (s, e) => clicks++;
+            gallery.SelectedIndex = 0;
+            gallery.SelectionChanged += (s, e) => changes++;
+            figure.AddAxes2D();
+            // every place of the ribbon is clicked, wherever the items are
+            Action<float> clickAll = bottom =>
+            {
+                for (float x = 10; x < 300; x += 20) Simulate.Click(figure.Input, new Pixel(x, bottom));
+            };
+            figure.Layout(640, 480);
+            figure.Layout(640, 480);
+            clickAll(ribbon.LastRect.Top + 60);
+            Check(runs > 0 && clicks > 0, "in the ribbon the action runs (" + runs + ", " + clicks + ")");
+            Check(gallery.SelectedIndex == 0 && changes == 0, "and the selection stays");
+            int before = runs + clicks;
+            bool closed = false;
+            for (float y = 100; y < 260 && !closed; y += 15)
+                for (float x = 10; x < 300 && !closed; x += 20)
+                {
+                    ribbon.OpenGallery(gallery);
+                    figure.Layout(640, 480);
+                    Simulate.Click(figure.Input, new Pixel(x, y));
+                    closed = runs + clicks > before && !ribbon.IsPopupOpen;
+                }
+            Check(closed && gallery.SelectedIndex == 0, "in the open gallery too, which closes");
         }
 
         private static void PopupsOverRibbon()

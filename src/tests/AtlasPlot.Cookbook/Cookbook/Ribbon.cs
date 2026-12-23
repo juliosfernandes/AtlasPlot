@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
@@ -174,7 +175,7 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenOverflow();
         }
 
-        [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
+        [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
         public static void Galleries(Figure figure)
         {
             var ribbon = new Ribbon();
@@ -205,6 +206,19 @@ namespace AtlasPlot.Cookbook.Pages
                             canvas.DrawRect(rect.Left + i, rect.Top, 1.5f, rect.Height, paint);
                 });
             }
+            RibbonGalleryItem reverse = gallery.Add("Reverse", (canvas, rect) =>
+            {
+                using (var paint = new SKPaint { Color = new SKColor(100, 116, 139), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
+                {
+                    canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Right - 6, rect.MidY, paint);
+                    canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Left + 11, rect.MidY - 5, paint);
+                    canvas.DrawLine(rect.Left + 6, rect.MidY, rect.Left + 11, rect.MidY + 5, paint);
+                    canvas.DrawLine(rect.Right - 6, rect.MidY, rect.Right - 11, rect.MidY - 5, paint);
+                    canvas.DrawLine(rect.Right - 6, rect.MidY, rect.Right - 11, rect.MidY + 5, paint);
+                }
+            });
+            reverse.OnClick = () => heatmap.Colormap = new ScottPlot.Colormaps.CustomInterpolated(
+                Enumerable.Range(0, 32).Select(i => heatmap.Colormap.GetColor(1 - i / 31.0)).ToArray());
             gallery.SelectionChanged += (sender, e) => heatmap.Colormap = maps[gallery.SelectedIndex];
             gallery.SelectedIndex = 0;
 
