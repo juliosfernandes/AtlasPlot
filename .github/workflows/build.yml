@@ -70,8 +70,6 @@ jobs:
         run: |
           $p = Start-Process src/examples/AtlasPlot.Examples.Mdi/bin/Release/AtlasPlot.Examples.Mdi.exe -ArgumentList "--selftest", "$PWD\mdi-selftest.txt" -Wait -PassThru
           Get-Content mdi-selftest.txt
-          Add-Type -AssemblyName System.Drawing
-          foreach ($f in Get-ChildItem mdi-selftest.*.png) { $i = [Drawing.Image]::FromFile($f.FullName); $m = New-Object IO.MemoryStream; $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); "IMG $($f.Name) " + [Convert]::ToBase64String($m.ToArray()) }
           if ($p.ExitCode -ne 0) { throw "the MDI example failed" }
       # colors, images, fonts and rectangles between System.Drawing and a figure, there and back
       - name: System.Drawing conversions
