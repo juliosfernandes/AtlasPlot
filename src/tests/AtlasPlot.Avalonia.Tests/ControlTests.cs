@@ -219,7 +219,7 @@ namespace AtlasPlot.Avalonia.Tests
             for (int i = 0; i < 3; i++) gallery.Add("Item " + i, (canvas, r) => { });
             gallery.Items[1].ContextMenu.Add(new MenuItem("Own", null));
             figure.AddAxes2D();
-            Action draw = () => { using (AtlasPlot.Skia.FigureExport.GetImage(figure, 640, 480, 1)) { } };
+            Action draw = () => { using (AtlasPlot.FigureExport.GetImage(figure, 640, 480, 1)) { } };
             draw();
             draw();
             int menus = 0, opened = 0;
