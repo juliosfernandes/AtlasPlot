@@ -8,9 +8,8 @@
       <Compile Include="MainWindow.axml.cs"><DependentUpon>MainWindow.axml</DependentUpon></Compile>
     </ItemGroup>
 
-  Before the compiler (also in Visual Studio's design-time builds, so IntelliSense sees the named elements), each page
-  becomes $(IntermediateOutputPath)Page.axml.g.cs, a partial class with InitializeComponent; atlasplot.xsd is written
-  beside the project for the XML editor's completion. The task runs in a process of its own (TaskHostFactory): no file
+  Before the compiler, in each build, each page becomes $(IntermediateOutputPath)Page.axml.g.cs, a partial class with
+  InitializeComponent; atlasplot.xsd is written beside the project for the XML editor's completion. The task runs in a process of its own (TaskHostFactory): no file
   stays locked by Visual Studio.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -29,8 +28,18 @@
     <AvailableItemName Include="AtlasPlotXml" />
   </ItemGroup>
 
+  <!--
+    Only in real builds: Visual Studio's design-time builds (as it opens a project, or as a file changes) do not start
+    the task's process; IntelliSense uses the .g.cs files of the last build, which AddAtlasPlotXmlCode still adds.
+  -->
+  <PropertyGroup>
+    <_AtlasPlotXmlRealBuild>true</_AtlasPlotXmlRealBuild>
+    <_AtlasPlotXmlRealBuild Condition="'$(DesignTimeBuild)' == 'true'">false</_AtlasPlotXmlRealBuild>
+    <_AtlasPlotXmlRealBuild Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(BuildingProject)' != 'true'">false</_AtlasPlotXmlRealBuild>
+  </PropertyGroup>
+
   <Target Name="CompileAtlasPlotXml"
-          Condition="'@(AtlasPlotXml)' != ''"
+          Condition="'@(AtlasPlotXml)' != '' and '$(_AtlasPlotXmlRealBuild)' == 'true'"
           DependsOnTargets="ResolveAssemblyReferences"
           Inputs="@(AtlasPlotXml);@(ReferencePath);$(AtlasPlotBuildAssembly);$(MSBuildThisFileFullPath)"
           Outputs="$(IntermediateOutputPath)AtlasPlotXml.stamp">
