@@ -326,6 +326,9 @@ namespace AtlasPlot.WinForms
         /// <summary>Called after each frame drawn with Skia, before it is shown.</summary>
         internal virtual void OnSkiaFrame() { }
 
+        /// <summary>Paints what shows through the frame where it is transparent (nothing: a figure's background is opaque).</summary>
+        internal virtual void PaintUnderFrame(Graphics graphics, Size size) { }
+
         /// <summary>
         /// Lets another control show a part of the figure: its mouse goes to the figure, <paramref name="offset"/> pixels
         /// from its own corner; a click there gives the keyboard to this control.
@@ -558,6 +561,7 @@ namespace AtlasPlot.WinForms
                 }
                 finally { skiaFrame.UnlockBits(bits); }
                 OnSkiaFrame();
+                PaintUnderFrame(graphics, size);
                 graphics.DrawImageUnscaled(skiaFrame, 0, 0);
                 FrameDone();
             }

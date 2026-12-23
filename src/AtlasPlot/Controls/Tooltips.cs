@@ -239,18 +239,6 @@ namespace AtlasPlot.Controls
             }
         }
 
-        /// <summary>The bubble shown now, in figure pixels (its shadow aside), or null: for a host that shows a part of the figure.</summary>
-        internal SKRect? ShownBubble
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(text) || LastRect.Width <= 0) return null;
-                List<string> lines;
-                float lineHeight;
-                return Bubble(LastRect, out lines, out lineHeight);
-            }
-        }
-
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
