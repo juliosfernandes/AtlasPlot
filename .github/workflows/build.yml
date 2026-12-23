@@ -64,6 +64,13 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.RibbonHost/bin/Release/AtlasPlot.Examples.RibbonHost.exe -ArgumentList "--selftest", "$PWD\ribbon-selftest.txt" -Wait -PassThru
           Get-Content ribbon-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the RibbonHost example failed" }
+      # colors, images, fonts and rectangles between System.Drawing and a figure, there and back
+      - name: System.Drawing conversions
+        shell: pwsh
+        run: |
+          $p = Start-Process src/examples/AtlasPlot.Examples.DrawingExtensions/bin/Release/AtlasPlot.Examples.DrawingExtensions.exe -ArgumentList "--selftest", "$PWD\drawing-selftest.txt" -Wait -PassThru
+          Get-Content drawing-selftest.txt
+          if ($p.ExitCode -ne 0) { throw "the DrawingExtensions example failed" }
       - name: Native Skia and HarfBuzz libraries in the demo output
         shell: pwsh
         run: |
