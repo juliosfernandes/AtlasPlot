@@ -270,7 +270,7 @@ namespace AtlasPlot.Controls
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options) { Draw(canvas, rect, !options.Vector, hover, pressed, Style.ButtonWidth, false); }
 
         // of a minimized window inside another, which is nothing but its bar: short, and its first button restores
-        internal const float MinimizedButtonWidth = 28;
+        internal const float MinimizedButtonWidth = 22;
 
         internal void DrawMinimized(SKCanvas canvas, PixelRect rect, int over, int down) { Draw(canvas, rect, true, over, down, MinimizedButtonWidth, true); }
 
@@ -290,21 +290,21 @@ namespace AtlasPlot.Controls
                 using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawLine(r.Left, r.Bottom - 0.5f, r.Right, r.Bottom - 0.5f, line);
 
             Color ink = IsActive ? s.TextColor : s.InactiveTextColor;
-            float x = r.Left + 10;
+            float x = r.Left + (minimized ? 6 : 10);
             if (Icon != null)
             {
-                float size = Math.Min(18, r.Height - 10);
+                float size = Math.Min(minimized ? 16 : 18, r.Height - 10);
                 Icon.Draw(canvas, new SKRect(x, r.MidY - size / 2, x + size, r.MidY + size / 2), ink);
-                x += size + 8;
+                x += size + (minimized ? 5 : 8);
             }
             float buttons = 0;
             for (int b = 0; b < 3; b++) if (Shows(b)) buttons += buttonWidth;
-            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, ink, CenterTitle ? SKTextAlign.Center : SKTextAlign.Left))
+            using (SKPaint text = ControlPainter.Text(s.FontName, minimized ? s.FontSize - 1 : s.FontSize, s.Bold, ink, CenterTitle && !minimized ? SKTextAlign.Center : SKTextAlign.Left))
             {
                 string title = Title ?? "";
-                float room = r.Right - buttons - 8 - x;
+                float room = r.Right - buttons - (minimized ? 3 : 8) - x;
                 while (title.Length > 1 && text.MeasureText(title) > room) title = title.Substring(0, title.Length - 2) + "…";
-                ControlPainter.DrawTextMiddle(canvas, title, CenterTitle ? r.MidX : x, r.MidY, text);
+                ControlPainter.DrawTextMiddle(canvas, title, CenterTitle && !minimized ? r.MidX : x, r.MidY, text);
             }
 
             for (int b = 0; b < 3; b++)
