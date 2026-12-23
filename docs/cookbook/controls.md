@@ -21,6 +21,7 @@ Recipes on this page:
 - [Frosted glass](#controls-frosted-glass)
 - [An interactive legend](#controls-interactive-legend)
 - [A long list](#controls-long-list)
+- [Select several items](#controls-select-several)
 - [The figure as a tree](#controls-figure-tree)
 - [A file explorer](#controls-file-explorer)
 - [Resize the columns](#controls-resize-columns)
@@ -617,6 +618,42 @@ input.Process(new KeyDown(Key.Shift));
 Simulate.Click(input, Center(list.ItemRect(list.Items[18])));
 input.Process(new KeyUp(Key.Shift));
 Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
+```
+
+<a id="controls-select-several"></a>
+
+## Select several items
+
+With SelectionMode.Multiple a list or a tree selects several items: Ctrl adds or removes one, Shift takes a range (Ctrl + Shift adds it), Ctrl + A takes all; Ctrl with the arrows moves without selecting and Space changes the item there. With SelectionMode.Toggle each click adds or removes one, with no key held, as a finger needs. From code: SelectedItems (or SelectedIndexes in a ListBox), Select, Unselect, SelectRange, SelectAll and UnselectAll. SelectionChanged comes once, with AddedItems and RemovedItems. Here the lines of the selected items are drawn thick; two were selected by code and a third with Ctrl.
+
+<img src="../images/cookbook/controls-select-several.png" alt="Select several items">
+
+<sub>[PNG](../images/cookbook/controls-select-several.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SelectSeveral`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D(new FigureRect(0.3, 0, 0.7, 1));
+var list = new ListBox { SelectionMode = SelectionMode.Multiple };
+for (int i = 0; i < 6; i++)
+{
+    var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: i + 1));
+    ViewItem item = list.Add("Signal " + (i + 1));
+    item.Swatch = line.Color;
+    item.Tag = line;
+}
+list.SelectionChanged += (sender, e) =>
+{
+    foreach (ViewItem item in e.AddedItems) ((ScottPlot.Plottables.Signal)item.Tag).LineWidth = 4;
+    foreach (ViewItem item in e.RemovedItems) ((ScottPlot.Plottables.Signal)item.Tag).LineWidth = 1;
+    axes.Plot.Title(list.SelectedItems.Count() + " selected");
+    axes.Invalidate();
+};
+figure.Add(list, new FigureRect(0.02, 0.1, 0.26, 0.5));
+figure.Add(new Button("All"), new FigureRect(0.02, 0.63, 0.12, 0.07)).Click += (sender, e) => list.SelectAll();
+figure.Add(new Button("None"), new FigureRect(0.16, 0.63, 0.12, 0.07)).Click += (sender, e) => list.UnselectAll();
+
+list.SelectedIndexes = new[] { 1, 2 };
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Simulate.Click(figure.Input, Center(list.ItemRect(list.Items[4])), Key.Control);
 ```
 
 <a id="controls-figure-tree"></a>
