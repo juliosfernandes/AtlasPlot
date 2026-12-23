@@ -122,6 +122,35 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new Button(icon, "Large") { IconPlacement = IconPlacement.Top, IconSize = 96 }, new FigureRect(0.48, 0.06, 0.3, 0.42));
         }
 
+        [Recipe("SVG drawings with text, markers, patterns, masks and filters", "Beyond icons, IconSource.FromSvg draws what diagrams and illustrations use: text and tspan (font family, size, weight, style, text-anchor, x, y, dx, dy), markers at the vertices of lines and paths (arrow heads turned with orient=\"auto\"), pattern fills, masks (luminance and mask-type: alpha), the opacity of a group as one layer, and filters: feGaussianBlur, feOffset, feDropShadow, feFlood, feMerge, feComposite, feBlend and feColorMatrix. Here a small diagram drawn from one SVG text.")]
+        public static void SvgDrawings(Figure figure)
+        {
+            const string diagram = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'>"
+                + "<defs>"
+                + "<marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0L10 5L0 10z' fill='#475569'/></marker>"
+                + "<pattern id='hatch' patternUnits='userSpaceOnUse' width='8' height='8' patternTransform='rotate(45)'><rect width='3' height='8' fill='#93c5fd'/></pattern>"
+                + "<filter id='shadow'><feDropShadow dx='0' dy='3' stdDeviation='3' flood-color='#0f172a' flood-opacity='0.35'/></filter>"
+                + "<linearGradient id='fade' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='white'/><stop offset='1' stop-color='black'/></linearGradient>"
+                + "<mask id='fadeOut'><rect x='200' y='120' width='110' height='60' fill='url(#fade)'/></mask>"
+                + "</defs>"
+                + "<rect x='0' y='0' width='320' height='200' rx='12' fill='#f8fafc'/>"
+                + "<g filter='url(#shadow)'>"
+                + "<rect x='20' y='30' width='110' height='56' rx='10' fill='#2563eb'/>"
+                + "<rect x='190' y='30' width='110' height='56' rx='10' fill='url(#hatch)' stroke='#2563eb' stroke-width='2'/>"
+                + "</g>"
+                + "<text x='75' y='64' font-family='sans-serif' font-size='16' font-weight='bold' fill='white' text-anchor='middle'>Input</text>"
+                + "<text x='245' y='64' font-family='sans-serif' font-size='16' fill='#1e3a8a' text-anchor='middle'>Model <tspan font-style='italic' fill='#dc2626'>f(x)</tspan></text>"
+                + "<path d='M130 58 H186' fill='none' stroke='#475569' stroke-width='2' marker-end='url(#arrow)'/>"
+                + "<path d='M245 86 C245 120 120 110 90 146' fill='none' stroke='#475569' stroke-width='2' stroke-dasharray='5 4' marker-end='url(#arrow)'/>"
+                + "<rect x='20' y='146' width='110' height='36' rx='8' fill='#16a34a' opacity='0.85'/>"
+                + "<text x='75' y='169' font-family='sans-serif' font-size='14' fill='white' text-anchor='middle'>Output</text>"
+                + "<rect x='200' y='120' width='110' height='60' rx='8' fill='#f59e0b' mask='url(#fadeOut)'/>"
+                + "<text x='206' y='156' font-family='sans-serif' font-size='13' fill='#78350f'>fading out</text>"
+                + "</svg>";
+            IconSource picture = IconSource.FromSvg(diagram);
+            figure.Add(new Button(picture) { IconSize = 360, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+        }
+
         [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.")]
         public static void IconsInToolbarAndMenus(Figure figure)
         {
