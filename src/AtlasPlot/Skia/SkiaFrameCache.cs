@@ -80,10 +80,7 @@ namespace AtlasPlot.Skia
                 }
             }
             else KeptFrames++;
-            canvas.Save();
-            canvas.Scale(1 / scale);
-            surface.Draw(canvas, 0, 0, null);
-            canvas.Restore();
+            DrawKept(canvas);
             SkiaBackend.RenderOverlays(figure, canvas, new SkiaRenderOptions());
         }
 
@@ -91,9 +88,17 @@ namespace AtlasPlot.Skia
         public void RenderKept(SKCanvas canvas)
         {
             if (surface == null) return;
+            DrawKept(canvas);
+        }
+
+        // the kept frame replaces what the canvas had (BlendMode.Src): drawn over the last one, the translucent pixels of
+        // a figure with a transparent background (a shadow) would get darker at each frame
+        private void DrawKept(SKCanvas canvas)
+        {
             canvas.Save();
             canvas.Scale(1 / scale);
-            surface.Draw(canvas, 0, 0, null);
+            using (var paint = new SKPaint { BlendMode = SKBlendMode.Src })
+                surface.Draw(canvas, 0, 0, paint);
             canvas.Restore();
         }
 

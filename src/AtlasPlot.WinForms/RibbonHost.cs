@@ -200,6 +200,13 @@ namespace AtlasPlot.WinForms
             if (part.Visible) PresentPart();
         }
 
+        // where the ribbon leaves a pixel transparent, the form's color shows, not a black line
+        internal override void PaintUnderFrame(Graphics graphics, Size size)
+        {
+            Control under = Parent;
+            graphics.Clear(under != null ? under.BackColor : SystemColors.Control);
+        }
+
         private void FitHeight()
         {
             int h = RibbonHeight;
@@ -218,15 +225,16 @@ namespace AtlasPlot.WinForms
             {
                 ScottPlot.PixelRect r = layout.Rect;
                 if (r.Width <= 0 || r.Height <= 0) continue;
-                // a tooltip under the ribbon shows over the controls too; the layer of tooltips itself covers the figure
-                var tooltips = layout.Element as Tooltips;
-                if (tooltips != null)
+                // the menus, tooltips, drop-downs and panels drawn in a layer over the whole figure: the shapes they draw,
+                // and room for their shadow
+                var shaped = layout.Element as Skia.IBackdropBlur;
+                if (shaped != null && r.Height >= figure.Height - 1)
                 {
-                    SkiaSharp.SKRect? bubble = tooltips.ShownBubble;
-                    if (bubble.HasValue && bubble.Value.Bottom + 8 > bottom) bottom = bubble.Value.Bottom + 8;
+                    foreach (SkiaSharp.SKRoundRect shape in shaped.BackdropShapes)
+                        if (!shape.Rect.IsEmpty && shape.Rect.Bottom + 20 > bottom) bottom = shape.Rect.Bottom + 20;
                     continue;
                 }
-                if (r.Height >= figure.Height - 1) continue;   // a layer over the whole figure (nothing of the ribbon)
+                if (r.Height >= figure.Height - 1) continue;   // another layer over the whole figure
                 // an element seen only in a container's viewport reaches no further than it
                 float b = Math.Min(r.Bottom, layout.Clip.Bottom) + layout.Element.InkOverflow;
                 if (b > bottom) bottom = b;
