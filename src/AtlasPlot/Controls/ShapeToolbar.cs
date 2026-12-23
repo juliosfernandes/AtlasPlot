@@ -542,13 +542,14 @@ namespace AtlasPlot.Controls
         #endregion
     }
 
-    /// <summary>The top left corner of an axes' data area, at the element's size, inside by a margin.</summary>
+    /// <summary>The top left (or right) corner of an axes' data area, at the element's size, inside by a margin.</summary>
     internal sealed class DataAreaCorner : Placement
     {
         private readonly Axes2D axes;
         private readonly float margin;
+        private readonly bool right;
 
-        public DataAreaCorner(Axes2D axes, float margin) { this.axes = axes; this.margin = margin; }
+        public DataAreaCorner(Axes2D axes, float margin, bool right = false) { this.axes = axes; this.margin = margin; this.right = right; }
 
         public override FigureElement Host { get { return axes; } }
 
@@ -559,7 +560,7 @@ namespace AtlasPlot.Controls
             PixelRect data = axes.DataAreaIn(rectOf != null ? rectOf(axes) : axes.LastRect);
             var sized = element as IDesiredSize;
             ScottPlot.PixelSize size = sized != null ? sized.DesiredSize : new ScottPlot.PixelSize(60, 200);
-            float left = data.Left + margin, top = data.Top + margin;
+            float left = right ? data.Right - margin - size.Width : data.Left + margin, top = data.Top + margin;
             return new PixelRect(left, left + size.Width, top + size.Height, top);
         }
     }

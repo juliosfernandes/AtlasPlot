@@ -103,6 +103,7 @@
     <Compile Include="Capabilities\PlottableCapabilities.cs" />
     <Compile Include="Capabilities\PointerCapabilities.cs" />
     <Compile Include="Controls\AutoCompleteBox.cs" />
+    <Compile Include="Controls\AxesToolbar.cs" />
     <Compile Include="Controls\Binding.cs" />
     <Compile Include="Controls\Button.cs" />
     <Compile Include="Controls\CalendarDatePicker.cs" />

@@ -70,6 +70,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
+| `AxesToolbar` | buttons in the corner of an axes, as MATLAB's axes toolbar: select, pan and zoom modes, zoom in and out, restore the view | `Buttons`, `ButtonSize`, `Orientation`, `Mode`, colors | `ButtonClicked` | — |
 | `GridSplitter` | the bar between two columns or rows of a `Grid` that the mouse drags to resize them | `ResizeDirection`, `ResizeBehavior`, `ShowsPreview`, `DragIncrement`, `KeyboardIncrement` | `DragStarted`, `DragDelta`, `DragCompleted` | SplitContainer, GridSplitter |
 | `Thumb` | a control the mouse drags, the base of a splitter or a grip of your own | `IsDragging`, `Background` | `DragStarted`, `DragDelta`, `DragCompleted` | Thumb |
 | `FigureInspector` | a tree of a figure's parts and editors for their properties | `Target`, `SelectedObject`, `TreeShare` | `Changed` | PropertyGrid |

@@ -54,6 +54,15 @@ they do. In the browser a pen counts as a finger; a mouse keeps its own gestures
 
 The page does not scroll or zoom while a finger is on the figure; the context menu stays inside it.
 
+## Drag modes
+
+`figure.Input.DragMode` says what a left drag with no key, and a drag of one finger, do over an axes, as MATLAB's zoom,
+pan and brush modes: `FigureIntent.Pan`, `ZoomToRectangle`, `SelectRegion` or an intent of your own (an item under
+the pointer is still dragged first). Null, the default, leaves it to the bindings, and a finger moves the view. On a
+phone, where a finger cannot hold Ctrl or another button, a mode is how it zooms to a rectangle or selects; two fingers
+still pinch and pan. `AxesToolbar.AddTo(axes)` puts buttons for the modes in the corner of an axes
+([Zoom, pan and select buttons, for a phone](cookbook/interaction.md)).
+
 ## Pointer events, routed events and drag and drop
 
 As in Avalonia, every element has `PointerPressed`, `PointerMoved` and `PointerReleased` (`e.GetPosition(element)`,
