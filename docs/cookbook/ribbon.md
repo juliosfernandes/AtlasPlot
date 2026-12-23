@@ -11,6 +11,7 @@ Recipes on this page:
 - [A narrow ribbon](#ribbon-narrow-ribbon)
 - [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
+- [Where a gallery opens](#ribbon-gallery-places)
 - [Controls of several rows](#ribbon-tall-controls)
 - [Disabled ribbon items](#ribbon-disabled-items)
 - [A list gallery](#ribbon-list-gallery)
@@ -249,6 +250,30 @@ gallery.SelectedIndex = 0;
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+```
+
+<a id="ribbon-gallery-places"></a>
+
+## Where a gallery opens
+
+RibbonGallery.PopupPlacement chooses where all the items open: Over the gallery (the default, as Office), BesideGallery, below it, so that it stays in sight and the mouse is on no item, or BesideRibbon, below the whole ribbon. PopupHorizontalOffset and PopupVerticalOffset move it from there, in pixels. In a ribbon along the bottom it opens upward, and in one on a side toward the figure. Here it is below the ribbon, 20 pixels to the right.
+
+<img src="../images/cookbook/ribbon-gallery-places.png" alt="Where a gallery opens">
+
+<sub>[PNG](../images/cookbook/ribbon-gallery-places.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GalleryPlaces`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+RibbonGallery gallery;
+Ribbon ribbon = SampleRibbon(axes, out gallery);
+figure.Add(ribbon, DockPlacement.Top);
+
+gallery.PopupPlacement = GalleryPlacement.BesideRibbon;
+gallery.PopupHorizontalOffset = 20;
+
+Simulate.Move(figure.Input, new Pixel(1, 1));
+ribbon.OpenGallery(gallery);
 ```
 
 <a id="ribbon-tall-controls"></a>
