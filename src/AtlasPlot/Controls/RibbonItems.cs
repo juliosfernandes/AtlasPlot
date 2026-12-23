@@ -163,6 +163,15 @@ namespace AtlasPlot.Controls
         /// <summary>Raised when the item is clicked, before <see cref="OnClick"/> runs.</summary>
         public event EventHandler Click;
 
+        /// <summary>The heading it goes under in the open gallery (null: none). Items with the same one are together.</summary>
+        public string Category { get; set; }
+
+        /// <summary>
+        /// What a right click (or a finger held) on the item offers: add to it. For a menu made when it opens, or the same for
+        /// every item, see <see cref="RibbonGallery.ItemMenuOpening"/>.
+        /// </summary>
+        public List<MenuItem> ContextMenu { get; } = new List<MenuItem>();
+
         /// <summary>True when the item is a button rather than a choice.</summary>
         internal bool IsButton { get { return OnClick != null || Click != null; } }
 
@@ -176,6 +185,31 @@ namespace AtlasPlot.Controls
 
         /// <summary>Anything to keep with it.</summary>
         public object Tag { get; set; }
+    }
+
+    /// <summary>How the items of a <see cref="RibbonGallery"/> look.</summary>
+    public enum GalleryLayout
+    {
+        /// <summary>A picture over its caption, each a tile as high as the ribbon.</summary>
+        Tiles,
+        /// <summary>A small icon and a name in a line, in columns, as the scripts and templates of Office.</summary>
+        List,
+    }
+
+    /// <summary>The context menu of an item of a gallery, about to open.</summary>
+    public class GalleryMenuEventArgs : EventArgs
+    {
+        internal GalleryMenuEventArgs(RibbonGalleryItem item)
+        {
+            Item = item;
+            Items = new List<MenuItem>(item.ContextMenu);
+        }
+
+        /// <summary>The item clicked.</summary>
+        public RibbonGalleryItem Item { get; private set; }
+
+        /// <summary>What the menu will offer: the item's own <see cref="RibbonGalleryItem.ContextMenu"/>, and what is added here.</summary>
+        public List<MenuItem> Items { get; private set; }
     }
 
     /// <summary>
@@ -219,8 +253,29 @@ namespace AtlasPlot.Controls
         /// <summary>Raised when the selection changes.</summary>
         public event EventHandler SelectionChanged;
 
-        /// <summary>How many items show in the ribbon when there is room.</summary>
-        public int VisibleItems { get; set; } = 4;
+        /// <summary>Raised before the context menu of an item opens, to add to it; it does not open with nothing in it.</summary>
+        public event EventHandler<GalleryMenuEventArgs> ItemMenuOpening;
+
+        /// <summary>What a right click on <paramref name="item"/> offers now.</summary>
+        internal List<MenuItem> MenuOf(RibbonGalleryItem item)
+        {
+            var e = new GalleryMenuEventArgs(item);
+            EventHandler<GalleryMenuEventArgs> handler = ItemMenuOpening;
+            if (handler != null) handler(this, e);
+            return e.Items;
+        }
+
+        /// <summary>How its items look: pictures over their captions (the default), or lines of an icon and a name.</summary>
+        public GalleryLayout ItemLayout { get; set; }
+
+        internal bool IsList { get { return ItemLayout == GalleryLayout.List; } }
+
+        /// <summary>Lines of a <see cref="GalleryLayout.List"/> in a ribbon along the top or bottom (2 by default, 3 fit).</summary>
+        public int ListRows { get; set; } = 2;
+
+        /// <summary>How many items show in the ribbon when there is room (4 by default, 6 in a list).</summary>
+        public int VisibleItems { get { return visibleItems ?? (IsList ? 6 : 4); } set { visibleItems = value; } }
+        private int? visibleItems;
 
         /// <summary>
         /// How its items stand in the ribbon: <see cref="Controls.Orientation.Horizontal"/> in a row with the arrow at
@@ -229,11 +284,13 @@ namespace AtlasPlot.Controls
         /// </summary>
         public Orientation? Orientation { get; set; }
 
-        /// <summary>Columns of the grid that opens with all the items.</summary>
-        public int PopupColumns { get; set; } = 5;
+        /// <summary>Columns of the grid that opens with all the items (5 by default, 3 in a list; fewer where they do not fit).</summary>
+        public int PopupColumns { get { return popupColumns ?? (IsList ? 3 : 5); } set { popupColumns = value; } }
+        private int? popupColumns;
 
-        /// <summary>Width of an item, in pixels.</summary>
-        public float ItemWidth { get; set; } = 58;
+        /// <summary>Width of an item, in pixels (58 by default, 150 in a list).</summary>
+        public float ItemWidth { get { return itemWidth ?? (IsList ? 150 : 58); } set { itemWidth = value; } }
+        private float? itemWidth;
 
         /// <summary>Adds an item; returns it.</summary>
         public RibbonGalleryItem Add(string text, IconSource icon = null)

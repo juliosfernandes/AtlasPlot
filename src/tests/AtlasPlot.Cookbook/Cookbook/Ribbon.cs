@@ -35,6 +35,8 @@ namespace AtlasPlot.Cookbook.Pages
         private static readonly IconSource PaletteIcon = Svg("<circle cx='12' cy='12' r='9'/><circle cx='8' cy='10' r='1'/><circle cx='12' cy='7' r='1'/><circle cx='16' cy='10' r='1'/>");
         private static readonly IconSource CubeIcon = Svg("<path d='M12 2l9 5v10l-9 5-9-5V7z'/><path d='M12 22V12M3 7l9 5 9-5'/>");
 
+        private static readonly IconSource ScriptIcon = Svg("<path d='M7 3h11v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-1h9v1a3 3 0 0 0 3 3'/><path d='M7 3v14M10 8h5M10 12h5'/>");
+
         // a smaller control style for controls inside a ribbon row
         private static ControlStyle Compact()
         {
@@ -224,6 +226,46 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
             ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+        }
+
+        [Recipe("A list gallery", "With ItemLayout = GalleryLayout.List a RibbonGallery shows lines of an icon and a name in columns, as the scripts of Excel: ListRows lines in the ribbon, and in the open gallery each Category under its heading. Here the items are buttons (OnClick). A right click on one, or a finger held on it, opens its ContextMenu; ItemMenuOpening adds to it when it opens, here the same two entries for all of them, Remove for the user's own only.")]
+        public static void ListGallery(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            axes.Plot.Title("Right click a script");
+
+            RibbonTab tab = ribbon.AddTab("Automate");
+            tab.AddGroup("Scripts").AddLarge(new FigureCommand("New", () => { }) { Icon = ScriptIcon });
+            RibbonGallery scripts = tab.AddGroup("Script gallery").AddGallery("Scripts", ScriptIcon);
+            scripts.ItemLayout = GalleryLayout.List;
+
+            Action<string, string, Action> add = (category, name, run) =>
+            {
+                RibbonGalleryItem item = scripts.Add(name, ScriptIcon);
+                item.Category = category;
+                item.OnClick = () => { run(); axes.Plot.Title("Ran: " + name); axes.Invalidate(); };
+            };
+            add("My recent scripts", "Thick red line", () => { line.LineWidth = 5; line.LineColor = ScottPlot.Colors.Red; });
+            add("Samples", "Dashed line", () => line.LinePattern = ScottPlot.LinePattern.Dashed);
+            add("Samples", "Solid line", () => line.LinePattern = ScottPlot.LinePattern.Solid);
+            add("Samples", "Blue line of ordinary width", () => { line.LineWidth = 1.5f; line.LineColor = ScottPlot.Colors.Blue; });
+            add("Samples", "Hide the grid", () => axes.Plot.Grid.IsVisible = false);
+            add("Samples", "Show the grid", () => axes.Plot.Grid.IsVisible = true);
+            add("Samples", "Fit the axes to the data", () => axes.Plot.Axes.AutoScale());
+            add("Samples", "Zoom out", () => axes.Plot.Axes.ZoomOut(1.5, 1.5));
+
+            scripts.ItemMenuOpening += (sender, e) =>
+            {
+                RibbonGalleryItem item = e.Item;
+                e.Items.Add(new MenuItem("Run", item.PerformClick));
+                e.Items.Add(new MenuItem("Remove", () => scripts.Items.Remove(item)) { IsEnabled = item.Category != "Samples" });
+            };
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenGallery(scripts);   // as a click on the arrow at its right
         }
 
         private static SKColor ToSk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }

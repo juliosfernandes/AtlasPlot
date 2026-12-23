@@ -54,6 +54,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("long menu", LongMenu);
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
+            Run("list gallery", ListGallery);
             Run("suggestion clicked", SuggestionClicked);
             Run("a drop from the system", SystemDrop);
             return failed;
@@ -201,6 +202,62 @@ namespace AtlasPlot.Avalonia.Tests
             text.SelectionStart = 1;
             text.SelectionEnd = 3;
             Check(text.SelectedText == "el", "a selection from code (" + text.SelectedText + ")");
+        }
+
+        private static void ListGallery()
+        {
+            var figure = new Figure();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            RibbonGallery gallery = ribbon.AddTab("Home").AddGroup("Scripts").AddGallery("Scripts");
+            gallery.ItemLayout = GalleryLayout.List;
+            var ran = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 9; i++)
+            {
+                RibbonGalleryItem item = gallery.Add("Script " + i);
+                item.Category = i == 4 ? "Mine" : i > 4 ? "Samples" : null;
+                item.OnClick = () => ran.Add(item.Text);
+            }
+            figure.AddAxes2D();
+            Action layout = () => { figure.Layout(640, 480); figure.Layout(640, 480); };
+            layout();
+            float top = ribbon.LastRect.Top;
+            for (float y = 30; y < ribbon.LastRect.Height - 24; y += 8)
+                for (float x = 20; x < 440; x += 50)
+                {
+                    Simulate.Click(figure.Input, new Pixel(x, top + y));
+                    layout();
+                }
+            Check(ran.Count == 6 && ran.Contains("Script 5") && !ran.Contains("Script 6"), "three columns of two lines in the ribbon (" + string.Join(", ", ran) + ")");
+            ran.Clear();
+            for (float y = 0; y < 220; y += 10)
+                for (float x = 20; x < 440; x += 50)
+                {
+                    ribbon.OpenGallery(gallery);
+                    layout();
+                    Simulate.Click(figure.Input, new Pixel(x, top + 30 + y));
+                }
+            Check(ran.Count == 9, "all of them in the open gallery, under their headings (" + ran.Count + ")");
+            ribbon.ClosePopup();
+            layout();
+
+            // the right button: the item's own menu, and what is added to every one
+            string chosen = null;
+            gallery.Items[0].ContextMenu.Add(new MenuItem("Own", () => chosen = "own"));
+            gallery.ItemMenuOpening += (s, e) => { RibbonGalleryItem item = e.Item; e.Items.Add(new MenuItem("Remove", () => gallery.Items.Remove(item))); };
+            ran.Clear();
+            var first = new Pixel(40, top + 45);
+            Simulate.RightClick(figure.Input, first);
+            ContextMenu menu = figure.Elements.OfType<ContextMenu>().Single();
+            Check(menu.Items.Count == 2 && ran.Count == 0, "a right click opens the menu and runs nothing");
+            Simulate.Click(figure.Input, menu.ItemRect("Own").Center);
+            Check(chosen == "own" && !figure.Elements.OfType<ContextMenu>().Any(), "its entry chosen");
+            ribbon.OpenGallery(gallery);
+            layout();
+            Simulate.RightClick(figure.Input, first);
+            menu = figure.Elements.OfType<ContextMenu>().Single();
+            Simulate.Click(figure.Input, menu.ItemRect("Remove").Center);
+            layout();
+            Check(gallery.Items.Count == 8 && !ribbon.IsPopupOpen, "removed from the open gallery, which closes (" + gallery.Items.Count + ")");
         }
 
         private static void GalleryButtons()
