@@ -253,10 +253,44 @@ namespace AtlasPlot.Examples.RibbonHost
             Pump(400);
             check(!host.IsPopupOpen, "closed when the form moves");
 
+            form.Close();
+            Mdi(check);
+
             text.AppendLine(failed == 0 ? "self test: all passed" : "self test: " + failed + " failed");
             File.WriteAllText(output, text.ToString());
-            form.Close();
             return failed == 0 ? 0 : 1;
+        }
+
+        // an MDI application: a ribbon on the parent above the children, and a ribbon in a child
+        private static void Mdi(Action<bool, string> check)
+        {
+            var parent = new Form { IsMdiContainer = true, Width = 900, Height = 600, StartPosition = FormStartPosition.Manual, Location = new Point(40, 40) };
+            var top = new WinForms.RibbonHost();
+            RibbonGallery gallery = top.Ribbon.AddTab("Home").AddGroup("Colors").AddGallery("Color");
+            for (int i = 0; i < 8; i++) gallery.Add("Item " + i);
+            parent.Controls.Add(top);
+            parent.Show();
+            var child = new Form { MdiParent = parent, Text = "Child", Width = 500, Height = 350 };
+            var inner = new WinForms.RibbonHost();
+            RibbonGallery childGallery = inner.Ribbon.AddTab("Child").AddGroup("Colors").AddGallery("Color");
+            for (int i = 0; i < 8; i++) childGallery.Add("Item " + i);
+            child.Controls.Add(new TreeView { Dock = DockStyle.Fill });
+            child.Controls.Add(inner);
+            child.Show();
+            Pump(600);
+            check(top.Height == top.RibbonHeight && top.Height > 60, "MDI: the parent's ribbon above the children: " + top.Height);
+            top.Ribbon.OpenGallery(gallery);
+            Pump(500);
+            check(top.IsPopupOpen, "MDI: the parent's gallery opens over the children");
+            top.ClosePopup();
+            Pump(300);
+            inner.Ribbon.OpenGallery(childGallery);
+            Pump(500);
+            check(inner.IsPopupOpen, "MDI: a child's ribbon opens its gallery");
+            inner.ClosePopup();
+            Pump(300);
+            check(!inner.IsPopupOpen, "MDI: and closes it");
+            parent.Close();
         }
 
         private static void Pump(int milliseconds)
