@@ -8,6 +8,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -42,6 +43,7 @@ namespace AtlasPlot.Controls
         private DateTime lastClickTime;
 
         /// <summary>The items (the top level of a tree).</summary>
+        [Content]
         public List<ViewItem> Items { get; } = new List<ViewItem>();
 
         /// <summary>The columns. None: one column, without a header.</summary>

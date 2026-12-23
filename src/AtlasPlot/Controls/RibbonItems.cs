@@ -4,6 +4,7 @@ using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using SkiaSharp;
 using Color = ScottPlot.Color;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -80,6 +81,9 @@ namespace AtlasPlot.Controls
     {
         private bool isChecked;
 
+        /// <summary>A button with no text yet, for a page.</summary>
+        public RibbonButton() : this("") { }
+
         /// <summary>A button showing <paramref name="text"/> and <paramref name="icon"/>.</summary>
         public RibbonButton(string text, IconSource icon = null, RibbonItemSize size = RibbonItemSize.Large)
         {
@@ -110,6 +114,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The menu of a drop-down or split button.</summary>
+        [Content]
         public List<MenuItem> Items { get; } = new List<MenuItem>();
 
         /// <summary>Raised when clicked (after a toggle flips and the command runs).</summary>
@@ -161,6 +166,9 @@ namespace AtlasPlot.Controls
     {
         private int selectedIndex = -1;
 
+        /// <summary>A gallery with no text yet, for a page: its items go inside it.</summary>
+        public RibbonGallery() : this("") { }
+
         /// <summary>A gallery named <paramref name="text"/> (shown when the ribbon is too narrow for its row).</summary>
         public RibbonGallery(string text, IconSource icon = null)
         {
@@ -169,6 +177,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The items.</summary>
+        [Content]
         public List<RibbonGalleryItem> Items { get; } = new List<RibbonGalleryItem>();
 
         /// <summary>The selected item's index, or -1.</summary>
@@ -270,6 +279,7 @@ namespace AtlasPlot.Controls
         public string KeyTip { get; set; }
 
         /// <summary>The items, in order.</summary>
+        [Content]
         public List<RibbonItem> Items { get; } = new List<RibbonItem>();
 
         /// <summary>
@@ -384,6 +394,7 @@ namespace AtlasPlot.Controls
         public RibbonContextualGroup Contextual { get; set; }
 
         /// <summary>The groups, left to right.</summary>
+        [Content]
         public List<RibbonGroup> Groups { get; } = new List<RibbonGroup>();
 
         internal bool IsShown { get { return IsVisible && (Contextual == null || Contextual.IsVisible); } }

@@ -156,6 +156,7 @@
     <Compile Include="Controls\Toasts.cs" />
     <Compile Include="Controls\ToggleSwitch.cs" />
     <Compile Include="Controls\Tooltips.cs" />
+    <Compile Include="Controls\UserControl.cs" />
     <Compile Include="Controls\ViewCube.cs" />
     <Compile Include="Controls\ViewItem.cs" />
     <Compile Include="Controls\WidgetTheme.cs" />
@@ -276,6 +277,10 @@
     <Compile Include="Skia\SvgTextOutlines.cs" />
     <Compile Include="Theme.cs" />
     <Compile Include="Triangulation\Delaunay2D.cs" />
+    <Compile Include="Xml\AxmlLoader.cs" />
+    <Compile Include="Xml\AxmlModel.cs" />
+    <Compile Include="Xml\ValueParsers.cs" />
+    <Compile Include="Xml\XmlAttributes.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

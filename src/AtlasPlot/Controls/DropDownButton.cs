@@ -6,6 +6,7 @@ using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -17,6 +18,9 @@ namespace AtlasPlot.Controls
     {
         private ContextMenu open;
 
+        /// <summary>A button with no text yet, for a page: its menu items go inside it.</summary>
+        public DropDownButton() : this("") { }
+
         /// <summary>A button showing <paramref name="text"/> that opens a menu of <paramref name="items"/>.</summary>
         public DropDownButton(string text, params MenuItem[] items) : base(text)
         {
@@ -25,6 +29,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The items of the menu.</summary>
+        [Content]
         public List<MenuItem> MenuItems { get; private set; }
 
         /// <summary>The look of the menu.</summary>

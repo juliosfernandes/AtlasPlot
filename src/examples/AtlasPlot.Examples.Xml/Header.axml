@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A control of its own: a UserControl page, used in MainWindow.axml as <local:Header /> -->
+<UserControl xmlns="https://github.com/juliosfernandes/AtlasPlot"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://github.com/juliosfernandes/AtlasPlot atlasplot.xsd"
+             x:Class="AtlasPlot.Examples.Xml.Header"
+             Padding="8" Background="#EEF2FF">
+  <TextBlock x:Name="title" FontWeight="Bold" Text="{Binding Name, StringFormat='Signal: {0}'}" />
+</UserControl>

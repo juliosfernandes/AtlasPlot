@@ -50,6 +50,13 @@ jobs:
           foreach ($lib in 'AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms') {
             if (-not (Test-Path "src/$lib/bin/Release/$lib.xml")) { throw "missing $lib.xml" }
           }
+      # the example whose figure is written in XML: AtlasPlot.Build compiled its pages in the build above
+      - name: A figure written in XML
+        shell: pwsh
+        run: |
+          $p = Start-Process src/examples/AtlasPlot.Examples.Xml/bin/Release/AtlasPlot.Examples.Xml.exe -ArgumentList "--selftest", "$PWD\xml-selftest.txt" -Wait -PassThru
+          Get-Content xml-selftest.txt
+          if ($p.ExitCode -ne 0) { throw "the XML example failed" }
       - name: Native Skia and HarfBuzz libraries in the demo output
         shell: pwsh
         run: |
@@ -166,7 +173,7 @@ jobs:
       # recipe, while the mouse crosses it, must have the pixels of the whole figure drawn again
       - name: Partial redraws (timing and pixels)
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- redraw
-      - name: Drag and drop, splitters
+      - name: Drag and drop, splitters, bindings, pages in XML
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- dragdrop
       # the video export, stage by stage (animation, drawing, reading the pixels, encoding), with the file sizes
       - name: Video export benchmark

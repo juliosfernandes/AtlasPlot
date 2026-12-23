@@ -10,6 +10,7 @@ using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using PixelRect = ScottPlot.PixelRect;
 using PixelSize = ScottPlot.PixelSize;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -438,6 +439,7 @@ namespace AtlasPlot.Controls
     public class Border : Panel
     {
         /// <summary>The element inside.</summary>
+        [Content]
         public FigureElement Child
         {
             get { return Children.Count > 0 ? Children[0] : null; }

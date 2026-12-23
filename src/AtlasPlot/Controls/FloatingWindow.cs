@@ -25,6 +25,9 @@ namespace AtlasPlot.Controls
         private int hoverButton = -1;   // 0 collapse, 1 close
         private static int topZ = 500;
 
+        /// <summary>A window with no title yet, for a page.</summary>
+        public FloatingWindow() : this("") { }
+
         /// <summary>A window titled <paramref name="title"/> at (<paramref name="x"/>, <paramref name="y"/>), <paramref name="width"/> × <paramref name="height"/> pixels (0 or NaN: as high as its controls want).</summary>
         public FloatingWindow(string title, float x = 20, float y = 20, float width = 260, float height = 300)
         {

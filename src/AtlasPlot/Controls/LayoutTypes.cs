@@ -26,6 +26,18 @@ namespace AtlasPlot.Controls
 
         /// <summary>A number is the same thickness on every side.</summary>
         public static implicit operator Thickness(float uniform) { return new Thickness(uniform); }
+
+        /// <summary>A thickness written in a page: "4" (all sides), "8,4" (horizontal, vertical) or "1,2,3,4" (left, top, right, bottom).</summary>
+        public static Thickness Parse(string text)
+        {
+            string[] parts = (text ?? "").Split(new[] { ',', ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            var v = new float[parts.Length];
+            for (int i = 0; i < parts.Length; i++) v[i] = float.Parse(parts[i], System.Globalization.CultureInfo.InvariantCulture);
+            if (v.Length == 1) return new Thickness(v[0]);
+            if (v.Length == 2) return new Thickness(v[0], v[1]);
+            if (v.Length == 4) return new Thickness(v[0], v[1], v[2], v[3]);
+            throw new System.FormatException("A thickness is 1, 2 or 4 numbers: \"" + text + "\".");
+        }
     }
 
     /// <summary>How an element sits across the room its panel gives it.</summary>

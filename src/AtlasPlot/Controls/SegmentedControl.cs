@@ -9,6 +9,7 @@ using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -123,6 +124,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The texts of the segments.</summary>
+        [Content]
         public List<string> Items { get; private set; }
 
         /// <summary>The look.</summary>

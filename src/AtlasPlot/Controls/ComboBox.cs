@@ -5,6 +5,7 @@ using AtlasPlot.Skia;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -26,6 +27,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The options, in order.</summary>
+        [Content]
         public List<string> Items { get; private set; }
 
         /// <summary>Shown when nothing is chosen.</summary>

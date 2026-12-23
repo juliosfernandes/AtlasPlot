@@ -8,6 +8,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -51,6 +52,9 @@ namespace AtlasPlot.Controls
         private MenuItem pressedItem;
         private PixelRect arrangedFor;
 
+        /// <summary>A menu with no items yet, for a page: they go inside it.</summary>
+        public ContextMenu() : this(new MenuItem[0]) { }
+
         /// <summary>A menu of <paramref name="items"/> (not shown yet: see <see cref="Show(Figure, IEnumerable{MenuItem}, Pixel, MenuStyle)"/>).</summary>
         public ContextMenu(IEnumerable<MenuItem> items, MenuStyle style = null)
         {
@@ -61,6 +65,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The items.</summary>
+        [Content]
         public List<MenuItem> Items { get; private set; }
 
         /// <summary>The look.</summary>
