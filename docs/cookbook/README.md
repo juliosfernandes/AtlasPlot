@@ -2,7 +2,7 @@
 
 # Cookbook
 
-262 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+265 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -266,6 +266,7 @@
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-view-mode-and-json"><img src="../images/cookbook/shapes-view-mode-and-json.png" width="250" alt="View mode, JSON and locked shapes"><br><sub>View mode, JSON and locked shapes</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-draw-curve"><img src="../images/cookbook/shapes-draw-curve.png" width="250" alt="Draw a curve"><br><sub>Draw a curve</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-draw-freeform"><img src="../images/cookbook/shapes-draw-freeform.png" width="250" alt="Draw a freeform"><br><sub>Draw a freeform</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-elbow-connectors"><img src="../images/cookbook/shapes-elbow-connectors.png" width="250" alt="Elbow connectors"><br><sub>Elbow connectors</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-edit-points-recipe"><img src="../images/cookbook/shapes-edit-points-recipe.png" width="250" alt="Edit points"><br><sub>Edit points</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-points-context-menu"><img src="../images/cookbook/shapes-points-context-menu.png" width="250" alt="The points' context menu"><br><sub>The points' context menu</sub></a></td></tr>
 <tr><td align="center" valign="top"><a href="shapes.md#shapes-gallery"><img src="../images/cookbook/shapes-gallery.png" width="250" alt="The shape gallery"><br><sub>The shape gallery</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-scribble"><img src="../images/cookbook/shapes-scribble.png" width="250" alt="Scribble"><br><sub>Scribble</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-pictures"><img src="../images/cookbook/shapes-pictures.png" width="250" alt="Pictures"><br><sub>Pictures</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="shapes.md#shapes-own-shape"><img src="../images/cookbook/shapes-own-shape.png" width="250" alt="A shape of your own"><br><sub>A shape of your own</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-outline-shapes"><img src="../images/cookbook/shapes-outline-shapes.png" width="250" alt="A shape from an outline"><br><sub>A shape from an outline</sub></a></td><td align="center" valign="top"><a href="shapes.md#shapes-own-tool"><img src="../images/cookbook/shapes-own-tool.png" width="250" alt="A tool of your own"><br><sub>A tool of your own</sub></a></td></tr>
 </table>
 
 ## [Icons](icons.md)
