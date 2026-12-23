@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SkiaSharp;
 using Coordinates = ScottPlot.Coordinates;
 using Pixel = ScottPlot.Pixel;
@@ -78,9 +79,12 @@ namespace AtlasPlot.Shapes
             Start = state.Start;
             End = state.End;
             Text = state.Text ?? "";
+            for (int i = 0; i < Adjustments.Length && i < state.Adjustments.Length; i++) Adjustments[i] = state.Adjustments[i];
+            ReadData(state.Data != null ? state.Data.Clone() : new ShapeData());
         }
 
-        internal override ShapeFrame GetFrame(ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override ShapeFrame GetFrame(ShapeMap map)
         {
             Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
             float dx = b.X - a.X, dy = b.Y - a.Y;
@@ -88,7 +92,8 @@ namespace AtlasPlot.Shapes
                                   (float)(Math.Atan2(dy, dx) * 180 / Math.PI), false, false);
         }
 
-        internal override void SetFrame(ShapeFrame frame, ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override void SetFrame(ShapeFrame frame, ShapeMap map)
         {
             double a = frame.Rotation * Math.PI / 180;
             float hx = (float)(Math.Cos(a) * frame.Width / 2), hy = (float)(Math.Sin(a) * frame.Width / 2);
@@ -96,7 +101,8 @@ namespace AtlasPlot.Shapes
             End = map.ToUnits(new Pixel(frame.Center.X + hx, frame.Center.Y + hy), Units);
         }
 
-        internal override void MoveBy(Pixel delta, ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override void MoveBy(Pixel delta, ShapeMap map)
         {
             Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
             Start = map.ToUnits(new Pixel(a.X + delta.X, a.Y + delta.Y), Units);
@@ -110,13 +116,21 @@ namespace AtlasPlot.Shapes
             path.LineTo(hw, 0);
         }
 
+        /// <inheritdoc/>
+        protected internal override void SetPoints(IReadOnlyList<Pixel> points, bool closed, ShapeMap map)
+        {
+            Start = map.ToUnits(points[0], Units);
+            End = map.ToUnits(points[points.Count - 1], Units);
+        }
+
         /// <summary>The points of the line on screen, from <see cref="Start"/> to <see cref="End"/>.</summary>
-        internal virtual Pixel[] Points(ShapeMap map)
+        protected internal virtual Pixel[] Points(ShapeMap map)
         {
             return new[] { map.ToPixel(Start, Units), map.ToPixel(End, Units) };
         }
 
-        internal override SKPath OutlineOnScreen(ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override SKPath OutlineOnScreen(ShapeMap map)
         {
             Pixel[] p = Points(map);
             var path = new SKPath();
@@ -125,7 +139,8 @@ namespace AtlasPlot.Shapes
             return path;
         }
 
-        internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
+        /// <inheritdoc/>
+        protected internal override void Draw(SKCanvas canvas, ShapeMap map, bool text)
         {
             Pixel[] p = Points(map);
             if (!LineStyle.IsVisible || LineStyle.Width <= 0 || p.Length < 2) return;
@@ -147,6 +162,7 @@ namespace AtlasPlot.Shapes
                 DrawCap(canvas, StartCap, p[0], p[1], size, fill);
                 DrawCap(canvas, EndCap, p[n - 1], p[n - 2], size, fill);
             }
+            DrawDetails(canvas, GetFrame(map));
         }
 
         private static Pixel Shorten(Pixel tip, Pixel other, float by)
@@ -200,20 +216,23 @@ namespace AtlasPlot.Shapes
             set { Adjustments[0] = value; }
         }
 
-        internal override Pixel[] Points(ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override Pixel[] Points(ShapeMap map)
         {
             Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
             float x = (float)(a.X + (b.X - a.X) * Bend);
             return new[] { a, new Pixel(x, a.Y), new Pixel(x, b.Y), b };
         }
 
-        internal override Pixel[] AdjustHandlesOnScreen(ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override Pixel[] AdjustHandlesOnScreen(ShapeMap map)
         {
             Pixel[] p = Points(map);
             return new[] { new Pixel(p[1].X, (p[1].Y + p[2].Y) / 2) };
         }
 
-        internal override void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
+        /// <inheritdoc/>
+        protected internal override void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
         {
             Pixel a = map.ToPixel(Start, Units), b = map.ToPixel(End, Units);
             if (Math.Abs(b.X - a.X) >= 1) Bend = (pixel.X - a.X) / (b.X - a.X);

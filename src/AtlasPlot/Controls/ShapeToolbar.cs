@@ -89,6 +89,7 @@ namespace AtlasPlot.Controls
         private sealed class Item
         {
             public ShapeTool? Tool;
+            public ShapeToolDefinition Own;   // with Tool = Custom
             public ShapeToolbarCommand? Command;
             public bool GroupStart;
         }
@@ -109,14 +110,35 @@ namespace AtlasPlot.Controls
             ShapeTool.BlockArrow, ShapeTool.Callout,
         };
 
-        /// <summary>A panel for <paramref name="layer"/> with <paramref name="tools"/> (none given: <see cref="AllTools"/>).</summary>
+        /// <summary>A panel for <paramref name="layer"/> with <paramref name="tools"/> (none given: <see cref="AllTools"/>, and those of <see cref="ShapeRegistry.Tools"/>).</summary>
         public ShapeToolbar(ShapeLayer layer, params ShapeTool[] tools)
         {
             Layer = layer ?? throw new ArgumentNullException(nameof(layer));
             foreach (ShapeTool t in tools == null || tools.Length == 0 ? AllTools : tools)
                 items.Add(new Item { Tool = t, GroupStart = t == ShapeTool.Line || t == ShapeTool.Rectangle || t == ShapeTool.TextBox || t == ShapeTool.BlockArrow });
+            if (tools == null || tools.Length == 0)
+            {
+                bool first = true;
+                foreach (ShapeToolDefinition own in ShapeRegistry.Tools)
+                {
+                    items.Add(new Item { Tool = ShapeTool.Custom, Own = own, GroupStart = first || own.StartsGroup });
+                    first = false;
+                }
+            }
             ShowCommands = true;
         }
+
+        /// <summary>Adds the button of a tool of the application's own after the others.</summary>
+        public void AddTool(ShapeToolDefinition tool)
+        {
+            if (tool == null) throw new ArgumentNullException(nameof(tool));
+            int last = items.FindLastIndex(i => i.Tool.HasValue);
+            items.Insert(last + 1, new Item { Tool = ShapeTool.Custom, Own = tool, GroupStart = tool.StartsGroup || last >= 0 && items[last].Own == null });
+            Invalidate();
+        }
+
+        /// <summary>The tools of the application's own, in the order of their buttons.</summary>
+        public IReadOnlyList<ShapeToolDefinition> CustomTools { get { return items.Where(i => i.Own != null).Select(i => i.Own).ToList(); } }
 
         /// <summary>
         /// Puts a panel of every tool in the top left corner of the data area of <paramref name="axes"/> (as a column of
@@ -130,11 +152,20 @@ namespace AtlasPlot.Controls
             return toolbar;
         }
 
+        /// <summary>The same with <paramref name="tools"/> only (none given: every tool).</summary>
+        public static ShapeToolbar AddTo(Axes2D axes, int columns, params ShapeTool[] tools)
+        {
+            if (axes == null) throw new ArgumentNullException(nameof(axes));
+            var toolbar = new ShapeToolbar(axes.Shapes, tools) { Columns = columns };
+            axes.AddHosted(toolbar, new DataAreaCorner(axes, 6));
+            return toolbar;
+        }
+
         /// <summary>The shapes it draws in.</summary>
         public ShapeLayer Layer { get; private set; }
 
-        /// <summary>The tools, in the order of the buttons.</summary>
-        public IReadOnlyList<ShapeTool> Tools { get { return items.Where(i => i.Tool.HasValue).Select(i => i.Tool.Value).ToList(); } }
+        /// <summary>The library's tools, in the order of the buttons (see <see cref="CustomTools"/> for the others).</summary>
+        public IReadOnlyList<ShapeTool> Tools { get { return items.Where(i => i.Tool.HasValue && i.Own == null).Select(i => i.Tool.Value).ToList(); } }
 
         /// <summary>Shows the undo, redo and delete buttons after the tools (true by default).</summary>
         public bool ShowCommands
@@ -174,7 +205,7 @@ namespace AtlasPlot.Controls
         public ShapeToolbarStyle Style { get { return styleValue; } set { SetProperty(ref styleValue, value); } }
         private ShapeToolbarStyle styleValue = ShapeToolbarStyle.Light();
 
-        /// <summary>A button was clicked: its tool (or null for a command) is in use.</summary>
+        /// <summary>The button of a tool was clicked: the tool in use (for one of the application's own <see cref="ShapeTool.Custom"/>, and <see cref="ShapeLayer.CustomTool"/> says which).</summary>
         public event EventHandler<ShapeTool> ToolChosen;
 
         #region layout
@@ -244,6 +275,24 @@ namespace AtlasPlot.Controls
             return new PixelRect(0, 0, 0, 0);
         }
 
+        /// <summary>Where the button of a tool of the application's own is, in figure pixels, as last laid out (empty if it has none).</summary>
+        public PixelRect ButtonRect(ShapeToolDefinition tool)
+        {
+            List<SKRect> cells = Cells(LastRect);
+            for (int i = 0; i < items.Count; i++)
+                if (tool != null && items[i].Own == tool) return new PixelRect(cells[i].Left, cells[i].Right, cells[i].Bottom, cells[i].Top);
+            return new PixelRect(0, 0, 0, 0);
+        }
+
+        // whether its tool is the one in use
+        private bool InUse(Item item) { return item.Tool.HasValue && Layer.Tool == item.Tool.Value && (item.Own == null || item.Own == Layer.CustomTool); }
+
+        private void Use(Item item)
+        {
+            if (item.Own != null) Layer.CustomTool = item.Own;
+            else Layer.Tool = item.Tool.Value;
+        }
+
         private int ItemAt(Pixel p)
         {
             List<SKRect> cells = Cells(LastRect);
@@ -302,17 +351,17 @@ namespace AtlasPlot.Controls
             if (twice && tool != ShapeTool.Select)
             {
                 // a double click locks the tool, for several shapes in a row
-                Layer.Tool = tool;
+                Use(item);
                 Layer.KeepTool = true;
             }
-            else if (Layer.Tool == tool && tool != ShapeTool.Select)
+            else if (InUse(item) && tool != ShapeTool.Select)
             {
                 Layer.Tool = ShapeTool.Select;
                 Layer.KeepTool = false;
             }
             else
             {
-                Layer.Tool = tool;
+                Use(item);
                 Layer.KeepTool = false;
             }
             if (Layer.Mode != ShapeLayerMode.Edit) Layer.Mode = ShapeLayerMode.Edit;
@@ -342,6 +391,7 @@ namespace AtlasPlot.Controls
                     default: return "Delete";
                 }
             }
+            if (item.Own != null) return item.Own.Name + (InUse(item) && Layer.KeepTool ? " (locked)" : "");
             string name = item.Tool.Value.ToString();
             var words = new System.Text.StringBuilder();
             for (int i = 0; i < name.Length; i++)
@@ -375,7 +425,7 @@ namespace AtlasPlot.Controls
             {
                 SKRect c = cells[i];
                 Item item = items[i];
-                bool on = item.Tool.HasValue && Layer.Tool == item.Tool.Value;
+                bool on = InUse(item);
                 var cell = SKRect.Create(c.Left + 1, c.Top + 1, c.Width - 2, c.Height - 2);
                 if (on)
                 {
@@ -388,6 +438,12 @@ namespace AtlasPlot.Controls
                 bool enabled = IsEnabled && (!item.Command.HasValue || CommandEnabled(item.Command.Value));
                 var icon = SKRect.Inflate(c, -6, -6);
                 IconSource custom;
+                if (item.Own != null)
+                {
+                    if (item.Own.Icon != null) item.Own.Icon.Draw(canvas, icon, enabled ? st.IconLine : st.DisabledLine, enabled);
+                    else DrawOwnIcon(canvas, item.Own, icon, st, enabled);
+                    continue;
+                }
                 if (item.Tool.HasValue && toolIcons.TryGetValue(item.Tool.Value, out custom)
                     || item.Command.HasValue && commandIcons.TryGetValue(item.Command.Value, out custom))
                     custom.Draw(canvas, icon, enabled ? st.IconLine : st.DisabledLine, enabled);
@@ -411,6 +467,21 @@ namespace AtlasPlot.Controls
         private static SKPaint Line(Color c, float width = 1.3f)
         {
             return new SKPaint { Color = Sk(c), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeJoin = SKStrokeJoin.Round, StrokeCap = SKStrokeCap.Round };
+        }
+
+        private static void DrawOwnIcon(SKCanvas canvas, ShapeToolDefinition tool, SKRect r, ShapeToolbarStyle st, bool enabled)
+        {
+            Shape2D shape = tool.CreateShape();
+            using (SKPaint line = Line(enabled ? st.IconLine : st.DisabledLine))
+            using (var fill = new SKPaint { Color = Sk(st.IconFill), IsAntialias = true })
+            using (var path = new SKPath())
+            {
+                shape.AddOutline(path, r.Width / 2, r.Height / 2);
+                path.Offset(r.MidX, r.MidY);
+                if (shape is LineShape) path.Transform(SKMatrix.CreateRotationDegrees(-45, r.MidX, r.MidY));
+                else if (shape.FillStyle.IsVisible) canvas.DrawPath(path, fill);
+                canvas.DrawPath(path, line);
+            }
         }
 
         // each tool's button shows the shape itself, drawn by its own geometry

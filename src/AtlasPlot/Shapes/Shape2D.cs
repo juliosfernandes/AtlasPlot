@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Controls;
+using AtlasPlot.Interactivity;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using Coordinates = ScottPlot.Coordinates;
@@ -114,6 +115,95 @@ namespace AtlasPlot.Shapes
         /// <summary>True when a click inside the shape hits it even without a fill (a text box).</summary>
         protected virtual bool HitsInside { get { return false; } }
 
+        /// <summary>False: the mouse and the arrow keys do not move it.</summary>
+        public virtual bool CanMove { get { return true; } }
+
+        /// <summary>False: it has no handles that resize it.</summary>
+        public virtual bool CanResize { get { return true; } }
+
+        /// <summary>False: it has no handle that turns it.</summary>
+        public virtual bool CanRotate { get { return true; } }
+
+        /// <summary>True: the corner handles keep its proportions, unless Shift is held (as a picture).</summary>
+        public virtual bool KeepsProportions { get { return false; } }
+
+        /// <summary>False: its context menu does not offer to edit its points, which would turn it into a <see cref="PathShape"/>.</summary>
+        public virtual bool CanEditPoints { get { return true; } }
+
+        #region a shape of your own: its handles, gestures and data
+
+        /// <summary>
+        /// Handles of its own, shown while it is selected, in local pixels (see <see cref="AddOutline"/>). They must be the same ones,
+        /// in the same order, while one is dragged.
+        /// </summary>
+        protected internal virtual IReadOnlyList<ShapeHandle> GetHandles(float hw, float hh) { return new ShapeHandle[0]; }
+
+        /// <summary>
+        /// The mouse drags one of <see cref="GetHandles"/> (<see cref="ShapeGesture.Handle"/>). Each step starts from the shape as it
+        /// was when the button was pressed: set its values from where the mouse is. The whole drag is one step of undo.
+        /// </summary>
+        protected internal virtual void OnHandleDragged(ShapeGesture g) { }
+
+        /// <summary>
+        /// The left button is pressed on the shape. True to take the drag, which then calls <see cref="OnDragged"/> and
+        /// <see cref="OnReleased"/> instead of moving the shape. Only decide here: change the shape in those.
+        /// </summary>
+        protected internal virtual bool OnPressed(ShapeGesture g) { return false; }
+
+        /// <summary>A step of a drag taken by <see cref="OnPressed"/>, from the shape as it was when the button was pressed.</summary>
+        protected internal virtual void OnDragged(ShapeGesture g) { }
+
+        /// <summary>The end of a gesture taken by <see cref="OnPressed"/>, after the last <see cref="OnDragged"/>; without a drag, a click.</summary>
+        protected internal virtual void OnReleased(ShapeGesture g) { }
+
+        /// <summary>A double click on the shape, or on one of its handles. True if it did something: a step of undo; false to type in the shape as usual.</summary>
+        protected internal virtual bool OnDoubleClick(ShapeGesture g) { return false; }
+
+        /// <summary>A key pressed while only this shape is selected. True if it did something: a step of undo.</summary>
+        protected internal virtual bool OnKey(Key key, Modifiers modifiers) { return false; }
+
+        /// <summary>The cursor over the shape, at local pixels, or null for the usual one.</summary>
+        protected internal virtual FigureCursor? GetCursor(Pixel local, float hw, float hh) { return null; }
+
+        /// <summary>Adds to its context menu. Changes go inside <see cref="ShapeLayer.Edit"/>, to be undone.</summary>
+        protected internal virtual void AddMenuItems(IList<MenuItem> items, ShapeGesture g) { }
+
+        /// <summary>
+        /// Writes what the shape keeps of its own, for JSON, copies and undo: every value, each time. Not what
+        /// <see cref="Shape2D"/> has (box, style, text, <see cref="Adjustments"/>).
+        /// </summary>
+        protected internal virtual void WriteData(ShapeData data) { }
+
+        /// <summary>Reads what <see cref="WriteData"/> wrote, with a fallback for each value that may be missing.</summary>
+        protected internal virtual void ReadData(ShapeData data) { }
+
+        /// <summary>
+        /// Another shape of the same class, for a copy; its values are set afterwards. By default from its constructor without
+        /// parameters, or as registered (<see cref="ShapeRegistry"/>).
+        /// </summary>
+        protected internal virtual Shape2D CreateNew()
+        {
+            Shape2D made = ShapeRegistry.Create(Kind);
+            if (made != null && made.GetType() == GetType()) return made;
+            try { return (Shape2D)Activator.CreateInstance(GetType()); }
+            catch (MissingMethodException)
+            {
+                throw new InvalidOperationException(GetType().Name + " cannot be copied: give it a constructor without parameters, register its kind, or override CreateNew");
+            }
+        }
+
+        /// <summary>
+        /// Places the shape through <paramref name="points"/> (figure pixels), for a tool that draws by points
+        /// (<see cref="ShapeToolGesture.Points"/>). By default its box is their bounds.
+        /// </summary>
+        protected internal virtual void SetPoints(IReadOnlyList<Pixel> points, bool closed, ShapeMap map)
+        {
+            float left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
+            SetFrame(new ShapeFrame(new Pixel((left + right) / 2, (top + bottom) / 2), Math.Max(1, right - left), Math.Max(1, bottom - top), 0, false, false), map);
+        }
+
+        #endregion
+
         #region geometry, in local pixels
 
         /// <summary>
@@ -146,7 +236,7 @@ namespace AtlasPlot.Shapes
             return new ShapeState
             {
                 Center = Center, Width = Width, Height = Height, Rotation = Rotation, FlipH = FlipH, FlipV = FlipV,
-                Adjustments = (double[])Adjustments.Clone(), Text = Text,
+                Adjustments = (double[])Adjustments.Clone(), Text = Text, Data = OwnData(),
             };
         }
 
@@ -156,17 +246,26 @@ namespace AtlasPlot.Shapes
             Center = state.Center; Width = state.Width; Height = state.Height; Rotation = state.Rotation;
             FlipH = state.FlipH; FlipV = state.FlipV; Text = state.Text ?? "";
             for (int i = 0; i < Adjustments.Length && i < state.Adjustments.Length; i++) Adjustments[i] = state.Adjustments[i];
+            ReadData(state.Data != null ? state.Data.Clone() : new ShapeData());
+        }
+
+        // null when it has none
+        internal ShapeData OwnData()
+        {
+            var data = new ShapeData();
+            WriteData(data);
+            return data.Count > 0 ? data.Clone() : null;
         }
 
         /// <summary>The box on screen now (needs a mapping).</summary>
-        internal virtual ShapeFrame GetFrame(ShapeMap map)
+        protected internal virtual ShapeFrame GetFrame(ShapeMap map)
         {
             return new ShapeFrame(map.ToPixel(Center, Units), (float)Math.Abs(Width * map.PixelsPerX(Units)),
                                   (float)Math.Abs(Height * map.PixelsPerY(Units)), (float)Rotation, FlipH, FlipV);
         }
 
         /// <summary>Sets the box from where it is on screen.</summary>
-        internal virtual void SetFrame(ShapeFrame frame, ShapeMap map)
+        protected internal virtual void SetFrame(ShapeFrame frame, ShapeMap map)
         {
             Center = map.ToUnits(frame.Center, Units);
             Width = frame.Width / Math.Abs(map.PixelsPerX(Units));
@@ -177,7 +276,7 @@ namespace AtlasPlot.Shapes
         }
 
         /// <summary>Moves the shape by <paramref name="delta"/> pixels on screen.</summary>
-        internal virtual void MoveBy(Pixel delta, ShapeMap map)
+        protected internal virtual void MoveBy(Pixel delta, ShapeMap map)
         {
             ShapeFrame f = GetFrame(map);
             f.Center = new Pixel(f.Center.X + delta.X, f.Center.Y + delta.Y);
@@ -199,10 +298,10 @@ namespace AtlasPlot.Shapes
         }
 
         /// <summary>The outline in figure pixels with <paramref name="map"/>.</summary>
-        internal virtual SKPath OutlineOnScreen(ShapeMap map) { return Outline(GetFrame(map)); }
+        protected internal virtual SKPath OutlineOnScreen(ShapeMap map) { return Outline(GetFrame(map)); }
 
         /// <summary>The yellow handles in figure pixels.</summary>
-        internal virtual Pixel[] AdjustHandlesOnScreen(ShapeMap map)
+        protected internal virtual Pixel[] AdjustHandlesOnScreen(ShapeMap map)
         {
             ShapeFrame f = GetFrame(map);
             Pixel[] local = GetAdjustHandles(f.Width / 2, f.Height / 2);
@@ -210,7 +309,7 @@ namespace AtlasPlot.Shapes
         }
 
         /// <summary>Moves yellow handle <paramref name="index"/> to <paramref name="pixel"/> (figure pixels).</summary>
-        internal virtual void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
+        protected internal virtual void AdjustOnScreen(int index, Pixel pixel, ShapeMap map)
         {
             ShapeFrame f = GetFrame(map);
             Pixel l = f.ToLocal(pixel);
@@ -234,20 +333,48 @@ namespace AtlasPlot.Shapes
         }
 
         /// <summary>Draws the shape with <paramref name="map"/> (the axes' last render), with its text or not.</summary>
-        internal virtual void Draw(SKCanvas canvas, ShapeMap map, bool text)
+        protected internal virtual void Draw(SKCanvas canvas, ShapeMap map, bool text)
         {
             ShapeFrame frame = GetFrame(map);
             using (SKPath path = Outline(frame))
             {
-                if (FillStyle.IsVisible && FillStyle.Color.A > 0)
-                    using (var fill = new SKPaint { Color = Sk(FillStyle.Color), IsAntialias = true, Style = SKPaintStyle.Fill })
-                        canvas.DrawPath(path, fill);
-                if (LineStyle.IsVisible && LineStyle.Width > 0 && LineStyle.Color.A > 0)
-                    using (var paint = ScottPlot.Paint.NewDisposablePaint())
-                        LineStyle.Render(canvas, path, paint);
+                DrawBody(canvas, path);
             }
+            DrawDetails(canvas, frame);
             if (text && HasText && !string.IsNullOrEmpty(Text)) DrawText(canvas, frame, Text);
         }
+
+        /// <summary>Draws the fill and the line of <paramref name="outline"/> (figure pixels). Override it to paint the shape another way.</summary>
+        protected virtual void DrawBody(SKCanvas canvas, SKPath outline)
+        {
+            if (FillStyle.IsVisible && FillStyle.Color.A > 0)
+                using (var fill = new SKPaint { Color = Sk(FillStyle.Color), IsAntialias = true, Style = SKPaintStyle.Fill })
+                    canvas.DrawPath(outline, fill);
+            if (LineStyle.IsVisible && LineStyle.Width > 0 && LineStyle.Color.A > 0)
+                using (var paint = ScottPlot.Paint.NewDisposablePaint())
+                    LineStyle.Render(canvas, outline, paint);
+        }
+
+        /// <summary>
+        /// Draws what the shape has besides its outline, over it and under its text: the canvas is in local pixels (see
+        /// <see cref="AddOutline"/>), turned and flipped with the shape.
+        /// </summary>
+        protected virtual void DrawDetails(SKCanvas canvas, float hw, float hh) { }
+
+        internal void DrawDetails(SKCanvas canvas, ShapeFrame frame)
+        {
+            int saved = canvas.Save();
+            SKMatrix toWorld = frame.LocalToWorld();
+            canvas.Concat(ref toWorld);
+            DrawDetails(canvas, frame.Width / 2, frame.Height / 2);
+            canvas.RestoreToCount(saved);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="local"/> (local pixels) is on the shape, or null for the usual test: inside its outline if it is
+        /// filled, or within <paramref name="tolerance"/> pixels of its line.
+        /// </summary>
+        protected virtual bool? HitsShape(Pixel local, float hw, float hh, float tolerance) { return null; }
 
         internal static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
 
@@ -320,7 +447,8 @@ namespace AtlasPlot.Shapes
             }
         }
 
-        internal void DrawText(SKCanvas canvas, ShapeFrame frame, string text)
+        /// <summary>Draws <paramref name="text"/> wrapped in the shape's text rectangle, in its <see cref="LabelStyle"/>.</summary>
+        protected internal void DrawText(SKCanvas canvas, ShapeFrame frame, string text)
         {
             List<TextLine> lines = LayoutText(frame, text);
             canvas.Save();
@@ -336,6 +464,8 @@ namespace AtlasPlot.Shapes
         {
             if (!IsVisible || lastMap == null) return null;
             ShapeFrame frame = GetFrame(lastMap);
+            bool? own = HitsShape(frame.ToShape(pixel), frame.Width / 2, frame.Height / 2, tolerance);
+            if (own.HasValue) return own.Value ? new HitTestResult(this, 0, map(frame.Center), 0) { Tag = "body" } : null;
             using (SKPath path = OutlineOnScreen(lastMap))
             {
                 bool inside = (HitsInside || (FillStyle.IsVisible && FillStyle.Color.A > 0)) && path.Contains(pixel.X, pixel.Y);
@@ -378,13 +508,28 @@ namespace AtlasPlot.Shapes
     }
 
     /// <summary>A shape's box on screen: center, size and rotation in figure pixels.</summary>
-    internal struct ShapeFrame
+    public struct ShapeFrame
     {
-        public Pixel Center;
-        public float Width, Height, Rotation;
-        public bool FlipH, FlipV;
+        /// <summary>The center, in figure pixels.</summary>
+        public Pixel Center { get; set; }
 
-        public ShapeFrame(Pixel center, float width, float height, float rotation, bool flipH, bool flipV)
+        /// <summary>The width, in pixels.</summary>
+        public float Width { get; set; }
+
+        /// <summary>The height, in pixels.</summary>
+        public float Height { get; set; }
+
+        /// <summary>Degrees, clockwise.</summary>
+        public float Rotation { get; set; }
+
+        /// <summary>Mirrored left to right.</summary>
+        public bool FlipH { get; set; }
+
+        /// <summary>Mirrored top to bottom.</summary>
+        public bool FlipV { get; set; }
+
+        /// <summary>A box.</summary>
+        public ShapeFrame(Pixel center, float width, float height, float rotation, bool flipH, bool flipV) : this()
         {
             Center = center; Width = width; Height = height; Rotation = rotation; FlipH = flipH; FlipV = flipV;
         }
@@ -403,12 +548,24 @@ namespace AtlasPlot.Shapes
             return SKMatrix.Concat(SKMatrix.CreateTranslation(Center.X, Center.Y), SKMatrix.CreateRotationDegrees(Rotation));
         }
 
+        /// <summary>From local pixels, without the flips, to figure pixels.</summary>
         public Pixel ToWorld(Pixel local)
         {
             SKPoint p = LocalToWorldUnflipped().MapPoint(local.X, local.Y);
             return new Pixel(p.X, p.Y);
         }
 
+        /// <summary>From figure pixels to those of <see cref="Shape2D.AddOutline"/>: before rotation and flips.</summary>
+        public Pixel ToShape(Pixel world)
+        {
+            Pixel l = ToLocal(world);
+            return new Pixel(FlipH ? -l.X : l.X, FlipV ? -l.Y : l.Y);
+        }
+
+        /// <summary>From the pixels of <see cref="Shape2D.AddOutline"/> to figure pixels.</summary>
+        public Pixel FromShape(Pixel local) { return ToWorld(new Pixel(FlipH ? -local.X : local.X, FlipV ? -local.Y : local.Y)); }
+
+        /// <summary>From figure pixels to local pixels, without the flips.</summary>
         public Pixel ToLocal(Pixel world)
         {
             double a = -Rotation * Math.PI / 180, dx = world.X - Center.X, dy = world.Y - Center.Y;
@@ -417,27 +574,31 @@ namespace AtlasPlot.Shapes
     }
 
     /// <summary>Between a shape's units and figure pixels, with the axes' last render.</summary>
-    internal sealed class ShapeMap
+    public sealed class ShapeMap
     {
         private readonly ScottPlot.IAxes axes;
         private readonly PixelRect data;
 
-        public ShapeMap(ScottPlot.IAxes axes, PixelRect dataRect) { this.axes = axes; data = dataRect; }
+        internal ShapeMap(ScottPlot.IAxes axes, PixelRect dataRect) { this.axes = axes; data = dataRect; }
 
+        /// <summary>The data area of the axes, in figure pixels.</summary>
         public PixelRect DataRect { get { return data; } }
 
+        /// <summary>A place in <paramref name="units"/>, in figure pixels.</summary>
         public Pixel ToPixel(Coordinates c, ShapeUnits units)
         {
             if (units == ShapeUnits.Pixels) return new Pixel((float)(data.Left + c.X), (float)(data.Top + c.Y));
             return axes.GetPixel(c);
         }
 
+        /// <summary>A figure pixel, in <paramref name="units"/>.</summary>
         public Coordinates ToUnits(Pixel p, ShapeUnits units)
         {
             if (units == ShapeUnits.Pixels) return new Coordinates(p.X - data.Left, p.Y - data.Top);
             return axes.GetCoordinates(p);
         }
 
+        /// <summary>Pixels in a unit of X (negative on an inverted axis).</summary>
         public double PixelsPerX(ShapeUnits units)
         {
             if (units == ShapeUnits.Pixels) return 1;
@@ -445,6 +606,7 @@ namespace AtlasPlot.Shapes
             return b == a ? 1 : (axes.GetPixelX(b) - axes.GetPixelX(a)) / (b - a);
         }
 
+        /// <summary>Pixels in a unit of Y, down the screen (negative on a usual axis).</summary>
         public double PixelsPerY(ShapeUnits units)
         {
             if (units == ShapeUnits.Pixels) return 1;

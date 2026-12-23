@@ -17,6 +17,7 @@ namespace AtlasPlot.Shapes
 
         private List<Pixel> drawing;       // the points clicked (and drawn by hand), in figure pixels, while a path is drawn
         private ShapeTool drawingTool;
+        private ShapeToolDefinition drawingWith;
         private bool drawingHeld;
         private DateTime drawingLastDown;
         private Pixel drawingLastPixel, drawingMouse;
@@ -27,6 +28,7 @@ namespace AtlasPlot.Shapes
         {
             EndTextEditing();
             drawingTool = Tool;
+            drawingWith = customTool;
             drawing = new List<Pixel> { Snap(p, map, alt) };
             drawingHeld = true;
             drawingLastDown = DateTime.Now;
@@ -34,6 +36,11 @@ namespace AtlasPlot.Shapes
             UpdateKeyboardFocus();
             return InputResult.Primary;
         }
+
+        // by hand while the button is held; and only so, ending with it
+        private bool DrawsByHand { get { return drawingWith != null ? drawingWith.Gesture == ShapeToolGesture.Freehand : drawingTool != ShapeTool.Curve; } }
+
+        private bool DrawsStroke { get { return drawingWith != null ? drawingWith.Gesture == ShapeToolGesture.Freehand : drawingTool == ShapeTool.Scribble; } }
 
         private InputResult DrawingExecute(UserInputProcessor input, IUserAction action)
         {
@@ -47,7 +54,7 @@ namespace AtlasPlot.Shapes
                 {
                     drawingHeld = false;
                     // a scribble ends with the stroke, closed when it ends where it began
-                    if (drawingTool == ShapeTool.Scribble) return FinishDrawing(map, drawing.Count > 3 && Distance(p, drawing[0]) <= CloseDistance);
+                    if (DrawsStroke) return FinishDrawing(map, drawing.Count > 3 && Distance(p, drawing[0]) <= CloseDistance);
                     return InputResult.Primary;
                 }
                 bool again = (DateTime.Now - drawingLastDown).TotalMilliseconds < 500 && Distance(p, drawingLastPixel) < 5;
@@ -56,6 +63,7 @@ namespace AtlasPlot.Shapes
                 if (again) return FinishDrawing(map, false);
                 if (drawing.Count >= 3 && Distance(p, drawing[0]) <= CloseDistance) return FinishDrawing(map, true);
                 drawing.Add(Snap(p, map, alt));
+                if (drawingWith != null && drawingWith.MaxPoints > 0 && drawing.Count >= drawingWith.MaxPoints) return FinishDrawing(map, false);
                 drawingHeld = true;
                 return InputResult.Primary;
             }
@@ -64,7 +72,7 @@ namespace AtlasPlot.Shapes
             {
                 drawingMouse = move.Pixel;
                 // the Freeform tool draws by hand while the button is held
-                if (drawingHeld && drawingTool != ShapeTool.Curve && Distance(move.Pixel, drawing[drawing.Count - 1]) >= 3) drawing.Add(move.Pixel);
+                if (drawingHeld && DrawsByHand && Distance(move.Pixel, drawing[drawing.Count - 1]) >= 3) drawing.Add(move.Pixel);
                 input.Cursor = drawing.Count >= 3 && Distance(move.Pixel, drawing[0]) <= CloseDistance ? FigureCursor.Hand : FigureCursor.Cross;
                 return InputResult.Primary;
             }
@@ -94,28 +102,29 @@ namespace AtlasPlot.Shapes
             List<Pixel> points = drawing;
             CancelDrawing();
             if (drawingTool == ShapeTool.Freeform) points = Simplify(points, 1.0f);
-            if (drawingTool == ShapeTool.Scribble) points = Simplify(points, 1.5f);
-            if (points.Count < 2) return InputResult.Done;
-            PathShape path = PathFromPixels(points, closed, drawingTool == ShapeTool.Curve, map);
+            if (DrawsStroke) points = Simplify(points, 1.5f);
+            if (points.Count < (drawingWith != null ? Math.Max(1, drawingWith.MinPoints) : 2)) return InputResult.Done;
+            Shape2D path;
+            if (drawingWith != null)
+            {
+                path = drawingWith.CreateShape();
+                path.SetPoints(points, closed, map);
+            }
+            else path = PathFromPixels(points, closed, drawingTool == ShapeTool.Curve, map);
             Insert(path, -1);
             Record(new PresenceEntry(path, IndexOf(path), true));
             RaiseChanged(new ShapeChangedEventArgs(path, ShapeChange.Create, null, path.GetState(), true));
             if (!KeepTool) Tool = ShapeTool.Select;
             Select(path);
+            if (drawingWith != null && drawingWith.StartsTyping) StartTextEditing(path, path.Text.Length);
             return InputResult.Done;
         }
 
         /// <summary>A path through points on screen: the box is their bounds, the nodes in fractions of it.</summary>
         internal static PathShape PathFromPixels(IList<Pixel> points, bool closed, bool smooth, ShapeMap map)
         {
-            var path = new PathShape { IsClosed = closed };
-            float left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
-            float w = Math.Max(1, right - left), h = Math.Max(1, bottom - top);
-            var center = new Pixel((left + right) / 2, (top + bottom) / 2);
-            path.SetFrame(new ShapeFrame(center, w, h, 0, false, false), map);
-            foreach (Pixel p in points)
-                path.Nodes.Add(new PathNode((p.X - center.X) / w, (p.Y - center.Y) / h, smooth ? PathNodeType.Smooth : PathNodeType.Corner));
-            if (smooth) path.SmoothTangents();
+            var path = new PathShape();
+            SetPath(path, points, closed, smooth, map);
             if (!closed)
             {
                 // an open path is a line: no fill, the blue of lines
@@ -123,8 +132,22 @@ namespace AtlasPlot.Shapes
                 path.LineStyle.Color = Shape2D.DefaultFillColor;
                 path.LineStyle.Width = 1.5f;
             }
-            path.FitBox(map);
             return path;
+        }
+
+        internal static void SetPath(PathShape path, IEnumerable<Pixel> through, bool closed, bool smooth, ShapeMap map)
+        {
+            List<Pixel> points = through.ToList();
+            path.IsClosed = closed;
+            path.Nodes.Clear();
+            float left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
+            float w = Math.Max(1, right - left), h = Math.Max(1, bottom - top);
+            var center = new Pixel((left + right) / 2, (top + bottom) / 2);
+            path.SetFrame(new ShapeFrame(center, w, h, 0, false, false), map);
+            foreach (Pixel p in points)
+                path.Nodes.Add(new PathNode((p.X - center.X) / w, (p.Y - center.Y) / h, smooth ? PathNodeType.Smooth : PathNodeType.Corner));
+            if (smooth) path.SmoothTangents();
+            path.FitBox(map);
         }
 
         // Ramer-Douglas-Peucker: the fewest points within the tolerance of the stroke drawn by hand
@@ -163,7 +186,14 @@ namespace AtlasPlot.Shapes
         private void DrawDrawing(SKCanvas canvas, ShapeMap map)
         {
             var points = drawing.ToList();
-            if (!drawingHeld || drawingTool == ShapeTool.Curve) points.Add(drawingMouse);
+            if (!drawingHeld || !DrawsByHand) points.Add(drawingMouse);
+            if (drawingWith != null && points.Count >= Math.Max(1, drawingWith.MinPoints))
+            {
+                Shape2D shape = drawingWith.CreateShape();
+                shape.SetPoints(points, false, map);
+                shape.Draw(canvas, map, true);
+                return;
+            }
             if (points.Count < 2) return;
             PathShape preview = PathFromPixels(points, false, drawingTool == ShapeTool.Curve, map);
             preview.Draw(canvas, map, false);
@@ -690,9 +720,10 @@ namespace AtlasPlot.Shapes
                 if (!IsSelected(shape)) Select(shape);
                 if (!shape.IsLocked)
                 {
-                    if (!(shape is TextBoxShape)) items.Add(new MenuItem("Edit Points", () => EditPoints(shape)));
+                    if (shape.CanEditPoints) items.Add(new MenuItem("Edit Points", () => EditPoints(shape)));
                     if (shape.HasText) items.Add(new MenuItem("Edit Text", () => { Select(shape); StartTextEditing(shape); }));
-                    if (!(shape is PathShape) && !(shape is TextBoxShape)) items.Add(new MenuItem("Convert to Freeform", () => ConvertToPath(shape)));
+                    if (!(shape is PathShape) && shape.CanEditPoints) items.Add(new MenuItem("Convert to Freeform", () => ConvertToPath(shape)));
+                    shape.AddMenuItems(items, new ShapeGesture(shape, map, e.Pixel, e.Pixel, Figure.Input.Keys.Modifiers, null, null));
                 }
                 items.Add(new MenuItem("Bring to Front", () => BringToFront(Selection.ToArray())));
                 items.Add(new MenuItem("Send to Back", () => SendToBack(Selection.ToArray())));

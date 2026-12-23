@@ -55,6 +55,8 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("shapes of your own", OwnShapes);
+            Run("tools of your own", OwnShapeTools);
             Run("where a gallery opens", GalleryPlaces);
             Run("ribbon controls of several rows", TallRibbonControls);
             Run("view cube home", ViewCubeHome);
@@ -256,7 +258,9 @@ namespace AtlasPlot.Avalonia.Tests
 
             // what changes asks for a frame
             int frames = 0;
-            figure.Invalidated += (s, e) => frames++;
+            // what the hosts hear, which is internal
+            EventHandler wanted = (s, e) => frames++;
+            typeof(Figure).GetEvent("Invalidated", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetAddMethod(true).Invoke(figure, new object[] { wanted });
             Func<Action, bool> redraws = change => { draw(); frames = 0; change(); return frames > 0; };
             Check(redraws(() => command.CanExecute = true), "a command that can run again draws the ribbon");
             Check(redraws(() => drop.IsEnabled = true) && redraws(() => gallery.Items[1].IsEnabled = true), "so do a button and a gallery's item");
@@ -414,6 +418,132 @@ namespace AtlasPlot.Avalonia.Tests
                     else Check(over.X > 150 && beside.X == over.X && beside.Y > over.Y + 40 && (minimized || edge.Y > beside.Y), all);
                     Check(Math.Abs(moved.X - edge.X - 30) <= 6 && Math.Abs(Math.Abs(moved.Y - edge.Y) - 24) <= 6, "and the offsets move it");
                 }
+        }
+
+        private static void OwnShapes()
+        {
+            Shapes.ShapeRegistry.Register<Cookbook.DialShape>();
+            var figure = new Figure();
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Axes.SetLimits(0, 10, 0, 10);
+            Shapes.ShapeLayer shapes = axes.Shapes;
+            var dial = shapes.Add(new Cookbook.DialShape(new ScottPlot.Coordinates(5, 5), 4, 4, 0));
+            dial.NeedleColor = new ScottPlot.Color(1, 2, 3);
+            Action draw = () => { using (FigureExport.GetImage(figure, 640, 480, 1)) { } };
+            draw();
+            UserInputProcessor input = figure.Input;
+            Func<double, double, Pixel> at = (value, k) =>
+            {
+                double a = (135 + 2.7 * value) * Math.PI / 180;
+                return axes.GetPixel(5 + k * 2 * Math.Cos(a), 5 - k * 2 * Math.Sin(a));
+            };
+            int changed = 0;
+            Shapes.ShapeChange kind = Shapes.ShapeChange.Other;
+            shapes.Changed += (s, e) => { changed++; kind = e.Kind; };
+
+            shapes.Select(dial);
+            draw();
+            Simulate.Drag(input, at(0, 0.62), at(50, 0.62));
+            Check(Math.Abs(dial.Value - 50) < 1.5 && changed == 1 && kind == Shapes.ShapeChange.Data, "its handle dragged, one change (" + dial.Value + ", " + changed + ", " + kind + ")");
+            Check(dial.Center.X == 5 && dial.Width == 4, "and its box stays");
+            shapes.Undo();
+            Check(dial.Value == 0, "undone");
+            shapes.Redo();
+            Check(Math.Abs(dial.Value - 50) < 1.5, "and done again");
+            Simulate.Click(input, at(90, 0.4));
+            Check(Math.Abs(dial.Value - 90) < 2 && dial.Center.X == 5, "a click inside is its gesture (" + dial.Value + ")");
+            Simulate.Key(input, Key.Character('-'), at(90, 0.4));
+            Check(Math.Abs(dial.Value - 85) < 2, "a key (" + dial.Value + ")");
+            shapes.Undo();
+            Check(Math.Abs(dial.Value - 90) < 2, "undone too");
+            EventHandler<Shapes.ShapeChangingEventArgs> limit = (s, e) => { if (e.Proposed.Data != null) e.Proposed.Data.Set("value", Math.Min(30, e.Proposed.Data.GetDouble("value"))); };
+            shapes.Changing += limit;
+            Simulate.Drag(input, at(dial.Value, 0.62), at(60, 0.62));
+            Check(dial.Value == 30, "Changing limits its data (" + dial.Value + ")");
+            shapes.Changing -= limit;
+            Simulate.Drag(input, axes.GetPixel(5, 3.1), axes.GetPixel(6, 4.1));
+            Check(Math.Abs(dial.Center.X - 6) < 0.05 && dial.Value == 30, "near its edge it moves (" + dial.Center.X + ")");
+
+            shapes.Duplicate();
+            var copy = shapes.Selection[0] as Cookbook.DialShape;
+            Check(copy != null && copy != dial && copy.Value == 30 && copy.NeedleColor.Equals(dial.NeedleColor), "copied with its data");
+            string json = shapes.ToJson();
+            shapes.Clear();
+            shapes.LoadJson(json);
+            Check(shapes.Shapes.Count == 2 && shapes.Shapes.All(s => ((Cookbook.DialShape)s).Value == 30) && shapes.ToJson() == json, "saved and loaded");
+            Check(Shapes.ShapeJson.Read("[{\"kind\":\"Dial\"},{\"kind\":\"Nobody\"}]").Count == 1, "a kind nobody registered is left out");
+            var measure = new Cookbook.MeasureShape { Unit = "m" };
+            Check(((Cookbook.MeasureShape)Shapes.ShapeJson.Clone(measure)).Unit == "m", "copied without being registered");
+
+            var data = new Shapes.ShapeData();
+            data.Set("n", 1.5); data.Set("i", 3); data.Set("b", true); data.Set("s", "a\"b\n"); data.Set("list", new[] { 1.0, 2.0 }); data.Set("nan", double.NaN);
+            data.Set("points", new[] { new ScottPlot.Coordinates(1, 2) }); data.Set("bytes", new byte[] { 1, 2, 3 }); data.Set("side", Dock.Left);
+            var inner = new Shapes.ShapeData();
+            inner.Set("x", 7);
+            data.Set("inner", inner);
+            data.Set("many", new[] { inner, inner });
+            Check(data.SameAs(data.Clone()), "data copied");
+            inner.Set("x", 8);
+            Check(data.GetData("inner").GetInt("x") == 7 && data.GetList("many").Length == 2 && data.GetInt("i") == 3 && data.GetBytes("bytes").Length == 3
+                && data.GetPoints("points")[0].Y == 2 && data.GetEnum("side", Dock.Top) == Dock.Left && data.GetDouble("none", 4) == 4, "and read back");
+
+            bool thrown = false;
+            try { Shapes.ShapeRegistry.Register("Star", () => new Cookbook.DialShape()); } catch (ArgumentException) { thrown = true; }
+            Check(thrown, "the library's kinds are not replaced");
+
+            // an elbow's handle, undone: a line keeps it in its state too
+            var elbow = shapes.AddElbow(new ScottPlot.Coordinates(1, 1), new ScottPlot.Coordinates(3, 3));
+            shapes.Edit(() => elbow.Bend = 0.8);
+            shapes.Undo();
+            Check(elbow.Bend == 0.5, "an elbow's bend is undone (" + elbow.Bend + ")");
+        }
+
+        private static void OwnShapeTools()
+        {
+            var figure = new Figure();
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Axes.SetLimits(0, 10, 0, 10);
+            Shapes.ShapeLayer shapes = axes.Shapes;
+            ShapeToolbar toolbar = ShapeToolbar.AddTo(axes, 2, Shapes.ShapeTool.Select, Shapes.ShapeTool.Star);
+            var box = new Shapes.ShapeToolDefinition("Dial", () => new Cookbook.DialShape { Value = 10 }) { DefaultSize = new ScottPlot.PixelSize(80, 60) };
+            var two = new Shapes.ShapeToolDefinition("Measure", () => new Cookbook.MeasureShape()) { Gesture = Shapes.ShapeToolGesture.Points, MaxPoints = 2 };
+            var hand = new Shapes.ShapeToolDefinition("Pen", () => new Shapes.PathShape()) { Gesture = Shapes.ShapeToolGesture.Freehand };
+            toolbar.AddTool(box);
+            toolbar.AddTool(two);
+            toolbar.AddTool(hand);
+            Action draw = () => { using (FigureExport.GetImage(figure, 640, 480, 1)) { } };
+            draw();
+            UserInputProcessor input = figure.Input;
+            Simulate.Click(input, toolbar.ButtonRect(box).Center);
+            Check(shapes.Tool == Shapes.ShapeTool.Custom && shapes.CustomTool == box, "its button chooses it");
+            Simulate.Drag(input, axes.GetPixel(4, 8), axes.GetPixel(6, 6));
+            var dial = shapes.Shapes.LastOrDefault() as Cookbook.DialShape;
+            Check(dial != null && dial.Value == 10 && Math.Abs(dial.Center.X - 5) < 0.05 && Math.Abs(dial.Width - 2) < 0.1, "drawn with a drag");
+            Check(shapes.Tool == Shapes.ShapeTool.Select && shapes.CustomTool == null && shapes.IsSelected(dial), "then selected, the tool put down");
+            shapes.CustomTool = box;
+            Simulate.Click(input, axes.GetPixel(8, 8));
+            draw();
+            SkiaSharp.SKRect size = shapes.Shapes.Last().GetOutline().Bounds;
+            Check(shapes.Shapes.Count == 2 && Math.Abs(size.Width - 80) < 1 && Math.Abs(size.Height - 60) < 1, "with a click, in its default size (" + size.Width + " x " + size.Height + ")");
+            Simulate.Click(input, toolbar.ButtonRect(two).Center);
+            Simulate.Click(input, axes.GetPixel(4, 2));
+            Simulate.Move(input, axes.GetPixel(5, 2));
+            draw();
+            Simulate.Click(input, axes.GetPixel(7, 3));
+            var measure = shapes.Shapes.LastOrDefault() as Cookbook.MeasureShape;
+            Check(measure != null && Math.Abs(measure.Start.X - 4) < 0.05 && Math.Abs(measure.End.Y - 3) < 0.05, "a line with two clicks");
+            shapes.Undo();
+            Check(shapes.Shapes.Count == 2, "and undone");
+            shapes.CustomTool = hand;
+            Simulate.Drag(input, axes.GetPixel(4, 4), axes.GetPixel(6, 4));
+            Check(shapes.Shapes.LastOrDefault() is Shapes.PathShape, "by hand");
+            shapes.CustomTool = box;
+            shapes.Tool = Shapes.ShapeTool.Star;
+            Check(shapes.CustomTool == null, "a tool of the library takes its place");
+
+            Shapes.ShapeRegistry.RegisterTool(two);
+            Check(new ShapeToolbar(shapes).CustomTools.Contains(two) && !toolbar.CustomTools.Skip(3).Any(), "a registered tool is in the toolbars made afterwards");
+            Shapes.ShapeRegistry.UnregisterTool(two);
         }
 
         private static void ListGallery()

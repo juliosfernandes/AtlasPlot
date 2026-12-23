@@ -97,6 +97,9 @@ namespace AtlasPlot.Shapes
 
         /// <summary>Draws a <see cref="CalloutShape"/> and starts typing in it.</summary>
         Callout,
+
+        /// <summary>Draws the shape of a tool of the application's own, <see cref="ShapeLayer.CustomTool"/>.</summary>
+        Custom,
     }
 
     /// <summary>Whether the user edits the shapes of a <see cref="ShapeLayer"/>.</summary>
@@ -152,6 +155,9 @@ namespace AtlasPlot.Shapes
         /// <summary>Its points or tangents were edited (Edit Points), or it became a path.</summary>
         Points,
 
+        /// <summary>What a shape keeps of its own changed, by a handle, a gesture or a key of its own.</summary>
+        Data,
+
         /// <summary>Several properties changed at once (undo, redo, <see cref="ShapeLayer.Edit"/>).</summary>
         Other,
     }
@@ -198,11 +204,15 @@ namespace AtlasPlot.Shapes
         /// <summary>A path's last node joins its first (paths only).</summary>
         public bool IsClosed { get; set; }
 
+        /// <summary>What a shape of the application's own keeps besides (<see cref="Shape2D.WriteData"/>; a copy), or null.</summary>
+        public ShapeData Data { get; set; }
+
         /// <summary>A copy.</summary>
         public ShapeState Clone()
         {
             var copy = (ShapeState)MemberwiseClone();
             copy.Adjustments = (double[])Adjustments.Clone();
+            if (Data != null) copy.Data = Data.Clone();
             if (Nodes != null) copy.Nodes = Nodes.Select(n => n.Clone()).ToArray();
             return copy;
         }
@@ -214,6 +224,7 @@ namespace AtlasPlot.Shapes
             if (FlipH != o.FlipH || FlipV != o.FlipV || !Start.Equals(o.Start) || !End.Equals(o.End) || Text != o.Text) return false;
             if (Adjustments.Length != o.Adjustments.Length) return false;
             for (int i = 0; i < Adjustments.Length; i++) if (Adjustments[i] != o.Adjustments[i]) return false;
+            if ((Data == null) != (o.Data == null) || (Data != null && !Data.SameAs(o.Data))) return false;
             if (IsClosed != o.IsClosed || (Nodes == null) != (o.Nodes == null)) return false;
             if (Nodes != null)
             {

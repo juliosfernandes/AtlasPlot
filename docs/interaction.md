@@ -251,3 +251,36 @@ Every action goes through these steps, and each can be changed:
 - **Add a gesture the table cannot express**: implement `IFigureResponse` and add it to `input.Responses`; for a 3D
   axes, derive from `Axes3DResponse`, which works in the axes' viewport pixels (recipes:
   [3D: Mouse and keyboard](cookbook/3d-interaction.md)).
+
+## Shapes of your own
+
+`axes.Shapes` draws and edits lines, boxes, paths and the shapes of the gallery ([recipes](cookbook/shapes.md)). A kind of shape
+of the application's own has the same editing: selection, moving, resizing, turning, text, copies, undo, `Changing` and
+`Changed`, JSON.
+
+- **Only an outline**: `ShapeRegistry.RegisterOutline` (code that adds it to a path, with yellow handles) or
+  `RegisterSvgPath`, then `ShapeRegistry.Create`. No class is needed.
+- **A class**: derive from `Shape2D`, or from `LineShape` or `PathShape` to start from their editing. Everything is in
+  local pixels: from the center of the shape's box, y down, before it is turned or flipped.
+
+| To | Override |
+|---|---|
+| draw | `AddOutline`; `DrawDetails` over it, `DrawBody` to paint the outline another way, `GetTextRect` for its text |
+| be found by the mouse | nothing (its outline), or `HitsShape`; `GetCursor` |
+| have handles | `GetAdjustHandles` and `SetAdjustment` for a proportion (`Adjustments`); `GetHandles` and `OnHandleDragged` for anything |
+| have gestures | `OnPressed` (true takes the drag), `OnDragged`, `OnReleased`, `OnDoubleClick`, `OnKey`, `AddMenuItems` |
+| refuse some editing | `CanMove`, `CanResize`, `CanRotate`, `KeepsProportions`, `CanEditPoints`, `HasText` |
+| keep data | `WriteData` and `ReadData`: the same values go to JSON, copies and undo |
+
+A gesture's steps each start from the shape as it was when the button was pressed, so they set values from where the mouse
+is; the whole gesture is one step of undo, and `Changing` can limit its data (`e.Proposed.Data`).
+
+- **Read it from JSON**: `ShapeRegistry.Register<MyShape>()` when the application starts. A kind that is not registered is
+  left out when a file is read, so register before `LoadJson`.
+- **Draw it with the mouse**: a `ShapeToolDefinition`, with a drag, a click for each point or by hand (`Gesture`), used as
+  `shapes.CustomTool` or from a button (`toolbar.AddTool`; `ShapeRegistry.RegisterTool` for every toolbar).
+
+The shapes of the cookbook's recipes:
+
+<!-- include: src/tests/AtlasPlot.Cookbook/Cookbook/SampleShapes.cs -->
+<!-- /include -->

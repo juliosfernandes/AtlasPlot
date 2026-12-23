@@ -85,7 +85,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | toasts | `figure.Toasts().Show(...)` | `Position`, `Style` | — | toast, snackbar |
 | tooltips | `figure.Tooltips()`, or a control's `ToolTip` | `Set`, `Providers`, `Delay` | — | ToolTip |
 | `ViewCube` | the CAD navigation cube of a 3D axes | `AddTo(axes)`, `TurnTo`, `GoHome` | — | ViewCube |
-| `ShapeToolbar` | a button per shape tool of `axes.Shapes`, with undo, redo and delete | `AddTo(axes)`, `Columns`, `Orientation`, `ButtonRect` | `ToolChosen` | PowerPoint's shapes gallery |
+| `ShapeToolbar` | a button per shape tool of `axes.Shapes`, with undo, redo and delete | `AddTo(axes)`, `AddTool`, `Columns`, `Orientation`, `ButtonRect` | `ToolChosen` | PowerPoint's shapes gallery |
 | `NavigationPad` | joystick, arrows and zoom buttons | `AddTo(axes)` | — | — |
 | `OverviewNavigator` | a range window over an overview plot | `AddTo(main, overview)` | `RangeChanged` | range selector |
 | `StatusBar` | what is under the mouse, and items | `Items`, `ShowPointer` | — | StatusStrip |
