@@ -25,6 +25,9 @@ namespace AtlasPlot.WinForms
     /// </remarks>
     public static class DrawingExtensions
     {
+        // a conversion can be the first thing an application does with Skia, before any figure loads its native library
+        static DrawingExtensions() { SkiaBackend.EnsureNativeLibraries(); }
+
         #region Colors
 
         /// <summary>The color as a ScottPlot color, with its alpha. System colors (<see cref="SystemColors"/>) give their value now; <see cref="Color.Empty"/> is transparent.</summary>
