@@ -461,7 +461,7 @@ namespace AtlasPlot.Avalonia.Tests
             Simulate.Drag(input, at(dial.Value, 0.62), at(60, 0.62));
             Check(dial.Value == 30, "Changing limits its data (" + dial.Value + ")");
             shapes.Changing -= limit;
-            Simulate.Drag(input, axes.GetPixel(5, 3.1), axes.GetPixel(6, 4.1));
+            Simulate.Drag(input, axes.GetPixel(6.3, 3.7), axes.GetPixel(7.3, 4.7));
             Check(Math.Abs(dial.Center.X - 6) < 0.05 && dial.Value == 30, "near its edge it moves (" + dial.Center.X + ")");
 
             shapes.Duplicate();

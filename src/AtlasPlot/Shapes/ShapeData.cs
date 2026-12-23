@@ -64,7 +64,7 @@ namespace AtlasPlot.Shapes
         public void Set(string key, ShapeData value) { values[key] = value == null ? null : Copy(value.values); }
 
         /// <summary>Sets a list of groups of values.</summary>
-        public void Set(string key, IEnumerable<ShapeData> value) { values[key] = value == null ? null : value.Select(d => Copy(d.values)).ToList(); }
+        public void Set(string key, IEnumerable<ShapeData> value) { values[key] = value == null ? null : value.Select(d => (object)Copy(d.values)).ToList(); }
 
         /// <summary>Sets the name of a value of an enumeration.</summary>
         public void Set(string key, Enum value) { values[key] = value == null ? null : value.ToString(); }
