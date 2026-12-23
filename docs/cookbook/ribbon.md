@@ -11,6 +11,7 @@ Recipes on this page:
 - [A narrow ribbon](#ribbon-narrow-ribbon)
 - [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
+- [Controls of several rows](#ribbon-tall-controls)
 - [Disabled ribbon items](#ribbon-disabled-items)
 - [A list gallery](#ribbon-list-gallery)
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
@@ -248,6 +249,51 @@ gallery.SelectedIndex = 0;
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+```
+
+<a id="ribbon-tall-controls"></a>
+
+## Controls of several rows
+
+AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a knob under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.
+
+<img src="../images/cookbook/ribbon-tall-controls.png" alt="Controls of several rows">
+
+<sub>[PNG](../images/cookbook/ribbon-tall-controls.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.TallControls`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+RibbonTab home = ribbon.AddTab("Home");
+
+var patterns = new ListBox();
+patterns.Style.RowHeight = 20;
+foreach (string name in new[] { "Solid", "Dashed", "Dotted", "Densely dashed" }) patterns.Add(name);
+patterns.SelectedItem = patterns.Items[0];
+home.AddGroup("Pattern").AddControl(patterns, 130, rows: 3);
+ScottPlot.LinePattern[] all = { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted, ScottPlot.LinePattern.DenselyDashed };
+patterns.SelectionChanged += (sender, e) => { if (patterns.SelectedItem != null) line.LinePattern = all[patterns.Items.IndexOf(patterns.SelectedItem)]; axes.Invalidate(); };
+
+var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("60,*"), RowDefinitions = new RowDefinitions("*,*,*"), RowSpacing = 2 };
+string[] names = { "Width", "Phase", "Offset" };
+for (int i = 0; i < names.Length; i++)
+{
+    var name = new TextBlock(names[i]) { FontSize = 12 };
+    var box = new NumericUpDown(null, i == 0 ? 1.5 : 0, 0, 8) { Style = Compact(), Increment = 0.5 };
+    Grid.SetRow(name, i);
+    Grid.SetRow(box, i);
+    Grid.SetColumn(box, 1);
+    grid.Add(name);
+    grid.Add(box);
+    if (i == 0) box.ValueChanged += (sender, e) => { line.LineWidth = (float)box.Value; axes.Invalidate(); };
+}
+home.AddGroup("Line").AddControl(grid, 150, rows: 3);
+
+RibbonGroup scale = home.AddGroup("Scale");
+scale.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 110);
+scale.AddControl(new Slider(null, 0, 100, 40), 110, rows: 2);
 ```
 
 <a id="ribbon-disabled-items"></a>
