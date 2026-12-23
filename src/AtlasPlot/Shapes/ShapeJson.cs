@@ -94,6 +94,8 @@ namespace AtlasPlot.Shapes
             if (rect != null) d["rounded"] = rect.IsRounded;
             var box = s as TextBoxShape;
             if (box != null) d["autoHeight"] = box.AutoHeight;
+            var arrow = s as BlockArrowShape;
+            if (arrow != null) d["headOf"] = arrow.HeadOfHeight ? "height" : "width";
             var triangle = s as TriangleShape;
             if (triangle != null) d["right"] = triangle.IsRight;
             var polygon = s as RegularPolygonShape;
@@ -192,6 +194,8 @@ namespace AtlasPlot.Shapes
             s.Name = Str(d, "name");
             var box = s as TextBoxShape;
             if (box != null) box.AutoHeight = Bool(d, "autoHeight", true);
+            var arrow = s as BlockArrowShape;
+            if (arrow != null) arrow.HeadOfHeight = Str(d, "headOf") != "width";   // older files do not say
             var triangle = s as TriangleShape;
             if (triangle != null) triangle.IsRight = Bool(d, "right", false);
             var polygon = s as RegularPolygonShape;

@@ -374,7 +374,7 @@ namespace AtlasPlot.Shapes
     public class BlockArrowShape : BoxShape
     {
         /// <summary>A block arrow in the box of <paramref name="width"/> × <paramref name="height"/>.</summary>
-        public BlockArrowShape(Coordinates center, double width, double height) : base(center, width, height, 0.5, 0.5) { }
+        public BlockArrowShape(Coordinates center, double width, double height) : base(center, width, height, 0.5, 0.35) { }
 
         /// <summary>A block arrow centered on (0, 0), 1 × 1.</summary>
         public BlockArrowShape() : this(new Coordinates(0, 0), 1, 1) { }
@@ -385,10 +385,20 @@ namespace AtlasPlot.Shapes
         /// <summary>The thickness of the shaft, as a fraction of the height (0 to 1).</summary>
         public double Shaft { get { return Adjustments[0]; } set { Adjustments[0] = Math.Max(0, Math.Min(1, value)); } }
 
-        /// <summary>The length of the head, as a fraction of the height (0 up to the width).</summary>
-        public double Head { get { return Adjustments[1]; } set { Adjustments[1] = Math.Max(0, value); } }
+        /// <summary>The length of the head, as a fraction of the width (0 to 1): resized, the arrow keeps its proportions.</summary>
+        public double Head { get { return Adjustments[1]; } set { Adjustments[1] = Math.Max(0, Math.Min(1, value)); HeadOfHeight = false; } }
 
-        private float HeadLength(float hw, float hh) { return Clamp((float)(Head * 2 * hh), 0, 2 * hw); }
+        /// <summary>
+        /// True for an arrow of an older file, whose head is a fraction of the height: how long that is needs the size on
+        /// screen, so it becomes a fraction of the width when it is first drawn.
+        /// </summary>
+        internal bool HeadOfHeight { get; set; }
+
+        private float HeadLength(float hw, float hh)
+        {
+            if (HeadOfHeight && hw > 0) Head = Adjustments[1] * hh / hw;
+            return (float)(Head * 2 * hw);
+        }
 
         /// <inheritdoc/>
         protected internal override void AddOutline(SKPath path, float hw, float hh)
@@ -408,9 +418,9 @@ namespace AtlasPlot.Shapes
         /// <inheritdoc/>
         protected internal override void SetAdjustment(int index, Pixel local, float hw, float hh)
         {
-            if (hh <= 0) return;
+            if (hw <= 0 || hh <= 0) return;
             if (index == 0) Shaft = -local.Y / hh;
-            else Head = (hw - Clamp(local.X, -hw, hw)) / (2 * hh);
+            else Head = (hw - local.X) / (2 * hw);
         }
 
         /// <inheritdoc/>
