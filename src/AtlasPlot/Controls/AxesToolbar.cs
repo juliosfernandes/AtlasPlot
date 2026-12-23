@@ -247,7 +247,7 @@ namespace AtlasPlot.Controls
                 else if (i == hover || i == pressed) using (SKPaint p = ControlPainter.Fill(HoverColor)) canvas.DrawRoundRect(inner, 5, 5, p);
                 float icon = ButtonSize * 0.58f;
                 var spot = SKRect.Create(b.MidX - icon / 2, b.MidY - icon / 2, icon, icon);
-                items[i].Icon.Draw(canvas, spot, on ? ActiveIconColor : IsEnabled ? IconColor : IconColor.WithAlpha(110));
+                items[i].Icon.Draw(canvas, spot, on ? ActiveIconColor : IsEnabled ? IconColor : IconColor.WithAlpha(110), IsEnabled);
             }
         }
 

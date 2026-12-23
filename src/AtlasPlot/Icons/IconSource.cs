@@ -25,7 +25,7 @@ namespace AtlasPlot.Icons
     /// A picture for a button, a menu item, a toolbar or a shape: an SVG drawing (<see cref="FromSvg"/>, a file, or a
     /// resource embedded in an assembly), an image, or code that draws. It is drawn fitted into a rectangle, keeping its
     /// proportions; the color the control gives replaces <c>currentColor</c> in an SVG, or every color of a monochrome
-    /// icon.
+    /// icon. On a disabled control its own colors turn into soft grays, as Windows Forms does.
     /// </summary>
     public abstract class IconSource
     {
@@ -39,17 +39,74 @@ namespace AtlasPlot.Icons
         public bool Monochrome { get; set; }
 
         /// <summary>Draws the icon fitted and centered into <paramref name="rect"/>, with <paramref name="color"/> as its color (see <see cref="Monochrome"/>).</summary>
-        public void Draw(SKCanvas canvas, SKRect rect, Color color)
+        public void Draw(SKCanvas canvas, SKRect rect, Color color) { Draw(canvas, rect, color, true); }
+
+        /// <summary>
+        /// Draws the icon as the other overload does, or, with <paramref name="enabled"/> false, as the icon of a disabled
+        /// control: <paramref name="color"/> is then the control's disabled text color, and the icon's own colors become
+        /// grays around it, with little contrast.
+        /// </summary>
+        public void Draw(SKCanvas canvas, SKRect rect, Color color, bool enabled)
         {
             if (canvas == null || rect.Width <= 0 || rect.Height <= 0) return;
             float aspect = AspectRatio > 0 ? AspectRatio : 1;
             float w = rect.Width, h = rect.Height;
             if (w / h > aspect) w = h * aspect; else h = w / aspect;
-            DrawFitted(canvas, SKRect.Create(rect.MidX - w / 2, rect.MidY - h / 2, w, h), color);
+            SKRect fitted = SKRect.Create(rect.MidX - w / 2, rect.MidY - h / 2, w, h);
+            // a monochrome icon has no colors of its own: the disabled text color is enough
+            if (enabled || Monochrome) DrawFitted(canvas, fitted, color);
+            else DrawDisabled(canvas, fitted, color);
         }
 
         /// <summary>Draws the icon into <paramref name="rect"/>, which has the icon's proportions.</summary>
         protected abstract void DrawFitted(SKCanvas canvas, SKRect rect, Color color);
+
+        /// <summary>
+        /// Draws the icon of a disabled control into <paramref name="rect"/>, which has the icon's proportions;
+        /// <paramref name="color"/> is the disabled text color. By default only that color tells it from the enabled icon
+        /// (icons drawn by code); SVG drawings and images turn gray.
+        /// </summary>
+        protected virtual void DrawDisabled(SKCanvas canvas, SKRect rect, Color color) { DrawFitted(canvas, rect, color); }
+
+        // The grays of a disabled icon: from black to white they span DisabledRange, placed around the disabled text color,
+        // so they suit light and dark styles. They are opaque and computed color by color, not with a layer and a color
+        // filter: Skia's SVG canvas drops what is drawn in a layer, and shapes over each other would show through.
+        internal const float DisabledRange = 0.35f;
+
+        /// <summary>The gray (0 to 1) that black becomes next to text in <paramref name="disabled"/>.</summary>
+        internal static float DisabledBlack(Color disabled)
+        {
+            float gray = (0.299f * disabled.R + 0.587f * disabled.G + 0.114f * disabled.B) / 255;
+            return Math.Max(0, Math.Min(1 - DisabledRange, gray - DisabledRange / 4));
+        }
+
+        /// <summary>The gray that <paramref name="c"/> becomes, keeping its alpha.</summary>
+        internal static SKColor Disabled(SKColor c, float black)
+        {
+            float gray = (0.299f * c.Red + 0.587f * c.Green + 0.114f * c.Blue) / 255;
+            var v = (byte)Math.Round(255 * (black + DisabledRange * gray));
+            return new SKColor(v, v, v, c.Alpha);
+        }
+
+        /// <summary>A copy of <paramref name="image"/> in the grays of a disabled icon.</summary>
+        internal static SKImage Disabled(SKImage image, float black)
+        {
+            const float k = DisabledRange;
+            float[] matrix =
+            {
+                0.299f * k, 0.587f * k, 0.114f * k, 0, black,
+                0.299f * k, 0.587f * k, 0.114f * k, 0, black,
+                0.299f * k, 0.587f * k, 0.114f * k, 0, black,
+                0, 0, 0, 1, 0,
+            };
+            using (SKSurface surface = SKSurface.Create(new SKImageInfo(image.Width, image.Height, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            using (var paint = new SKPaint { ColorFilter = SKColorFilter.CreateColorMatrix(matrix) })
+            {
+                surface.Canvas.Clear(SKColors.Transparent);
+                surface.Canvas.DrawImage(image, 0, 0, paint);
+                return surface.Snapshot();
+            }
+        }
 
         /// <summary>The icon as a drawing for a <see cref="Controls.MenuItem.Icon"/>, in <paramref name="color"/>.</summary>
         public Action<SKCanvas, SKRect> ToDrawing(Color color)
@@ -94,7 +151,10 @@ namespace AtlasPlot.Icons
         /// <summary>An icon of an image (drawn as it is: <see cref="Monochrome"/> tints it).</summary>
         public static IconSource FromImage(SKImage image) { return new ImageIcon(image); }
 
-        /// <summary>An icon drawn by code: <paramref name="draw"/> gets the canvas, the rectangle and the color.</summary>
+        /// <summary>
+        /// An icon drawn by code: <paramref name="draw"/> gets the canvas, the rectangle and the color (the disabled text
+        /// color on a disabled control: what it draws in other colors keeps them).
+        /// </summary>
         public static IconSource FromDrawing(Action<SKCanvas, SKRect, Color> draw, float aspectRatio = 1)
         {
             return new DrawingIcon(draw, aspectRatio);
@@ -106,6 +166,9 @@ namespace AtlasPlot.Icons
     /// <summary>An image as an icon.</summary>
     public sealed class ImageIcon : IconSource
     {
+        private SKImage disabled;       // the grays of a disabled control, made when first drawn
+        private float disabledBlack;
+
         internal ImageIcon(SKImage image) { Image = image; }
 
         /// <summary>The image.</summary>
@@ -115,13 +178,29 @@ namespace AtlasPlot.Icons
         public override float AspectRatio { get { return Image == null || Image.Height == 0 ? 1 : (float)Image.Width / Image.Height; } }
 
         /// <inheritdoc/>
-        protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color)
+        protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color) { DrawImage(canvas, Image, rect, color); }
+
+        /// <inheritdoc/>
+        protected override void DrawDisabled(SKCanvas canvas, SKRect rect, Color color)
         {
             if (Image == null) return;
+            float black = DisabledBlack(color);
+            if (disabled == null || disabledBlack != black)
+            {
+                // the old one is left to the garbage collector: a recorded picture may still use it
+                disabled = Disabled(Image, black);
+                disabledBlack = black;
+            }
+            DrawImage(canvas, disabled, rect, color);
+        }
+
+        private void DrawImage(SKCanvas canvas, SKImage image, SKRect rect, Color color)
+        {
+            if (image == null) return;
             using (var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true })
             {
                 if (Monochrome) paint.ColorFilter = SKColorFilter.CreateBlendMode(Sk(color), SKBlendMode.SrcIn);
-                canvas.DrawImage(Image, rect, paint);
+                canvas.DrawImage(image, rect, paint);
             }
         }
     }

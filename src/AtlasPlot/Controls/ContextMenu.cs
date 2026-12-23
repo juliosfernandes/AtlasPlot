@@ -575,7 +575,8 @@ namespace AtlasPlot.Controls
                             var icon = SKRect.Create(textX, row.MidY - (s.ItemHeight - 12) / 2, iw, s.ItemHeight - 12);
                             canvas.Save();
                             canvas.ClipRect(icon);
-                            item.Icon(canvas, icon);
+                            if (item.IsEnabled || item.IconSource == null) item.Icon(canvas, icon);
+                            else item.IconSource.Draw(canvas, icon, s.DisabledTextColor, false);
                             canvas.Restore();
                         }
                         textX += level.IconWidth + 8;

@@ -390,7 +390,7 @@ namespace AtlasPlot.Controls
                 IconSource custom;
                 if (item.Tool.HasValue && toolIcons.TryGetValue(item.Tool.Value, out custom)
                     || item.Command.HasValue && commandIcons.TryGetValue(item.Command.Value, out custom))
-                    custom.Draw(canvas, icon, enabled ? st.IconLine : st.DisabledLine);
+                    custom.Draw(canvas, icon, enabled ? st.IconLine : st.DisabledLine, enabled);
                 else if (item.Tool.HasValue) DrawToolIcon(canvas, item.Tool.Value, icon, st, enabled);
                 else DrawCommandIcon(canvas, item.Command.Value, icon, enabled ? st.IconLine : st.DisabledLine);
             }

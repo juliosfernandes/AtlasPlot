@@ -103,15 +103,22 @@ namespace AtlasPlot.Controls
 
         /// <summary>
         /// Shows <paramref name="icon"/> (an SVG, an image or a drawing; see <see cref="Icons.IconSource"/>) before the
-        /// text, in <paramref name="color"/> where its SVG says <c>currentColor</c> (default: dark gray). Returns this item.
+        /// text, in <paramref name="color"/> where its SVG says <c>currentColor</c> (default: dark gray); gray while the item
+        /// is disabled. Returns this item.
         /// </summary>
         public MenuItem SetIcon(Icons.IconSource icon, ScottPlot.Color? color = null)
         {
             if (icon == null) { Icon = null; return this; }
-            Icon = icon.ToDrawing(color ?? new ScottPlot.Color(64, 64, 64));
+            Icon = sourceDrawing = icon.ToDrawing(color ?? new ScottPlot.Color(64, 64, 64));
+            source = icon;
             IconWidth = 0;
             return this;
         }
+
+        /// <summary>The icon given to <see cref="SetIcon"/>, or null when <see cref="Icon"/> is another drawing.</summary>
+        internal Icons.IconSource IconSource { get { return Icon != null && Icon == sourceDrawing ? source : null; } }
+        private Icons.IconSource source;
+        private Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect> sourceDrawing;
 
         /// <summary>Items of a submenu that opens beside this one (drawn menus): add to it to make this item a submenu.</summary>
         [Content]

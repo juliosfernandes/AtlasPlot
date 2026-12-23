@@ -22,6 +22,9 @@ namespace AtlasPlot.Benchmark
             Test("stroke-dasharray leaves gaps", Dashes);
             Test("an embedded PNG (data: URL)", EmbeddedImage);
             Test("a monochrome icon keeps its alpha and takes the color", Monochrome);
+            Test("a disabled icon: grays, currentColor and alpha kept, the enabled one unchanged", DisabledColors);
+            Test("a disabled image", DisabledImage);
+            Test("a disabled icon stays in an exported SVG", DisabledInSvg);
             Test("a group's opacity is one layer", GroupOpacity);
             Test("a luminance mask and an alpha mask", Masks);
             Test("a pattern fill", PatternFill);
@@ -56,6 +59,73 @@ namespace AtlasPlot.Benchmark
             bool ok = Math.Abs(c.Red - expected.Red) <= tolerance && Math.Abs(c.Green - expected.Green) <= tolerance
                       && Math.Abs(c.Blue - expected.Blue) <= tolerance && Math.Abs(c.Alpha - expected.Alpha) <= tolerance;
             if (!ok) throw new Exception(what + " at (" + x + ", " + y + "): " + c + ", expected " + expected);
+        }
+
+        private static SKBitmap DrawDisabled(IconSource icon, ScottPlot.Color text)
+        {
+            var bitmap = new SKBitmap(new SKImageInfo(100, 100, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+            using (var canvas = new SKCanvas(bitmap))
+            {
+                canvas.Clear(SKColors.Transparent);
+                icon.Draw(canvas, SKRect.Create(0, 0, 100, 100), text, false);
+            }
+            return bitmap;
+        }
+
+        private static void Gray(SKBitmap b, int x, int y, int lightest, string what)
+        {
+            SKColor c = b.GetPixel(x, y);
+            if (Math.Abs(c.Red - c.Green) > 1 || Math.Abs(c.Red - c.Blue) > 1 || c.Red < 60 || c.Red > lightest) throw new Exception(what + ": " + c);
+        }
+
+        private const string Colored = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
+            + "<defs><linearGradient id='g'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>"
+            + "<mask id='m'><rect width='100' height='100' fill='white'/></mask></defs>"
+            + "<rect width='20' height='100' fill='red'/><rect x='20' width='20' height='100' fill='url(#g)'/>"
+            + "<rect x='40' width='20' height='100' fill='currentColor'/><rect x='60' width='20' height='100' fill='#0000ff80'/>"
+            + "<rect x='80' width='20' height='100' fill='black' mask='url(#m)'/></svg>";
+
+        private static void DisabledColors()
+        {
+            var icon = new SvgIcon(Colored);
+            var text = new ScottPlot.Color(156, 163, 175);
+            SKBitmap b = DrawDisabled(icon, text);
+            Gray(b, 10, 50, 220, "red");
+            Gray(b, 30, 50, 220, "a gradient");
+            Near(b, 50, 50, new SKColor(156, 163, 175), "currentColor", 1);
+            Gray(b, 70, 50, 220, "half transparent blue");
+            if (Math.Abs(b.GetPixel(70, 50).Alpha - 128) > 2) throw new Exception("alpha lost: " + b.GetPixel(70, 50));
+            Gray(b, 90, 50, 220, "black, masked");
+            if (b.GetPixel(90, 50).Alpha < 250) throw new Exception("the mask was grayed: " + b.GetPixel(90, 50));
+            // darker next to the darker disabled text of a dark style
+            SKBitmap dark = DrawDisabled(icon, new ScottPlot.Color(107, 114, 128));
+            if (dark.GetPixel(10, 50).Red >= b.GetPixel(10, 50).Red) throw new Exception("the same gray in a dark style");
+            using (var canvas = new SKCanvas(b)) icon.Draw(canvas, SKRect.Create(0, 0, 100, 100), text);
+            Near(b, 10, 50, SKColors.Red, "enabled again");
+        }
+
+        private static void DisabledImage()
+        {
+            using (var source = new SKBitmap(new SKImageInfo(10, 10, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            {
+                source.Erase(SKColors.Red);
+                source.SetPixel(9, 9, SKColors.Transparent);
+                IconSource icon = IconSource.FromImage(SKImage.FromBitmap(source));
+                SKBitmap b = DrawDisabled(icon, new ScottPlot.Color(156, 163, 175));
+                Gray(b, 30, 30, 220, "red");
+                if (b.GetPixel(98, 98).Alpha > 60) throw new Exception("transparency lost: " + b.GetPixel(98, 98));
+            }
+        }
+
+        private static void DisabledInSvg()
+        {
+            var stream = new System.IO.MemoryStream();
+            using (SKCanvas canvas = SKSvgCanvas.Create(SKRect.Create(100, 100), stream))
+                new SvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='red'/></svg>")
+                    .Draw(canvas, SKRect.Create(0, 0, 100, 100), new ScottPlot.Color(156, 163, 175), false);
+            string svg = System.Text.Encoding.UTF8.GetString(stream.ToArray());
+            if (!svg.Contains("<ellipse") && !svg.Contains("<path") && !svg.Contains("<circle")) throw new Exception("nothing drawn: " + svg);
+            if (svg.Contains("red") || svg.Contains("#FF0000")) throw new Exception("still red: " + svg);
         }
 
         private static void Colors()
