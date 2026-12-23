@@ -247,7 +247,11 @@ namespace AtlasPlot.WinForms
             PresentPart();
             if (!part.Visible)
             {
-                part.Show(form);   // owned by the form: above it, and hidden with it; not activated
+                // owned by the top-level form (an MDI child cannot own a window): above it, hidden with it; not activated
+                Form owner = form;
+                while (owner.MdiParent != null) owner = owner.MdiParent;
+                if (owner.TopLevelControl is Form) owner = (Form)owner.TopLevelControl;
+                part.Show(owner);
                 OutsideClicks.Watch(this);
             }
         }
