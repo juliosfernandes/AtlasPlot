@@ -71,7 +71,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ContextMenu`, `Menu` | drawn menus; the context menu is one | `Items` (`MenuItem`, `Separator`) | `Closed` | ContextMenu, MenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group: tiles or a list, items to choose or to run | `Command`, `Size`, `Kind`, `IsChecked`, `Items` (`OnClick`, `Category`, `ContextMenu`), `ItemLayout`, `SelectedIndex` | `Click`, `SelectionChanged`, `ItemMenuOpening` | RibbonButton, RibbonSplitButton, RibbonGallery |
-| `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
+| `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`TitleBarHost`, `ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `IsActive`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
@@ -349,6 +349,24 @@ namespace AtlasPlot.Examples.RibbonHost
 What opens is shown in a layered window of its own above the form. Windows blends it, alpha included, over the
 controls under it, and those controls go on drawing (an OpenGL figure too). A click where it is transparent reaches
 them, and the keyboard stays with the ribbon.
+
+## A title bar for any form, MDI children too
+
+`TitleBarHost` (namespace `AtlasPlot.WinForms`) puts a `TitleBar` in place of the one Windows gives a form. Add it to the
+form, a main window, an MDI parent or an MDI child: `Controls.Add(new TitleBarHost())`.
+
+- It docks at the top and stays above the controls added after it, a `RibbonHost` too.
+- It shows the form's text, icon and buttons (`MinimizeBox`, `MaximizeBox`, `ControlBox`), and whether the form is active.
+- The form keeps its `FormBorderStyle`: it is resized from its borders, and a main window snaps and has its shadow. A right
+  click on the bar opens the window's menu.
+- `UseNativeTitleBar` switches to Windows' own bar and back while the form is open; removing the control does it too.
+- `host.TitleBar` is the bar, to style it or to hear its buttons (`ButtonClicked`).
+
+A maximized MDI child keeps its bar, which restores it. A minimized one is the small bar Windows draws in the parent.
+A form whose whole content is one `FigureControl` can use `ReplaceTitleBar()` instead, which draws the bar in that figure.
+
+<!-- include: src/examples/AtlasPlot.Examples.Mdi/Program.cs -->
+<!-- /include -->
 
 ## Colors, images and fonts of Windows Forms
 
