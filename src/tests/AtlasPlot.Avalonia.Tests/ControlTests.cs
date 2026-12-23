@@ -365,11 +365,11 @@ namespace AtlasPlot.Avalonia.Tests
             foreach (DockPlacement side in new[] { DockPlacement.Top, DockPlacement.Bottom, DockPlacement.Left })
                 foreach (bool minimized in new[] { false, true })
                 {
-                    if (minimized && side != DockPlacement.Top) continue;
+                    if (minimized && side.Side != Dock.Top) continue;
                     var figure = new Figure();
                     var ribbon = figure.Add(new Ribbon(), side);
                     RibbonTab home = ribbon.AddTab("Home");
-                    if (side != DockPlacement.Left) home.AddGroup("Before").AddControl(new Button("Wide"), 150);
+                    if (side.Side != Dock.Left) home.AddGroup("Before").AddControl(new Button("Wide"), 150);
                     RibbonGallery gallery = home.AddGroup("Color").AddGallery("Color");
                     for (int i = 0; i < 12; i++) gallery.Add("Item " + i);
                     figure.AddAxes2D();
@@ -405,11 +405,11 @@ namespace AtlasPlot.Avalonia.Tests
                     gallery.PopupPlacement = GalleryPlacement.BesideRibbon;
                     ScottPlot.Pixel edge = first() ?? new Pixel(-1, -1);
                     gallery.PopupHorizontalOffset = 30;
-                    gallery.PopupVerticalOffset = side == DockPlacement.Bottom ? -24 : 24;
+                    gallery.PopupVerticalOffset = side.Side == Dock.Bottom ? -24 : 24;
                     ScottPlot.Pixel moved = first() ?? new Pixel(-1, -1);
                     string all = how + over + ", " + beside + ", " + edge + ", " + moved;
-                    if (side == DockPlacement.Left) Check(over.X > 0 && beside.X == over.X && beside.Y > over.Y && edge.X >= ribbon.LastRect.Right - 6, all);
-                    else if (side == DockPlacement.Bottom) Check(over.X > 150 && beside.Y >= 0 && beside.Y < over.Y && edge.Y < beside.Y + 1 && edge.Y < ribbon.LastRect.Top, all);
+                    if (side.Side == Dock.Left) Check(over.X > 0 && beside.X == over.X && beside.Y > over.Y && edge.X >= ribbon.LastRect.Right - 6, all);
+                    else if (side.Side == Dock.Bottom) Check(over.X > 150 && beside.Y >= 0 && beside.Y < over.Y && edge.Y < beside.Y + 1 && edge.Y < ribbon.LastRect.Top, all);
                     else Check(over.X > 150 && beside.X == over.X && beside.Y > over.Y + 40 && (minimized || edge.Y > beside.Y), all);
                     Check(Math.Abs(moved.X - edge.X - 30) <= 6 && Math.Abs(Math.Abs(moved.Y - edge.Y) - 24) <= 6, "and the offsets move it");
                 }
