@@ -18,6 +18,7 @@ Recipes on this page:
 - [A new intent: a button in the axes](#interaction-new-intent)
 - [An intent that cancels others](#interaction-lock-view)
 - [The gestures and their intents](#interaction-list-bindings)
+- [Zoom, pan and select buttons, for a phone](#interaction-phone-toolbar)
 - [Change which gesture does what](#interaction-rebind)
 - [A drag intent of your own](#interaction-measure-intent)
 - [Zoom one axis with the wheel](#interaction-zoom-one-axis)
@@ -313,6 +314,27 @@ input.Bindings lists which gesture performs which intent; these are the defaults
 Axes2D axes = figure.AddAxes2D();
 var input = figure.Input;
 axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
+```
+
+<a id="interaction-phone-toolbar"></a>
+
+## Zoom, pan and select buttons, for a phone
+
+An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.
+
+<img src="../images/cookbook/interaction-phone-toolbar.png" alt="Zoom, pan and select buttons, for a phone">
+
+<sub>[PNG](../images/cookbook/interaction-phone-toolbar.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PhoneToolbar`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+points.SelectionChanged += (s, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
+AxesToolbar toolbar = AxesToolbar.AddTo(axes);
+toolbar.ButtonSize = 44;
+
+toolbar.Press(AxesToolbarButtons.Select);   // as a tap on the first button
+Simulate.Drag(figure.Input, axes.GetPixel(-1.2, 1.5), axes.GetPixel(0.8, -0.5));   // a drag across the cloud
 ```
 
 <a id="interaction-rebind"></a>
