@@ -89,6 +89,7 @@
     <Compile Include="FigureRendering.cs" />
     <Compile Include="FormWindow.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RibbonHost.cs" />
     <Compile Include="WglContext.cs" />
   </ItemGroup>
   <ItemGroup>

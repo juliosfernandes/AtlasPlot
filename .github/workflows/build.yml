@@ -57,6 +57,13 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.Xml/bin/Release/AtlasPlot.Examples.Xml.exe -ArgumentList "--selftest", "$PWD\xml-selftest.txt" -Wait -PassThru
           Get-Content xml-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the XML example failed" }
+      # a ribbon above Windows Forms controls: its height, minimized, a gallery opened over the controls under it
+      - name: RibbonHost in a window
+        shell: pwsh
+        run: |
+          $p = Start-Process src/examples/AtlasPlot.Examples.RibbonHost/bin/Release/AtlasPlot.Examples.RibbonHost.exe -ArgumentList "--selftest", "$PWD\ribbon-selftest.txt" -Wait -PassThru
+          Get-Content ribbon-selftest.txt
+          if ($p.ExitCode -ne 0) { throw "the RibbonHost example failed" }
       - name: Native Skia and HarfBuzz libraries in the demo output
         shell: pwsh
         run: |

@@ -309,14 +309,40 @@ namespace AtlasPlot.WinForms
                 RendererInfo = "Skia";
             }
             surface.Dock = DockStyle.Fill;
-            surface.Resize += (s, e) =>
-            {
-                host.SetSize(surface.ClientSize.Width, surface.ClientSize.Height);
-                surface.Invalidate();
-            };
+            surface.Resize += (s, e) => UpdateFigureSize();
             HookInput(surface);
             HookDragDrop(surface);
             Controls.Add(surface);
+        }
+
+        /// <summary>
+        /// The size of the figure for a surface of <paramref name="surface"/>: the same, except for a control that shows
+        /// only a part of a taller figure (RibbonHost, whose menus open below it).
+        /// </summary>
+        internal virtual Size FigureSize(Size surface) { return surface; }
+
+        /// <summary>Gives the figure its size again (<see cref="FigureSize"/>) and draws it.</summary>
+        internal void UpdateFigureSize()
+        {
+            if (surface == null) return;
+            Size size = FigureSize(surface.ClientSize);
+            host.SetSize(size.Width, size.Height);
+            surface.Invalidate();
+        }
+
+        /// <summary>The last frame drawn with Skia, as large as <see cref="FigureSize"/>; null with OpenGL.</summary>
+        internal Bitmap SkiaFrame { get { return skiaFrame; } }
+
+        /// <summary>Called after each frame drawn with Skia, before it is shown.</summary>
+        internal virtual void OnSkiaFrame() { }
+
+        /// <summary>
+        /// Lets another control show a part of the figure: its mouse goes to the figure, <paramref name="offset"/> pixels
+        /// from its own corner; a click there gives the keyboard to this control.
+        /// </summary>
+        internal void HookPart(Control part, Func<Point> offset)
+        {
+            HookInput(part, offset);
         }
 
         #region The system's drag and drop (OLE)
@@ -518,7 +544,8 @@ namespace AtlasPlot.WinForms
 
         private void PaintSkia(Graphics graphics, Size size)
         {
-            int w = size.Width, h = size.Height;
+            Size figureSize = FigureSize(size);
+            int w = figureSize.Width, h = figureSize.Height;
             if (w <= 0 || h <= 0) return;
             if (host.IsExporting && skiaFrame != null) { graphics.DrawImageUnscaled(skiaFrame, 0, 0); return; }
             try
@@ -540,6 +567,7 @@ namespace AtlasPlot.WinForms
                     }
                 }
                 finally { skiaFrame.UnlockBits(bits); }
+                OnSkiaFrame();
                 graphics.DrawImageUnscaled(skiaFrame, 0, 0);
                 FrameDone();
             }
@@ -657,39 +685,46 @@ namespace AtlasPlot.WinForms
 
         #region Input
 
-        private void HookInput(Control c)
+        private void HookInput(Control c, Func<Point> offset = null)
         {
+            // the pixel of the figure under the mouse: a part of the figure shown by another control is offset
+            Func<MouseEventArgs, Pixel> at = e =>
+            {
+                Point o = offset == null ? Point.Empty : offset();
+                return new Pixel(e.X + o.X, e.Y + o.Y);
+            };
             c.MouseDown += (s, e) =>
             {
-                c.Focus();
+                if (offset == null) c.Focus();
+                else if (surface != null) surface.Focus();
                 // the edges of a borderless form resize it (when the figure's title bar replaces the form's)
-                Interactivity.WindowEdge? edge = e.Button == MouseButtons.Left ? EdgeAt(c, e.Location) : null;
+                Interactivity.WindowEdge? edge = e.Button == MouseButtons.Left && offset == null ? EdgeAt(c, e.Location) : null;
                 if (edge.HasValue)
                 {
                     host.Window.BeginResize(edge.Value);
                     return;
                 }
-                Pixel p = new Pixel(e.X, e.Y);
+                Pixel p = at(e);
                 if (e.Button == MouseButtons.Left) Send(new UA.LeftMouseDown(p));
                 else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseDown(p));
                 else if (e.Button == MouseButtons.Middle) Send(new UA.MiddleMouseDown(p));
             };
             c.MouseUp += (s, e) =>
             {
-                Pixel p = new Pixel(e.X, e.Y);
+                Pixel p = at(e);
                 if (e.Button == MouseButtons.Left) Send(new UA.LeftMouseUp(p));
                 else if (e.Button == MouseButtons.Right) Send(new UA.RightMouseUp(p));
                 else if (e.Button == MouseButtons.Middle) Send(new UA.MiddleMouseUp(p));
             };
             c.MouseMove += (s, e) =>
             {
-                if (UpdateResizeCursor(c, e.Location)) return;
-                Send(new UA.MouseMove(new Pixel(e.X, e.Y)));
+                if (offset == null && UpdateResizeCursor(c, e.Location)) return;
+                Send(new UA.MouseMove(at(e)));
             };
             c.MouseLeave += (s, e) => Send(new UA.MouseLeave());
             c.MouseWheel += (s, e) =>
             {
-                Pixel p = new Pixel(e.X, e.Y);
+                Pixel p = at(e);
                 Send(e.Delta > 0 ? (IUserAction)new UA.MouseWheelUp(p) : new UA.MouseWheelDown(p));
             };
             c.KeyDown += (s, e) =>

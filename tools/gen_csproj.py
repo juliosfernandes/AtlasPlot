@@ -20,6 +20,7 @@ GUIDS = {
     'AtlasPlot.Native': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0B}',
     'AtlasPlot.Build': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0C}',
     'AtlasPlot.Examples.Xml': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0D}',
+    'AtlasPlot.Examples.RibbonHost': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0E}',
 }
 
 def ref(name, version, path):
@@ -284,6 +285,14 @@ csproj('AtlasPlot.Examples.Xml', 'src/examples/AtlasPlot.Examples.Xml', 'WinExe'
        imports='  <Import Project="..\\..\\AtlasPlot.Build\\AtlasPlot.Xml.targets" />')
 packages('src/examples/AtlasPlot.Examples.Xml', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# a Windows Forms window with a ribbon above its controls (RibbonHost)
+csproj('AtlasPlot.Examples.RibbonHost', 'src/examples/AtlasPlot.Examples.RibbonHost', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
+packages('src/examples/AtlasPlot.Examples.RibbonHost', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
@@ -296,7 +305,8 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj'),
                 ('AtlasPlot.Examples.WinForms', 'examples\\AtlasPlot.Examples.WinForms\\AtlasPlot.Examples.WinForms.csproj'),
                 ('AtlasPlot.Build', 'AtlasPlot.Build\\AtlasPlot.Build.csproj'),
-                ('AtlasPlot.Examples.Xml', 'examples\\AtlasPlot.Examples.Xml\\AtlasPlot.Examples.Xml.csproj')]
+                ('AtlasPlot.Examples.Xml', 'examples\\AtlasPlot.Examples.Xml\\AtlasPlot.Examples.Xml.csproj'),
+                ('AtlasPlot.Examples.RibbonHost', 'examples\\AtlasPlot.Examples.RibbonHost\\AtlasPlot.Examples.RibbonHost.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']

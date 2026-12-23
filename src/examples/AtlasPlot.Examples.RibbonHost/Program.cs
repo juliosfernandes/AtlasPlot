@@ -1,0 +1,170 @@
+// A Windows Forms window with a ribbon above its controls (RibbonHost): docked at the top, as tall as the ribbon, and
+// its menus and galleries open over the tree and the figure under it. Ctrl+F1, a double click on a tab or the button at
+// the right of the tabs minimizes it; the controls under it move up.
+using System;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using AtlasPlot.Controls;
+using AtlasPlot.WinForms;
+using Control = System.Windows.Forms.Control;
+using MenuItem = AtlasPlot.Controls.MenuItem;
+using TreeView = System.Windows.Forms.TreeView;
+using FigureCommand = AtlasPlot.Interactivity.FigureCommand;
+
+namespace AtlasPlot.Examples.RibbonHost
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            WinForms.RibbonHost ribbonHost;
+            RibbonGallery colors;
+            if (args.Length == 2 && args[0] == "--selftest")
+            {
+                try
+                {
+                    Form window = MakeWindow(out ribbonHost, out colors);
+                    return SelfTest(window, ribbonHost, colors, args[1]);
+                }
+                catch (Exception ex)
+                {
+                    File.WriteAllText(args[1], "FAIL  " + ex);
+                    return 1;
+                }
+            }
+            Form form = MakeWindow(out ribbonHost, out colors);
+            Application.Run(form);
+            return 0;
+        }
+
+        private static Form MakeWindow(out WinForms.RibbonHost ribbonHost, out RibbonGallery colors)
+        {
+            var form = new Form { Text = "A ribbon above the controls of a form", Width = 1000, Height = 620 };
+
+            // under the ribbon: ordinary Windows Forms controls, and a figure
+            var split = new SplitContainer { Dock = DockStyle.Fill };
+            var tree = new TreeView { Dock = DockStyle.Fill };
+            TreeNode runs = tree.Nodes.Add("Runs");
+            for (int i = 1; i <= 12; i++) runs.Nodes.Add("Run " + i);
+            runs.Expand();
+            split.Panel1.Controls.Add(tree);
+            var figure = new FigureControl { Dock = DockStyle.Fill };
+            Axes2D axes = figure.Figure.AddAxes2D();
+            var signal = axes.Plot.Add.Signal(ScottPlot.Generate.Sin(200, 3));
+            split.Panel2.Controls.Add(figure);
+
+            // the ribbon
+            ribbonHost = new WinForms.RibbonHost();
+            Ribbon ribbon = ribbonHost.Ribbon;
+            ribbon.ApplicationMenu.Add(new MenuItem("Open…", null));
+            ribbon.ApplicationMenu.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" });
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup view = home.AddGroup("View");
+            view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }));
+            view.AddMedium(new FigureCommand("Zoom in", () => { axes.Plot.Axes.ZoomIn(1.25, 1.25); axes.Invalidate(); }));
+            view.AddMedium(new FigureCommand("Zoom out", () => { axes.Plot.Axes.ZoomOut(1.25, 1.25); axes.Invalidate(); }));
+            view.AddMedium(FigureCommand.Toggle("Grid", true, on => { axes.Plot.Grid.IsVisible = on; axes.Invalidate(); }));
+            RibbonGroup line = home.AddGroup("Line");
+            line.AddDropDown("Pattern", null, RibbonItemSize.Large,
+                new MenuItem("Solid", () => { signal.LineStyle.Pattern = ScottPlot.LinePattern.Solid; axes.Invalidate(); }),
+                new MenuItem("Dashed", () => { signal.LineStyle.Pattern = ScottPlot.LinePattern.Dashed; axes.Invalidate(); }),
+                new MenuItem("Dotted", () => { signal.LineStyle.Pattern = ScottPlot.LinePattern.Dotted; axes.Invalidate(); }));
+            colors = line.AddGallery("Color");
+            foreach (string name in new[] { "Blue", "Orange", "Green", "Red", "Purple", "Brown", "Pink", "Gray" })
+            {
+                ScottPlot.Color color = Xml.ValueParsers.ParseColor(name);
+                RibbonGalleryItem item = colors.Add(name, (canvas, r) =>
+                {
+                    using (var paint = new SkiaSharp.SKPaint { Color = color.ToSKColor(), IsAntialias = true })
+                        canvas.DrawRoundRect(r, 3, 3, paint);
+                });
+                item.Tag = color;
+            }
+            RibbonGallery gallery = colors;
+            colors.SelectionChanged += (s, e) =>
+            {
+                if (gallery.SelectedItem == null) return;
+                signal.LineStyle.Color = (ScottPlot.Color)gallery.SelectedItem.Tag;
+                axes.Invalidate();
+            };
+            ribbon.AddTab("Insert").AddGroup("Shapes").AddLarge("Rectangle");
+            ribbon.AddTab("View").AddGroup("Window").AddLarge(new FigureCommand("Minimize the ribbon", ribbonHost.ToggleMinimized));
+
+            // the ribbon is added last: docked at the top, above the controls that fill the rest
+            form.Controls.Add(split);
+            form.Controls.Add(ribbonHost);
+            split.SplitterDistance = 220;
+            return form;
+        }
+
+        // the window on the screen: the ribbon's height, minimizing it, a gallery opened over the controls
+        private static int SelfTest(Form form, WinForms.RibbonHost host, RibbonGallery colors, string output)
+        {
+            var text = new StringBuilder();
+            int failed = 0;
+            Action<bool, string> check = (ok, what) => { text.AppendLine((ok ? "ok    " : "FAIL  ") + what); if (!ok) failed++; };
+            Control under = form.Controls[0];
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new Point(40, 40);
+            form.Show();
+            Pump(800);
+            int full = host.Height;
+            check(full == host.RibbonHeight && full > 60, "as tall as the ribbon: " + full);
+            check(under.Top == full, "the controls under it start at its bottom: " + under.Top);
+
+            host.IsMinimized = true;
+            Pump(400);
+            check(host.Height < full && host.Height == host.RibbonHeight, "minimized, only the tabs: " + host.Height);
+            check(under.Top == host.Height, "the controls moved up: " + under.Top);
+            host.IsMinimized = false;
+            Pump(400);
+            check(host.Height == full, "restored: " + host.Height);
+
+            host.Ribbon.OpenGallery(colors);
+            Pump(600);
+            check(host.IsPopupOpen, "the gallery opens over the controls under the ribbon");
+            Pump(300);
+            check(host.Height == full && under.Top == full, "the ribbon and the controls did not move: " + host.Height + ", " + under.Top);
+            SaveScreen(form, Path.ChangeExtension(output, ".png"));
+            host.ClosePopup();
+            Pump(400);
+            check(!host.IsPopupOpen, "closed");
+
+            host.Ribbon.OpenGallery(colors);
+            Pump(400);
+            form.Location = new Point(60, 60);   // the form moves: what is open closes
+            Pump(400);
+            check(!host.IsPopupOpen, "closed when the form moves");
+
+            text.AppendLine(failed == 0 ? "self test: all passed" : "self test: " + failed + " failed");
+            File.WriteAllText(output, text.ToString());
+            form.Close();
+            return failed == 0 ? 0 : 1;
+        }
+
+        private static void Pump(int milliseconds)
+        {
+            DateTime end = DateTime.Now.AddMilliseconds(milliseconds);
+            while (DateTime.Now < end)
+            {
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+        }
+
+        private static void SaveScreen(Form form, string path)
+        {
+            Rectangle r = form.Bounds;
+            using (var picture = new Bitmap(r.Width, r.Height))
+            {
+                using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                picture.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+    }
+}
