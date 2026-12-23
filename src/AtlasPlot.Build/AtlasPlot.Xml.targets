@@ -29,17 +29,12 @@
   </ItemGroup>
 
   <!--
-    Only in real builds: Visual Studio's design-time builds (as it opens a project, or as a file changes) do not start
-    the task's process; IntelliSense uses the .g.cs files of the last build, which AddAtlasPlotXmlCode still adds.
+    Not in Visual Studio's design-time builds (as it opens a project or a file changes, it asks only for the compiler's
+    command line, SkipCompilerExecution=true): they do not start the task's process. IntelliSense uses the .g.cs files of
+    the last build, which AddAtlasPlotXmlCode still adds. Real builds, and the temporary project of a WPF project, run it.
   -->
-  <PropertyGroup>
-    <_AtlasPlotXmlRealBuild>true</_AtlasPlotXmlRealBuild>
-    <_AtlasPlotXmlRealBuild Condition="'$(DesignTimeBuild)' == 'true'">false</_AtlasPlotXmlRealBuild>
-    <_AtlasPlotXmlRealBuild Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(BuildingProject)' != 'true'">false</_AtlasPlotXmlRealBuild>
-  </PropertyGroup>
-
   <Target Name="CompileAtlasPlotXml"
-          Condition="'@(AtlasPlotXml)' != '' and '$(_AtlasPlotXmlRealBuild)' == 'true'"
+          Condition="'@(AtlasPlotXml)' != '' and '$(SkipCompilerExecution)' != 'true' and '$(DesignTimeBuild)' != 'true'"
           DependsOnTargets="ResolveAssemblyReferences"
           Inputs="@(AtlasPlotXml);@(ReferencePath);$(AtlasPlotBuildAssembly);$(MSBuildThisFileFullPath)"
           Outputs="$(IntermediateOutputPath)AtlasPlotXml.stamp">
