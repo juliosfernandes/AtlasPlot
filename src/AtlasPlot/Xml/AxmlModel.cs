@@ -361,7 +361,11 @@ namespace AtlasPlot.Xml
                 return local.BaseType;
             }
             IList<KeyValuePair<Assembly, string>> spaces = types.Namespaces(e.Name.NamespaceName);
-            if (spaces.Count == 0 && !LocalTypes.Keys.Any(k => k.StartsWith(e.Name.NamespaceName + "|", StringComparison.Ordinal)))
+            bool ofPages = LocalTypes.Keys.Any(k => k.StartsWith(e.Name.NamespaceName + "|", StringComparison.Ordinal));
+            if (spaces.Count == 0 && !ofPages && e.Name.NamespaceName.StartsWith("clr-namespace:", StringComparison.Ordinal) && e.Name.NamespaceName.IndexOf(';') < 0)
+                Error("AXML003", e, e.Name.LocalName + " is in the project itself (\"" + e.Name.NamespaceName + "\" names no assembly): the build sees only its pages " +
+                      "(x:Class) and the assemblies it references. Write the class as a page, or put it in a library that the project references.");
+            else if (spaces.Count == 0 && !ofPages)
                 Error("AXML003", e, "No assembly maps the XML namespace \"" + e.Name.NamespaceName + "\" of " + e.Name.LocalName +
                       " (use xmlns=\"" + AtlasPlotNamespace + "\", or clr-namespace:Namespace;assembly=Assembly for your own types; build the projects it references first).");
             else
