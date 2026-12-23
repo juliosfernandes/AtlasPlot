@@ -8,6 +8,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -51,6 +52,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The texts suggested from (those containing what is typed, case ignored).</summary>
+        [Content]
         public List<string> ItemsSource { get; } = new List<string>();
 
         /// <summary>Gives the suggestions for a text instead of <see cref="ItemsSource"/> (null: use the items).</summary>

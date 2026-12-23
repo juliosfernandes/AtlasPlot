@@ -3,6 +3,7 @@ using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
+using AtlasPlot.Xml;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -158,6 +159,61 @@ namespace AtlasPlot.Cookbook.Pages
             settings.Amplitude = 3.2;
             settings.Points = 400;
             settings.ShowGrid = false;
+        }
+
+        [Recipe("A page in XML", "A page of XML describes elements as Avalonia's XAML does: attributes set properties (numbers, enums, colors, thicknesses), attached properties (DockPanel.Dock, Grid.Row) and handlers; what is inside an element is its content (a panel's children, a button's text); {Binding}, {x:Static}, {x:Type} and {x:Null} are markup extensions. AxmlLoader.Load reads it at run time, with an object whose methods are the handlers and whose fields get the elements named with x:Name. Compiled with the project instead (an AtlasPlotXml item and AtlasPlot.Xml.targets, see the Controls guide), the same page becomes a class with InitializeComponent, checked by the compiler.")]
+        public static void XmlPage(Figure figure)
+        {
+            const string page = @"
+<DockPanel xmlns=""https://github.com/juliosfernandes/AtlasPlot""
+           xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"">
+  <Border DockPanel.Dock=""Left"" Width=""280"" Padding=""10"" Background=""#F3F6FB"">
+    <StackPanel Spacing=""8"">
+      <TextBlock FontWeight=""Bold"" Text=""{Binding Name, StringFormat='Signal: {0}'}"" />
+      <TextBox Text=""{Binding Name, Mode=TwoWay}"" />
+      <Slider Minimum=""0"" Maximum=""4"" Value=""{Binding Amplitude}"" />
+      <TextBlock Text=""{Binding Amplitude, StringFormat='Amplitude: {0:F1}'}"" />
+      <ToggleSwitch Content=""Grid"" IsChecked=""{Binding ShowGrid}"" />
+      <ComboBox Items=""Solid, Dashed, Dotted"" SelectedIndex=""{Binding Look}"" />
+      <Button x:Name=""reset"" Click=""OnReset"">Reset</Button>
+    </StackPanel>
+  </Border>
+  <Axes2D x:Name=""axes"" />
+</DockPanel>";
+            var code = new XmlPageCode();
+            figure.DataContext = code.Settings;   // what the bindings read
+            figure.Content = AxmlLoader.Load<FigureElement>(page, code);
+            code.Draw();
+            code.Settings.Name = "Pressure";
+            code.Settings.Amplitude = 3.2;
+        }
+
+        /// <summary>The code-behind of the page of <see cref="XmlPage"/>: the elements named in it, and its handler.</summary>
+        private class XmlPageCode
+        {
+            public readonly SampleSettings Settings = new SampleSettings();
+            private Axes2D axes = null;    // x:Name="axes": AxmlLoader sets it
+            private Button reset = null;   // x:Name="reset"
+
+            public XmlPageCode() { Settings.PropertyChanged += (sender, e) => Draw(); }
+
+            public void Draw()
+            {
+                if (axes == null) return;
+                axes.Plot.Clear();
+                double[] ys = SampleData.Sin(Settings.Points, amplitude: Settings.Amplitude);
+                var line = axes.Plot.Add.ScatterLine(ScottPlot.Generate.Consecutive(ys.Length), ys);
+                line.LineStyle.Pattern = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted }[(int)Settings.Look];
+                axes.Plot.Grid.IsVisible = Settings.ShowGrid;
+                axes.Invalidate();
+            }
+
+            private void OnReset(object sender, EventArgs e)
+            {
+                Settings.Name = "Signal 1";
+                Settings.Amplitude = 2;
+                if (reset != null) reset.Focus();
+            }
         }
 
         [Recipe("Text of many lines", "TextArea wraps and scrolls text, with selection, the clipboard (Ctrl+C, X, V) and undo and redo (Ctrl+Z, Ctrl+Y). Enter starts a new line; Tab goes to the next control unless AcceptsTab is set. Text is the whole text, its lines separated by \\n. Here a word is selected with a double click.")]

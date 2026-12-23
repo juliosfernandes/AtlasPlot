@@ -276,6 +276,7 @@ namespace AtlasPlot
         /// (<see cref="Controls.Grid"/>, <see cref="Controls.DockPanel"/>) with controls, axes and other panels in it, as the
         /// content of a window. Setting it takes the previous one out. Null (the default): none.
         /// </summary>
+        [Xml.Content]
         public FigureElement Content
         {
             get { return content != null && content.Figure == this ? content : null; }

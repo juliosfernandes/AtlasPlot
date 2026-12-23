@@ -9,6 +9,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -98,6 +99,7 @@ namespace AtlasPlot.Controls
         private bool altAlone;
 
         /// <summary>The tabs, left to right.</summary>
+        [Content]
         public List<RibbonTab> Tabs { get; } = new List<RibbonTab>();
 
         /// <summary>The look.</summary>

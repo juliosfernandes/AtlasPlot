@@ -6,6 +6,7 @@ using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
 using SkiaSharp;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -25,6 +26,7 @@ namespace AtlasPlot.Controls
         protected override bool FocusableByDefault { get { return true; } }
 
         /// <summary>The text beside it.</summary>
+        [Content]
         public string Content { get { return contentValue; } set { SetProperty(ref contentValue, value); } }
         private string contentValue;
 

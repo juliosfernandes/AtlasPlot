@@ -7,6 +7,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -48,6 +49,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The text on the button.</summary>
+        [Content]
         public string Content { get { return textValue; } set { SetProperty(ref textValue, value); } }
         private string textValue = "";
 

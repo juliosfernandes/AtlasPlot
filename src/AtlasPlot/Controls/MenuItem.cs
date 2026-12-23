@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AtlasPlot.Interactivity;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -113,6 +114,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>Items of a submenu that opens beside this one (drawn menus): add to it to make this item a submenu.</summary>
+        [Content]
         public List<MenuItem> Items { get { return items ?? (items = new List<MenuItem>()); } set { items = value; } }
         private List<MenuItem> items;
 

@@ -18,6 +18,8 @@ GUIDS = {
     'AtlasPlot.Examples.Headless': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E08}',
     'AtlasPlot.Examples.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E09}',
     'AtlasPlot.Native': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0B}',
+    'AtlasPlot.Build': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0C}',
+    'AtlasPlot.Examples.Xml': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0D}',
 }
 
 def ref(name, version, path):
@@ -244,6 +246,40 @@ csproj('AtlasPlot.Examples.WinForms', 'src/examples/AtlasPlot.Examples.WinForms'
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# the build task of the pages of XML (.axml): MSBuild runs it, nothing references it; it shares the page model with the
+# core (AxmlModel.cs) and ships AtlasPlot.Xml.targets next to its DLL
+csproj('AtlasPlot.Build', 'src/AtlasPlot.Build', 'Library', '',
+       ['Microsoft.Build.Framework', 'Microsoft.Build.Utilities.v4.0', 'System', 'System.Core', 'System.Xml', 'System.Xml.Linq'], [],
+       items='''  <ItemGroup>
+    <Compile Include="..\\AtlasPlot\\Xml\\AxmlModel.cs">
+      <Link>Xml\\AxmlModel.cs</Link>
+    </Compile>
+    <None Include="AtlasPlot.Xml.targets">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>''')
+packages('src/AtlasPlot.Build')
+
+# a window whose figure is written in XML and compiled with the project
+XML_PAGES = sorted(os.path.basename(p) for p in glob.glob('src/examples/AtlasPlot.Examples.Xml/*.axml'))
+csproj('AtlasPlot.Examples.Xml', 'src/examples/AtlasPlot.Examples.Xml', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True,
+       items='  <ItemGroup>\n' + ''.join(f'    <AtlasPlotXml Include="{p}" />\n' for p in XML_PAGES) +
+             '    <None Include="atlasplot.xsd" Condition="Exists(\'atlasplot.xsd\')" />\n'
+             '    <!-- built first, not referenced: the build runs it -->\n'
+             '    <ProjectReference Include="..\\..\\AtlasPlot.Build\\AtlasPlot.Build.csproj">\n'
+             f'      <Project>{GUIDS["AtlasPlot.Build"]}</Project>\n'
+             '      <Name>AtlasPlot.Build</Name>\n'
+             '      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>\n'
+             '      <Private>false</Private>\n'
+             '    </ProjectReference>\n'
+             '  </ItemGroup>',
+       imports='  <Import Project="..\\..\\AtlasPlot.Build\\AtlasPlot.Xml.targets" />')
+packages('src/examples/AtlasPlot.Examples.Xml', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
@@ -254,7 +290,9 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
                 ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),
                 ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj'),
-                ('AtlasPlot.Examples.WinForms', 'examples\\AtlasPlot.Examples.WinForms\\AtlasPlot.Examples.WinForms.csproj')]
+                ('AtlasPlot.Examples.WinForms', 'examples\\AtlasPlot.Examples.WinForms\\AtlasPlot.Examples.WinForms.csproj'),
+                ('AtlasPlot.Build', 'AtlasPlot.Build\\AtlasPlot.Build.csproj'),
+                ('AtlasPlot.Examples.Xml', 'examples\\AtlasPlot.Examples.Xml\\AtlasPlot.Examples.Xml.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']

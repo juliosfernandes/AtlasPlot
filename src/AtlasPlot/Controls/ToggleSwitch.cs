@@ -7,6 +7,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -207,6 +208,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The label beside it (null: none).</summary>
+        [Content]
         public string Content { get { return labelValue; } set { SetProperty(ref labelValue, value); } }
         private string labelValue;
 

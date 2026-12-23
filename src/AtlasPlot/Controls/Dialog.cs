@@ -25,6 +25,9 @@ namespace AtlasPlot.Controls
         private int focusPart = -1;           // the button Tab is at (-1: none yet)
         private IInputElement returnFocus;   // what had the keyboard before it opened
 
+        /// <summary>A dialog with no title yet, for a page.</summary>
+        public Dialog() : this("") { }
+
         /// <summary>A dialog titled <paramref name="title"/> with <paramref name="message"/> and <paramref name="buttons"/> (default: OK).</summary>
         public Dialog(string title, string message = null, params string[] buttons)
         {

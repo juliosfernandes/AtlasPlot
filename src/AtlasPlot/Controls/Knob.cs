@@ -8,6 +8,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
+using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -236,6 +237,7 @@ namespace AtlasPlot.Controls
         public string Unit { get { return unit; } set { SetProperty(ref unit, value); } }
         private string unit;
         /// <summary>Colored bands of the dial.</summary>
+        [Content]
         public List<GaugeZone> Zones { get; } = new List<GaugeZone>();
         /// <summary>Number of major ticks (0: none).</summary>
         public int TickCount { get { return tickCount; } set { SetProperty(ref tickCount, value); } }
