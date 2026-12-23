@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("view cube home", ViewCubeHome);
             Run("disabled ribbon items", DisabledRibbonItems);
             Run("gallery tooltips", GalleryTooltips);
             Run("suggestion clicked", SuggestionClicked);
@@ -260,6 +261,49 @@ namespace AtlasPlot.Avalonia.Tests
             figure.Remove(ribbon);
             command.CanExecute = false;
             Check(!redraws(() => command.CanExecute = true), "not once it is out of the figure");
+        }
+
+        private static void ViewCubeHome()
+        {
+            var figure = new Figure();
+            Axes3D axes = figure.AddAxes3D();
+            axes.Plot.Add.Function((x, y) => x * y, -3, 3, -1, 1);
+            ViewCube cube = ViewCube.AddTo(axes);
+            cube.AnimationSeconds = 0;
+            Action draw = () => { using (FigureExport.GetImage(figure, 640, 480, 1)) { } };
+            draw();
+            Plot3D.Camera camera = axes.Plot.Camera;
+            cube.GoHome();
+            double fitted = camera.Distance;
+            Action check = () => Check(Math.Abs(camera.Azimuth - Plot3D.Camera.DefaultAzimuth) < 1e-6 && Math.Abs(camera.Elevation - Plot3D.Camera.DefaultElevation) < 1e-6
+                && camera.Target.Length() < 1e-5 && Math.Abs(camera.Distance / fitted - 1) < 1e-6,
+                "the house: direction, center and zoom (" + camera.Azimuth + ", " + camera.Elevation + ", " + camera.Target + ", " + camera.Distance + " of " + fitted + ")");
+            Action away = () =>
+            {
+                axes.SetOrientation(40, 70);
+                axes.Pan(120, -60);
+                camera.Zoom(0.3);
+                draw();
+            };
+            away();
+            System.Numerics.Vector3 target = camera.Target;
+            double distance = camera.Distance;
+            Check(target.Length() > 0.01, "the view was moved");
+            cube.TurnTo(0, 0);
+            Check(camera.Target == target && camera.Distance == distance, "a face keeps the zoom and the center");
+            var house = new Pixel(cube.LastRect.Left + 10, cube.LastRect.Top + 10);
+            Simulate.Click(figure.Input, house);
+            check();
+            // moving there takes some frames
+            cube.AnimationSeconds = 0.3;
+            away();
+            Simulate.Click(figure.Input, house);
+            for (int i = 0; i <= 8; i++)
+            {
+                foreach (AtlasPlot.Animations.IFrameUpdate update in figure.FrameUpdates.ToArray()) update.Update(i * 0.05);
+                if (i == 3) Check(camera.Distance > distance && camera.Distance < fitted, "half way there (" + camera.Distance + ")");
+            }
+            check();
         }
 
         private static void ListGallery()

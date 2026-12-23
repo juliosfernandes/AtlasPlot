@@ -137,6 +137,33 @@ namespace AtlasPlot
             PushView();
         }
 
+        /// <summary>The target and the distance that center the axes box and fit it, seen from <paramref name="azimuth"/>, <paramref name="elevation"/>.</summary>
+        internal void FittedView(double azimuth, double elevation, out System.Numerics.Vector3 target, out double distance)
+        {
+            EnsureFitted();
+            Plot3D.Camera camera = Plot.Camera;
+            double az = camera.Azimuth, el = camera.Elevation, d = camera.Distance;
+            System.Numerics.Vector3 t = camera.Target;
+            camera.Azimuth = azimuth;
+            camera.Elevation = elevation;
+            Plot.AutoZoom();
+            target = camera.Target;
+            distance = camera.Distance;
+            camera.Azimuth = az;
+            camera.Elevation = el;
+            camera.Target = t;
+            camera.Distance = d;
+        }
+
+        /// <summary>Moves the camera: its angles, target and distance; views shared with other axes follow.</summary>
+        internal void SetCamera(double azimuth, double elevation, System.Numerics.Vector3 target, double distance)
+        {
+            EnsureFitted();
+            Plot.Camera.Target = target;
+            Plot.Camera.Distance = distance;
+            SetOrientation(azimuth, elevation);
+        }
+
         /// <inheritdoc/>
         public void Pan(float dx, float dy)
         {
