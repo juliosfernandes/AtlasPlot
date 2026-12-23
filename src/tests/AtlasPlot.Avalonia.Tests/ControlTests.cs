@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("where a gallery opens", GalleryPlaces);
             Run("ribbon controls of several rows", TallRibbonControls);
             Run("view cube home", ViewCubeHome);
             Run("disabled ribbon items", DisabledRibbonItems);
@@ -357,6 +358,61 @@ namespace AtlasPlot.Avalonia.Tests
                 }
                 Check(combo.SelectedIndex == 1 && ribbon.IsPopupOpen == minimized, how + "and a combo box in it opens and chooses (" + combo.SelectedIndex + ")");
             }
+        }
+
+        private static void GalleryPlaces()
+        {
+            foreach (DockPlacement side in new[] { DockPlacement.Top, DockPlacement.Bottom, DockPlacement.Left })
+                foreach (bool minimized in new[] { false, true })
+                {
+                    if (minimized && side != DockPlacement.Top) continue;
+                    var figure = new Figure();
+                    var ribbon = figure.Add(new Ribbon(), side);
+                    RibbonTab home = ribbon.AddTab("Home");
+                    if (side != DockPlacement.Left) home.AddGroup("Before").AddControl(new Button("Wide"), 150);
+                    RibbonGallery gallery = home.AddGroup("Color").AddGallery("Color");
+                    for (int i = 0; i < 12; i++) gallery.Add("Item " + i);
+                    figure.AddAxes2D();
+                    // the first place of a click that chooses the first item
+                    Func<ScottPlot.Pixel?> first = () =>
+                    {
+                        ScottPlot.Pixel? found = null;
+                        for (float y = 1; y < 480 && found == null; y += 6)
+                            for (float x = 1; x < 640 && found == null; x += 6)
+                            {
+                                ribbon.ClosePopup();
+                                figure.Layout(640, 480);
+                                if (minimized)
+                                {
+                                    Simulate.Click(figure.Input, new Pixel(20, ribbon.LastRect.Top + 12));
+                                    figure.Layout(640, 480);
+                                }
+                                ribbon.OpenGallery(gallery);
+                                figure.Layout(640, 480);
+                                gallery.SelectedIndex = -1;
+                                Simulate.Click(figure.Input, new Pixel(x, y));
+                                if (gallery.SelectedIndex == 0) found = new Pixel(x, y);
+                            }
+                        return found;
+                    };
+                    figure.Layout(640, 480);
+                    figure.Layout(640, 480);
+                    if (minimized) { ribbon.IsMinimized = true; figure.Layout(640, 480); }
+                    string how = side.Side + (minimized ? ", minimized: " : ": ");
+                    ScottPlot.Pixel over = first() ?? new Pixel(-1, -1);
+                    gallery.PopupPlacement = GalleryPlacement.BesideGallery;
+                    ScottPlot.Pixel beside = first() ?? new Pixel(-1, -1);
+                    gallery.PopupPlacement = GalleryPlacement.BesideRibbon;
+                    ScottPlot.Pixel edge = first() ?? new Pixel(-1, -1);
+                    gallery.PopupHorizontalOffset = 30;
+                    gallery.PopupVerticalOffset = side == DockPlacement.Bottom ? -24 : 24;
+                    ScottPlot.Pixel moved = first() ?? new Pixel(-1, -1);
+                    string all = how + over + ", " + beside + ", " + edge + ", " + moved;
+                    if (side == DockPlacement.Left) Check(over.X > 0 && beside.X == over.X && beside.Y > over.Y && edge.X >= ribbon.LastRect.Right - 6, all);
+                    else if (side == DockPlacement.Bottom) Check(over.X > 150 && beside.Y >= 0 && beside.Y < over.Y && edge.Y < beside.Y + 1 && edge.Y < ribbon.LastRect.Top, all);
+                    else Check(over.X > 150 && beside.X == over.X && beside.Y > over.Y + 40 && (minimized || edge.Y > beside.Y), all);
+                    Check(Math.Abs(moved.X - edge.X - 30) <= 6 && Math.Abs(Math.Abs(moved.Y - edge.Y) - 24) <= 6, "and the offsets move it");
+                }
         }
 
         private static void ListGallery()

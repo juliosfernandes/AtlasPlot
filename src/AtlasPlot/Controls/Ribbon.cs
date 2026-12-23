@@ -287,11 +287,20 @@ namespace AtlasPlot.Controls
         public void OpenGallery(RibbonGallery gallery)
         {
             if (gallery == null) return;
+            // from a group that is a popup itself (of a minimized ribbon, or folded), which closes: where the gallery was
+            galleryAt = null;
+            if (Figure != null)
+            {
+                ItemBox box = Arranged(LastRect).PopupGroups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
+                if (box != null) galleryAt = box.Rect;
+            }
             popup = PopupKind.Gallery;
             popupOwner = gallery;
             arranged = null;
             RedrawPopup();
         }
+
+        private SKRect? galleryAt;
 
         /// <summary>Closes the open popup (a folded group, a gallery, a minimized ribbon's tab), if any.</summary>
         public void ClosePopup()
@@ -388,8 +397,19 @@ namespace AtlasPlot.Controls
                 ItemBox box = a.Groups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
                 float width, height;
                 PlaceGallery(a, gallery, r.Width, out width, out height);
-                float left = box != null ? box.Rect.Left : r.Left, top = box != null ? box.Rect.Top : r.Bottom;
-                if (up) top = box != null ? box.Rect.Bottom - height : r.Top - height;   // grows upward from the gallery
+                // of a group that is folded or not shown: a place on the edge of the ribbon
+                SKRect edge = strip(0);
+                GroupLayout folded = box == null ? a.Groups.FirstOrDefault(g => g.Group.Items.Contains(gallery)) : null;
+                SKRect from = box != null ? box.Rect : galleryAt ?? (folded != null ? new SKRect(folded.Rect.Left, edge.Top, folded.Rect.Right, edge.Bottom) : new SKRect(r.Left, edge.Top, r.Left, edge.Bottom));
+                float left = from.Left, top;   // grows upward from a ribbon along the bottom
+                switch (gallery.PopupPlacement)
+                {
+                    case GalleryPlacement.BesideGallery: top = up ? from.Top - 2 - height : from.Bottom + 2; break;
+                    case GalleryPlacement.BesideRibbon: top = up ? edge.Top - height : edge.Bottom; break;
+                    default: top = up ? from.Bottom - height : from.Top; break;
+                }
+                left += gallery.PopupHorizontalOffset;
+                top += gallery.PopupVerticalOffset;
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
                 a.Popup = new SKRect(left, top, left + width, top + height);
                 MoveGallery(a, left, top);
@@ -518,11 +538,18 @@ namespace AtlasPlot.Controls
                 var gallery = (RibbonGallery)popupOwner;
                 ItemBox box = a.Groups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
                 float width, height;
-                PlaceGallery(a, gallery, r.Width, out width, out height);
-                SKRect from = box != null ? box.Rect : a.Body;
+                // it grows over the figure, not only over the panel
+                PlaceGallery(a, gallery, Figure != null && Figure.LastWidth > 0 ? Figure.LastWidth : r.Width, out width, out height);
+                SKRect from = box != null ? box.Rect : galleryAt ?? a.Body;
                 // below the gallery, growing toward the figure; above it where there is no room below
                 float x = left ? from.Left : from.Right - width;
                 float top = from.Top + height <= r.Bottom ? from.Top : Math.Max(r.Top, from.Bottom - height);
+                if (gallery.PopupPlacement == GalleryPlacement.BesideGallery)
+                    top = from.Bottom + 2 + height <= r.Bottom || from.Top - 2 - height < r.Top ? from.Bottom + 2 : from.Top - 2 - height;
+                else if (gallery.PopupPlacement == GalleryPlacement.BesideRibbon)
+                    x = left ? inner.Right + 1 : inner.Left - 1 - width;
+                x += gallery.PopupHorizontalOffset;
+                top += gallery.PopupVerticalOffset;
                 a.Popup = new SKRect(x, top, x + width, top + height);
                 MoveGallery(a, x, top);
             }
@@ -1278,8 +1305,7 @@ namespace AtlasPlot.Controls
                     if (popup != PopupKind.Group) ClosePopup();
                     return;
                 case HitKind.GalleryArrow:
-                    popup = PopupKind.Gallery;
-                    popupOwner = hit.Target;
+                    OpenGallery((RibbonGallery)hit.Target);
                     return;
                 case HitKind.PopupTile:
                     if (RunTile(input, hit)) return;
@@ -1550,7 +1576,7 @@ namespace AtlasPlot.Controls
                     var gallery = item as RibbonGallery;
                     Action act = button != null
                         ? (button.HasMenu ? (Action)(() => OpenMenu(button)) : () => { ClosePopup(); button.PerformClick(); })
-                        : () => { popup = PopupKind.Gallery; popupOwner = gallery; arranged = null; };
+                        : () => OpenGallery(gallery);
                     AddTip(item.KeyTip, item.Text, at, act, false, used);
                 }
             }
