@@ -168,6 +168,10 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
         text += items + '\n'
     if projrefs:
         text += f'  <ItemGroup>\n{proj_items}\n  </ItemGroup>\n'
+    if name == 'AtlasPlot.Build':
+        # a tool of the build: MSBuild of VS2017 is a 32-bit process and its task host too, so the DLL is AnyCPU on
+        # every platform of a solution (an x64 build of it does not load: "incorrect format")
+        text += '  <PropertyGroup>\n    <PlatformTarget>AnyCPU</PlatformTarget>\n    <Prefer32Bit>false</Prefer32Bit>\n  </PropertyGroup>\n'
     text += '  <Import Project="$(MSBuildToolsPath)\\Microsoft.CSharp.targets" />\n'
     if imports:
         text += imports + '\n'
