@@ -80,7 +80,7 @@ namespace AtlasPlot.Controls
             return new ControlStyle
             {
                 FillColor = new Color(31, 41, 55), HoverFillColor = new Color(55, 65, 81), PressedFillColor = new Color(17, 24, 39),
-                DisabledFillColor = new Color(31, 41, 55, 140), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
+                DisabledFillColor = new Color(31, 41, 55), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
                 BorderColor = new Color(75, 85, 99), HoverBorderColor = new Color(107, 114, 128), ShadowColor = new Color(0, 0, 0, 80),
             };
         }
