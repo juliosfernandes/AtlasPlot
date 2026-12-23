@@ -350,7 +350,7 @@ namespace AtlasPlot.Controls
 
     /// <summary>
     /// Any control of the figure placed in a ribbon group (a combo box, a numeric box, a color picker, a check box),
-    /// one row high, with an optional label before it.
+    /// one row high or more (<see cref="Rows"/>), with an optional label before it.
     /// </summary>
     public class RibbonControl : RibbonItem
     {
@@ -368,6 +368,10 @@ namespace AtlasPlot.Controls
 
         /// <summary>Width of the control in pixels (0: its desired width, or 120).</summary>
         public float Width { get; set; }
+
+        /// <summary>How many rows of the group it takes, 1 to 3 (1 by default); with 3 it is as high as a large button.</summary>
+        public int Rows { get { return rows; } set { rows = Math.Max(1, Math.Min(3, value)); } }
+        private int rows = 1;
     }
 
     /// <summary>A vertical line between items of a group.</summary>
@@ -455,10 +459,13 @@ namespace AtlasPlot.Controls
         /// <summary>Adds a gallery; returns it to add items to.</summary>
         public RibbonGallery AddGallery(string text, IconSource icon = null) { return Add(new RibbonGallery(text, icon)); }
 
-        /// <summary>Adds a control of the figure, one row high, with an optional label; returns the control.</summary>
-        public T AddControl<T>(T element, float width = 0, string label = null) where T : FigureElement
+        /// <summary>
+        /// Adds a control of the figure, <paramref name="rows"/> rows high (1 to 3: a group has three), with an optional
+        /// label; returns the control. A panel (a Grid, a StackPanel) of three rows holds a layout of your own.
+        /// </summary>
+        public T AddControl<T>(T element, float width = 0, string label = null, int rows = 1) where T : FigureElement
         {
-            Add(new RibbonControl(element, width, label));
+            Add(new RibbonControl(element, width, label) { Rows = rows });
             return element;
         }
 

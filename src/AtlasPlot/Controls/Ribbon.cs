@@ -704,7 +704,7 @@ namespace AtlasPlot.Controls
                 {
                     // a medium button or a control: the whole row
                     newLine();
-                    put(box, right - left, Style.RowHeight);
+                    put(box, right - left, RowsHeight(RowsOf(item)));
                     newLine();
                 }
             }
@@ -855,8 +855,17 @@ namespace AtlasPlot.Controls
 
         private static bool TakesColumn(RibbonItem item, RibbonItemSize size)
         {
-            return item is RibbonSeparator || item is RibbonGallery || (item is RibbonButton && size == RibbonItemSize.Large);
+            return item is RibbonSeparator || item is RibbonGallery || (item is RibbonButton && size == RibbonItemSize.Large) || RowsOf(item) == 3;
         }
+
+        // the rows of a column an item takes, and their height
+        private static int RowsOf(RibbonItem item)
+        {
+            var control = item as RibbonControl;
+            return control != null ? control.Rows : 1;
+        }
+
+        private float RowsHeight(int rows) { return rows * Style.RowHeight + (rows - 1) * 2; }
 
         private float FoldedWidth(RibbonGroup group, SKPaint paint)
         {
@@ -880,8 +889,11 @@ namespace AtlasPlot.Controls
                 }
                 else
                 {
+                    int rows = RowsOf(item);
+                    if (stacked + rows > 3) { width += column + 2; column = 0; stacked = 0; }
                     column = Math.Max(column, w);
-                    if (++stacked == 3) { width += column + 2; column = 0; stacked = 0; }
+                    stacked += rows;
+                    if (stacked == 3) { width += column + 2; column = 0; stacked = 0; }
                 }
             }
             if (stacked > 0) width += column + 2;
@@ -904,11 +916,13 @@ namespace AtlasPlot.Controls
             var stack = new List<ItemBox>();
             Action flush = () =>
             {
-                for (int i = 0; i < stack.Count; i++)
+                float y = top;
+                foreach (ItemBox box in stack)
                 {
-                    float y = top + i * (Style.RowHeight + 2);
-                    stack[i].Rect = new SKRect(cx, y, cx + column, y + Style.RowHeight);
-                    g.Items.Add(stack[i]);
+                    float h = RowsHeight(RowsOf(box.Item));
+                    box.Rect = new SKRect(cx, y, cx + column, y + h);
+                    y += h + 2;
+                    g.Items.Add(box);
                 }
                 if (stack.Count > 0) cx += column + 2;
                 stack.Clear();
@@ -940,9 +954,10 @@ namespace AtlasPlot.Controls
                 }
                 else
                 {
+                    if (stack.Sum(b => RowsOf(b.Item)) + RowsOf(item) > 3) flush();
                     column = Math.Max(column, w);
                     stack.Add(box);
-                    if (stack.Count == 3) flush();
+                    if (stack.Sum(b => RowsOf(b.Item)) == 3) flush();
                 }
             }
             flush();
@@ -1122,7 +1137,7 @@ namespace AtlasPlot.Controls
 
             // what is above the ribbon has the mouse there: the panel of a color picker or a calendar opened from it, a dialog
             FigureElement under = Figure.ElementAt(pixel);
-            if (under != null && under != this && under.ZIndex > ZIndex && !Children.Contains(under))
+            if (under != null && under != this && under.ZIndex > ZIndex && !Holds(under))
             {
                 bool changed = hover.Kind != HitKind.None;
                 hover = default(Hit);
@@ -1137,7 +1152,7 @@ namespace AtlasPlot.Controls
 
             // the controls in the groups take their own input
             if (!inside) under = null;
-            if (under != null && under != this && Children.Contains(under))
+            if (under != null && under != this && Holds(under))
             {
                 if (button != null && button.IsPressed && keyTipLevel > 0) SetKeyTips(0);
                 bool had = hover.Kind != HitKind.None;
@@ -1196,7 +1211,14 @@ namespace AtlasPlot.Controls
         // a panel opened by a control of the ribbon, or by one in such a panel
         private bool OpenedFromHere(FigureElement element)
         {
-            for (FigureElement e = element; e != null; e = e.Opener == e ? null : e.Opener) if (Children.Contains(e)) return true;
+            for (FigureElement e = element; e != null; e = e.Opener == e ? null : e.Opener) if (Holds(e)) return true;
+            return false;
+        }
+
+        // a control of a group, or one in a panel of a group, however deep
+        private bool Holds(FigureElement element)
+        {
+            for (FigureElement e = element; e != null; e = e.Parent) if (e.Parent == this) return true;
             return false;
         }
 
