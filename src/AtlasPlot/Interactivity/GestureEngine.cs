@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Overlays;
 using Pixel = ScottPlot.Pixel;
@@ -143,7 +144,7 @@ namespace AtlasPlot.Interactivity
         // the first binding of the drag gesture that takes the drag
         private GestureBinding ChooseDrag()
         {
-            foreach (GestureBinding binding in input.Bindings[Gesture.Drag(pressedButton, pressModifiers)])
+            foreach (GestureBinding binding in DragBindings())
             {
                 if (binding.Intent.Drag == DragKind.Rectangle) return binding;
                 FigureActionEventArgs begin = DragArgs(binding, DragPhase.Begin, start);
@@ -153,6 +154,18 @@ namespace AtlasPlot.Interactivity
                 return binding;
             }
             return null;
+        }
+
+        // the bindings of the drag; in a drag mode (Input.DragMode), a left drag with no key does the mode's intent,
+        // after dragging an item under the pointer
+        private IEnumerable<GestureBinding> DragBindings()
+        {
+            Gesture gesture = Gesture.Drag(pressedButton, pressModifiers);
+            FigureIntent mode = input.DragMode;
+            if (mode == null || !pressedButton.Equals(MouseButton.Left) || pressModifiers != Modifiers.None) return input.Bindings[gesture];
+            var bindings = input.Bindings[gesture].Where(b => b.Intent.Drag == DragKind.Item).ToList();
+            bindings.Add(new GestureBinding(gesture, mode, null));
+            return bindings;
         }
 
         private FigureActionEventArgs DragArgs(GestureBinding binding, DragPhase phase, Pixel pixel)

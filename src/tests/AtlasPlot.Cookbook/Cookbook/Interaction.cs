@@ -4,6 +4,7 @@ using AtlasPlot.Overlays;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Interactivity.Responses;
 using AtlasPlot.Controls;
+using AtlasPlot.Plottables;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -203,6 +204,19 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             var input = figure.Input;
             axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
+        }
+
+        [Recipe("Zoom, pan and select buttons, for a phone", "An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.")]
+        public static void PhoneToolbar(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            points.SelectionChanged += (s, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
+            AxesToolbar toolbar = AxesToolbar.AddTo(axes);
+            toolbar.ButtonSize = 44;
+
+            toolbar.Press(AxesToolbarButtons.Select);   // as a tap on the first button
+            Simulate.Drag(figure.Input, axes.GetPixel(-1.2, 1.5), axes.GetPixel(0.8, -0.5));   // a drag across the cloud
         }
 
         [Recipe("Change which gesture does what", "Bind any gesture to any intent: here Shift + left drag pans, a double click autoscales and so does the R key, while the left drag keeps its zoom rectangle. The image shows the view after a Shift + left drag.")]

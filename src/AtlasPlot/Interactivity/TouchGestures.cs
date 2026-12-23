@@ -187,6 +187,9 @@ namespace AtlasPlot.Interactivity
             {
                 UserInputProcessor input = host.Input;
                 if (input.IsHeld) return true;
+                // a drag mode other than Pan (an axes toolbar's zoom or select): the finger draws its rectangle
+                FigureIntent mode = input.DragMode;
+                if (mode != null && mode != FigureIntent.Pan && host.Figure.AxesAt(start) != null) return true;
                 Axes axes = host.Figure.AxesAt(start);
                 bool dragItem = false;
                 foreach (Gesture g in input.Bindings.GesturesFor(FigureIntent.DragItem))

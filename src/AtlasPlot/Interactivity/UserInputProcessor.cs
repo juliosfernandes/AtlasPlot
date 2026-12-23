@@ -165,6 +165,28 @@ namespace AtlasPlot.Interactivity
         public InputBindings Bindings { get; private set; }
 
         /// <summary>
+        /// What a left drag with no key, and a drag of one finger, do over an axes, as MATLAB's zoom, pan and brush modes:
+        /// <see cref="FigureIntent.Pan"/>, <see cref="FigureIntent.ZoomToRectangle"/>, <see cref="FigureIntent.SelectRegion"/>
+        /// or an intent of your own (an item under the pointer is still dragged first). Null, the default: the bindings
+        /// decide (a left drag zooms to a rectangle) and a finger moves the view. An <see cref="Controls.AxesToolbar"/> sets it.
+        /// </summary>
+        public FigureIntent DragMode
+        {
+            get { return dragMode; }
+            set
+            {
+                if (dragMode == value) return;
+                dragMode = value;
+                EventHandler handler = DragModeChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+        private FigureIntent dragMode;
+
+        /// <summary>Raised when <see cref="DragMode"/> changes.</summary>
+        public event EventHandler DragModeChanged;
+
+        /// <summary>
         /// Gestures of your own, tried in order before <see cref="Bindings"/> (empty by default). A response that
         /// handles an action, or holds the mouse during a drag, keeps it from the bindings.
         /// </summary>
