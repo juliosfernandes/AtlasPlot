@@ -147,8 +147,27 @@ namespace AtlasPlot.Controls
         None,
         /// <summary>One item at a time.</summary>
         Single,
-        /// <summary>Several, with Ctrl (add or remove one) and Shift (a range).</summary>
+        /// <summary>Several, with Ctrl (add or remove one), Shift (a range) and Ctrl + A (all).</summary>
         Multiple,
+        /// <summary>Several, each click adding or removing one, with no key held: for a finger. Shift and Ctrl + A work too.</summary>
+        Toggle,
+    }
+
+    /// <summary>What a change of the selection of an <see cref="ItemsControl"/> added and removed.</summary>
+    public class SelectionChangedEventArgs : EventArgs
+    {
+        /// <summary>A change that selected <paramref name="addedItems"/> and unselected <paramref name="removedItems"/>.</summary>
+        public SelectionChangedEventArgs(IReadOnlyList<ViewItem> removedItems, IReadOnlyList<ViewItem> addedItems)
+        {
+            RemovedItems = removedItems;
+            AddedItems = addedItems;
+        }
+
+        /// <summary>The items no longer selected.</summary>
+        public IReadOnlyList<ViewItem> RemovedItems { get; private set; }
+
+        /// <summary>The items selected now that were not.</summary>
+        public IReadOnlyList<ViewItem> AddedItems { get; private set; }
     }
 
     /// <summary>An item of a list or a tree, in an event.</summary>
