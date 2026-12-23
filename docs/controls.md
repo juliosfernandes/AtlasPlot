@@ -123,6 +123,7 @@ using AtlasPlot.Controls;
 using AtlasPlot.WinForms;
 using Control = System.Windows.Forms.Control;
 using MenuItem = AtlasPlot.Controls.MenuItem;
+using ContextMenu = AtlasPlot.Controls.ContextMenu;
 using TreeView = System.Windows.Forms.TreeView;
 using FigureCommand = AtlasPlot.Interactivity.FigureCommand;
 
@@ -240,9 +241,19 @@ namespace AtlasPlot.Examples.RibbonHost
             host.Ribbon.OpenGallery(colors);
             Pump(600);
             check(host.IsPopupOpen, "the gallery opens over the controls under the ribbon");
-            Pump(300);
+            for (int i = 0; i < 20; i++) { host.Figure.Invalidate(); Pump(30); }   // frames again: the shadow must not darken
             check(host.Height == full && under.Top == full, "the ribbon and the controls did not move: " + host.Height + ", " + under.Top);
             SaveScreen(form, Path.ChangeExtension(output, ".png"));
+            host.ClosePopup();
+            Pump(300);
+
+            // a drop-down menu (as a drop-down button of the ribbon opens): drawn in a layer over the whole figure
+            ContextMenu.Show(host.Figure, new[] { new MenuItem("Solid", null), new MenuItem("Dashed", null), new MenuItem("Dotted", null) },
+                new ScottPlot.Pixel(150, host.Height - 8));
+            host.Figure.Invalidate();   // opened from code, not by a click: ask for the frame
+            Pump(500);
+            check(host.IsPopupOpen, "a drop-down menu opens over the controls under the ribbon");
+            SaveScreen(form, Path.ChangeExtension(output, ".menu.png"));
             host.ClosePopup();
             Pump(400);
             check(!host.IsPopupOpen, "closed");
