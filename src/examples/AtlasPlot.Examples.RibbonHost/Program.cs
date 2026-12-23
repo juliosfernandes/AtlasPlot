@@ -162,9 +162,26 @@ namespace AtlasPlot.Examples.RibbonHost
             Rectangle r = form.Bounds;
             using (var picture = new Bitmap(r.Width, r.Height))
             {
-                using (Graphics g = Graphics.FromImage(picture)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                // BitBlt with CAPTUREBLT: the layered windows (what the ribbon opened) are in the picture too
+                using (Graphics g = Graphics.FromImage(picture))
+                {
+                    IntPtr target = g.GetHdc();
+                    IntPtr screen = GetDC(IntPtr.Zero);
+                    BitBlt(target, 0, 0, r.Width, r.Height, screen, r.X, r.Y, 0x00CC0020 | 0x40000000);
+                    ReleaseDC(IntPtr.Zero, screen);
+                    g.ReleaseHdc(target);
+                }
                 picture.Save(path, System.Drawing.Imaging.ImageFormat.Png);
             }
         }
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height, IntPtr source, int sx, int sy, int operation);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetDC(IntPtr window);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int ReleaseDC(IntPtr window, IntPtr dc);
     }
 }

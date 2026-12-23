@@ -22,14 +22,16 @@ namespace AtlasPlot.WinForms
     /// </summary>
     /// <remarks>
     /// The ribbon is drawn in a figure as tall as the room under the control in its form, so what opens has the room it
-    /// would have in the window. While something is open, a part of the form under the ribbon shows that figure over a
-    /// picture of the controls taken as it opened; a click outside it, the form moving or another window taking the
-    /// keyboard closes it. It draws with Skia.
+    /// would have in the window. What opens under the ribbon is shown in a layered window of its own over the form: Windows
+    /// blends it, alpha and all, over the controls under it, which go on drawing (an OpenGL figure too), and a click
+    /// where it is transparent reaches them. A click outside it, the form moving or another window taking the keyboard
+    /// closes it; the keyboard stays with the ribbon. It draws with Skia.
     /// </remarks>
     public class RibbonHost : FigureControl
     {
         private readonly Ribbon ribbon;
-        private readonly PopupPart part;
+        private readonly LayeredPopup part;
+        private Rectangle partSource;   // the part of the figure it shows
         private Form form;
         private int lastHeight = -1;
         private bool fitting;
@@ -48,8 +50,13 @@ namespace AtlasPlot.WinForms
                 FitHeight();
                 MinimizedChanged?.Invoke(this, EventArgs.Empty);
             };
-            part = new PopupPart(this);
-            HookPart(part, () => new Point(0, Height));
+            part = new LayeredPopup();
+            // its pixels are the figure's, from the corner of the window on the screen
+            HookPart(part, () =>
+            {
+                Point corner = PointToScreen(Point.Empty);
+                return new Point(part.Left - corner.X, part.Top - corner.Y);
+            });
             base.Dock = DockStyle.Top;
             Height = RibbonHeight;
         }
@@ -134,12 +141,7 @@ namespace AtlasPlot.WinForms
                     form.Deactivate += OnFormDeactivate;
                 }
             }
-            if (part.Parent != Area)
-            {
-                if (part.Parent != null) part.Parent.Controls.Remove(part);
-                if (Area != null) Area.Controls.Add(part);
-                part.Visible = false;
-            }
+            HidePart();
             UpdateFigureSize();
         }
 
@@ -195,7 +197,7 @@ namespace AtlasPlot.WinForms
                 if (bottom > Height + 1) ShowPart(bottom);
                 else HidePart();
             }));
-            if (part.Visible) part.Invalidate();
+            if (part.Visible) PresentPart();
         }
 
         private void FitHeight()
@@ -235,29 +237,36 @@ namespace AtlasPlot.WinForms
         private void ShowPart(int bottom)
         {
             Control area = Area;
-            if (area == null) return;
-            Point corner = area.PointToClient(PointToScreen(new Point(0, Height)));
-            var bounds = new Rectangle(corner.X, corner.Y, Width, Math.Min(bottom - Height, area.ClientSize.Height - corner.Y));
-            if (bounds.Height <= 0) return;
+            if (area == null || form == null) return;
+            // no further down than the form's client area, as the room of the figure
+            int areaBottom = area.PointToScreen(new Point(0, area.ClientSize.Height)).Y;
+            Point corner = PointToScreen(new Point(0, Height));
+            int h = Math.Min(bottom - Height, areaBottom - corner.Y);
+            if (h <= 0) { HidePart(); return; }
+            partSource = new Rectangle(0, Height, Width, h);
+            PresentPart();
             if (!part.Visible)
             {
-                // what the controls under the ribbon look like now, as far down as anything can open
-                Size figure = FigureSize(ClientSize);
-                part.Capture(PointToScreen(new Point(0, Height)), new Size(Width, Math.Max(1, figure.Height - Height)));
-                part.Bounds = bounds;
-                part.Visible = true;
-                part.BringToFront();
+                part.Show(form);   // owned by the form: above it, and hidden with it; not activated
                 OutsideClicks.Watch(this);
             }
-            else if (part.Bounds != bounds) part.Bounds = bounds;
-            part.Invalidate();
+        }
+
+        private void PresentPart()
+        {
+            Bitmap frame = SkiaFrame;
+            if (frame == null || partSource.Height <= 0) return;
+            Rectangle source = Rectangle.Intersect(partSource, new Rectangle(0, 0, frame.Width, frame.Height));
+            if (source.Width <= 0 || source.Height <= 0) return;
+            var bounds = new Rectangle(PointToScreen(new Point(0, source.Top)), source.Size);
+            if (part.Bounds != bounds) part.Bounds = bounds;   // as the window will be: showing it keeps it so
+            part.Present(frame, source, bounds.Location);
         }
 
         private void HidePart()
         {
             if (!part.Visible) return;
-            part.Visible = false;
-            part.Release();
+            part.Hide();
             OutsideClicks.Stop(this);
         }
 
@@ -292,55 +301,154 @@ namespace AtlasPlot.WinForms
             base.Dispose(disposing);
         }
 
-        /// <summary>The part of the figure under the ribbon, shown over a picture of the controls it covers.</summary>
-        private sealed class PopupPart : Control
+        /// <summary>
+        /// A layered window (WS_EX_LAYERED) that shows a part of the figure with its alpha: Windows blends it over what is
+        /// under it, and a click on a transparent pixel goes through. It never takes the keyboard (WS_EX_NOACTIVATE).
+        /// </summary>
+        private sealed class LayeredPopup : Form
         {
-            private readonly RibbonHost owner;
-            private Bitmap under;
+            private IntPtr memory, bitmap, oldBitmap, bits;
+            private Size dib;
 
-            public PopupPart(RibbonHost owner)
+            public LayeredPopup()
             {
-                this.owner = owner;
-                Visible = false;
-                TabStop = false;
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);
-                SetStyle(ControlStyles.Selectable, false);
+                FormBorderStyle = FormBorderStyle.None;
+                ShowInTaskbar = false;
+                StartPosition = FormStartPosition.Manual;
+                ControlBox = false;
+                Text = "";
             }
 
-            public void Capture(Point screen, Size size)
+            protected override bool ShowWithoutActivation { get { return true; } }
+
+            protected override CreateParams CreateParams
             {
-                Release();
-                under = new Bitmap(size.Width, size.Height);
-                using (Graphics g = Graphics.FromImage(under))
+                get
                 {
-                    try { g.CopyFromScreen(screen, Point.Empty, size); }
-                    catch (Win32Exception) { g.Clear(owner.BackColor); }   // a locked screen
+                    const int WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
+                    CreateParams cp = base.CreateParams;
+                    cp.ExStyle |= WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+                    return cp;
                 }
             }
 
-            public void Release()
+            protected override void WndProc(ref Message m)
             {
-                if (under != null) under.Dispose();
-                under = null;
+                const int WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
+                if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
+                base.WndProc(ref m);
             }
 
-            protected override void OnPaint(PaintEventArgs e)
+            /// <summary>Shows <paramref name="source"/> of <paramref name="frame"/> (premultiplied BGRA) with its top left at <paramref name="screen"/>.</summary>
+            public void Present(Bitmap frame, Rectangle source, Point screen)
             {
-                if (under != null) e.Graphics.DrawImageUnscaled(under, 0, 0);
-                else e.Graphics.Clear(owner.BackColor);
-                Bitmap frame = owner.SkiaFrame;
-                if (frame == null) return;
-                int h = Math.Min(Height, frame.Height - owner.Height);
-                if (h > 0)
-                    e.Graphics.DrawImage(frame, new Rectangle(0, 0, Math.Min(Width, frame.Width), h),
-                        new Rectangle(0, owner.Height, Math.Min(Width, frame.Width), h), GraphicsUnit.Pixel);
+                IntPtr handle = Handle;   // created now if it is not yet
+                Size size = source.Size;
+                if (bitmap == IntPtr.Zero || dib != size) CreateDib(size);
+                var data = frame.LockBits(source, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                try
+                {
+                    int row = size.Width * 4;
+                    for (int y = 0; y < size.Height; y++)
+                        Native.CopyMemory(bits + y * row, data.Scan0 + y * data.Stride, (UIntPtr)row);
+                }
+                finally { frame.UnlockBits(data); }
+                IntPtr screenDc = Native.GetDC(IntPtr.Zero);
+                try
+                {
+                    var position = new Native.POINT { X = screen.X, Y = screen.Y };
+                    var extent = new Native.SIZE { CX = size.Width, CY = size.Height };
+                    var origin = new Native.POINT();
+                    var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };   // AC_SRC_ALPHA
+                    Native.UpdateLayeredWindow(handle, screenDc, ref position, ref extent, memory, ref origin, 0, ref blend, 2);   // ULW_ALPHA
+                }
+                finally { Native.ReleaseDC(IntPtr.Zero, screenDc); }
+            }
+
+            private void CreateDib(Size size)
+            {
+                FreeDib();
+                IntPtr screenDc = Native.GetDC(IntPtr.Zero);
+                try
+                {
+                    memory = Native.CreateCompatibleDC(screenDc);
+                    var info = new Native.BITMAPINFOHEADER
+                    {
+                        Size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.BITMAPINFOHEADER)),
+                        Width = size.Width, Height = -size.Height,   // top-down rows, as the frame
+                        Planes = 1, BitCount = 32, Compression = 0,
+                    };
+                    bitmap = Native.CreateDIBSection(screenDc, ref info, 0, out bits, IntPtr.Zero, 0);
+                    oldBitmap = Native.SelectObject(memory, bitmap);
+                    dib = size;
+                }
+                finally { Native.ReleaseDC(IntPtr.Zero, screenDc); }
+            }
+
+            private void FreeDib()
+            {
+                if (memory != IntPtr.Zero)
+                {
+                    Native.SelectObject(memory, oldBitmap);
+                    Native.DeleteDC(memory);
+                }
+                if (bitmap != IntPtr.Zero) Native.DeleteObject(bitmap);
+                memory = bitmap = oldBitmap = bits = IntPtr.Zero;
+                dib = Size.Empty;
             }
 
             protected override void Dispose(bool disposing)
             {
-                if (disposing) Release();
+                FreeDib();
                 base.Dispose(disposing);
             }
+        }
+
+        private static class Native
+        {
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            public struct POINT { public int X, Y; }
+
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            public struct SIZE { public int CX, CY; }
+
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]
+            public struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
+
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            public struct BITMAPINFOHEADER
+            {
+                public int Size, Width, Height;
+                public short Planes, BitCount;
+                public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+            }
+
+            [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+            public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pprSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
+
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            public static extern IntPtr GetDC(IntPtr hwnd);
+
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            public static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
+
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+            public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+            public static extern bool DeleteDC(IntPtr hdc);
+
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+            public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+            public static extern bool DeleteObject(IntPtr obj);
+
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+            public static extern IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFOHEADER info, uint usage, out IntPtr bits, IntPtr section, uint offset);
+
+            [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "RtlMoveMemory")]
+            public static extern void CopyMemory(IntPtr destination, IntPtr source, UIntPtr length);
         }
 
         /// <summary>Hears the mouse presses of the application while a ribbon has something open.</summary>
