@@ -2,7 +2,7 @@
 
 # Cookbook
 
-258 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+259 recipes in 33 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [Layout](layout.md) — Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.
@@ -271,8 +271,9 @@
 ## [Icons](icons.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="icons.md#icons-icons-on-buttons"><img src="../images/cookbook/icons-icons-on-buttons.png" width="250" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-icons-from-svg-text"><img src="../images/cookbook/icons-icons-from-svg-text.png" width="250" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-svg-style-sheets"><img src="../images/cookbook/icons-svg-style-sheets.png" width="250" alt="SVG icons with a style sheet"><br><sub>SVG icons with a style sheet</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="icons.md#icons-svg-gradients"><img src="../images/cookbook/icons-svg-gradients.png" width="250" alt="SVG icons with gradients, symbols and clip paths"><br><sub>SVG icons with gradients, symbols and clip paths</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-svg-drawings"><img src="../images/cookbook/icons-svg-drawings.png" width="250" alt="SVG drawings with text, markers, patterns, masks and filters"><br><sub>SVG drawings with text, markers, patterns, masks and filters</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-icons-in-toolbar-and-menus"><img src="../images/cookbook/icons-icons-in-toolbar-and-menus.png" width="250" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="icons.md#icons-icons-on-buttons"><img src="../images/cookbook/icons-icons-on-buttons.png" width="250" alt="Icons on buttons"><br><sub>Icons on buttons</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-disabled-icons"><img src="../images/cookbook/icons-disabled-icons.png" width="250" alt="Icons of disabled controls"><br><sub>Icons of disabled controls</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-icons-from-svg-text"><img src="../images/cookbook/icons-icons-from-svg-text.png" width="250" alt="Icons from SVG text, on the data and as shapes"><br><sub>Icons from SVG text, on the data and as shapes</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="icons.md#icons-svg-style-sheets"><img src="../images/cookbook/icons-svg-style-sheets.png" width="250" alt="SVG icons with a style sheet"><br><sub>SVG icons with a style sheet</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-svg-gradients"><img src="../images/cookbook/icons-svg-gradients.png" width="250" alt="SVG icons with gradients, symbols and clip paths"><br><sub>SVG icons with gradients, symbols and clip paths</sub></a></td><td align="center" valign="top"><a href="icons.md#icons-svg-drawings"><img src="../images/cookbook/icons-svg-drawings.png" width="250" alt="SVG drawings with text, markers, patterns, masks and filters"><br><sub>SVG drawings with text, markers, patterns, masks and filters</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="icons.md#icons-icons-in-toolbar-and-menus"><img src="../images/cookbook/icons-icons-in-toolbar-and-menus.png" width="250" alt="Icons in a toolbar and in menus"><br><sub>Icons in a toolbar and in menus</sub></a></td></tr>
 </table>
 
 ## [Ribbon](ribbon.md)
