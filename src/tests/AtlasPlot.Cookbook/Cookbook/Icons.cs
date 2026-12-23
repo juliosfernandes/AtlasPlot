@@ -148,7 +148,7 @@ namespace AtlasPlot.Cookbook.Pages
                 + "<text x='206' y='156' font-family='sans-serif' font-size='13' fill='#78350f'>fading out</text>"
                 + "</svg>";
             IconSource picture = IconSource.FromSvg(diagram);
-            figure.Add(new Button(picture) { IconSize = 360, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+            figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
         }
 
         [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.")]
