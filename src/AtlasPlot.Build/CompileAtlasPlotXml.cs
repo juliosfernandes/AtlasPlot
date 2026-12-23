@@ -45,9 +45,9 @@ namespace AtlasPlot.Build
         public override bool Execute()
         {
             ITaskItem[] references = References ?? new ITaskItem[0];
-            // what the project brings (its projects, its packages): the framework's assemblies map no XML namespace
+            // every reference but the framework's (which maps no XML namespace): a DLL referenced with Copy Local off counts
             IEnumerable<string> scanned = references
-                .Where(r => r.GetMetadata("ReferenceSourceTarget") == "ProjectReference" || string.Equals(r.GetMetadata("CopyLocal"), "true", StringComparison.OrdinalIgnoreCase))
+                .Where(r => r.GetMetadata("ResolvedFrom") != "{TargetFrameworkDirectory}" && !string.Equals(r.GetMetadata("FrameworkFile"), "true", StringComparison.OrdinalIgnoreCase))
                 .Select(r => r.GetMetadata("FullPath"));
             bool ok = true;
             var generated = new List<ITaskItem>();
