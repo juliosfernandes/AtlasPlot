@@ -400,6 +400,11 @@ namespace AtlasPlot.Controls
                 // of a group that is folded or not shown: a place on the edge of the ribbon
                 SKRect edge = strip(0);
                 GroupLayout folded = box == null ? a.Groups.FirstOrDefault(g => g.Group.Items.Contains(gallery)) : null;
+                if (box == null && galleryAt == null && isMinimized && selected != null)
+                {
+                    // opened by code with its groups hidden: where it would be among them
+                    box = LayoutGroups(selected, strip(BodyHeight), paint, new Arrangement { Bounds = bounds }).SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
+                }
                 SKRect from = box != null ? box.Rect : galleryAt ?? (folded != null ? new SKRect(folded.Rect.Left, edge.Top, folded.Rect.Right, edge.Bottom) : new SKRect(r.Left, edge.Top, r.Left, edge.Bottom));
                 float left = from.Left, top;   // grows upward from a ribbon along the bottom
                 switch (gallery.PopupPlacement)

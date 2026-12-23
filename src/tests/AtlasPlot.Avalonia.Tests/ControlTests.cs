@@ -373,6 +373,7 @@ namespace AtlasPlot.Avalonia.Tests
                     RibbonGallery gallery = home.AddGroup("Color").AddGallery("Color");
                     for (int i = 0; i < 12; i++) gallery.Add("Item " + i);
                     figure.AddAxes2D();
+                    figure.Input.DoubleClickMilliseconds = 0;   // the tab is clicked again and again
                     // the first place of a click that chooses the first item
                     Func<ScottPlot.Pixel?> first = () =>
                     {
