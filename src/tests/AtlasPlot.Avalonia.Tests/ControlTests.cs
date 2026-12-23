@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("several items selected", SeveralSelected);
             Run("shapes of your own", OwnShapes);
             Run("tools of your own", OwnShapeTools);
             Run("where a gallery opens", GalleryPlaces);
@@ -544,6 +545,71 @@ namespace AtlasPlot.Avalonia.Tests
             Shapes.ShapeRegistry.RegisterTool(two);
             Check(new ShapeToolbar(shapes).CustomTools.Contains(two) && !toolbar.CustomTools.Skip(3).Any(), "a registered tool is in the toolbars made afterwards");
             Shapes.ShapeRegistry.UnregisterTool(two);
+        }
+
+        private static void SeveralSelected()
+        {
+            var figure = new Figure();
+            var list = new ListBox { SelectionMode = SelectionMode.Multiple };
+            for (int i = 0; i < 8; i++) list.Add("Item " + i);
+            list.Items[5].IsEnabled = false;
+            figure.Add(list, new FigureRect(0, 0, 1, 1));
+            figure.Layout(640, 480);
+            UserInputProcessor input = figure.Input;
+            int raised = 0;
+            SelectionChangedEventArgs last = null;
+            list.SelectionChanged += (s, e) => { raised++; last = e; };
+            Func<string> now = () => string.Join(" ", list.SelectedIndexes);
+            Func<int, Pixel> at = i => new Pixel(200, list.ItemRect(list.Items[i]).Center.Y);
+            Action<Key, Action> holding = (key, act) => { input.Process(new KeyDown(key)); act(); input.Process(new KeyUp(key)); };
+
+            Simulate.Click(input, at(1));
+            holding(Key.Control, () => Simulate.Click(input, at(3)));
+            Check(now() == "1 3" && raised == 2 && last.AddedItems.Single() == list.Items[3] && last.RemovedItems.Count == 0, "Ctrl adds one (" + now() + ")");
+            holding(Key.Shift, () => Simulate.Click(input, at(6)));
+            Check(now() == "3 4 6" && last.RemovedItems.Single() == list.Items[1], "Shift takes a range, without the disabled one (" + now() + ")");
+            holding(Key.Shift, () => Simulate.Click(input, at(2)));
+            Check(now() == "2 3", "from where it started (" + now() + ")");
+            holding(Key.Control, () => { Simulate.Click(input, at(7)); holding(Key.Shift, () => Simulate.Click(input, at(6))); });
+            Check(now() == "2 3 6 7", "Ctrl + Shift adds a range (" + now() + ")");
+            holding(Key.Control, () => Simulate.Key(input, Key.Character('A'), at(0)));
+            Check(now() == "0 1 2 3 4 6 7", "Ctrl + A takes all (" + now() + ")");
+            Simulate.Click(input, at(0));
+            holding(Key.Control, () => { Simulate.Key(input, Key.Down, at(0)); Simulate.Key(input, Key.Down, at(0)); Simulate.Key(input, Key.Space, at(0)); });
+            Check(now() == "0 2", "Ctrl and the arrows move, Space selects (" + now() + ")");
+            holding(Key.Shift, () => Simulate.Key(input, Key.Down, at(0)));
+            Check(now() == "2 3", "Shift and an arrow, a range (" + now() + ")");
+
+            raised = 0;
+            list.SelectedIndexes = new[] { 4, 0, 99 };
+            Check(now() == "0 4" && raised == 1 && last.AddedItems.Count == 2 && last.RemovedItems.Count == 2, "from code, one event (" + now() + ", " + raised + ")");
+            list.SelectedItems = list.Items.Take(2);
+            list.SelectedItems = list.SelectedItems;
+            Check(now() == "0 1" && raised == 2, "the same selection again tells nothing (" + raised + ")");
+            list.Select(list.Items[3], true);
+            list.Unselect(list.Items[0]);
+            Check(now() == "1 3" && list.SelectedIndex == 1, "one added, one taken out (" + now() + ")");
+            list.SelectionMode = SelectionMode.Single;
+            Check(now() == "1", "one at a time keeps the first (" + now() + ")");
+            list.SelectAll();
+            Check(now() == "1", "and cannot take all");
+            list.SelectionMode = SelectionMode.Toggle;
+            Simulate.Click(input, at(4));
+            Simulate.Click(input, at(6));
+            Simulate.Click(input, at(1));
+            Check(now() == "4 6", "each click adds or removes one (" + now() + ")");
+            list.UnselectAll();
+            Check(now() == "" && last.RemovedItems.Count == 2, "none");
+
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple };
+            ViewItem root = tree.Add("Root");
+            root.Items.Add(new ViewItem("Child"));
+            tree.Add("Other");
+            tree.SelectAll();
+            Check(tree.SelectedItems.Count() == 2, "in a tree, the rows shown");
+            tree.Expand(root);
+            tree.SelectAll();
+            Check(tree.SelectedItems.Count() == 3, "with the children of an open node");
         }
 
         private static void ListGallery()

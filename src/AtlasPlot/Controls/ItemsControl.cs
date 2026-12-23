@@ -31,7 +31,9 @@ namespace AtlasPlot.Controls
 
         private readonly List<Row> rows = new List<Row>();
         private float offset;
-        private int hover = -1, focus = -1, anchor = -1;
+        private int hover = -1, focus = -1;
+        private ViewItem anchor;            // where a range starts
+        private bool focusShown;            // the keys moved the current row: it is outlined
         private bool pressed, scrolling, thumbDrag;
         private int resizing = -1;          // the column whose right end is dragged, or -1
         private float resizeFrom;           // where the drag began
@@ -55,15 +57,23 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, 2); } }
 
-        /// <summary>Which items can be selected.</summary>
-        public SelectionMode SelectionMode { get { return selectionMode; } set { SetProperty(ref selectionMode, value); } }
+        /// <summary>Which items can be selected: none, one, or several (<see cref="SelectionMode.Multiple"/>, <see cref="SelectionMode.Toggle"/>). Going back to one keeps the first.</summary>
+        public SelectionMode SelectionMode
+        {
+            get { return selectionMode; }
+            set
+            {
+                SetProperty(ref selectionMode, value);
+                if (value == SelectionMode.Single && SelectedItems.Skip(1).Any()) SelectedItems = new[] { SelectedItem };
+            }
+        }
         private SelectionMode selectionMode = SelectionMode.Single;
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
 
-        /// <summary>Raised when the selection changes.</summary>
-        public event EventHandler SelectionChanged;
+        /// <summary>Raised once when the selection changes, by the user or by code, with what it added and removed.</summary>
+        public event EventHandler<SelectionChangedEventArgs> SelectionChanged;
 
         /// <summary>Raised when a check box is flipped (by a click or Space).</summary>
         public event EventHandler<ViewItemEventArgs> ItemChecked;
@@ -105,8 +115,83 @@ namespace AtlasPlot.Controls
             }
         }
 
-        /// <summary>The selected items.</summary>
-        public IEnumerable<ViewItem> SelectedItems { get { return AllItems.Where(i => i.IsSelected); } }
+        /// <summary>The selected items, in the order of the rows; setting it selects those and no others (null: none).</summary>
+        public IEnumerable<ViewItem> SelectedItems
+        {
+            get { return AllItems.Where(i => i.IsSelected); }
+            set
+            {
+                var wanted = new HashSet<ViewItem>(value ?? new ViewItem[0]);
+                if (selectionMode == SelectionMode.Single && wanted.Count > 1) wanted = new HashSet<ViewItem> { AllItems.FirstOrDefault(wanted.Contains) };
+                ChangeSelection(() => { foreach (ViewItem item in AllItems) item.IsSelected = wanted.Contains(item); });
+            }
+        }
+
+        private bool IsMultiple { get { return selectionMode == SelectionMode.Multiple || selectionMode == SelectionMode.Toggle; } }
+
+        /// <summary>Selects <paramref name="item"/>: alone, or added to the selection where several can be selected.</summary>
+        public void Select(ViewItem item, bool add = false)
+        {
+            if (item == null) return;
+            ChangeSelection(() =>
+            {
+                if (!add || !IsMultiple) ClearSelection(item);
+                item.IsSelected = true;
+            });
+            anchor = item;
+        }
+
+        /// <summary>Takes <paramref name="item"/> out of the selection.</summary>
+        public void Unselect(ViewItem item)
+        {
+            if (item != null) ChangeSelection(() => item.IsSelected = false);
+        }
+
+        /// <summary>
+        /// Selects the rows from <paramref name="from"/> to <paramref name="to"/>, both included, in either order: alone, or added to the
+        /// selection. It needs a mode in which several can be selected; disabled items are left out.
+        /// </summary>
+        public void SelectRange(ViewItem from, ViewItem to, bool add = false)
+        {
+            if (!IsMultiple) return;
+            RefreshRows();
+            int a = IndexOf(from), b = IndexOf(to);
+            if (a < 0 || b < 0) return;
+            ChangeSelection(() =>
+            {
+                if (!add) ClearSelection(null);
+                for (int k = Math.Min(a, b); k <= Math.Max(a, b); k++) if (rows[k].Item.IsEnabled) rows[k].Item.IsSelected = true;
+            });
+        }
+
+        /// <summary>Selects every row that is enabled, as Ctrl + A does (in a tree, those of the open nodes), where several can be selected.</summary>
+        public void SelectAll()
+        {
+            RefreshRows();
+            if (IsMultiple && rows.Count > 0) SelectRange(rows[0].Item, rows[rows.Count - 1].Item);
+        }
+
+        /// <summary>Selects nothing.</summary>
+        public void UnselectAll() { ChangeSelection(() => ClearSelection(null)); }
+
+        // runs a change, and tells once what it added and removed
+        private bool ChangeSelection(Action change)
+        {
+            var before = new HashSet<ViewItem>(SelectedItems);
+            change();
+            List<ViewItem> after = SelectedItems.ToList();
+            List<ViewItem> added = after.Where(i => !before.Contains(i)).ToList();
+            before.ExceptWith(after);
+            if (added.Count == 0 && before.Count == 0) return false;
+            Invalidate();
+            EventHandler<SelectionChangedEventArgs> handler = SelectionChanged;
+            if (handler != null)
+            {
+                handler(this, new SelectionChangedEventArgs(before.ToList(), added));
+                if (Figure != null) Figure.Invalidate();   // the application may have changed anything
+            }
+            return true;
+        }
 
         /// <summary>
         /// True (default): the user changes a column's width by dragging the line at its right end in the header (each
@@ -126,14 +211,16 @@ namespace AtlasPlot.Controls
             get { return SelectedItems.FirstOrDefault(); }
             set
             {
-                bool changed = ClearSelection(value);
-                if (value != null && !value.IsSelected) { value.IsSelected = true; changed = true; }
                 RefreshRows();
-                int row = IndexOf(value);
-                focus = anchor = row;
-                if (row >= 0) ScrollIntoView(value);
+                focus = IndexOf(value);
+                anchor = value;
+                ChangeSelection(() =>
+                {
+                    ClearSelection(value);
+                    if (value != null) value.IsSelected = true;
+                });
+                if (focus >= 0) ScrollIntoView(value);
                 Invalidate();
-                if (changed) RaiseSelectionChanged();
             }
         }
 
@@ -541,6 +628,7 @@ namespace AtlasPlot.Controls
                 SetChecked(item, !item.IsChecked.Value);
                 return;
             }
+            focusShown = false;
             Select(i, input.Keys.Modifiers);
             bool twice = item == lastClicked && (time - lastClickTime).TotalMilliseconds < 450;
             lastClicked = twice ? null : item;
@@ -571,54 +659,43 @@ namespace AtlasPlot.Controls
             else if (IsTree && item.Items.Count > 0) Toggle(item);   // a double click opens a node, unless the application says otherwise
         }
 
-        private bool ClearSelection(ViewItem except)
+        private void ClearSelection(ViewItem except)
         {
-            bool changed = false;
-            foreach (ViewItem item in AllItems)
-                if (item.IsSelected && item != except) { item.IsSelected = false; changed = true; }
-            return changed;
+            foreach (ViewItem item in AllItems) if (item != except) item.IsSelected = false;
         }
 
+        // a click on a row, or an arrow key to it, with the keys held
         private void Select(int row, Modifiers modifiers)
         {
             ViewItem item = rows[row].Item;
             focus = row;
             if (SelectionMode == SelectionMode.None || !item.IsEnabled) return;
-            bool changed;
-            if (SelectionMode == SelectionMode.Multiple && (modifiers & Modifiers.Shift) != 0 && anchor >= 0)
-            {
-                changed = ClearSelection(null);
-                for (int k = Math.Min(anchor, row); k <= Math.Max(anchor, row); k++)
-                    if (rows[k].Item.IsEnabled) { rows[k].Item.IsSelected = true; changed = true; }
-            }
-            else if (SelectionMode == SelectionMode.Multiple && (modifiers & Modifiers.Control) != 0)
-            {
-                item.IsSelected = !item.IsSelected;
-                anchor = row;
-                changed = true;
-            }
-            else
-            {
-                changed = ClearSelection(item) | !item.IsSelected;
-                item.IsSelected = true;
-                anchor = row;
-            }
-            if (changed) RaiseSelectionChanged();
+            bool shift = (modifiers & Modifiers.Shift) != 0, ctrl = (modifiers & Modifiers.Control) != 0;
+            if (IsMultiple && shift && IndexOf(anchor) >= 0) SelectRange(anchor, item, ctrl || SelectionMode == SelectionMode.Toggle);   // the range starts where it did
+            else if (IsMultiple && (ctrl || SelectionMode == SelectionMode.Toggle)) Flip(item);
+            else Select(item);
         }
 
-        private void RaiseSelectionChanged()
+        private void Flip(ViewItem item)
         {
-            RaiseChanged(SelectionChanged);
+            ChangeSelection(() => item.IsSelected = !item.IsSelected);
+            anchor = item;
         }
 
         private InputResult OnKey(UserInputProcessor input, Key key)
         {
             int row = focus < 0 ? 0 : focus;
             ViewItem item = rows[row].Item;
+            Modifiers held = input.Keys.Modifiers;
+            bool ctrl = (held & Modifiers.Control) != 0;
+            if (IsMultiple && ctrl && key.Equals(Key.Character('A'))) { SelectAll(); return InputResult.Done; }
             if (key.Equals(Key.Down) || key.Equals(Key.Up) || key.Equals(Key.Home) || key.Equals(Key.End))
             {
                 int next = key.Equals(Key.Home) ? 0 : key.Equals(Key.End) ? rows.Count - 1 : Math.Max(0, Math.Min(rows.Count - 1, focus < 0 ? 0 : row + (key.Equals(Key.Down) ? 1 : -1)));
-                Select(next, input.Keys.Modifiers & Modifiers.Shift);
+                // Ctrl, and any arrow in the Toggle mode, moves the current row and leaves the selection: Space changes it
+                if (IsMultiple && (held & Modifiers.Shift) == 0 && (ctrl || SelectionMode == SelectionMode.Toggle)) { focus = next; Invalidate(); }
+                else Select(next, held & Modifiers.Shift);
+                focusShown = true;
                 ScrollIntoView(rows[next].Item);
                 return InputResult.Done;
             }
@@ -634,6 +711,7 @@ namespace AtlasPlot.Controls
                 }
                 return InputResult.Done;
             }
+            if (key.Equals(Key.Space) && IsMultiple && item.IsEnabled && (ctrl || !item.IsChecked.HasValue)) { focus = row; Flip(item); return InputResult.Done; }
             if (key.Equals(Key.Space) && item.IsChecked.HasValue && item.IsEnabled) { SetChecked(item, !item.IsChecked.Value); return InputResult.Done; }
             if (key.Equals(Key.Enter)) { OnItemActivated(item, -1); return InputResult.Done; }
             return InputResult.None;
@@ -751,6 +829,12 @@ namespace AtlasPlot.Controls
                 using (SKPaint fill = ControlPainter.Fill(s.SelectedFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
             else if (i == hover && item.IsEnabled && !options.Vector)
                 using (SKPaint fill = ControlPainter.Fill(s.HoverFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
+            if (i == focus && focusShown && IsMultiple && IsFocused && !options.Vector)
+            {
+                SKRect current = row;
+                current.Inflate(-1, -1);
+                using (SKPaint line = ControlPainter.Stroke(s.CheckColor, 1)) canvas.DrawRoundRect(current, s.RowCornerRadius, s.RowCornerRadius, line);
+            }
             if (s.GridLineColor.A > 0)
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.GridLineColor), StrokeWidth = 1 })
                     canvas.DrawLine(row.Left, (float)Math.Round(row.Bottom) - 0.5f, row.Right, (float)Math.Round(row.Bottom) - 0.5f, line);
@@ -825,6 +909,20 @@ namespace AtlasPlot.Controls
 
         /// <inheritdoc/>
         protected override bool IsTree { get { return false; } }
+
+        /// <summary>The place of the first selected item, or -1; setting it selects that item alone (-1: none).</summary>
+        public int SelectedIndex
+        {
+            get { return Items.FindIndex(i => i.IsSelected); }
+            set { SelectedItem = value >= 0 && value < Items.Count ? Items[value] : null; }
+        }
+
+        /// <summary>The places of the selected items, in order; setting it selects those and no others (null: none).</summary>
+        public IReadOnlyList<int> SelectedIndexes
+        {
+            get { return Enumerable.Range(0, Items.Count).Where(i => Items[i].IsSelected).ToList(); }
+            set { SelectedItems = value == null ? null : value.Where(i => i >= 0 && i < Items.Count).Select(i => Items[i]); }
+        }
 
         /// <summary>Adds an item showing <paramref name="text"/> (and <paramref name="values"/> in the other columns); returns it.</summary>
         public ViewItem Add(string text, params string[] values)
