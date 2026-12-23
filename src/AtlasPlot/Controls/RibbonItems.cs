@@ -233,6 +233,17 @@ namespace AtlasPlot.Controls
         List,
     }
 
+    /// <summary>Where a <see cref="RibbonGallery"/> opens all its items.</summary>
+    public enum GalleryPlacement
+    {
+        /// <summary>Over the gallery, from its corner, as Office does: the first items stay where they were.</summary>
+        Over,
+        /// <summary>Below the gallery (above it in a ribbon along the bottom), which stays in sight; the mouse is on no item.</summary>
+        BesideGallery,
+        /// <summary>Beside the whole ribbon: below it, above one along the bottom, next to the panel of one on a side.</summary>
+        BesideRibbon,
+    }
+
     /// <summary>The context menu of an item of a gallery, about to open.</summary>
     public class GalleryMenuEventArgs : EventArgs
     {
@@ -326,6 +337,15 @@ namespace AtlasPlot.Controls
         /// <summary>Columns of the grid that opens with all the items (5 by default, 3 in a list; fewer where they do not fit).</summary>
         public int PopupColumns { get { return popupColumns ?? (IsList ? 3 : 5); } set { popupColumns = value; } }
         private int? popupColumns;
+
+        /// <summary>Where all the items open: over the gallery (the default), beside it, or beside the ribbon.</summary>
+        public GalleryPlacement PopupPlacement { get; set; }
+
+        /// <summary>Moves what opens to the right (negative: to the left) of its <see cref="PopupPlacement"/>, in pixels. It stays inside the ribbon's width.</summary>
+        public float PopupHorizontalOffset { get; set; }
+
+        /// <summary>Moves what opens down (negative: up) from its <see cref="PopupPlacement"/>, in pixels.</summary>
+        public float PopupVerticalOffset { get; set; }
 
         /// <summary>Width of an item, in pixels (58 by default, 150 in a list).</summary>
         public float ItemWidth { get { return itemWidth ?? (IsList ? 150 : 58); } set { itemWidth = value; } }

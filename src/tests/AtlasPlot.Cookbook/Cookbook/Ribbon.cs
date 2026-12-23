@@ -235,6 +235,22 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
         }
 
+        [Recipe("Where a gallery opens", "RibbonGallery.PopupPlacement chooses where all the items open: Over the gallery (the default, as Office), BesideGallery, below it, so that it stays in sight and the mouse is on no item, or BesideRibbon, below the whole ribbon. PopupHorizontalOffset and PopupVerticalOffset move it from there, in pixels. In a ribbon along the bottom it opens upward, and in one on a side toward the figure. Here it is below the ribbon, 20 pixels to the right.")]
+        public static void GalleryPlaces(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            RibbonGallery gallery;
+            Ribbon ribbon = SampleRibbon(axes, out gallery);
+            figure.Add(ribbon, DockPlacement.Top);
+
+            gallery.PopupPlacement = GalleryPlacement.BesideRibbon;
+            gallery.PopupHorizontalOffset = 20;
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));
+            ribbon.OpenGallery(gallery);
+        }
+
         [Recipe("Controls of several rows", "AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a knob under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.")]
         public static void TallControls(Figure figure)
         {

@@ -146,15 +146,20 @@ namespace AtlasPlot.Controls
             if (handler != null) handler(this, new ViewItemEventArgs(item));
         }
 
+        private ViewItem toShow;
+
         /// <summary>Scrolls so that <paramref name="item"/> is visible (its parents are expanded).</summary>
         public void ScrollIntoView(ViewItem item)
         {
             if (item == null) return;
             if (IsTree) foreach (ViewItem parent in PathTo(item).Where(p => p != item)) parent.IsExpanded = true;
             RefreshRows();
+            toShow = null;
             int row = IndexOf(item);
             if (row < 0) return;
             SKRect content = Content(LastRect);
+            // not laid out yet: when it is first drawn, its height known
+            if (content.Height <= 0) { toShow = item; return; }
             float h = Style.RowHeight, top = row * h;
             if (top < offset) offset = top;
             else if (top + h > offset + content.Height) offset = top + h - content.Height;
@@ -658,6 +663,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
+            if (toShow != null) ScrollIntoView(toShow);
             RefreshRows();
             ListStyle s = Style;
             SKRect box = Box(rect);
