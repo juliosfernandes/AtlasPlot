@@ -177,12 +177,14 @@ namespace AtlasPlot.WinForms
         /// </summary>
         private sealed class Frame : NativeWindow
         {
-            private const int WM_SIZE = 0x05, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCACTIVATE = 0x86;
+            private const int WM_SIZE = 0x05, WM_WINDOWPOSCHANGING = 0x46, WM_WINDOWPOSCHANGED = 0x47, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCACTIVATE = 0x86;
             private const int GWL_STYLE = -16, WS_CHILD = 0x40000000, WS_DLGFRAME = 0x400000;
 
             private readonly TitleBarHost host;
             private readonly Form form;
             private bool released;
+            private bool wasNormal = true;
+            private Size? restored;   // the size Windows gives the window back, while the form hears of it
 
             public Frame(TitleBarHost host, Form form)
             {
@@ -232,6 +234,22 @@ namespace AtlasPlot.WinForms
             {
                 switch (m.Msg)
                 {
+                    case WM_WINDOWPOSCHANGED:
+                        bool normal = !IsIconic(Handle) && !IsZoomed(Handle);
+                        if (normal && !wasNormal && Replaces) restored = SizeOf(Handle);
+                        wasNormal = normal;
+                        try { base.WndProc(ref m); }
+                        finally { restored = null; }
+                        return;
+                    case WM_WINDOWPOSCHANGING:
+                        base.WndProc(ref m);
+                        if (!restored.HasValue) return;
+                        // a form restored sizes itself for the client area it had plus a caption: it has none, so not that
+                        int at = 2 * IntPtr.Size + 8, width = Marshal.ReadInt32(m.LParam, at), height = Marshal.ReadInt32(m.LParam, at + 4);
+                        if ((Marshal.ReadInt32(m.LParam, at + 8) & 1) == 0 && width == restored.Value.Width
+                            && height > restored.Value.Height && height <= restored.Value.Height + 2 * SystemInformation.CaptionHeight)
+                            Marshal.WriteInt32(m.LParam, at + 4, restored.Value.Height);
+                        return;
                     case WM_NCCALCSIZE:
                         // the window's rectangle comes in, its client area goes out (the first of the structure's too)
                         int left = Marshal.ReadInt32(m.LParam, 0), top = Marshal.ReadInt32(m.LParam, 4);
@@ -264,12 +282,22 @@ namespace AtlasPlot.WinForms
             }
         }
 
+        private static Size SizeOf(IntPtr window)
+        {
+            NativeRect r;
+            GetWindowRect(window, out r);
+            return new Size(r.Right - r.Left, r.Bottom - r.Top);
+        }
+
+        private struct NativeRect { public int Left, Top, Right, Bottom; }
+
         private const int WM_SYSCOMMAND = 0x112, SC_SIZE = 0xF000, SC_MOVE = 0xF010, SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
         private const int TPM_RETURNCMD = 0x100, TPM_RIGHTBUTTON = 2;
 
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int width, int height, int flags);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool revert);
