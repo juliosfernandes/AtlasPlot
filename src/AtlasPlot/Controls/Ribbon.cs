@@ -1072,12 +1072,10 @@ namespace AtlasPlot.Controls
                 case HitKind.ItemArrow:
                     return ((RibbonItem)hit.Target).ToolTipText;
                 case HitKind.GalleryTile:
-                    return ((RibbonGallery)hit.Target).Items[hit.Index].Text;
+                case HitKind.PopupTile:
+                    return ((RibbonGallery)hit.Target).Items[hit.Index].ToolTipText;
                 case HitKind.GalleryArrow:
                     return ((RibbonGallery)hit.Target).ToolTipText;
-                case HitKind.PopupTile:
-                    var opened = (RibbonGallery)hit.Target;
-                    return opened.IsList ? opened.Items[hit.Index].Text : null;   // a name may be cut
                 case HitKind.QuickAccess:
                     var command = (FigureCommand)hit.Target;
                     return string.IsNullOrEmpty(command.Shortcut) ? command.Text : command.Text + " (" + command.Shortcut + ")";

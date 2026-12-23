@@ -55,6 +55,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("popups over a ribbon", PopupsOverRibbon);
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
+            Run("gallery tooltips", GalleryTooltips);
             Run("suggestion clicked", SuggestionClicked);
             Run("a drop from the system", SystemDrop);
             return failed;
@@ -293,6 +294,35 @@ namespace AtlasPlot.Avalonia.Tests
                     closed = runs + clicks > before && !ribbon.IsPopupOpen;
                 }
             Check(closed && gallery.SelectedIndex == 0, "in the open gallery too, which closes");
+        }
+
+        private static void GalleryTooltips()
+        {
+            var figure = new Figure();
+            var ribbon = figure.Add(new Ribbon(), DockPlacement.Top);
+            RibbonGallery gallery = ribbon.AddTab("Home").AddGroup("Color").AddGallery("Color");
+            for (int i = 0; i < 8; i++) gallery.Add("Item " + i).ToolTip = i % 2 == 0 ? "About " + i : null;
+            figure.AddAxes2D();
+            Tooltips tips = figure.Tooltips();
+            tips.Delay = 0;
+            Func<System.Collections.Generic.HashSet<string>> seen = () =>
+            {
+                figure.Layout(640, 480);
+                figure.Layout(640, 480);
+                var texts = new System.Collections.Generic.HashSet<string>();
+                for (float y = 2; y < 400; y += 12)
+                    for (float x = 2; x < 640; x += 12)
+                    {
+                        Simulate.Move(figure.Input, new Pixel(x, y));
+                        if (tips.ShownText != null) texts.Add(tips.ShownText);
+                    }
+                return texts;
+            };
+            System.Collections.Generic.HashSet<string> row = seen();
+            Check(row.Contains("Item 0\nAbout 0") && row.Contains("Item 1") && !row.Contains("Item 6\nAbout 6"), "in the ribbon: the caption and the description");
+            ribbon.OpenGallery(gallery);
+            System.Collections.Generic.HashSet<string> all = seen();
+            Check(all.Contains("Item 6\nAbout 6") && all.Contains("Item 7"), "in the open gallery too");
         }
 
         private static void PopupsOverRibbon()

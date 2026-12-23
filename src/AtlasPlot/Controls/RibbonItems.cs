@@ -183,8 +183,16 @@ namespace AtlasPlot.Controls
             if (OnClick != null) OnClick();
         }
 
+        /// <summary>A longer description for the tooltip, shown under the caption (null: the caption alone).</summary>
+        public string ToolTip { get; set; }
+
         /// <summary>Anything to keep with it.</summary>
         public object Tag { get; set; }
+
+        internal string ToolTipText
+        {
+            get { return string.IsNullOrEmpty(ToolTip) ? Text : string.IsNullOrEmpty(Text) ? ToolTip : Text + "\n" + ToolTip; }
+        }
     }
 
     /// <summary>How the items of a <see cref="RibbonGallery"/> look.</summary>
