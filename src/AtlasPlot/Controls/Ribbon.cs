@@ -1182,7 +1182,7 @@ namespace AtlasPlot.Controls
             {
                 Hit at = rightPressed;
                 rightPressed = default(Hit);
-                if ((at.Kind == HitKind.GalleryTile || at.Kind == HitKind.PopupTile) && HitTest(pixel).Same(at)) OpenItemMenu((RibbonGallery)at.Target, at.Index, pixel);
+                if ((at.Kind == HitKind.GalleryTile || at.Kind == HitKind.PopupTile) && HitTest(pixel).Same(at) && CanUse(at)) OpenItemMenu((RibbonGallery)at.Target, at.Index, pixel);
                 return InputResult.Done;
             }
             if (pressed.Kind == HitKind.None) return inside ? InputResult.Done : InputResult.None;
@@ -1208,9 +1208,18 @@ namespace AtlasPlot.Controls
             SelectedIndex = shown[Math.Max(0, Math.Min(shown.Count - 1, at + step))];
         }
 
+        // whether what is under the mouse takes a click: not an item that is disabled
+        private static bool CanUse(Hit hit)
+        {
+            if (hit.Kind == HitKind.GalleryTile || hit.Kind == HitKind.PopupTile) return ((RibbonGallery)hit.Target).CanUse(hit.Index);
+            var item = hit.Target as RibbonItem;
+            return item == null || item.IsEnabled;
+        }
+
         private void Activate(UserInputProcessor input, Hit hit)
         {
             arranged = null;
+            if (!CanUse(hit)) return;
             switch (hit.Kind)
             {
                 case HitKind.Tab:
@@ -1343,6 +1352,43 @@ namespace AtlasPlot.Controls
                 case Dock.Right: return Dock.Left;
                 default: return Dock.Bottom;
             }
+        }
+
+        // the commands heard: one that can run again, or changes its text, draws the ribbon
+        private readonly HashSet<FigureCommand> heard = new HashSet<FigureCommand>();
+
+        // at each frame: the commands and items it has now
+        private void HearItems()
+        {
+            var now = new HashSet<FigureCommand>(Commands().Where(c => c != null));
+            foreach (FigureCommand c in heard) if (!now.Contains(c)) c.Changed -= OnCommandChanged;
+            foreach (FigureCommand c in now) if (!heard.Contains(c)) c.Changed += OnCommandChanged;
+            heard.Clear();
+            heard.UnionWith(now);
+            foreach (RibbonTab tab in Tabs)
+                foreach (RibbonGroup group in tab.Groups)
+                    foreach (RibbonItem item in group.Items)
+                    {
+                        item.Owner = this;
+                        var gallery = item as RibbonGallery;
+                        if (gallery != null) foreach (RibbonGalleryItem tile in gallery.Items) tile.Owner = this;
+                    }
+        }
+
+        private void OnCommandChanged(object sender, EventArgs e)
+        {
+            if (Figure != null) { RedrawItems(); return; }
+            // out of its figure: it hears them again when it is drawn in another
+            foreach (FigureCommand c in heard) c.Changed -= OnCommandChanged;
+            heard.Clear();
+        }
+
+        /// <summary>Draws the ribbon again after an item of it changed, and the popup that may show it.</summary>
+        internal void RedrawItems()
+        {
+            arranged = null;
+            Invalidate();
+            if (popup != PopupKind.None) RedrawPopup();
         }
 
         private IEnumerable<FigureCommand> Commands()
@@ -1515,6 +1561,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
+            HearItems();
             arranged = null;
             Arrangement a = Arranged(rect);
             bool live = !options.Vector;
@@ -1910,7 +1957,7 @@ namespace AtlasPlot.Controls
                     DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
                 }
                 var arrow = new SKRect(br.Left + 1, br.Bottom - ColumnArrowHeight, br.Right - 1, br.Bottom - 1);
-                if (live && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
+                if (live && gallery.IsEnabled && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawLine(arrow.Left + 2, arrow.Top, arrow.Right - 2, arrow.Top, line);
                 Arrow(canvas, arrow.MidX, arrow.MidY, text);
                 return;
@@ -1925,7 +1972,7 @@ namespace AtlasPlot.Controls
                     DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
                 }
                 var arrow = new SKRect(br.Right - 16, br.Top + 1, br.Right - 1, br.Bottom - 1);
-                if (live && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
+                if (live && gallery.IsEnabled && hover.Kind == HitKind.GalleryArrow && hover.Target == gallery) Highlight(canvas, arrow, s.HoverColor);
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawLine(arrow.Left, arrow.Top + 2, arrow.Left, arrow.Bottom - 2, line);
                 Arrow(canvas, arrow.MidX, arrow.Bottom - 10, text);
                 return;
@@ -1989,20 +2036,21 @@ namespace AtlasPlot.Controls
         {
             RibbonStyle s = Style;
             RibbonGalleryItem item = gallery.Items[index];
-            Color ink = gallery.IsEnabled ? s.TextColor : s.DisabledTextColor;
+            bool enabled = gallery.CanUse(index);
+            Color ink = enabled ? s.TextColor : s.DisabledTextColor;
             var face = Inset(tile, 1.5f);
             if (index == gallery.SelectedIndex)
             {
                 Highlight(canvas, face, s.CheckedColor);
                 using (SKPaint line = ControlPainter.Stroke(s.AccentColor, 1)) canvas.DrawRoundRect(new SKRoundRect(face, s.CornerRadius), line);
             }
-            else if (over) Highlight(canvas, face, s.HoverColor);
+            else if (over && enabled) Highlight(canvas, face, s.HoverColor);
             if (gallery.IsList)
             {
                 float side = Math.Min(s.SmallIconSize, face.Height - 2), x = face.Left + 4;
                 if (item.Icon != null || item.Draw != null)
                 {
-                    DrawPicture(canvas, item, SKRect.Create(x, face.MidY - side / 2, side, side), ink, gallery.IsEnabled);
+                    DrawPicture(canvas, item, SKRect.Create(x, face.MidY - side / 2, side, side), ink, enabled);
                     x += side + 6;
                 }
                 using (SKPaint p = TextPaint(ink)) ControlPainter.DrawTextMiddle(canvas, Fit(item.Text ?? "", face.Right - 4 - x, p), x, face.MidY, p);
@@ -2010,7 +2058,7 @@ namespace AtlasPlot.Controls
             }
             float captionH = s.FontSize + 4;
             var picture = new SKRect(face.Left + 5, face.Top + 4, face.Right - 5, face.Bottom - captionH - 2);
-            DrawPicture(canvas, item, picture, ink, gallery.IsEnabled);
+            DrawPicture(canvas, item, picture, ink, enabled);
             using (SKPaint p = TextPaint(ink, s.FontSize - 1.5f, SKTextAlign.Center))
                 canvas.DrawText(Fit(item.Text ?? "", face.Width - 4, p), face.MidX, face.Bottom - 5, p);
         }
@@ -2018,6 +2066,24 @@ namespace AtlasPlot.Controls
         private static void DrawPicture(SKCanvas canvas, RibbonGalleryItem item, SKRect picture, Color ink, bool enabled)
         {
             if (item.Icon != null) item.Icon.Draw(canvas, picture, ink, enabled);
+            else if (item.Draw != null && !enabled)
+            {
+                // what code draws has any colors: it is drawn apart, and shown in the grays of a disabled icon
+                const int scale = 2;
+                int w = (int)Math.Ceiling(picture.Width * scale), h = (int)Math.Ceiling(picture.Height * scale);
+                if (w <= 0 || h <= 0) return;
+                using (SKSurface surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul)))
+                {
+                    surface.Canvas.Clear(SKColors.Transparent);
+                    surface.Canvas.Scale(scale);
+                    surface.Canvas.Translate(-picture.Left, -picture.Top);
+                    item.Draw(surface.Canvas, picture);
+                    using (SKImage own = surface.Snapshot())
+                    using (SKImage gray = IconSource.Disabled(own, IconSource.DisabledBlack(ink)))
+                    using (var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium })
+                        canvas.DrawImage(gray, picture, paint);
+                }
+            }
             else if (item.Draw != null)
             {
                 canvas.Save();

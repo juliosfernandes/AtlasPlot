@@ -235,6 +235,39 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
         }
 
+        [Recipe("Disabled ribbon items", "Set IsEnabled to false on a ribbon button, a gallery or one item of a gallery, or CanExecute to false on a FigureCommand (which disables everything that shows it, and its shortcut): the text and the picture turn gray and a click does nothing, a drop-down's menu does not open. The ribbon is drawn again by itself. Here Save waits for a change, as the Changed toggle says; the Export menu, one color and the second gallery are disabled.")]
+        public static void DisabledItems(Figure figure)
+        {
+            var ribbon = new Ribbon();
+            figure.Add(ribbon, DockPlacement.Top);
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var save = new FigureCommand("Save", () => { }, Asset("icon-save.svg")) { CanExecute = false, Shortcut = "Ctrl+S" };
+            RibbonTab home = ribbon.AddTab("Home");
+            RibbonGroup file = home.AddGroup("File");
+            file.AddLarge(save);
+            file.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new MenuItem("PNG", null), new MenuItem("SVG", null)).IsEnabled = false;
+            file.AddMedium(FigureCommand.Toggle("Changed", false, on => save.CanExecute = on));
+
+            foreach (bool enabled in new[] { true, false })
+            {
+                RibbonGallery gallery = home.AddGroup(enabled ? "One item disabled" : "Disabled").AddGallery("Color", PaletteIcon);
+                gallery.VisibleItems = 3;
+                gallery.IsEnabled = enabled;
+                foreach (Color color in new[] { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74) })
+                {
+                    Color c = color;
+                    gallery.Add(c.ToHex(), (canvas, rect) =>
+                    {
+                        using (var paint = new SKPaint { Color = ToSk(c), IsAntialias = true })
+                            canvas.DrawRoundRect(rect, 4, 4, paint);
+                    });
+                }
+                gallery.Items[1].IsEnabled = !enabled;
+            }
+        }
+
         [Recipe("A list gallery", "With ItemLayout = GalleryLayout.List a RibbonGallery shows lines of an icon and a name in columns, as the scripts of Excel: ListRows lines in the ribbon, and in the open gallery each Category under its heading. Here the items are buttons (OnClick). A right click on one, or a finger held on it, opens its ContextMenu; ItemMenuOpening adds to it when it opens, here the same two entries for all of them, Remove for the user's own only.")]
         public static void ListGallery(Figure figure)
         {
