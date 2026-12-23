@@ -56,6 +56,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("gallery buttons", GalleryButtons);
             Run("list gallery", ListGallery);
             Run("several items selected", SeveralSelected);
+            Run("yellow handles of a shape resized", ResizedHandles);
             Run("shapes of your own", OwnShapes);
             Run("tools of your own", OwnShapeTools);
             Run("where a gallery opens", GalleryPlaces);
@@ -419,6 +420,46 @@ namespace AtlasPlot.Avalonia.Tests
                     else Check(over.X > 150 && beside.X == over.X && beside.Y > over.Y + 40 && (minimized || edge.Y > beside.Y), all);
                     Check(Math.Abs(moved.X - edge.X - 30) <= 6 && Math.Abs(Math.Abs(moved.Y - edge.Y) - 24) <= 6, "and the offsets move it");
                 }
+        }
+
+        private static void ResizedHandles()
+        {
+            // where they are in the box stays, whatever its proportions (a rounded corner stays round instead)
+            System.Reflection.MethodInfo handles = typeof(Shapes.Shape2D).GetMethod("GetAdjustHandles", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Func<Shapes.Shape2D, float, float, string> places = (s, hw, hh) => string.Join(" ",
+                ((Pixel[])handles.Invoke(s, new object[] { hw, hh })).Select(p => (p.X / hw).ToString("0.000") + "," + (p.Y / hh).ToString("0.000")));
+            foreach (string kind in new[] { "Triangle", "Parallelogram", "Trapezoid", "Polygon", "Star", "Arc", "Pie", "BlockArrow", "Callout" })
+            {
+                Shapes.Shape2D s = Shapes.ShapeJson.Create(kind);
+                string first = places(s, 50, 50);
+                Check(first.Length > 0 && places(s, 200, 50) == first && places(s, 20, 90) == first, kind + ": " + first + ", " + places(s, 200, 50) + ", " + places(s, 20, 90));
+            }
+
+            // dragged on the screen, wider and then taller
+            var figure = new Figure();
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Axes.SetLimits(0, 10, 0, 10);
+            var arrow = axes.Shapes.Add(new Shapes.BlockArrowShape(new ScottPlot.Coordinates(3, 5), 4, 2));
+            axes.Shapes.Select(arrow);
+            using (FigureExport.GetImage(figure, 640, 480, 1)) { }
+            UserInputProcessor input = figure.Input;
+            Simulate.Drag(input, axes.GetPixel(5, 6), axes.GetPixel(9, 8));   // the top right corner
+            Check(Math.Abs(arrow.Width - 8) < 0.1 && Math.Abs(arrow.Height - 4) < 0.1 && arrow.Head == 0.35, "resized, its head keeps its share (" + arrow.Width + " x " + arrow.Height + ", " + arrow.Head + ")");
+            Simulate.Drag(input, axes.GetPixel(9 - 8 * 0.35, 8), axes.GetPixel(5, 8));   // its yellow handle
+            Check(Math.Abs(arrow.Head - 0.5) < 0.01, "and its handle sets it (" + arrow.Head + ")");
+
+            // a file saved before: half the height, 100 x 50 pixels, is a quarter of the width
+            axes.Shapes.Clear();
+            var old = (Shapes.BlockArrowShape)axes.Shapes.LoadJson("[{\"kind\":\"BlockArrow\",\"units\":\"Pixels\",\"x\":200,\"y\":100,\"width\":100,\"height\":50,\"adjustments\":[0.5,0.5]}]")[0];
+            string saved = axes.Shapes.ToJson();
+            using (FigureExport.GetImage(figure, 640, 480, 1)) { }
+            Check(Math.Abs(old.Head - 0.25) < 1e-6, "an older file looks the same (" + old.Head + ")");
+            axes.Shapes.Clear();
+            old = (Shapes.BlockArrowShape)axes.Shapes.LoadJson(saved)[0];
+            using (FigureExport.GetImage(figure, 640, 480, 1)) { }
+            string now = axes.Shapes.ToJson();
+            axes.Shapes.Clear();
+            Check(Math.Abs(old.Head - 0.25) < 1e-6 && ((Shapes.BlockArrowShape)axes.Shapes.LoadJson(now)[0]).Head == old.Head, "saved again before or after it is drawn");
         }
 
         private static void OwnShapes()
