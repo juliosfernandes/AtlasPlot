@@ -9,6 +9,7 @@ Recipes on this page:
 - [Icons on buttons](#icons-icons-on-buttons)
 - [Icons from SVG text, on the data and as shapes](#icons-icons-from-svg-text)
 - [SVG icons with a style sheet](#icons-svg-style-sheets)
+- [SVG icons with gradients, symbols and clip paths](#icons-svg-gradients)
 - [Icons in a toolbar and in menus](#icons-icons-in-toolbar-and-menus)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -107,6 +108,44 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 figure.Add(new Button(icon, "Approved"), new FigureRect(0.06, 0.06, 0.22, 0.09));
 figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.31, 0.06, 0.09, 0.09));
 figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
+```
+
+<a id="icons-svg-gradients"></a>
+
+## SVG icons with gradients, symbols and clip paths
+
+The icons of designers and of icon sets use more than plain colors. IconSource.FromSvg draws linear and radial gradients (fill=\"url(#id)\", in the shape's box or in user space, with gradientTransform, spreadMethod, stop-opacity, and stops taken from another gradient through href), a color after url(...) for when the reference is missing, use of shapes and of symbols (fitted into the use's width and height), clip-path, stroke-dasharray, embedded images (data: URLs), nested svg elements, and every CSS color: #rgb, #rrggbbaa, rgb() and hsl() with percentages, and the names. Here one such icon, on buttons and large.
+
+<img src="../images/cookbook/icons-svg-gradients.png" alt="SVG icons with gradients, symbols and clip paths">
+
+<sub>[PNG](../images/cookbook/icons-svg-gradients.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgGradients`</sub>
+
+```cs
+const string badge = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 64 64'>"
+    + "<defs>"
+    + "<linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#60a5fa'/><stop offset='1' stop-color='#1e3a8a'/></linearGradient>"
+    + "<radialGradient id='glow' cx='0.3' cy='0.25' r='0.6'><stop offset='0' stop-color='white' stop-opacity='0.75'/><stop offset='1' stop-color='white' stop-opacity='0'/></radialGradient>"
+    + "<linearGradient id='sun' xlink:href='#sunStops' x1='0' y1='0' x2='1' y2='1'/>"
+    + "<linearGradient id='sunStops'><stop offset='0' stop-color='hsl(48, 96%, 60%)'/><stop offset='1' stop-color='#f97316'/></linearGradient>"
+    + "<symbol id='star' viewBox='0 0 10 10'><path d='M5 0l1.5 3.4 3.5.3-2.7 2.3.9 3.5L5 7.6 1.8 9.5l.9-3.5L0 3.7l3.5-.3z' fill='#fef9c3'/></symbol>"
+    + "<clipPath id='inside'><rect x='4' y='4' width='56' height='56' rx='14'/></clipPath>"
+    + "</defs>"
+    + "<rect x='4' y='4' width='56' height='56' rx='14' fill='url(#sky)'/>"
+    + "<g clip-path='url(#inside)'>"
+    + "<circle cx='44' cy='44' r='16' fill='url(#sun)'/>"
+    + "<path d='M0 54 Q16 40 32 50 T64 46 V64 H0z' fill='#14532d' fill-opacity='0.85'/>"
+    + "</g>"
+    + "<use href='#star' x='12' y='12' width='9' height='9'/><use href='#star' x='26' y='9' width='6' height='6'/><use href='#star' x='18' y='26' width='5' height='5'/>"
+    + "<rect x='4' y='4' width='56' height='56' rx='14' fill='url(#glow)'/>"
+    + "<rect x='6.5' y='6.5' width='51' height='51' rx='11.5' fill='none' stroke='rgba(255, 255, 255, 50%)' stroke-width='1.5' stroke-dasharray='4 3'/>"
+    + "</svg>";
+IconSource icon = IconSource.FromSvg(badge);
+
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+figure.Add(new Button(icon, "Night mode"), new FigureRect(0.06, 0.06, 0.26, 0.1));
+figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.35, 0.06, 0.1, 0.1));
+figure.Add(new Button(icon, "Large") { IconPlacement = IconPlacement.Top, IconSize = 96 }, new FigureRect(0.48, 0.06, 0.3, 0.42));
 ```
 
 <a id="icons-icons-in-toolbar-and-menus"></a>
