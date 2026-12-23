@@ -7,6 +7,7 @@ An IconSource is a picture for a button, a menu item, a toolbar or a shape: an S
 Recipes on this page:
 
 - [Icons on buttons](#icons-icons-on-buttons)
+- [Icons of disabled controls](#icons-disabled-icons)
 - [Icons from SVG text, on the data and as shapes](#icons-icons-from-svg-text)
 - [SVG icons with a style sheet](#icons-svg-style-sheets)
 - [SVG icons with gradients, symbols and clip paths](#icons-svg-gradients)
@@ -50,6 +51,44 @@ IconSource target = IconSource.FromDrawing((canvas, r, color) =>
 figure.Add(new Button(target, "Aim") { Style = ControlStyle.Accent(new Color(22, 163, 74)) }, new FigureRect(0.52, 0.18, 0.2, 0.09));
 
 Simulate.Move(figure.Input, new Pixel(222, 50));   // over "Open"
+```
+
+<a id="icons-disabled-icons"></a>
+
+## Icons of disabled controls
+
+Set IsEnabled to false and the icon turns gray with the text, as in Windows Forms: there is no second picture to supply. The icon's own colors (fills, gradients, the pixels of a PNG) become soft grays around the style's DisabledTextColor, so they suit light and dark styles, and currentColor takes that color. It works the same on buttons, menus, lists, toolbars and the ribbon, and the icon stays a vector drawing in an exported SVG. Above, enabled; below, disabled; the last column is a PNG image. IconSource.Draw has an overload with an enabled argument for controls of your own.
+
+<img src="../images/cookbook/icons-disabled-icons.png" alt="Icons of disabled controls">
+
+<sub>[PNG](../images/cookbook/icons-disabled-icons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.DisabledIcons`</sub>
+
+```cs
+IconSource weather = Asset("icon-weather.svg");
+IconSource chart = IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+    + "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#60a5fa'/><stop offset='1' stop-color='#1e3a8a'/></linearGradient></defs>"
+    + "<rect x='4' y='11' width='4' height='9' fill='#f97316'/><rect x='10' y='5' width='4' height='15' fill='url(#g)'/>"
+    + "<rect x='16' y='8' width='4' height='12' fill='#16a34a'/><path d='M2 21h20' stroke='currentColor' stroke-width='1.6'/></svg>");
+
+// a PNG, as one loaded from a file or a resource
+IconSource png;
+using (SKSurface surface = SKSurface.Create(new SKImageInfo(64, 64)))
+{
+    weather.Draw(surface.Canvas, SKRect.Create(0, 0, 64, 64), new Color(0, 0, 0));
+    using (SKImage image = surface.Snapshot())
+    using (SKData data = image.Encode(SKEncodedImageFormat.Png, 100))
+        png = IconSource.FromStream(data.AsStream(), "weather.png");
+}
+
+for (int row = 0; row < 2; row++)
+{
+    bool enabled = row == 0;
+    double y = 0.12 + 0.4 * row;
+    figure.Add(new Button(weather, "Weather") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.04, y, 0.21, 0.3));
+    figure.Add(new Button(chart, "Chart") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.28, y, 0.21, 0.3));
+    figure.Add(new Button(chart, "Dark") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled, Style = ControlStyle.Dark() }, new FigureRect(0.52, y, 0.21, 0.3));
+    figure.Add(new Button(png, "PNG") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.76, y, 0.21, 0.3));
+}
 ```
 
 <a id="icons-icons-from-svg-text"></a>
