@@ -11,6 +11,7 @@ Recipes on this page:
 - [A narrow ribbon](#ribbon-narrow-ribbon)
 - [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
+- [Disabled ribbon items](#ribbon-disabled-items)
 - [A list gallery](#ribbon-list-gallery)
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
 - [A ribbon at the bottom](#ribbon-bottom-ribbon)
@@ -247,6 +248,47 @@ gallery.SelectedIndex = 0;
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
+```
+
+<a id="ribbon-disabled-items"></a>
+
+## Disabled ribbon items
+
+Set IsEnabled to false on a ribbon button, a gallery or one item of a gallery, or CanExecute to false on a FigureCommand (which disables everything that shows it, and its shortcut): the text and the picture turn gray and a click does nothing, a drop-down's menu does not open. The ribbon is drawn again by itself. Here Save waits for a change, as the Changed toggle says; the Export menu, one color and the second gallery are disabled.
+
+<img src="../images/cookbook/ribbon-disabled-items.png" alt="Disabled ribbon items">
+
+<sub>[PNG](../images/cookbook/ribbon-disabled-items.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.DisabledItems`</sub>
+
+```cs
+var ribbon = new Ribbon();
+figure.Add(ribbon, DockPlacement.Top);
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var save = new FigureCommand("Save", () => { }, Asset("icon-save.svg")) { CanExecute = false, Shortcut = "Ctrl+S" };
+RibbonTab home = ribbon.AddTab("Home");
+RibbonGroup file = home.AddGroup("File");
+file.AddLarge(save);
+file.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new MenuItem("PNG", null), new MenuItem("SVG", null)).IsEnabled = false;
+file.AddMedium(FigureCommand.Toggle("Changed", false, on => save.CanExecute = on));
+
+foreach (bool enabled in new[] { true, false })
+{
+    RibbonGallery gallery = home.AddGroup(enabled ? "One item disabled" : "Disabled").AddGallery("Color", PaletteIcon);
+    gallery.VisibleItems = 3;
+    gallery.IsEnabled = enabled;
+    foreach (Color color in new[] { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74) })
+    {
+        Color c = color;
+        gallery.Add(c.ToHex(), (canvas, rect) =>
+        {
+            using (var paint = new SKPaint { Color = ToSk(c), IsAntialias = true })
+                canvas.DrawRoundRect(rect, 4, 4, paint);
+        });
+    }
+    gallery.Items[1].IsEnabled = !enabled;
+}
 ```
 
 <a id="ribbon-list-gallery"></a>
