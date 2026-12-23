@@ -115,10 +115,17 @@ namespace AtlasPlot.Icons
         private readonly List<CssRule> rules = new List<CssRule>();
         private readonly Dictionary<string, XElement> ids = new Dictionary<string, XElement>(StringComparer.Ordinal);
 
+        private float? grays;         // while reading the drawing of a disabled control: the gray of black (see IconSource)
+        private SvgIcon disabled;     // that drawing, read when first drawn
+        private float disabledBlack;
+
         /// <summary>An icon from SVG text (a whole &lt;svg&gt; document).</summary>
-        public SvgIcon(string svg)
+        public SvgIcon(string svg) : this(svg, null) { }
+
+        private SvgIcon(string svg, float? grays)
         {
             Svg = svg ?? throw new ArgumentNullException(nameof(svg));
+            this.grays = grays;
             XElement root = XDocument.Parse(svg, LoadOptions.PreserveWhitespace).Root;
             if (root == null || root.Name.LocalName != "svg") throw new FormatException("an <svg> element was expected");
             viewBox = ReadViewBox(root);
@@ -158,6 +165,22 @@ namespace AtlasPlot.Icons
             if (Monochrome) canvas.Restore();
             canvas.Restore();
         }
+
+        /// <inheritdoc/>
+        protected override void DrawDisabled(SKCanvas canvas, SKRect rect, Color color)
+        {
+            // the same drawing with every color but currentColor turned gray: still vector shapes
+            float black = DisabledBlack(color);
+            if (disabled == null || disabledBlack != black)
+            {
+                disabled = new SvgIcon(Svg, black);
+                disabledBlack = black;
+            }
+            disabled.DrawFitted(canvas, rect, color);
+        }
+
+        // a color of the drawing, as it is painted
+        private SKColor Own(SKColor c) { return grays.HasValue ? Disabled(c, grays.Value) : c; }
 
         private static void Draw(SKCanvas canvas, Node node, SKColor tint)
         {
@@ -440,6 +463,7 @@ namespace AtlasPlot.Icons
             try { image = SKImage.FromEncodedData(Convert.FromBase64String(href.Substring(comma + 1).Trim())); }
             catch (FormatException) { return; }
             if (image == null) return;
+            if (grays.HasValue) image = Disabled(image, grays.Value);
             float w = Size((string)e.Attribute("width"), image.Width), h = Size((string)e.Attribute("height"), image.Height);
             SKRect area = SKRect.Create(Length((string)e.Attribute("x"), 0), Length((string)e.Attribute("y"), 0), w, h);
             // its proportions kept, centered, as preserveAspectRatio's default
@@ -497,7 +521,11 @@ namespace AtlasPlot.Icons
                 m = SKMatrix.Concat(m, BoxMatrix(box));
             bool hidden;
             Style s = Read(mask, new Style(), out hidden);
+            // the colors of a mask say how much is kept: they stay
+            float? outside = grays;
+            grays = null;
             foreach (XElement child in mask.Elements()) Walk(child, s, m, content, 1);
+            grays = outside;
             return content;
         }
 
@@ -641,7 +669,7 @@ namespace AtlasPlot.Icons
                 return new Ink { Current = true, Color = SKColors.Black.WithAlpha(Byte(255 * opacity)) };
             SKColor? c = ParseColor(value);
             if (!c.HasValue) return null;
-            return new Ink { Color = c.Value.WithAlpha(Byte(c.Value.Alpha * opacity)) };
+            return new Ink { Color = Own(c.Value).WithAlpha(Byte(c.Value.Alpha * opacity)) };
         }
 
         private Ink Gradient(XElement g, float opacity, SKRect box, SKMatrix matrix)
@@ -666,7 +694,7 @@ namespace AtlasPlot.Icons
                 if (offsets.Count > 0) offset = Math.Max(offset, offsets[offsets.Count - 1]);
                 SKColor c = (values.TryGetValue("stop-color", out x) ? ParseColor(x) : null) ?? SKColors.Black;
                 float a = values.TryGetValue("stop-opacity", out x) ? Length(x, 1) : 1;
-                colors.Add(c.WithAlpha(Byte(c.Alpha * a * opacity)));
+                colors.Add(Own(c).WithAlpha(Byte(c.Alpha * a * opacity)));
                 offsets.Add(offset);
             }
             if (colors.Count == 1) return new Ink { Color = colors[0] };

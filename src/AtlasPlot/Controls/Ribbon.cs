@@ -1653,7 +1653,7 @@ namespace AtlasPlot.Controls
                 bool over = live && hover.Kind == HitKind.QuickAccess && hover.Target == command;
                 if (over || command.IsChecked == true) Highlight(canvas, q.Value, over && pressed.Kind == HitKind.QuickAccess ? s.PressedColor : over ? s.HoverColor : s.CheckedColor);
                 Color c = command.CanExecute ? s.TabTextColor : s.DisabledTextColor;
-                if (command.Icon != null) command.Icon.Draw(canvas, Inset(q.Value, (q.Value.Height - s.SmallIconSize) / 2), c);
+                if (command.Icon != null) command.Icon.Draw(canvas, Inset(q.Value, (q.Value.Height - s.SmallIconSize) / 2), c, command.CanExecute);
                 else using (SKPaint text = TextPaint(c, s.FontSize - 1, SKTextAlign.Center)) ControlPainter.DrawTextMiddle(canvas, (command.Text ?? "?").Substring(0, 1), q.Value.MidX, q.Value.MidY, text);
             }
         }
@@ -1955,7 +1955,7 @@ namespace AtlasPlot.Controls
             float L = s.LargeIconSize, S = s.SmallIconSize;
             if (box.Size == RibbonItemSize.Large)
             {
-                if (icon != null) icon.Draw(canvas, new SKRect(br.MidX - L / 2, br.Top + 4, br.MidX + L / 2, br.Top + 4 + L), text);
+                if (icon != null) icon.Draw(canvas, new SKRect(br.MidX - L / 2, br.Top + 4, br.MidX + L / 2, br.Top + 4 + L), text, item.IsEnabled);
                 using (SKPaint p = TextPaint(text, 0, SKTextAlign.Center))
                     canvas.DrawText(item.Text, br.MidX, br.Top + 8 + L + s.FontSize, p);
                 if (hasArrow) Arrow(canvas, br.MidX, br.Top + 16 + L + s.FontSize, text);
@@ -1964,7 +1964,7 @@ namespace AtlasPlot.Controls
             float x = br.Left + 4;
             if (icon != null)
             {
-                icon.Draw(canvas, new SKRect(x, br.MidY - S / 2, x + S, br.MidY + S / 2), text);
+                icon.Draw(canvas, new SKRect(x, br.MidY - S / 2, x + S, br.MidY + S / 2), text, item.IsEnabled);
                 x += S + 4;
             }
             if (box.Size == RibbonItemSize.Medium)
@@ -1989,6 +1989,7 @@ namespace AtlasPlot.Controls
         {
             RibbonStyle s = Style;
             RibbonGalleryItem item = gallery.Items[index];
+            Color ink = gallery.IsEnabled ? s.TextColor : s.DisabledTextColor;
             var face = Inset(tile, 1.5f);
             if (index == gallery.SelectedIndex)
             {
@@ -2001,22 +2002,22 @@ namespace AtlasPlot.Controls
                 float side = Math.Min(s.SmallIconSize, face.Height - 2), x = face.Left + 4;
                 if (item.Icon != null || item.Draw != null)
                 {
-                    DrawPicture(canvas, item, SKRect.Create(x, face.MidY - side / 2, side, side));
+                    DrawPicture(canvas, item, SKRect.Create(x, face.MidY - side / 2, side, side), ink, gallery.IsEnabled);
                     x += side + 6;
                 }
-                using (SKPaint p = TextPaint(s.TextColor)) ControlPainter.DrawTextMiddle(canvas, Fit(item.Text ?? "", face.Right - 4 - x, p), x, face.MidY, p);
+                using (SKPaint p = TextPaint(ink)) ControlPainter.DrawTextMiddle(canvas, Fit(item.Text ?? "", face.Right - 4 - x, p), x, face.MidY, p);
                 return;
             }
             float captionH = s.FontSize + 4;
             var picture = new SKRect(face.Left + 5, face.Top + 4, face.Right - 5, face.Bottom - captionH - 2);
-            DrawPicture(canvas, item, picture);
-            using (SKPaint p = TextPaint(s.TextColor, s.FontSize - 1.5f, SKTextAlign.Center))
+            DrawPicture(canvas, item, picture, ink, gallery.IsEnabled);
+            using (SKPaint p = TextPaint(ink, s.FontSize - 1.5f, SKTextAlign.Center))
                 canvas.DrawText(Fit(item.Text ?? "", face.Width - 4, p), face.MidX, face.Bottom - 5, p);
         }
 
-        private void DrawPicture(SKCanvas canvas, RibbonGalleryItem item, SKRect picture)
+        private static void DrawPicture(SKCanvas canvas, RibbonGalleryItem item, SKRect picture, Color ink, bool enabled)
         {
-            if (item.Icon != null) item.Icon.Draw(canvas, picture, Style.TextColor);
+            if (item.Icon != null) item.Icon.Draw(canvas, picture, ink, enabled);
             else if (item.Draw != null)
             {
                 canvas.Save();

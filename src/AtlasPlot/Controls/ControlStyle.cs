@@ -249,7 +249,7 @@ namespace AtlasPlot.Controls
                         default:
                             { float total = iw + gap + tw, left = r.MidX - total / 2; ix = left; tx = left + iw + gap + tw / 2; iy = r.MidY - iconSize / 2; break; }
                     }
-                    icon.Draw(canvas, SKRect.Create(ix, iy, iw, iconSize), color);
+                    icon.Draw(canvas, SKRect.Create(ix, iy, iw, iconSize), color, state != ControlState.Disabled);
                 }
                 if (hasText) canvas.DrawText(text, tx, tcy - (m.Ascent + m.Descent) / 2, paint);
                 canvas.Restore();
