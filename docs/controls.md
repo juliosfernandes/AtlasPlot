@@ -284,8 +284,9 @@ namespace AtlasPlot.Examples.RibbonHost
 <sub>source: [`src/examples/AtlasPlot.Examples.RibbonHost/Program.cs`](../src/examples/AtlasPlot.Examples.RibbonHost/Program.cs)</sub>
 <!-- /include -->
 
-While something is open, the part of the form it covers shows the ribbon's figure over a picture of the controls taken
-as it opened, so those controls do not change under it meanwhile.
+What opens is shown in a layered window of its own above the form. Windows blends it, alpha included, over the
+controls under it, and those controls go on drawing (an OpenGL figure too). A click where it is transparent reaches
+them, and the keyboard stays with the ribbon.
 
 ## Pages in XML
 
