@@ -29,6 +29,7 @@ namespace AtlasPlot.WinForms
         private Form form;
         private Frame frame;
         private bool native, ownIcon, fitting;
+        private ScottPlot.Color borderColor;   // of the last border painted around an MDI child
 
         /// <summary>A host with a title bar of its own.</summary>
         public TitleBarHost() : this(new TitleBar()) { }
@@ -133,7 +134,9 @@ namespace AtlasPlot.WinForms
 
         internal override void OnSkiaFrame()
         {
-            if (titleBar == null || !IsHandleCreated || fitting || Height == BarHeight) return;
+            if (titleBar == null || !IsHandleCreated) return;
+            if (frame != null && borderColor != titleBar.Style.FillColor) frame.PaintBorder();
+            if (fitting || Height == BarHeight) return;
             fitting = true;   // its style has another height: change it outside the painting
             BeginInvoke((Action)(() => { fitting = false; Height = BarHeight; }));
         }
@@ -174,10 +177,11 @@ namespace AtlasPlot.WinForms
         /// The messages of the form that make its caption go. A main window keeps the caption style, for Windows to snap and
         /// animate it, and its client area starts where the caption did. Windows would paint the caption of an MDI child
         /// over its client area, so that one loses the style, except while it is minimized: it is then nothing but a caption.
+        /// Without a caption Windows draws the border of a child as it did long ago: it is drawn here, in the bar's color.
         /// </summary>
         private sealed class Frame : NativeWindow
         {
-            private const int WM_SIZE = 0x05, WM_WINDOWPOSCHANGING = 0x46, WM_WINDOWPOSCHANGED = 0x47, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCACTIVATE = 0x86;
+            private const int WM_SIZE = 0x05, WM_WINDOWPOSCHANGING = 0x46, WM_WINDOWPOSCHANGED = 0x47, WM_STYLECHANGING = 0x7C, WM_STYLECHANGED = 0x7D, WM_NCCALCSIZE = 0x83, WM_NCPAINT = 0x85, WM_NCACTIVATE = 0x86;
             private const int GWL_STYLE = -16, WS_CHILD = 0x40000000, WS_DLGFRAME = 0x400000;
 
             private readonly TitleBarHost host;
@@ -230,6 +234,35 @@ namespace AtlasPlot.WinForms
                 SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, NoSize | NoMove | NoZOrder | NoActivate | FrameChanged);
             }
 
+            private bool DrawsBorder { get { return Handle != IntPtr.Zero && Replaces && IsChild && !IsIconic(Handle) && !IsZoomed(Handle); } }
+
+            /// <summary>Draws the border of an MDI child: the bar's color, and a line around it.</summary>
+            public void PaintBorder()
+            {
+                host.borderColor = host.titleBar.Style.FillColor;
+                if (!DrawsBorder) return;
+                NativeRect r;
+                GetWindowRect(Handle, out r);
+                Point client = form.PointToScreen(Point.Empty);
+                int width = r.Right - r.Left, height = r.Bottom - r.Top, border = client.Y - r.Top;
+                if (border <= 0 || width <= 2 * border || height <= 2 * border) return;
+                IntPtr dc = GetWindowDC(Handle);
+                if (dc == IntPtr.Zero) return;
+                try
+                {
+                    TitleBarStyle s = host.titleBar.Style;
+                    using (Graphics g = Graphics.FromHdc(dc))
+                    using (var fill = new SolidBrush(s.FillColor.ToDrawingColor()))
+                    using (var line = new Pen(host.titleBar.IsActive ? SystemColors.ControlDarkDark : SystemColors.ControlDark))
+                    {
+                        g.ExcludeClip(new Rectangle(border, border, width - 2 * border, height - 2 * border));
+                        g.FillRectangle(fill, 0, 0, width, height);
+                        g.DrawRectangle(line, 0, 0, width - 1, height - 1);
+                    }
+                }
+                finally { ReleaseDC(Handle, dc); }
+            }
+
             protected override void WndProc(ref Message m)
             {
                 switch (m.Msg)
@@ -275,7 +308,13 @@ namespace AtlasPlot.WinForms
                         return;
                     case WM_NCACTIVATE:
                         host.ShowActive(m.WParam != IntPtr.Zero);
+                        if (DrawsBorder) m.LParam = new IntPtr(-1);   // Windows paints nothing
                         base.WndProc(ref m);
+                        PaintBorder();
+                        return;
+                    case WM_NCPAINT:
+                        base.WndProc(ref m);   // the scroll bars, if any
+                        PaintBorder();
                         return;
                 }
                 base.WndProc(ref m);
@@ -298,6 +337,8 @@ namespace AtlasPlot.WinForms
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int width, int height, int flags);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+        [DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr dc);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool revert);
