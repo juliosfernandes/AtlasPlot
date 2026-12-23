@@ -40,6 +40,7 @@ namespace AtlasPlot.Controls
             public int Visible;   // the gallery items shown in the ribbon
             public bool Column;   // a gallery in a column: its items one below the other, the arrow under them
             public float TileHeight;   // the height of an item of a column
+            public int Columns;   // of a list
         }
 
         private sealed class GroupLayout
@@ -64,6 +65,7 @@ namespace AtlasPlot.Controls
             public readonly List<RibbonGroup> Overflow = new List<RibbonGroup>();   // groups with no room, behind the » button
             public SKRect OverflowButton;
             public readonly List<SKRect> PopupTiles = new List<SKRect>();
+            public readonly List<KeyValuePair<string, SKRect>> PopupHeadings = new List<KeyValuePair<string, SKRect>>();   // the categories of a gallery
             public SKRect TabRow;   // the row of tabs, or the rail on a side
             public SKRect Body;     // where the groups are (empty when minimized)
         }
@@ -384,21 +386,70 @@ namespace AtlasPlot.Controls
             {
                 var gallery = (RibbonGallery)popupOwner;
                 ItemBox box = a.Groups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
-                float tileH = ContentHeight;
-                int columns = Math.Max(1, gallery.PopupColumns);
-                int rows = Math.Max(1, (gallery.Items.Count + columns - 1) / columns);
-                float width = columns * gallery.ItemWidth + 8, height = rows * tileH + 8;
+                float width, height;
+                PlaceGallery(a, gallery, r.Width, out width, out height);
                 float left = box != null ? box.Rect.Left : r.Left, top = box != null ? box.Rect.Top : r.Bottom;
                 if (up) top = box != null ? box.Rect.Bottom - height : r.Top - height;   // grows upward from the gallery
                 left = Math.Max(r.Left, Math.Min(left, r.Right - width));
                 a.Popup = new SKRect(left, top, left + width, top + height);
-                for (int i = 0; i < gallery.Items.Count; i++)
-                {
-                    float tx = left + 4 + (i % columns) * gallery.ItemWidth, ty = top + 4 + (i / columns) * tileH;
-                    a.PopupTiles.Add(new SKRect(tx, ty, tx + gallery.ItemWidth, ty + tileH));
-                }
+                MoveGallery(a, left, top);
             }
             return a;
+        }
+
+        // the items of an open gallery from its corner, each category under its heading, and the size of it all
+        private void PlaceGallery(Arrangement a, RibbonGallery gallery, float room, out float width, out float height)
+        {
+            float w = Math.Max(1, gallery.ItemWidth), h = gallery.IsList ? Style.RowHeight + 2 : ContentHeight, y = 4;
+            int columns = Math.Max(1, Math.Min(gallery.PopupColumns, (int)((room - 8) / w)));
+            width = columns * w + 8;
+            var tiles = new SKRect[gallery.Items.Count];
+            foreach (IGrouping<string, int> category in Enumerable.Range(0, tiles.Length).GroupBy(i => gallery.Items[i].Category ?? "").OrderBy(g => g.Key.Length > 0))
+            {
+                if (category.Key.Length > 0)
+                {
+                    if (y > 4) y += 5;
+                    float heading = Style.FontSize + 12;
+                    a.PopupHeadings.Add(new KeyValuePair<string, SKRect>(category.Key, new SKRect(4, y, width - 4, y + heading)));
+                    y += heading;
+                }
+                int n = 0;
+                foreach (int i in category)
+                {
+                    float left = 4 + n % columns * w, top = y + n / columns * h;
+                    tiles[i] = new SKRect(left, top, left + w, top + h);
+                    n++;
+                }
+                y += (n + columns - 1) / columns * h;
+            }
+            if (tiles.Length == 0) y += h;
+            a.PopupTiles.AddRange(tiles);
+            height = y + 4;
+        }
+
+        private static void MoveGallery(Arrangement a, float x, float y)
+        {
+            for (int i = 0; i < a.PopupTiles.Count; i++) a.PopupTiles[i] = Moved(a.PopupTiles[i], x, y);
+            for (int i = 0; i < a.PopupHeadings.Count; i++)
+                a.PopupHeadings[i] = new KeyValuePair<string, SKRect>(a.PopupHeadings[i].Key, Moved(a.PopupHeadings[i].Value, x, y));
+        }
+
+        private static SKRect Moved(SKRect r, float x, float y) { return new SKRect(r.Left + x, r.Top + y, r.Right + x, r.Bottom + y); }
+
+        // where the item number `i` of those a gallery shows in the ribbon is
+        private static SKRect TileRect(ItemBox box, RibbonGallery gallery, int i)
+        {
+            SKRect br = box.Rect;
+            if (box.Column) return new SKRect(br.Left + 1, br.Top + 1 + i * box.TileHeight, br.Right - 1, br.Top + 1 + (i + 1) * box.TileHeight);
+            if (box.Columns <= 0) return new SKRect(br.Left + 1 + i * gallery.ItemWidth, br.Top + 1, br.Left + 1 + (i + 1) * gallery.ItemWidth, br.Bottom - 1);
+            float x = br.Left + 1 + i % box.Columns * gallery.ItemWidth, y = br.Top + 1 + i / box.Columns * box.TileHeight;
+            return new SKRect(x, y, x + gallery.ItemWidth, y + box.TileHeight);
+        }
+
+        // the lines of a list that fit in a ribbon along the top
+        private int ListRows(RibbonGallery gallery)
+        {
+            return Math.Max(1, Math.Min(gallery.ListRows, (int)((ContentHeight - 2) / (Style.SmallIconSize + 4))));
         }
 
         // a ribbon on a side: the rail of tabs on the outer edge, the panel of groups beside it; the popups open toward
@@ -466,20 +517,14 @@ namespace AtlasPlot.Controls
             {
                 var gallery = (RibbonGallery)popupOwner;
                 ItemBox box = a.Groups.SelectMany(g => g.Items).FirstOrDefault(b => b.Item == gallery);
-                float tileH = ContentHeight;
-                int columns = Math.Max(1, gallery.PopupColumns);
-                int rows = Math.Max(1, (gallery.Items.Count + columns - 1) / columns);
-                float width = columns * gallery.ItemWidth + 8, height = rows * tileH + 8;
+                float width, height;
+                PlaceGallery(a, gallery, r.Width, out width, out height);
                 SKRect from = box != null ? box.Rect : a.Body;
                 // below the gallery, growing toward the figure; above it where there is no room below
                 float x = left ? from.Left : from.Right - width;
                 float top = from.Top + height <= r.Bottom ? from.Top : Math.Max(r.Top, from.Bottom - height);
                 a.Popup = new SKRect(x, top, x + width, top + height);
-                for (int i = 0; i < gallery.Items.Count; i++)
-                {
-                    float tx = x + 4 + (i % columns) * gallery.ItemWidth, ty = top + 4 + (i / columns) * tileH;
-                    a.PopupTiles.Add(new SKRect(tx, ty, tx + gallery.ItemWidth, ty + tileH));
-                }
+                MoveGallery(a, x, top);
             }
             return a;
         }
@@ -529,7 +574,7 @@ namespace AtlasPlot.Controls
                 RibbonItemSize size; bool folded; int visible;
                 float w = ItemWidth(item, 0, paint, out size, out folded, out visible);
                 var gallery = item as RibbonGallery;
-                bool row = gallery != null && gallery.Orientation == Orientation.Horizontal;
+                bool row = gallery != null && !gallery.IsList && gallery.Orientation == Orientation.Horizontal;
                 bool beside = (item is RibbonButton && size != RibbonItemSize.Medium) || (gallery != null && !row);
                 if (gallery != null && gallery.VisibleItems > 0)
                     w = row ? Math.Min(gallery.Items.Count, gallery.VisibleItems) * gallery.ItemWidth + 18 : gallery.ItemWidth + 2;
@@ -630,7 +675,7 @@ namespace AtlasPlot.Controls
                     put(box, w, Style.LargeIconSize + Style.FontSize + 14 + (button.HasMenu ? 8 : 0));
                 else if (button != null && size == RibbonItemSize.Small)
                     put(box, w, Style.RowHeight);
-                else if (gallery != null && gallery.Orientation == Orientation.Horizontal)
+                else if (gallery != null && !gallery.IsList && gallery.Orientation == Orientation.Horizontal)
                 {
                     // a row as wide as the panel lets it be, on a row of its own
                     newLine();
@@ -651,8 +696,8 @@ namespace AtlasPlot.Controls
                     else
                     {
                         box.Column = true;
-                        box.TileHeight = SideTileHeight;
-                        put(box, gallery.ItemWidth + 2, box.Visible * SideTileHeight + 2 + ColumnArrowHeight);
+                        box.TileHeight = gallery.IsList ? Style.RowHeight + 2 : SideTileHeight;
+                        put(box, gallery.ItemWidth + 2, box.Visible * box.TileHeight + 2 + ColumnArrowHeight);
                     }
                 }
                 else
@@ -783,6 +828,14 @@ namespace AtlasPlot.Controls
                     visible = Math.Min(gallery.Items.Count, 2);   // two short items fit the height of the groups
                     return gallery.ItemWidth + 2;
                 }
+                if (gallery.IsList)
+                {
+                    // lines in columns; with less room, fewer columns
+                    int rows = ListRows(gallery), columns = Math.Max(1, (Math.Min(gallery.Items.Count, gallery.VisibleItems) + rows - 1) / rows);
+                    if (level == 1) columns = Math.Max(1, columns / 2);
+                    visible = Math.Min(gallery.Items.Count, columns * rows);
+                    return columns * gallery.ItemWidth + 18;
+                }
                 visible = Math.Min(gallery.Items.Count, level == 1 ? Math.Max(2, (gallery.VisibleItems + 1) / 2) : gallery.VisibleItems);
                 return visible * gallery.ItemWidth + 18;
             }
@@ -873,6 +926,11 @@ namespace AtlasPlot.Controls
                     box.Column = true;
                     box.TileHeight = (ContentHeight - 2 - ColumnArrowHeight) / visible;
                 }
+                else if (columnGallery != null && !folded && columnGallery.IsList)
+                {
+                    box.Columns = Math.Max(1, (int)Math.Round((w - 18) / Math.Max(1, columnGallery.ItemWidth)));
+                    box.TileHeight = (ContentHeight - 2) / ListRows(columnGallery);
+                }
                 if (TakesColumn(item, size))
                 {
                     flush();
@@ -951,7 +1009,8 @@ namespace AtlasPlot.Controls
             float x = pixel.X, y = pixel.Y;
             if (popup != PopupKind.None && a.Popup.Contains(x, y))
             {
-                for (int i = 0; i < a.PopupTiles.Count; i++)
+                var opened = popupOwner as RibbonGallery;
+                for (int i = 0; opened != null && i < Math.Min(a.PopupTiles.Count, opened.Items.Count); i++)
                     if (a.PopupTiles[i].Contains(x, y)) return new Hit { Kind = HitKind.PopupTile, Target = popupOwner, Index = i };
                 if (popup == PopupKind.Body && a.Overflow.Count > 0 && a.OverflowButton.Contains(x, y)) return new Hit { Kind = HitKind.Overflow };
                 Hit inGroups = HitGroups(a.PopupGroups, x, y);
@@ -980,19 +1039,13 @@ namespace AtlasPlot.Controls
                 {
                     if (!box.Rect.Contains(x, y) || box.Item is RibbonSeparator || box.Item is RibbonControl) continue;
                     var gallery = box.Item as RibbonGallery;
-                    if (gallery != null && box.Column)
-                    {
-                        if (y >= box.Rect.Bottom - ColumnArrowHeight) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
-                        int row = (int)((y - box.Rect.Top - 1) / box.TileHeight), top = GalleryFirst(gallery, box.Visible);
-                        return row < box.Visible && top + row < gallery.Items.Count
-                            ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = top + row } : new Hit { Kind = HitKind.Background };
-                    }
                     if (gallery != null)
                     {
-                        if (box.Folded || x >= box.Rect.Right - 16) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
-                        int i = (int)((x - box.Rect.Left - 1) / gallery.ItemWidth), first = GalleryFirst(gallery, box.Visible);
-                        return i < box.Visible && first + i < gallery.Items.Count
-                            ? new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = first + i } : new Hit { Kind = HitKind.Background };
+                        if (box.Column ? y >= box.Rect.Bottom - ColumnArrowHeight : box.Folded || x >= box.Rect.Right - 16) return new Hit { Kind = HitKind.GalleryArrow, Target = gallery };
+                        int first = GalleryFirst(gallery, box.Visible);
+                        for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
+                            if (TileRect(box, gallery, i).Contains(x, y)) return new Hit { Kind = HitKind.GalleryTile, Target = gallery, Index = first + i };
+                        return new Hit { Kind = HitKind.Background };
                     }
                     var button = (RibbonButton)box.Item;
                     if (button.Kind == RibbonButtonKind.Split && InArrow(box, x, y)) return new Hit { Kind = HitKind.ItemArrow, Target = button };
@@ -1023,7 +1076,8 @@ namespace AtlasPlot.Controls
                 case HitKind.GalleryArrow:
                     return ((RibbonGallery)hit.Target).ToolTipText;
                 case HitKind.PopupTile:
-                    return null;
+                    var opened = (RibbonGallery)hit.Target;
+                    return opened.IsList ? opened.Items[hit.Index].Text : null;   // a name may be cut
                 case HitKind.QuickAccess:
                     var command = (FigureCommand)hit.Target;
                     return string.IsNullOrEmpty(command.Shortcut) ? command.Text : command.Text + " (" + command.Shortcut + ")";
@@ -1123,6 +1177,14 @@ namespace AtlasPlot.Controls
                     return InputResult.Done;
                 }
                 pressed = button.Button == MouseButton.Left ? HitTest(pixel) : default(Hit);
+                rightPressed = button.Button == MouseButton.Right ? HitTest(pixel) : default(Hit);
+                return InputResult.Done;
+            }
+            if (button.Button == MouseButton.Right && rightPressed.Kind != HitKind.None)
+            {
+                Hit at = rightPressed;
+                rightPressed = default(Hit);
+                if ((at.Kind == HitKind.GalleryTile || at.Kind == HitKind.PopupTile) && HitTest(pixel).Same(at)) OpenItemMenu((RibbonGallery)at.Target, at.Index, pixel);
                 return InputResult.Done;
             }
             if (pressed.Kind == HitKind.None) return inside ? InputResult.Done : InputResult.None;
@@ -1210,6 +1272,21 @@ namespace AtlasPlot.Controls
                     popupOwner = hit.Target;
                     return;
             }
+        }
+
+        private Hit rightPressed;
+
+        // the context menu of a gallery's item; an open gallery closes with it
+        private void OpenItemMenu(RibbonGallery gallery, int index, Pixel at)
+        {
+            List<MenuItem> items = gallery.MenuOf(gallery.Items[index]);
+            if (items.Count == 0) return;
+            ContextMenu menu = ContextMenu.Show(Figure, items, new SKRect(at.X, at.Y, at.X, at.Y), Dock.Bottom, MenuStyle, this);
+            if (menu != null) menu.Closed += (sender, e) =>
+            {
+                arranged = null;   // the choice may have changed the items
+                if (popup == PopupKind.Gallery) ClosePopup();
+            };
         }
 
         // a gallery's item that is a button runs, and is not selected; false for one to choose
@@ -1459,7 +1536,18 @@ namespace AtlasPlot.Controls
                 if (popup == PopupKind.Gallery)
                 {
                     var gallery = (RibbonGallery)popupOwner;
-                    for (int i = 0; i < a.PopupTiles.Count; i++)
+                    foreach (KeyValuePair<string, SKRect> heading in a.PopupHeadings)
+                    {
+                        SKRect h = heading.Value;
+                        if (h.Top > a.Popup.Top + 5)
+                            using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawLine(a.Popup.Left + 1, h.Top - 2, a.Popup.Right - 1, h.Top - 2, line);
+                        using (SKPaint p = TextPaint(s.TextColor))
+                        {
+                            p.FakeBoldText = true;
+                            ControlPainter.DrawTextMiddle(canvas, Fit(heading.Key, h.Width - 12, p), h.Left + 6, h.MidY, p);
+                        }
+                    }
+                    for (int i = 0; i < Math.Min(a.PopupTiles.Count, gallery.Items.Count); i++)
                         DrawTile(canvas, gallery, i, a.PopupTiles[i], live && hover.Kind == HitKind.PopupTile && hover.Index == i);
                 }
                 else
@@ -1818,10 +1906,9 @@ namespace AtlasPlot.Controls
             {
                 using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(new SKRoundRect(br, s.CornerRadius), line);
                 int first = GalleryFirst(gallery, box.Visible);
-                float tileH = box.TileHeight;
                 for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
                 {
-                    var tile = new SKRect(br.Left + 1, br.Top + 1 + i * tileH, br.Right - 1, br.Top + 1 + (i + 1) * tileH);
+                    SKRect tile = TileRect(box, gallery, i);
                     DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
                 }
                 var arrow = new SKRect(br.Left + 1, br.Bottom - ColumnArrowHeight, br.Right - 1, br.Bottom - 1);
@@ -1836,7 +1923,7 @@ namespace AtlasPlot.Controls
                 int first = GalleryFirst(gallery, box.Visible);
                 for (int i = 0; i < box.Visible && first + i < gallery.Items.Count; i++)
                 {
-                    var tile = new SKRect(br.Left + 1 + i * gallery.ItemWidth, br.Top + 1, br.Left + 1 + (i + 1) * gallery.ItemWidth, br.Bottom - 1);
+                    SKRect tile = TileRect(box, gallery, i);
                     DrawTile(canvas, gallery, first + i, tile, live && hover.Kind == HitKind.GalleryTile && hover.Target == gallery && hover.Index == first + i);
                 }
                 var arrow = new SKRect(br.Right - 16, br.Top + 1, br.Right - 1, br.Bottom - 1);
@@ -1911,9 +1998,27 @@ namespace AtlasPlot.Controls
                 using (SKPaint line = ControlPainter.Stroke(s.AccentColor, 1)) canvas.DrawRoundRect(new SKRoundRect(face, s.CornerRadius), line);
             }
             else if (over) Highlight(canvas, face, s.HoverColor);
+            if (gallery.IsList)
+            {
+                float side = Math.Min(s.SmallIconSize, face.Height - 2), x = face.Left + 4;
+                if (item.Icon != null || item.Draw != null)
+                {
+                    DrawPicture(canvas, item, SKRect.Create(x, face.MidY - side / 2, side, side));
+                    x += side + 6;
+                }
+                using (SKPaint p = TextPaint(s.TextColor)) ControlPainter.DrawTextMiddle(canvas, Fit(item.Text ?? "", face.Right - 4 - x, p), x, face.MidY, p);
+                return;
+            }
             float captionH = s.FontSize + 4;
             var picture = new SKRect(face.Left + 5, face.Top + 4, face.Right - 5, face.Bottom - captionH - 2);
-            if (item.Icon != null) item.Icon.Draw(canvas, picture, s.TextColor);
+            DrawPicture(canvas, item, picture);
+            using (SKPaint p = TextPaint(s.TextColor, s.FontSize - 1.5f, SKTextAlign.Center))
+                canvas.DrawText(Fit(item.Text ?? "", face.Width - 4, p), face.MidX, face.Bottom - 5, p);
+        }
+
+        private void DrawPicture(SKCanvas canvas, RibbonGalleryItem item, SKRect picture)
+        {
+            if (item.Icon != null) item.Icon.Draw(canvas, picture, Style.TextColor);
             else if (item.Draw != null)
             {
                 canvas.Save();
@@ -1921,8 +2026,6 @@ namespace AtlasPlot.Controls
                 item.Draw(canvas, picture);
                 canvas.Restore();
             }
-            using (SKPaint p = TextPaint(s.TextColor, s.FontSize - 1.5f, SKTextAlign.Center))
-                canvas.DrawText(Fit(item.Text ?? "", face.Width - 4, p), face.MidX, face.Bottom - 5, p);
         }
 
         private static string Fit(string text, float width, SKPaint paint)
