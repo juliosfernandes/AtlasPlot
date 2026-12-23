@@ -26,7 +26,13 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 - **A theme**: `figure.Theme = Theme.Dark()`, or one with your own colors and font, styles the background, the axes and
   every control, those added later too, and leaves alone what you styled yourself.
 - **Data binding**: `slider.Bind(model, m => m.Amplitude)` ties a control to a property of your object, both ways when
-  the object implements `INotifyPropertyChanged`.
+  the object implements `INotifyPropertyChanged`. As in Avalonia, `figure.DataContext = model` (or a panel's
+  `DataContext`, which the elements inside it take) is what `label.Bind(l => l.Text, new Binding("Name"))` reads: any
+  property of any element, with `Mode` (`OneWay`, `TwoWay`, `OneTime`, `OneWayToSource`; by default both ways for what
+  the user changes), dotted paths (`"Address.Street"`), `StringFormat`, `Converter` (`IValueConverter`,
+  `FuncValueConverter`), `FallbackValue`, `TargetNullValue`, `Source`, `ElementName` (an element's `Name`),
+  `RelativeSource`, `Delay` and `UpdateSourceTrigger`. `Bind` returns the `BindingExpression`: `UpdateTarget()`,
+  `UpdateSource()`, `Dispose()`. Every element raises `PropertyChanged`, so one can be the source of another.
 - **The names of Avalonia**, for the controls that both have: the types, properties and events below are called as there, and
   the others follow the same pattern: `Minimum`, `Maximum`, `Value` and `ValueChanged` for values; `Items`,
   `SelectedIndex`, `SelectedItem` and `SelectionChanged` for a choice; `Content` for the text in a control, `Header` for a
@@ -105,7 +111,9 @@ to change:
 | `Border.BorderThickness` and `CornerRadius` are numbers | a `Thickness` and a `CornerRadius` |
 | `Style` objects (`ControlStyle`, `SliderStyle`...), `figure.Theme` | styles and themes |
 | `TextArea` | a `TextBox` with `AcceptsReturn = true` |
-| `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude"))` or XAML |
+| `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude") { Source = model })` or XAML |
+| `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
+| the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |
 | a `FigureCommand` (an `ICommand`) | works as it is in `Button.Command` and `MenuItem.Command` |
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |

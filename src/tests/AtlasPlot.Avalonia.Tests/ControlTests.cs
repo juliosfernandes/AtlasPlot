@@ -768,7 +768,7 @@ namespace AtlasPlot.Avalonia.Tests
             var field = figure.Add(new TextBox());
             var segments = figure.Add(new SegmentedControl());
             var label = figure.Add(new TextBlock(""));
-            Binding amplitude = slider.Bind(s, m => m.Amplitude);
+            BindingExpression amplitude = slider.Bind(s, m => m.Amplitude);
             box.Bind(s, m => m.Points);
             toggle.Bind(s, m => m.ShowGrid);
             field.Bind(s, m => m.Name);

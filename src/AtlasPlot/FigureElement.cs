@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using AtlasPlot.Interactivity;
 using PixelRect = ScottPlot.PixelRect;
 
@@ -10,7 +13,7 @@ namespace AtlasPlot
     /// controls (such as buttons). Every element has a place (<see cref="Placement"/>), a drawing order
     /// (<see cref="ZIndex"/>) and a visibility, and can take part in mouse input.
     /// </summary>
-    public abstract class FigureElement
+    public abstract class FigureElement : INotifyPropertyChanged
     {
         private int? zOrder;
 
@@ -207,12 +210,89 @@ namespace AtlasPlot
         /// Use it in the setters of your own elements; an object changed inside (a style's color, the items of a list)
         /// is not seen: call <see cref="Invalidate"/> after.
         /// </summary>
-        protected bool SetProperty<T>(ref T field, T value)
+        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value)) return false;
             field = value;
             Invalidate();
+            RaisePropertyChanged(propertyName);
             return true;
+        }
+
+        /// <summary>
+        /// Raised when a property changed (<see cref="SetProperty{T}"/>, or <see cref="RaisePropertyChanged"/>): a binding
+        /// follows the element through it, as it follows an object of yours.
+        /// </summary>
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        /// <summary>Raises <see cref="PropertyChanged"/> for <paramref name="propertyName"/>.</summary>
+        protected void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChangedEventHandler handler = PropertyChanged;
+            if (handler != null) handler(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        // ---- the name and the data ----
+
+        /// <summary>
+        /// A name for the element: <see cref="AtlasPlot.Figure.FindName"/> finds it, and a binding names it as its source
+        /// (<see cref="Controls.Binding.ElementName"/>), as Avalonia's <c>Name</c> (<c>x:Name</c>).
+        /// </summary>
+        public string Name { get { return name; } set { SetProperty(ref name, value); } }
+        private string name;
+
+        private object dataContext;
+        private bool dataContextSet;
+
+        /// <summary>
+        /// The object its bindings read from when they name no source, as Avalonia's DataContext: set on an element, it is
+        /// the data context of the elements inside it (the children of a panel, the controls of a dialog) that have none of
+        /// their own; not set, it is the container's, then the figure's (<see cref="AtlasPlot.Figure.DataContext"/>).
+        /// Changing it rebinds them all.
+        /// </summary>
+        public object DataContext
+        {
+            get
+            {
+                if (dataContextSet) return dataContext;
+                FigureElement parent = RoutingParent;
+                if (parent != null) return parent.DataContext;
+                return Figure != null ? Figure.DataContext : null;
+            }
+            set
+            {
+                if (dataContextSet && ReferenceEquals(dataContext, value)) return;
+                dataContext = value;
+                dataContextSet = true;
+                NotifyDataContextChanged();
+            }
+        }
+
+        /// <summary>Forgets the data context set on it: it takes its container's (or the figure's) again.</summary>
+        public void ClearDataContext()
+        {
+            if (!dataContextSet) return;
+            dataContext = null;
+            dataContextSet = false;
+            NotifyDataContextChanged();
+        }
+
+        /// <summary>True if a data context was set on it (not taken from a container).</summary>
+        public bool HasOwnDataContext { get { return dataContextSet; } }
+
+        /// <summary>Raised when its <see cref="DataContext"/> changed: set on it, on a container above it, or on the figure.</summary>
+        public event EventHandler DataContextChanged;
+
+        // the data context changed here: the elements inside that take it hear it too
+        internal void NotifyDataContextChanged()
+        {
+            EventHandler handler = DataContextChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+            RaisePropertyChanged(nameof(DataContext));
+            Figure figure = Figure;
+            if (figure == null) return;
+            foreach (FigureElement e in figure.Elements.ToArray())
+                if (e != this && !e.dataContextSet && e.RoutingParent == this) e.NotifyDataContextChanged();
         }
 
         /// <summary>

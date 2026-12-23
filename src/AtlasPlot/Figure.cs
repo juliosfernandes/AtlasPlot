@@ -125,6 +125,30 @@ namespace AtlasPlot
         private Color background = Colors.White;
         private bool backgroundByHand;
         private Theme theme;
+        private object dataContext;
+
+        /// <summary>
+        /// The data context of the elements that have none of their own (<see cref="FigureElement.DataContext"/>), as a
+        /// window's in Avalonia: <c>figure.DataContext = model</c> and every binding without a source reads the model.
+        /// </summary>
+        public object DataContext
+        {
+            get { return dataContext; }
+            set
+            {
+                if (ReferenceEquals(dataContext, value)) return;
+                dataContext = value;
+                foreach (FigureElement e in elements.ToArray())
+                    if (!e.HasOwnDataContext && e.RoutingParent == null) e.NotifyDataContextChanged();
+            }
+        }
+
+        /// <summary>The element called <paramref name="name"/> (<see cref="FigureElement.Name"/>), or null.</summary>
+        public FigureElement FindName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            return elements.FirstOrDefault(e => e.Name == name);
+        }
 
         /// <summary>
         /// The look of the whole figure: its background, its axes and its controls, those added later too. What you styled
@@ -218,6 +242,8 @@ namespace AtlasPlot
             element.Hosted.Clear();
             foreach (FigureElement h in hosted)
                 if (h.Figure == null && h.Placement != null && h.Placement.Host == element) Add(h, h.Placement);
+            // in the figure, it takes its container's data context (or the figure's): its bindings read it
+            if (!element.HasOwnDataContext) element.NotifyDataContextChanged();
             return element;
         }
 

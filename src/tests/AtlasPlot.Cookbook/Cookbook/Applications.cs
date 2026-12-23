@@ -125,6 +125,41 @@ namespace AtlasPlot.Cookbook.Pages
             settings.Look = LineLook.Dashed;
         }
 
+        [Recipe("Bindings to the data context", "As in Avalonia: figure.DataContext is the object the bindings read when they name no source, and a container's DataContext is that of the elements inside it. Bind(c => c.Property, new Binding(\"Path\")) ties any property of a control: both ways for what the user changes (a slider's Value, a box's Text, a switch), else to the control only; Mode says otherwise (OneWay, TwoWay, OneTime, OneWayToSource). StringFormat, Converter, FallbackValue and TargetNullValue shape what is shown; ElementName binds to another control, RelativeSource to the control itself or a container; Delay and UpdateSourceTrigger say when a value goes back. Here the settings were changed from code after binding.")]
+        public static void DataContextBinding(Figure figure)
+        {
+            var settings = new SampleSettings();
+            figure.DataContext = settings;   // every binding below reads the settings
+            var side = figure.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 300));
+            side.Add(new TextBlock("")).Bind(t => t.Text, new Binding("Name") { Mode = BindingMode.OneTime, StringFormat = "Opened as {0}" });
+            side.Add(new TextBox("Name")).Bind(b => b.Text, new Binding("Name"));
+            side.Add(new Slider("Amplitude", 0, 4) { Name = "amplitude" }).Bind(s => s.Value, new Binding("Amplitude"));
+            side.Add(new TextBlock("")).Bind(t => t.Text, new Binding("Value") { ElementName = "amplitude", StringFormat = "The slider is at {0:F2}" });
+            side.Add(new NumericUpDown("Points", 0, 10, 1000, 10)).Bind(n => n.Value, new Binding("Points"));
+            side.Add(new TextBlock("")).Bind(t => t.Text, new Binding("Points")
+            {
+                Converter = new FuncValueConverter<int, string>(n => n >= 300 ? "Fine sampling" : "Coarse sampling"),
+            });
+            side.Add(new ToggleSwitch("Grid")).Bind(t => t.IsChecked, new Binding("ShowGrid"));
+            side.Add(new TextBlock("")).Bind(t => t.Text, new Binding("Summary"));
+
+            Axes2D axes = figure.AddAxes2D();
+            Action draw = () =>
+            {
+                axes.Plot.Clear();
+                double[] ys = SampleData.Sin(settings.Points, amplitude: settings.Amplitude);
+                axes.Plot.Add.ScatterLine(ScottPlot.Generate.Consecutive(ys.Length), ys);
+                axes.Plot.Grid.IsVisible = settings.ShowGrid;
+                axes.Invalidate();   // the plot changed: draw it again
+            };
+            settings.PropertyChanged += (sender, e) => draw();
+
+            settings.Name = "Pressure";
+            settings.Amplitude = 3.2;
+            settings.Points = 400;
+            settings.ShowGrid = false;
+        }
+
         [Recipe("Text of many lines", "TextArea wraps and scrolls text, with selection, the clipboard (Ctrl+C, X, V) and undo and redo (Ctrl+Z, Ctrl+Y). Enter starts a new line; Tab goes to the next control unless AcceptsTab is set. Text is the whole text, its lines separated by \\n. Here a word is selected with a double click.")]
         public static void TextAreaRecipe(Figure figure)
         {
