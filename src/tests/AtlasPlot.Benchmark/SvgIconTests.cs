@@ -22,6 +22,12 @@ namespace AtlasPlot.Benchmark
             Test("stroke-dasharray leaves gaps", Dashes);
             Test("an embedded PNG (data: URL)", EmbeddedImage);
             Test("a monochrome icon keeps its alpha and takes the color", Monochrome);
+            Test("a group's opacity is one layer", GroupOpacity);
+            Test("a luminance mask and an alpha mask", Masks);
+            Test("a pattern fill", PatternFill);
+            Test("filters: blur, drop shadow, color matrix", Filters);
+            Test("a marker at the end of a line, turned with it", Markers);
+            Test("text, its anchor and a tspan", TextRuns);
             Console.WriteLine(failed == 0 ? "svg icons: all passed" : "svg icons: " + failed + " failed");
             return failed;
         }
@@ -140,6 +146,80 @@ namespace AtlasPlot.Benchmark
             SKBitmap b = Draw("<image x='25' y='25' width='50' height='50' href='data:image/png;base64," + png + "'/>");
             Near(b, 50, 50, new SKColor(255, 0, 0), "the image");
             Near(b, 10, 10, new SKColor(0, 0, 0, 0), "around it");
+        }
+
+        private static void GroupOpacity()
+        {
+            SKBitmap b = Draw("<g opacity='0.5'><rect x='0' y='0' width='60' height='100' fill='#ff0000'/><rect x='40' y='0' width='60' height='100' fill='#ff0000'/></g>");
+            Near(b, 20, 50, new SKColor(255, 0, 0, 128), "one rect");
+            Near(b, 50, 50, new SKColor(255, 0, 0, 128), "the overlap is not darker");
+        }
+
+        private static void Masks()
+        {
+            SKBitmap b = Draw("<defs><mask id='m'><rect x='0' y='0' width='50' height='100' fill='white'/><rect x='50' y='0' width='50' height='100' fill='black'/></mask>"
+                + "<mask id='a' style='mask-type: alpha'><rect x='0' y='0' width='100' height='50' fill='#000000' fill-opacity='0.5'/></mask></defs>"
+                + "<rect x='0' y='0' width='100' height='50' fill='#0000ff' mask='url(#m)'/>"
+                + "<rect x='0' y='50' width='100' height='50' fill='#00ff00' mask='url(#a)'/>");
+            Near(b, 25, 25, new SKColor(0, 0, 255), "white keeps");
+            Near(b, 75, 25, new SKColor(0, 0, 0, 0), "black hides");
+            Near(b, 50, 75, new SKColor(0, 0, 0, 0), "an alpha mask outside its shapes hides");
+            SKBitmap c = Draw("<defs><mask id='a' style='mask-type: alpha'><rect x='0' y='0' width='100' height='100' fill='#000000' fill-opacity='0.5'/></mask></defs>"
+                + "<rect x='0' y='0' width='100' height='100' fill='#00ff00' mask='url(#a)'/>");
+            Near(c, 50, 50, new SKColor(0, 255, 0, 128), "an alpha mask keeps by its alpha, not its color");
+        }
+
+        private static void PatternFill()
+        {
+            SKBitmap b = Draw("<defs><pattern id='p' patternUnits='userSpaceOnUse' width='20' height='20'><rect width='10' height='20' fill='#ff0000'/></pattern></defs>"
+                + "<rect x='0' y='0' width='100' height='100' fill='url(#p)'/>");
+            Near(b, 5, 50, new SKColor(255, 0, 0), "a stripe");
+            Near(b, 15, 50, new SKColor(0, 0, 0, 0), "between stripes");
+            Near(b, 45, 50, new SKColor(255, 0, 0), "a stripe again");
+        }
+
+        private static void Filters()
+        {
+            SKBitmap b = Draw("<defs><filter id='blur'><feGaussianBlur stdDeviation='4'/></filter>"
+                + "<filter id='shadow'><feDropShadow dx='10' dy='0' stdDeviation='0.01' flood-color='#000000'/></filter>"
+                + "<filter id='gray'><feColorMatrix type='saturate' values='0'/></filter></defs>"
+                + "<rect x='10' y='10' width='20' height='20' fill='#ff0000' filter='url(#blur)'/>"
+                + "<rect x='50' y='10' width='20' height='20' fill='#ff0000' filter='url(#shadow)'/>"
+                + "<rect x='10' y='60' width='30' height='30' fill='#ff0000' filter='url(#gray)'/>");
+            if (b.GetPixel(8, 20).Alpha < 20) throw new Exception("no blur outside the rect: " + b.GetPixel(8, 20));
+            Near(b, 75, 20, new SKColor(0, 0, 0), "the shadow beside the rect", 30);
+            SKColor gray = b.GetPixel(25, 75);
+            if (Math.Abs(gray.Red - gray.Green) > 10 || Math.Abs(gray.Green - gray.Blue) > 10) throw new Exception("not gray: " + gray);
+        }
+
+        private static void Markers()
+        {
+            SKBitmap b = Draw("<defs><marker id='arrow' viewBox='0 0 10 10' refX='10' refY='5' markerWidth='10' markerHeight='10' orient='auto'>"
+                + "<path d='M0 0L10 5L0 10z' fill='#ff0000'/></marker></defs>"
+                + "<line x1='10' y1='10' x2='10' y2='90' stroke='#000000' stroke-width='2' marker-end='url(#arrow)'/>");
+            Near(b, 10, 85, new SKColor(255, 0, 0), "the arrow head at the end, pointing down", 30);
+            Near(b, 3, 85, new SKColor(0, 0, 0, 0), "not beside it");
+        }
+
+        private static void TextRuns()
+        {
+            SKBitmap b = Draw("<text x='50' y='40' font-size='30' fill='#0000ff' text-anchor='end'>HHH</text>"
+                + "<text x='5' y='90' font-size='30' fill='#ff0000'>H<tspan fill='#00ff00'>HHH</tspan></text>");
+            int left = 0, right = 0, green = 0;
+            for (int y = 10; y < 45; y++)
+                for (int x = 0; x < 100; x++)
+                {
+                    SKColor c = b.GetPixel(x, y);
+                    if (c.Blue > 128 && c.Alpha > 128) { if (x < 50) left++; else right++; }
+                }
+            for (int y = 60; y < 95; y++)
+                for (int x = 0; x < 100; x++)
+                {
+                    SKColor c = b.GetPixel(x, y);
+                    if (c.Green > 128 && c.Red < 100 && c.Alpha > 128) green++;
+                }
+            if (left < 50 || right > 5) throw new Exception("text-anchor end: " + left + " pixels left of x, " + right + " right of it");
+            if (green < 50) throw new Exception("the tspan's color: " + green + " green pixels");
         }
 
         private static void Monochrome()
