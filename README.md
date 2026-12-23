@@ -78,7 +78,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-254 recipes in 33 categories. Click a figure to see its code.
+255 recipes in 33 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -310,7 +310,8 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-whole-application"><img src="docs/images/cookbook/applications-whole-application.png" width="200" alt="A whole application"><br><sub>A whole application</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-keyboard-focus"><img src="docs/images/cookbook/applications-keyboard-focus.png" width="200" alt="The keyboard in a form"><br><sub>The keyboard in a form</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-property-inspector"><img src="docs/images/cookbook/applications-property-inspector.png" width="200" alt="A property inspector"><br><sub>A property inspector</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-whole-theme"><img src="docs/images/cookbook/applications-whole-theme.png" width="200" alt="One theme for the whole figure"><br><sub>One theme for the whole figure</sub></a></td></tr>
-<tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-data-binding"><img src="docs/images/cookbook/applications-data-binding.png" width="200" alt="Data binding"><br><sub>Data binding</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-data-context-binding"><img src="docs/images/cookbook/applications-data-context-binding.png" width="200" alt="Bindings to the data context"><br><sub>Bindings to the data context</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-text-area-recipe"><img src="docs/images/cookbook/applications-text-area-recipe.png" width="200" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-log"><img src="docs/images/cookbook/applications-log.png" width="200" alt="A log"><br><sub>A log</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-data-binding"><img src="docs/images/cookbook/applications-data-binding.png" width="200" alt="Data binding"><br><sub>Data binding</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-data-context-binding"><img src="docs/images/cookbook/applications-data-context-binding.png" width="200" alt="Bindings to the data context"><br><sub>Bindings to the data context</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-xml-page"><img src="docs/images/cookbook/applications-xml-page.png" width="200" alt="A page in XML"><br><sub>A page in XML</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-text-area-recipe"><img src="docs/images/cookbook/applications-text-area-recipe.png" width="200" alt="Text of many lines"><br><sub>Text of many lines</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/applications.md#applications-log"><img src="docs/images/cookbook/applications-log.png" width="200" alt="A log"><br><sub>A log</sub></a></td></tr>
 </table>
 
 **[Drag and drop](docs/cookbook/drag-and-drop.md)**
