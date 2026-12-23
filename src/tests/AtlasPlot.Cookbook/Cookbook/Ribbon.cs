@@ -177,7 +177,7 @@ namespace AtlasPlot.Cookbook.Pages
             ribbon.OpenOverflow();
         }
 
-        [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps). An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
+        [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps), and a ToolTip describes one under its name. An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
         public static void Galleries(Figure figure)
         {
             var ribbon = new Ribbon();
@@ -198,15 +198,22 @@ namespace AtlasPlot.Cookbook.Pages
                 new ScottPlot.Colormaps.Thermal(), new ScottPlot.Colormaps.Magma(), new ScottPlot.Colormaps.Algae(),
             };
             string[] names = { "Viridis", "Turbo", "Inferno", "Balance", "Haline", "Gray", "Thermal", "Magma", "Algae" };
+            string[] about =
+            {
+                "Even steps of lightness, from dark blue to yellow", "Many hues, for detail", "Even steps, from black to pale yellow",
+                "Two colors around a middle value", "From dark blue to pale yellow", "Black to white",
+                "From dark blue to yellow, through purple", "Even steps, from black to pale pink", "Shades of green",
+            };
             for (int k = 0; k < maps.Length; k++)
             {
                 ScottPlot.IColormap m = maps[k];
-                gallery.Add(names[k], (canvas, rect) =>
+                RibbonGalleryItem item = gallery.Add(names[k], (canvas, rect) =>
                 {
                     for (int i = 0; i < (int)rect.Width; i++)
                         using (var paint = new SKPaint { Color = ToSk(m.GetColor(i / rect.Width)) })
                             canvas.DrawRect(rect.Left + i, rect.Top, 1.5f, rect.Height, paint);
                 });
+                item.ToolTip = about[k];   // under the name, when the mouse rests on it
             }
             RibbonGalleryItem reverse = gallery.Add("Reverse", (canvas, rect) =>
             {
