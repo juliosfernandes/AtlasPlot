@@ -95,8 +95,8 @@ namespace AtlasPlot.Controls
         {
             if (Figure == null || !Editable(column)) return;
             EndEdit(true);
-            ScrollIntoView(item);
-            PixelRect cell = CellRect(item, column);
+            ScrollIntoView(item, column < Columns.Count ? Columns[column] : null);
+            PixelRect cell = VisibleCell(item, column);
             if (cell.Width < 4) return;
             var style = ControlStyle.Light();
             style.CornerRadius = 4;

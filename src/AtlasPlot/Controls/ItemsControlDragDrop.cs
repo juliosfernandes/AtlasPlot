@@ -129,7 +129,7 @@ namespace AtlasPlot.Controls
 
         private ItemDropLocation LocationAt(Pixel p)
         {
-            RefreshRows();
+            EnsureRows();
             int i = RowAt(p);
             if (i < 0)
             {
@@ -137,17 +137,17 @@ namespace AtlasPlot.Controls
                 if (Items.Count == 0) return new ItemDropLocation(null, DropPosition.After, null, 0);
                 return new ItemDropLocation(Items[Items.Count - 1], DropPosition.After, null, Items.Count);
             }
-            SKRect r = RowRect(Content(LastRect), i);
+            SKRect r = RowRect(Measure(LastRect).Content, i);
             float f = (p.Y - r.Top) / Math.Max(1, r.Height);
-            ViewItem item = rows[i].Item;
+            ViewItem item = RowOf(i).Item;
             DropPosition position = !IsTree ? (f < 0.5f ? DropPosition.Before : DropPosition.After)
                 : f < 1 / 3f ? DropPosition.Before : f > 2 / 3f ? DropPosition.After : DropPosition.Inside;
             // after an open node with children: before its first child
             if (position == DropPosition.After && IsTree && item.IsExpanded && item.Items.Count > 0)
                 return new ItemDropLocation(item, DropPosition.Inside, item, 0);
             if (position == DropPosition.Inside) return new ItemDropLocation(item, position, item, item.Items.Count);
-            List<ViewItem> path = PathTo(item);
-            ViewItem parent = path.Count > 1 ? path[path.Count - 2] : null;
+            int above = RowOf(i).Parent;
+            ViewItem parent = above >= 0 ? rows[above].Item : null;
             List<ViewItem> siblings = parent == null ? Items : parent.Items;
             int index = siblings.IndexOf(item) + (position == DropPosition.After ? 1 : 0);
             return new ItemDropLocation(item, position, parent, index);
@@ -158,16 +158,16 @@ namespace AtlasPlot.Controls
         // a press on a row, then a move of the mouse past the drag threshold: the rows go
         private bool TryStartItemDrag(UserInputProcessor input, Pixel at)
         {
-            if (!CanDragItems || input.IsTouch || pressRow < 0 || pressRow >= rows.Count || ItemsDragEffects == DragDropEffects.None) return false;
+            if (!CanDragItems || input.IsTouch || pressRow < 0 || pressRow >= RowCount || ItemsDragEffects == DragDropEffects.None) return false;
             if (Math.Abs(at.X - pressPixel.X) < input.DragThreshold && Math.Abs(at.Y - pressPixel.Y) < input.DragThreshold) return false;
-            ViewItem pressedItem = rows[pressRow].Item;
+            ViewItem pressedItem = RowOf(pressRow).Item;
             if (!pressedItem.IsEnabled) return false;
             // the selection, when the row pressed is in it; else the row pressed (selected for the drag)
             List<ViewItem> items;
             if (pressedItem.IsSelected)
             {
-                var selected = new HashSet<ViewItem>(SelectedItems);
-                items = rows.Select(r => r.Item).Where(selected.Contains).ToList();
+                HashSet<ViewItem> chosen = Selection();
+                items = Enumerable.Range(0, RowCount).Select(r => RowOf(r).Item).Where(chosen.Contains).ToList();
                 // a node and its child both selected: the node carries the child
                 items = items.Where(i => !items.Any(other => other != i && IsInside(i, other))).ToList();
             }
@@ -262,8 +262,9 @@ namespace AtlasPlot.Controls
             }
             if (!copy) dragged.Moved = true;
             if (location.Parent != null && !location.Parent.IsExpanded) { location.Parent.IsExpanded = true; OnExpandedChanged(location.Parent); }
-            foreach (ViewItem item in AllItems) item.IsSelected = false;
-            foreach (ViewItem item in placed) item.IsSelected = true;
+            selectionStale = true;   // what was selected may have moved
+            ClearSelection(null);
+            foreach (ViewItem item in placed) Mark(item, true);
             if (dragged.Source != this) dragged.Source.Invalidate();
             e.DragEffects = copy ? DragDropEffects.Copy : DragDropEffects.Move;
             ShowDrop(null);
@@ -295,12 +296,12 @@ namespace AtlasPlot.Controls
             DropPosition position = DropPosition.Before;
             if (location != null)
             {
-                RefreshRows();
+                EnsureRows();
                 ViewItem item = location.Item;
                 if (item == null)
                 {
                     // an empty list, or below the rows: after the last row
-                    row = rows.Count - 1;
+                    row = RowCount - 1;
                     position = DropPosition.After;
                 }
                 else if (location.Parent == item && location.Index == 0 && item.IsExpanded && item.Items.Count > 0)
@@ -318,19 +319,19 @@ namespace AtlasPlot.Controls
             if (row == dropRow && position == dropPosition) return;
             dropRow = row;
             dropPosition = position;
-            Invalidate();
+            Redraw();
         }
 
         // by the top or the bottom edge of the rows, they scroll (half a row each time a drag event comes)
         private void AutoScroll(Pixel p)
         {
-            SKRect content = Content(LastRect);
+            SKRect content = Measure(LastRect).Content;
             float band = Style.RowHeight;
-            float before = offset;
+            double before = offset;
             if (p.Y < content.Top + band && p.Y >= content.Top - band) offset -= Style.RowHeight / 2;
             else if (p.Y > content.Bottom - band && p.Y <= content.Bottom + band) offset += Style.RowHeight / 2;
             Clamp();
-            if (offset != before) Invalidate();
+            if (offset != before) Redraw();
         }
 
         // a closed node with children, under the pointer for 0.7 s, opens
@@ -348,9 +349,9 @@ namespace AtlasPlot.Controls
         }
 
         // the line where the rows would go, or the box of the node they would go into
-        private void DrawDrop(SKCanvas canvas, SKRect content)
+        private void DrawDrop(SKCanvas canvas, SKRect content, ColumnLayout columns)
         {
-            if (dropRow < 0 || dropRow >= rows.Count) return;
+            if (dropRow < 0 || dropRow >= RowCount) return;
             ListStyle s = Style;
             SKRect r = RowRect(content, dropRow);
             Color accent = s.SelectedFillColor.WithAlpha(255);
@@ -361,7 +362,7 @@ namespace AtlasPlot.Controls
                 return;
             }
             float y = dropPosition == DropPosition.Before ? r.Top : r.Bottom;
-            float x = r.Left + s.PaddingX + rows[dropRow].Depth * s.Indent;
+            float x = Math.Max(r.Left, columns.Left(0)) + s.PaddingX + RowOf(dropRow).Depth * s.Indent;
             using (SKPaint line = ControlPainter.Stroke(accent, 2)) canvas.DrawLine(x, y, r.Right - 4, y, line);
             using (SKPaint dot = ControlPainter.Stroke(accent, 2)) canvas.DrawCircle(x, y, 3, dot);
         }

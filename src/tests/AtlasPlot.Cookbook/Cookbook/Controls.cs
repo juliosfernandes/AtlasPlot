@@ -595,6 +595,28 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
         }
 
+        [Recipe("Many rows and columns", "Columns that do not fit scroll sideways: with the bar at the bottom, Shift and the wheel, a drag on the rows, or from code (HorizontalScrollOffset, or ScrollIntoView with an item and a column). FrozenColumnCount keeps the first columns in place. Only the cells in sight are drawn, so thousands of rows and columns take no longer than a few. After changing the Items of a node directly (not with Add), call Invalidate, which makes the list of open nodes again. Here 200 stations of 24 readings and 365 columns, scrolled to March 1.")]
+        public static void ManyColumns(Figure figure)
+        {
+            var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true, FrozenColumnCount = 1 };
+            tree.Columns.Add(new DataGridColumn("Station", 150));
+            var day = new DateTime(2026, 1, 1);
+            for (int d = 0; d < 365; d++) tree.Columns.Add(new DataGridColumn(day.AddDays(d).ToString("MM/dd"), 64, alignRight: true));
+            for (int s = 1; s <= 200; s++)
+            {
+                ViewItem station = tree.Add("Station " + s);
+                for (int h = 0; h < 24; h++)
+                {
+                    var values = new string[365];
+                    for (int d = 0; d < 365; d++) values[d] = ((s * 7 + h * 3 + d) % 40).ToString();
+                    station.Add(h.ToString("00") + ":00", values);
+                }
+            }
+            tree.ExpandAll();
+            figure.Add(tree, new FigureRect(0.03, 0.05, 0.94, 0.9));
+            tree.ScrollIntoView(tree.Items[99].Items[12], tree.Columns[60]);
+        }
+
         [Recipe("Show a node of a tree", "ScrollIntoView makes a node visible, as EnsureVisible in Windows Forms: it expands the closed parents (ItemExpanded is raised for each) and scrolls as little as needed, leaving the selection alone. Setting SelectedItem does the same and selects the node. Here every node was closed, and the button's click showed and selected Sensor 7 of Station 12.")]
         public static void ShowNode(Figure figure)
         {
