@@ -64,13 +64,19 @@ namespace AtlasPlot.GLTests
                             screen.Read(shown);
                             other.Read(expected);
                             compared++;
-                            int differ = 0;
+                            int differ = 0, delta = 0, left = dw, top = dh, right = 0, bottom = 0;
                             for (int i = 0; i < shown.Length; i += 4)
-                                if (Math.Abs(shown[i] - expected[i]) > 2 || Math.Abs(shown[i + 1] - expected[i + 1]) > 2 || Math.Abs(shown[i + 2] - expected[i + 2]) > 2) differ++;
+                                if (Math.Abs(shown[i] - expected[i]) > 2 || Math.Abs(shown[i + 1] - expected[i + 1]) > 2 || Math.Abs(shown[i + 2] - expected[i + 2]) > 2)
+                                {
+                                    differ++;
+                                    for (int k = 0; k < 3; k++) delta = Math.Max(delta, Math.Abs(shown[i + k] - expected[i + k]));
+                                    int px = i / 4 % dw, py = i / 4 / dw;
+                                    left = Math.Min(left, px); right = Math.Max(right, px); top = Math.Min(top, py); bottom = Math.Max(bottom, py);
+                                }
                             int error = GL.GetError();
                             if (differ <= MinorPixels && error == 0) return;
                             errors++;
-                            Console.WriteLine("FAIL  partial frame of " + recipe.Slug + " at " + scale + ", " + name + ": " + differ + " pixels differ, GL error " + error);
+                            Console.WriteLine("FAIL  partial frame of " + recipe.Slug + " at " + scale + ", " + name + ": " + differ + " pixels differ by up to " + delta + " in x " + left + "-" + right + ", y " + top + "-" + bottom + ", GL error " + error);
                             PngWriter.Write(Path.Combine(output, recipe.Slug + "-partial.png"), shown, dw, dh);
                             PngWriter.Write(Path.Combine(output, recipe.Slug + "-whole.png"), expected, dw, dh);
                         };
