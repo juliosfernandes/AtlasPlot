@@ -21,6 +21,19 @@ namespace AtlasPlot.Icons
         Bottom,
     }
 
+    /// <summary>How an icon fills the rectangle a control gives it, as Avalonia's Stretch.</summary>
+    public enum Stretch
+    {
+        /// <summary>At its own size, centered, not scaled (a PNG pixel for a screen pixel), cut at the rectangle.</summary>
+        None,
+        /// <summary>Stretched to the whole rectangle, its proportions lost.</summary>
+        Fill,
+        /// <summary>As large as fits, keeping its proportions, centered (the default).</summary>
+        Uniform,
+        /// <summary>As small as covers the whole rectangle, keeping its proportions, cut at the rectangle.</summary>
+        UniformToFill,
+    }
+
     /// <summary>
     /// A picture for a button, a menu item, a toolbar or a shape: an SVG drawing (<see cref="FromSvg"/>, a file, or a
     /// resource embedded in an assembly), an image, or code that draws. It is drawn fitted into a rectangle, keeping its
@@ -38,7 +51,20 @@ namespace AtlasPlot.Icons
         /// </summary>
         public bool Monochrome { get; set; }
 
-        /// <summary>Draws the icon fitted and centered into <paramref name="rect"/>, with <paramref name="color"/> as its color (see <see cref="Monochrome"/>).</summary>
+        /// <summary>
+        /// How it fills the rectangle a control gives it: <see cref="Stretch.Uniform"/> (default) scales it to fit;
+        /// <see cref="Stretch.None"/> draws a PNG at its own size, a pixel of the image on a pixel of the screen, sharp
+        /// (set the control's IconSize to the image's size for the control to make room for exactly that).
+        /// </summary>
+        public Stretch Stretch { get; set; } = Stretch.Uniform;
+
+        /// <summary>
+        /// The icon's own size, for <see cref="Stretch.None"/>: an image's pixels, an SVG drawing's width and height;
+        /// empty for an icon drawn by code, which is then fitted as with <see cref="Stretch.Uniform"/>.
+        /// </summary>
+        public virtual SKSize NaturalSize { get { return SKSize.Empty; } }
+
+        /// <summary>Draws the icon into <paramref name="rect"/> as <see cref="Stretch"/> says, with <paramref name="color"/> as its color (see <see cref="Monochrome"/>).</summary>
         public void Draw(SKCanvas canvas, SKRect rect, Color color) { Draw(canvas, rect, color, true); }
 
         /// <summary>
@@ -49,13 +75,61 @@ namespace AtlasPlot.Icons
         public void Draw(SKCanvas canvas, SKRect rect, Color color, bool enabled)
         {
             if (canvas == null || rect.Width <= 0 || rect.Height <= 0) return;
-            float aspect = AspectRatio > 0 ? AspectRatio : 1;
-            float w = rect.Width, h = rect.Height;
-            if (w / h > aspect) w = h * aspect; else h = w / aspect;
-            SKRect fitted = SKRect.Create(rect.MidX - w / 2, rect.MidY - h / 2, w, h);
+            bool cut;
+            SKRect fitted = Place(canvas, rect, out cut);
+            if (fitted.Width <= 0 || fitted.Height <= 0) return;
+            if (cut)
+            {
+                canvas.Save();
+                canvas.ClipRect(rect);
+            }
             // a monochrome icon has no colors of its own: the disabled text color is enough
             if (enabled || Monochrome) DrawFitted(canvas, fitted, color);
             else DrawDisabled(canvas, fitted, color);
+            if (cut) canvas.Restore();
+        }
+
+        // where the icon goes in rect, as Stretch says; cut: it goes past rect
+        private SKRect Place(SKCanvas canvas, SKRect rect, out bool cut)
+        {
+            cut = false;
+            float aspect = AspectRatio > 0 ? AspectRatio : 1;
+            float w = rect.Width, h = rect.Height;
+            SKSize natural = NaturalSize;
+            switch (Stretch)
+            {
+                case Stretch.Fill:
+                    return rect;
+                case Stretch.UniformToFill:
+                    if (w / h > aspect) h = w / aspect; else w = h * aspect;
+                    cut = true;
+                    break;
+                case Stretch.None:
+                    if (natural.Width > 0 && natural.Height > 0)
+                    {
+                        // a pixel of the icon on a pixel of the screen: its size divided by the canvas's scale, its corner
+                        // on a whole pixel, so a PNG stays sharp
+                        SKMatrix m = canvas.TotalMatrix;
+                        float sx = (float)Math.Sqrt(m.ScaleX * m.ScaleX + m.SkewY * m.SkewY), sy = (float)Math.Sqrt(m.ScaleY * m.ScaleY + m.SkewX * m.SkewX);
+                        if (sx <= 0) sx = 1;
+                        if (sy <= 0) sy = 1;
+                        w = natural.Width / sx;
+                        h = natural.Height / sy;
+                        SKPoint corner = new SKPoint(rect.MidX - w / 2, rect.MidY - h / 2);
+                        if (m.SkewX == 0 && m.SkewY == 0)
+                        {
+                            SKPoint device = m.MapPoint(corner);
+                            corner = new SKPoint(corner.X + ((float)Math.Round(device.X) - device.X) / sx, corner.Y + ((float)Math.Round(device.Y) - device.Y) / sy);
+                        }
+                        cut = w > rect.Width + 0.01f || h > rect.Height + 0.01f;
+                        return SKRect.Create(corner.X, corner.Y, w, h);
+                    }
+                    goto default;
+                default:
+                    if (w / h > aspect) w = h * aspect; else h = w / aspect;
+                    break;
+            }
+            return SKRect.Create(rect.MidX - w / 2, rect.MidY - h / 2, w, h);
         }
 
         /// <summary>Draws the icon into <paramref name="rect"/>, which has the icon's proportions.</summary>
@@ -177,6 +251,9 @@ namespace AtlasPlot.Icons
         /// <inheritdoc/>
         public override float AspectRatio { get { return Image == null || Image.Height == 0 ? 1 : (float)Image.Width / Image.Height; } }
 
+        /// <summary>The image's size in pixels.</summary>
+        public override SKSize NaturalSize { get { return Image == null ? SKSize.Empty : new SKSize(Image.Width, Image.Height); } }
+
         /// <inheritdoc/>
         protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color) { DrawImage(canvas, Image, rect, color); }
 
@@ -197,7 +274,9 @@ namespace AtlasPlot.Icons
         private void DrawImage(SKCanvas canvas, SKImage image, SKRect rect, Color color)
         {
             if (image == null) return;
-            using (var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true })
+            // at its own size, its pixels are copied as they are: no smoothing
+            bool exact = Stretch == Stretch.None;
+            using (var paint = new SKPaint { FilterQuality = exact ? SKFilterQuality.None : SKFilterQuality.High, IsAntialias = !exact })
             {
                 if (Monochrome) paint.ColorFilter = SKColorFilter.CreateBlendMode(Sk(color), SKBlendMode.SrcIn);
                 canvas.DrawImage(image, rect, paint);

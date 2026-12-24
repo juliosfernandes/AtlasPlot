@@ -31,6 +31,8 @@ namespace AtlasPlot.Benchmark
             Test("filters: blur, drop shadow, color matrix", Filters);
             Test("a marker at the end of a line, turned with it", Markers);
             Test("text, its anchor and a tspan", TextRuns);
+            Test("Stretch.None: a PNG at its own size, sharp, also on a scaled canvas", StretchNone);
+            Test("Stretch.Fill and Stretch.UniformToFill", StretchFillAndCover);
             Console.WriteLine(failed == 0 ? "svg icons: all passed" : "svg icons: " + failed + " failed");
             return failed;
         }
@@ -290,6 +292,63 @@ namespace AtlasPlot.Benchmark
                 }
             if (left < 50 || right > 5) throw new Exception("text-anchor end: " + left + " pixels left of x, " + right + " right of it");
             if (green < 50) throw new Exception("the tspan's color: " + green + " green pixels");
+        }
+
+        // a 16 × 16 image: red on the left half, blue on the right
+        private static IconSource HalfAndHalf(Stretch stretch)
+        {
+            using (var bitmap = new SKBitmap(16, 16))
+            {
+                for (int y = 0; y < 16; y++)
+                    for (int x = 0; x < 16; x++) bitmap.SetPixel(x, y, x < 8 ? SKColors.Red : SKColors.Blue);
+                IconSource icon = IconSource.FromImage(SKImage.FromBitmap(bitmap));
+                icon.Stretch = stretch;
+                return icon;
+            }
+        }
+
+        private static SKBitmap DrawIcon(IconSource icon, SKRect rect, float scale = 1)
+        {
+            var bitmap = new SKBitmap(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+            using (var canvas = new SKCanvas(bitmap))
+            {
+                canvas.Clear(SKColors.Transparent);
+                canvas.Scale(scale);
+                icon.Draw(canvas, rect, new ScottPlot.Color(0, 0, 0));
+            }
+            return bitmap;
+        }
+
+        private static void StretchNone()
+        {
+            foreach (float scale in new[] { 1f, 2f })
+            {
+                SKBitmap b = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(0, 0, 64 / scale, 64 / scale), scale);
+                string at = " (canvas scaled " + scale + ")";
+                Near(b, 23, 32, new SKColor(0, 0, 0, 0), "left of the 16 pixels" + at, 0);
+                Near(b, 24, 32, new SKColor(255, 0, 0), "its first pixel" + at, 0);
+                Near(b, 31, 32, new SKColor(255, 0, 0), "the last red pixel, not blended" + at, 0);
+                Near(b, 32, 32, new SKColor(0, 0, 255), "the first blue pixel, not blended" + at, 0);
+                Near(b, 39, 32, new SKColor(0, 0, 255), "its last pixel" + at, 0);
+                Near(b, 40, 32, new SKColor(0, 0, 0, 0), "right of the 16 pixels" + at, 0);
+            }
+            // larger than the rectangle: cut at it
+            SKBitmap small = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(28, 28, 8, 8));
+            Near(small, 26, 32, new SKColor(0, 0, 0, 0), "cut at the rectangle", 0);
+            Near(small, 29, 32, new SKColor(255, 0, 0), "inside the rectangle", 0);
+        }
+
+        private static void StretchFillAndCover()
+        {
+            SKBitmap fill = DrawIcon(HalfAndHalf(Stretch.Fill), SKRect.Create(0, 0, 64, 32));
+            Near(fill, 2, 16, new SKColor(255, 0, 0), "Fill: the left end red", 20);
+            Near(fill, 61, 16, new SKColor(0, 0, 255), "Fill: the right end blue", 20);
+            Near(fill, 32, 40, new SKColor(0, 0, 0, 0), "Fill: nothing below", 0);
+            SKBitmap cover = DrawIcon(HalfAndHalf(Stretch.UniformToFill), SKRect.Create(0, 16, 64, 32));
+            Near(cover, 2, 32, new SKColor(255, 0, 0), "UniformToFill: covers the width", 20);
+            Near(cover, 61, 32, new SKColor(0, 0, 255), "UniformToFill: to the right end", 20);
+            Near(cover, 32, 10, new SKColor(0, 0, 0, 0), "UniformToFill: cut above the rectangle", 0);
+            Near(cover, 32, 54, new SKColor(0, 0, 0, 0), "UniformToFill: cut below it", 0);
         }
 
         private static void Monochrome()
