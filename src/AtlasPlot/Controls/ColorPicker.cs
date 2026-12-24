@@ -147,21 +147,15 @@ namespace AtlasPlot.Controls
             var panel = new ColorView(color) { IsAlphaEnabled = IsAlphaEnabled, Style = PanelStyle, Opener = this };
             panel.PaletteColors.Clear();
             panel.PaletteColors.AddRange(PaletteColors);
-            ScottPlot.PixelSize size = panel.Size;
-            // below the box, its right edges aligned (above it when there is no room), kept in the figure
-            float fw = Figure.Input.Width, fh = Figure.Input.Height;
-            float x = Math.Max(2, Math.Min(fw - size.Width - 2, LastRect.Right - size.Width));
-            float y = LastRect.Bottom + 6;
-            if (y + size.Height > fh - 2) y = Math.Max(2, LastRect.Top - 6 - size.Height);
-            x = (float)Math.Round(x);
-            y = (float)Math.Round(y);
+            panel.Dismiss = Close;
             panel.ColorChanged += (sender, e) => SetColor(panel.Color, false);
             panel.CloseRequested += (sender, e) => Close();
             open = panel;
-            Figure.Add(panel, new PixelPlacement(new PixelRect(x, x + size.Width, y + size.Height, y)));
+            Figure.Add(panel, new PixelPlacement(PopupPlacement.Beside(Figure, LastRect, panel.Size, true)));
             Figure.Input.KeyboardFocus = panel;
             panel.LostFocus += (sender, e) => Close();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
+            Figure.InvalidateFrame();
         }
 
         /// <summary>Closes the panel.</summary>
@@ -171,7 +165,9 @@ namespace AtlasPlot.Controls
             open = null;
             if (panel == null || panel.Figure == null) return;
             if (panel.IsFocused) panel.Figure.Input.KeyboardFocus = Figure == panel.Figure && Focusable ? this : null;
-            panel.Figure.Remove(panel);
+            Figure figure = panel.Figure;
+            figure.Remove(panel);
+            figure.InvalidateFrame();
         }
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)
@@ -276,7 +272,7 @@ namespace AtlasPlot.Controls
     /// raises <see cref="CloseRequested"/>. A <see cref="ColorPicker"/> opens one; a figure of its own holding only a
     /// panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one).
     /// </summary>
-    public class ColorView : Control, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IDesiredSize
+    public class ColorView : Control, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IDesiredSize, IPopup
     {
         /// <inheritdoc/>
         public ScottPlot.PixelSize DesiredSize
@@ -317,6 +313,17 @@ namespace AtlasPlot.Controls
 
         /// <summary>Raised when the color changes (live while dragging, and from code).</summary>
         public event EventHandler ColorChanged;
+
+        /// <summary>Closes the panel, set by the picker that opened it; null for one placed in a figure.</summary>
+        internal Action Dismiss { get; set; }
+
+        bool IPopup.IsPopup { get { return Dismiss != null; } }
+
+        Pixel IPopup.PopupAnchor { get { PixelRect r = (Opener ?? this).LastRect; return new Pixel(r.Left, r.Top); } }
+
+        SKRect IPopup.PopupBounds { get { return PopupPlacement.Bounds(LastRect, InkOverflow); } }
+
+        void IPopup.Close() { if (Dismiss != null) Dismiss(); }
 
         /// <summary>Raised when Escape is pressed over it: whoever opened it may close it.</summary>
         public event EventHandler CloseRequested;

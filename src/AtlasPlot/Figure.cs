@@ -400,7 +400,11 @@ namespace AtlasPlot
         internal Func<Pixel, PixelRect> PopupArea { get; set; }
 
         /// <summary>Whether the host shows <paramref name="element"/> in a window of its own (<see cref="PopupArea"/>).</summary>
-        internal bool ShowsOutside(FigureElement element) { return PopupArea != null && element is Controls.IPopup; }
+        internal bool ShowsOutside(FigureElement element) 
+        {
+            var popup = PopupArea == null ? null : element as Controls.IPopup;
+            return popup != null && popup.IsPopup;
+        }
 
         // the size of the last layout, for elements that fit themselves to the figure (a dialog on a phone)
         internal float LastWidth { get; private set; }

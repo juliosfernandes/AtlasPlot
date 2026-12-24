@@ -85,6 +85,7 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ControlHost.cs" />
     <Compile Include="DrawingExtensions.cs" />
     <Compile Include="FigureControl.cs" />
     <Compile Include="FigureRendering.cs" />
