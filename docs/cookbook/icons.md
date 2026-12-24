@@ -12,6 +12,7 @@ Recipes on this page:
 - [SVG icons with a style sheet](#icons-svg-style-sheets)
 - [SVG icons with gradients, symbols and clip paths](#icons-svg-gradients)
 - [SVG drawings with text, markers, patterns, masks and filters](#icons-svg-drawings)
+- [PNG icons at their own size (Stretch)](#icons-icon-stretch)
 - [Icons in a toolbar and in menus](#icons-icons-in-toolbar-and-menus)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -223,6 +224,41 @@ const string diagram = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320
     + "</svg>";
 IconSource picture = IconSource.FromSvg(diagram);
 figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+```
+
+<a id="icons-icon-stretch"></a>
+
+## PNG icons at their own size (Stretch)
+
+IconSource.Stretch says how an icon fills the room a control gives it, as Avalonia's Stretch: Uniform (the default) scales it to fit, keeping its proportions; None draws an image at its own size, a pixel of the PNG on a pixel of the screen, sharp, centered and cut at the room; Fill stretches it; UniformToFill covers the room and is cut. Here a 16 × 16 pixel image on buttons of 40 pixels: scaled (blurred), at its own size (sharp), stretched and covering. Set IconSize to the image's size for the control to make room for exactly that.
+
+<img src="../images/cookbook/icons-icon-stretch.png" alt="PNG icons at their own size (Stretch)">
+
+<sub>[PNG](../images/cookbook/icons-icon-stretch.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconStretch`</sub>
+
+```cs
+// a 16 × 16 pixel picture: a little house
+string[] rows =
+{
+    "................", ".......##.......", "......####......", ".....######.....", "....########....", "...##########...",
+    "..############..", ".##############.", "...##########...", "...##..####..#..", "...##..####..#..", "...#######.....#",
+    "...##########...", "...###oo######..", "...###oo######..", "...###oo######..",
+};
+var bitmap = new SKBitmap(16, 16);
+for (int y = 0; y < 16; y++)
+    for (int x = 0; x < 16; x++)
+        bitmap.SetPixel(x, y, rows[y][x] == '#' ? new SKColor(37, 99, 235) : rows[y][x] == 'o' ? new SKColor(234, 88, 12) : SKColors.Transparent);
+SKImage house = SKImage.FromBitmap(bitmap);
+
+var panel = figure.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }, new FigureRect(0.06, 0.08, 0.9, 0.2));
+foreach (Stretch stretch in new[] { Stretch.Uniform, Stretch.None, Stretch.Fill, Stretch.UniformToFill })
+{
+    IconSource icon = IconSource.FromImage(house);
+    icon.Stretch = stretch;
+    panel.Add(new Button(icon, stretch.ToString()) { IconSize = 40, IconPlacement = IconPlacement.Top });
+}
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100));
 ```
 
 <a id="icons-icons-in-toolbar-and-menus"></a>
