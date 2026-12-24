@@ -29,7 +29,7 @@ namespace AtlasPlot.GLTests
         {
             int failed = 0, compared = 0, recipes = 0;
             int dw = (int)(Width * scale), dh = (int)(Height * scale);
-            byte[] shown = new byte[dw * dh * 4], whole = new byte[dw * dh * 4];
+            byte[] shown = new byte[dw * dh * 4], expected = new byte[dw * dh * 4];
             using (var screen = new GlFramebuffer(0))
             using (var other = new GlFramebuffer(0))
             {
@@ -37,36 +37,42 @@ namespace AtlasPlot.GLTests
                 foreach (Recipe recipe in Recipes.All)
                 {
                     if (scale != 1 && index++ % 6 != 0) continue;   // a scaled screen: some of them
-                    Figure figure;
-                    try { figure = recipe.CreateFigure(); }
+                    Figure figure, whole;
+                    try { figure = recipe.CreateFigure(); whole = recipe.CreateFigure(); }
                     catch (Exception) { continue; }
+                    whole.PartialRedraws = false;
                     if (figure.FrameUpdates.Count > 0 || figure.Elements.OfType<Animations.PlayerOverlay>().Any()) continue;
                     recipes++;
-                    var host = new FigureHost(figure);
+                    FigureHost host = new FigureHost(figure), twin = new FigureHost(whole);
                     host.SetSize(Width, Height);
+                    twin.SetSize(Width, Height);
                     int errors = 0;
                     using (var renderer = new GlFigureRenderer { PixelScale = scale })
                     using (var reference = new GlFigureRenderer { PixelScale = scale })
                     {
-                        Action frame = () => { screen.Begin(dw, dh); renderer.Render(host, Width, Height, screen.Id); };
+                        Action frame = () =>
+                        {
+                            screen.Begin(dw, dh);
+                            renderer.Render(host, Width, Height, screen.Id);
+                            other.Begin(dw, dh);
+                            reference.Render(twin, Width, Height, other.Id);
+                        };
                         Action<string> step = name =>
                         {
                             if (errors > 0 || !figure.HasDamage) return;
                             for (int i = 0; i < 3 && figure.HasDamage; i++) frame();
                             screen.Read(shown);
-                            other.Begin(dw, dh);
-                            reference.Render(figure, Width, Height, other.Id);
-                            other.Read(whole);
+                            other.Read(expected);
                             compared++;
                             int differ = 0;
                             for (int i = 0; i < shown.Length; i += 4)
-                                if (Math.Abs(shown[i] - whole[i]) > 2 || Math.Abs(shown[i + 1] - whole[i + 1]) > 2 || Math.Abs(shown[i + 2] - whole[i + 2]) > 2) differ++;
+                                if (Math.Abs(shown[i] - expected[i]) > 2 || Math.Abs(shown[i + 1] - expected[i + 1]) > 2 || Math.Abs(shown[i + 2] - expected[i + 2]) > 2) differ++;
                             int error = GL.GetError();
                             if (differ <= MinorPixels && error == 0) return;
                             errors++;
                             Console.WriteLine("FAIL  partial frame of " + recipe.Slug + " at " + scale + ", " + name + ": " + differ + " pixels differ, GL error " + error);
                             PngWriter.Write(Path.Combine(output, recipe.Slug + "-partial.png"), shown, dw, dh);
-                            PngWriter.Write(Path.Combine(output, recipe.Slug + "-whole.png"), whole, dw, dh);
+                            PngWriter.Write(Path.Combine(output, recipe.Slug + "-whole.png"), expected, dw, dh);
                         };
                         try
                         {
@@ -75,9 +81,10 @@ namespace AtlasPlot.GLTests
                             {
                                 var p = new Pixel(30 + (k % 3) * (Width - 60) / 2f, 30 + (k / 3) * (Height - 60) / 2f);
                                 host.Send(new MouseMove(p));
+                                twin.Send(new MouseMove(p));
                                 step("mouse at " + p);
                             }
-                            GestureScript.Run(host, step);
+                            GestureScript.Run(host, twin, step);
                         }
                         catch (Exception ex) { errors++; Console.WriteLine("FAIL  partial frames of " + recipe.Slug + ": " + ex); }
                     }

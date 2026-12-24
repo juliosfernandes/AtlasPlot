@@ -11,14 +11,19 @@ namespace AtlasPlot.Benchmark
     internal static class GestureScript
     {
         /// <summary>Hover, wheel, pan, rotate and a zoom rectangle over each of the first axes; <paramref name="step"/> after each action.</summary>
-        public static void Run(FigureHost host, Action<string> step)
+        /// <remarks>
+        /// <paramref name="twin"/> shows another figure of the same recipe and gets the same actions: it draws everything at
+        /// each frame (<see cref="Figure.PartialRedraws"/> off), to compare with. Not the same figure drawn again: a 2D plot
+        /// settles its margins over the two frames after a change, so drawing it once more would differ.
+        /// </remarks>
+        public static void Run(FigureHost host, FigureHost twin, Action<string> step)
         {
             int n = 0;
             foreach (Axes axes in host.Figure.Axes.Where(a => a.IsVisible).Take(4).ToList())
             {
                 Pixel c = axes.LastRect.Center;
                 string on = axes.GetType().Name + " " + n++ + ": ";
-                Action<string, IUserAction> send = (name, action) => { host.Send(action); step(on + name); };
+                Action<string, IUserAction> send = (name, action) => { host.Send(action); twin.Send(action); step(on + name); };
                 send("move", new MouseMove(c));
                 send("wheel", new MouseWheelUp(c));
                 send("pan press", new MiddleMouseDown(c));
