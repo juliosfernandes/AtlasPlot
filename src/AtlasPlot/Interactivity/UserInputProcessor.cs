@@ -119,6 +119,7 @@ namespace AtlasPlot.Interactivity
             Bindings = new InputBindings();
             Responses = new List<IFigureResponse>();
             defaultActions = CreateDefaultActions();
+            builtInActions = new Dictionary<FigureIntent, Action<FigureActionEventArgs>>(defaultActions);
             rectangleStyles = CreateRectangleStyles();
             gestures = new GestureEngine(this);
             Figure.Layout(Width, Height);   // so pixel positions (axes.GetPixel) are known before the first event
@@ -221,6 +222,7 @@ namespace AtlasPlot.Interactivity
         public IReadOnlyDictionary<FigureIntent, Action<FigureActionEventArgs>> DefaultActions { get { return defaultActions; } }
 
         private Dictionary<FigureIntent, Action<FigureActionEventArgs>> defaultActions;
+        private readonly Dictionary<FigureIntent, Action<FigureActionEventArgs>> builtInActions;
 
         /// <summary>
         /// Sets what <paramref name="intent"/> does when no response handled it (null: nothing). Read the current one
@@ -293,7 +295,7 @@ namespace AtlasPlot.Interactivity
         {
             Bindings.RestoreDefaults();
             Responses.Clear();
-            defaultActions = CreateDefaultActions();
+            defaultActions = new Dictionary<FigureIntent, Action<FigureActionEventArgs>>(builtInActions);
             rectangleStyles = CreateRectangleStyles();
             Reset();
         }
@@ -318,6 +320,7 @@ namespace AtlasPlot.Interactivity
         /// <summary>Step 1: a mouse or keyboard action from the control. Returns true if the figure must be redrawn.</summary>
         public bool Process(IUserAction action)
         {
+            ChangedViewsOnly = false;
             if (!IsEnabled || action == null) return false;
             // a drag in progress has the mouse and the keys (Esc cancels it, a modifier changes the effect)
             if (DragSession != null)
@@ -362,7 +365,22 @@ namespace AtlasPlot.Interactivity
                     InputResult own = filter.Filter(this, action);
                     if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
                 }
-            return ProcessAction(action) | watched;
+            bool changed = ProcessAction(action);
+            if (watched) ChangedViewsOnly = false;
+            return changed | watched;
+        }
+
+        /// <summary>
+        /// True when the last action (<see cref="Process"/>) changed nothing but the views it marked itself
+        /// (<see cref="Figure.InvalidateView"/>): the host asks for a frame of those, not of the whole figure.
+        /// </summary>
+        internal bool ChangedViewsOnly { get; private set; }
+
+        private bool RunGestures(IUserAction action, bool changed)
+        {
+            bool moved = gestures.Execute(action);
+            ChangedViewsOnly = moved && gestures.ChangedViewsOnly && !changed;
+            return moved | changed;
         }
 
         /// <summary>
@@ -789,7 +807,7 @@ namespace AtlasPlot.Interactivity
             }
 
             // a drag of the bindings gets everything until the release
-            if (gestures.IsDragging) return gestures.Execute(action);
+            if (gestures.IsDragging) return RunGestures(action, redraw);
 
             bool refresh = false;
             foreach (IFigureResponse response in Responses.ToArray())
@@ -815,7 +833,7 @@ namespace AtlasPlot.Interactivity
                 gestures.Reset();
                 return true;
             }
-            return gestures.Execute(action) | refresh | redraw;
+            return RunGestures(action, refresh | redraw);
         }
 
         /// <summary>
@@ -874,6 +892,15 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         public bool Perform(FigureActionEventArgs action)
         {
+            bool viewOnly;
+            return Perform(action, out viewOnly);
+        }
+
+        // viewOnly: nothing but the view of the target changed, and it was marked (Figure.InvalidateView). Not when code of
+        // yours ran, a handler or an action of your own: it may have changed anything
+        internal bool Perform(FigureActionEventArgs action, out bool viewOnly)
+        {
+            viewOnly = false;
             // what is under the mouse, for the intents that act on an item: before the handlers, so they can see it
             // an axes can turn some or all gestures off
             if (action.Target != null && ((!action.Target.IsInteractive && action.Intent != FigureIntent.ContextMenu) || !action.Target.IsEnabled(action.Intent)))
@@ -894,7 +921,20 @@ namespace AtlasPlot.Interactivity
 
             EventHandler<FigureActionEventArgs> completed = ActionCompleted;
             if (completed != null) completed(this, action);
+            Action<FigureActionEventArgs> builtIn;
+            if (action.Changed && action.Target != null && starting == null && completed == null && MovesView(action.Intent)
+                && builtInActions.TryGetValue(action.Intent, out builtIn) && builtIn == run)
+            {
+                viewOnly = true;
+                Figure.InvalidateView(action.Target);
+            }
             return action.Changed;
+        }
+
+        private static bool MovesView(FigureIntent intent)
+        {
+            return intent == FigureIntent.Pan || intent == FigureIntent.Zoom || intent == FigureIntent.Rotate || intent == FigureIntent.AutoScale
+                || intent == FigureIntent.ZoomToRectangle || intent == FigureIntent.SetView;
         }
 
         private Dictionary<FigureIntent, Action<FigureActionEventArgs>> CreateDefaultActions()
