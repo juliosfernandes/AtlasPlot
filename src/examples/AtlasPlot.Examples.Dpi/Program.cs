@@ -1,5 +1,6 @@
 // A Windows Forms window as screens of other scales show it: a ribbon (RibbonHost), a panel of controls (ControlHost),
-// and a figure with 2D and 3D axes, with a slider at the bottom that sets the DpiScale of all of them.
+// and a figure with 2D and 3D axes. They follow the scale of the screen the window is on (DpiScaleMode.Automatic), or the
+// slider at the bottom (DpiScaleMode.Manual).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -26,6 +27,9 @@ namespace AtlasPlot.Examples.Dpi
         [STAThread]
         private static int Main(string[] args)
         {
+            // before the first window: Windows tells the program the scale of each screen, instead of stretching its windows
+            try { SetProcessDpiAwarenessContext((IntPtr)(-4)); }   // per monitor, version 2
+            catch (EntryPointNotFoundException) { }                // before Windows 10 1703
             Application.EnableVisualStyles();
             if (args.Length == 3 && args[0] == "--selftest")
             {
@@ -46,10 +50,12 @@ namespace AtlasPlot.Examples.Dpi
             public readonly RibbonHost RibbonHost = new RibbonHost();
             public readonly ControlHost Side, Bottom;
             public readonly ComboBox Pattern = new ComboBox("Solid", "Dashed", "Dotted") { SelectedIndex = 0, ToolTip = "The pattern of the line" };
-            public readonly Slider Scale = new Slider("DPI scale", 75, 250, 100) { TickFrequency = 5, ValueFormat = "0' %'", Width = 420 };
-            public readonly ToggleSwitch GrowWindow = new ToggleSwitch("Resize the window too, as Windows does");
+            public readonly Slider Scale = new Slider("DPI scale", 75, 250, 100) { TickFrequency = 5, ValueFormat = "0' %'", Width = 400 };
+            public readonly ToggleSwitch Automatic = new ToggleSwitch("Automatic", true);
+            public readonly ToggleSwitch GrowWindow = new ToggleSwitch("Resize the window too");
             private SizeF size;   // the client area, before rounding
             private float scale = 1;
+            private bool following;
 
             public Window(FigureRendering rendering)
             {
@@ -100,12 +106,33 @@ namespace AtlasPlot.Examples.Dpi
                 panel.Add(new Button("Create"));
                 Side = new ControlHost(panel) { Dock = DockStyle.Left };
 
-                // the slider: not scaled itself, so it stays under the mouse
-                var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, Margin = 4 };
+                // the mode, and the scale of the manual one
+                var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Margin = 4 };
+                bar.Children.Add(Automatic);
                 bar.Children.Add(Scale);
                 bar.Children.Add(GrowWindow);
                 Bottom = new ControlHost(bar) { Dock = DockStyle.Bottom };
-                Scale.ValueChanged += (s, e) => ApplyScale((float)Scale.Value / 100);
+                Automatic.IsCheckedChanged += (s, e) =>
+                {
+                    if (Automatic.IsChecked != true) { ApplyScale((float)Scale.Value / 100); return; }
+                    foreach (FigureControl control in Scaled) control.DpiScaleMode = DpiScaleMode.Automatic;
+                    scale = View.DpiScale;
+                };
+                Scale.ValueChanged += (s, e) =>
+                {
+                    if (following) return;
+                    if (Automatic.IsChecked == true) Automatic.IsChecked = false;   // a scale by hand: the mode is manual
+                    else ApplyScale((float)Scale.Value / 100);
+                };
+                View.DpiScaleChanged += (s, e) =>
+                {
+                    // the slider shows the scale of the screen
+                    if (View.DpiScaleMode != DpiScaleMode.Automatic) return;
+                    following = true;
+                    Scale.Value = Math.Round(View.DpiScale * 100);
+                    following = false;
+                    scale = View.DpiScale;
+                };
 
                 Controls.Add(View);
                 Controls.Add(Side);
@@ -113,9 +140,34 @@ namespace AtlasPlot.Examples.Dpi
                 Controls.Add(Bottom);
             }
 
+            // the slider's own host is always automatic, so it stays under the mouse
+            private FigureControl[] Scaled { get { return new[] { View, RibbonHost, Side }; } }
+
+            protected override void OnLoad(EventArgs e)
+            {
+                base.OnLoad(e);
+                ClientSize = new Size((int)(ClientSize.Width * View.DpiScale), (int)(ClientSize.Height * View.DpiScale));   // the size given is at 100%
+            }
+
+            // the window came to a screen of another scale: Windows says where it should be, as large to the eye
+            protected override void WndProc(ref Message m)
+            {
+                const int WM_DPICHANGED = 0x02E0;
+                base.WndProc(ref m);
+                if (m.Msg != WM_DPICHANGED) return;
+                var to = (Rect)Marshal.PtrToStructure(m.LParam, typeof(Rect));
+                Bounds = Rectangle.FromLTRB(to.Left, to.Top, to.Right, to.Bottom);
+            }
+
+            private struct Rect { public int Left, Top, Right, Bottom; }
+
+            /// <summary>The scale Windows gives the window.</summary>
+            public float DeviceScale { get { using (Graphics g = CreateGraphics()) return g.DpiX / 96; } }
+
+            // by hand
             private void ApplyScale(float value)
             {
-                foreach (FigureControl control in new[] { View, RibbonHost, Side }) control.DpiScale = value;
+                foreach (FigureControl control in Scaled) control.DpiScale = value;
                 if (GrowWindow.IsChecked == true && WindowState == FormWindowState.Normal)
                 {
                     if (Size.Round(size) != ClientSize) size = ClientSize;   // resized by hand
@@ -136,6 +188,7 @@ namespace AtlasPlot.Examples.Dpi
             form.Show();
             Pump(1000);
             check(form.View.IsOpenGL == (rendering == FigureRendering.OpenGL), "drawn with " + form.View.RendererInfo);
+            check(form.View.DpiScaleMode == DpiScaleMode.Automatic && form.View.DpiScale == form.DeviceScale, "automatic at first, the scale of the screen: " + form.View.DpiScale);
             int ribbon = form.RibbonHost.Height, side = form.Side.Width, bottom = form.Bottom.Height;
             foreach (int percent in new[] { 100, 150, 200, 75 })
             {
@@ -165,6 +218,29 @@ namespace AtlasPlot.Examples.Dpi
                 check(form.Pattern.SelectedItem == "Dotted" && Popup(form) == null, "and a click chooses: " + form.Pattern.SelectedItem);
             }
 
+            check(form.View.DpiScaleMode == DpiScaleMode.Manual && form.Automatic.IsChecked == false, "the slider makes it manual");
+            form.Automatic.IsChecked = true;
+            Pump(300);
+            check(form.View.DpiScaleMode == DpiScaleMode.Automatic && form.View.DpiScale == form.DeviceScale && form.RibbonHost.Height == ribbon, "the switch goes back to the screen's: " + form.View.DpiScale);
+
+            // a control on a screen whose scale changes
+            var moving = new OtherScreen { Dock = DockStyle.Bottom, Height = 60 };
+            int raised = 0;
+            moving.DpiScaleChanged += (s, e) => raised++;
+            form.Controls.Add(moving);
+            Pump(200);
+            moving.Screen = 1.75f;
+            Pump(200);
+            check(moving.DpiScale == 1.75f && raised >= 1, "it follows a screen at 175%: " + moving.DpiScale);
+            moving.DpiScale = 1.25f;
+            moving.Screen = 2;
+            Pump(200);
+            check(moving.DpiScale == 1.25f, "manual, it stays: " + moving.DpiScale);
+            moving.DpiScaleMode = DpiScaleMode.Automatic;
+            check(moving.DpiScale == 2, "automatic again, the screen's at once: " + moving.DpiScale);
+            form.Controls.Remove(moving);
+            moving.Dispose();
+
             form.Scale.Value = 100;
             form.ClientSize = new Size(700, 420);   // room on the screen to grow
             form.GrowWindow.IsChecked = true;
@@ -179,6 +255,16 @@ namespace AtlasPlot.Examples.Dpi
             text.AppendLine(failed == 0 ? "self test: all passed" : "self test: " + failed + " failed");
             File.WriteAllText(output, text.ToString());
             return failed == 0 ? 0 : 1;
+        }
+
+        // stands for a control whose window goes from screen to screen
+        private sealed class OtherScreen : FigureControl
+        {
+            public float Screen = 1;
+
+            public OtherScreen() : base(FigureRendering.Skia) { }
+
+            protected override float GetScreenDpiScale() { return Screen; }
         }
 
         private static Form Popup(Form form) { return Application.OpenForms.Cast<Form>().FirstOrDefault(f => f != form && f.Visible); }
@@ -225,6 +311,9 @@ namespace AtlasPlot.Examples.Dpi
                 picture.Save(path, System.Drawing.Imaging.ImageFormat.Png);
             }
         }
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
 
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr window, int message, IntPtr w, IntPtr l);

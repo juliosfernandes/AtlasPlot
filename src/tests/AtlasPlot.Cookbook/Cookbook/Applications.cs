@@ -239,7 +239,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.01).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s  converged");
         }
 
-        [Recipe("A window at another DPI", "On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, drawn here as a picture. In a Windows Forms window, DpiScale does it on a FigureControl, a RibbonHost or a ControlHost: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.")]
+        [Recipe("A window at another DPI", "On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, drawn here as a picture. The switch gives the scale back to the screen, here one at 125%. In a Windows Forms window, a FigureControl, a RibbonHost and a ControlHost follow the scale of the screen they are on (DpiScaleMode.Automatic) until you give one: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.")]
         public static void WindowAtAnotherDpi(Figure figure)
         {
             // the window: a ribbon, a panel of controls and two axes
@@ -262,7 +262,16 @@ namespace AtlasPlot.Cookbook.Pages
             var screen = figure.Add(new WindowPicture(window) { DpiScale = 1.5f });
             var scale = new Slider("DPI scale", 75, 250, 150) { TickFrequency = 5, ValueFormat = "0' %'", Margin = 8 };
             scale.ValueChanged += (sender, e) => screen.DpiScale = (float)scale.Value / 100;
-            figure.Add(scale, DockPlacement.Bottom);
+            var automatic = new ToggleSwitch("Automatic") { Margin = 8 };
+            automatic.IsCheckedChanged += (sender, e) =>
+            {
+                scale.IsEnabled = automatic.IsChecked != true;
+                screen.DpiScale = automatic.IsChecked == true ? 1.25f : (float)scale.Value / 100;
+            };
+            var bar = new DockPanel();
+            bar.Add(automatic, Dock.Left);
+            bar.Add(scale);
+            figure.Add(bar, DockPlacement.Bottom);
         }
 
         // draws a window's figure at a scale: laid out in fewer pixels, each drawn larger
