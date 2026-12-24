@@ -112,6 +112,7 @@ namespace AtlasPlot.Icons
 
         private readonly List<Node> nodes = new List<Node>();
         private SKRect viewBox;
+        private SKSize naturalSize;
         private readonly List<CssRule> rules = new List<CssRule>();
         private readonly Dictionary<string, XElement> ids = new Dictionary<string, XElement>(StringComparer.Ordinal);
 
@@ -129,6 +130,7 @@ namespace AtlasPlot.Icons
             XElement root = XDocument.Parse(svg, LoadOptions.PreserveWhitespace).Root;
             if (root == null || root.Name.LocalName != "svg") throw new FormatException("an <svg> element was expected");
             viewBox = ReadViewBox(root);
+            naturalSize = new SKSize(Size((string)root.Attribute("width"), viewBox.Width), Size((string)root.Attribute("height"), viewBox.Height));
             foreach (XElement sheet in root.DescendantsAndSelf().Where(x => x.Name.LocalName == "style"))
                 CssRule.Parse(sheet.Value, rules);
             foreach (XElement e in root.DescendantsAndSelf())
@@ -147,6 +149,9 @@ namespace AtlasPlot.Icons
 
         /// <inheritdoc/>
         public override float AspectRatio { get { return viewBox.Height > 0 ? viewBox.Width / viewBox.Height : 1; } }
+
+        /// <summary>The drawing's width and height (its viewBox's size when it has no width and height).</summary>
+        public override SKSize NaturalSize { get { return naturalSize; } }
 
         /// <inheritdoc/>
         protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color)
