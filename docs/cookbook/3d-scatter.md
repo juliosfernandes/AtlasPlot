@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [Marker shapes](#3d-scatter-marker-shapes)
 - [Line colored by time: the Lorenz attractor](#3d-scatter-lorenz)
+- [Five variables: position, color and size](#3d-scatter-color-and-size)
 - [Two clouds with a legend](#3d-scatter-two-clusters)
 - [Markers always visible: ZOrder](#3d-scatter-markers-on-top)
 
@@ -46,7 +47,7 @@ plot.SetView(ViewPreset.XZ);
 
 ## Line colored by time: the Lorenz attractor
 
-A Colormap on a Scatter3D colors the vertices by their order (time).
+ColorValues gives the colormap a value per point, here its order in time; without it the color is that of Z.
 
 <img src="../images/cookbook/3d-scatter-lorenz.png" alt="Line colored by time: the Lorenz attractor">
 
@@ -58,12 +59,34 @@ double[] xs, ys, zs;
 SampleData.Lorenz(8000, 0.005, out xs, out ys, out zs);
 var line = plot.Add.ScatterLine(xs, ys, zs);
 line.Colormap = new Viridis();
+line.ColorValues = ScottPlot.Generate.Consecutive(xs.Length);
 line.LineWidth = 1.2f;
 plot.Axes.ApplyStyle(AxesStyle.Matlab);
 plot.Axes.SetLabels("x", "y", "z");
 plot.Title("Lorenz attractor (RK4, dt = 0.005)");
 plot.Camera.Azimuth = -45;
 plot.Camera.Elevation = 20;
+```
+
+<a id="3d-scatter-color-and-size"></a>
+
+## Five variables: position, color and size
+
+ColorValues colors each point through the colormap and PointSizes gives its diameter in pixels; PointColors sets the colors one by one instead.
+
+<img src="../images/cookbook/3d-scatter-color-and-size.png" alt="Five variables: position, color and size">
+
+<sub>[PNG](../images/cookbook/3d-scatter-color-and-size.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.ColorAndSize`</sub>
+
+```cs
+Plot plot = figure.AddAxes3D().Plot;
+var random = new Random(5);
+double[] xs = SampleData.RandomUniform(random, 250, 0, 10), ys = SampleData.RandomUniform(random, 250, 0, 10);
+var points = plot.Add.ScatterPoints(xs, ys, SampleData.RandomUniform(random, 250, 0, 5));
+
+points.ColorValues = SampleData.RandomUniform(random, 250, 15, 40);   // a temperature
+points.PointSizes = Array.ConvertAll(xs, x => (float)(3 + 1.6 * x));
+plot.Add.Colorbar(points, "temperature [°C]");
 ```
 
 <a id="3d-scatter-two-clusters"></a>

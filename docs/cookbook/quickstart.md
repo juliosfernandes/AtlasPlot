@@ -143,4 +143,4 @@ figure.SaveSvg(path, 640, 480, new ExportOptions { TextAsPaths = true });
 
 ---
 
-[Cookbook index](README.md) · [Layout](layout.md) →
+[Cookbook index](README.md) · [2D plots](2d-plots.md) →
