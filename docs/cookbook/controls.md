@@ -23,6 +23,8 @@ Recipes on this page:
 - [A long list](#controls-long-list)
 - [Select several items](#controls-select-several)
 - [The figure as a tree](#controls-figure-tree)
+- [Plus and minus boxes, and lines](#controls-tree-lines)
+- [The selection of a tree](#controls-tree-selection)
 - [A file explorer](#controls-file-explorer)
 - [Resize the columns](#controls-resize-columns)
 - [Choices: segmented, combo box, radio](#controls-choices)
@@ -716,6 +718,69 @@ ViewItem post = root.Items[1].Items[1];
 ScottPlot.PixelRect r = tree.ItemRect(post);
 Simulate.Click(input, Center(r));                                               // selects "Post"
 Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
+```
+
+<a id="controls-tree-lines"></a>
+
+## Plus and minus boxes, and lines
+
+A tree in the classic look: ExpanderKind = PlusMinus opens and closes the nodes with a + and − box instead of an arrow, and ShowLines draws the lines that join each node to its parent (ListStyle.TreeLineColor is their color). Each works without the other: on the right, the lines with the arrows, in the dark style.
+
+<img src="../images/cookbook/controls-tree-lines.png" alt="Plus and minus boxes, and lines">
+
+<sub>[PNG](../images/cookbook/controls-tree-lines.png) · [SVG](../images/cookbook/controls-tree-lines.svg) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeLines`</sub>
+
+```cs
+var classic = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
+var arrows = new TreeView { ShowLines = true, Style = ListStyle.Dark() };
+foreach (TreeView tree in new[] { classic, arrows })
+{
+    ViewItem station = tree.Add("Weather station");
+    ViewItem air = station.Add("Air");
+    air.Add("Temperature");
+    air.Add("Humidity").Add("Raw signal");
+    station.Add("Wind").Add("Speed");
+    station.Add("Rain");
+    tree.Add("Archive").Add("2025");
+    tree.ExpandAll();
+    tree.Expand(station.Items[1], false);   // Wind is closed: a +
+}
+figure.Add(classic, new FigureRect(0.03, 0.05, 0.45, 0.6));
+figure.Add(arrows, new FigureRect(0.52, 0.05, 0.45, 0.6));
+```
+
+<a id="controls-tree-selection"></a>
+
+## The selection of a tree
+
+SelectionMode says how many nodes can be selected: None, Single, Multiple (Ctrl, Shift, Ctrl + A), MultipleSameLevel (the same, all on one level of the tree) or Toggle (each click adds or removes one). SelectedItem and SelectedItems read and set the selection, SelectionChanged tells what it added and removed. With AlwaysSelected it is never emptied: Clear leaves one node. HideSelection = true highlights the selected nodes only while the tree has the keyboard focus. A list has the same properties.
+
+<img src="../images/cookbook/controls-tree-selection.png" alt="The selection of a tree">
+
+<sub>[PNG](../images/cookbook/controls-tree-selection.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeSelection`</sub>
+
+```cs
+var tree = new TreeView { SelectionMode = SelectionMode.MultipleSameLevel, ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
+ViewItem air = tree.Add("Air"), ground = tree.Add("Ground");
+foreach (string name in new[] { "Temperature", "Humidity", "Pressure" }) air.Add(name);
+ground.Add("Moisture");
+tree.ExpandAll();
+var status = new TextBlock();
+tree.SelectionChanged += (sender, e) => status.Text = "Selected: " + string.Join(", ", tree.SelectedItems);
+tree.SelectedItems = new[] { air.Items[0], air.Items[2], ground.Items[0] };
+tree.AlwaysSelected = true;
+
+var clear = new Button("Clear");
+clear.Click += (sender, e) => tree.UnselectAll();
+var hide = new ToggleSwitch("Hide selection");
+hide.IsCheckedChanged += (sender, e) => tree.HideSelection = hide.IsChecked == true;
+var mode = new ComboBox("Single", "Multiple", "MultipleSameLevel", "Toggle") { SelectedItem = "MultipleSameLevel" };
+mode.SelectionChanged += (sender, e) => tree.SelectionMode = (SelectionMode)Enum.Parse(typeof(SelectionMode), mode.SelectedItem);
+figure.Add(tree, new FigureRect(0.03, 0.05, 0.5, 0.5));
+figure.Add(status, new FigureRect(0.03, 0.58, 0.9, 0.08));
+figure.Add(clear, new FigureRect(0.6, 0.05, 0.2, 0.08));
+figure.Add(hide, new FigureRect(0.6, 0.17, 0.36, 0.08));
+figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
 ```
 
 <a id="controls-file-explorer"></a>
