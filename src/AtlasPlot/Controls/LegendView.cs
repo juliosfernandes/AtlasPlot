@@ -24,6 +24,7 @@ namespace AtlasPlot.Controls
         {
             Axes = axes ?? throw new ArgumentNullException(nameof(axes));
             SelectionMode = SelectionMode.None;
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;   // a long name is cut, as in a drawn legend
             ItemChecked += (sender, e) => SetVisible(e.Item.Tag, e.Item.IsChecked == true);
             ItemHovered += (sender, e) =>
             {

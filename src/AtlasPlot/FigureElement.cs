@@ -200,9 +200,13 @@ namespace AtlasPlot
         /// </summary>
         public void Invalidate()
         {
+            OnInvalidating();
             Figure figure = Figure;
             if (figure != null) figure.Invalidate(this);
         }
+
+        /// <summary>It was told that it changed: what it keeps from one frame to the next is to be made again.</summary>
+        internal virtual void OnInvalidating() { }
 
         /// <summary>
         /// Sets the field of a property and, if the value changed, calls <see cref="Invalidate"/>: what the properties of

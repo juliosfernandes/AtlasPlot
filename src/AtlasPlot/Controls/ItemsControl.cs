@@ -15,9 +15,14 @@ namespace AtlasPlot.Controls
     /// <summary>
     /// What <see cref="ListBox"/> and <see cref="TreeView"/> share: rows of <see cref="ViewItem"/>s drawn in the figure,
     /// only the visible ones (a list may hold many thousands), optional columns with a header, check boxes, color
-    /// swatches, selection, a scroll bar. The wheel, a drag on the rows (a finger) or the scroll bar scroll it; the
-    /// arrow keys, Space and Enter work while the mouse is over it; a double click activates an item.
+    /// swatches, selection, scroll bars. The wheel (sideways with Shift), a drag on the rows (a finger) or the scroll bars
+    /// scroll it; the arrow keys, Space and Enter work while the mouse is over it; a double click activates an item.
     /// </summary>
+    /// <remarks>
+    /// A tree keeps the list of its open nodes from one frame to the next. <see cref="ViewItem.Add(ViewItem)"/>,
+    /// <see cref="ViewItem.IsExpanded"/> and the members of the control tell it that the list changed; after changing
+    /// <see cref="ViewItem.Items"/> directly, call <see cref="FigureElement.Invalidate"/>.
+    /// </remarks>
     public abstract partial class ItemsControl : Control, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
     {
         /// <inheritdoc/>
@@ -31,8 +36,14 @@ namespace AtlasPlot.Controls
             public bool IsLast;     // no sibling after it
         }
 
-        private readonly List<Row> rows = new List<Row>();
-        private float offset;
+        private readonly List<Row> rows = new List<Row>();   // the open nodes of a tree; a list reads its Items
+        private bool rowsStale = true;
+        private int builtCount, builtStructure, builtContent;   // what the rows were made from
+        private double offset, offsetX;     // double: with a million rows, a float no longer holds a pixel
+        private float widest;               // with no columns: the widest row seen
+        private bool widestStale = true;
+        private bool panX, thumbX;          // the drag under way is sideways; it is on the horizontal bar
+        private double pressOffsetX;
         private int hover = -1, focus = -1;
         private ViewItem anchor;            // where a range starts
         private bool focusShown;            // the keys moved the current row: it is outlined
@@ -42,7 +53,7 @@ namespace AtlasPlot.Controls
         private float[] resizeWidths;       // the widths the columns had then
         private bool overGrip;              // the resize cursor is ours to take back
         private Pixel pressPixel;
-        private float pressOffset;
+        private double pressOffset;
         private ViewItem lastClicked;
         private DateTime lastClickTime;
 
@@ -116,7 +127,7 @@ namespace AtlasPlot.Controls
         public event EventHandler<ViewItemEventArgs> ItemHovered;
 
         /// <summary>The item under the mouse, or null.</summary>
-        public ViewItem HoveredItem { get { return hover >= 0 && hover < rows.Count ? rows[hover].Item : null; } }
+        public ViewItem HoveredItem { get { return hover >= 0 && hover < RowCount ? RowOf(hover).Item : null; } }
 
         /// <inheritdoc/>
         protected override int DefaultZIndex { get { return 100; } }
@@ -131,34 +142,123 @@ namespace AtlasPlot.Controls
         /// <summary>How far the rows are scrolled, in pixels.</summary>
         public float ScrollOffset
         {
-            get { return offset; }
-            set { offset = value; Clamp(); Invalidate(); }
+            get { return (float)offset; }
+            set { offset = value; EnsureRows(); Redraw(); }
         }
+
+        /// <summary>How far the columns are scrolled to the left, in pixels (0 when they all fit).</summary>
+        public float HorizontalScrollOffset
+        {
+            get { return (float)offsetX; }
+            set { offsetX = value; EnsureRows(); Redraw(); }
+        }
+
+        /// <summary>
+        /// Auto (default): columns that do not fit, down to their <see cref="DataGridColumn.MinWidth"/>, scroll sideways, and so do
+        /// rows wider than a control without columns. Disabled: what does not fit is cut, the texts with an ellipsis.
+        /// </summary>
+        public ScrollBarVisibility HorizontalScrollBarVisibility { get { return horizontalBar; } set { SetProperty(ref horizontalBar, value); } }
+        private ScrollBarVisibility horizontalBar = ScrollBarVisibility.Auto;
+
+        /// <summary>
+        /// How many of the first columns stay in place while the others scroll sideways. Default: 0. Those that would leave
+        /// less than 60 pixels to the others scroll with them.
+        /// </summary>
+        public int FrozenColumnCount { get { return frozenColumns; } set { SetProperty(ref frozenColumns, Math.Max(0, value)); } }
+        private int frozenColumns;
 
         /// <summary>Every item, children included (depth first).</summary>
         public IEnumerable<ViewItem> AllItems
         {
-            get
+            get { foreach (KeyValuePair<ViewItem, int> place in Walk()) yield return place.Key; }
+        }
+
+        // every item and its level, depth first
+        private IEnumerable<KeyValuePair<ViewItem, int>> Walk()
+        {
+            if (!IsTree)
             {
-                var stack = new Stack<ViewItem>(Enumerable.Reverse(Items));
-                while (stack.Count > 0)
-                {
-                    ViewItem item = stack.Pop();
-                    yield return item;
-                    if (IsTree) for (int i = item.Items.Count - 1; i >= 0; i--) stack.Push(item.Items[i]);
-                }
+                for (int i = 0; i < Items.Count; i++) yield return new KeyValuePair<ViewItem, int>(Items[i], 0);
+                yield break;
             }
+            // the lists being walked, and the place in each
+            var lists = new List<List<ViewItem>> { Items };
+            var places = new List<int> { 0 };
+            while (lists.Count > 0)
+            {
+                int level = lists.Count - 1, at = places[level];
+                if (at >= lists[level].Count) { lists.RemoveAt(level); places.RemoveAt(level); continue; }
+                places[level] = at + 1;
+                ViewItem item = lists[level][at];
+                yield return new KeyValuePair<ViewItem, int>(item, level);
+                if (item.Items.Count > 0) { lists.Add(item.Items); places.Add(0); }
+            }
+        }
+
+        // where some items are, in the order of the rows, with their levels; those not here are left out
+        private List<KeyValuePair<ViewItem, int>> Locate(HashSet<ViewItem> wanted)
+        {
+            var found = new List<KeyValuePair<ViewItem, int>>();
+            if (wanted.Count == 0) return found;
+            foreach (KeyValuePair<ViewItem, int> place in Walk())
+                if (wanted.Contains(place.Key))
+                {
+                    found.Add(place);
+                    if (found.Count == wanted.Count) break;
+                }
+            return found;
+        }
+
+        // ---- the selection: the items whose IsSelected is true, so a click does not look at every item ----
+
+        private HashSet<ViewItem> selected = new HashSet<ViewItem>();
+        private IReadOnlyList<ViewItem> ordered;    // the same in the order of the rows; null: to be made
+        private bool selectionStale = true;
+        private int selectionCount, selectionContent;
+
+        private HashSet<ViewItem> Selection()
+        {
+            int content = ContentVersion;
+            if (selectionStale || selectionCount != Items.Count || selectionContent != content)
+            {
+                List<ViewItem> found = AllItems.Where(i => i.IsSelected).ToList();
+                selected = new HashSet<ViewItem>(found);
+                ordered = found.AsReadOnly();
+                selectionStale = false;
+                selectionCount = Items.Count;
+                selectionContent = content;
+            }
+            return selected;
+        }
+
+        private IReadOnlyList<ViewItem> OrderedSelection()
+        {
+            Selection();
+            if (ordered == null)
+                ordered = (selected.Count < 2 ? selected.ToList() : Locate(selected).Select(p => p.Key).ToList()).AsReadOnly();
+            return ordered;
+        }
+
+        private void Mark(ViewItem item, bool isSelected)
+        {
+            Selection();
+            item.IsSelected = isSelected;
+            if (isSelected ? selected.Add(item) : selected.Remove(item)) ordered = null;
         }
 
         /// <summary>The selected items, in the order of the rows; setting it selects those and no others (null: none).</summary>
         public IEnumerable<ViewItem> SelectedItems
         {
-            get { return AllItems.Where(i => i.IsSelected); }
+            get { return OrderedSelection(); }
             set
             {
-                var wanted = new HashSet<ViewItem>(value ?? new ViewItem[0]);
-                if (selectionMode == SelectionMode.Single && wanted.Count > 1) wanted = new HashSet<ViewItem> { AllItems.FirstOrDefault(wanted.Contains) };
-                ChangeSelection(() => { foreach (ViewItem item in AllItems) item.IsSelected = wanted.Contains(item); });
+                List<ViewItem> wanted = Locate(new HashSet<ViewItem>(value ?? new ViewItem[0])).Select(p => p.Key).ToList();
+                if (selectionMode == SelectionMode.Single && wanted.Count > 1) wanted.RemoveRange(1, wanted.Count - 1);
+                ChangeSelection(() =>
+                {
+                    ClearSelection(null);
+                    foreach (ViewItem item in wanted) Mark(item, true);
+                });
             }
         }
 
@@ -171,7 +271,7 @@ namespace AtlasPlot.Controls
             ChangeSelection(() =>
             {
                 if (!add || !IsMultiple) ClearSelection(item);
-                item.IsSelected = true;
+                Mark(item, true);
             }, item);
             anchor = item;
         }
@@ -179,7 +279,7 @@ namespace AtlasPlot.Controls
         /// <summary>Takes <paramref name="item"/> out of the selection.</summary>
         public void Unselect(ViewItem item)
         {
-            if (item != null) ChangeSelection(() => item.IsSelected = false);
+            if (item != null) ChangeSelection(() => Mark(item, false));
         }
 
         /// <summary>
@@ -190,29 +290,40 @@ namespace AtlasPlot.Controls
         public void SelectRange(ViewItem from, ViewItem to, bool add = false)
         {
             if (!IsMultiple) return;
-            RefreshRows();
-            int a = IndexOf(from), b = IndexOf(to);
+            int a = FindRow(from), b = FindRow(to);
             if (a < 0 || b < 0) return;
+            SelectRows(a, b, add);
+        }
+
+        // from row a to row b, on the level of a
+        private void SelectRows(int a, int b, bool add)
+        {
+            ViewItem lead = RowOf(a).Item;
+            int level = RowOf(a).Depth;
             ChangeSelection(() =>
             {
                 if (!add) ClearSelection(null);
                 for (int k = Math.Min(a, b); k <= Math.Max(a, b); k++)
-                    if (rows[k].Item.IsEnabled && (selectionMode != SelectionMode.MultipleSameLevel || rows[k].Depth == rows[a].Depth)) rows[k].Item.IsSelected = true;
-            }, from);
+                {
+                    Row row = RowOf(k);
+                    if (row.Item.IsEnabled && (selectionMode != SelectionMode.MultipleSameLevel || row.Depth == level)) Mark(row.Item, true);
+                }
+            }, lead);
         }
 
         /// <summary>Selects every row that is enabled, as Ctrl + A does (in a tree, those of the open nodes; with <see cref="SelectionMode.MultipleSameLevel"/>, those on the level of the selection), where several can be selected.</summary>
         public void SelectAll()
         {
-            RefreshRows();
-            if (!IsMultiple || rows.Count == 0) return;
+            rowsStale = true;
+            EnsureRows();
+            if (!IsMultiple || RowCount == 0) return;
             int first = 0;
-            if (selectionMode == SelectionMode.MultipleSameLevel)
+            if (IsTree && selectionMode == SelectionMode.MultipleSameLevel)
             {
                 int current = rows.FindIndex(r => r.Item.IsSelected);
                 if (current >= 0) first = rows.FindIndex(r => r.Depth == rows[current].Depth);
             }
-            SelectRange(rows[first].Item, rows[rows.Count - 1].Item);
+            SelectRows(first, RowCount - 1, false);
         }
 
         /// <summary>Selects nothing.</summary>
@@ -221,35 +332,33 @@ namespace AtlasPlot.Controls
         // unselects what is not on the level of an item (null: of the first selected one)
         private void KeepLevelOf(ViewItem lead)
         {
-            List<ViewItem> selected = SelectedItems.ToList();
-            if (selected.Count < 2) return;
-            var level = new HashSet<ViewItem>(Items);
-            while (level.Count > 0 && !level.Contains(lead ?? selected[0])) level = new HashSet<ViewItem>(level.SelectMany(i => i.Items));
-            foreach (ViewItem item in selected) if (!level.Contains(item)) item.IsSelected = false;
+            if (Selection().Count < 2) return;
+            var wanted = new HashSet<ViewItem>(selected);
+            if (lead != null) wanted.Add(lead);
+            List<KeyValuePair<ViewItem, int>> places = Locate(wanted);
+            if (places.Count == 0) return;
+            int at = Math.Max(0, places.FindIndex(p => p.Key == lead));
+            foreach (KeyValuePair<ViewItem, int> place in places)
+                if (place.Value != places[at].Value) Mark(place.Key, false);
         }
 
         // runs a change, and tells once what it added and removed; with MultipleSameLevel, the level of the lead stays
         private bool ChangeSelection(Action change, ViewItem lead = null)
         {
-            var before = new HashSet<ViewItem>(SelectedItems);
+            IReadOnlyList<ViewItem> before = OrderedSelection();
+            var was = new HashSet<ViewItem>(before);
             change();
             if (IsTree && selectionMode == SelectionMode.MultipleSameLevel) KeepLevelOf(lead);
-            List<ViewItem> after = SelectedItems.ToList();
-            if (alwaysSelected && after.Count == 0 && before.Count > 0)
-            {
-                // it would be empty: the first one that was selected stays
-                ViewItem kept = AllItems.FirstOrDefault(before.Contains);
-                if (kept != null) { kept.IsSelected = true; after.Add(kept); }
-            }
-            List<ViewItem> added = after.Where(i => !before.Contains(i)).ToList();
-            before.ExceptWith(after);
-            if (added.Count == 0 && before.Count == 0) return false;
-            Invalidate();
+            // it would be empty: the first one that was selected stays
+            if (alwaysSelected && Selection().Count == 0 && before.Count > 0) Mark(before[0], true);
+            List<ViewItem> removed = before.Where(i => !Selection().Contains(i)).ToList();
+            if (removed.Count == 0 && Selection().Count == before.Count) return false;
+            Redraw();
             EventHandler<SelectionChangedEventArgs> handler = SelectionChanged;
             if (handler != null)
             {
-                handler(this, new SelectionChangedEventArgs(before.ToList(), added));
-                if (Figure != null) Figure.Invalidate();   // the application may have changed anything
+                handler(this, new SelectionChangedEventArgs(removed, OrderedSelection().Where(i => !was.Contains(i)).ToList()));
+                if (Figure != null) Figure.InvalidateFrame();   // the application may have changed anything
             }
             return true;
         }
@@ -268,23 +377,23 @@ namespace AtlasPlot.Controls
 
         /// <summary>
         /// The first selected item, or null; setting it selects only that item (null: none) and shows it, as
-        /// <see cref="ScrollIntoView"/> does.
+        /// <see cref="ScrollIntoView(ViewItem)"/> does.
         /// </summary>
         public ViewItem SelectedItem
         {
-            get { return SelectedItems.FirstOrDefault(); }
+            get { return OrderedSelection().FirstOrDefault(); }
             set
             {
-                RefreshRows();
                 ScrollIntoView(value);   // first: a node in a closed parent has no row before
-                focus = IndexOf(value);
+                focus = value == null ? -1 : FindRow(value);
+                if (focus < 0) value = null;   // not in here
                 anchor = value;
                 ChangeSelection(() =>
                 {
                     ClearSelection(value);
-                    if (value != null) value.IsSelected = true;
+                    if (value != null) Mark(value, true);
                 });
-                Invalidate();
+                Redraw();
             }
         }
 
@@ -297,7 +406,8 @@ namespace AtlasPlot.Controls
             if (handler != null) handler(this, new ViewItemEventArgs(item));
         }
 
-        private ViewItem toShow;
+        private ViewItem toShow;            // to scroll to once the size is known
+        private DataGridColumn toShowColumn;
 
         /// <summary>
         /// Makes <paramref name="item"/> visible (<c>EnsureVisible</c> in Windows Forms): its closed parents are expanded, from
@@ -307,29 +417,67 @@ namespace AtlasPlot.Controls
         public void ScrollIntoView(ViewItem item)
         {
             if (item == null) return;
-            float before = offset;
+            double before = offset, beforeX = offsetX;
             bool opened = false;
-            if (IsTree)
+            int row = FindRow(item);
+            if (row < 0 && IsTree)
+            {
                 foreach (ViewItem parent in PathTo(item).Where(p => p != item && !p.IsExpanded))
                 {
                     parent.IsExpanded = opened = true;
                     OnExpandedChanged(parent);
                 }
-            RefreshRows();
-            ScrollToRow(item);
-            if (opened || offset != before || toShow != null) Invalidate();
+                rowsStale = true;
+                EnsureRows();
+                row = IndexOf(item);
+            }
+            toShow = null;
+            if (row >= 0) ScrollToRow(row);
+            if (opened || offset != before || offsetX != beforeX || toShow != null) Redraw();
         }
 
-        // scrolls to the row of an item whose parents are open
-        private void ScrollToRow(ViewItem item)
+        /// <summary>Makes the cell of <paramref name="item"/> in <paramref name="column"/> visible, scrolling sideways too (a null item: only the column).</summary>
+        public void ScrollIntoView(ViewItem item, DataGridColumn column)
         {
-            toShow = null;
-            int row = IndexOf(item);
-            if (row < 0) return;
-            SKRect content = Content(LastRect);
+            ScrollIntoView(item);
+            int c = Columns.IndexOf(column);
+            if (c < 0) return;
+            double before = offsetX;
+            if (Measure(LastRect).Content.Width <= 0) toShowColumn = column;
+            else ScrollToColumn(c);
+            if (offsetX != before || toShowColumn != null) Redraw();
+        }
+
+        private void ScrollToColumn(int c)
+        {
+            toShowColumn = null;
+            ColumnLayout columns = Arrange(Measure(LastRect));
+            if (c < columns.Frozen) return;
+            float left = columns.Left(c) - columns.FrozenRight, right = columns.Right(c) - columns.ViewRight;
+            if (left < 0) offsetX += left;
+            else if (right > 0) offsetX += Math.Min(right, left);
+            Clamp();
+        }
+
+        // scrolls to a row as little as needed
+        private void ScrollToRow(int row)
+        {
+            SKRect content = Measure(LastRect).Content;
             // not laid out yet: when it is first drawn, its height known
-            if (content.Height <= 0) { toShow = item; return; }
-            float h = Style.RowHeight, top = row * h;
+            if (content.Height <= 0) { toShow = RowOf(row).Item; return; }
+            if (Columns.Count == 0 && HasHorizontalScroll)
+            {
+                // the node too, when it starts or ends out of sight
+                using (SKPaint text = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
+                {
+                    float start = RowOf(row).Depth * Style.Indent, end = RowWidth(row, text);
+                    widest = Math.Max(widest, end);
+                    content = Measure(LastRect).Content;
+                    if (start < offsetX) offsetX = start;
+                    else if (end > offsetX + content.Width) offsetX = Math.Min(start, end - content.Width);
+                }
+            }
+            double h = Style.RowHeight, top = row * h;
             if (top < offset) offset = top;
             else if (top + h > offset + content.Height) offset = top + h - content.Height;
             Clamp();
@@ -338,21 +486,58 @@ namespace AtlasPlot.Controls
         /// <summary>Where <paramref name="item"/>'s row is, in figure pixels (empty when it is not shown): for tests and recipes.</summary>
         public PixelRect ItemRect(ViewItem item)
         {
-            RefreshRows();
-            int i = IndexOf(item);
+            int i = FindRow(item);
             if (i < 0) return default(PixelRect);
-            SKRect r = RowRect(Content(LastRect), i);
+            SKRect r = RowRect(Measure(LastRect).Content, i);
             return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
         }
 
         #region Rows and geometry
 
-        private void RefreshRows()
+        /// <summary>Redraws it; its items are the same (<see cref="FigureElement.Invalidate"/> says they may have changed).</summary>
+        private protected void Redraw()
         {
-            rows.Clear();
-            for (int i = 0; i < Items.Count; i++) AddRows(Items[i], 0, -1, i == Items.Count - 1);
-            if (hover >= rows.Count) hover = -1;
-            if (focus >= rows.Count) focus = rows.Count - 1;
+            Figure figure = Figure;
+            if (figure != null) figure.Invalidate(this);
+        }
+
+        internal override void OnInvalidating() { rowsStale = selectionStale = widestStale = true; }
+
+        // changes when the application says that anything in the figure may have changed
+        private int ContentVersion { get { Figure figure = Figure; return figure == null ? -1 : figure.ContentVersion; } }
+
+        private int RowCount { get { return IsTree ? rows.Count : Items.Count; } }
+
+        private Row RowOf(int i)
+        {
+            return IsTree ? rows[i] : new Row { Item = Items[i], Parent = -1, IsLast = i == Items.Count - 1 };
+        }
+
+        /// <summary>An item was added at the end of <see cref="Items"/>, and nothing else changed.</summary>
+        private protected void OnItemAppended()
+        {
+            rowsStale = true;
+            if (selectionCount == Items.Count - 1) selectionCount++;
+            else selectionStale = true;
+            Redraw();
+        }
+
+        // the rows of a tree are made again only when something changed
+        private void EnsureRows()
+        {
+            int structure = ViewItem.Structure, content = ContentVersion;
+            if (IsTree && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content))
+            {
+                rowsStale = false;
+                builtCount = Items.Count;
+                builtStructure = structure;
+                builtContent = content;
+                widestStale = true;
+                rows.Clear();
+                for (int i = 0; i < Items.Count; i++) AddRows(Items[i], 0, -1, i == Items.Count - 1);
+            }
+            if (hover >= RowCount) hover = -1;
+            if (focus >= RowCount) focus = RowCount - 1;
             Clamp();
         }
 
@@ -364,7 +549,24 @@ namespace AtlasPlot.Controls
                 for (int i = 0; i < item.Items.Count; i++) AddRows(item.Items[i], depth + 1, row, i == item.Items.Count - 1);
         }
 
-        private int IndexOf(ViewItem item) { return item == null ? -1 : rows.FindIndex(r => r.Item == item); }
+        private int IndexOf(ViewItem item)
+        {
+            if (item == null) return -1;
+            if (!IsTree) return Items.IndexOf(item);
+            for (int i = 0; i < rows.Count; i++) if (rows[i].Item == item) return i;
+            return -1;
+        }
+
+        // the row of an item, also when it was just put into its parent's Items
+        private int FindRow(ViewItem item)
+        {
+            EnsureRows();
+            int row = IndexOf(item);
+            if (row >= 0 || item == null || !IsTree) return row;
+            rowsStale = true;
+            EnsureRows();
+            return IndexOf(item);
+        }
 
         private List<ViewItem> PathTo(ViewItem item)
         {
@@ -386,73 +588,180 @@ namespace AtlasPlot.Controls
 
         private SKRect Box(PixelRect rect) { return new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f); }
 
-        /// <summary>Where the rows go (without the header, the inset and the scroll bar's room).</summary>
-        private SKRect Content(PixelRect rect)
+        private const float BarRoom = 8;    // what a scroll bar takes from the rows
+
+        // where the rows go, and what does not fit there
+        private struct Viewport
+        {
+            public SKRect Content;          // without the header, the inset and the scroll bars
+            public float[] Widths;          // of the columns
+            public float Total;             // their sum
+            public bool HasBarX;            // the horizontal bar is shown
+            public float MaxX;              // how far the columns scroll
+        }
+
+        private bool HasHorizontalScroll { get { return horizontalBar != ScrollBarVisibility.Disabled; } }
+
+        private Viewport Measure(PixelRect rect)
         {
             SKRect box = Box(rect);
             float top = box.Top + Style.Inset + HeaderHeight;
             var content = new SKRect(box.Left + Style.Inset, top, box.Right - Style.Inset, Math.Max(top, box.Bottom - Style.Inset));
-            if (TotalHeight > content.Height) content.Right -= 8;   // room for the scroll bar
-            return content;
+            bool tall = TotalHeight > content.Height;
+            if (tall) content.Right -= BarRoom;
+            var view = new Viewport();
+            view.Widths = ColumnWidths(content.Width, out view.Total);
+            if (HasHorizontalScroll && content.Width > 0 && view.Total > content.Width + 0.5f)
+            {
+                if (horizontalBar == ScrollBarVisibility.Auto)
+                {
+                    view.HasBarX = true;
+                    content.Bottom = Math.Max(top, content.Bottom - BarRoom);
+                    if (!tall && TotalHeight > content.Height)
+                    {
+                        content.Right -= BarRoom;
+                        view.Widths = ColumnWidths(content.Width, out view.Total);
+                    }
+                }
+                view.MaxX = Math.Max(0, view.Total - content.Width);
+            }
+            view.Content = content;
+            return view;
         }
 
-        private float TotalHeight { get { return rows.Count * Style.RowHeight; } }
+        private double TotalHeight { get { return RowCount * (double)Style.RowHeight; } }
 
         private void Clamp()
         {
-            SKRect content = Content(LastRect);
-            float max = Math.Max(0, TotalHeight - content.Height);
-            offset = Math.Max(0, Math.Min(max, offset));
+            Viewport view = Measure(LastRect);
+            offset = Math.Max(0, Math.Min(Math.Max(0, TotalHeight - view.Content.Height), offset));
+            offsetX = Math.Max(0, view.Content.Width > 0 ? Math.Min(view.MaxX, offsetX) : offsetX);
         }
 
         private int RowAt(Pixel p)
         {
-            SKRect content = Content(LastRect);
+            SKRect content = Measure(LastRect).Content;
             if (!content.Contains(p.X, p.Y)) return -1;
             int i = (int)Math.Floor((p.Y - content.Top + offset) / Style.RowHeight);
-            return i >= 0 && i < rows.Count ? i : -1;
+            return i >= 0 && i < RowCount ? i : -1;
         }
 
         private SKRect RowRect(SKRect content, int i)
         {
-            float top = content.Top + i * Style.RowHeight - offset;
+            float top = (float)(content.Top + i * (double)Style.RowHeight - offset);
             return new SKRect(content.Left, top, content.Right, top + Style.RowHeight);
         }
 
-        /// <summary>Left and right of each column in <paramref name="content"/>.</summary>
-        private float[] ColumnEdges(SKRect content)
+        // the widths of the columns in a view, and their sum
+        private float[] ColumnWidths(float width, out float total)
         {
-            if (Columns.Count == 0) return new[] { content.Left, content.Right };
-            int fills = Columns.Count(c => c.Width <= 0);
-            float fillMin = Columns.Where(c => c.Width <= 0).Sum(c => Math.Max(30, c.MinWidth));
-            var widths = Columns.Select(c => c.Width > 0 ? c.Width : 0f).ToArray();
+            int count = Columns.Count;
+            if (count == 0)
+            {
+                total = HasHorizontalScroll ? Math.Max(width, widest) : width;
+                return new[] { total };
+            }
+            var widths = new float[count];
+            int fills = 0;
+            float fixedSum = 0, fillMin = 0, slack = 0;
+            for (int c = 0; c < count; c++)
+            {
+                DataGridColumn column = Columns[c];
+                if (column.Width > 0)
+                {
+                    widths[c] = column.Width;
+                    fixedSum += column.Width;
+                    slack += Math.Max(0, column.Width - column.MinWidth);
+                }
+                else { fills++; fillMin += Math.Max(30, column.MinWidth); }
+            }
             // too narrow (a phone): the fixed columns give up room, each down to its MinWidth, so the filling ones keep
             // theirs (the names, beside their icons)
-            float excess = widths.Sum() - (content.Width - fillMin);
-            float slack = Columns.Where(c => c.Width > 0).Sum(c => Math.Max(0, c.Width - c.MinWidth));
+            float excess = fixedSum - (width - fillMin);
             if (fills > 0 && excess > 0 && slack > 0)
             {
                 float share = Math.Min(1, excess / slack);
-                for (int c = 0; c < Columns.Count; c++)
-                    if (Columns[c].Width > 0) widths[c] -= Math.Max(0, Columns[c].Width - Columns[c].MinWidth) * share;
+                fixedSum = 0;
+                for (int c = 0; c < count; c++)
+                    if (Columns[c].Width > 0)
+                    {
+                        widths[c] -= Math.Max(0, Columns[c].Width - Columns[c].MinWidth) * share;
+                        fixedSum += widths[c];
+                    }
             }
-            float fill = fills == 0 ? 0 : (content.Width - widths.Sum()) / fills;
-            var edges = new float[Columns.Count + 1];
-            edges[0] = content.Left;
-            for (int c = 0; c < Columns.Count; c++)
+            float fill = fills == 0 ? 0 : (width - fixedSum) / fills;
+            total = 0;
+            for (int c = 0; c < count; c++)
             {
-                float w = Columns[c].Width > 0 ? widths[c] : Math.Max(Math.Max(30, Columns[c].MinWidth), fill);
-                edges[c + 1] = edges[c] + w;
+                if (Columns[c].Width <= 0) widths[c] = Math.Max(Math.Max(30, Columns[c].MinWidth), fill);
+                total += widths[c];
             }
-            return edges;
+            return widths;
         }
 
-        /// <summary>The parts of the first cell of row <paramref name="i"/>: the expand arrow, the check box, and where the swatch and text begin.</summary>
+        // where the columns are, scrolled: the frozen ones at the left, the others from FrozenRight to ViewRight
+        private struct ColumnLayout
+        {
+            public float[] Edges;           // not scrolled: the left of each column, and the right of the last
+            public int Frozen;
+            public float FrozenRight, ViewRight, Shift;
+
+            public int Count { get { return Edges.Length - 1; } }
+            public float Left(int c) { return c < Frozen ? Edges[c] : Edges[c] - Shift; }
+            public float Right(int c) { return c < Frozen ? Edges[c + 1] : Edges[c + 1] - Shift; }
+
+            // the first scrolled column that shows
+            public int First
+            {
+                get
+                {
+                    int low = Frozen, high = Count;
+                    while (low < high)
+                    {
+                        int middle = (low + high) / 2;
+                        if (Right(middle) <= FrozenRight) low = middle + 1; else high = middle;
+                    }
+                    return low;
+                }
+            }
+        }
+
+        private ColumnLayout Arrange(Viewport view)
+        {
+            var edges = new float[view.Widths.Length + 1];
+            edges[0] = view.Content.Left;
+            for (int c = 0; c < view.Widths.Length; c++) edges[c + 1] = edges[c] + view.Widths[c];
+            var columns = new ColumnLayout { Edges = edges, FrozenRight = view.Content.Left, ViewRight = view.Content.Right };
+            if (view.MaxX <= 0) return columns;
+            columns.Frozen = Math.Min(frozenColumns, Columns.Count);
+            while (columns.Frozen > 0 && edges[columns.Frozen] > view.Content.Right - 60) columns.Frozen--;
+            columns.FrozenRight = edges[columns.Frozen];
+            columns.Shift = (float)Math.Min(view.MaxX, offsetX);
+            return columns;
+        }
+
+        // the first cell of a row, which holds the arrow, the check box, the icon...
+        private static SKRect FirstCell(ColumnLayout columns, SKRect row)
+        {
+            return new SKRect(columns.Left(0), row.Top, columns.Right(0), row.Bottom);
+        }
+
+        // the room a row takes in a control without columns
+        private float RowWidth(int i, SKPaint text)
+        {
+            SKRect expander, check;
+            float left;
+            Parts(new SKRect(0, 0, 0, Style.RowHeight), i, out expander, out check, out left);
+            string value = RowOf(i).Item.Text;
+            return left + (string.IsNullOrEmpty(value) ? 0 : text.MeasureText(value)) + Style.PaddingX;
+        }
+
+        /// <summary>The parts of the first cell (<paramref name="row"/>) of row <paramref name="i"/>: the expand arrow, the check box, and where the swatch and text begin.</summary>
         private void Parts(SKRect row, int i, out SKRect expander, out SKRect check, out float textLeft)
         {
             ListStyle s = Style;
-            ViewItem item = rows[i].Item;
-            float x = row.Left + s.PaddingX + rows[i].Depth * s.Indent;
+            ViewItem item = RowOf(i).Item;
+            float x = row.Left + s.PaddingX + RowOf(i).Depth * s.Indent;
             expander = SKRect.Empty;
             if (IsTree)
             {
@@ -471,15 +780,25 @@ namespace AtlasPlot.Controls
             textLeft = x;
         }
 
-        private SKRect Thumb(PixelRect rect)
+        private SKRect Thumb(PixelRect rect, Viewport view)
         {
-            SKRect content = Content(rect);
-            float total = TotalHeight;
+            SKRect content = view.Content;
+            double total = TotalHeight;
             if (total <= content.Height) return SKRect.Empty;
-            float height = Math.Max(24, content.Height * content.Height / total);
-            float top = content.Top + (content.Height - height) * offset / (total - content.Height);
+            float height = (float)Math.Max(24, content.Height * content.Height / total);
+            float top = (float)(content.Top + (content.Height - height) * offset / (total - content.Height));
             float x = Box(rect).Right - Style.Inset - 6;
             return new SKRect(x, top, x + 5, top + height);
+        }
+
+        private SKRect ThumbX(PixelRect rect, Viewport view)
+        {
+            if (!view.HasBarX || view.MaxX <= 0) return SKRect.Empty;
+            SKRect content = view.Content;
+            float width = Math.Min(content.Width, Math.Max(24, content.Width * content.Width / view.Total));
+            float left = (float)(content.Left + (content.Width - width) * Math.Min(1, offsetX / view.MaxX));
+            float y = Box(rect).Bottom - Style.Inset - 6;
+            return new SKRect(left, y, left + width, y + 5);
         }
 
         #endregion
@@ -488,9 +807,9 @@ namespace AtlasPlot.Controls
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
         {
-            float before = offset;
+            double before = offset, beforeX = offsetX;
             InputResult result = ExecuteCore(input, action);
-            if (offset != before) OnScrolled();
+            if (offset != before || offsetX != beforeX) OnScrolled();
             return result;
         }
 
@@ -500,41 +819,57 @@ namespace AtlasPlot.Controls
         /// <summary>The column at <paramref name="x"/> (figure pixels), or 0.</summary>
         private int ColumnAt(float x)
         {
-            float[] edges = ColumnEdges(Content(LastRect));
-            for (int c = 0; c + 1 < edges.Length; c++) if (x >= edges[c] && x < edges[c + 1]) return c;
+            ColumnLayout columns = Arrange(Measure(LastRect));
+            int first = x < columns.FrozenRight ? 0 : columns.First, end = x < columns.FrozenRight ? columns.Frozen : columns.Count;
+            for (int c = first; c < end; c++) if (x >= columns.Left(c) && x < columns.Right(c)) return c;
             return 0;
         }
 
         /// <summary>Where the cell of <paramref name="item"/> in <paramref name="column"/> is, in figure pixels (empty when not shown).</summary>
         public PixelRect CellRect(ViewItem item, int column)
         {
-            RefreshRows();
-            int i = IndexOf(item);
+            int i = FindRow(item);
             if (i < 0) return default(PixelRect);
-            SKRect content = Content(LastRect);
-            SKRect row = RowRect(content, i);
-            float[] edges = ColumnEdges(content);
-            column = Math.Max(0, Math.Min(edges.Length - 2, column));
-            float left = edges[column];
+            Viewport view = Measure(LastRect);
+            ColumnLayout columns = Arrange(view);
+            SKRect row = RowRect(view.Content, i);
+            column = Math.Max(0, Math.Min(columns.Count - 1, column));
+            float left = columns.Left(column);
             if (column == 0)
             {
                 SKRect expander, check;
-                Parts(row, i, out expander, out check, out left);
+                Parts(FirstCell(columns, row), i, out expander, out check, out left);
                 left -= Style.PaddingX * 0.5f;
             }
-            return new PixelRect(left, edges[column + 1], row.Bottom, row.Top);
+            return new PixelRect(left, columns.Right(column), row.Bottom, row.Top);
+        }
+
+        /// <summary>The part of a cell that is in sight sideways.</summary>
+        private protected PixelRect VisibleCell(ViewItem item, int column)
+        {
+            PixelRect cell = CellRect(item, column);
+            ColumnLayout columns = Arrange(Measure(LastRect));
+            float left = Math.Max(cell.Left, column < columns.Frozen ? columns.Edges[0] : columns.FrozenRight);
+            return new PixelRect(left, Math.Max(left, Math.Min(cell.Right, columns.ViewRight)), cell.Bottom, cell.Top);
         }
 
         // the column whose right end (in the header) is under the pixel and can be dragged, or -1
         private int GripAt(Pixel pixel)
         {
             if (!CanUserResizeColumns || Columns.Count < 2) return -1;
-            SKRect box = Box(LastRect), content = Content(LastRect);
-            if (pixel.Y < box.Top || pixel.Y > content.Top) return -1;
-            float[] edges = ColumnEdges(content);
-            for (int c = 0; c + 1 < Columns.Count; c++)
-                if (Math.Abs(pixel.X - edges[c + 1]) <= 4 && Resizable(c)) return c;
+            SKRect box = Box(LastRect);
+            Viewport view = Measure(LastRect);
+            if (pixel.Y < box.Top || pixel.Y > view.Content.Top) return -1;
+            ColumnLayout columns = Arrange(view);
+            for (int c = 0; c < columns.Frozen; c++) if (OnGrip(columns, c, pixel.X)) return c;
+            if (columns.Frozen > 0 && pixel.X < columns.FrozenRight) return -1;
+            for (int c = columns.First; c < columns.Count && columns.Left(c) <= pixel.X; c++) if (OnGrip(columns, c, pixel.X)) return c;
             return -1;
+        }
+
+        private bool OnGrip(ColumnLayout columns, int c, float x)
+        {
+            return c + 1 < Columns.Count && Math.Abs(x - columns.Right(c)) <= 4 && Resizable(c);
         }
 
         // a fixed column changes its own width (a filling one gives or takes the room); a filling one changes by the
@@ -576,7 +911,7 @@ namespace AtlasPlot.Controls
 
         private InputResult ExecuteCore(UserInputProcessor input, IUserAction action)
         {
-            RefreshRows();
+            EnsureRows();
             var mouse = action as IMouseAction;
             var button = mouse as IMouseButtonAction;
 
@@ -600,14 +935,26 @@ namespace AtlasPlot.Controls
                 {
                     resizing = grip;
                     resizeFrom = mouse.Pixel.X;
-                    float[] edges = ColumnEdges(Content(LastRect));
-                    resizeWidths = Enumerable.Range(0, Columns.Count).Select(k => edges[k + 1] - edges[k]).ToArray();
+                    resizeWidths = Measure(LastRect).Widths;
                     return InputResult.Primary;
                 }
                 if (grip >= 0 && mouse is MouseMove) { input.Cursor = FigureCursor.SizeWE; overGrip = true; }
                 else if (overGrip) { input.Cursor = FigureCursor.Default; overGrip = false; }
             }
 
+            bool turnedLeft = action is MouseWheelLeft, turnedRight = action is MouseWheelRight;
+            if ((action is MouseWheelUp || action is MouseWheelDown) && (input.Keys.Modifiers & Modifiers.Shift) != 0)
+            {
+                turnedLeft = action is MouseWheelUp;
+                turnedRight = !turnedLeft;
+            }
+            if ((turnedLeft || turnedRight) && Measure(LastRect).MaxX > 0)
+            {
+                offsetX += turnedLeft ? -60 : 60;
+                Clamp();
+                return InputResult.Done;
+            }
+            if (action is MouseWheelLeft || action is MouseWheelRight) return InputResult.None;
             if (action is MouseWheelUp || action is MouseWheelDown)
             {
                 offset += (action is MouseWheelUp ? -3 : 3) * Style.RowHeight;
@@ -623,23 +970,26 @@ namespace AtlasPlot.Controls
                     scrolling = false;
                     pressPixel = button.Pixel;
                     pressOffset = offset;
+                    pressOffsetX = offsetX;
                     pressRow = RowAt(button.Pixel);
-                    SKRect thumb = Thumb(LastRect);
-                    thumbDrag = !thumb.IsEmpty && button.Pixel.X >= thumb.Left - 4;
+                    Viewport view = Measure(LastRect);
+                    SKRect content = view.Content, thumb = Thumb(LastRect, view), bar = ThumbX(LastRect, view);
+                    thumbDrag = !thumb.IsEmpty && button.Pixel.X >= thumb.Left - 4 && button.Pixel.Y <= content.Bottom;
+                    thumbX = !thumbDrag && !bar.IsEmpty && button.Pixel.Y >= bar.Top - 4;
+                    // a press on the bar beside the thumb: the thumb jumps there
                     if (thumbDrag && !thumb.Contains(thumb.MidX, button.Pixel.Y))
-                    {
-                        // a press on the bar beside the thumb: the thumb jumps there
-                        SKRect content = Content(LastRect);
-                        offset = (button.Pixel.Y - content.Top) / content.Height * TotalHeight - content.Height / 2;
-                        Clamp();
-                        pressOffset = offset;
-                    }
+                        offset = (button.Pixel.Y - content.Top - thumb.Height / 2) / Math.Max(1, content.Height - thumb.Height) * (TotalHeight - content.Height);
+                    if (thumbX && !bar.Contains(button.Pixel.X, bar.MidY))
+                        offsetX = (button.Pixel.X - content.Left - bar.Width / 2) / Math.Max(1, content.Width - bar.Width) * view.MaxX;
+                    Clamp();
+                    pressOffset = offset;
+                    pressOffsetX = offsetX;
                     return InputResult.Primary;
                 }
                 if (!pressed) return InputResult.None;
                 pressed = false;
-                if (!thumbDrag && !scrolling) Click(input, button.Pixel, action.DateTime);
-                thumbDrag = scrolling = false;
+                if (!thumbDrag && !thumbX && !scrolling) Click(input, button.Pixel, action.DateTime);
+                thumbDrag = thumbX = scrolling = false;
                 return InputResult.Done;
             }
 
@@ -647,17 +997,25 @@ namespace AtlasPlot.Controls
             {
                 if (mouse is MouseMove)
                 {
-                    float dy = mouse.Pixel.Y - pressPixel.Y;
-                    SKRect content = Content(LastRect);
+                    float dx = mouse.Pixel.X - pressPixel.X, dy = mouse.Pixel.Y - pressPixel.Y;
+                    Viewport view = Measure(LastRect);
+                    SKRect content = view.Content;
                     if (thumbDrag)
-                        offset = pressOffset + dy * TotalHeight / Math.Max(1, content.Height);
+                        offset = pressOffset + dy * (TotalHeight - content.Height) / Math.Max(1, content.Height - Thumb(LastRect, view).Height);
+                    else if (thumbX)
+                        offsetX = pressOffsetX + dx * view.MaxX / Math.Max(1, content.Width - ThumbX(LastRect, view).Width);
                     else
                     {
                         // with the mouse, a drag on a row may take the rows away (CanDragItems)
                         if (!scrolling && TryStartItemDrag(input, mouse.Pixel)) return InputResult.Done;
-                        // a drag on the rows scrolls them, as a finger does
-                        if (!scrolling && Math.Abs(dy) > 6 && TotalHeight > content.Height) { scrolling = true; SetHover(-1); }
-                        if (scrolling) offset = pressOffset - dy;
+                        // a drag on the rows scrolls them, as a finger does, the way it began: up and down, or sideways
+                        if (!scrolling)
+                        {
+                            bool down = Math.Abs(dy) > 6 && TotalHeight > content.Height, side = Math.Abs(dx) > 6 && view.MaxX > 0;
+                            if (down || side) { scrolling = true; panX = side && (!down || Math.Abs(dx) > Math.Abs(dy)); SetHover(-1); }
+                        }
+                        if (scrolling && panX) offsetX = pressOffsetX - dx;
+                        else if (scrolling) offset = pressOffset - dy;
                     }
                     Clamp();
                 }
@@ -670,12 +1028,12 @@ namespace AtlasPlot.Controls
                 if (!SetHover(at)) return InputResult.Consumed;
                 // with a handler of ItemHovered, your code may have changed anything
                 if (ItemHovered != null) return InputResult.Done;
-                Invalidate();
+                Redraw();
                 return InputResult.Consumed;
             }
 
             var key = action as KeyDown;
-            if (key != null && rows.Count > 0) return OnKey(input, key.Key);
+            if (key != null && RowCount > 0) return OnKey(input, key.Key);
             return InputResult.None;
         }
 
@@ -687,7 +1045,7 @@ namespace AtlasPlot.Controls
             if (handler == null) return true;
             handler(this, new ViewItemEventArgs(HoveredItem));
             // your code may have changed anything (a plot's lines, as an interactive legend does): the whole figure
-            if (Figure != null) Figure.Invalidate();
+            if (Figure != null) Figure.InvalidateFrame();
             return true;
         }
 
@@ -695,11 +1053,14 @@ namespace AtlasPlot.Controls
         {
             int i = RowAt(pixel);
             if (i < 0) return;
-            ViewItem item = rows[i].Item;
+            ViewItem item = RowOf(i).Item;
             SKRect expander, check;
             float textLeft;
-            Parts(RowRect(Content(LastRect), i), i, out expander, out check, out textLeft);
-            if (IsTree && item.Items.Count > 0 && expander.Contains(pixel.X, pixel.Y))
+            Viewport view = Measure(LastRect);
+            ColumnLayout columns = Arrange(view);
+            Parts(FirstCell(columns, RowRect(view.Content, i)), i, out expander, out check, out textLeft);
+            bool inFirst = ColumnAt(pixel.X) == 0;   // the parts may reach under the next column, or out of sight
+            if (inFirst && IsTree && item.Items.Count > 0 && expander.Contains(pixel.X, pixel.Y))
             {
                 Toggle(item);
                 return;
@@ -707,7 +1068,7 @@ namespace AtlasPlot.Controls
             if (!item.IsEnabled) return;
             SKRect hit = check;
             hit.Inflate(4, 4);
-            if (item.IsChecked.HasValue && hit.Contains(pixel.X, pixel.Y))
+            if (inFirst && item.IsChecked.HasValue && hit.Contains(pixel.X, pixel.Y))
             {
                 SetChecked(item, !item.IsChecked.Value);
                 return;
@@ -724,7 +1085,8 @@ namespace AtlasPlot.Controls
         {
             item.IsExpanded = !item.IsExpanded;
             OnExpandedChanged(item);
-            RefreshRows();
+            rowsStale = true;
+            EnsureRows();
         }
 
         /// <summary>Called when a node is expanded or collapsed (by the user, or to show a node in it).</summary>
@@ -745,42 +1107,43 @@ namespace AtlasPlot.Controls
 
         private void ClearSelection(ViewItem except)
         {
-            foreach (ViewItem item in AllItems) if (item != except) item.IsSelected = false;
+            foreach (ViewItem item in Selection().ToList()) if (item != except) Mark(item, false);
         }
 
         // a click on a row, or an arrow key to it, with the keys held
         private void Select(int row, Modifiers modifiers)
         {
-            ViewItem item = rows[row].Item;
+            ViewItem item = RowOf(row).Item;
             focus = row;
             if (SelectionMode == SelectionMode.None || !item.IsEnabled) return;
             bool shift = (modifiers & Modifiers.Shift) != 0, ctrl = (modifiers & Modifiers.Control) != 0;
-            if (IsMultiple && shift && IndexOf(anchor) >= 0) SelectRange(anchor, item, ctrl || SelectionMode == SelectionMode.Toggle);   // the range starts where it did
+            int from = IsMultiple && shift ? IndexOf(anchor) : -1;
+            if (from >= 0) SelectRows(from, row, ctrl || SelectionMode == SelectionMode.Toggle);   // the range starts where it did
             else if (IsMultiple && (ctrl || SelectionMode == SelectionMode.Toggle)) Flip(item);
             else Select(item);
         }
 
         private void Flip(ViewItem item)
         {
-            ChangeSelection(() => item.IsSelected = !item.IsSelected, item.IsSelected ? null : item);
+            ChangeSelection(() => Mark(item, !item.IsSelected), item.IsSelected ? null : item);
             anchor = item;
         }
 
         private InputResult OnKey(UserInputProcessor input, Key key)
         {
             int row = focus < 0 ? 0 : focus;
-            ViewItem item = rows[row].Item;
+            ViewItem item = RowOf(row).Item;
             Modifiers held = input.Keys.Modifiers;
             bool ctrl = (held & Modifiers.Control) != 0;
             if (IsMultiple && ctrl && key.Equals(Key.Character('A'))) { SelectAll(); return InputResult.Done; }
             if (key.Equals(Key.Down) || key.Equals(Key.Up) || key.Equals(Key.Home) || key.Equals(Key.End))
             {
-                int next = key.Equals(Key.Home) ? 0 : key.Equals(Key.End) ? rows.Count - 1 : Math.Max(0, Math.Min(rows.Count - 1, focus < 0 ? 0 : row + (key.Equals(Key.Down) ? 1 : -1)));
+                int next = key.Equals(Key.Home) ? 0 : key.Equals(Key.End) ? RowCount - 1 : Math.Max(0, Math.Min(RowCount - 1, focus < 0 ? 0 : row + (key.Equals(Key.Down) ? 1 : -1)));
                 // Ctrl, and any arrow in the Toggle mode, moves the current row and leaves the selection: Space changes it
-                if (IsMultiple && (held & Modifiers.Shift) == 0 && (ctrl || SelectionMode == SelectionMode.Toggle)) { focus = next; Invalidate(); }
+                if (IsMultiple && (held & Modifiers.Shift) == 0 && (ctrl || SelectionMode == SelectionMode.Toggle)) { focus = next; Redraw(); }
                 else Select(next, held & Modifiers.Shift);
                 focusShown = true;
-                ScrollIntoView(rows[next].Item);
+                if (next < RowCount) ScrollToRow(next);
                 return InputResult.Done;
             }
             if (IsTree && key.Equals(Key.Right) && item.Items.Count > 0 && !item.IsExpanded) { Toggle(item); return InputResult.Done; }
@@ -790,9 +1153,15 @@ namespace AtlasPlot.Controls
                 else
                 {
                     // to the parent
-                    for (int k = row - 1; k >= 0; k--)
-                        if (rows[k].Depth < rows[row].Depth) { Select(k, Modifiers.None); ScrollIntoView(rows[k].Item); break; }
+                    int up = rows[row].Parent;
+                    if (up >= 0) { Select(up, Modifiers.None); if (up < RowCount) ScrollToRow(up); }
                 }
+                return InputResult.Done;
+            }
+            if (!IsTree && (key.Equals(Key.Left) || key.Equals(Key.Right)) && Measure(LastRect).MaxX > 0)
+            {
+                offsetX += key.Equals(Key.Left) ? -60 : 60;
+                Clamp();
                 return InputResult.Done;
             }
             if (key.Equals(Key.Space) && IsMultiple && item.IsEnabled && (ctrl || !item.IsChecked.HasValue)) { focus = row; Flip(item); return InputResult.Done; }
@@ -825,34 +1194,57 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            RefreshRows();
-            if (toShow != null) ScrollToRow(toShow);
+            EnsureRows();
+            if (toShow != null) { int row = IndexOf(toShow); toShow = null; if (row >= 0) ScrollToRow(row); }
+            if (toShowColumn != null) ScrollToColumn(Math.Max(0, Columns.IndexOf(toShowColumn)));
             ListStyle s = Style;
             SKRect box = Box(rect);
             using (var shape = new SKRoundRect(box, s.CornerRadius))
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
             {
+                if (Columns.Count == 0 && HasHorizontalScroll) MeasureRows(box, text);
                 ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, s.ShadowBlur, 2);
                 using (SKPaint fill = ControlPainter.Fill(s.FillColor)) canvas.DrawRoundRect(shape, fill);
                 canvas.Save();
                 canvas.ClipRoundRect(shape, SKClipOperation.Intersect, true);
 
-                SKRect content = Content(rect);
-                float[] edges = ColumnEdges(content);
-                if (Columns.Count > 0) DrawHeader(canvas, box, content, edges);
+                Viewport view = Measure(rect);
+                SKRect content = view.Content;
+                ColumnLayout columns = Arrange(view);
+                if (Columns.Count > 0) DrawHeader(canvas, box, content, columns);
 
                 canvas.Save();
                 canvas.ClipRect(new SKRect(box.Left, content.Top, box.Right, content.Bottom));
                 int first = Math.Max(0, (int)Math.Floor(offset / s.RowHeight));
-                int last = Math.Min(rows.Count - 1, (int)Math.Ceiling((offset + content.Height) / s.RowHeight));
-                using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
-                    for (int i = first; i <= last; i++) DrawRow(canvas, content, edges, i, text, options);
-                DrawDrop(canvas, content);
+                int last = Math.Min(RowCount - 1, (int)Math.Ceiling((offset + content.Height) / s.RowHeight));
+                for (int i = first; i <= last; i++) DrawRowBack(canvas, content, i, options);
+                float middle = Middle(text);
+                // the columns that scroll, only those in sight, then the frozen ones
+                canvas.Save();
+                if (view.MaxX > 0) canvas.ClipRect(new SKRect(columns.FrozenRight, content.Top, content.Right, content.Bottom));
+                float end = view.MaxX > 0 ? content.Right : box.Right;
+                for (int i = first; i <= last; i++) DrawCells(canvas, RowRect(content, i), columns, i, columns.First, columns.Count, end, text, middle);
+                canvas.Restore();
+                if (columns.Frozen > 0)
+                {
+                    canvas.Save();
+                    canvas.ClipRect(new SKRect(content.Left, content.Top, columns.FrozenRight, content.Bottom));
+                    for (int i = first; i <= last; i++) DrawCells(canvas, RowRect(content, i), columns, i, 0, columns.Frozen, end, text, middle);
+                    canvas.Restore();
+                }
+                DrawDrop(canvas, content, columns);
                 canvas.Restore();
 
-                SKRect thumb = Thumb(rect);
-                if (!thumb.IsEmpty)
-                    using (SKPaint bar = ControlPainter.Fill(s.ScrollbarColor))
-                        canvas.DrawRoundRect(thumb, thumb.Width / 2, thumb.Width / 2, bar);
+                if (columns.Frozen > 0 && columns.Shift > 0)
+                    using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1 })
+                    {
+                        float x = (float)Math.Round(columns.FrozenRight) - 0.5f;
+                        canvas.DrawLine(x, box.Top, x, content.Bottom, line);
+                    }
+
+                using (SKPaint bar = ControlPainter.Fill(s.ScrollbarColor))
+                    foreach (SKRect thumb in new[] { Thumb(rect, view), ThumbX(rect, view) })
+                        if (!thumb.IsEmpty) canvas.DrawRoundRect(thumb, 2.5f, 2.5f, bar);
                 canvas.Restore();
 
                 if (s.BorderColor.A > 0 && s.BorderWidth > 0)
@@ -861,53 +1253,81 @@ namespace AtlasPlot.Controls
             }
         }
 
-        private void DrawHeader(SKCanvas canvas, SKRect box, SKRect content, float[] edges)
+        // with no columns, the widest row seen says how far they scroll: measuring every row would take too long
+        private void MeasureRows(SKRect box, SKPaint text)
+        {
+            if (widestStale) widest = 0;
+            widestStale = false;
+            int first = Math.Max(0, (int)Math.Floor(offset / Style.RowHeight));
+            int last = Math.Min(RowCount - 1, first + (int)Math.Ceiling(box.Height / Style.RowHeight));
+            for (int i = first; i <= last; i++) widest = Math.Max(widest, RowWidth(i, text));
+            Clamp();
+        }
+
+        private void DrawHeader(SKCanvas canvas, SKRect box, SKRect content, ColumnLayout columns)
         {
             ListStyle s = Style;
             var band = new SKRect(box.Left, box.Top, box.Right, content.Top);
             using (SKPaint fill = ControlPainter.Fill(s.HeaderFillColor)) canvas.DrawRect(band, fill);
             using (var line = new SKPaint { Color = ControlPainter.Sk(s.BorderColor), StrokeWidth = 1 })
                 canvas.DrawLine(box.Left, (float)Math.Round(content.Top) - 0.5f, box.Right, (float)Math.Round(content.Top) - 0.5f, line);
-            // a short line between two headers, where a drag resizes them (the rows have none)
-            if (s.HeaderSeparatorColor.A > 0 && Columns.Count > 1)
-                using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1, IsAntialias = false })
-                {
-                    float inset = Math.Max(4, (content.Top - band.Top) * 0.25f);
-                    for (int c = 0; c + 1 < Columns.Count; c++)
-                    {
-                        float x = (float)Math.Round(edges[c + 1]) - 0.5f;
-                        canvas.DrawLine(x, band.Top + inset, x, content.Top - inset, line);
-                    }
-                }
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize - 1, true, s.HeaderTextColor))
-                for (int c = 0; c < Columns.Count; c++)
-                    DrawCell(canvas, Columns[c].Header, edges[c] + s.PaddingX, edges[c + 1] - s.PaddingX, (band.Top + s.Inset + content.Top) / 2, Columns[c].AlignRight, text);
+            {
+                canvas.Save();
+                if (columns.Frozen > 0 || columns.Shift > 0) canvas.ClipRect(new SKRect(columns.FrozenRight, band.Top, columns.ViewRight, band.Bottom));
+                DrawHeaders(canvas, band, content.Top, columns, columns.First, columns.Count, box.Right, text);
+                canvas.Restore();
+                if (columns.Frozen > 0) DrawHeaders(canvas, band, content.Top, columns, 0, columns.Frozen, box.Right, text);
+            }
         }
 
-        private static void DrawCell(SKCanvas canvas, string value, float left, float right, float midY, bool alignRight, SKPaint text)
+        private void DrawHeaders(SKCanvas canvas, SKRect band, float bottom, ColumnLayout columns, int from, int to, float end, SKPaint text)
+        {
+            ListStyle s = Style;
+            float middle = Middle(text), y = (band.Top + s.Inset + bottom) / 2, inset = Math.Max(4, (bottom - band.Top) * 0.25f);
+            using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1, IsAntialias = false })
+                for (int c = from; c < to && columns.Left(c) < end; c++)
+                {
+                    DrawCell(canvas, Columns[c].Header, columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, y + middle, Columns[c].AlignRight, text);
+                    // a short line between two headers, where a drag resizes them (the rows have none)
+                    if (s.HeaderSeparatorColor.A == 0 || c + 1 == Columns.Count) continue;
+                    float x = (float)Math.Round(columns.Right(c)) - 0.5f;
+                    canvas.DrawLine(x, band.Top + inset, x, bottom - inset, line);
+                }
+        }
+
+        // from the middle of a line of text down to its baseline
+        private static float Middle(SKPaint text)
+        {
+            SKFontMetrics m = text.FontMetrics;
+            return -(m.Ascent + m.Descent) / 2;
+        }
+
+        private static void DrawCell(SKCanvas canvas, string value, float left, float right, float baseline, bool alignRight, SKPaint text)
         {
             if (string.IsNullOrEmpty(value) || right <= left) return;
-            // too long for the cell: cut, with an ellipsis
-            if (text.MeasureText(value) > right - left)
+            float width = text.MeasureText(value);
+            if (width > right - left)
             {
+                // too long for the cell: cut, with an ellipsis
                 const string dots = "…";
-                int n = value.Length;
-                while (n > 0 && text.MeasureText(value.Substring(0, n) + dots) > right - left) n--;
-                value = n > 0 ? value.Substring(0, n).TrimEnd() + dots : "";
+                int low = 0, high = value.Length - 1;
+                while (low < high)
+                {
+                    int n = (low + high + 1) / 2;
+                    if (text.MeasureText(value.Substring(0, n) + dots) > right - left) high = n - 1; else low = n;
+                }
+                value = low > 0 && text.MeasureText(value.Substring(0, low) + dots) <= right - left ? value.Substring(0, low).TrimEnd() + dots : "";
                 if (value.Length == 0) return;
+                if (alignRight) width = text.MeasureText(value);
             }
-            canvas.Save();
-            canvas.ClipRect(new SKRect(left, midY - 100, right, midY + 100));
-            text.TextAlign = alignRight ? SKTextAlign.Right : SKTextAlign.Left;
-            ControlPainter.DrawTextMiddle(canvas, value, alignRight ? right : left, midY, text);
-            text.TextAlign = SKTextAlign.Left;
-            canvas.Restore();
+            canvas.DrawText(value, alignRight ? right - width : left, baseline, text);
         }
 
         // the middle of the expander of a node at a depth, on a pixel's center
-        private float ExpanderX(SKRect row, int depth)
+        private float ExpanderX(SKRect cell, int depth)
         {
-            return (float)Math.Floor(row.Left + Style.PaddingX + depth * Style.Indent + 5) + 0.5f;
+            return (float)Math.Floor(cell.Left + Style.PaddingX + depth * Style.Indent + 5) + 0.5f;
         }
 
         // the part in row i of the lines that join the nodes: its own branch, and the lines of its ancestors going on below
@@ -934,13 +1354,13 @@ namespace AtlasPlot.Controls
             }
         }
 
-        private void DrawRow(SKCanvas canvas, SKRect content, float[] edges, int i, SKPaint text, SkiaRenderOptions options)
+        // the highlight of a row, and the line under it
+        private void DrawRowBack(SKCanvas canvas, SKRect content, int i, SkiaRenderOptions options)
         {
             ListStyle s = Style;
-            ViewItem item = rows[i].Item;
+            ViewItem item = RowOf(i).Item;
             SKRect row = RowRect(content, i);
-            bool selected = item.IsSelected && ShowsSelection;
-            if (selected)
+            if (item.IsSelected && ShowsSelection)
                 using (SKPaint fill = ControlPainter.Fill(s.SelectedFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
             else if (i == hover && item.IsEnabled && !options.Vector)
                 using (SKPaint fill = ControlPainter.Fill(s.HoverFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
@@ -953,13 +1373,30 @@ namespace AtlasPlot.Controls
             if (s.GridLineColor.A > 0)
                 using (var line = new SKPaint { Color = ControlPainter.Sk(s.GridLineColor), StrokeWidth = 1 })
                     canvas.DrawLine(row.Left, (float)Math.Round(row.Bottom) - 0.5f, row.Right, (float)Math.Round(row.Bottom) - 0.5f, line);
+        }
 
+        // the cells of a row in the columns from one to another, up to an x
+        private void DrawCells(SKCanvas canvas, SKRect row, ColumnLayout columns, int i, int from, int to, float end, SKPaint text, float middle)
+        {
+            ListStyle s = Style;
+            ViewItem item = RowOf(i).Item;
+            bool selected = item.IsSelected && ShowsSelection;
+            if (from == 0 && to > 0) DrawFirstCell(canvas, FirstCell(columns, row), i, selected, text, middle);
+            text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
+            for (int c = Math.Max(1, from); c < to && c <= item.Values.Length && columns.Left(c) < end; c++)
+                DrawCell(canvas, item.Values[c - 1], columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, Columns[c].AlignRight, text);
+        }
+
+        private void DrawFirstCell(SKCanvas canvas, SKRect row, int i, bool selected, SKPaint text, float middle)
+        {
+            ListStyle s = Style;
+            ViewItem item = RowOf(i).Item;
             SKRect expander, check;
             float x;
             Parts(row, i, out expander, out check, out x);
             // the first cell's parts stay in the first column, however narrow
             canvas.Save();
-            canvas.ClipRect(new SKRect(row.Left, row.Top, Columns.Count > 1 ? edges[1] : row.Right, row.Bottom));
+            canvas.ClipRect(row);
             if (IsTree && DrawsTreeLines && s.TreeLineColor.A > 0) DrawTreeLines(canvas, row, i);
             if (IsTree && item.Items.Count > 0 && Expander == TreeExpanderKind.PlusMinus)
                 using (SKPaint line = ControlPainter.Stroke(s.ExpanderColor, 1))
@@ -1008,14 +1445,8 @@ namespace AtlasPlot.Controls
             if (icon != null)
                 icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main, item.IsEnabled);
             text.Color = ControlPainter.Sk(main);
-            DrawCell(canvas, item.Text, x, edges[1] - s.PaddingX, row.MidY, false, text);
+            DrawCell(canvas, item.Text, x, row.Right - s.PaddingX, row.MidY + middle, false, text);
             canvas.Restore();
-            text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
-            for (int c = 1; c < Columns.Count; c++)
-            {
-                string value = c - 1 < item.Values.Length ? item.Values[c - 1] : null;
-                DrawCell(canvas, value, edges[c] + s.PaddingX, edges[c + 1] - s.PaddingX, row.MidY, Columns[c].AlignRight, text);
-            }
         }
 
         #endregion
@@ -1055,7 +1486,7 @@ namespace AtlasPlot.Controls
         {
             var item = new ViewItem(text, values);
             Items.Add(item);
-            Invalidate();
+            OnItemAppended();
             return item;
         }
     }
@@ -1069,7 +1500,7 @@ namespace AtlasPlot.Controls
     {
         /// <summary>
         /// Raised when a node is expanded or collapsed by the user, by <see cref="Expand"/>, or to show a node in it
-        /// (<see cref="ItemsControl.ScrollIntoView"/>).
+        /// (<see cref="ItemsControl.ScrollIntoView(ViewItem)"/>).
         /// </summary>
         public event EventHandler<ViewItemEventArgs> ItemExpanded;
 
@@ -1095,7 +1526,7 @@ namespace AtlasPlot.Controls
         {
             var item = new ViewItem(text, values);
             Items.Add(item);
-            Invalidate();
+            OnItemAppended();
             return item;
         }
 
@@ -1113,6 +1544,7 @@ namespace AtlasPlot.Controls
         public void ExpandAll(bool expand = true)
         {
             foreach (ViewItem item in AllItems) if (item.Items.Count > 0) item.IsExpanded = expand;
+            Redraw();
         }
 
         /// <inheritdoc/>

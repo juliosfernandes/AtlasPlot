@@ -188,14 +188,17 @@ the hit test of their axes, so a 3D object behind another does not get the point
   `Calendar`), and `DataGrid` (a list whose cells are edited in place; `CellEditEnding` can refuse, `CellEditEnded`).
 - `ListBox` and `TreeView` show `ViewItem`s: text, an optional check box (`IsChecked`) and color swatch (`Swatch`),
   the values of other `Columns` (with a header), and in a tree their `Items`. Only the rows in view are drawn, so
-  a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; `SelectionMode`
+  a list may hold many thousands. The wheel, a drag on the rows or the scroll bar scroll them; columns that do not fit
+  scroll sideways (a second bar, Shift and the wheel, a drag; `FrozenColumnCount` keeps the first ones in place,
+  `HorizontalScrollBarVisibility = Disabled` cuts them instead), and only those in view are drawn; `SelectionMode`
   (`None`, `Single`, `Multiple` with Ctrl, Shift and Ctrl + A, `MultipleSameLevel` on one level of a tree, `Toggle` with plain clicks; from code `SelectedItems`,
   `SelectRange`, `SelectAll`, `UnselectAll`); the arrow keys, Space (check) and Enter (activate) work while
   the mouse is over them. Events: `SelectionChanged`, `ItemChecked`, `ItemHovered`, `ItemActivated` (a double
   click), `ItemExpanded`. `AlwaysSelected` never lets the selection become empty, and `HideSelection = true`
   highlights it only while the control has the keyboard focus. In a tree, `ExpanderKind = PlusMinus` opens the nodes
   with + and − boxes instead of arrows, and `ShowLines` draws the lines of the hierarchy. `ScrollIntoView(item)`
-  expands the parents of a node and scrolls to it; setting `SelectedItem` does too. `ListStyle` presets: `Light`, `Dark`, `Frosted`, `FrostedDark`.
+  expands the parents of a node and scrolls to it; setting `SelectedItem` does too. A tree keeps the list of its open
+  nodes between frames: after changing a node's `Items` directly (not with `Add`), call the tree's `Invalidate`. `ListStyle` presets: `Light`, `Dark`, `Frosted`, `FrostedDark`.
 - Frosted glass: `BackdropBlur` in a `PanelStyle` or a `MenuStyle` blurs what lies below, under a translucent fill
   (presets `Frosted` and `FrostedDark`). The plot below is drawn again, blurred, only where the glass is, also over
   a GPU-drawn 3D axes; SVG and PDF leave the blur out.

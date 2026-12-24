@@ -242,6 +242,12 @@ namespace AtlasPlot.Interactivity
         /// <summary>Asks the control to draw again.</summary>
         public void RequestRedraw()
         {
+            if (figure != null) figure.ContentChanged();
+            RedrawAll();
+        }
+
+        private void RedrawAll()
+        {
             if (figure != null) figure.InvalidateAll();
             EventHandler handler = RedrawRequested;
             if (handler != null) handler(this, EventArgs.Empty);
@@ -303,7 +309,7 @@ namespace AtlasPlot.Interactivity
                 pendingMenu = null;
                 chosen = Input.TakeMenuActions();
             }
-            if (redraw) RequestRedraw();
+            if (redraw) RedrawAll();
             else if (figure.DamageVersion != damageBefore) OnFigureInvalidated(this, EventArgs.Empty);
             if (cursorChanged)
             {
@@ -391,7 +397,7 @@ namespace AtlasPlot.Interactivity
                 redraw |= framesWanted && figure.FrameUpdates.Count > 0;
                 foreach (IHostTick element in figure.Elements.OfType<IHostTick>().ToArray()) element.OnHostTick(clock.Elapsed.TotalSeconds);
             }
-            if (redraw) RequestRedraw();
+            if (redraw) RedrawAll();
             return redraw;
         }
 

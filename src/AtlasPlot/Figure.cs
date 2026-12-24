@@ -43,9 +43,23 @@ namespace AtlasPlot
         /// </summary>
         public void Invalidate()
         {
+            ContentChanged();
+            InvalidateFrame();
+        }
+
+        /// <summary>Draws the whole figure again, the same things in it as far as the library knows.</summary>
+        internal void InvalidateFrame()
+        {
             InvalidateAll();
             RaiseInvalidated();
         }
+
+        /// <summary>The application said that anything may have changed: what the elements keep is to be made again.</summary>
+        internal void ContentChanged() { System.Threading.Interlocked.Increment(ref contentVersion); }
+
+        /// <summary>Counts the calls of <see cref="ContentChanged"/>.</summary>
+        internal int ContentVersion { get { return contentVersion; } }
+        private int contentVersion;
 
         /// <summary>Marks the whole figure as changed, without asking for a frame.</summary>
         internal void InvalidateAll()

@@ -683,6 +683,8 @@ namespace AtlasPlot.Avalonia
             Pixel p = ToPixel(e.GetPosition(this));
             if (e.Delta.Y > 0) Send(new UA.MouseWheelUp(p), e);
             else if (e.Delta.Y < 0) Send(new UA.MouseWheelDown(p), e);
+            else if (e.Delta.X > 0) Send(new UA.MouseWheelLeft(p), e);
+            else if (e.Delta.X < 0) Send(new UA.MouseWheelRight(p), e);
             e.Handled = true;
         }
 

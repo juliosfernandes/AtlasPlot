@@ -114,6 +114,32 @@ namespace AtlasPlot.Interactivity.UserActions
         public string Description { get { return "mouse wheel down " + Pixel; } }
     }
 
+    /// <summary>The wheel (or two fingers on a touchpad) turned sideways, to the left.</summary>
+    public class MouseWheelLeft : IMouseAction
+    {
+        /// <summary>The wheel turned to the left with the mouse at <paramref name="pixel"/>.</summary>
+        public MouseWheelLeft(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
+        public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
+        public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
+        public string Description { get { return "mouse wheel left " + Pixel; } }
+    }
+
+    /// <summary>The wheel (or two fingers on a touchpad) turned sideways, to the right.</summary>
+    public class MouseWheelRight : IMouseAction
+    {
+        /// <summary>The wheel turned to the right with the mouse at <paramref name="pixel"/>.</summary>
+        public MouseWheelRight(Pixel pixel) { Pixel = pixel; DateTime = DateTime.Now; }
+        /// <inheritdoc/>
+        public Pixel Pixel { get; private set; }
+        /// <inheritdoc/>
+        public DateTime DateTime { get; private set; }
+        /// <inheritdoc/>
+        public string Description { get { return "mouse wheel right " + Pixel; } }
+    }
+
     /// <summary>A key pressed.</summary>
     public class KeyDown : IKeyboardAction
     {

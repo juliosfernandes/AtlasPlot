@@ -62,7 +62,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
 | `CalendarDatePicker`, `Calendar` | a date (and time), and the calendar | `SelectedDate`, `ShowTime`, `DisplayDateStart`, `DisplayDateEnd` | `SelectedDateChanged`, `SelectedDatesChanged` | DateTimePicker, Calendar |
 | `ChipGroup` | chips that select and remove | `Chips`, `SelectionMode` | `SelectionChanged`, `ChipRemoved` | chips, tags |
-| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `SelectedItem`, `SelectedItems`, `SelectAll`, `ScrollIntoView`, `AlwaysSelected`, `HideSelection`, `CanDragItems`, `GetDropLocation`; a tree's `ExpanderKind`, `ShowLines` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped` | ListView, TreeView |
+| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `SelectedItem`, `SelectedItems`, `SelectAll`, `ScrollIntoView`, `FrozenColumnCount`, `HorizontalScrollBarVisibility`, `AlwaysSelected`, `HideSelection`, `CanDragItems`, `GetDropLocation`; a tree's `ExpanderKind`, `ShowLines` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped` | ListView, TreeView |
 | `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`), `BeginEdit`, `CommitEdit`, `CancelEdit` | `CellEditEnding`, `CellEditEnded` | DataGrid |
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
@@ -697,6 +697,7 @@ to change:
 | `GridSplitter.PreviewColor` | `PreviewContent`, a template |
 | `DragDrop.SetAllowDrop(element, true)`, `element.AddHandler(DragDrop.DropEvent, h)`, `DragDrop.DoDragDrop(e, data, effects)` | the same (`Avalonia.Input`); `DataObject`, `DataFormats` and `DragEventArgs` too |
 | `TreeView.ExpanderKind`, `TreeView.ShowLines` | a control theme of your own for `TreeViewItem` |
+| `HorizontalScrollBarVisibility` of a list or a tree | `ScrollViewer.HorizontalScrollBarVisibility` attached to it; its own property in `DataGrid`, as `FrozenColumnCount` |
 | `SelectionMode.MultipleSameLevel`, `HideSelection` | nothing by themselves: a handler of `SelectionChanged`, a style of your own |
 | `AlwaysSelected = true`, `SelectionMode.Toggle` alone | flags of `SelectionMode`: `Multiple, Toggle, AlwaysSelected` |
 | `ListBox.CanDragItems` and the rows a list places itself (`ItemsDropped`) | handlers of your own on the list: Avalonia's lists drag nothing by themselves |

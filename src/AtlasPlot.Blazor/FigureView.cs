@@ -665,6 +665,8 @@ namespace AtlasPlot.Blazor
             Pixel p = new Pixel((float)e.OffsetX, (float)e.OffsetY);
             if (e.DeltaY < 0) host.Send(new UA.MouseWheelUp(p));
             else if (e.DeltaY > 0) host.Send(new UA.MouseWheelDown(p));
+            else if (e.DeltaX < 0) host.Send(new UA.MouseWheelLeft(p));
+            else if (e.DeltaX > 0) host.Send(new UA.MouseWheelRight(p));
         }
 
         private void CloseMenu()

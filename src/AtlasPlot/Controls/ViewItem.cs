@@ -51,7 +51,21 @@ namespace AtlasPlot.Controls
         public List<ViewItem> Items { get; private set; } = new List<ViewItem>();
 
         /// <summary>True when its children are shown (in a <see cref="TreeView"/>).</summary>
-        public bool IsExpanded { get; set; }
+        public bool IsExpanded
+        {
+            get { return isExpanded; }
+            set
+            {
+                if (isExpanded == value) return;
+                isExpanded = value;
+                System.Threading.Interlocked.Increment(ref structure);
+            }
+        }
+        private bool isExpanded;
+
+        // counts the nodes opened, closed and added in any tree: one that sees the same number has the same rows
+        internal static int Structure { get { return System.Threading.Volatile.Read(ref structure); } }
+        private static int structure;
 
         /// <summary>True when it is selected.</summary>
         public bool IsSelected { get; internal set; }
@@ -60,6 +74,7 @@ namespace AtlasPlot.Controls
         public ViewItem Add(ViewItem child)
         {
             Items.Add(child ?? throw new ArgumentNullException(nameof(child)));
+            System.Threading.Interlocked.Increment(ref structure);
             return child;
         }
 
@@ -138,6 +153,17 @@ namespace AtlasPlot.Controls
 
         /// <summary>True when a <see cref="DataGrid"/> does not edit this column.</summary>
         public bool IsReadOnly { get; set; }
+    }
+
+    /// <summary>When a scroll bar shows.</summary>
+    public enum ScrollBarVisibility
+    {
+        /// <summary>Never: there is no scrolling that way, and what does not fit is cut.</summary>
+        Disabled,
+        /// <summary>While something does not fit.</summary>
+        Auto,
+        /// <summary>Never, but the wheel, a drag and the keys still scroll.</summary>
+        Hidden,
     }
 
     /// <summary>What opens and closes the nodes of a <see cref="TreeView"/>.</summary>

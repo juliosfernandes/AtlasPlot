@@ -60,6 +60,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("the lines and boxes of a tree", TreeLook);
             Run("the selection kept", SelectionKept);
             Run("a node shown", NodeShown);
+            Run("many rows and columns", ManyCells);
             Run("yellow handles of a shape resized", ResizedHandles);
             Run("shapes of your own", OwnShapes);
             Run("tools of your own", OwnShapeTools);
@@ -723,6 +724,94 @@ namespace AtlasPlot.Avalonia.Tests
             ScottPlot.PixelRect row = tree.ItemRect(middle);
             Simulate.Click(figure.Input, new Pixel(row.Left + tree.Style.PaddingX + tree.Style.Indent + 5, row.Center.Y));
             Check(middle.IsExpanded, "a click on the box opens it");
+        }
+
+        private static void ManyCells()
+        {
+            var figure = new Figure();
+            var tree = figure.Add(new TreeView { FrozenColumnCount = 1 }, new FigureRect(0, 0, 1, 1));
+            for (int c = 0; c < 300; c++) tree.Columns.Add(new DataGridColumn("C" + c, 100));
+            for (int i = 0; i < 1000; i++)
+            {
+                ViewItem node = tree.Add("N" + i, "a", "b");
+                for (int k = 0; k < 99; k++) node.Add("L" + k, "c");
+            }
+            tree.ExpandAll();
+            figure.Layout(640, 480);
+            UserInputProcessor input = figure.Input;
+            ViewItem first = tree.Items[0];
+            float width = tree.LastRect.Width;
+
+            // sideways
+            input.Process(new KeyDown(Key.Shift));
+            input.Process(new MouseWheelDown(new Pixel(300, 200)));
+            input.Process(new KeyUp(Key.Shift));
+            Check(tree.HorizontalScrollOffset == 60 && tree.ScrollOffset == 0, "Shift and the wheel (" + tree.HorizontalScrollOffset + ")");
+            input.Process(new MouseWheelRight(new Pixel(300, 200)));
+            Check(tree.HorizontalScrollOffset == 120, "a wheel turned sideways");
+            Simulate.Drag(input, new Pixel(400, 200), new Pixel(350, 203));
+            Check(tree.HorizontalScrollOffset == 170 && tree.ScrollOffset == 0, "a drag on the rows (" + tree.HorizontalScrollOffset + ")");
+            Check(tree.CellRect(first, 0).Right < 120 && tree.CellRect(first, 1).Left < 0, "the frozen column stays, the next one moves (" + tree.CellRect(first, 0).Right + ", " + tree.CellRect(first, 1).Left + ")");
+            tree.HorizontalScrollOffset = 1e6f;
+            float end = tree.CellRect(first, 299).Right;
+            Check(end > width - 20 && end < width, "as far as the last column (" + end + ")");
+            float bar = tree.LastRect.Bottom - 8;
+            Simulate.Drag(input, new Pixel(width - 25, bar), new Pixel(-500, bar));
+            Check(tree.HorizontalScrollOffset == 0, "the bar, back to the first (" + tree.HorizontalScrollOffset + ")");
+            tree.ScrollIntoView(first, tree.Columns[150]);
+            ScottPlot.PixelRect cell = tree.CellRect(first, 150);
+            Check(cell.Left >= 100 && cell.Right <= width && cell.Width == 100, "a column shown (" + cell.Left + ")");
+            tree.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            tree.ScrollIntoView(first, tree.Columns[150]);
+            Check(tree.HorizontalScrollOffset == 0, "not when disabled");
+            tree.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+
+            // the rows follow what is in the tree
+            Func<ViewItem, float> row = item => tree.ItemRect(item).Height;
+            first.IsExpanded = false;
+            Check(row(first.Items[3]) == 0 && row(tree.Items[1]) > 0, "a node closed from code");
+            first.IsExpanded = true;
+            ViewItem added = first.Add("New");
+            Check(row(added) > 0, "a node added");
+            tree.SelectedItem = added;
+            first.Items.Remove(added);
+            tree.Invalidate();
+            Check(row(added) == 0 && tree.SelectedItem == null, "a node taken out of Items, then Invalidate");
+            tree.Items.RemoveAt(1);
+            figure.Layout(640, 480);
+            Check(tree.ItemRect(tree.Items[1]).Top == tree.ItemRect(first).Top + 100 * tree.Style.RowHeight, "a top node taken out");
+
+            var list = figure.Add(new ListBox(), new FigureRect(0, 0, 1, 1));
+            for (int i = 0; i < 5; i++) list.Add("Item " + i);
+            list.SelectedIndex = 4;
+            list.Items.Clear();
+            for (int i = 0; i < 5; i++) list.Add("Item " + i);
+            Check(list.SelectedItem == null, "a list filled again has nothing selected");
+            list.SelectedIndex = 2;
+            list.Add("Item 5");
+            Check(list.SelectedItem == list.Items[2], "adding keeps the selection");
+
+            // no columns: a row wider than the tree scrolls it
+            var narrow = new Figure();
+            var deep = narrow.Add(new TreeView(), new FigureRect(0, 0, 0.3, 1));
+            ViewItem at = deep.Add("Root");
+            for (int i = 0; i < 20; i++) at = at.Add("Level " + i);
+            deep.ExpandAll();
+            narrow.Layout(640, 480);
+            deep.ScrollIntoView(at);
+            using (FigureExport.GetImage(narrow, 640, 480, 1)) { }
+            Check(deep.HorizontalScrollOffset > 100, "a deep node is shown sideways too (" + deep.HorizontalScrollOffset + ")");
+            deep.ScrollIntoView(deep.Items[0]);
+            Check(deep.HorizontalScrollOffset == 0 && deep.ScrollOffset == 0, "and the first one again");
+
+            // the pixels of a million rows are still told apart
+            var long1 = new Figure();
+            var million = long1.Add(new ListBox(), new FigureRect(0, 0, 1, 1));
+            for (int i = 0; i < 1000000; i++) million.Items.Add(new ViewItem("x"));
+            long1.Layout(640, 480);
+            million.SelectedIndex = 999999;
+            float gap = million.ItemRect(million.Items[999999]).Top - million.ItemRect(million.Items[999998]).Top;
+            Check(Math.Abs(gap - million.Style.RowHeight) < 0.01, "a million rows (" + gap + ")");
         }
 
         private static void NodeShown()
