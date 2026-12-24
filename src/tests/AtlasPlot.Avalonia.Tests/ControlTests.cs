@@ -57,6 +57,8 @@ namespace AtlasPlot.Avalonia.Tests
             Run("list gallery", ListGallery);
             Run("the look of a splitter", SplitterLook);
             Run("several items selected", SeveralSelected);
+            Run("the lines and boxes of a tree", TreeLook);
+            Run("the selection kept", SelectionKept);
             Run("yellow handles of a shape resized", ResizedHandles);
             Run("shapes of your own", OwnShapes);
             Run("tools of your own", OwnShapeTools);
@@ -652,6 +654,118 @@ namespace AtlasPlot.Avalonia.Tests
             tree.Expand(root);
             tree.SelectAll();
             Check(tree.SelectedItems.Count() == 3, "with the children of an open node");
+
+            var levels = figure.Add(new TreeView { SelectionMode = SelectionMode.MultipleSameLevel }, new FigureRect(0, 0, 1, 1));
+            foreach (string name in new[] { "A", "B" })
+            {
+                ViewItem parent = levels.Add(name);
+                parent.Add(name + "1").Add(name + "x");
+                parent.Add(name + "2");
+            }
+            levels.ExpandAll();
+            figure.Layout(640, 480);
+            Func<string, ViewItem> node = name => levels.AllItems.Single(i => i.Text == name);
+            Func<string> chosen = () => string.Join(" ", levels.SelectedItems);
+            Action<string> click = name => Simulate.Click(input, levels.ItemRect(node(name)).Center);
+            click("A1");
+            holding(Key.Control, () => click("B2"));
+            Check(chosen() == "A1 B2", "one level, whatever the parents (" + chosen() + ")");
+            holding(Key.Control, () => click("Ax"));
+            Check(chosen() == "Ax", "another level starts again (" + chosen() + ")");
+            click("A1");
+            holding(Key.Shift, () => click("B1"));
+            Check(chosen() == "A1 A2 B1", "a range, on its level (" + chosen() + ")");
+            levels.SelectAll();
+            Check(chosen() == "A1 A2 B1 B2", "all of that level (" + chosen() + ")");
+            levels.SelectedItems = new[] { node("B"), node("A1"), node("A") };
+            Check(chosen() == "A B", "from code, the level of the first (" + chosen() + ")");
+            levels.SelectionMode = SelectionMode.Multiple;
+            levels.Select(node("Bx"), true);
+            Check(chosen() == "A B Bx", "any level with Multiple (" + chosen() + ")");
+            levels.SelectionMode = SelectionMode.MultipleSameLevel;
+            Check(chosen() == "A B", "back to one level (" + chosen() + ")");
+        }
+
+        private static void TreeLook()
+        {
+            var figure = new Figure();
+            var lines = new ScottPlot.Color(200, 10, 10);
+            var boxes = new ScottPlot.Color(10, 10, 200);
+            var tree = figure.Add(new TreeView(), new FigureRect(0, 0, 1, 1));
+            tree.Style.TreeLineColor = lines;
+            tree.Style.ExpanderColor = boxes;
+            ViewItem root = tree.Add("");
+            root.Add("").Add("");
+            root.Add("");
+            tree.Add("");
+            tree.ExpandAll();
+            figure.Layout(640, 480);
+            // how many pixels of an item's row, in a column of the hierarchy, have the color
+            Func<ViewItem, int, ScottPlot.Color, int> count = (item, depth, color) =>
+            {
+                ScottPlot.PixelRect r = tree.ItemRect(item);
+                int x = (int)Math.Floor(r.Left + tree.Style.PaddingX + depth * tree.Style.Indent + 5);
+                using (SkiaSharp.SKImage image = FigureExport.GetImage(figure, 640, 480, 1))
+                using (SkiaSharp.SKBitmap b = SkiaSharp.SKBitmap.FromImage(image))
+                    return Enumerable.Range((int)Math.Round(r.Top), 28).Count(y => { SkiaSharp.SKColor c = b.GetPixel(x, y); return c.Red == color.R && c.Green == color.G && c.Blue == color.B; });
+            };
+            ViewItem middle = root.Items[0], leaf = middle.Items[0], last = root.Items[1];
+            Check(tree.AllItems.All(i => count(i, 0, lines) == 0), "no lines by default");
+            tree.ShowLines = true;
+            Check(count(leaf, 0, lines) == 28 && count(leaf, 1, lines) == 28, "the ancestors' lines pass a leaf (" + count(leaf, 0, lines) + ", " + count(leaf, 1, lines) + ")");
+            int half = count(last, 1, lines);
+            Check(half >= 14 && half <= 16, "the last child's ends at its middle (" + half + ")");
+            tree.ExpanderKind = TreeExpanderKind.PlusMinus;
+            int open = count(root, 0, boxes);
+            tree.Expand(middle, false);
+            Check(open == 3 && count(middle, 1, boxes) == 7, "- when open, + when closed (" + open + ", " + count(middle, 1, boxes) + ")");
+            ScottPlot.PixelRect row = tree.ItemRect(middle);
+            Simulate.Click(figure.Input, new Pixel(row.Left + tree.Style.PaddingX + tree.Style.Indent + 5, row.Center.Y));
+            Check(middle.IsExpanded, "a click on the box opens it");
+        }
+
+        private static void SelectionKept()
+        {
+            var figure = new Figure();
+            var tree = figure.Add(new TreeView { SelectionMode = SelectionMode.Multiple }, new FigureRect(0, 0, 0.5, 1));
+            Button other = figure.Add(new Button("Other"), new FigureRect(0.6, 0, 0.3, 0.1));
+            ViewItem a = tree.Add("A"), b = tree.Add("B");
+            figure.Layout(640, 480);
+            Func<bool> lit = () =>
+            {
+                ScottPlot.PixelRect r = tree.ItemRect(b);
+                ScottPlot.Color color = tree.Style.SelectedFillColor;
+                using (SkiaSharp.SKImage image = FigureExport.GetImage(figure, 640, 480, 1))
+                using (SkiaSharp.SKBitmap map = SkiaSharp.SKBitmap.FromImage(image))
+                {
+                    SkiaSharp.SKColor c = map.GetPixel((int)r.Right - 20, (int)r.Center.Y);
+                    return c.Red == color.R && c.Green == color.G && c.Blue == color.B;
+                }
+            };
+            Simulate.Click(figure.Input, tree.ItemRect(b).Center);
+            other.Focus();
+            Check(lit(), "highlighted without the focus");
+            tree.HideSelection = true;
+            Check(!lit() && tree.SelectedItem == b, "not with HideSelection, and still selected");
+            tree.Focus();
+            Check(lit(), "again with the focus");
+
+            int raised = 0;
+            tree.AlwaysSelected = true;
+            tree.SelectionChanged += (s, e) => raised++;
+            tree.UnselectAll();
+            tree.SelectedItem = null;
+            figure.Input.Process(new KeyDown(Key.Control));
+            Simulate.Click(figure.Input, tree.ItemRect(b).Center);
+            figure.Input.Process(new KeyUp(Key.Control));
+            Check(tree.SelectedItem == b && raised == 0, "never emptied, and no event");
+            tree.SelectedItem = a;
+            Check(tree.SelectedItems.Single() == a && raised == 1, "another one can be selected");
+            tree.AlwaysSelected = false;
+            tree.UnselectAll();
+            Check(tree.SelectedItem == null, "emptied as before");
+            tree.AlwaysSelected = true;
+            Check(tree.SelectedItem == a, "the first one, when none is");
         }
 
         private static void SplitterLook()

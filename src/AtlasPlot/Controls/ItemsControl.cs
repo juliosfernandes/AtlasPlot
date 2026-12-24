@@ -27,6 +27,8 @@ namespace AtlasPlot.Controls
         {
             public ViewItem Item;
             public int Depth;
+            public int Parent;      // the row of its parent, or -1
+            public bool IsLast;     // no sibling after it
         }
 
         private readonly List<Row> rows = new List<Row>();
@@ -57,7 +59,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, 2); } }
 
-        /// <summary>Which items can be selected: none, one, or several (<see cref="SelectionMode.Multiple"/>, <see cref="SelectionMode.Toggle"/>). Going back to one keeps the first.</summary>
+        /// <summary>Which items can be selected: none, one, or several (<see cref="SelectionMode.Multiple"/>, <see cref="SelectionMode.MultipleSameLevel"/>, <see cref="SelectionMode.Toggle"/>). Going back to one keeps the first, and to one level those on the first's.</summary>
         public SelectionMode SelectionMode
         {
             get { return selectionMode; }
@@ -65,9 +67,38 @@ namespace AtlasPlot.Controls
             {
                 SetProperty(ref selectionMode, value);
                 if (value == SelectionMode.Single && SelectedItems.Skip(1).Any()) SelectedItems = new[] { SelectedItem };
+                else if (value == SelectionMode.MultipleSameLevel) ChangeSelection(() => { });
             }
         }
         private SelectionMode selectionMode = SelectionMode.Single;
+
+        /// <summary>
+        /// True: the selected rows are highlighted only while the control has the keyboard focus; what is selected does not
+        /// change. False (default, unlike in Windows Forms): they stay highlighted when the focus goes elsewhere.
+        /// </summary>
+        public bool HideSelection { get { return hideSelection; } set { SetProperty(ref hideSelection, value); } }
+        private bool hideSelection;
+
+        /// <summary>
+        /// True: the selection is never emptied, neither by the user (Ctrl + click on the only selected item) nor by code
+        /// (<see cref="UnselectAll"/>): the item that was selected stays. Setting it selects the first enabled item when
+        /// none is. Default: false.
+        /// </summary>
+        public bool AlwaysSelected
+        {
+            get { return alwaysSelected; }
+            set
+            {
+                SetProperty(ref alwaysSelected, value);
+                if (!value || selectionMode == SelectionMode.None || SelectedItem != null) return;
+                ViewItem first = AllItems.FirstOrDefault(i => i.IsEnabled);
+                if (first != null) Select(first);
+            }
+        }
+        private bool alwaysSelected;
+
+        // the highlight of a selected row shows
+        private bool ShowsSelection { get { return !hideSelection || IsFocused; } }
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -92,6 +123,10 @@ namespace AtlasPlot.Controls
 
         /// <summary>True for a tree: children shown under their parent, with expand arrows.</summary>
         protected abstract bool IsTree { get; }
+
+        // how a tree draws its nodes (see TreeView)
+        internal virtual TreeExpanderKind Expander { get { return TreeExpanderKind.Chevron; } }
+        internal virtual bool DrawsTreeLines { get { return false; } }
 
         /// <summary>How far the rows are scrolled, in pixels.</summary>
         public float ScrollOffset
@@ -127,7 +162,7 @@ namespace AtlasPlot.Controls
             }
         }
 
-        private bool IsMultiple { get { return selectionMode == SelectionMode.Multiple || selectionMode == SelectionMode.Toggle; } }
+        private bool IsMultiple { get { return selectionMode != SelectionMode.None && selectionMode != SelectionMode.Single; } }
 
         /// <summary>Selects <paramref name="item"/>: alone, or added to the selection where several can be selected.</summary>
         public void Select(ViewItem item, bool add = false)
@@ -137,7 +172,7 @@ namespace AtlasPlot.Controls
             {
                 if (!add || !IsMultiple) ClearSelection(item);
                 item.IsSelected = true;
-            });
+            }, item);
             anchor = item;
         }
 
@@ -149,7 +184,8 @@ namespace AtlasPlot.Controls
 
         /// <summary>
         /// Selects the rows from <paramref name="from"/> to <paramref name="to"/>, both included, in either order: alone, or added to the
-        /// selection. It needs a mode in which several can be selected; disabled items are left out.
+        /// selection. It needs a mode in which several can be selected; disabled items are left out, and with
+        /// <see cref="SelectionMode.MultipleSameLevel"/> those on another level than <paramref name="from"/>.
         /// </summary>
         public void SelectRange(ViewItem from, ViewItem to, bool add = false)
         {
@@ -160,26 +196,51 @@ namespace AtlasPlot.Controls
             ChangeSelection(() =>
             {
                 if (!add) ClearSelection(null);
-                for (int k = Math.Min(a, b); k <= Math.Max(a, b); k++) if (rows[k].Item.IsEnabled) rows[k].Item.IsSelected = true;
-            });
+                for (int k = Math.Min(a, b); k <= Math.Max(a, b); k++)
+                    if (rows[k].Item.IsEnabled && (selectionMode != SelectionMode.MultipleSameLevel || rows[k].Depth == rows[a].Depth)) rows[k].Item.IsSelected = true;
+            }, from);
         }
 
-        /// <summary>Selects every row that is enabled, as Ctrl + A does (in a tree, those of the open nodes), where several can be selected.</summary>
+        /// <summary>Selects every row that is enabled, as Ctrl + A does (in a tree, those of the open nodes; with <see cref="SelectionMode.MultipleSameLevel"/>, those on the level of the selection), where several can be selected.</summary>
         public void SelectAll()
         {
             RefreshRows();
-            if (IsMultiple && rows.Count > 0) SelectRange(rows[0].Item, rows[rows.Count - 1].Item);
+            if (!IsMultiple || rows.Count == 0) return;
+            int first = 0;
+            if (selectionMode == SelectionMode.MultipleSameLevel)
+            {
+                int current = rows.FindIndex(r => r.Item.IsSelected);
+                if (current >= 0) first = rows.FindIndex(r => r.Depth == rows[current].Depth);
+            }
+            SelectRange(rows[first].Item, rows[rows.Count - 1].Item);
         }
 
         /// <summary>Selects nothing.</summary>
         public void UnselectAll() { ChangeSelection(() => ClearSelection(null)); }
 
-        // runs a change, and tells once what it added and removed
-        private bool ChangeSelection(Action change)
+        // unselects what is not on the level of an item (null: of the first selected one)
+        private void KeepLevelOf(ViewItem lead)
+        {
+            List<ViewItem> selected = SelectedItems.ToList();
+            if (selected.Count < 2) return;
+            var level = new HashSet<ViewItem>(Items);
+            while (level.Count > 0 && !level.Contains(lead ?? selected[0])) level = new HashSet<ViewItem>(level.SelectMany(i => i.Items));
+            foreach (ViewItem item in selected) if (!level.Contains(item)) item.IsSelected = false;
+        }
+
+        // runs a change, and tells once what it added and removed; with MultipleSameLevel, the level of the lead stays
+        private bool ChangeSelection(Action change, ViewItem lead = null)
         {
             var before = new HashSet<ViewItem>(SelectedItems);
             change();
+            if (IsTree && selectionMode == SelectionMode.MultipleSameLevel) KeepLevelOf(lead);
             List<ViewItem> after = SelectedItems.ToList();
+            if (alwaysSelected && after.Count == 0 && before.Count > 0)
+            {
+                // it would be empty: the first one that was selected stays
+                ViewItem kept = AllItems.FirstOrDefault(before.Contains);
+                if (kept != null) { kept.IsSelected = true; after.Add(kept); }
+            }
             List<ViewItem> added = after.Where(i => !before.Contains(i)).ToList();
             before.ExceptWith(after);
             if (added.Count == 0 && before.Count == 0) return false;
@@ -268,16 +329,18 @@ namespace AtlasPlot.Controls
         private void RefreshRows()
         {
             rows.Clear();
-            foreach (ViewItem item in Items) AddRows(item, 0);
+            for (int i = 0; i < Items.Count; i++) AddRows(Items[i], 0, -1, i == Items.Count - 1);
             if (hover >= rows.Count) hover = -1;
             if (focus >= rows.Count) focus = rows.Count - 1;
             Clamp();
         }
 
-        private void AddRows(ViewItem item, int depth)
+        private void AddRows(ViewItem item, int depth, int parent, bool isLast)
         {
-            rows.Add(new Row { Item = item, Depth = depth });
-            if (IsTree && item.IsExpanded) foreach (ViewItem child in item.Items) AddRows(child, depth + 1);
+            int row = rows.Count;
+            rows.Add(new Row { Item = item, Depth = depth, Parent = parent, IsLast = isLast });
+            if (IsTree && item.IsExpanded)
+                for (int i = 0; i < item.Items.Count; i++) AddRows(item.Items[i], depth + 1, row, i == item.Items.Count - 1);
         }
 
         private int IndexOf(ViewItem item) { return item == null ? -1 : rows.FindIndex(r => r.Item == item); }
@@ -678,7 +741,7 @@ namespace AtlasPlot.Controls
 
         private void Flip(ViewItem item)
         {
-            ChangeSelection(() => item.IsSelected = !item.IsSelected);
+            ChangeSelection(() => item.IsSelected = !item.IsSelected, item.IsSelected ? null : item);
             anchor = item;
         }
 
@@ -820,12 +883,43 @@ namespace AtlasPlot.Controls
             canvas.Restore();
         }
 
+        // the middle of the expander of a node at a depth, on a pixel's center
+        private float ExpanderX(SKRect row, int depth)
+        {
+            return (float)Math.Floor(row.Left + Style.PaddingX + depth * Style.Indent + 5) + 0.5f;
+        }
+
+        // the part in row i of the lines that join the nodes: its own branch, and the lines of its ancestors going on below
+        private void DrawTreeLines(SKCanvas canvas, SKRect row, int i)
+        {
+            Row node = rows[i];
+            // past the row's ends, where the row's clip cuts them: the lines of two rows meet without a gap
+            float top = row.Top - 1, bottom = row.Bottom + 1, middle = (float)Math.Floor(row.MidY) + 0.5f;
+            float x = ExpanderX(row, node.Depth);
+            // the lines stop at the expander
+            float gap = node.Item.Items.Count == 0 ? 0 : Expander == TreeExpanderKind.PlusMinus ? 4.5f : 7;
+            using (var line = new SKPaint { Color = ControlPainter.Sk(Style.TreeLineColor), StrokeWidth = 1 })
+            {
+                if (i > 0) canvas.DrawLine(x, top, x, gap > 0 ? middle - gap : middle + 0.5f, line);
+                if (!node.IsLast) canvas.DrawLine(x, gap > 0 ? middle + gap : middle + 0.5f, x, bottom, line);
+                float end = row.Left + Style.PaddingX + node.Depth * Style.Indent + 14;
+                if (end > x + gap) canvas.DrawLine(x + (gap > 0 ? gap : 0.5f), middle, end, middle, line);
+                for (int k = node.Parent; k >= 0; k = rows[k].Parent)
+                {
+                    if (rows[k].IsLast) continue;
+                    float above = ExpanderX(row, rows[k].Depth);
+                    canvas.DrawLine(above, top, above, bottom, line);
+                }
+            }
+        }
+
         private void DrawRow(SKCanvas canvas, SKRect content, float[] edges, int i, SKPaint text, SkiaRenderOptions options)
         {
             ListStyle s = Style;
             ViewItem item = rows[i].Item;
             SKRect row = RowRect(content, i);
-            if (item.IsSelected)
+            bool selected = item.IsSelected && ShowsSelection;
+            if (selected)
                 using (SKPaint fill = ControlPainter.Fill(s.SelectedFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
             else if (i == hover && item.IsEnabled && !options.Vector)
                 using (SKPaint fill = ControlPainter.Fill(s.HoverFillColor)) canvas.DrawRoundRect(row, s.RowCornerRadius, s.RowCornerRadius, fill);
@@ -845,7 +939,18 @@ namespace AtlasPlot.Controls
             // the first cell's parts stay in the first column, however narrow
             canvas.Save();
             canvas.ClipRect(new SKRect(row.Left, row.Top, Columns.Count > 1 ? edges[1] : row.Right, row.Bottom));
-            if (IsTree && item.Items.Count > 0)
+            if (IsTree && DrawsTreeLines && s.TreeLineColor.A > 0) DrawTreeLines(canvas, row, i);
+            if (IsTree && item.Items.Count > 0 && Expander == TreeExpanderKind.PlusMinus)
+                using (SKPaint line = ControlPainter.Stroke(s.ExpanderColor, 1))
+                {
+                    // on the pixels' centers, so the thin lines are sharp
+                    float cx = ExpanderX(row, rows[i].Depth), cy = (float)Math.Floor(row.MidY) + 0.5f;
+                    canvas.DrawRect(new SKRect(cx - 4, cy - 4, cx + 4, cy + 4), line);
+                    line.StrokeCap = SKStrokeCap.Butt;
+                    canvas.DrawLine(cx - 2.5f, cy, cx + 2.5f, cy, line);
+                    if (!item.IsExpanded) canvas.DrawLine(cx, cy - 2.5f, cx, cy + 2.5f, line);
+                }
+            else if (IsTree && item.Items.Count > 0)
                 using (SKPaint arrow = ControlPainter.Stroke(s.ExpanderColor, 1.6f))
                 using (var path = new SKPath())
                 {
@@ -877,14 +982,14 @@ namespace AtlasPlot.Controls
                     canvas.DrawRoundRect(SKRect.Create(left, row.MidY - 6, 12, 12), 3, 3, fill);
             }
 
-            Color main = !item.IsEnabled ? s.DisabledTextColor : item.IsSelected ? s.SelectedTextColor : s.TextColor;
+            Color main = !item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.TextColor;
             Icons.IconSource icon = item.IsExpanded && item.ExpandedIcon != null ? item.ExpandedIcon : item.Icon ?? item.ExpandedIcon;
             if (icon != null)
                 icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main, item.IsEnabled);
             text.Color = ControlPainter.Sk(main);
             DrawCell(canvas, item.Text, x, edges[1] - s.PaddingX, row.MidY, false, text);
             canvas.Restore();
-            text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : item.IsSelected ? s.SelectedTextColor : s.SecondaryTextColor);
+            text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
             for (int c = 1; c < Columns.Count; c++)
             {
                 string value = c - 1 < item.Values.Length ? item.Values[c - 1] : null;
@@ -936,7 +1041,7 @@ namespace AtlasPlot.Controls
 
     /// <summary>
     /// A tree drawn in the figure (see <see cref="ItemsControl"/>): <see cref="ViewItem"/>s with
-    /// <see cref="ViewItem.Items"/>, opened and closed by their arrow, a double click or the Left and Right keys.
+    /// <see cref="ViewItem.Items"/>, opened and closed by their arrow (or + and − box, see <see cref="ExpanderKind"/>), a double click or the Left and Right keys.
     /// With <see cref="ItemsControl.Columns"/> it is a tree with columns (a tree list).
     /// </summary>
     public class TreeView : ItemsControl
@@ -946,6 +1051,20 @@ namespace AtlasPlot.Controls
 
         /// <inheritdoc/>
         protected override bool IsTree { get { return true; } }
+
+        /// <summary>What opens and closes a node: an arrow (default), or a box with + and −.</summary>
+        public TreeExpanderKind ExpanderKind { get { return expanderKind; } set { SetProperty(ref expanderKind, value); } }
+        private TreeExpanderKind expanderKind = TreeExpanderKind.Chevron;
+
+        /// <summary>
+        /// True to draw the lines that join each node to its parent and siblings, in <see cref="ListStyle.TreeLineColor"/>.
+        /// Default: false.
+        /// </summary>
+        public bool ShowLines { get { return showLines; } set { SetProperty(ref showLines, value); } }
+        private bool showLines;
+
+        internal override TreeExpanderKind Expander { get { return expanderKind; } }
+        internal override bool DrawsTreeLines { get { return showLines; } }
 
         /// <summary>Adds a top-level node showing <paramref name="text"/>; returns it.</summary>
         public ViewItem Add(string text, params string[] values)

@@ -140,6 +140,15 @@ namespace AtlasPlot.Controls
         public bool IsReadOnly { get; set; }
     }
 
+    /// <summary>What opens and closes the nodes of a <see cref="TreeView"/>.</summary>
+    public enum TreeExpanderKind
+    {
+        /// <summary>An arrow: to the right when closed, down when open.</summary>
+        Chevron,
+        /// <summary>A small box: + when closed, − when open.</summary>
+        PlusMinus,
+    }
+
     /// <summary>Which items can be selected.</summary>
     public enum SelectionMode
     {
@@ -151,6 +160,12 @@ namespace AtlasPlot.Controls
         Multiple,
         /// <summary>Several, each click adding or removing one, with no key held: for a finger. Shift and Ctrl + A work too.</summary>
         Toggle,
+        /// <summary>
+        /// Several, as <see cref="Multiple"/>, but all on the same level of a tree (whatever their parents): Ctrl + click on
+        /// a node of another level starts again from it, Shift takes the nodes of the range on the level where it began,
+        /// and Ctrl + A those on the level of the current selection. In a list it is <see cref="Multiple"/>.
+        /// </summary>
+        MultipleSameLevel,
     }
 
     /// <summary>What a change of the selection of an <see cref="ItemsControl"/> added and removed.</summary>
@@ -226,8 +241,10 @@ namespace AtlasPlot.Controls
         public Color CheckColor { get; set; } = new Color(37, 99, 235);
         /// <summary>Border of an empty check box.</summary>
         public Color CheckBorderColor { get; set; } = new Color(156, 163, 175);
-        /// <summary>The tree's expand arrows.</summary>
+        /// <summary>The tree's expand arrows, or its + and − boxes (<see cref="TreeView.ExpanderKind"/>).</summary>
         public Color ExpanderColor { get; set; } = new Color(107, 114, 128);
+        /// <summary>The lines that join the nodes of a tree (<see cref="TreeView.ShowLines"/>).</summary>
+        public Color TreeLineColor { get; set; } = new Color(176, 181, 189);
         /// <summary>Background of the column headers.</summary>
         public Color HeaderFillColor { get; set; } = new Color(249, 250, 251);
         /// <summary>Text of the column headers.</summary>
@@ -260,6 +277,7 @@ namespace AtlasPlot.Controls
                 SecondaryTextColor = new Color(156, 163, 175), DisabledTextColor = new Color(107, 114, 128),
                 HoverFillColor = new Color(55, 65, 81), SelectedFillColor = new Color(30, 58, 138), SelectedTextColor = new Color(255, 255, 255),
                 CheckColor = new Color(96, 165, 250), CheckBorderColor = new Color(107, 114, 128), ExpanderColor = new Color(156, 163, 175),
+                TreeLineColor = new Color(107, 114, 128),
                 HeaderFillColor = new Color(17, 24, 39), HeaderTextColor = new Color(209, 213, 219), ScrollbarColor = new Color(255, 255, 255, 80),
                 HeaderSeparatorColor = new Color(75, 85, 99), ShadowColor = new Color(0, 0, 0, 80),
             };
@@ -272,7 +290,7 @@ namespace AtlasPlot.Controls
             {
                 FillColor = new Color(255, 255, 255, 140), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 14,
                 HoverFillColor = new Color(0, 0, 0, 20), SelectedFillColor = new Color(37, 99, 235, 50), HeaderFillColor = new Color(255, 255, 255, 90),
-                HeaderSeparatorColor = new Color(0, 0, 0, 40),
+                HeaderSeparatorColor = new Color(0, 0, 0, 40), TreeLineColor = new Color(0, 0, 0, 90),
             };
         }
 
@@ -286,6 +304,7 @@ namespace AtlasPlot.Controls
             s.SelectedFillColor = new Color(96, 165, 250, 70);
             s.HeaderFillColor = new Color(0, 0, 0, 60);
             s.HeaderSeparatorColor = new Color(255, 255, 255, 50);
+            s.TreeLineColor = new Color(255, 255, 255, 100);
             s.BackdropBlur = 14;
             return s;
         }
