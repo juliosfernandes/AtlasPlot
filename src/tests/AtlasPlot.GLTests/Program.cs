@@ -76,7 +76,7 @@ namespace AtlasPlot.GLTests
                         }
                     }
                 }
-                if (skia) failed += ExportTests(output);
+                if (skia) failed += PartialFrames.Run(output) + ExportTests(output);
             }
             Console.WriteLine(rendered + " recipes drawn with OpenGL, " + skipped + " skipped, " + failed + " failed");
             return failed;
