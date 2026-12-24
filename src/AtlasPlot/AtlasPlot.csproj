@@ -122,6 +122,7 @@
     <Compile Include="Controls\FloatingWindow.cs" />
     <Compile Include="Controls\GridSplitter.cs" />
     <Compile Include="Controls\HoverPanel.cs" />
+    <Compile Include="Controls\IPopup.cs" />
     <Compile Include="Controls\InspectedMembers.cs" />
     <Compile Include="Controls\ItemsControl.cs" />
     <Compile Include="Controls\ItemsControlDragDrop.cs" />

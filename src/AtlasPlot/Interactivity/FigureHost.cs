@@ -47,8 +47,13 @@ namespace AtlasPlot.Interactivity
                 if (value == null) throw new ArgumentNullException(nameof(value));
                 lock (Sync)
                 {
-                    if (figure != null) figure.Invalidated -= OnFigureInvalidated;
+                    if (figure != null)
+                    {
+                        figure.Invalidated -= OnFigureInvalidated;
+                        figure.PopupArea = null;
+                    }
                     figure = value;
+                    figure.PopupArea = popupArea;
                     figure.Invalidated += OnFigureInvalidated;
                     if (Input != null) Input.ContextMenuRequested -= OnContextMenuRequested;
                     Input = value.Input;
@@ -70,6 +75,22 @@ namespace AtlasPlot.Interactivity
         {
             clipboard = new HostClipboard(this, copy, paste);
             if (Input != null) Input.Clipboard = clipboard;
+        }
+
+        private Func<Pixel, ScottPlot.PixelRect> popupArea;
+
+        /// <summary>
+        /// The room of a popup opened at a pixel, given to every figure shown by a control that shows popups in windows of
+        /// their own (<see cref="Figure.PopupArea"/>); null: they open in the figure.
+        /// </summary>
+        internal Func<Pixel, ScottPlot.PixelRect> PopupArea
+        {
+            get { return popupArea; }
+            set
+            {
+                popupArea = value;
+                if (figure != null) figure.PopupArea = value;
+            }
         }
 
         private IFigureWindow window;

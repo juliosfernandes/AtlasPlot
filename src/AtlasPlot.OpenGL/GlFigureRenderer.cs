@@ -88,6 +88,13 @@ namespace AtlasPlot.OpenGL
                 foreach (ElementLayout item in layout) if (item.Element.IsExportedWithContainers) exported.Add(item);
                 layout = exported;
             }
+            if (figure.PopupArea != null)
+            {
+                // the popups are in windows of their own: no layer for them
+                var inside = new List<ElementLayout>();
+                foreach (ElementLayout item in layout) if (!figure.ShowsOutside(item.Element)) inside.Add(item);
+                layout = inside;
+            }
             if (profile != null) profile.Layout += GlFrameProfile.Since(frameStart);
 
             // 3D axes first, each into its own framebuffer (they bind their own framebuffers and state)

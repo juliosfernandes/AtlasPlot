@@ -268,6 +268,20 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(popup.ItemRect("Red")));
         }
 
+        [Recipe("A list with no room below", "The list of a ComboBox opens below its box, or above it where there is no room, as here, and scrolls when it is taller than the figure. In a Windows Forms window, figureControl.AllowPopupsOutside = true lets the lists and menus of a figure open past the edges of the window instead, as native ones do.")]
+        public static void ListWithNoRoomBelow(Figure figure)
+        {
+            Axes2D axes = figure.Add(new Axes2D(), new FigureRect(0, 0, 1, 0.88));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var width = new ComboBox("Hairline", "Thin", "Medium", "Thick") { SelectedItem = "Medium" };
+            width.SelectionChanged += (sender, e) => { line.LineWidth = 1 + 2 * width.SelectedIndex; axes.Invalidate(); };
+            line.LineWidth = 1 + 2 * width.SelectedIndex;
+            figure.Add(width, AnchorPlacement.BottomLeft(120, 30));
+
+            Simulate.Move(figure.Input, new Pixel(300, 200));   // the first action lays the figure out: the box has its place
+            width.IsDropDownOpen = true;
+        }
+
         [Recipe("A menu bar and a dropdown", "Menu draws a bar of menus (File, Edit, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
         public static void MenuBarAndDropdown(Figure figure)
         {

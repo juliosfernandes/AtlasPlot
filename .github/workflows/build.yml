@@ -118,6 +118,21 @@ jobs:
             if ($p.ExitCode -ne 0) { $failed = $true }
           }
           if ($failed) { throw "the demo window smoke test failed" }
+      # a combo box's list and a context menu past the edges of a small window, with OpenGL (Mesa), then with Skia
+      - name: Popups past the window
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force popups-gl | Out-Null
+          Copy-Item -Recurse src/examples/AtlasPlot.Examples.Popups/bin/Release/* popups-gl/
+          Copy-Item mesa/x/x64/*.dll popups-gl/
+          $failed = $false
+          foreach ($run in @(@{ dir = 'popups-gl'; mode = 'OpenGL' }, @{ dir = 'src/examples/AtlasPlot.Examples.Popups/bin/Release'; mode = 'Skia' })) {
+            $p = Start-Process "$($run.dir)/AtlasPlot.Examples.Popups.exe" -ArgumentList "--selftest", "$PWD\smoke-popups-$($run.mode).txt", $run.mode -Wait -PassThru
+            Write-Host "$($run.mode): exit $($p.ExitCode)"
+            Get-Content "smoke-popups-$($run.mode).txt"
+            if ($p.ExitCode -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw "the popups example failed" }
       - name: Native window smoke test (Win32, no Windows Forms)
         shell: pwsh
         run: |

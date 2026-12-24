@@ -28,6 +28,7 @@ namespace AtlasPlot.WinForms
     {
         private readonly Timer timer = new Timer { Interval = 15 };
         private readonly FigureHost host = new FigureHost(new Figure());
+        private readonly PopupWindows popups;
         private Control surface;
         private GlFigureRenderer glRenderer;
         private IGraphicsContext glRendererContext;
@@ -46,6 +47,7 @@ namespace AtlasPlot.WinForms
         /// <summary>A control showing an empty figure, drawn as <paramref name="rendering"/> says.</summary>
         public FigureControl(FigureRendering rendering)
         {
+            popups = new PopupWindows(this);
             Rendering = rendering;
             BackColor = System.Drawing.Color.White;
             host.RedrawRequested += (s, e) => { if (surface != null) surface.Invalidate(); };
@@ -65,11 +67,15 @@ namespace AtlasPlot.WinForms
             };
             host.Window = new FormWindow(this);
             host.ExportRenderer = CreateGlExportRenderer;
-            host.ExportProgressChanged += (s, e) => ShowExportProgress();
+            host.ExportProgressChanged += (s, e) =>
+            {
+                if (host.IsExporting) popups.Hide();
+                ShowExportProgress();
+            };
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
-            timer.Tick += (s, e) => { if (Visible) host.Tick(); };
+            timer.Tick += (s, e) => { popups.Tick(); if (Visible) host.Tick(); };
             timer.Start();
         }
 
@@ -235,6 +241,61 @@ namespace AtlasPlot.WinForms
         [DefaultValue(true)]
         public bool ShowContextMenu { get; set; } = true;
 
+        /// <summary>
+        /// True to let what the figure opens reach past the control and its form, on any side, as native menus do: its menus,
+        /// context menus and the lists of its combo boxes get the whole screen (its working area) for room, in windows of
+        /// their own. False (the default): they stay inside the figure, moved, turned or scrolled to fit. A click elsewhere,
+        /// the control moving or another window taking the keyboard closes them.
+        /// </summary>
+        [DefaultValue(false)]
+        public bool AllowPopupsOutside
+        {
+            get { return popupsOutside; }
+            set
+            {
+                if (popupsOutside == value) return;
+                popups.Close();
+                popupsOutside = value;
+                UpdatePopupArea();
+            }
+        }
+        private bool popupsOutside;
+
+        // the popups have the screen while the control is on it
+        private void UpdatePopupArea()
+        {
+            host.PopupArea = popupsOutside && IsHandleCreated && !IsInDesigner() ? popups.Room : (Func<Pixel, ScottPlot.PixelRect>)null;
+            Redraw();
+        }
+
+        /// <summary>Where the figure is on the screen.</summary>
+        internal Rectangle SurfaceBounds { get { return surface == null ? Rectangle.Empty : surface.RectangleToScreen(surface.ClientRectangle); } }
+
+        /// <summary>Whether <paramref name="window"/> shows a popup of the figure.</summary>
+        internal bool IsPopupWindow(IntPtr window) { return popups.Contains(window); }
+
+        /// <inheritdoc/>
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            UpdatePopupArea();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            popups.Close();
+            host.PopupArea = null;
+            base.OnHandleDestroyed(e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLeave(EventArgs e)
+        {
+            base.OnLeave(e);
+            popups.Close();
+        }
+
         /// <summary>Schedules a repaint (call it after changing the figure).</summary>
         public void Redraw()
         {
@@ -248,6 +309,7 @@ namespace AtlasPlot.WinForms
         {
             LastRenderError = null;
             FrameCount++;
+            popups.FrameDrawn();
             EventHandler handler = FrameDrawn;
             if (handler != null) handler(this, EventArgs.Empty);
         }
@@ -265,6 +327,7 @@ namespace AtlasPlot.WinForms
             if (disposing)
             {
                 timer.Dispose();
+                popups.Dispose();
                 if (skiaFrame != null) skiaFrame.Dispose();
             }
             base.Dispose(disposing);

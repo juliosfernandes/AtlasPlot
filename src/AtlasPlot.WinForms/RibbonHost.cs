@@ -27,7 +27,7 @@ namespace AtlasPlot.WinForms
     /// where it is transparent reaches them. A click outside it, the form moving or another window taking the keyboard
     /// closes it; the keyboard stays with the ribbon. It draws with Skia.
     /// </remarks>
-    public class RibbonHost : FigureControl
+    public class RibbonHost : FigureControl, IOutsideClicks
     {
         private readonly Ribbon ribbon;
         private readonly LayeredPopup part;
@@ -224,7 +224,7 @@ namespace AtlasPlot.WinForms
             foreach (ElementLayout layout in Figure.LastLayout)
             {
                 ScottPlot.PixelRect r = layout.Rect;
-                if (r.Width <= 0 || r.Height <= 0) continue;
+                if (r.Width <= 0 || r.Height <= 0 || Figure.ShowsOutside(layout.Element)) continue;
                 // the menus, tooltips, drop-downs and panels drawn in a layer over the whole figure: the shapes they draw,
                 // and room for their shadow
                 var shaped = layout.Element as Skia.IBackdropBlur;
@@ -283,9 +283,9 @@ namespace AtlasPlot.WinForms
         }
 
         // a click anywhere but on the ribbon or what it opened closes it, as a menu does
-        internal void ClickedAt(IntPtr window)
+        void IOutsideClicks.ClickedAt(IntPtr window)
         {
-            if (!part.Visible || window == part.Handle || IsMine(window)) return;
+            if (!part.Visible || window == part.Handle || IsMine(window) || IsPopupWindow(window)) return;
             ClosePopup();
         }
 
@@ -311,184 +311,6 @@ namespace AtlasPlot.WinForms
                 part.Dispose();
             }
             base.Dispose(disposing);
-        }
-
-        /// <summary>
-        /// A layered window (WS_EX_LAYERED) that shows a part of the figure with its alpha: Windows blends it over what is
-        /// under it, and a click on a transparent pixel goes through. It never takes the keyboard (WS_EX_NOACTIVATE).
-        /// </summary>
-        private sealed class LayeredPopup : Form
-        {
-            private IntPtr memory, bitmap, oldBitmap, bits;
-            private Size dib;
-
-            public LayeredPopup()
-            {
-                FormBorderStyle = FormBorderStyle.None;
-                ShowInTaskbar = false;
-                StartPosition = FormStartPosition.Manual;
-                ControlBox = false;
-                Text = "";
-            }
-
-            protected override bool ShowWithoutActivation { get { return true; } }
-
-            protected override CreateParams CreateParams
-            {
-                get
-                {
-                    const int WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
-                    CreateParams cp = base.CreateParams;
-                    cp.ExStyle |= WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-                    return cp;
-                }
-            }
-
-            protected override void WndProc(ref Message m)
-            {
-                const int WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
-                if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
-                base.WndProc(ref m);
-            }
-
-            /// <summary>Shows <paramref name="source"/> of <paramref name="frame"/> (premultiplied BGRA) with its top left at <paramref name="screen"/>.</summary>
-            public void Present(Bitmap frame, Rectangle source, Point screen)
-            {
-                IntPtr handle = Handle;   // created now if it is not yet
-                Size size = source.Size;
-                if (bitmap == IntPtr.Zero || dib != size) CreateDib(size);
-                var data = frame.LockBits(source, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-                try
-                {
-                    int row = size.Width * 4;
-                    for (int y = 0; y < size.Height; y++)
-                        Native.CopyMemory(bits + y * row, data.Scan0 + y * data.Stride, (UIntPtr)row);
-                }
-                finally { frame.UnlockBits(data); }
-                IntPtr screenDc = Native.GetDC(IntPtr.Zero);
-                try
-                {
-                    var position = new Native.POINT { X = screen.X, Y = screen.Y };
-                    var extent = new Native.SIZE { CX = size.Width, CY = size.Height };
-                    var origin = new Native.POINT();
-                    var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };   // AC_SRC_ALPHA
-                    Native.UpdateLayeredWindow(handle, screenDc, ref position, ref extent, memory, ref origin, 0, ref blend, 2);   // ULW_ALPHA
-                }
-                finally { Native.ReleaseDC(IntPtr.Zero, screenDc); }
-            }
-
-            private void CreateDib(Size size)
-            {
-                FreeDib();
-                IntPtr screenDc = Native.GetDC(IntPtr.Zero);
-                try
-                {
-                    memory = Native.CreateCompatibleDC(screenDc);
-                    var info = new Native.BITMAPINFOHEADER
-                    {
-                        Size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.BITMAPINFOHEADER)),
-                        Width = size.Width, Height = -size.Height,   // top-down rows, as the frame
-                        Planes = 1, BitCount = 32, Compression = 0,
-                    };
-                    bitmap = Native.CreateDIBSection(screenDc, ref info, 0, out bits, IntPtr.Zero, 0);
-                    oldBitmap = Native.SelectObject(memory, bitmap);
-                    dib = size;
-                }
-                finally { Native.ReleaseDC(IntPtr.Zero, screenDc); }
-            }
-
-            private void FreeDib()
-            {
-                if (memory != IntPtr.Zero)
-                {
-                    Native.SelectObject(memory, oldBitmap);
-                    Native.DeleteDC(memory);
-                }
-                if (bitmap != IntPtr.Zero) Native.DeleteObject(bitmap);
-                memory = bitmap = oldBitmap = bits = IntPtr.Zero;
-                dib = Size.Empty;
-            }
-
-            protected override void Dispose(bool disposing)
-            {
-                FreeDib();
-                base.Dispose(disposing);
-            }
-        }
-
-        private static class Native
-        {
-            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-            public struct POINT { public int X, Y; }
-
-            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-            public struct SIZE { public int CX, CY; }
-
-            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]
-            public struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
-
-            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-            public struct BITMAPINFOHEADER
-            {
-                public int Size, Width, Height;
-                public short Planes, BitCount;
-                public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
-            }
-
-            [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-            public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pprSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
-
-            [System.Runtime.InteropServices.DllImport("user32.dll")]
-            public static extern IntPtr GetDC(IntPtr hwnd);
-
-            [System.Runtime.InteropServices.DllImport("user32.dll")]
-            public static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
-
-            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-            public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
-
-            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-            public static extern bool DeleteDC(IntPtr hdc);
-
-            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-            public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
-
-            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-            public static extern bool DeleteObject(IntPtr obj);
-
-            [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-            public static extern IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFOHEADER info, uint usage, out IntPtr bits, IntPtr section, uint offset);
-
-            [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "RtlMoveMemory")]
-            public static extern void CopyMemory(IntPtr destination, IntPtr source, UIntPtr length);
-        }
-
-        /// <summary>Hears the mouse presses of the application while a ribbon has something open.</summary>
-        private sealed class OutsideClicks : IMessageFilter
-        {
-            private static readonly OutsideClicks Instance = new OutsideClicks();
-            private static readonly System.Collections.Generic.List<RibbonHost> Hosts = new System.Collections.Generic.List<RibbonHost>();
-
-            public static void Watch(RibbonHost host)
-            {
-                if (Hosts.Contains(host)) return;
-                if (Hosts.Count == 0) Application.AddMessageFilter(Instance);
-                Hosts.Add(host);
-            }
-
-            public static void Stop(RibbonHost host)
-            {
-                if (!Hosts.Remove(host)) return;
-                if (Hosts.Count == 0) Application.RemoveMessageFilter(Instance);
-            }
-
-            public bool PreFilterMessage(ref Message m)
-            {
-                const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207, WM_NCLBUTTONDOWN = 0x00A1, WM_NCRBUTTONDOWN = 0x00A4;
-                if (m.Msg == WM_LBUTTONDOWN || m.Msg == WM_RBUTTONDOWN || m.Msg == WM_MBUTTONDOWN || m.Msg == WM_NCLBUTTONDOWN || m.Msg == WM_NCRBUTTONDOWN)
-                    foreach (RibbonHost host in Hosts.ToList()) host.ClickedAt(m.HWnd);
-                return false;   // the click goes on
-            }
         }
     }
 }
