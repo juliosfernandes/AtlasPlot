@@ -119,6 +119,7 @@
     <Compile Include="Controls\DropDownButton.cs" />
     <Compile Include="Controls\ElementCollection.cs" />
     <Compile Include="Controls\FigureInspector.cs" />
+    <Compile Include="Controls\FigurePresenter.cs" />
     <Compile Include="Controls\FloatingWindow.cs" />
     <Compile Include="Controls\GridSplitter.cs" />
     <Compile Include="Controls\HoverPanel.cs" />

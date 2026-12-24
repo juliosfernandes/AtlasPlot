@@ -88,6 +88,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ShapeToolbar` | a button per shape tool of `axes.Shapes`, with undo, redo and delete | `AddTo(axes)`, `AddTool`, `Columns`, `Orientation`, `ButtonRect` | `ToolChosen` | PowerPoint's shapes gallery |
 | `NavigationPad` | joystick, arrows and zoom buttons | `AddTo(axes)` | — | — |
 | `OverviewNavigator` | a range window over an overview plot | `AddTo(main, overview)` | `RangeChanged` | range selector |
+| `FigurePresenter` | a whole figure, live, inside another | `Content`, `DpiScale` | — | — |
 | `StatusBar` | what is under the mouse, and items | `Items`, `ShowPointer` | — | StatusStrip |
 | `ColorRangeBar` | an interactive colorbar | `LowerValue`, `UpperValue`, `Colormap` | `RangeChanged` | colorbar |
 
