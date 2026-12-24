@@ -290,7 +290,7 @@ for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.0
 
 ## A window at another DPI
 
-On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, drawn here as a picture. The switch gives the scale back to the screen, here one at 125%. In a Windows Forms window, a FigureControl, a RibbonHost and a ControlHost follow the scale of the screen they are on (DpiScaleMode.Automatic) until you give one: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.
+On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, all of them working: a FigurePresenter shows a whole figure inside another, at the DpiScale you give it. The switch gives the scale back to the screen, here one at 125%. In a Windows Forms window, a FigureControl, a RibbonHost and a ControlHost follow the scale of the screen they are on (DpiScaleMode.Automatic) until you give one: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.
 
 <img src="../images/cookbook/applications-window-at-another-dpi.png" alt="A window at another DPI">
 
@@ -299,22 +299,34 @@ On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for e
 ```cs
 // the window: a ribbon, a panel of controls and two axes
 var window = new Figure();
-RibbonTab home = window.Add(new Ribbon(), DockPlacement.Top).AddTab("Home");
-RibbonGroup view = home.AddGroup("View");
-view.AddLarge(new FigureCommand("Fit", null, FitIcon));
-view.AddMedium(new FigureCommand("Zoom in", null));
-view.AddMedium(new FigureCommand("Zoom out", null));
-var panel = window.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 190));
-panel.Add(new ComboBox("Solid", "Dashed", "Dotted") { SelectedIndex = 0 });
-panel.Add(new CalendarDatePicker(new DateTime(2026, 3, 14)) { CustomDateFormatString = "yyyy-MM-dd" });
-panel.Add(new ToggleSwitch("Grid", true));
-panel.Add(new Button("Apply"));
 GridSpec grid = window.Grid(1, 2);
-window.AddAxes2D(grid[0, 0]).Plot.Add.ScatterLine(SampleData.Linspace(0, 199, 200), SampleData.Sin(200, amplitude: 3));
+Axes2D axes = window.AddAxes2D(grid[0, 0]);
+var line = axes.Plot.Add.ScatterLine(SampleData.Linspace(0, 199, 200), SampleData.Sin(200, amplitude: 3));
 window.AddAxes3D(grid[0, 1]).Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 30, 30);
 
-// its picture, and the scale of the screen it is on
-var screen = figure.Add(new WindowPicture(window) { DpiScale = 1.5f });
+RibbonGroup view = window.Add(new Ribbon(), DockPlacement.Top).AddTab("Home").AddGroup("View");
+view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); }, FitIcon));
+view.AddMedium(new FigureCommand("Zoom in", () => { axes.Plot.Axes.ZoomIn(1.25, 1.25); axes.Invalidate(); }));
+view.AddMedium(new FigureCommand("Zoom out", () => { axes.Plot.Axes.ZoomOut(1.25, 1.25); axes.Invalidate(); }));
+
+var panel = window.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 190));
+var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
+var pattern = new ComboBox("Solid", "Dashed", "Dotted") { SelectedIndex = 0 };
+pattern.SelectionChanged += (sender, e) => { line.LinePattern = patterns[pattern.SelectedIndex]; axes.Invalidate(); };
+var color = new ColorPicker(null, line.Color);
+color.ColorChanged += (sender, e) => { line.Color = color.Color; axes.Invalidate(); };
+var lines = new ToggleSwitch("Grid", true);
+lines.IsCheckedChanged += (sender, e) => { axes.Plot.Grid.IsVisible = lines.IsChecked == true; axes.Invalidate(); };
+var width = new Slider("Width", 1, 8, 2);
+width.ValueChanged += (sender, e) => { line.LineWidth = (float)width.Value; axes.Invalidate(); };
+line.LineWidth = 2;
+panel.Add(pattern);
+panel.Add(color);
+panel.Add(lines);
+panel.Add(width);
+
+// the window as a screen at that scale shows it
+var screen = figure.Add(new FigurePresenter(window) { DpiScale = 1.5f });
 var scale = new Slider("DPI scale", 75, 250, 150) { TickFrequency = 5, ValueFormat = "0' %'", Margin = 8 };
 scale.ValueChanged += (sender, e) => screen.DpiScale = (float)scale.Value / 100;
 var automatic = new ToggleSwitch("Automatic") { Margin = 8 };
