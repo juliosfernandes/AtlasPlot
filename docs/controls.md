@@ -115,6 +115,7 @@ Add it to the form after the controls that fill the rest, so it docks above them
 // its menus and galleries open over the tree and the figure under it. Ctrl+F1, a double click on a tab or the button at
 // the right of the tabs minimizes it; the controls under it move up.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -189,10 +190,16 @@ namespace AtlasPlot.Examples.RibbonHost
                 new MenuItem("Dashed", () => { signal.LineStyle.Pattern = ScottPlot.LinePattern.Dashed; axes.Invalidate(); }),
                 new MenuItem("Dotted", () => { signal.LineStyle.Pattern = ScottPlot.LinePattern.Dotted; axes.Invalidate(); }));
             colors = line.AddGallery("Color");
-            foreach (string name in new[] { "Blue", "Orange", "Green", "Red", "Purple", "Brown", "Pink", "Gray" })
+            var swatches = new Dictionary<string, ScottPlot.Color>
             {
-                ScottPlot.Color color = Xml.ValueParsers.ParseColor(name);
-                RibbonGalleryItem item = colors.Add(name, (canvas, r) =>
+                { "Blue", ScottPlot.Colors.Blue }, { "Orange", ScottPlot.Colors.Orange }, { "Green", ScottPlot.Colors.Green },
+                { "Red", ScottPlot.Colors.Red }, { "Purple", ScottPlot.Colors.Purple }, { "Brown", ScottPlot.Colors.Brown },
+                { "Pink", ScottPlot.Colors.Pink }, { "Gray", ScottPlot.Colors.Gray },
+            };
+            foreach (KeyValuePair<string, ScottPlot.Color> swatch in swatches)
+            {
+                ScottPlot.Color color = swatch.Value;
+                RibbonGalleryItem item = colors.Add(swatch.Key, (canvas, r) =>
                 {
                     using (var paint = new SkiaSharp.SKPaint { Color = color.ToSKColor(), IsAntialias = true })
                         canvas.DrawRoundRect(r, 3, 3, paint);

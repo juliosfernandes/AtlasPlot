@@ -575,4 +575,4 @@ for (int i = 0; i < 12; i++) input.Process(new AtlasPlot.Interactivity.UserActio
 
 ---
 
-← [Quickstart](quickstart.md) · [Cookbook index](README.md) · [Polar axes](polar.md) →
+← [2D plots](2d-plots.md) · [Cookbook index](README.md) · [Polar axes](polar.md) →
