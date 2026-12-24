@@ -25,6 +25,7 @@ Recipes on this page:
 - [The figure as a tree](#controls-figure-tree)
 - [Plus and minus boxes, and lines](#controls-tree-lines)
 - [The selection of a tree](#controls-tree-selection)
+- [Many rows and columns](#controls-many-columns)
 - [Show a node of a tree](#controls-show-node)
 - [A file explorer](#controls-file-explorer)
 - [Resize the columns](#controls-resize-columns)
@@ -782,6 +783,36 @@ figure.Add(status, new FigureRect(0.03, 0.58, 0.9, 0.08));
 figure.Add(clear, new FigureRect(0.6, 0.05, 0.2, 0.08));
 figure.Add(hide, new FigureRect(0.6, 0.17, 0.36, 0.08));
 figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
+```
+
+<a id="controls-many-columns"></a>
+
+## Many rows and columns
+
+Columns that do not fit scroll sideways: with the bar at the bottom, Shift and the wheel, a drag on the rows, or from code (HorizontalScrollOffset, or ScrollIntoView with an item and a column). FrozenColumnCount keeps the first columns in place. Only the cells in sight are drawn, so thousands of rows and columns take no longer than a few. After changing the Items of a node directly (not with Add), call Invalidate, which makes the list of open nodes again. Here 200 stations of 24 readings and 365 columns, scrolled to March 1.
+
+<img src="../images/cookbook/controls-many-columns.png" alt="Many rows and columns">
+
+<sub>[PNG](../images/cookbook/controls-many-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ManyColumns`</sub>
+
+```cs
+var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true, FrozenColumnCount = 1 };
+tree.Columns.Add(new DataGridColumn("Station", 150));
+var day = new DateTime(2026, 1, 1);
+for (int d = 0; d < 365; d++) tree.Columns.Add(new DataGridColumn(day.AddDays(d).ToString("MM/dd"), 64, alignRight: true));
+for (int s = 1; s <= 200; s++)
+{
+    ViewItem station = tree.Add("Station " + s);
+    for (int h = 0; h < 24; h++)
+    {
+        var values = new string[365];
+        for (int d = 0; d < 365; d++) values[d] = ((s * 7 + h * 3 + d) % 40).ToString();
+        station.Add(h.ToString("00") + ":00", values);
+    }
+}
+tree.ExpandAll();
+figure.Add(tree, new FigureRect(0.03, 0.05, 0.94, 0.9));
+tree.ScrollIntoView(tree.Items[99].Items[12], tree.Columns[60]);
 ```
 
 <a id="controls-show-node"></a>
