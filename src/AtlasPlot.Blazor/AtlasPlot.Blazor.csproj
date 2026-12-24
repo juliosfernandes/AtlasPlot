@@ -12,7 +12,19 @@
     <RootNamespace>AtlasPlot.Blazor</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>CS1591;CS1573;CS1574;CS1734;CS0419</WarningsAsErrors>
+    <!-- the NuGet package (nuget/pack.ps1) -->
+    <Description>The Blazor WebAssembly component for AtlasPlot figures: FigureView, 3D axes on the GPU with WebGL2 and the rest drawn by Skia. The application needs the wasm-tools workload.</Description>
+    <PackageTags>plot chart 3d blazor webassembly webgl atlasplot</PackageTags>
+    <Authors>juliosfernandes</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/juliosfernandes/AtlasPlot</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/juliosfernandes/AtlasPlot.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\nuget\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <SupportedPlatform Include="browser" />

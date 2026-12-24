@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packed by nuget/pack.ps1, from the root of the repository. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata minClientVersion="3.3.0">
+    <id>AtlasPlot.OpenGL</id>
+    <version>$version$</version>
+    <title>AtlasPlot.OpenGL</title>
+    <authors>juliosfernandes</authors>
+    <description>OpenGL drawing for AtlasPlot figures: 3D axes on the GPU, composited with the rest of the figure. The controls bring it along; reference it to draw a figure in an OpenGL context of your own.</description>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/juliosfernandes/AtlasPlot</projectUrl>
+    <repository type="git" url="https://github.com/juliosfernandes/AtlasPlot.git" commit="$commit$" />
+    <readme>README.md</readme>
+    <tags>plot 3d opengl atlasplot</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.6.1">
+        <dependency id="AtlasPlot" version="[$version$]" />
+      </group>
+      <group targetFramework=".NETStandard2.0">
+        <dependency id="AtlasPlot" version="[$version$]" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="src\AtlasPlot.OpenGL\bin\Release\AtlasPlot.OpenGL.dll" target="lib\net461" />
+    <file src="src\AtlasPlot.OpenGL\bin\Release\AtlasPlot.OpenGL.xml" target="lib\net461" />
+    <file src="src\AtlasPlot.OpenGL\bin.std\Release\AtlasPlot.OpenGL.dll" target="lib\netstandard2.0" />
+    <file src="src\AtlasPlot.OpenGL\bin.std\Release\AtlasPlot.OpenGL.xml" target="lib\netstandard2.0" />
+    <file src="nuget\README.md" target="" />
+  </files>
+</package>

@@ -12,7 +12,19 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>CS1591;CS1573;CS1574;CS1734;CS0419</WarningsAsErrors>
     <Nullable>disable</Nullable>
+    <!-- the NuGet package (nuget/pack.ps1) -->
+    <Description>The Avalonia 11 control for AtlasPlot figures (Windows, Linux, macOS): FigureView, drawn with OpenGL or Skia.</Description>
+    <PackageTags>plot chart 3d avalonia control atlasplot</PackageTags>
+    <Authors>juliosfernandes</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/juliosfernandes/AtlasPlot</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/juliosfernandes/AtlasPlot.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\nuget\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AtlasPlot\AtlasPlot.Standard.csproj" />
