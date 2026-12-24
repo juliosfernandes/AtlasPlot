@@ -25,6 +25,7 @@ Recipes on this page:
 - [The figure as a tree](#controls-figure-tree)
 - [Plus and minus boxes, and lines](#controls-tree-lines)
 - [The selection of a tree](#controls-tree-selection)
+- [Show a node of a tree](#controls-show-node)
 - [A file explorer](#controls-file-explorer)
 - [Resize the columns](#controls-resize-columns)
 - [Choices: segmented, combo box, radio](#controls-choices)
@@ -781,6 +782,37 @@ figure.Add(status, new FigureRect(0.03, 0.58, 0.9, 0.08));
 figure.Add(clear, new FigureRect(0.6, 0.05, 0.2, 0.08));
 figure.Add(hide, new FigureRect(0.6, 0.17, 0.36, 0.08));
 figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
+```
+
+<a id="controls-show-node"></a>
+
+## Show a node of a tree
+
+ScrollIntoView makes a node visible, as EnsureVisible in Windows Forms: it expands the closed parents (ItemExpanded is raised for each) and scrolls as little as needed, leaving the selection alone. Setting SelectedItem does the same and selects the node. Here every node was closed, and the button's click showed and selected Sensor 7 of Station 12.
+
+<img src="../images/cookbook/controls-show-node.png" alt="Show a node of a tree">
+
+<sub>[PNG](../images/cookbook/controls-show-node.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ShowNode`</sub>
+
+```cs
+var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
+for (int s = 1; s <= 20; s++)
+{
+    ViewItem station = tree.Add("Station " + s);
+    for (int k = 1; k <= 9; k++) station.Add("Sensor " + k);
+}
+ViewItem wanted = tree.Items[11].Items[6];
+
+var show = new Button("Show");
+show.Click += (sender, e) => tree.ScrollIntoView(wanted);
+var select = new Button("Show and select");
+select.Click += (sender, e) => tree.SelectedItem = wanted;
+figure.Add(tree, new FigureRect(0.03, 0.05, 0.5, 0.7));
+figure.Add(show, new FigureRect(0.6, 0.05, 0.34, 0.08));
+figure.Add(select, new FigureRect(0.6, 0.17, 0.34, 0.08));
+
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+Simulate.Click(figure.Input, Center(select.LastRect));
 ```
 
 <a id="controls-file-explorer"></a>
