@@ -133,12 +133,12 @@ namespace AtlasPlot.Cookbook.Pages
             SvgIcon icon = IconSource.FromSvg(folder);
             Color back = Color.FromHex("#d97706"), front = Color.FromHex("#fbbf24");
 
-            var panel = figure.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }, new FigureRect(0.05, 0.08, 0.9, 0.3));
+            int count = 0;
             Func<IconSource, string, Button> add = (source, text) =>
             {
-                var button = new Button(source, text) { IconPlacement = IconPlacement.Top, IconSize = 56 };
-                panel.Add(button);
-                return button;
+                var place = new FigureRect(0.05 + 0.31 * (count % 3), 0.05 + 0.31 * (count / 3), 0.28, 0.28);
+                count++;
+                return figure.Add(new Button(source, text) { IconPlacement = IconPlacement.Top, IconSize = 56 }, place);
             };
             Button picked = add(icon, "Picked");
             add(icon, "Original");
@@ -146,7 +146,7 @@ namespace AtlasPlot.Cookbook.Pages
             add(icon.WithStyle(".mark { stroke: #dc2626; stroke-width: 3 }"), "WithStyle");
             add(icon.WithStyle(".mark { display: none }"), "Hidden mark");
 
-            var picker = figure.Add(new ColorPicker("Color", Color.FromHex("#16a34a")), new FigureRect(0.05, 0.45, 0.32, 0.1));
+            var picker = figure.Add(new ColorPicker("Color", Color.FromHex("#16a34a")), new FigureRect(0.05, 0.7, 0.45, 0.1));
             Action apply = () => picked.Icon = icon.WithColor(front, picker.Color).WithColor(back, picker.Color.Darken(0.25));
             picker.ColorChanged += (sender, e) => apply();
             apply();
@@ -161,16 +161,14 @@ namespace AtlasPlot.Cookbook.Pages
                 + "<path d='" + mark + "' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>");
             IconSource plus = badge("#16a34a", "M12 7v10M7 12h10"), warning = badge("#dc2626", "M12 6.5v6M12 17v.1"), check = badge("#2563eb", "M7.5 12.5l3 3 6-6.5");
 
-            var panel = figure.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }, new FigureRect(0.05, 0.08, 0.9, 0.28));
-            var first = new Button(folder.WithOverlay(plus), "New") { IconPlacement = IconPlacement.Top, IconSize = 52 };
-            panel.Add(first);
-            panel.Add(new Button(save.WithOverlay(warning), "Not saved") { IconPlacement = IconPlacement.Top, IconSize = 52 });
-            panel.Add(new Button(gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f), "Ready") { IconPlacement = IconPlacement.Top, IconSize = 52, Style = ControlStyle.Dark() });
-            panel.Add(new Button(save.WithOverlay(warning), "Disabled") { IconPlacement = IconPlacement.Top, IconSize = 52, IsEnabled = false });
+            var first = figure.Add(new Button(folder.WithOverlay(plus), "New") { IconPlacement = IconPlacement.Top, IconSize = 52 }, new FigureRect(0.05, 0.05, 0.28, 0.28));
+            figure.Add(new Button(save.WithOverlay(warning), "Not saved") { IconPlacement = IconPlacement.Top, IconSize = 52 }, new FigureRect(0.36, 0.05, 0.28, 0.28));
+            figure.Add(new Button(save.WithOverlay(warning), "Disabled") { IconPlacement = IconPlacement.Top, IconSize = 52, IsEnabled = false }, new FigureRect(0.67, 0.05, 0.28, 0.28));
+            figure.Add(new Button(gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f), "Ready") { IconPlacement = IconPlacement.Top, IconSize = 52, Style = ControlStyle.Dark() }, new FigureRect(0.05, 0.36, 0.28, 0.28));
 
             var corners = new[] { ScottPlot.Alignment.LowerRight, ScottPlot.Alignment.UpperRight, ScottPlot.Alignment.UpperLeft, ScottPlot.Alignment.LowerLeft };
-            var corner = figure.Add(new ComboBox(corners.Select(c => c.ToString()).ToArray()) { SelectedIndex = 0 }, new FigureRect(0.05, 0.44, 0.3, 0.09));
-            var size = figure.Add(new Slider("Size", 0.2, 1, 0.5), new FigureRect(0.4, 0.42, 0.4, 0.12));
+            var corner = figure.Add(new ComboBox(corners.Select(c => c.ToString()).ToArray()) { SelectedIndex = 0 }, new FigureRect(0.05, 0.7, 0.35, 0.1));
+            var size = figure.Add(new Slider("Size", 0.2, 1, 0.5), new FigureRect(0.45, 0.7, 0.5, 0.1));
             Action apply = () => first.Icon = folder.WithOverlay(plus, corners[Math.Max(0, corner.SelectedIndex)], (float)size.Value);
             corner.SelectionChanged += (sender, e) => apply();
             size.ValueChanged += (sender, e) => apply();
