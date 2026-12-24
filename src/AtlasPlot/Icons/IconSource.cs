@@ -53,8 +53,9 @@ namespace AtlasPlot.Icons
 
         /// <summary>
         /// How it fills the rectangle a control gives it: <see cref="Stretch.Uniform"/> (default) scales it to fit;
-        /// <see cref="Stretch.None"/> draws a PNG at its own size, a pixel of the image on a pixel of the screen, sharp
-        /// (set the control's IconSize to the image's size for the control to make room for exactly that).
+        /// <see cref="Stretch.None"/> draws a PNG at its own size, as Avalonia: its pixels in the figure's units, so on a
+        /// screen at 100 % a pixel of the image on a pixel of the screen, sharp (set the control's IconSize to the image's
+        /// size for the control to make room for exactly that).
         /// </summary>
         public Stretch Stretch { get; set; } = Stretch.Uniform;
 
@@ -107,14 +108,14 @@ namespace AtlasPlot.Icons
                 case Stretch.None:
                     if (natural.Width > 0 && natural.Height > 0)
                     {
-                        // a pixel of the icon on a pixel of the screen: its size divided by the canvas's scale, its corner
-                        // on a whole pixel, so a PNG stays sharp
+                        // its own size in the figure's units, as Avalonia (on a screen at 100 %, a pixel of the PNG on a
+                        // pixel of the screen), its corner on a whole pixel of the screen, so it stays sharp
                         SKMatrix m = canvas.TotalMatrix;
                         float sx = (float)Math.Sqrt(m.ScaleX * m.ScaleX + m.SkewY * m.SkewY), sy = (float)Math.Sqrt(m.ScaleY * m.ScaleY + m.SkewX * m.SkewX);
                         if (sx <= 0) sx = 1;
                         if (sy <= 0) sy = 1;
-                        w = natural.Width / sx;
-                        h = natural.Height / sy;
+                        w = natural.Width;
+                        h = natural.Height;
                         SKPoint corner = new SKPoint(rect.MidX - w / 2, rect.MidY - h / 2);
                         if (m.SkewX == 0 && m.SkewY == 0)
                         {
@@ -274,8 +275,10 @@ namespace AtlasPlot.Icons
         private void DrawImage(SKCanvas canvas, SKImage image, SKRect rect, Color color)
         {
             if (image == null) return;
-            // at its own size, its pixels are copied as they are: no smoothing
-            bool exact = Stretch == Stretch.None;
+            // a pixel of the image on a pixel of the screen: copied as it is, no smoothing
+            SKMatrix m = canvas.TotalMatrix;
+            bool exact = Stretch == Stretch.None && m.SkewX == 0 && m.SkewY == 0
+                && Math.Abs(m.ScaleX * rect.Width - image.Width) < 0.01f && Math.Abs(m.ScaleY * rect.Height - image.Height) < 0.01f;
             using (var paint = new SKPaint { FilterQuality = exact ? SKFilterQuality.None : SKFilterQuality.High, IsAntialias = !exact })
             {
                 if (Monochrome) paint.ColorFilter = SKColorFilter.CreateBlendMode(Sk(color), SKBlendMode.SrcIn);

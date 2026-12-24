@@ -181,7 +181,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
         }
 
-        [Recipe("PNG icons at their own size (Stretch)", "IconSource.Stretch says how an icon fills the room a control gives it, as Avalonia's Stretch: Uniform (the default) scales it to fit, keeping its proportions; None draws an image at its own size, a pixel of the PNG on a pixel of the screen, sharp, centered and cut at the room; Fill stretches it; UniformToFill covers the room and is cut. Here a 16 × 16 pixel image on buttons of 40 pixels: scaled (blurred), at its own size (sharp), stretched and covering. Set IconSize to the image's size for the control to make room for exactly that.")]
+        [Recipe("PNG icons at their own size (Stretch)", "IconSource.Stretch says how an icon fills the room a control gives it, as Avalonia's Stretch: Uniform (the default) scales it to fit, keeping its proportions; None draws an image at its own size, as Avalonia: its pixels in the figure's units, so a pixel of the PNG on a pixel of the screen at 100 %, sharp, centered and cut at the room; Fill stretches it; UniformToFill covers the room and is cut. Here a 16 × 16 pixel image on buttons of 40 units: scaled (blurred), at its own size, stretched and covering. Set IconSize to the image's size for the control to make room for exactly that.")]
         public static void IconStretch(Figure figure)
         {
             // a 16 × 16 pixel picture: a little house
