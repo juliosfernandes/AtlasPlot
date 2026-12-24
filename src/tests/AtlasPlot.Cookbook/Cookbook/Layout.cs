@@ -75,6 +75,27 @@ namespace AtlasPlot.Cookbook.Pages
             inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
         }
 
+        [Recipe("Light and heavy plots in one figure", "The controls draw again only what changed: panning one axes, or a button lighting up, leaves the others as they are, so heavy and light plots can share a figure. AtlasPlot does not watch your data: after changing it, call Invalidate() on that axes alone.")]
+        public static void LightAndHeavy(Figure figure)
+        {
+            GridSpec grid = figure.Grid(1, 2);
+            Axes2D heavy = figure.AddAxes2D(grid[0, 0]);
+            heavy.Plot.Add.Signal(SampleData.Sin(200000));
+
+            double[] levels = { 3, 5, 2, 4 };
+            Axes2D light = figure.AddAxes2D(grid[0, 1]);
+            light.Plot.Add.Bars(levels);
+
+            var button = figure.Add(new Button("Next"), new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right) { Parent = light, Width = 60, Height = 26 });
+            button.Click += (sender, e) =>
+            {
+                light.Plot.Clear();
+                System.Array.Reverse(levels);
+                light.Plot.Add.Bars(levels);
+                light.Invalidate();   // your data changed: draw this axes again
+            };
+        }
+
         [Recipe("Subplots and insets of every kind", "2D and 3D axes in a grid with insets both ways: a 3D inset over a 2D signal, a 2D inset over a 3D surface, and a race car lapping Interlagos with its player bar over that cell. In a FigureControl all of it is interactive at once; the demo opens on this figure.")]
         public static void InsetsBothWays(Figure figure)
         {
