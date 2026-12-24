@@ -665,9 +665,9 @@ namespace AtlasPlot.Avalonia.Tests
             // how many pixels of the row a quarter of the way down have the color
             Func<ScottPlot.Color, int> count = color =>
             {
-                using (SkiaSharp.SKImage image = FigureExport.GetImage(figure, 400, 200, 1))
+                using (SkiaSharp.SKImage image = FigureExport.GetImage(figure, 640, 480, 1))
                 using (SkiaSharp.SKBitmap b = SkiaSharp.SKBitmap.FromImage(image))
-                    return Enumerable.Range(0, 400).Count(x => { SkiaSharp.SKColor c = b.GetPixel(x, 50); return c.Red == color.R && c.Green == color.G && c.Blue == color.B; });
+                    return Enumerable.Range(0, 640).Count(x => { SkiaSharp.SKColor c = b.GetPixel(x, 50); return c.Red == color.R && c.Green == color.G && c.Blue == color.B; });
             };
             Check(count(splitter.Style.LineColor) == 6, "the default, 6 pixels (" + count(splitter.Style.LineColor) + ")");
             var red = new ScottPlot.Color(200, 10, 10);
@@ -678,7 +678,7 @@ namespace AtlasPlot.Avalonia.Tests
             Check(count(blue) == 4 && count(red) == 0, "another under the mouse, wherever it is on the bar (" + count(blue) + ")");
             Pixel at = splitter.LastRect.Center;
             Simulate.Drag(figure.Input, at, new Pixel(at.X + 50, at.Y));
-            figure.Layout(400, 200);
+            figure.Layout(640, 480);
             Check(Math.Abs(splitter.LastRect.Center.X - at.X - 50) < 1.5, "it is dragged as before");
 
             SplitterStyle own = splitter.Style;
@@ -687,7 +687,7 @@ namespace AtlasPlot.Avalonia.Tests
             var other = new GridSplitter();
             Grid.SetColumn(other, 1);
             root.Children.Add(other);
-            figure.ApplyWidgetTheme(WidgetTheme.Dark);
+            figure.Theme = Theme.Dark();
             Check(other.Style.LineColor.Equals(SplitterStyle.Dark().LineColor) && splitter.Style.LineColor.Equals(blue), "the dark theme, but for a style set by hand");
         }
 
