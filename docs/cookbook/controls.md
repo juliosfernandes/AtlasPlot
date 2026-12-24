@@ -14,6 +14,7 @@ Recipes on this page:
 - [Check boxes and radio buttons](#controls-check-boxes-and-radio-buttons)
 - [Sliders](#controls-sliders)
 - [A drawn context menu](#controls-drawn-context-menu)
+- [A list with no room below](#controls-list-with-no-room-below)
 - [A menu bar and a dropdown](#controls-menu-bar-and-dropdown)
 - [Menu bars on any side](#controls-menu-bars-on-sides)
 - [A settings panel on hover](#controls-settings-panel)
@@ -368,6 +369,28 @@ Simulate.RightClick(input, new Pixel(200, 140));
 ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
 Simulate.Move(input, Center(popup.ItemRect("Line color")));   // opens the submenu
 Simulate.Move(input, Center(popup.ItemRect("Red")));
+```
+
+<a id="controls-list-with-no-room-below"></a>
+
+## A list with no room below
+
+The list of a ComboBox opens below its box, or above it where there is no room, as here, and scrolls when it is taller than the figure. In a Windows Forms window, figureControl.AllowPopupsOutside = true lets the lists and menus of a figure open past the edges of the window instead, as native ones do.
+
+<img src="../images/cookbook/controls-list-with-no-room-below.png" alt="A list with no room below">
+
+<sub>[PNG](../images/cookbook/controls-list-with-no-room-below.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithNoRoomBelow`</sub>
+
+```cs
+Axes2D axes = figure.Add(new Axes2D(), new FigureRect(0, 0, 1, 0.88));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var width = new ComboBox("Hairline", "Thin", "Medium", "Thick") { SelectedItem = "Medium" };
+width.SelectionChanged += (sender, e) => { line.LineWidth = 1 + 2 * width.SelectedIndex; axes.Invalidate(); };
+line.LineWidth = 1 + 2 * width.SelectedIndex;
+figure.Add(width, AnchorPlacement.BottomLeft(120, 30));
+
+Simulate.Move(figure.Input, new Pixel(300, 200));   // the first action lays the figure out: the box has its place
+width.IsDropDownOpen = true;
 ```
 
 <a id="controls-menu-bar-and-dropdown"></a>
