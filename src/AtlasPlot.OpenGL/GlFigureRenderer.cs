@@ -19,7 +19,13 @@ namespace AtlasPlot.OpenGL
     {
         private readonly Func<string, IntPtr> getProcAddress;
         private readonly Dictionary<Axes3D, AxesTarget> axesTargets = new Dictionary<Axes3D, AxesTarget>();
-        private readonly List<int> layerTextures = new List<int>();
+        private readonly List<Layer> layers = new List<Layer>();
+        private readonly KeptLayout kept = new KeptLayout();
+        private bool keptValid, followed;
+        private Figure keptFigure;
+        private string keptTitle;
+        private int keptWidth, keptHeight;
+        private float keptScale, keptLayerScale;
         private ShaderProgram composite;
         private int vertexArray, vertexBuffer;
         private byte[] layerPixels;
@@ -52,7 +58,7 @@ namespace AtlasPlot.OpenGL
 
         /// <summary>
         /// Device pixels per figure pixel (default 1). The figure is laid out in figure pixels (<c>width</c> ×
-        /// <c>height</c> of <see cref="Render"/>, the size of text and lines), and drawn into a framebuffer that many
+        /// <c>height</c> of <see cref="Render(Figure, int, int, int)"/>, the size of text and lines), and drawn into a framebuffer that many
         /// times larger: a phone screen (window.devicePixelRatio 2 to 3) shows it sharp, with the 3D axes multisampled
         /// at the full resolution.
         /// </summary>
@@ -68,6 +74,12 @@ namespace AtlasPlot.OpenGL
         /// <summary>Number of Skia layers drawn in the last frame (the parts of the figure between 3D axes).</summary>
         public int LastLayerCount { get; private set; }
 
+        /// <summary>3D axes drawn in the last frame; the others were shown from their textures.</summary>
+        public int LastAxes3DDrawn { get; private set; }
+
+        /// <summary>Device pixels drawn by Skia and uploaded in the last frame, in every layer: 0 when no layer changed.</summary>
+        public long LastLayerPixels { get; private set; }
+
         /// <summary>
         /// Draws <paramref name="figure"/> at <paramref name="width"/> × <paramref name="height"/> figure pixels into
         /// <paramref name="targetFramebuffer"/> (0: the window), whose size is that times <see cref="PixelScale"/>.
@@ -75,6 +87,60 @@ namespace AtlasPlot.OpenGL
         public void Render(Figure figure, int width, int height, int targetFramebuffer = 0)
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
+            Render(figure, null, width, height, targetFramebuffer);
+        }
+
+        /// <summary>
+        /// Draws a frame of the figure <paramref name="host"/> shows, as <see cref="Render(Figure, int, int, int)"/>, but only
+        /// what changed since the last frame it drew with this renderer (<see cref="FigureElement.Invalidate"/>): the 3D axes
+        /// that did not change are shown from their textures, and in the Skia layers only the regions that changed are
+        /// drawn and uploaded. Everything after <see cref="Figure.Invalidate()"/>, a new size or a new layout, and always
+        /// with <see cref="Figure.PartialRedraws"/> off.
+        /// </summary>
+        public void Render(Interactivity.FigureHost host, int width, int height, int targetFramebuffer = 0)
+        {
+            if (host == null) throw new ArgumentNullException(nameof(host));
+            if (width < 1 || height < 1) return;
+            Render(host.Figure, host.TakeFrameDamage(), width, height, targetFramebuffer);
+            FollowMoved(host.Figure);
+        }
+
+        // drawing an axes can move another (code of yours that listens to its limits): one more frame draws it
+        private void FollowMoved(Figure figure)
+        {
+            var moved = new HashSet<FigureElement>();
+            if (figure.PartialRedraws) AddMoved(moved);
+            bool ask = moved.Count > 0 && !followed;   // once: two axes that move each other would draw forever
+            followed = ask;
+            if (ask) foreach (FigureElement e in moved) figure.Invalidate(e);
+        }
+
+        private void AddMoved(HashSet<FigureElement> changed)
+        {
+            foreach (Layer layer in layers) layer.Pictures.AddMoved(changed);
+            foreach (KeyValuePair<Axes3D, AxesTarget> pair in axesTargets)
+                if (pair.Value.Stamp != pair.Key.ViewStamp) changed.Add(pair.Key);
+        }
+
+        // what a frame must draw again (and where the rectangle of a drag was), or null: everything
+        private HashSet<FigureElement> Changed(Figure figure, FrameDamage damage, IReadOnlyList<ElementLayout> layout, int width, int height,
+                                               Dictionary<FigureElement, SKRect> left)
+        {
+            if (damage == null || damage.IsAll || !keptValid || keptFigure != figure || keptTitle != figure.Title
+                || keptWidth != width || keptHeight != height || keptScale != Scale || keptLayerScale != LayerScale) return null;
+            var changed = new HashSet<FigureElement>(damage.Elements);
+            if (!kept.Matches(layout, changed, left)) return null;
+            AddMoved(changed);
+            foreach (Layer layer in layers) layer.Pictures.AddUnsettled(changed);
+            // the caret of the text being edited is drawn with it: it may have blinked
+            var edited = figure.Input.KeyboardFocus as FigureElement;
+            if (edited is IFrameOverlay) changed.Add(edited);
+            KeptLayout.AddFrosted(layout, changed);
+            return changed;
+        }
+
+        private void Render(Figure figure, FrameDamage damage, int width, int height, int targetFramebuffer)
+        {
             if (width < 1 || height < 1) return;
             EnsureLoaded();
             GlFrameProfile profile = GlFrameProfile.Current;
@@ -97,6 +163,13 @@ namespace AtlasPlot.OpenGL
             }
             if (profile != null) profile.Layout += GlFrameProfile.Since(frameStart);
 
+            var left = new Dictionary<FigureElement, SKRect>();
+            HashSet<FigureElement> changed = Changed(figure, damage, layout, width, height, left);
+            bool record = damage != null && figure.PartialRedraws;
+            keptValid = false;   // until the frame is done: one that fails is drawn whole the next time
+            LastAxes3DDrawn = 0;
+            LastLayerPixels = 0;
+
             // 3D axes first, each into its own framebuffer (they bind their own framebuffers and state)
             var used = new HashSet<Axes3D>();
             foreach (ElementLayout item in layout)
@@ -108,11 +181,14 @@ namespace AtlasPlot.OpenGL
                 PixelRect visible = Snap(Intersect(item.Rect, item.Clip), width, height);
                 if (visible.Width < 1 || visible.Height < 1) continue;   // scrolled away: not drawn
                 AxesTarget target;
-                if (!axesTargets.TryGetValue(axes, out target)) axesTargets[axes] = target = new AxesTarget(Samples);
+                used.Add(axes);
+                bool isNew = !axesTargets.TryGetValue(axes, out target);
+                if (!isNew && changed != null && !changed.Contains(axes)) continue;   // its texture still shows it
+                if (isNew) axesTargets[axes] = target = new AxesTarget(Samples);
                 long start = GlFrameProfile.Now();
                 target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height, Scale);
                 if (profile != null) profile.Axes3D += GlFrameProfile.Since(start);
-                used.Add(axes);
+                LastAxes3DDrawn++;
             }
             foreach (Axes3D gone in new List<Axes3D>(axesTargets.Keys))
                 if (!used.Contains(gone)) { axesTargets[gone].Dispose(); axesTargets.Remove(gone); }
@@ -136,7 +212,7 @@ namespace AtlasPlot.OpenGL
             {
                 var axes = item.Element as Axes3D;
                 if (axes == null) { run.Add(item); continue; }
-                if (run.Count > 0 || title) DrawLayer(figure, width, height, run, title, layer++);
+                if (run.Count > 0 || title) DrawLayer(figure, width, height, run, title, layer++, changed, left, record);
                 run.Clear();
                 title = false;
                 AxesTarget target;
@@ -152,8 +228,21 @@ namespace AtlasPlot.OpenGL
                     GL.Disable(EnableCap.ScissorTest);
                 }
             }
-            if (run.Count > 0 || title) DrawLayer(figure, width, height, run, title, layer++);
+            if (run.Count > 0 || title) DrawLayer(figure, width, height, run, title, layer++, changed, left, record);
             LastLayerCount = layer;
+            for (int i = layers.Count - 1; i >= layer; i--) { layers[i].Dispose(); layers.RemoveAt(i); }   // not used any more
+            if (record)
+            {
+                kept.Keep(layout);
+                keptFigure = figure;
+                keptTitle = figure.Title;
+                keptWidth = width;
+                keptHeight = height;
+                keptScale = Scale;
+                keptLayerScale = LayerScale;
+                keptValid = true;
+            }
+            else { kept.Clear(); keptFigure = null; }
             GL.BindVertexArray(0);
             GL.UseProgram(0);
             if (profile != null) EndProfile(profile, frameStart, drawCalls, uniformCalls);
@@ -188,37 +277,67 @@ namespace AtlasPlot.OpenGL
             profile.Frames++;
         }
 
-        // the elements between two 3D axes (and the title), drawn by Skia into a transparent layer, shown as a texture
-        private void DrawLayer(Figure figure, int width, int height, List<ElementLayout> elements, bool title, int index)
+        // the elements between two 3D axes (and the title), drawn by Skia into a transparent layer, shown as a texture:
+        // all of it, or the regions of what changed
+        private void DrawLayer(Figure figure, int width, int height, List<ElementLayout> elements, bool title, int index,
+                               HashSet<FigureElement> changed, Dictionary<FigureElement, SKRect> left, bool record)
         {
             // the layer at its own resolution (LayerScale), drawn in figure pixels
             float scale = LayerScale > 0 ? LayerScale : Scale;
             int lw = Device(width, scale), lh = Device(height, scale);
-            var info = new SKImageInfo(lw, lh, SKColorType.Rgba8888, SKAlphaType.Premul);
+            while (layers.Count <= index) layers.Add(new Layer());
+            Layer layer = layers[index];
+            if (changed == null || layer.Texture == 0 || layer.Width != lw || layer.Height != lh)
+            {
+                layer.Pictures.Clear();
+                if (layer.Texture == 0) layer.Texture = NewTexture(true);
+                DrawPixels(figure, width, height, elements, title, layer, lw, lh, new SKRectI(0, 0, lw, lh), true, record);
+                layer.Width = lw;
+                layer.Height = lh;
+            }
+            else
+            {
+                List<SKRectI> regions = KeptLayout.Regions(elements, changed, left, (float)lw / width, (float)lh / height, lw, lh);
+                foreach (ElementLayout item in elements) if (changed.Contains(item.Element)) layer.Pictures.Forget(item.Element);
+                foreach (SKRectI region in regions) DrawPixels(figure, width, height, elements, title, layer, lw, lh, region, false, record);
+            }
+            DrawQuad(layer.Texture, PrimitiveExtensions.Edges(0, 0, width, height), width, height, false);
+        }
+
+        // a region of a layer (device pixels): drawn by Skia into the shared buffer, then uploaded to the layer's texture
+        private void DrawPixels(Figure figure, int width, int height, List<ElementLayout> elements, bool title, Layer layer, int lw, int lh,
+                                SKRectI region, bool all, bool record)
+        {
+            int rw = region.Right - region.Left, rh = region.Bottom - region.Top, bytes = rw * rh * 4;
+            float sx = (float)lw / width, sy = (float)lh / height;
+            var info = new SKImageInfo(rw, rh, SKColorType.Rgba8888, SKAlphaType.Premul);
             // kept, with room to grow: a window being resized would otherwise allocate a large array at each size
-            if (layerPixels == null || layerPixels.Length < lw * lh * 4) layerPixels = new byte[lw * lh * 4 + lw * lh];
+            if (layerPixels == null || layerPixels.Length < bytes) layerPixels = new byte[bytes + bytes / 4];
             GCHandle pin = GCHandle.Alloc(layerPixels, GCHandleType.Pinned);
             try
             {
-                using (SKSurface surface = SKSurface.Create(info, pin.AddrOfPinnedObject(), lw * 4))
+                using (SKSurface surface = SKSurface.Create(info, pin.AddrOfPinnedObject(), rw * 4))
                 {
                     long start = GlFrameProfile.Now();
                     surface.Canvas.Clear(SKColors.Transparent);
-                    surface.Canvas.Scale((float)lw / width, (float)lh / height);
-                    SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title, RenderOptions);
+                    surface.Canvas.Translate(-region.Left, -region.Top);
+                    surface.Canvas.Scale(sx, sy);
+                    SKRect? part = null;
+                    if (!all) part = new SKRect(region.Left / sx, region.Top / sy, region.Right / sx, region.Bottom / sy);
+                    if (record) SkiaBackend.RenderLayer(figure, surface.Canvas, width, height, elements, title, RenderOptions, layer.Pictures, part);
+                    else SkiaBackend.RenderElements(figure, surface.Canvas, width, height, elements, title, RenderOptions);
                     surface.Canvas.Flush();
                     if (GlFrameProfile.Current != null) GlFrameProfile.Current.Skia += GlFrameProfile.Since(start);
                 }
-                while (layerTextures.Count <= index) layerTextures.Add(NewTexture(true));
-                GL.BindTexture(TextureTarget.Texture2D, layerTextures[index]);
+                GL.BindTexture(TextureTarget.Texture2D, layer.Texture);
                 long upload = GlFrameProfile.Now();
                 GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
-                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, lw, lh, 0, PixelFormat.Rgba,
-                              PixelType.UnsignedByte, pin.AddrOfPinnedObject());
+                if (all) GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, lw, lh, 0, PixelFormat.Rgba, PixelType.UnsignedByte, pin.AddrOfPinnedObject());
+                else GL.TexSubImage2D(TextureTarget.Texture2D, 0, region.Left, region.Top, rw, rh, PixelFormat.Rgba, PixelType.UnsignedByte, pin.AddrOfPinnedObject());
                 if (GlFrameProfile.Current != null) GlFrameProfile.Current.TextureUpload += GlFrameProfile.Since(upload);
+                LastLayerPixels += (long)rw * rh;
             }
             finally { pin.Free(); }
-            DrawQuad(layerTextures[index], PrimitiveExtensions.Edges(0, 0, width, height), width, height, false);
         }
 
         // a textured rectangle in figure pixels; GL framebuffer textures have their first row at the bottom
@@ -310,8 +429,11 @@ namespace AtlasPlot.OpenGL
         {
             foreach (AxesTarget target in axesTargets.Values) target.Dispose();
             axesTargets.Clear();
-            foreach (int texture in layerTextures) GL.DeleteTexture(texture);
-            layerTextures.Clear();
+            foreach (Layer layer in layers) layer.Dispose();
+            layers.Clear();
+            kept.Clear();
+            keptFigure = null;
+            keptValid = false;
             if (composite != null) composite.Dispose();
             composite = null;
             if (vertexBuffer != 0) GL.DeleteBuffer(vertexBuffer);
@@ -337,6 +459,23 @@ uniform sampler2D uTexture;
 out vec4 FragColor;
 void main() { FragColor = texture(uTexture, vUv); }";
 
+        /// <summary>
+        /// What Skia drew between two 3D axes. The texture is the only copy of its pixels: a region that changed is drawn in
+        /// a buffer all layers share, and uploaded.
+        /// </summary>
+        private sealed class Layer : IDisposable
+        {
+            public readonly ElementPictureCache Pictures = new ElementPictureCache();
+            public int Texture, Width, Height;
+
+            public void Dispose()
+            {
+                Pictures.Dispose();
+                if (Texture != 0) GL.DeleteTexture(Texture);
+                Texture = 0;
+            }
+        }
+
         /// <summary>A 3D axes drawn offscreen: multisampled, then resolved into a texture.</summary>
         private sealed class AxesTarget : IDisposable
         {
@@ -346,6 +485,9 @@ void main() { FragColor = texture(uTexture, vUv); }";
             public AxesTarget(int samples) { drawing = new GlFramebuffer(samples); }
 
             public int Texture { get; private set; }
+
+            /// <summary>The view it was drawn with (<see cref="Axes.ViewStamp"/>).</summary>
+            public long Stamp { get; private set; }
 
             // laid out in w × h figure pixels, drawn at scale times that (the backend scales its viewports)
             public void Draw(Axes3D axes, GlBackend3D backend, int w, int h, float scale)
@@ -367,6 +509,7 @@ void main() { FragColor = texture(uTexture, vUv); }";
                 finally { backend.PixelScale = 1; }
                 if (Texture == 0 || dw != width || dh != height) Allocate(dw, dh);
                 drawing.BlitTo(resolveFramebuffer);
+                Stamp = axes.ViewStamp;
             }
 
             private void Allocate(int w, int h)

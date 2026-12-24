@@ -20,6 +20,43 @@ namespace AtlasPlot.Skia
 
         private readonly Dictionary<FigureElement, Entry> entries = new Dictionary<FigureElement, Entry>();
 
+        // the view each axes had when it was drawn (Axes.ViewStamp)
+        private Dictionary<Axes, long> stamps = new Dictionary<Axes, long>();
+        private Dictionary<Axes, long> before = new Dictionary<Axes, long>();   // those of the frame before the last Clear
+        private readonly HashSet<Axes> unsettled = new HashSet<Axes>();
+
+        /// <summary><paramref name="element"/> was just drawn, recorded or not: an axes with the view it has now.</summary>
+        public void Drawn(FigureElement element)
+        {
+            var axes = element as Axes;
+            if (axes == null) return;
+            long now = axes.ViewStamp, last;
+            if (axes is Axes2D && !((stamps.TryGetValue(axes, out last) || before.TryGetValue(axes, out last)) && last == now)) unsettled.Add(axes);
+            else unsettled.Remove(axes);
+            stamps[axes] = now;
+        }
+
+        /// <summary>
+        /// Adds the 2D axes drawn only once since their limits changed: ScottPlot measures the margins of new tick labels as it
+        /// draws them, so the next frame, whatever asks for it, draws them again in their final place.
+        /// </summary>
+        public void AddUnsettled(ICollection<FigureElement> changed)
+        {
+            foreach (Axes axes in unsettled) changed.Add(axes);
+        }
+
+        /// <summary>
+        /// Adds to <paramref name="changed"/> the axes whose view (limits, camera) is not the one they were drawn with: moved
+        /// by code, or linked to the one the user moved. Returns true if there were any.
+        /// </summary>
+        public bool AddMoved(ICollection<FigureElement> changed)
+        {
+            bool any = false;
+            foreach (KeyValuePair<Axes, long> pair in stamps)
+                if (pair.Key.ViewStamp != pair.Value) { changed.Add(pair.Key); any = true; }
+            return any;
+        }
+
         /// <summary>How many recordings were made and replayed since it was made (for tests and measurements).</summary>
         public int Recorded { get; private set; }
 
@@ -73,6 +110,12 @@ namespace AtlasPlot.Skia
         {
             foreach (Entry entry in entries.Values) entry.Picture.Dispose();
             entries.Clear();
+            unsettled.Clear();
+            if (stamps.Count == 0) return;
+            Dictionary<Axes, long> last = stamps;
+            stamps = before;
+            stamps.Clear();
+            before = last;
         }
 
         public void Dispose() { Clear(); }

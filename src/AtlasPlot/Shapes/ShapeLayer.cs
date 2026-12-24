@@ -19,6 +19,8 @@ namespace AtlasPlot.Shapes
     /// </summary>
     public partial class ShapeLayer : FigureElement, ISkiaRenderable, IInputElement
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private readonly List<Shape2D> selection = new List<Shape2D>();
         private readonly List<HistoryEntry> undo = new List<HistoryEntry>(), redo = new List<HistoryEntry>();
 

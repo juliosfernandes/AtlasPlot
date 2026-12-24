@@ -21,7 +21,83 @@ namespace AtlasPlot.Benchmark
         public static int Run()
         {
             Timing();
-            return Check();
+            GestureTiming();
+            return Check() + CheckGestures();
+        }
+
+        // four heavy axes in one figure, the user pans one: drawing them all, and drawing only that one
+        private static void GestureTiming()
+        {
+            foreach (bool partial in new[] { false, true })
+            {
+                Figure figure = GestureScript.HeavyFigure();
+                figure.PartialRedraws = partial;
+                var host = new FigureHost(figure);
+                host.SetSize(Width, Height);
+                using (var cache = new SkiaFrameCache())
+                using (SKSurface screen = SKSurface.Create(new SKImageInfo(Width, Height)))
+                {
+                    for (int i = 0; i < 3; i++) { host.RequestRedraw(); cache.Render(host, screen.Canvas, Width, Height); }
+                    Pixel c = figure.Axes[0].LastRect.Center;
+                    host.Send(new MiddleMouseDown(c));
+                    int full = cache.FullFrames;
+                    var watch = Stopwatch.StartNew();
+                    for (int i = 1; i <= 10; i++) { host.Send(new MouseMove(new Pixel(c.X + 6 * i, c.Y))); cache.Render(host, screen.Canvas, Width, Height); }
+                    Console.WriteLine("pan one of four heavy axes, Skia, {0}: {1:F1} ms per frame ({2} of 10 frames whole)",
+                        partial ? "partial redraws" : "whole figure", watch.Elapsed.TotalMilliseconds / 10, cache.FullFrames - full);
+                }
+            }
+        }
+
+        // every recipe: the user zooms, pans, rotates and drags a rectangle over its axes; each frame must match the whole figure
+        private static int CheckGestures()
+        {
+            int failed = 0, compared = 0, recipes = 0, partial = 0;
+            const int W = 640, H = 480;
+            var info = new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul);
+            foreach (Recipe recipe in Recipes.All)
+            {
+                Figure figure, whole;
+                try { figure = recipe.CreateFigure(); whole = recipe.CreateFigure(); }
+                catch (Exception) { continue; }
+                whole.PartialRedraws = false;
+                if (figure.Axes.Count == 0 || figure.FrameUpdates.Count > 0 || figure.Elements.OfType<Animations.PlayerOverlay>().Any()) continue;
+                recipes++;
+                FigureHost host = new FigureHost(figure), twin = new FigureHost(whole);
+                host.SetSize(W, H);
+                twin.SetSize(W, H);
+                using (SkiaFrameCache cache = new SkiaFrameCache(), twinCache = new SkiaFrameCache())
+                using (SKSurface screen = SKSurface.Create(info))
+                using (SKSurface reference = SKSurface.Create(info))
+                {
+                    int errors = 0;
+                    Action frame = () => { cache.Render(host, screen.Canvas, W, H); twinCache.Render(twin, reference.Canvas, W, H); };
+                    try
+                    {
+                        for (int i = 0; i < 3; i++) { host.RequestRedraw(); frame(); }
+                        GestureScript.Run(host, twin, step =>
+                        {
+                            if (errors > 0) return;
+                            int before = cache.PartialFrames;
+                            for (int i = 0; i < 3 && figure.HasDamage; i++) frame();
+                            if (cache.PartialFrames == before) return;
+                            partial += cache.PartialFrames - before;
+                            compared++;
+                            SKRectI box;
+                            int delta;
+                            int differ = Differ(screen, reference, info, out box, out delta);
+                            // the edge of the rectangle being dragged may round differently, faintly, through a recording
+                            if (differ <= MinorPixels || (differ <= 3 * MinorPixels && delta <= 20)) return;
+                            errors++;
+                            Console.WriteLine("FAIL  gesture in {0}, {1}: {2} pixels differ from the whole figure (by up to {3}), in {4}", recipe.Slug, step, differ, delta, box);
+                        });
+                    }
+                    catch (Exception ex) { errors++; Console.WriteLine("FAIL  gesture in " + recipe.Slug + ": " + ex); }
+                    failed += errors;
+                }
+            }
+            Console.WriteLine("gestures: {0} recipes, {1} partial frames, {2} compared, {3} failed", recipes, partial, compared, failed);
+            return failed;
         }
 
         // a dense plot with controls over it; the mouse goes back and forth over the buttons and the rows

@@ -84,7 +84,7 @@ namespace AtlasPlot.Avalonia
             Focusable = true;
             ClipToBounds = true;
             Background = Brushes.Transparent;   // hit-testable everywhere, so the pointer reaches the figure
-            host.RedrawRequested += (s, e) => Redraw();
+            host.RedrawRequested += (s, e) => RequestFrame();
             host.ContextMenuShowing += (s, e) => { if (ShowContextMenu) ShowMenu(e); };
             host.ExportRequested += (s, overlay) => { var task = ExportAnimationWithDialogAsync(overlay); };
             host.TextEditStarted += (s, session) => Dispatcher.UIThread.Post(() => BeginNativeEdit(session));
@@ -256,6 +256,12 @@ namespace AtlasPlot.Avalonia
 
         /// <summary>Asks for a new frame (call it after changing the figure).</summary>
         public void Redraw()
+        {
+            host.Figure.InvalidateAll();   // also when some element alone was marked since the last frame
+            RequestFrame();
+        }
+
+        private void RequestFrame()
         {
             if (host.IsExporting) return;   // the figure belongs to the export: the view keeps its last frame
             var gl = surface as GlSurface;
@@ -1164,7 +1170,7 @@ namespace AtlasPlot.Avalonia
                 try
                 {
                     view.host.PrepareFrame();
-                    lock (view.host.Sync) renderer.Render(view.host.Figure, w, h, fb);
+                    lock (view.host.Sync) renderer.Render(view.host, w, h, fb);
                     view.FrameDone();
                 }
                 catch (Exception ex)

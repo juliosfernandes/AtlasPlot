@@ -19,6 +19,8 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class ViewCube : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private struct Region
         {
             public SKPoint[] Corners;   // projected, in the element's pixels

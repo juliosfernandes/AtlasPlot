@@ -18,6 +18,9 @@ namespace AtlasPlot
         /// <summary>A container with no children.</summary>
         protected ContainerElement() { children = new Controls.ElementCollection(this); }
 
+        // it draws a panel behind its children, which follow the views themselves
+        internal override bool FollowsViews { get { return false; } }
+
         /// <summary>The children, in order: add to it, or take out of it.</summary>
         [Xml.Content]
         public Controls.ElementCollection Children { get { return children; } }
