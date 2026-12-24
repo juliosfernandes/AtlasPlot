@@ -20,6 +20,28 @@ namespace AtlasPlot.Skia
 
         private readonly Dictionary<FigureElement, Entry> entries = new Dictionary<FigureElement, Entry>();
 
+        // the view each axes had when it was drawn (Axes.ViewStamp)
+        private readonly Dictionary<Axes, long> stamps = new Dictionary<Axes, long>();
+
+        /// <summary><paramref name="element"/> was just drawn, recorded or not: an axes with the view it has now.</summary>
+        public void Drawn(FigureElement element)
+        {
+            var axes = element as Axes;
+            if (axes != null) stamps[axes] = axes.ViewStamp;
+        }
+
+        /// <summary>
+        /// Adds to <paramref name="changed"/> the axes whose view (limits, camera) is not the one they were drawn with: moved
+        /// by code, or linked to the one the user moved. Returns true if there were any.
+        /// </summary>
+        public bool AddMoved(ICollection<FigureElement> changed)
+        {
+            bool any = false;
+            foreach (KeyValuePair<Axes, long> pair in stamps)
+                if (pair.Key.ViewStamp != pair.Value) { changed.Add(pair.Key); any = true; }
+            return any;
+        }
+
         /// <summary>How many recordings were made and replayed since it was made (for tests and measurements).</summary>
         public int Recorded { get; private set; }
 
@@ -73,6 +95,7 @@ namespace AtlasPlot.Skia
         {
             foreach (Entry entry in entries.Values) entry.Picture.Dispose();
             entries.Clear();
+            stamps.Clear();
         }
 
         public void Dispose() { Clear(); }

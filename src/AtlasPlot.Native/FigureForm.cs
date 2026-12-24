@@ -409,7 +409,7 @@ namespace AtlasPlot.Native
                 t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 glRenderer.PixelScale = scale;   // the 3D axes and the Skia layers at the screen's resolution
                 glRenderer.LayerScale = CpuScale;
-                glRenderer.Render(Figure, FigureWidth, FigureHeight, 0);
+                glRenderer.Render(host, FigureWidth, FigureHeight, 0);
                 Stats.DrawMs += NativeFrameStats.Ms(t0);
                 t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 gl.SwapBuffers();

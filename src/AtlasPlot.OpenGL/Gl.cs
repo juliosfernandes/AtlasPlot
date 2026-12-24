@@ -194,6 +194,11 @@ namespace AtlasPlot.OpenGL
             api.TexImage2D((uint)target, level, (int)internalFormat, width, height, border, (uint)format, (uint)type, pixels);
         }
 
+        internal static void TexSubImage2D(TextureTarget target, int level, int x, int y, int width, int height, PixelFormat format, PixelType type, IntPtr pixels)
+        {
+            api.TexSubImage2D((uint)target, level, x, y, width, height, (uint)format, (uint)type, pixels);
+        }
+
         internal static void TexParameter(TextureTarget target, TextureParameterName pname, int value) { api.TexParameter((uint)target, (uint)pname, value); }
 
         // counted for GlFrameProfile (glDrawArrays and glDrawElements calls, glUniform* calls)
@@ -303,6 +308,7 @@ namespace AtlasPlot.OpenGL
             readPixels = Load<ReadPixelsD>(get, "glReadPixels");
             shaderSource = Load<ShaderSourceD>(get, "glShaderSource");
             texImage2D = Load<TexImage2DD>(get, "glTexImage2D");
+            texSubImage2D = Load<TexSubImage2DD>(get, "glTexSubImage2D");
             texParameteri = Load<TexParameterD>(get, "glTexParameteri");
             uniform1f = Load<Uniform1fD>(get, "glUniform1f");
             uniform1i = Load<Uniform1iD>(get, "glUniform1i");
@@ -358,6 +364,7 @@ namespace AtlasPlot.OpenGL
         [UnmanagedFunctionPointer(Api)] private delegate void ReadPixelsD(int x, int y, int width, int height, uint format, uint type, IntPtr pixels);
         [UnmanagedFunctionPointer(Api)] private delegate void ShaderSourceD(uint shader, int count, IntPtr[] strings, int[] lengths);
         [UnmanagedFunctionPointer(Api)] private delegate void TexImage2DD(uint target, int level, int internalFormat, int width, int height, int border, uint format, uint type, IntPtr pixels);
+        [UnmanagedFunctionPointer(Api)] private delegate void TexSubImage2DD(uint target, int level, int x, int y, int width, int height, uint format, uint type, IntPtr pixels);
         [UnmanagedFunctionPointer(Api)] private delegate void TexParameterD(uint target, uint pname, int param);
         [UnmanagedFunctionPointer(Api)] private delegate void Uniform1fD(int location, float v0);
         [UnmanagedFunctionPointer(Api)] private delegate void Uniform1iD(int location, int v0);
@@ -407,6 +414,7 @@ namespace AtlasPlot.OpenGL
         private ReadPixelsD readPixels;
         private ShaderSourceD shaderSource;
         private TexImage2DD texImage2D;
+        private TexSubImage2DD texSubImage2D;
         private TexParameterD texParameteri;
         private Uniform1fD uniform1f;
         private Uniform1iD uniform1i;
@@ -501,6 +509,11 @@ namespace AtlasPlot.OpenGL
         public void TexImage2D(uint target, int level, int internalFormat, int width, int height, int border, uint format, uint type, IntPtr pixels)
         {
             texImage2D(target, level, internalFormat, width, height, border, format, type, pixels);
+        }
+
+        public void TexSubImage2D(uint target, int level, int x, int y, int width, int height, uint format, uint type, IntPtr pixels)
+        {
+            texSubImage2D(target, level, x, y, width, height, format, type, pixels);
         }
 
         public void TexParameter(uint target, uint pname, int value) { texParameteri(target, pname, value); }

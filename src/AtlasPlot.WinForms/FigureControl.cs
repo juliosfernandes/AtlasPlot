@@ -299,6 +299,7 @@ namespace AtlasPlot.WinForms
         /// <summary>Schedules a repaint (call it after changing the figure).</summary>
         public void Redraw()
         {
+            Figure.InvalidateAll();   // also when some element alone was marked since the last frame
             if (surface != null) surface.Invalidate();
         }
 
@@ -669,7 +670,7 @@ namespace AtlasPlot.WinForms
                         RendererInfo = "OpenGL " + version + ", " + GL.GetString(0x1F01);
                     }
                     host.PrepareFrame();
-                    glRenderer.Render(Figure, w, h, 0);
+                    glRenderer.Render(host, w, h, 0);
                     gl.SwapBuffers();
                     // the swap paints over child windows: the native text box draws itself again on top
                     if (nativeBox != null) nativeBox.Refresh();

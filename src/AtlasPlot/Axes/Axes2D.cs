@@ -139,6 +139,16 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian2D; } }
 
+        internal override long ViewStamp
+        {
+            get
+            {
+                long s = 17;
+                foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes()) s = Stamp(Stamp(s, axis.Min), axis.Max);
+                return s;
+            }
+        }
+
         /// <summary>The axes whose X limits this one shares (null if none): see <see cref="ShareX"/>.</summary>
         public AxesLink<Axes2D> SharedX { get; private set; }
 

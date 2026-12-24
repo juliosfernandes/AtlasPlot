@@ -54,7 +54,7 @@ namespace AtlasPlot.Blazor
             BindRenderbuffer, DeleteRenderbuffer, RenderbufferStorageMultisample, FramebufferRenderbuffer,
             FramebufferTexture2D, Scissor, BlitFramebuffer, LineWidth, LinkProgram, PixelStore, PolygonOffset, ReadPixels,
             TexImage2D, TexParameter, Uniform1f, Uniform1i, Uniform2f, Uniform3f, Uniform4f, UniformMatrix4, UseProgram,
-            VertexAttribPointer, Viewport, VertexAttrib4f,
+            VertexAttribPointer, Viewport, VertexAttrib4f, TexSubImage2D,
         }
 
         private void Ensure(int words)
@@ -195,6 +195,13 @@ namespace AtlasPlot.Blazor
             Put(Op.TexImage2D, (int)target, level, internalFormat, width);
             Word(height); Word(border); Word((int)format); Word((int)type); Word(pixels.ToInt32());
             if (pixels != IntPtr.Zero) Flush();   // the pixels are read now, while the caller keeps them pinned
+        }
+
+        public void TexSubImage2D(uint target, int level, int x, int y, int width, int height, uint format, uint type, IntPtr pixels)
+        {
+            Put(Op.TexSubImage2D, (int)target, level, x, y);
+            Word(width); Word(height); Word((int)format); Word((int)type); Word(pixels.ToInt32());
+            Flush();   // the pixels are read now, while the caller keeps them pinned
         }
 
         public void TexParameter(uint target, uint pname, int value) { Put(Op.TexParameter, (int)target, (int)pname, value); }
