@@ -364,6 +364,7 @@ namespace AtlasPlot.Interactivity
                     if (filter == null || !e.IsVisible) continue;
                     InputResult own = filter.Filter(this, action);
                     if (own.Handled) { Keys.Process(action); return own.NeedsRedraw | watched; }
+                    if (own.NeedsRedraw) e.Invalidate();   // it let the action go on, but looks different
                 }
             bool changed = ProcessAction(action);
             if (watched) ChangedViewsOnly = false;

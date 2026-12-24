@@ -66,6 +66,7 @@ namespace AtlasPlot.Skia
                 else
                 {
                     pictures.AddMoved(changed);
+                    pictures.AddUnsettled(changed);
                     KeptLayout.AddFrosted(layout, changed);
                     foreach (FigureElement e in changed) pictures.Forget(e);
                     c.ResetMatrix();
