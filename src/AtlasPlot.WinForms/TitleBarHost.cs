@@ -67,7 +67,7 @@ namespace AtlasPlot.WinForms
             }
         }
 
-        private int BarHeight { get { return Math.Max(1, (int)Math.Ceiling(titleBar.DesiredSize.Height)); } }
+        private int BarHeight { get { return Math.Max(1, ToScreen(titleBar.DesiredSize.Height)); } }
 
         internal override bool TakesFocus { get { return false; } }   // the keyboard stays where it was in the form
 
@@ -132,6 +132,8 @@ namespace AtlasPlot.WinForms
             titleBar.IsActive = active;
             Redraw();
         }
+
+        internal override void OnDpiScaleChanged() { if (titleBar != null) Height = BarHeight; }
 
         internal override void OnSkiaFrame()
         {

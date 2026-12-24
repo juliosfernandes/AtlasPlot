@@ -109,6 +109,13 @@ The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.I
 frame, and fullscreen. A click on that progress, Escape or the control's `CancelExport()` stops the export and
 deletes the file begun.
 
+`DpiScale` is the screen's pixels per figure pixel: at 1.5 the control, a `RibbonHost`, a `ControlHost` or a
+`TitleBarHost` is laid out at 100% and drawn at 150%, sharp, with OpenGL or Skia, and what it opens grows with it. It is
+1 until the program sets it (`control.DpiScale = graphics.DpiX / 96` in a DPI aware program). Images and videos saved from
+the control have its size at 100%.
+[`AtlasPlot.Examples.Dpi`](../src/examples/AtlasPlot.Examples.Dpi/Program.cs) is a window with a ribbon, a panel of
+controls and axes, and a slider for its scale; the demo has one for every recipe.
+
 `FigureForm` (in the `AtlasPlot.Native` project and namespace) shows a figure in a window made with the Win32 API
 alone, without Windows Forms or OpenTK, for .NET Framework and (as netstandard2.0) .NET 8: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
 synchronization context, so `await` comes back to the window's thread), `NativeForm` is the window (title, size,

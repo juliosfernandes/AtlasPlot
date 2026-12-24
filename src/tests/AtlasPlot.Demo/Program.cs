@@ -154,6 +154,8 @@ namespace AtlasPlot.Demo
         private readonly ToolStripStatusLabel renderer = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         private readonly ToolStripDropDownButton mode = new ToolStripDropDownButton("Renderer");
         private readonly ToolStripButton properties = new ToolStripButton("⚙ Properties") { ToolTipText = "Open the property inspector" };
+        private readonly TrackBar dpi = new TrackBar { Minimum = 10, Maximum = 50, Value = 20, TickFrequency = 5, AutoSize = false, Width = 140, Height = 22 };   // steps of 5%
+        private readonly ToolStripStatusLabel dpiText = new ToolStripStatusLabel("DPI 100%");
         private InspectorForm inspectorForm;
 
         /// <summary>
@@ -213,6 +215,14 @@ namespace AtlasPlot.Demo
                 mode.DropDownItems.Add(v.ToString(), null, (s, e) => { rendering = v; Show((Entry)list.SelectedItem); });
             }
             status.Items.Add(renderer);
+            // the figure as on a screen of another scale
+            dpi.ValueChanged += (s, e) =>
+            {
+                dpiText.Text = "DPI " + dpi.Value * 5 + "%";
+                if (control != null) control.DpiScale = dpi.Value / 20f;
+            };
+            status.Items.Add(dpiText);
+            status.Items.Add(new ToolStripControlHost(dpi));
             status.Items.Add(properties);
             status.Items.Add(mode);
             properties.Click += (s, e) => OpenInspector();
@@ -233,7 +243,7 @@ namespace AtlasPlot.Demo
             if (control == null || control.Rendering != rendering)
             {
                 if (control != null) { Controls.Remove(control); control.Dispose(); }
-                control = new FigureControl(rendering) { Dock = DockStyle.Fill };
+                control = new FigureControl(rendering) { Dock = DockStyle.Fill, DpiScale = dpi.Value / 20f };
                 Controls.Add(control);
                 control.BringToFront();
             }

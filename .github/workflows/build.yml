@@ -140,6 +140,21 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -ArgumentList "--selftest", "$PWD\smoke-controlhost.txt" -Wait -PassThru
           Get-Content smoke-controlhost.txt
           if ($p.ExitCode -ne 0) { throw "the control host example failed" }
+      # a window with a ribbon, a panel and axes at 100% to 200%, with OpenGL (Mesa), then with Skia
+      - name: A window at other DPI scales
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dpi-gl | Out-Null
+          Copy-Item -Recurse src/examples/AtlasPlot.Examples.Dpi/bin/Release/* dpi-gl/
+          Copy-Item mesa/x/x64/*.dll dpi-gl/
+          $failed = $false
+          foreach ($run in @(@{ dir = 'dpi-gl'; mode = 'OpenGL' }, @{ dir = 'src/examples/AtlasPlot.Examples.Dpi/bin/Release'; mode = 'Skia' })) {
+            $p = Start-Process "$($run.dir)/AtlasPlot.Examples.Dpi.exe" -ArgumentList "--selftest", "$PWD\smoke-dpi-$($run.mode).txt", $run.mode -Wait -PassThru
+            Write-Host "$($run.mode): exit $($p.ExitCode)"
+            Get-Content "smoke-dpi-$($run.mode).txt"
+            if ($p.ExitCode -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw "the DPI example failed" }
       - name: Native window smoke test (Win32, no Windows Forms)
         shell: pwsh
         run: |

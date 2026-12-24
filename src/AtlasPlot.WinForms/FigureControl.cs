@@ -375,10 +375,48 @@ namespace AtlasPlot.WinForms
         }
 
         /// <summary>
-        /// The size of the figure for a surface of <paramref name="surface"/>: the same, except for a control that shows
+        /// The size of the figure for a surface of <paramref name="surface"/>: that at 100% (<see cref="DpiScale"/>), except for a control that shows
         /// only a part of a taller figure (RibbonHost, whose menus open below it).
         /// </summary>
-        internal virtual Size FigureSize(Size surface) { return surface; }
+        internal virtual Size FigureSize(Size surface) { return ToFigure(surface); }
+
+        /// <summary>A size on the screen in figure pixels, the last one whole.</summary>
+        internal Size ToFigure(Size screen)
+        {
+            return new Size((int)Math.Ceiling(screen.Width / dpiScale - 0.001f), (int)Math.Ceiling(screen.Height / dpiScale - 0.001f));
+        }
+
+        /// <summary>A length in figure pixels, in whole pixels of the screen.</summary>
+        internal int ToScreen(float length) { return (int)Math.Ceiling(length * dpiScale - 0.001f); }
+
+        /// <summary>
+        /// The screen's pixels per figure pixel: 1 (the default) is 100%, 96 dpi; 1.5 draws the figure as Windows' 150%
+        /// does. The figure is laid out at 100% and drawn at the screen's resolution, so text, lines and controls grow and
+        /// stay sharp, and what it opens grows with it. From 0.5 to 5. For the scale of the screen, in a DPI aware program:
+        /// <code>
+        /// using (Graphics g = control.CreateGraphics()) control.DpiScale = g.DpiX / 96;
+        /// </code>
+        /// </summary>
+        [DefaultValue(1f)]
+        public float DpiScale
+        {
+            get { return dpiScale; }
+            set
+            {
+                float scale = Math.Max(0.5f, Math.Min(5, value));
+                if (float.IsNaN(value) || scale == dpiScale) return;
+                popups.Close();
+                if (nativeSession != null) nativeSession.End();   // its box has the font of the old scale
+                dpiScale = scale;
+                OnDpiScaleChanged();
+                UpdateFigureSize();
+                Redraw();
+            }
+        }
+        private float dpiScale = 1;
+
+        /// <summary><see cref="DpiScale"/> changed: a control as large as its content fits it again.</summary>
+        internal virtual void OnDpiScaleChanged() { }
 
         /// <summary>Gives the figure its size again (<see cref="FigureSize"/>) and draws it.</summary>
         internal void UpdateFigureSize()
@@ -425,7 +463,7 @@ namespace AtlasPlot.WinForms
             c.DragDrop += (s, e) =>
             {
                 System.Drawing.Point p = c.PointToClient(new System.Drawing.Point(e.X, e.Y));
-                Interactivity.DragDropEffects done = host.SystemDrop(new Pixel(p.X, p.Y), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
+                Interactivity.DragDropEffects done = host.SystemDrop(new Pixel(p.X / dpiScale, p.Y / dpiScale), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
                 e.Effect = (System.Windows.Forms.DragDropEffects)(int)done;
             };
         }
@@ -433,7 +471,7 @@ namespace AtlasPlot.WinForms
         private System.Windows.Forms.DragDropEffects SystemDragOver(Control c, System.Windows.Forms.DragEventArgs e)
         {
             System.Drawing.Point p = c.PointToClient(new System.Drawing.Point(e.X, e.Y));
-            Interactivity.DragDropEffects effect = host.SystemDragOver(new Pixel(p.X, p.Y), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
+            Interactivity.DragDropEffects effect = host.SystemDragOver(new Pixel(p.X / dpiScale, p.Y / dpiScale), new SystemData(e.Data), Allowed(e.AllowedEffect), KeysOf(e.KeyState));
             return (System.Windows.Forms.DragDropEffects)(int)effect;
         }
 
@@ -549,8 +587,8 @@ namespace AtlasPlot.WinForms
             EndNativeEdit();
             ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
             Font font;
-            try { font = new Font(session.FontName, session.FontSize, session.Bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); }
-            catch (ArgumentException) { font = new Font(FontFamily.GenericSansSerif, session.FontSize, GraphicsUnit.Pixel); }
+            try { font = new Font(session.FontName, session.FontSize * dpiScale, session.Bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); }
+            catch (ArgumentException) { font = new Font(FontFamily.GenericSansSerif, session.FontSize * dpiScale, GraphicsUnit.Pixel); }
             var box = new TextBox
             {
                 BorderStyle = BorderStyle.None,
@@ -585,7 +623,7 @@ namespace AtlasPlot.WinForms
             if (nativeBox == null || nativeSession == null) return;
             ScottPlot.PixelRect r = nativeSession.Rect;
             int h = nativeBox.PreferredHeight;
-            var bounds = new Rectangle((int)Math.Round(r.Left), (int)Math.Round((r.Top + r.Bottom) / 2 - h / 2f), Math.Max(10, (int)Math.Round(r.Width)), h);
+            var bounds = new Rectangle((int)Math.Round(r.Left * dpiScale), (int)Math.Round((r.Top + r.Bottom) / 2 * dpiScale - h / 2f), Math.Max(10, (int)Math.Round(r.Width * dpiScale)), h);
             if (nativeBox.Bounds != bounds) nativeBox.Bounds = bounds;
         }
 
@@ -618,19 +656,21 @@ namespace AtlasPlot.WinForms
             if (host.IsExporting && skiaFrame != null) { graphics.DrawImageUnscaled(skiaFrame, 0, 0); return; }
             try
             {
-                if (skiaFrame == null || skiaFrame.Width != w || skiaFrame.Height != h)
+                int fw = ToScreen(w), fh = ToScreen(h);   // the frame, at the screen's resolution
+                if (skiaFrame == null || skiaFrame.Width != fw || skiaFrame.Height != fh)
                 {
                     if (skiaFrame != null) skiaFrame.Dispose();
-                    skiaFrame = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+                    skiaFrame = new Bitmap(fw, fh, PixelFormat.Format32bppPArgb);
                 }
-                BitmapData bits = skiaFrame.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+                BitmapData bits = skiaFrame.LockBits(new Rectangle(0, 0, fw, fh), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
                 try
                 {
-                    var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+                    var info = new SKImageInfo(fw, fh, SKColorType.Bgra8888, SKAlphaType.Premul);
                     using (SKSurface skia = SKSurface.Create(info, bits.Scan0, bits.Stride))
                     {
                         host.PrepareFrame();
-                        frameCache.Render(host, skia.Canvas, w, h);   // a blinking caret alone redraws only the caret
+                        skia.Canvas.Scale(dpiScale);
+                        frameCache.Render(host, skia.Canvas, w, h, dpiScale);   // a blinking caret alone redraws only the caret
                         skia.Canvas.Flush();
                     }
                 }
@@ -652,7 +692,8 @@ namespace AtlasPlot.WinForms
 
         private void PaintOpenGL(GlSurface gl)
         {
-            int w = gl.ClientSize.Width, h = gl.ClientSize.Height;
+            Size size = FigureSize(gl.ClientSize);
+            int w = size.Width, h = size.Height;
             if (w <= 0 || h <= 0 || host.IsExporting) return;
             using (WglContext.Keep())
             {
@@ -673,6 +714,7 @@ namespace AtlasPlot.WinForms
                         RendererInfo = "OpenGL " + version + ", " + GL.GetString(0x1F01);
                     }
                     host.PrepareFrame();
+                    glRenderer.PixelScale = gl.ClientSize.Height / (float)h;   // the 3D axes and the Skia layers at the screen's resolution
                     glRenderer.Render(host, w, h, 0);
                     gl.SwapBuffers();
                     // the swap paints over child windows: the native text box draws itself again on top
@@ -760,7 +802,7 @@ namespace AtlasPlot.WinForms
             Func<MouseEventArgs, Pixel> at = e =>
             {
                 Point o = offset == null ? Point.Empty : offset();
-                return new Pixel(e.X + o.X, e.Y + o.Y);
+                return new Pixel((e.X + o.X) / dpiScale, (e.Y + o.Y) / dpiScale);
             };
             c.MouseDown += (s, e) =>
             {
@@ -871,10 +913,10 @@ namespace AtlasPlot.WinForms
                 menu.Items.Add(entry);
             }
             menu.Closed += (s, a) => BeginInvoke((Action)menu.Dispose);
-            menu.Show(surface, new Point((int)e.Pixel.X, (int)e.Pixel.Y));
+            menu.Show(surface, new Point((int)(e.Pixel.X * dpiScale), (int)(e.Pixel.Y * dpiScale)));
         }
 
-        /// <summary>Asks for a file name and saves the figure at the control's size: PNG, JPEG, SVG or PDF by the extension.</summary>
+        /// <summary>Asks for a file name and saves the figure at the control's size at 100%: PNG, JPEG, SVG or PDF by the extension.</summary>
         public void SaveImageWithDialog()
         {
             using (var dialog = new SaveFileDialog
@@ -907,10 +949,11 @@ namespace AtlasPlot.WinForms
             }
         }
 
-        /// <summary>Saves the figure at the control's size: PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
+        /// <summary>Saves the figure at the control's size at 100%: PNG, JPEG, SVG or PDF by the extension of <paramref name="path"/>.</summary>
         public void SaveImage(string path)
         {
-            int w = Math.Max(1, surface.ClientSize.Width), h = Math.Max(1, surface.ClientSize.Height);
+            Size size = ToFigure(surface.ClientSize);
+            int w = Math.Max(1, size.Width), h = Math.Max(1, size.Height);
             switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
             {
                 case ".svg": Figure.SaveSvg(path, w, h); break;
@@ -920,10 +963,11 @@ namespace AtlasPlot.WinForms
             }
         }
 
-        /// <summary>Copies the figure to the clipboard as an image, at the control's size.</summary>
+        /// <summary>Copies the figure to the clipboard as an image, at the control's size at 100%.</summary>
         public void CopyImage()
         {
-            int w = Math.Max(1, surface.ClientSize.Width), h = Math.Max(1, surface.ClientSize.Height);
+            Size size = ToFigure(surface.ClientSize);
+            int w = Math.Max(1, size.Width), h = Math.Max(1, size.Height);
             using (SKImage image = Figure.GetImage(w, h))
             using (SKData png = image.Encode(SKEncodedImageFormat.Png, 100))
             using (var stream = new MemoryStream(png.ToArray()))
@@ -961,7 +1005,7 @@ namespace AtlasPlot.WinForms
         /// </summary>
         public System.Threading.Tasks.Task ExportAnimationAsync(PlayerOverlay overlay, string path)
         {
-            System.Threading.Tasks.Task export = host.ExportAsync(overlay, path, surface.ClientSize.Width, surface.ClientSize.Height, a => BeginInvoke(a));
+            System.Threading.Tasks.Task export = host.ExportAsync(overlay, path, ToFigure(surface.ClientSize).Width, ToFigure(surface.ClientSize).Height, a => BeginInvoke(a));
             export.ContinueWith(t => BeginInvoke((Action)(() =>
                     MessageBox.Show(FindForm(), "The export failed:\n" + t.Exception.GetBaseException().Message, "Export",
                                     MessageBoxButtons.OK, MessageBoxIcon.Warning))),
