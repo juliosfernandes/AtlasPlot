@@ -71,7 +71,7 @@ namespace AtlasPlot.Expressions
             { "/",  new OperatorInfo(3, false) },
             { "%",  new OperatorInfo(3, false) },
             { "^",  new OperatorInfo(4, true) },
-            { "u-", new OperatorInfo(5, true) } // Unary minus (e.g. -x or -sin(y))
+            { "u-", new OperatorInfo(3, true) } // Unary minus: after a power (-x^2 is -(x^2)), before a sum
         };
 
         // Math functions (System.Math plus custom ones such as Sinc)
@@ -309,7 +309,8 @@ namespace AtlasPlot.Expressions
 
                     case TokenType.Operator:
                         OperatorInfo o1 = Operators[token.Value];
-                        while (stack.Count > 0 && stack.Peek().Type == TokenType.Operator)
+                        // a unary minus has nothing to its left: it takes no operator from the stack (2^-1)
+                        while (token.Value != "u-" && stack.Count > 0 && stack.Peek().Type == TokenType.Operator)
                         {
                             OperatorInfo o2 = Operators[stack.Peek().Value];
                             if ((!o1.IsRightAssociative && o1.Precedence <= o2.Precedence) ||

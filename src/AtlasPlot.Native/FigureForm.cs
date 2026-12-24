@@ -900,13 +900,7 @@ namespace AtlasPlot.Native
         public void SaveImage(string path)
         {
             int w = FigureWidth, h = FigureHeight;
-            switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
-            {
-                case ".svg": Figure.SaveSvg(path, w, h); break;
-                case ".pdf": Figure.SavePdf(path, w, h); break;
-                case ".jpg": case ".jpeg": Figure.SaveJpeg(path, w, h); break;
-                default: Figure.SavePng(path, w, h); break;
-            }
+            host.SaveImage(path, w, h);
         }
 
         /// <summary>Copies the figure to the clipboard as an image, at the window's size.</summary>

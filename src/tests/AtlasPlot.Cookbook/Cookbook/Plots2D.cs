@@ -1,0 +1,119 @@
+using System;
+using AtlasPlot.Plottables;
+
+namespace AtlasPlot.Cookbook.Pages
+{
+    [CookbookCategory(2, "2d-plots", "2D plots", "The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, error bars, dates and logarithmic axes.")]
+    public static class Plots2D
+    {
+        [Recipe("Lines with a legend", "Add.Scatter draws points and the line through them, Add.ScatterLine the line alone. LegendText names each in the legend.")]
+        public static void Lines(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] t = SampleData.Linspace(0, 10, 60);
+            axes.Plot.Add.Scatter(t, Array.ConvertAll(t, x => Math.Exp(-x / 4) * Math.Cos(2 * x))).LegendText = "measured";
+            var envelope = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => Math.Exp(-x / 4)));
+            envelope.LegendText = "envelope";
+            envelope.LinePattern = ScottPlot.LinePattern.Dashed;
+            axes.Plot.ShowLegend(ScottPlot.Alignment.UpperRight);
+            axes.Plot.XLabel("time [s]");
+            axes.Plot.YLabel("amplitude");
+        }
+
+        [Recipe("Bars", "Add.Bars takes the heights; a manual tick generator puts names under them. The lower margin of zero stands the bars on the axis.")]
+        public static void Bars(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            string[] names = { "Mon", "Tue", "Wed", "Thu", "Fri" };
+            axes.Plot.Add.Bars(new double[] { 12, 19, 8, 15, 22 });
+
+            axes.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(new double[] { 0, 1, 2, 3, 4 }, names);
+            axes.Plot.Axes.Margins(bottom: 0);
+            axes.Plot.YLabel("samples");
+        }
+
+        [Recipe("Histogram", "ScottPlot.Statistics.Histogram counts the values in bins; its counts are drawn as bars as wide as a bin.")]
+        public static void Histogram(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] values = SampleData.RandomNormal(1, 5000, mean: 20, std: 3);
+            var histogram = ScottPlot.Statistics.Histogram.WithBinCount(40, values);
+
+            var bars = axes.Plot.Add.Bars(histogram.Bins, histogram.Counts);
+            foreach (ScottPlot.Bar bar in bars.Bars) bar.Size = histogram.FirstBinSize;
+            axes.Plot.Axes.Margins(bottom: 0);
+            axes.Plot.XLabel("temperature [°C]");
+            axes.Plot.YLabel("count");
+        }
+
+        [Recipe("Heatmap with a colorbar", "Add.Heatmap draws a table of values as colors, its first row at the top. Extent places it on the axes, and Add.ColorBar shows the scale.")]
+        public static void Heatmap(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var values = new double[80, 100];
+            for (int row = 0; row < 80; row++)
+                for (int column = 0; column < 100; column++)
+                    values[row, column] = SampleData.Peaks(-3 + 6 * column / 99.0, 3 - 6 * row / 79.0);
+
+            var heatmap = axes.Plot.Add.Heatmap(values);
+            heatmap.Extent = new ScottPlot.CoordinateRect(-3, 3, -3, 3);
+            heatmap.Colormap = new ScottPlot.Colormaps.Turbo();
+            axes.Plot.Add.ColorBar(heatmap);
+            axes.Plot.Axes.Margins(0, 0);
+        }
+
+        [Recipe("Error bars", "Add.ErrorBar draws the uncertainty of each point, here over the markers of Add.ScatterPoints.")]
+        public static void ErrorBars(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = { 1, 2, 3, 4, 5, 6 };
+            double[] ys = { 2.1, 3.9, 6.2, 7.8, 10.1, 11.7 };
+            double[] errors = { 0.4, 0.5, 0.3, 0.8, 0.6, 0.9 };
+
+            var points = axes.Plot.Add.ScatterPoints(xs, ys);
+            axes.Plot.Add.ErrorBar(xs, ys, errors).Color = points.Color;
+            axes.Plot.Add.Line(1, 2, 6, 11.8).LinePattern = ScottPlot.LinePattern.Dotted;
+        }
+
+        [Recipe("Dates on the X axis", "The X values are dates as numbers (DateTime.ToOADate); DateTimeTicksBottom labels the axis with dates that follow the zoom.")]
+        public static void Dates(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var start = new DateTime(2026, 3, 1);
+            var days = new double[120];
+            for (int i = 0; i < days.Length; i++) days[i] = start.AddDays(i).ToOADate();
+
+            axes.Plot.Add.ScatterLine(days, SampleData.Sin(120, amplitude: 4));
+            axes.Plot.Axes.DateTimeTicksBottom();
+        }
+
+        [Recipe("Logarithmic axis", "ScottPlot plots the logarithms of the values: take Math.Log10 of the data, and label the ticks with the powers they stand for. LogMinorTickGenerator spaces the minor grid as a logarithmic scale.")]
+        public static void Logarithmic(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] f = SampleData.Linspace(0, 100, 200);
+            axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => Math.Log10(1000 / (1 + x * x))));
+
+            axes.Plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic
+            {
+                MinorTickGenerator = new ScottPlot.TickGenerators.LogMinorTickGenerator(),
+                IntegerTicksOnly = true,
+                LabelFormatter = y => Math.Pow(10, y).ToString("G4", System.Globalization.CultureInfo.InvariantCulture),
+            };
+            axes.Plot.XLabel("frequency [Hz]");
+            axes.Plot.YLabel("gain");
+        }
+
+        [Recipe("A scatter of many points", "Scatter2D draws only the points that change the picture once there are more than ThinningCount (10,000): here 300,000 points, all of which can still be hit and selected.")]
+        public static void ManyPoints(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.RandomNormal(1, 300000), noise = SampleData.RandomNormal(2, 300000);
+            var ys = new double[xs.Length];
+            for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(2 * xs[i]) + 0.3 * noise[i];
+
+            Scatter2D cloud = axes.AddScatter2D(xs, ys);
+            cloud.MarkerSize = 2;
+        }
+    }
+}

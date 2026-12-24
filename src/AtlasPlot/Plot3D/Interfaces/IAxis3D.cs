@@ -33,6 +33,16 @@ namespace AtlasPlot.Plot3D
         None,
     }
 
+    /// <summary>How an axis spreads its values.</summary>
+    public enum AxisScaleType
+    {
+        /// <summary>Equal steps are equally long.</summary>
+        Linear,
+
+        /// <summary>Equal ratios are equally long: each power of ten takes the same room. Values of zero or less are not drawn.</summary>
+        Log10,
+    }
+
     /// <summary>
     /// One data axis: its range, title and ticks (like ScottPlot's IAxis). Axes are pure state plus their own
     /// drawing as panels; plottables refer to them through <see cref="IAxes3D"/>.
@@ -44,6 +54,22 @@ namespace AtlasPlot.Plot3D
 
         /// <summary>Visible range in data units. <see cref="CoordinateRange.NoLimits"/> until auto-scaled or set.</summary>
         CoordinateRange Range { get; set; }
+
+        /// <summary>
+        /// Linear (the default) or logarithmic. Changing it swaps the default tick generator for the one of the new scale
+        /// (a generator of your own stays).
+        /// </summary>
+        AxisScaleType Scale { get; set; }
+
+        /// <summary>
+        /// The position of <paramref name="value"/> in the units meshes are built in: the value, or its base 10 logarithm on
+        /// a logarithmic axis, less an origin near the limits when they are far from zero (dates, map coordinates), so that
+        /// single precision is enough. NaN where the axis has no such value. See <see cref="IAxes3D.ToMesh"/>.
+        /// </summary>
+        double ToMesh(double value);
+
+        /// <summary>The value at <paramref name="position"/>: the opposite of <see cref="ToMesh"/>.</summary>
+        double FromMesh(double position);
 
         /// <summary>Lower limit, in data units.</summary>
         double Min { get; set; }

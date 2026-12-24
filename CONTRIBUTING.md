@@ -9,6 +9,8 @@
 - The Avalonia and Blazor libraries, their demos and the headless tests are SDK-style .NET 8 projects outside
   AtlasPlot.sln (they need the dotnet SDK; the Blazor demo also the `wasm-tools-net8` workload). They pick up their
   files themselves.
+- What computes has unit tests: `dotnet test src/tests/AtlasPlot.Tests` (triangulation, ticks, expressions, coordinates, hit
+  tests, contours, volumes). A fixed bug or a new algorithm comes with a test.
 - Rendering speed: `dotnet run -c Release --project src/tests/AtlasPlot.Benchmark` prints the milliseconds per frame
   of a few recipes while a 3D view turns or an animation plays, per element and per stage of a 3D axes (the CI prints
   it too, and the browser's frame rate in the Blazor smoke test). Check it before and after a change to the renderer.

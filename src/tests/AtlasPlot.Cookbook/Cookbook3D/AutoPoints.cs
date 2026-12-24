@@ -6,7 +6,7 @@ using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(16, "3d-auto", "3D: Points: grid, Delaunay or line", "AutoPlot3D takes plain (x, y, z) points and decides how to draw them: a grid surface, a Delaunay surface or a line. Kind says which, Reason says why.")]
+    [CookbookCategory(17, "3d-auto", "3D: Points: grid, Delaunay or line", "AutoPlot3D takes plain (x, y, z) points and decides how to draw them: a grid surface, a Delaunay surface or a line. Kind says which, Reason says why.")]
     public static class AutoPoints
     {
         [Recipe("Points that form a grid", "The points come in any order (here shuffled), but every (x, y) of a 30 × 25 grid appears once: AutoPlot3D draws a grid surface.")]

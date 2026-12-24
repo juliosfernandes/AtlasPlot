@@ -8,6 +8,27 @@ A plottable is anything drawn in an axes: a line, a scatter, a heatmap, a surfac
   2D plottables such as `Scatter2D` (namespace `AtlasPlot.Plottables`).
 - **3D axes** take the 3D plottables (`axes.Plot.Add.Surface(...)`, namespace `AtlasPlot.Plot3D.Plottables`).
 
+## 3D plottables
+
+| To draw | `axes.Plot.Add` | Class |
+|---|---|---|
+| z = f(x, y) on a grid, with contour lines on it (`ShowContours`) | `Surface`, `Function`, `Expression` | `Surface3D`, `ExpressionSurface3D` |
+| a surface that folds or closes | `ParametricSurface`, `Sphere`, `Cylinder` | `ParametricSurface3D` |
+| triangles, scattered samples, STL files | `TriSurface`, `Stl` | `TriSurface3D` |
+| points and lines; a color and a size per point (`ColorValues`, `PointColors`, `PointSizes`) | `Scatter`, `ScatterPoints`, `ScatterLine` | `Scatter3D` |
+| contour lines, in space or on the floor | `Contour` | `Contour3D` |
+| where a field on a 3D grid has one value | `Isosurface` | `Isosurface3D` |
+| a plane cut through such a field | `Slice` | `Slice3D` |
+| arrows | `VectorField` | `VectorField3D` |
+| bars | `Bars` | `Bars3D` |
+| text, colorbars | `Text`, `PlaneText`, `Annotation`, `Colorbar` | `Text3D`, `PlaneText3D`, `Annotation`, `Colorbar` |
+
+Recipes: [Contours, volumes, vectors and bars](cookbook/3d-fields.md), [Points and lines](cookbook/3d-scatter.md). The
+everyday 2D plots are in [2D plots](cookbook/2d-plots.md).
+
+A `Scatter2D` of more than `ThinningCount` points (10,000) draws only those that change the picture; all of them can
+still be hit and selected.
+
 ## Capabilities
 
 What a plottable can do with the mouse is a set of optional interfaces, the same in 2D and 3D. The axes pass the
@@ -46,3 +67,14 @@ surfaces (`Surface3D`, `ParametricSurface3D`) only the part of their grid from `
 data, as ScottPlot's signal plots do with their render indices. Null means the first or the last. A path grows up to
 where it is in an animation, a window slides along a long record; the parts left out are not hit or selected, the
 colormap keeps the range of all the data, and so do the axes. Recipe: [Draw a part of the data](cookbook/animations.md).
+
+## From matplotlib
+
+| matplotlib | AtlasPlot |
+|---|---|
+| `ax.plot_surface(X, Y, Z)` | `axes.Plot.Add.Surface(xs, ys, zs)` |
+| `ax.contour(X, Y, Z)`, with `zdir="z", offset=...` | `axes.Plot.Add.Contour(xs, ys, zs)`, with `OnFloor = true` or `Z = ...` |
+| `ax.quiver(x, y, z, u, v, w)` | `axes.Plot.Add.VectorField(origins, vectors)` |
+| `ax.bar3d(...)` | `axes.Plot.Add.Bars(xs, ys, heights)` |
+| `ax.scatter(x, y, z, c=values, s=sizes)` | `Add.ScatterPoints(xs, ys, zs)` with `ColorValues` and `PointSizes` |
+| `ax.imshow`, `ax.hist`, `ax.errorbar` | `axes.Plot.Add.Heatmap`, `ScottPlot.Statistics.Histogram` with `Add.Bars`, `Add.ErrorBar` |

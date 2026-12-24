@@ -1,0 +1,22 @@
+<!--
+  Unit tests of the parts that compute: triangulation, ticks, expressions, coordinates, hit tests, contours and volumes.
+  `dotnet test src/tests/AtlasPlot.Tests` (.NET 8, in the linux job of the CI); not part of AtlasPlot.sln.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="7.3.0.3" />
+    <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />
+  </ItemGroup>
+</Project>

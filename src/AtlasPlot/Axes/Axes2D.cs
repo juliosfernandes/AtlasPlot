@@ -106,7 +106,8 @@ namespace AtlasPlot
         private static void StyleAxis(ScottPlot.IAxis axis)
         {
             var numeric = axis.TickGenerator as ScottPlot.TickGenerators.NumericAutomatic;
-            if (numeric != null) numeric.MinorTickGenerator = new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
+            if (numeric != null && numeric.MinorTickGenerator is ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator)   // not one that was chosen, as that of a logarithmic axis
+                numeric.MinorTickGenerator = new ScottPlot.TickGenerators.EvenlySpacedMinorTickGenerator(10);
 
             // a negative length draws the tick marks inward, into the data area
             axis.MajorTickStyle.Length = -MajorTickLength;

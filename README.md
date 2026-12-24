@@ -333,7 +333,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 
 - **Visual Studio 2017 or later:** open `src/AtlasPlot.sln`. The projects target .NET Framework 4.6.1 with C# 7.3, so
   Visual Studio 2017 (Express included) builds them. NuGet packages are restored on the first build.
-- **dotnet SDK:** the core also builds as netstandard2.0 (without the 2D axes for now):
+- **dotnet SDK:** the core also builds as netstandard2.0, for .NET 8 and Linux:
   `dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj`.
 
 `libs/ScottPlot` holds ScottPlot 5 compiled for .NET Framework 4.6.1 against SkiaSharp 2.88.9 (ScottPlot is written

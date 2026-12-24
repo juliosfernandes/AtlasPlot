@@ -36,14 +36,29 @@ namespace AtlasPlot.Plot3D
             {
                 if (onlyUnset && axis.Range.IsReal()) continue;
                 CoordinateRange r;
-                if (ranges.TryGetValue(axis, out r) && r.IsReal()) axis.Range = r.WithMargin(Margin);
-                else if (!axis.Range.IsReal()) axis.Range = EmptyRange;
+                if (ranges.TryGetValue(axis, out r) && r.IsReal()) axis.Range = Pad(axis, r);
+                else if (!axis.Range.IsReal()) axis.Range = axis.Scale == AxisScaleType.Log10 && !(EmptyRange.Min > 0) ? new CoordinateRange(1, 10) : EmptyRange;
             }
+        }
+
+        // the margin is a part of the axis as drawn: of its decades on a logarithmic axis
+        private CoordinateRange Pad(IAxis3D axis, CoordinateRange r)
+        {
+            if (axis.Scale == AxisScaleType.Linear) return r.WithMargin(Margin);
+            double min = System.Math.Log10(r.Min), max = System.Math.Log10(r.Max);
+            CoordinateRange decades = max > min ? new CoordinateRange(min, max).WithMargin(Margin) : new CoordinateRange(min - 0.5, max + 0.5);
+            return new CoordinateRange(System.Math.Pow(10, decades.Min), System.Math.Pow(10, decades.Max));
         }
 
         private static void Accumulate(Dictionary<IAxis3D, CoordinateRange> ranges, IAxis3D axis, CoordinateRange range)
         {
             if (axis == null || !range.IsReal()) return;
+            if (axis.Scale == AxisScaleType.Log10)
+            {
+                // a plottable that does not leave out what a logarithmic axis cannot show: three decades of it
+                if (!(range.Max > 0)) return;
+                if (!(range.Min > 0)) range = new CoordinateRange(range.Max / 1000, range.Max);
+            }
             CoordinateRange existing;
             ranges[axis] = ranges.TryGetValue(axis, out existing) ? existing.Union(range) : range;
         }

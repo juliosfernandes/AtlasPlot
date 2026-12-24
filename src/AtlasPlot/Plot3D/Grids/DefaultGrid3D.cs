@@ -114,13 +114,14 @@ namespace AtlasPlot.Plot3D.Grids
                 .Add(lay.BackX).Add(lay.BackY).Add(lay.BackZ)
                 .Add(xt).Add(yt).Add(zt)
                 .Add(scale.X).Add(scale.Y).Add(scale.Z)
+                .Add(Axes.MeshFrame)
                 .Add(XMajor).Add(YMajor).Add(ZMajor).Add(XMinor).Add(YMinor).Add(ZMinor)
                 .Add(PatternKey(MajorLineStyle.Pattern)).Add(PatternKey(MinorLineStyle.Pattern)).Add((long)BoxStyle)
                 .Value;
 
-            if (!majorLines.IsValidFor(key)) Rebuild(rp.Primitives, key, l, lay, xt, yt, zt, scale);
+            if (!majorLines.IsValidFor(key)) Rebuild(rp.Primitives, key, lay, xt, yt, zt, scale);
 
-            var mvp = Axes.DataToClip;
+            var mvp = Axes.MeshToClip;
             var g = rp.Graphics;
 
             if (ShowPanes)
@@ -149,8 +150,19 @@ namespace AtlasPlot.Plot3D.Grids
             };
         }
 
-        private void Rebuild(PrimitiveRenderer prim, long key, AxisLimits3D l, AxesLayout3D lay, Tick[] xt, Tick[] yt, Tick[] zt, Vector3 scale)
+        private void Rebuild(PrimitiveRenderer prim, long key, AxesLayout3D layout, Tick[] xt, Tick[] yt, Tick[] zt, Vector3 scale)
         {
+            // everything below is in mesh units (the logarithms of a logarithmic axis)
+            AxisLimits3D d = layout.Limits;
+            Coordinates3D min = Axes.ToMesh(new Coordinates3D(d.XMin, d.YMin, d.ZMin)), max = Axes.ToMesh(new Coordinates3D(d.XMax, d.YMax, d.ZMax));
+            if (!min.AreReal || !max.AreReal) return;   // limits that a logarithmic axis cannot show
+            var l = new AxisLimits3D(min.X, max.X, min.Y, max.Y, min.Z, max.Z);
+            var lay = new Corner(Axes.ToMesh(new Coordinates3D(layout.BackX, layout.BackY, layout.BackZ)),
+                                 Axes.ToMesh(new Coordinates3D(layout.FrontX, layout.FrontY, layout.BackZ)));
+            xt = ToMesh(Axes.XAxis, xt);
+            yt = ToMesh(Axes.YAxis, yt);
+            zt = ToMesh(Axes.ZAxis, zt);
+
             prim.Clear();
             prim.Quad(lay.BackX, l.YMin, l.ZMin, lay.BackX, l.YMax, l.ZMin, lay.BackX, l.YMax, l.ZMax, lay.BackX, l.YMin, l.ZMax);
             prim.Quad(l.XMin, lay.BackY, l.ZMin, l.XMax, lay.BackY, l.ZMin, l.XMax, lay.BackY, l.ZMax, l.XMin, lay.BackY, l.ZMax);
@@ -181,7 +193,23 @@ namespace AtlasPlot.Plot3D.Grids
             frontEdges.Update(key, prim.TakeVertices());
         }
 
-        private void AddGridLines(Dasher dash, AxisLimits3D l, AxesLayout3D lay, Tick[] xt, Tick[] yt, Tick[] zt, bool major, LinePattern pattern)
+        private struct Corner
+        {
+            public readonly double BackX, BackY, BackZ, FrontX, FrontY;
+
+            public Corner(Coordinates3D back, Coordinates3D front)
+            {
+                BackX = back.X; BackY = back.Y; BackZ = back.Z;
+                FrontX = front.X; FrontY = front.Y;
+            }
+        }
+
+        private static Tick[] ToMesh(IAxis3D axis, Tick[] ticks)
+        {
+            return ticks.Select(t => new Tick(axis.ToMesh(t.Position), t.Label, t.IsMajor)).Where(t => !double.IsNaN(t.Position)).ToArray();
+        }
+
+        private void AddGridLines(Dasher dash, AxisLimits3D l, Corner lay, Tick[] xt, Tick[] yt, Tick[] zt, bool major, LinePattern pattern)
         {
             bool x = major ? XMajor : XMinor, y = major ? YMajor : YMinor, z = major ? ZMajor : ZMinor;
             double bx = lay.BackX, by = lay.BackY, bz = lay.BackZ;

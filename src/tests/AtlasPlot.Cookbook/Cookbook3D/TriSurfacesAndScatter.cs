@@ -8,7 +8,7 @@ using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(14, "3d-trisurface", "3D: Triangle meshes", "TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles.")]
+    [CookbookCategory(15, "3d-trisurface", "3D: Triangle meshes", "TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles.")]
     public static class TriSurfaces
     {
         [Recipe("Scattered measurements + Delaunay", "Without triangles, the (x, y) points are triangulated by Delaunay; markers show the samples.")]
@@ -59,7 +59,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(15, "3d-scatter", "3D: Points and lines", "Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.")]
+    [CookbookCategory(16, "3d-scatter", "3D: Points and lines", "Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.")]
     public static class Scatter
     {
         [Recipe("Marker shapes", "Every MarkerShape; the size is always in pixels, whatever the zoom.", Svg = true)]
@@ -83,7 +83,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.SetView(ViewPreset.XZ);
         }
 
-        [Recipe("Line colored by time: the Lorenz attractor", "A Colormap on a Scatter3D colors the vertices by their order (time).")]
+        [Recipe("Line colored by time: the Lorenz attractor", "ColorValues gives the colormap a value per point, here its order in time; without it the color is that of Z.")]
         public static void Lorenz(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
@@ -91,12 +91,26 @@ namespace AtlasPlot.Cookbook.Pages
             SampleData.Lorenz(8000, 0.005, out xs, out ys, out zs);
             var line = plot.Add.ScatterLine(xs, ys, zs);
             line.Colormap = new Viridis();
+            line.ColorValues = ScottPlot.Generate.Consecutive(xs.Length);
             line.LineWidth = 1.2f;
             plot.Axes.ApplyStyle(AxesStyle.Matlab);
             plot.Axes.SetLabels("x", "y", "z");
             plot.Title("Lorenz attractor (RK4, dt = 0.005)");
             plot.Camera.Azimuth = -45;
             plot.Camera.Elevation = 20;
+        }
+
+        [Recipe("Five variables: position, color and size", "ColorValues colors each point through the colormap and PointSizes gives its diameter in pixels; PointColors sets the colors one by one instead.")]
+        public static void ColorAndSize(Figure figure)
+        {
+            Plot plot = figure.AddAxes3D().Plot;
+            var random = new Random(5);
+            double[] xs = SampleData.RandomUniform(random, 250, 0, 10), ys = SampleData.RandomUniform(random, 250, 0, 10);
+            var points = plot.Add.ScatterPoints(xs, ys, SampleData.RandomUniform(random, 250, 0, 5));
+
+            points.ColorValues = SampleData.RandomUniform(random, 250, 15, 40);   // a temperature
+            points.PointSizes = Array.ConvertAll(xs, x => (float)(3 + 1.6 * x));
+            plot.Add.Colorbar(points, "temperature [°C]");
         }
 
         [Recipe("Two clouds with a legend", "One color per series (Category10 palette), open and filled markers.", Svg = true)]

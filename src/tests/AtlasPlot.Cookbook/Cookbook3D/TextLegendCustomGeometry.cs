@@ -9,7 +9,7 @@ using Colormap = ScottPlot.Colormap;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(20, "3d-text", "3D: Text", "A title, annotations in screen coordinates, labels pinned to 3D points, and text lying on planes.")]
+    [CookbookCategory(22, "3d-text", "3D: Text", "A title, annotations in screen coordinates, labels pinned to 3D points, and text lying on planes.")]
     public static class TextRecipes
     {
         [Recipe("Title and corner annotations", "plot.Title and plot.Add.Annotation: positioned in pixels, aligned to a corner or an edge.")]
@@ -57,7 +57,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(21, "3d-legend-colorbar", "3D: Legend and colorbar", "A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.")]
+    [CookbookCategory(23, "3d-legend-colorbar", "3D: Legend and colorbar", "A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.")]
     public static class LegendAndColorbar
     {
         [Recipe("Legend", "Legend.IsVisible and Legend.Alignment; the entries come from LegendText.")]
@@ -97,7 +97,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(23, "3d-custom", "3D: Custom plottables", "How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.")]
+    [CookbookCategory(25, "3d-custom", "3D: Custom plottables", "How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.")]
     public static class CustomPlottables
     {
         [Recipe("Quiver3D: magnetic field of a wire", "A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.")]
@@ -237,7 +237,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(25, "3d-geometry", "3D: Geometry", "Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.")]
+    [CookbookCategory(27, "3d-geometry", "3D: Geometry", "Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.")]
     public static class Geometry
     {
         [Recipe("Models from STL files", "plot.Add.Stl reads an STL file (binary or text) into a TriSurface3D: flat-shaded faces of one color. Here the body and the wheels of a race car (Kenney's Car Kit, CC0) are two files.")]

@@ -114,7 +114,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
-            for (int i = 0; i < Xs.Length; i++) limits = limits.Expanded(Xs[i], Ys[i], Zs[i]);
+            for (int i = 0; i < Xs.Length; i++) limits = Include(limits, Xs[i], Ys[i], Zs[i]);
             return ToAxes(limits);   // the data is in the body frame
         }
 
@@ -131,6 +131,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             translucentColors = false;
             int n = Xs.Length;
+            double[] xs = ToMesh(Axes.XAxis, Xs), ys = ToMesh(Axes.YAxis, Ys), zs = ToMesh(Axes.ZAxis, Zs);
 
             CoordinateRange range = ColormapRange ?? CoordinateRange.NoLimits;
             if (!ColormapRange.HasValue)
@@ -140,9 +141,11 @@ namespace AtlasPlot.Plot3D.Plottables
             var colors = new float[n * 4];
             for (int i = 0; i < n; i++)
             {
-                positions[i * 3] = (float)Xs[i];
-                positions[i * 3 + 1] = (float)Ys[i];
-                positions[i * 3 + 2] = Finite(Zs[i]) ? (float)Zs[i] : 0f;
+                if (!Finite(xs[i]) || !Finite(ys[i])) zs[i] = double.NaN;   // what the axes cannot show leaves a hole
+                bool hole = !Finite(zs[i]);
+                positions[i * 3] = hole ? 0f : (float)xs[i];
+                positions[i * 3 + 1] = hole ? 0f : (float)ys[i];
+                positions[i * 3 + 2] = hole ? 0f : (float)zs[i];
                 Color c = vertexColors != null ? vertexColors[i] : ColorOf(Zs[i], range);
                 colors[i * 4] = c.R / 255f; colors[i * 4 + 1] = c.G / 255f; colors[i * 4 + 2] = c.B / 255f; colors[i * 4 + 3] = c.A / 255f;
                 if (c.A < 255) translucentColors = true;
@@ -156,10 +159,10 @@ namespace AtlasPlot.Plot3D.Plottables
             for (int t = 0; t < Triangles.Length; t += 3)
             {
                 int a = Triangles[t], b = Triangles[t + 1], c = Triangles[t + 2];
-                if (!Finite(Zs[a]) || !Finite(Zs[b]) || !Finite(Zs[c])) continue;
+                if (!Finite(zs[a]) || !Finite(zs[b]) || !Finite(zs[c])) continue;
 
-                var pa = new Vector3d(Xs[a], Ys[a], Zs[a]);
-                Vector3d face = Vector3d.Cross(new Vector3d(Xs[b], Ys[b], Zs[b]) - pa, new Vector3d(Xs[c], Ys[c], Zs[c]) - pa);
+                var pa = new Vector3d(xs[a], ys[a], zs[a]);
+                Vector3d face = Vector3d.Cross(new Vector3d(xs[b], ys[b], zs[b]) - pa, new Vector3d(xs[c], ys[c], zs[c]) - pa);
                 if (face.Z < 0) face = -face; // keep normals pointing up (+Z) for consistent lighting
                 normalSums[a] += face; normalSums[b] += face; normalSums[c] += face;
 
@@ -172,7 +175,7 @@ namespace AtlasPlot.Plot3D.Plottables
             var normals = new float[n * 3];
             for (int i = 0; i < n; i++)
             {
-                Vector3d nrm = normalXs != null ? new Vector3d(normalXs[i], normalYs[i], normalZs[i])
+                Vector3d nrm = normalXs != null ? new Vector3d(normalXs[i] * Slope(Axes.XAxis, Xs[i]), normalYs[i] * Slope(Axes.YAxis, Ys[i]), normalZs[i] * Slope(Axes.ZAxis, Zs[i]))
                              : normalSums[i];
                 nrm = nrm.LengthSquared > 0 ? nrm.Normalized() : Vector3d.UnitZ;
                 normals[i * 3] = (float)nrm.X; normals[i * 3 + 1] = (float)nrm.Y; normals[i * 3 + 2] = (float)nrm.Z;
@@ -185,12 +188,15 @@ namespace AtlasPlot.Plot3D.Plottables
             var markerColors = new List<float>();
             for (int i = 0; i < n; i++)
             {
-                if (!Finite(Zs[i])) continue;
+                if (!Finite(zs[i])) continue;
                 for (int k = 0; k < 3; k++) markerPositions.Add(positions[i * 3 + k]);
                 for (int k = 0; k < 4; k++) markerColors.Add(colors[i * 4 + k]);
             }
             markerMesh.Set(markerPositions.ToArray(), markerColors.ToArray());
         }
+
+        // data units per mesh unit at a value: what a normal given in data units is to be multiplied by (1 on a linear axis)
+        private static double Slope(IAxis3D axis, double value) { return axis == null || axis.Scale == AxisScaleType.Linear ? 1 : value * Math.Log(10); }
 
         private static void AddEdge(HashSet<long> edges, List<uint> list, int a, int b)
         {
@@ -204,7 +210,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
             bool overlays = EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered();
 
@@ -254,7 +260,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, ModelToClip, new DrawStyle
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, MeshToClip, new DrawStyle
             {
                 Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
             });

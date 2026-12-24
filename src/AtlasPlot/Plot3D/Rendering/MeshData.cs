@@ -54,6 +54,13 @@ namespace AtlasPlot.Plot3D.Rendering
         /// <summary>Indices, interpreted according to the <see cref="PrimitiveKind"/> of the draw call; null = sequential.</summary>
         public uint[] Indices { get; private set; }
 
+        /// <summary>
+        /// For backends that sort triangles instead of keeping a depth per pixel: how many consecutive triangles make a part
+        /// (a face of a box) whose order among the other parts of this mesh is found exactly, as that of different meshes is. 0
+        /// (the default) for a smooth surface, whose triangles are small and in order by their distance alone.
+        /// </summary>
+        internal int TrianglesPerPart { get; set; }
+
         /// <summary>Incremented on every <see cref="Set"/>; backends compare it with their cached copy.</summary>
         public int Version { get; private set; }
 

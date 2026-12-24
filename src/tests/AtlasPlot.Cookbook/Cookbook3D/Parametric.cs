@@ -7,7 +7,7 @@ using Color = ScottPlot.Color;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(13, "3d-parametric", "3D: Parametric surfaces", "ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.")]
+    [CookbookCategory(14, "3d-parametric", "3D: Parametric surfaces", "ParametricSurface3D: a (u, v) grid mapped to (x, y, z) that can fold and close. Spheres, tori, surfaces of revolution, and real-world objects.")]
     public static class Parametric
     {
         [Recipe("Sphere", "plot.Add.Sphere builds a sphere of longitudes × latitudes quads.")]

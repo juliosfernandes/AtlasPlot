@@ -36,6 +36,20 @@ namespace AtlasPlot.Interactivity
         }
 
         /// <summary>
+        /// Saves the figure at a size in pixels: SVG, PDF or JPEG by the extension of <paramref name="path"/>, PNG with any other.
+        /// </summary>
+        public void SaveImage(string path, int width, int height)
+        {
+            switch ((System.IO.Path.GetExtension(path) ?? "").ToLowerInvariant())
+            {
+                case ".svg": Figure.SaveSvg(path, width, height); break;
+                case ".pdf": Figure.SavePdf(path, width, height); break;
+                case ".jpg": case ".jpeg": Figure.SaveJpeg(path, width, height); break;
+                default: Figure.SavePng(path, width, height); break;
+            }
+        }
+
+        /// <summary>
         /// The figure shown. Its <see cref="Figure.Input"/> processor gets the actions, with the bindings and responses
         /// set up on it.
         /// </summary>

@@ -144,6 +144,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public override AxisLimits3D GetAxisLimits()
         {
             EnsureInner();
+            Sync();   // the limits depend on the axes: a logarithmic one leaves out what it cannot show
             return inner.GetAxisLimits();
         }
 

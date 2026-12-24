@@ -3,7 +3,6 @@ using AtlasPlot.Skia;
 using SkiaSharp;
 using Color = ScottPlot.Color;
 using PixelRect = ScottPlot.PixelRect;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -17,7 +16,6 @@ namespace AtlasPlot.Controls
         public TextBlock(string text = null) { Text = text; }
 
         /// <summary>The text.</summary>
-        [Content]
         public string Text { get { return textValue; } set { SetProperty(ref textValue, value); } }
         private string textValue;
         /// <summary>Font family (null: the default font).</summary>

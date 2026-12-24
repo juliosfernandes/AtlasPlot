@@ -50,9 +50,9 @@ namespace AtlasPlot.Plot3D
             get
             {
                 Vector3 box = Scene != null ? Scene.BoxAspect : Vector3.One;
-                double sx = 2.0 * box.X / SafeSpan(RangeOf(XAxis));
-                double sy = 2.0 * box.Y / SafeSpan(RangeOf(YAxis));
-                double sz = 2.0 * box.Z / SafeSpan(RangeOf(ZAxis));
+                double sx = 2.0 * box.X / SafeSpan(MeshRange(XAxis));
+                double sy = 2.0 * box.Y / SafeSpan(MeshRange(YAxis));
+                double sz = 2.0 * box.Z / SafeSpan(MeshRange(ZAxis));
                 if (Scene != null && Scene.EqualScale)
                 {
                     // one scale for all axes, times the stretch of each, and the largest that fits the box
@@ -71,6 +71,62 @@ namespace AtlasPlot.Plot3D
             {
                 Vector3 s = DataScale;
                 return new Vector3(1f / s.X, 1f / s.Y, 1f / s.Z);
+            }
+        }
+
+        // the range as it is drawn: of the logarithms on a logarithmic axis
+        private static CoordinateRange MeshRange(IAxis3D axis)
+        {
+            CoordinateRange r = RangeOf(axis);
+            if (axis == null || !r.IsReal()) return CoordinateRange.NoLimits;
+            double min = axis.ToMesh(r.Min), max = axis.ToMesh(r.Max);
+            return double.IsNaN(min) || double.IsNaN(max) ? CoordinateRange.NoLimits : new CoordinateRange(min, max);
+        }
+
+        /// <inheritdoc/>
+        public Coordinates3D ToMesh(Coordinates3D c)
+        {
+            return new Coordinates3D(XAxis != null ? XAxis.ToMesh(c.X) : c.X, YAxis != null ? YAxis.ToMesh(c.Y) : c.Y, ZAxis != null ? ZAxis.ToMesh(c.Z) : c.Z);
+        }
+
+        /// <inheritdoc/>
+        public Coordinates3D FromMesh(Coordinates3D p)
+        {
+            return new Coordinates3D(XAxis != null ? XAxis.FromMesh(p.X) : p.X, YAxis != null ? YAxis.FromMesh(p.Y) : p.Y, ZAxis != null ? ZAxis.FromMesh(p.Z) : p.Z);
+        }
+
+        /// <inheritdoc/>
+        public long MeshFrame
+        {
+            get { return new Rendering.GeometryKey()
+                .Add(IsLog(XAxis)).Add(IsLog(YAxis)).Add(IsLog(ZAxis)).Add(Origin(XAxis)).Add(Origin(YAxis)).Add(Origin(ZAxis)).Value; }
+        }
+
+        private static bool IsLog(IAxis3D axis) { return axis != null && axis.Scale == AxisScaleType.Log10; }
+
+        // what ToMesh takes away: the mesh position of 0, or of 1 on a logarithmic axis, says it
+        private static double Origin(IAxis3D axis) { return axis == null ? 0 : 0 - axis.ToMesh(IsLog(axis) ? 1 : 0); }
+
+        /// <summary>What <see cref="ToMesh"/> takes away from the (logarithms of the) coordinates.</summary>
+        internal static Vector3d MeshOrigin(IAxes3D axes) { return new Vector3d(Origin(axes.XAxis), Origin(axes.YAxis), Origin(axes.ZAxis)); }
+
+        private Matrix4x4 MeshToWorld
+        {
+            get
+            {
+                Vector3 s = DataScale;
+                return Matrix4x4.CreateTranslation(-(float)SafeCenter(MeshRange(XAxis)), -(float)SafeCenter(MeshRange(YAxis)), -(float)SafeCenter(MeshRange(ZAxis)))
+                     * Matrix4x4.CreateScale(s.X, s.Y, s.Z);
+            }
+        }
+
+        /// <inheritdoc/>
+        public Matrix4x4 MeshToClip
+        {
+            get
+            {
+                if (Scene == null) throw new InvalidOperationException("Scene has not been set (render the plot first)");
+                return MeshToWorld * Scene.ViewProjection;
             }
         }
 
@@ -98,7 +154,8 @@ namespace AtlasPlot.Plot3D
         /// <inheritdoc/>
         public Vector3 GetWorldPosition(Coordinates3D c)
         {
-            Vector4 v = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), DataToWorld);
+            Coordinates3D m = ToMesh(c);
+            Vector4 v = MathUtil.Transform(new Vector4((float)m.X, (float)m.Y, (float)m.Z, 1f), MeshToWorld);
             return new Vector3(v.X, v.Y, v.Z);
         }
 
@@ -110,7 +167,8 @@ namespace AtlasPlot.Plot3D
                 pixel = new Pixel(float.NaN, float.NaN);
                 return false;
             }
-            return Scene.Project(DataToClip, c.X, c.Y, c.Z, out pixel);
+            Coordinates3D m = ToMesh(c);
+            return Scene.Project(MeshToClip, m.X, m.Y, m.Z, out pixel) && !float.IsNaN(pixel.X) && !float.IsNaN(pixel.Y);
         }
 
         // unset or degenerate ranges map to [-1, 1] so transforms are always valid

@@ -2,7 +2,7 @@ using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(28, "3d-games", "3D: Games", "Small games made of plottables: a response for the mouse and touch, and a frame update (figure.FrameUpdates) for what moves between frames.")]
+    [CookbookCategory(30, "3d-games", "3D: Games", "Small games made of plottables: a response for the mouse and touch, and a frame update (figure.FrameUpdates) for what moves between frames.")]
     public static class Games
     {
         [Recipe("Golf on a surface", "Press on the ball, pull back and let go: the ball rolls on the peaks surface, pulled by its slopes and slowed by friction, until it drops in the hole. Three holes. SurfaceGolf (in the cookbook's examples) is both the response that aims and the frame update that moves the ball. Left or one-finger drags elsewhere turn the view.")]

@@ -204,15 +204,17 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             if (string.IsNullOrEmpty(Text) || Axes == null || Axes.Scene == null) return;
 
-            Matrix4x4 toClip = Axes.DataToClip;
-            Vector4 clip = MathUtil.Transform(new Vector4((float)Location.X, (float)Location.Y, (float)Location.Z, 1f), toClip);
+            Matrix4x4 toClip = Axes.MeshToClip;
+            Coordinates3D at = Axes.ToMesh(Location);
+            if (!at.AreReal) return;
+            Vector4 clip = MathUtil.Transform(new Vector4((float)at.X, (float)at.Y, (float)at.Z, 1f), toClip);
             Pixel anchor;
-            if (clip.W <= 1e-6f || !Axes.Scene.Project(toClip, Location.X, Location.Y, Location.Z, out anchor)) return;
+            if (clip.W <= 1e-6f || !Axes.Scene.Project(toClip, at.X, at.Y, at.Z, out anchor)) return;
             double ndcDepth = clip.Z / clip.W;
 
             if (MarkerStyle.CanBeRendered())
             {
-                point.Set(new[] { (float)Location.X, (float)Location.Y, (float)Location.Z });
+                point.Set(new[] { (float)at.X, (float)at.Y, (float)at.Z });
                 rp.Graphics.Draw(point, PrimitiveKind.Points, toClip, new DrawStyle
                 {
                     Color = MarkerStyle.GetColor(), PointSize = MarkerStyle.Size, PointShape = MarkerStyle.Shape,
@@ -308,9 +310,11 @@ namespace AtlasPlot.Plot3D.Plottables
             Vector3d rightWorldDir = Mul(Right, s).Normalized();
             Vector3d rightData = Div(rightWorldDir * emWorld, s);
 
-            Matrix4x4 toClip = Axes.DataToClip;
+            Matrix4x4 toClip = Axes.MeshToClip;
             Pixel o, r, u;
-            var origin = new Vector3d(Origin.X, Origin.Y, Origin.Z);
+            Coordinates3D at = Axes.ToMesh(Origin);
+            if (!at.AreReal) return;
+            var origin = new Vector3d(at.X, at.Y, at.Z);
             if (!Project(toClip, origin, out o) || !Project(toClip, origin + rightData, out r) || !Project(toClip, origin + upData, out u)) return;
 
             Vector4 clip = MathUtil.Transform(new Vector4((float)origin.X, (float)origin.Y, (float)origin.Z, 1f), toClip);

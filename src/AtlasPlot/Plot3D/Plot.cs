@@ -139,7 +139,7 @@ namespace AtlasPlot.Plot3D
             if (!HitTestOcclusion || hitPlottable == null || hitPlottable.Axes == null || hitPlottable.Axes.Scene == null) return false;
             Pixel p;
             var c = hit.Coordinates;
-            if (!hitPlottable.Axes.Scene.Project(hitPlottable.Axes.DataToClip, c.X, c.Y, c.Z, out p)) return false;
+            if (!hitPlottable.Axes.TryGetPixel(c, out p)) return false;
             return occlusion.IsOccluded(p, hit.Depth);
         }
 

@@ -10,7 +10,6 @@ os.chdir(ROOT)
 GUIDS = {
     'AtlasPlot': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E01}',
     'AtlasPlot.OpenGL': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E03}',
-    'AtlasPlot.Vulkan': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0A}',
     'AtlasPlot.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E04}',
     'AtlasPlot.Demo': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E05}',
     'AtlasPlot.Cookbook': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E06}',
@@ -18,8 +17,6 @@ GUIDS = {
     'AtlasPlot.Examples.Headless': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E08}',
     'AtlasPlot.Examples.WinForms': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E09}',
     'AtlasPlot.Native': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0B}',
-    'AtlasPlot.Build': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0C}',
-    'AtlasPlot.Examples.Xml': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0D}',
     'AtlasPlot.Examples.RibbonHost': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0E}',
     'AtlasPlot.Examples.DrawingExtensions': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0F}',
     'AtlasPlot.Examples.Mdi': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E10}',
@@ -93,7 +90,7 @@ PK_SKIA = '\n'.join([
 
 
 # Libraries whose every public member must have an XML comment: a missing or broken comment fails the build.
-DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.Vulkan', 'AtlasPlot.WinForms', 'AtlasPlot.Native')
+DOCUMENTED = ('AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms', 'AtlasPlot.Native')
 DOC_ERRORS = 'CS1591;CS1573;CS1574;CS1734;CS0419'
 
 
@@ -174,10 +171,6 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
         text += items + '\n'
     if projrefs:
         text += f'  <ItemGroup>\n{proj_items}\n  </ItemGroup>\n'
-    if name == 'AtlasPlot.Build':
-        # a tool of the build: MSBuild of VS2017 is a 32-bit process and its task host too, so the DLL is AnyCPU on
-        # every platform of a solution (an x64 build of it does not load: "incorrect format")
-        text += '  <PropertyGroup>\n    <PlatformTarget>AnyCPU</PlatformTarget>\n    <Prefer32Bit>false</Prefer32Bit>\n  </PropertyGroup>\n'
     text += '  <Import Project="$(MSBuildToolsPath)\\Microsoft.CSharp.targets" />\n'
     if imports:
         text += imports + '\n'
@@ -208,9 +201,6 @@ packages('src/AtlasPlot', PK_SKIA)
 csproj('AtlasPlot.OpenGL', 'src/AtlasPlot.OpenGL', 'Library', SKIA + '\n' + SCOTTPLOT, neutral_sys,
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True)
 packages('src/AtlasPlot.OpenGL', PK_SKIA)
-
-csproj('AtlasPlot.Vulkan', 'src/AtlasPlot.Vulkan', 'Library', '', neutral_sys,
-       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True, unsafe=True)
 
 csproj('AtlasPlot.WinForms', 'src/AtlasPlot.WinForms', 'Library', OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT,
        core_sys + ['System.Windows.Forms'],
@@ -255,40 +245,6 @@ csproj('AtlasPlot.Examples.WinForms', 'src/examples/AtlasPlot.Examples.WinForms'
         ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.WinForms', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
-
-# the build task of the pages of XML (.axml): MSBuild runs it, nothing references it; it shares the page model with the
-# core (AxmlModel.cs) and ships AtlasPlot.Xml.targets next to its DLL
-csproj('AtlasPlot.Build', 'src/AtlasPlot.Build', 'Library', '',
-       ['Microsoft.Build.Framework', 'Microsoft.Build.Utilities.v4.0', 'System', 'System.Core', 'System.Xml', 'System.Xml.Linq'], [],
-       items='''  <ItemGroup>
-    <Compile Include="..\\AtlasPlot\\Xml\\AxmlModel.cs">
-      <Link>Xml\\AxmlModel.cs</Link>
-    </Compile>
-    <None Include="AtlasPlot.Xml.targets">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>''')
-packages('src/AtlasPlot.Build')
-
-# a window whose figure is written in XML and compiled with the project
-XML_PAGES = sorted(os.path.basename(p) for p in glob.glob('src/examples/AtlasPlot.Examples.Xml/*.axml'))
-csproj('AtlasPlot.Examples.Xml', 'src/examples/AtlasPlot.Examples.Xml', 'WinExe',
-       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
-       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
-        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
-        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True,
-       items='  <ItemGroup>\n' + ''.join(f'    <AtlasPlotXml Include="{p}" />\n' for p in XML_PAGES) +
-             '    <None Include="atlasplot.xsd" Condition="Exists(\'atlasplot.xsd\')" />\n'
-             '    <!-- built first, not referenced: the build runs it -->\n'
-             '    <ProjectReference Include="..\\..\\AtlasPlot.Build\\AtlasPlot.Build.csproj">\n'
-             f'      <Project>{GUIDS["AtlasPlot.Build"]}</Project>\n'
-             '      <Name>AtlasPlot.Build</Name>\n'
-             '      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>\n'
-             '      <Private>false</Private>\n'
-             '    </ProjectReference>\n'
-             '  </ItemGroup>',
-       imports='  <Import Project="..\\..\\AtlasPlot.Build\\AtlasPlot.Xml.targets" />')
-packages('src/examples/AtlasPlot.Examples.Xml', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # a Windows Forms window with a ribbon above its controls (RibbonHost)
 csproj('AtlasPlot.Examples.RibbonHost', 'src/examples/AtlasPlot.Examples.RibbonHost', 'WinExe',
@@ -341,7 +297,6 @@ packages('src/examples/AtlasPlot.Examples.Dpi', PK_OPENTK, PK_GLCONTROL, PK_SKIA
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
-                ('AtlasPlot.Vulkan', 'AtlasPlot.Vulkan\\AtlasPlot.Vulkan.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
                 ('AtlasPlot.Native', 'AtlasPlot.Native\\AtlasPlot.Native.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
@@ -349,8 +304,6 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),
                 ('AtlasPlot.Examples.Headless', 'examples\\AtlasPlot.Examples.Headless\\AtlasPlot.Examples.Headless.csproj'),
                 ('AtlasPlot.Examples.WinForms', 'examples\\AtlasPlot.Examples.WinForms\\AtlasPlot.Examples.WinForms.csproj'),
-                ('AtlasPlot.Build', 'AtlasPlot.Build\\AtlasPlot.Build.csproj'),
-                ('AtlasPlot.Examples.Xml', 'examples\\AtlasPlot.Examples.Xml\\AtlasPlot.Examples.Xml.csproj'),
                 ('AtlasPlot.Examples.RibbonHost', 'examples\\AtlasPlot.Examples.RibbonHost\\AtlasPlot.Examples.RibbonHost.csproj'),
                 ('AtlasPlot.Examples.DrawingExtensions', 'examples\\AtlasPlot.Examples.DrawingExtensions\\AtlasPlot.Examples.DrawingExtensions.csproj'),
                 ('AtlasPlot.Examples.Mdi', 'examples\\AtlasPlot.Examples.Mdi\\AtlasPlot.Examples.Mdi.csproj'),

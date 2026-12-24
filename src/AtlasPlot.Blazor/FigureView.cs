@@ -754,17 +754,8 @@ namespace AtlasPlot.Blazor
             int w = Math.Max(1, width), h = Math.Max(1, height);
             string ext = (Path.GetExtension(fileName) ?? "").ToLowerInvariant();
             string path = Path.Combine(Path.GetTempPath(), "atlasplot-download" + ext);
-            string mime;
-            lock (host.Sync)
-            {
-                switch (ext)
-                {
-                    case ".svg": host.Figure.SaveSvg(path, w, h); mime = "image/svg+xml"; break;
-                    case ".pdf": host.Figure.SavePdf(path, w, h); mime = "application/pdf"; break;
-                    case ".jpg": case ".jpeg": host.Figure.SaveJpeg(path, w, h); mime = "image/jpeg"; break;
-                    default: host.Figure.SavePng(path, w, h); mime = "image/png"; break;
-                }
-            }
+            string mime = ext == ".svg" ? "image/svg+xml" : ext == ".pdf" ? "application/pdf" : ext == ".jpg" || ext == ".jpeg" ? "image/jpeg" : "image/png";
+            lock (host.Sync) host.SaveImage(path, w, h);
             await DownloadFileAsync(path, fileName, mime);
         }
 

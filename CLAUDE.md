@@ -20,6 +20,9 @@
   rules in CONTRIBUTING.md). A feature is not done until its recipe exists and renders.
 - A control or panel that Avalonia has too is named as there: type, properties, methods and events; what changes when moving
   is in the table of docs/controls.md.
+- Algorithms (triangulation, ticks, coordinates, hit tests) have unit tests in `src/tests/AtlasPlot.Tests` (xunit, .NET 8).
+- 3D meshes are built in mesh units (`Axes.ToMesh`) and drawn with `MeshToClip`, so they work on logarithmic axes and far
+  from zero.
 - Everything draws through the Skia canvas it is given, so SVG export keeps working.
 - Never paste code into docs by hand: recipes and `<!-- include: -->` blocks are copied by `tools/make_docs.py`;
   the CI regenerates `docs/` on main.

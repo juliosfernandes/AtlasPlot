@@ -226,10 +226,10 @@ namespace AtlasPlot.Plottables
             pixels = drawn;
 
             if (LineStyle.IsVisible && LineStyle.Width > 0 && drawn.Length > 1)
-                ScottPlot.Drawing.DrawLines(canvas, rp.Paint, drawn, LineStyle);
+                ScottPlot.Drawing.DrawLines(canvas, rp.Paint, ThinnedLine(drawn), LineStyle);
 
             if (MarkerStyle.IsVisible && MarkerStyle.Size > 0)
-                ScottPlot.Drawing.DrawMarkers(canvas, rp.Paint, drawn, MarkerStyle);
+                ScottPlot.Drawing.DrawMarkers(canvas, rp.Paint, ThinnedMarkers(drawn, rp.DataRect), MarkerStyle);
 
             if (selected.Count > 0)
                 using (var halo = Paint(Colors.White, SKPaintStyle.Stroke, 4))
@@ -251,6 +251,66 @@ namespace AtlasPlot.Plottables
                     canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, edge);
                 }
         }
+
+        /// <summary>
+        /// The number of points from which only those that change the picture are drawn: of the points of the line in the
+        /// same column of pixels, the first, the last, the lowest and the highest; of the markers, those inside the data
+        /// area, one per pixel. Default 10,000; <c>int.MaxValue</c> draws every point. All of them can still be hit and selected.
+        /// </summary>
+        public int ThinningCount { get; set; } = 10000;
+
+        private Pixel[] ThinnedLine(Pixel[] points)
+        {
+            if (points.Length < ThinningCount ) return points;
+            var kept = new List<Pixel>(points.Length / 4);
+            int i = 0;
+            while (i < points.Length)
+            {
+                if (!IsFinite(points[i])) { kept.Add(points[i++]); continue; }
+                double column = Math.Floor(points[i].X);
+                int first = i, low = i, high = i;
+                for (i++; i < points.Length && IsFinite(points[i]) && Math.Floor(points[i].X) == column; i++)
+                {
+                    if (points[i].Y < points[low].Y) low = i;
+                    if (points[i].Y > points[high].Y) high = i;
+                }
+                // in their order along the line
+                int last = i - 1, a = Math.Min(low, high), b = Math.Max(low, high);
+                kept.Add(points[first]);
+                if (a != first && a != last) kept.Add(points[a]);
+                if (b != a && b != first && b != last) kept.Add(points[b]);
+                if (last != first) kept.Add(points[last]);
+            }
+            return kept.ToArray();
+        }
+
+        private Pixel[] ThinnedMarkers(Pixel[] points, PixelRect area)
+        {
+            if (points.Length < ThinningCount) return points;
+            float margin = MarkerStyle.Size + MarkerStyle.LineWidth;
+            float left = area.Left - margin, top = Math.Min(area.Top, area.Bottom) - margin;
+            int width = (int)(Math.Abs(area.Right - area.Left) + 2 * margin) + 1, height = (int)(Math.Abs(area.Bottom - area.Top) + 2 * margin) + 1;
+            if (width < 1 || height < 1 || (long)width * height > 1 << 28) return points;
+            // translucent markers on one another add up: all of those inside are drawn
+            bool all = MarkerStyle.MarkerColor.A < 255;
+            var taken = new System.Collections.BitArray(all ? 0 : width * height);
+            var kept = new List<Pixel>();
+            foreach (Pixel p in points)
+            {
+                float x = p.X - left, y = p.Y - top;
+                if (!(x >= 0 && y >= 0 && x < width && y < height)) continue;
+                if (!all)
+                {
+                    int cell = (int)y * width + (int)x;
+                    if (taken[cell]) continue;
+                    taken[cell] = true;
+                }
+                kept.Add(p);
+            }
+            return kept.ToArray();
+        }
+
+        private static bool IsFinite(Pixel p) { return !(float.IsNaN(p.X) || float.IsInfinity(p.X) || float.IsNaN(p.Y) || float.IsInfinity(p.Y)); }
 
         private static SKPaint Paint(Color c, SKPaintStyle style, float width)
         {

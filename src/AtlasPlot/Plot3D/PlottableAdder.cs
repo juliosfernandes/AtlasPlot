@@ -159,6 +159,58 @@ namespace AtlasPlot.Plot3D
                 0, 2 * Math.PI, 0, 3, segments + 1, 7);
         }
 
+        /// <summary>
+        /// Contour lines of zs[i, j] over (xs[i], ys[j]), each at its height, at the given <paramref name="levels"/> or at round
+        /// values. Set <see cref="Contour3D.OnFloor"/> to draw them on the floor of the axes, as a map.
+        /// </summary>
+        public Contour3D Contour(double[] xs, double[] ys, double[,] zs, double[] levels = null)
+        {
+            return Plottable(new Contour3D(xs, ys, zs, levels));
+        }
+
+        /// <summary>The surface where values[i, j, k], at (xs[i], ys[j], zs[k]), equals <paramref name="level"/>.</summary>
+        public Isosurface3D Isosurface(double[] xs, double[] ys, double[] zs, double[,,] values, double level, Color? color = null)
+        {
+            return Plottable(new Isosurface3D(xs, ys, zs, values, level) { SolidColor = color ?? GetNextColor() });
+        }
+
+        /// <summary>
+        /// A plane cut through values[i, j, k], at (xs[i], ys[j], zs[k]): perpendicular to the axis <paramref name="normal"/>, at
+        /// <paramref name="position"/> on it, colored by the value.
+        /// </summary>
+        public Slice3D Slice(double[] xs, double[] ys, double[] zs, double[,,] values, AxisDimension normal, double position)
+        {
+            return Plottable(new Slice3D(xs, ys, zs, values, normal, position));
+        }
+
+        /// <summary>Upright bars centered at (xs[i], ys[i]), from zero to heights[i], colored by height.</summary>
+        public Bars3D Bars(double[] xs, double[] ys, double[] heights)
+        {
+            return Plottable(new Bars3D(xs, ys, heights));
+        }
+
+        /// <summary>Upright bars for a table: heights[i, j] at X = i, Y = j.</summary>
+        public Bars3D Bars(double[,] heights)
+        {
+            int rows = heights.GetLength(0), columns = heights.GetLength(1);
+            var xs = new double[rows * columns];
+            var ys = new double[rows * columns];
+            var hs = new double[rows * columns];
+            for (int i = 0; i < rows; i++)
+                for (int j = 0; j < columns; j++)
+                {
+                    int k = i * columns + j;
+                    xs[k] = i; ys[k] = j; hs[k] = heights[i, j];
+                }
+            return Bars(xs, ys, hs);
+        }
+
+        /// <summary>An arrow from each of <paramref name="origins"/> along the vector of the same index, colored by its magnitude.</summary>
+        public VectorField3D VectorField(Coordinates3D[] origins, Coordinates3D[] vectors)
+        {
+            return Plottable(new VectorField3D(origins, vectors));
+        }
+
         /// <summary>MATLAB-style colorbar for a plottable with a colormap (surfaces, colormapped scatters).</summary>
         public Plottables.Colorbar Colorbar(IHasColorAxis source, string label = null)
         {

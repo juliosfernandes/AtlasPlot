@@ -55,7 +55,39 @@ namespace AtlasPlot.Plot3D.Plottables
             set { transform = value ?? throw new ArgumentNullException(nameof(value)); }
         }
 
-        /// <summary>From the body frame (the data) to clip space: <see cref="Transform"/> then the axes. Use it to draw this plottable's meshes.</summary>
+        /// <summary>
+        /// From mesh units to clip space: <see cref="Transform"/> then the axes. Draws the meshes built with
+        /// <see cref="IAxes3D.ToMesh"/>. On a logarithmic axis the transform moves, turns and scales the logarithms.
+        /// </summary>
+        protected Matrix4x4 MeshToClip
+        {
+            get
+            {
+                Vector3d origin = PlotAxes3D.MeshOrigin(Axes);
+                Matrix4x4 model;
+                if (origin.LengthSquared == 0) return TryGetModelMatrix(out model) ? model * Axes.MeshToClip : Axes.MeshToClip;
+                Affine3D a;
+                return TryGetModel(out a) ? a.ToMatrix(origin) * Axes.MeshToClip : Axes.MeshToClip;
+            }
+        }
+
+        // the model transform in double precision, with the undoing of the axis stretch; false when it leaves the data as it is
+        private bool TryGetModel(out Affine3D model)
+        {
+            Vector3 k = IgnoreAxisScale && Axes.Scene != null && Axes.Scene.EqualScale ? Axes.Scene.AxisScale : Vector3.One;
+            bool stretched = k != Vector3.One;
+            model = Affine3D.Identity;
+            if (transform.IsIdentity && !stretched) return false;
+            model = transform.ToAffine();
+            if (stretched)
+                model = model.Then(Affine3D.Create(model.Apply(transform.Pivot), new Vector3(1f / k.X, 1f / k.Y, 1f / k.Z), Quaternion.Identity, new Coordinates3D()));
+            return true;
+        }
+
+        /// <summary>
+        /// From the body frame (the data) to clip space: <see cref="Transform"/> then the axes, for meshes built in data
+        /// units. It has the restrictions of <see cref="IAxes3D.DataToWorld"/>; <see cref="MeshToClip"/> has none.
+        /// </summary>
         protected Matrix4x4 ModelToClip
         {
             get
@@ -116,25 +148,73 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Converts a point of the data (body frame) to data units on the axes.</summary>
         protected Coordinates3D ToAxes(Coordinates3D bodyPoint)
         {
-            Matrix4x4 m;
-            if (!TryGetModelMatrix(out m)) return bodyPoint;
-            Vector3 p = Vector3.Transform(new Vector3((float)bodyPoint.X, (float)bodyPoint.Y, (float)bodyPoint.Z), m);
-            return new Coordinates3D(p.X, p.Y, p.Z);
+            Affine3D m;
+            return TryGetModel(out m) ? Apply(m, bodyPoint) : bodyPoint;
+        }
+
+        // on the logarithms where an axis has them
+        private Coordinates3D Apply(Affine3D m, Coordinates3D point)
+        {
+            Vector3d o = PlotAxes3D.MeshOrigin(Axes);
+            Coordinates3D p = Axes.ToMesh(point);
+            Vector3d q = m.Apply(new Vector3d(p.X + o.X, p.Y + o.Y, p.Z + o.Z));
+            return Axes.FromMesh(new Coordinates3D(q.X - o.X, q.Y - o.Y, q.Z - o.Z));
+        }
+
+        /// <summary>
+        /// The limits grown to include a point of the data, if the axes can show it (a logarithmic axis has no zero nor
+        /// negative values). Use it in <see cref="GetAxisLimits"/>.
+        /// </summary>
+        protected AxisLimits3D Include(AxisLimits3D limits, double x, double y, double z)
+        {
+            return CanShow(Axes.XAxis, x) && CanShow(Axes.YAxis, y) && CanShow(Axes.ZAxis, z) ? limits.Expanded(x, y, z) : limits;
+        }
+
+        private static bool CanShow(IAxis3D axis, double value) { return value > 0 || axis == null || axis.Scale == AxisScaleType.Linear; }
+
+        /// <summary>The values along one axis in mesh units (<see cref="IAxis3D.ToMesh"/>): a new array.</summary>
+        protected static double[] ToMesh(IAxis3D axis, double[] values)
+        {
+            var mapped = new double[values.Length];
+            for (int i = 0; i < values.Length; i++) mapped[i] = axis != null ? axis.ToMesh(values[i]) : values[i];
+            return mapped;
+        }
+
+        /// <summary>The values of a grid along one axis in mesh units (<see cref="IAxis3D.ToMesh"/>): a new array.</summary>
+        protected static double[,] ToMesh(IAxis3D axis, double[,] values)
+        {
+            int rows = values.GetLength(0), columns = values.GetLength(1);
+            var mapped = new double[rows, columns];
+            for (int i = 0; i < rows; i++)
+                for (int j = 0; j < columns; j++)
+                    mapped[i, j] = axis != null ? axis.ToMesh(values[i, j]) : values[i, j];
+            return mapped;
+        }
+
+        /// <summary>The positions of points for a mesh, x, y, z of each (<see cref="IAxes3D.ToMesh"/>); what the axes cannot show is NaN.</summary>
+        protected float[] ToMeshPositions(IReadOnlyList<Coordinates3D> points)
+        {
+            var positions = new float[points.Count * 3];
+            for (int i = 0; i < points.Count; i++)
+            {
+                Coordinates3D p = Axes.ToMesh(points[i]);
+                positions[i * 3] = (float)p.X; positions[i * 3 + 1] = (float)p.Y; positions[i * 3 + 2] = (float)p.Z;
+            }
+            return positions;
         }
 
         /// <summary>Limits of body-frame limits once placed by <see cref="Transform"/>. Return it from <see cref="GetAxisLimits"/>.</summary>
         protected AxisLimits3D ToAxes(AxisLimits3D bodyLimits)
         {
-            Matrix4x4 m;
-            if (!bodyLimits.IsReal || !TryGetModelMatrix(out m)) return bodyLimits;
+            Affine3D m;
+            if (!bodyLimits.IsReal || !TryGetModel(out m)) return bodyLimits;
             var result = AxisLimits3D.NoLimits;
             for (int c = 0; c < 8; c++)
             {
-                var corner = new Vector3(
-                    (float)((c & 1) == 0 ? bodyLimits.XMin : bodyLimits.XMax),
-                    (float)((c & 2) == 0 ? bodyLimits.YMin : bodyLimits.YMax),
-                    (float)((c & 4) == 0 ? bodyLimits.ZMin : bodyLimits.ZMax));
-                Vector3 p = Vector3.Transform(corner, m);
+                Coordinates3D p = Apply(m, new Coordinates3D(
+                    (c & 1) == 0 ? bodyLimits.XMin : bodyLimits.XMax,
+                    (c & 2) == 0 ? bodyLimits.YMin : bodyLimits.YMax,
+                    (c & 4) == 0 ? bodyLimits.ZMin : bodyLimits.ZMax));
                 result = result.Expanded(p.X, p.Y, p.Z);
             }
             return result;
@@ -285,14 +365,14 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             // hit coordinates are on the axes; element coordinates are in the body frame
             Coordinates3D c = hit.Kind == HitElementKind.Face ? hit.Coordinates : ToAxes(GetElementCoordinates(hit.Index));
-            highlightMesh.Set(new[] { (float)c.X, (float)c.Y, (float)c.Z });
+            highlightMesh.Set(ToMeshPositions(new[] { c }));
             // filled, with a black edge, as Scatter2D draws it
-            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
+            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.MeshToClip, new DrawStyle
             {
                 Color = HighlightColor, PointSize = HighlightMarkerSize, PointShape = MarkerShape.FilledCircle,
                 Depth = DepthMode.Disabled,
             });
-            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.DataToClip, new DrawStyle
+            rp.Graphics.Draw(highlightMesh, PrimitiveKind.Points, Axes.MeshToClip, new DrawStyle
             {
                 Color = Colors.Black, PointSize = HighlightMarkerSize, PointShape = MarkerShape.OpenCircle,
                 PointLineWidth = 1f, Depth = DepthMode.Disabled,
@@ -315,12 +395,17 @@ namespace AtlasPlot.Plot3D.Plottables
         #region Geometry (IPreparable)
 
         /// <inheritdoc/>
-        public bool IsPrepared { get { return !geometryDirty; } }
+        public bool IsPrepared { get { return !geometryDirty && builtFrame == Axes.MeshFrame; } }
+
+        private long builtFrame;
+        private int geometryVersion;
 
         /// <summary>Rebuilds the geometry if it changed since the last build.</summary>
         public void Prepare(RenderPack rp)
         {
-            if (!geometryDirty) return;
+            if (IsPrepared) return;
+            if (!geometryDirty) Invalidate();   // an axis changed its scale, or the limits went far away
+            builtFrame = Axes.MeshFrame;
             BuildGeometry();
             geometryDirty = false;
         }
@@ -333,11 +418,13 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             geometryDirty = true;
             selectionDirty = true;
+            geometryVersion++;
         }
 
         /// <summary>
-        /// Fills this plottable's <see cref="MeshData"/> (in data units). Called only when the data changed —
-        /// never because the camera moved. Backends compile the meshes (e.g. into VBOs) when their version changes.
+        /// Fills this plottable's <see cref="MeshData"/>: in mesh units (<see cref="IAxes3D.ToMesh"/>), drawn with
+        /// <see cref="MeshToClip"/>, or in data units, drawn with <see cref="ModelToClip"/>. Called only when the data changed
+        /// (or the scale of an axis) — never because the camera moved. Backends compile the meshes (e.g. into VBOs) when their version changes.
         /// </summary>
         protected abstract void BuildGeometry();
 
@@ -415,13 +502,11 @@ namespace AtlasPlot.Plot3D.Plottables
             if (previewBase == null) previewBase = new HashSet<int>(Selected);
             Selected.Clear();
             Selected.UnionWith(previewBase);
-            var toClip = ModelToClip;
+            ProjectElements(count);
             for (int i = 0; i < count; i++)
             {
-                Coordinates3D c = GetElementCoordinates(i);
-                if (!c.AreReal) continue;
-                Pixel p;
-                if (!Axes.Scene.Project(toClip, c.X, c.Y, c.Z, out p) || !region.Contains(p)) continue;
+                Pixel p = elementPixels[i];
+                if (float.IsNaN(p.X) || !region.Contains(p)) continue;
                 if (deselect) Selected.Remove(i); else Selected.Add(i);
             }
             selectionDirty = true;
@@ -450,19 +535,18 @@ namespace AtlasPlot.Plot3D.Plottables
 
             if (selectionDirty)
             {
-                var positions = new List<float>(Selected.Count * 3);
+                var points = new List<Coordinates3D>(Selected.Count);
                 foreach (int index in Selected)
                 {
                     Coordinates3D c = GetElementCoordinates(index);
-                    if (!c.AreReal) continue;   // an element not drawn (out of the render range)
-                    positions.Add((float)c.X); positions.Add((float)c.Y); positions.Add((float)c.Z);
+                    if (Axes.ToMesh(c).AreReal) points.Add(c);   // not one that is not drawn (out of the render range)
                 }
-                selectionMesh.Set(positions.ToArray());
+                selectionMesh.Set(ToMeshPositions(points));
                 selectionDirty = false;
             }
 
             // a ring with a white halo, as Scatter2D draws it
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             rp.Graphics.Draw(selectionMesh, PrimitiveKind.Points, mvp, new DrawStyle
             {
                 Color = Colors.White, PointSize = SelectionMarkerSize, PointShape = MarkerShape.OpenCircle,
@@ -480,7 +564,48 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Kind reported by <see cref="HitTestElements"/> (points for scatters, vertices for meshes).</summary>
         protected virtual HitElementKind ElementKind { get { return HitElementKind.Point; } }
 
-        /// <summary>Nearest element (by <see cref="GetElementCoordinates"/>) within the tolerance. O(n).</summary>
+        // where each element is on screen (NaN: nowhere) and how deep, kept until the data or the view changes; the index
+        // finds those near a pixel, so moving the mouse over a dense plot does not look at every element each time
+        private Pixel[] elementPixels;
+        private double[] elementDepths;
+        private ScreenIndex elementIndex;
+        private Matrix4x4 elementsToClip;
+        private ScottPlot.PixelSize elementsSize;
+        private int elementsVersion = -1;
+
+        /// <summary>Fewer elements than this are looked at one by one.</summary>
+        private const int IndexedCount = 512;
+
+        private void ProjectElements(int count)
+        {
+            Matrix4x4 toClip = MeshToClip;
+            SceneTransform scene = Axes.Scene;
+            if (elementPixels != null && elementPixels.Length == count && elementsVersion == geometryVersion
+                && toClip == elementsToClip && SameSize(scene.Size, elementsSize)) return;
+            var pixels = new Pixel[count];
+            var depths = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                pixels[i] = new Pixel(float.NaN, float.NaN);
+                Coordinates3D c = GetElementCoordinates(i);
+                if (!c.AreReal) continue;
+                c = Axes.ToMesh(c);
+                Pixel p;
+                if (!c.AreReal || !scene.Project(toClip, c.X, c.Y, c.Z, out p)) continue;
+                Vector4 clip = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), toClip);
+                pixels[i] = p;
+                depths[i] = clip.Z / clip.W;
+            }
+            elementPixels = pixels;
+            elementDepths = depths;
+            elementIndex = null;
+            elementsToClip = toClip;
+            elementsSize = scene.Size;
+            elementsVersion = geometryVersion;
+        }
+
+        private static bool SameSize(ScottPlot.PixelSize a, ScottPlot.PixelSize b) { return a.Width == b.Width && a.Height == b.Height; }
+
         /// <summary>
         /// Set by the plot with the scene: lets hit tests skip elements hidden behind opaque surfaces (this plottable's
         /// own faces included). Null disables the check.
@@ -495,53 +620,89 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             if (Axes == null || Axes.Scene == null) return null;
 
-            var toClip = ModelToClip;
-            var scene = Axes.Scene;
+            ProjectElements(count);
+            List<int> near = null;
+            if (count >= IndexedCount && tolerance <= ScreenIndex.Margin)
+            {
+                if (elementIndex == null)
+                {
+                    var xs = new float[count];
+                    var ys = new float[count];
+                    for (int i = 0; i < count; i++) { xs[i] = elementPixels[i].X; ys[i] = elementPixels[i].Y; }
+                    elementIndex = new ScreenIndex(xs, xs, ys, ys, elementsSize.Width, elementsSize.Height);
+                }
+                near = elementIndex.Near(pixel.X, pixel.Y, tolerance);
+            }
+
             int best = -1;
             float bestDistance = tolerance;
             double bestDepth = 0;
-            Coordinates3D bestCoordinates = new Coordinates3D();
 
-            for (int i = 0; i < count; i++)
+            for (int k = 0, candidates = near != null ? near.Count : count; k < candidates; k++)
             {
-                Coordinates3D c = GetElementCoordinates(i);
-                if (!c.AreReal) continue;
-                Pixel p;
-                if (!scene.Project(toClip, c.X, c.Y, c.Z, out p)) continue;
+                int i = near != null ? near[k] : k;
+                Pixel p = elementPixels[i];
                 float d = p.DistanceFrom(pixel);
-                if (d > bestDistance) continue;
-                Vector4 clip = MathUtil.Transform(new Vector4((float)c.X, (float)c.Y, (float)c.Z, 1f), toClip);
-                double depth = clip.Z / clip.W;
+                if (!(d <= bestDistance)) continue;   // too far, or not on screen (NaN)
+                double depth = elementDepths[i];
                 if (d == bestDistance && best >= 0 && depth >= bestDepth) continue;
                 if (Occlusion != null && Occlusion.IsOccluded(p, depth)) continue;
                 bestDistance = d;
                 best = i;
                 bestDepth = depth;
-                bestCoordinates = c;
             }
             if (best < 0) return null;
-            return new HitTestResult(this, best, ToAxes(bestCoordinates), bestDistance, bestDepth, ElementKind);
+            return new HitTestResult(this, best, ToAxes(GetElementCoordinates(best)), bestDistance, bestDepth, ElementKind);
         }
 
         private MeshData depthMesh;
         private int depthMeshVersion = -1;
-        private SceneTransform depthScene;
+        private ScottPlot.PixelSize depthSize;
         private Matrix4x4 depthToClip;
         private Pixel[] depthPixels;
         private double[] depthValues;
         private bool[] depthValid;
+        private ScreenIndex depthIndex;   // of the triangles
+
+        private ScreenIndex IndexTriangles(MeshData mesh)
+        {
+            int n = mesh.ElementCount / 3;
+            var x0 = new float[n]; var x1 = new float[n]; var y0 = new float[n]; var y1 = new float[n];
+            for (int t = 0; t < n; t++)
+            {
+                int a = mesh.GetIndex(3 * t), b = mesh.GetIndex(3 * t + 1), c = mesh.GetIndex(3 * t + 2);
+                if (!depthValid[a] || !depthValid[b] || !depthValid[c]) { x0[t] = x1[t] = y0[t] = y1[t] = float.NaN; continue; }
+                Pixel pa = depthPixels[a], pb = depthPixels[b], pc = depthPixels[c];
+                x0[t] = Math.Min(pa.X, Math.Min(pb.X, pc.X)); x1[t] = Math.Max(pa.X, Math.Max(pb.X, pc.X));
+                y0[t] = Math.Min(pa.Y, Math.Min(pb.Y, pc.Y)); y1[t] = Math.Max(pa.Y, Math.Max(pb.Y, pc.Y));
+            }
+            return new ScreenIndex(x0, x1, y0, y1, depthSize.Width, depthSize.Height);
+        }
 
         /// <summary>
-        /// Depth of the nearest triangle of <paramref name="mesh"/> (positions in data units) under the pixel.
+        /// Depth of the nearest triangle of <paramref name="mesh"/> (in mesh units) under the pixel.
         /// Projected vertices are cached until the mesh or the scene changes.
         /// </summary>
         protected bool TryGetFrontDepth(MeshData mesh, Pixel pixel, out double depth)
         {
+            int triangle;
+            Coordinates3D point;
+            return TryGetFrontTriangle(mesh, pixel, out depth, out triangle, out point);
+        }
+
+        /// <summary>
+        /// The nearest triangle of <paramref name="mesh"/> (in mesh units) under the pixel, its depth there and the point of the
+        /// data (body frame) it shows.
+        /// </summary>
+        protected bool TryGetFrontTriangle(MeshData mesh, Pixel pixel, out double depth, out int triangle, out Coordinates3D point)
+        {
+            triangle = -1;
+            point = new Coordinates3D();
             depth = double.MaxValue;
             if (mesh == null || mesh.IsEmpty || Axes == null || Axes.Scene == null) return false;
-            Matrix4x4 toClip = ModelToClip;
+            Matrix4x4 toClip = MeshToClip;
             SceneTransform scene = Axes.Scene;
-            if (!ReferenceEquals(mesh, depthMesh) || mesh.Version != depthMeshVersion || !ReferenceEquals(scene, depthScene) || toClip != depthToClip)
+            if (!ReferenceEquals(mesh, depthMesh) || mesh.Version != depthMeshVersion || !SameSize(scene.Size, depthSize) || toClip != depthToClip)
             {
                 int n = mesh.VertexCount;
                 depthPixels = new Pixel[n];
@@ -555,13 +716,22 @@ namespace AtlasPlot.Plot3D.Plottables
                     depthValid[v] = scene.Project(toClip, pos.X, pos.Y, pos.Z, out depthPixels[v]);
                     depthValues[v] = clip.Z / clip.W;
                 }
-                depthMesh = mesh; depthMeshVersion = mesh.Version; depthScene = scene; depthToClip = toClip;
+                depthMesh = mesh; depthMeshVersion = mesh.Version; depthSize = scene.Size; depthToClip = toClip;
+                depthIndex = null;
             }
 
             bool found = false;
+            double f0 = 0, f1 = 0, f2 = 0;
             int count = mesh.ElementCount;
-            for (int e = 0; e + 2 < count; e += 3)
+            List<int> near = null;
+            if (count / 3 >= IndexedCount)
             {
+                if (depthIndex == null) depthIndex = IndexTriangles(mesh);
+                near = depthIndex.Near(pixel.X, pixel.Y, 0);
+            }
+            for (int t = 0, candidates = near != null ? near.Count : count / 3; t < candidates; t++)
+            {
+                int e = 3 * (near != null ? near[t] : t);
                 int a = mesh.GetIndex(e), b = mesh.GetIndex(e + 1), c = mesh.GetIndex(e + 2);
                 if (!depthValid[a] || !depthValid[b] || !depthValid[c]) continue;
                 Pixel pa = depthPixels[a], pb = depthPixels[b], pc = depthPixels[c];
@@ -574,7 +744,17 @@ namespace AtlasPlot.Plot3D.Plottables
                 if (w0 < inside || w1 < inside || w2 < inside) continue;
                 // NDC depth is affine in screen space for orthographic and perspective projections
                 double z = w0 * depthValues[a] + w1 * depthValues[b] + w2 * depthValues[c];
-                if (z < depth) { depth = z; found = true; }
+                if (!(z < depth)) continue;
+                depth = z;
+                found = true;
+                triangle = e / 3;
+                f0 = w0; f1 = w1; f2 = w2;
+            }
+            if (found)
+            {
+                Vector3 p = mesh.GetPosition(mesh.GetIndex(3 * triangle)) * (float)f0 + mesh.GetPosition(mesh.GetIndex(3 * triangle + 1)) * (float)f1
+                          + mesh.GetPosition(mesh.GetIndex(3 * triangle + 2)) * (float)f2;
+                point = Axes.FromMesh(new Coordinates3D(p.X, p.Y, p.Z));
             }
             return found;
         }

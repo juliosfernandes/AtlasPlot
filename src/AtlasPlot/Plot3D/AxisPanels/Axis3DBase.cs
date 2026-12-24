@@ -40,7 +40,66 @@ namespace AtlasPlot.Plot3D.AxisPanels
         public bool IsVisible { get; set; } = true;
 
         /// <inheritdoc/>
-        public CoordinateRange Range { get; set; }
+        public CoordinateRange Range
+        {
+            get { return range; }
+            set { range = value; UpdateOrigin(); }
+        }
+
+        private CoordinateRange range;
+        private AxisScaleType scale;
+        private double origin;
+
+        /// <summary>
+        /// How many times farther from zero than they are wide the limits may be before meshes get an origin: single
+        /// precision still places a point within 1/100,000 of the axis there.
+        /// </summary>
+        private const double FarFromZero = 100;
+
+        // the origin of the meshes: zero unless the limits are far from it, and kept while they stay near it, so panning
+        // rebuilds nothing
+        private void UpdateOrigin()
+        {
+            if (!range.IsReal()) return;
+            double min = ScaleValue(range.Min), max = ScaleValue(range.Max);
+            double center = (min + max) / 2, reach = FarFromZero * Math.Abs(max - min);
+            if (double.IsNaN(center) || double.IsInfinity(center) || !(reach > 0)) return;
+            if (Math.Abs(center) <= reach) origin = 0;
+            else if (origin == 0 || Math.Abs(center - origin) > reach) origin = center;
+        }
+
+        private double ScaleValue(double value)
+        {
+            return scale == AxisScaleType.Linear ? value : value > 0 ? Math.Log10(value) : double.NaN;
+        }
+
+        /// <inheritdoc/>
+        public AxisScaleType Scale
+        {
+            get { return scale; }
+            set
+            {
+                if (scale == value) return;
+                scale = value;
+                origin = 0;
+                if (value == AxisScaleType.Log10 && TickGenerator is TickGenerators.NumericAutomatic)
+                    TickGenerator = new TickGenerators.LogAutomatic { LabelFormatter = ((TickGenerators.NumericAutomatic)TickGenerator).LabelFormatter };
+                else if (value == AxisScaleType.Linear && TickGenerator is TickGenerators.LogAutomatic)
+                    TickGenerator = new TickGenerators.NumericAutomatic { LabelFormatter = ((TickGenerators.LogAutomatic)TickGenerator).LabelFormatter };
+                // limits that a logarithmic axis cannot show, or fitted to the other scale, are found again from the data
+                Range = CoordinateRange.NoLimits;
+            }
+        }
+
+        /// <inheritdoc/>
+        public double ToMesh(double value) { return ScaleValue(value) - origin; }
+
+        /// <inheritdoc/>
+        public double FromMesh(double position)
+        {
+            position += origin;
+            return scale == AxisScaleType.Linear ? position : Math.Pow(10, position);
+        }
 
         /// <inheritdoc/>
         public double Min
@@ -110,8 +169,9 @@ namespace AtlasPlot.Plot3D.AxisPanels
             // axis line along the box edge
             Coordinates3D a = PointOnEdge(Range.Min, layout);
             Coordinates3D b = PointOnEdge(Range.Max, layout);
-            rp.Primitives.Line(a.X, a.Y, a.Z, b.X, b.Y, b.Z);
-            rp.Primitives.DrawLines(rp, axes.DataToClip, FrameLineStyle, DepthMode.Disabled);
+            Coordinates3D ma = axes.ToMesh(a), mb = axes.ToMesh(b);
+            rp.Primitives.Line(ma.X, ma.Y, ma.Z, mb.X, mb.Y, mb.Z);
+            rp.Primitives.DrawLines(rp, axes.MeshToClip, FrameLineStyle, DepthMode.Disabled);
 
             Pixel pMin, pMax;
             if (!axes.TryGetPixel(a, out pMin) || !axes.TryGetPixel(b, out pMax)) return;
@@ -168,7 +228,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
             // title past the tick labels, centered on the axis
             if (!Label.IsVisible || string.IsNullOrEmpty(Label.Text)) return;
             // the middle of the axis as projected (in perspective, not the middle of the projected ends)
-            Coordinates3D middle = PointOnEdge(Range.Center, layout);
+            Coordinates3D middle = PointOnEdge(Middle, layout);
             Pixel mid;
             if (!axes.TryGetPixel(middle, out mid)) mid = (pMin + pMax) * 0.5f;
             dir = AwayFromAxis(ScreenDirectionAt(axes, middle, worldDir, layout, dir), along);
@@ -187,6 +247,23 @@ namespace AtlasPlot.Plot3D.AxisPanels
             }
         }
 
+        /// <summary>The middle of the axis as it is drawn: between the logarithms of its limits on a logarithmic axis.</summary>
+        private double Middle { get { return scale == AxisScaleType.Linear ? Range.Center : FromMesh((ToMesh(Range.Min) + ToMesh(Range.Max)) / 2); } }
+
+        // the point 5% of the box away from another one, along d
+        private static Coordinates3D Step(IAxes3D axes, AxisLimits3D l, Coordinates3D point, Vector3d d)
+        {
+            return new Coordinates3D(Step(axes.XAxis, l.XRange, point.X, d.X), Step(axes.YAxis, l.YRange, point.Y, d.Y),
+                                     Step(axes.ZAxis, l.ZRange, point.Z, d.Z));
+        }
+
+        private static double Step(IAxis3D axis, CoordinateRange range, double value, double d)
+        {
+            if (d == 0) return value;
+            if (axis == null || axis.Scale == AxisScaleType.Linear) return value + d * (range.Max - range.Min) * 0.05;
+            return axis.FromMesh(axis.ToMesh(value) + d * (axis.ToMesh(range.Max) - axis.ToMesh(range.Min)) * 0.05);
+        }
+
         /// <summary>
         /// Screen direction (unit) at <paramref name="point"/> of the world direction <paramref name="d"/> (a step of 5%
         /// of the limits along it); <paramref name="fallback"/> when it cannot be projected. In perspective it differs
@@ -196,7 +273,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         {
             if (d.X == 0 && d.Y == 0 && d.Z == 0) return fallback;
             AxisLimits3D l = layout.Limits;
-            var step = new Coordinates3D(point.X + d.X * l.XSpan * 0.05, point.Y + d.Y * l.YSpan * 0.05, point.Z + d.Z * l.ZSpan * 0.05);
+            Coordinates3D step = Step(axes, l, point, d);
             Pixel p0, p1;
             if (!axes.TryGetPixel(point, out p0) || !axes.TryGetPixel(step, out p1)) return fallback;
             Pixel v = p1 - p0;
@@ -224,7 +301,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
         {
             worldDirection = new Vector3d(0, 0, 0);
             AxisLimits3D l = layout.Limits;
-            Coordinates3D anchor = PointOnEdge(Range.Center, layout);
+            Coordinates3D anchor = PointOnEdge(Middle, layout);
             Pixel p0;
             axes.TryGetPixel(anchor, out p0);
 
@@ -232,7 +309,7 @@ namespace AtlasPlot.Plot3D.AxisPanels
             float bestScore = -1;
             foreach (Vector3d d in TickDirections(layout))
             {
-                var step = new Coordinates3D(anchor.X + d.X * l.XSpan * 0.05, anchor.Y + d.Y * l.YSpan * 0.05, anchor.Z + d.Z * l.ZSpan * 0.05);
+                Coordinates3D step = Step(axes, l, anchor, d);
                 Pixel p1;
                 if (!axes.TryGetPixel(step, out p1)) continue;
                 Pixel v = p1 - p0;

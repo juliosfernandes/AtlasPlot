@@ -21,13 +21,35 @@ namespace AtlasPlot.Plot3D
         /// <summary>Camera and viewport of the frame being rendered (or of the last one, between frames).</summary>
         SceneTransform Scene { get; set; }
 
-        /// <summary>Data → normalized world box. Scale and translation only.</summary>
+        /// <summary>
+        /// Data coordinates in the units meshes are built in (see <see cref="IAxis3D.ToMesh"/>): give a mesh these
+        /// positions and draw it with <see cref="MeshToClip"/>, and it is right on logarithmic axes and at any distance
+        /// from zero. A coordinate is NaN where its axis has no such value.
+        /// </summary>
+        Coordinates3D ToMesh(Coordinates3D coordinates);
+
+        /// <summary>The data coordinates of a mesh position: the opposite of <see cref="ToMesh"/>.</summary>
+        Coordinates3D FromMesh(Coordinates3D position);
+
+        /// <summary>Mesh units → clip space, for meshes built with <see cref="ToMesh"/>.</summary>
+        Matrix4x4 MeshToClip { get; }
+
+        /// <summary>
+        /// Changes when <see cref="ToMesh"/> does (an axis became logarithmic, the limits moved far away): meshes made with
+        /// it are to be built again. <see cref="Plottables.Plottable3DBase"/> does.
+        /// </summary>
+        long MeshFrame { get; }
+
+        /// <summary>
+        /// Data → normalized world box. Scale and translation only, in single precision: for linear axes whose limits are not
+        /// far from zero. <see cref="ToMesh"/> and <see cref="MeshToClip"/> have no such restriction.
+        /// </summary>
         Matrix4x4 DataToWorld { get; }
 
-        /// <summary>Data → clip space (DataToWorld · View · Projection). Use as the uMvp shader uniform.</summary>
+        /// <summary>Data → clip space (DataToWorld · View · Projection), with the restrictions of <see cref="DataToWorld"/>.</summary>
         Matrix4x4 DataToClip { get; }
 
-        /// <summary>Per-axis data→world scale factors.</summary>
+        /// <summary>Per-axis scale factors from mesh units (data units on a linear axis) to the world box.</summary>
         Vector3 DataScale { get; }
 
         /// <summary>Factor that converts data-space normals to world space (1 / <see cref="DataScale"/>).</summary>

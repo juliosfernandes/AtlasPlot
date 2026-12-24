@@ -89,7 +89,7 @@ namespace AtlasPlot.Cookbook
         {
             Prepare(rp);
             BuildSpheres(Axes.DataScale);
-            rp.Graphics.Draw(mesh, PrimitiveKind.Triangles, Axes.DataToClip, new DrawStyle
+            rp.Graphics.Draw(mesh, PrimitiveKind.Triangles, MeshToClip, new DrawStyle
             {
                 Lit = true,
                 NormalScale = Axes.NormalScale,
@@ -120,7 +120,7 @@ namespace AtlasPlot.Cookbook
                 if (VolumeProportional) t = Math.Pow(t, 1.0 / 3.0);
                 double radius = MinRadius + (MaxRadius - MinRadius) * t;   // world units (box half-size = 1)
                 Color c = Colormap.GetColor(colors.Normalize(colorValues[b]));
-                Coordinates3D o = centers[b];
+                Coordinates3D o = Axes.ToMesh(centers[b]);
                 for (int k = 0; k < nv; k++)
                 {
                     Vector3 u = unitVertices[k];

@@ -831,16 +831,7 @@ namespace AtlasPlot.Avalonia
         public void SaveImage(string path)
         {
             int w = Math.Max(1, (int)Bounds.Width), h = Math.Max(1, (int)Bounds.Height);
-            lock (host.Sync)
-            {
-                switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
-                {
-                    case ".svg": Figure.SaveSvg(path, w, h); break;
-                    case ".pdf": Figure.SavePdf(path, w, h); break;
-                    case ".jpg": case ".jpeg": Figure.SaveJpeg(path, w, h); break;
-                    default: Figure.SavePng(path, w, h); break;
-                }
-            }
+            lock (host.Sync) host.SaveImage(path, w, h);
         }
 
         /// <summary>Asks for a file name and exports the animation of <paramref name="overlay"/>'s player (MP4 or GIF).</summary>
