@@ -144,13 +144,7 @@ namespace AtlasPlot.Skia
                 {
                     SKRect bounds = InkBounds(item);
                     if (bounds.IsEmpty || !bounds.IntersectsWith(region)) continue;
-                    var frosted = item.Element as IBackdropBlur;
-                    if (pictures == null || (frosted != null && frosted.BackdropBlur > 0)) DrawElement(canvas, item, options, true);
-                    else
-                    {
-                        ElementLayout l = item;
-                        pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
-                    }
+                    DrawThrough(canvas, item, bounds, layout, options, pictures);
                 }
                 canvas.Restore();
             }
@@ -175,18 +169,55 @@ namespace AtlasPlot.Skia
         {
             DrawBackground(figure, canvas, width, height, true);
             pictures.Clear();
-            foreach (ElementLayout item in figure.Layout(width, height))
+            IReadOnlyList<ElementLayout> layout = figure.Layout(width, height);
+            foreach (ElementLayout item in layout)
             {
                 SKRect bounds = InkBounds(item);
-                if (bounds.IsEmpty) continue;
-                var frosted = item.Element as IBackdropBlur;
-                if (frosted != null && frosted.BackdropBlur > 0) DrawElement(canvas, item, options, true);
-                else
+                if (!bounds.IsEmpty) DrawThrough(canvas, item, bounds, layout, options, pictures);
+            }
+        }
+
+        /// <summary>
+        /// Draws a layer of a figure (see <see cref="RenderElements"/>), or its part in <paramref name="region"/> (figure
+        /// pixels), through <paramref name="pictures"/> as <see cref="RenderRegion"/> does. The canvas is transparent there.
+        /// </summary>
+        internal static void RenderLayer(Figure figure, SKCanvas canvas, int width, int height, IReadOnlyList<ElementLayout> elements, bool title,
+                                         SkiaRenderOptions options, ElementPictureCache pictures, SKRect? region)
+        {
+            NativeSkia.EnsureLoaded();
+            options = options ?? new SkiaRenderOptions();
+            figure.DeferInvalidated(true);
+            try
+            {
+                DrawBackground(figure, canvas, width, height, false, title);
+                foreach (ElementLayout item in elements)
                 {
-                    ElementLayout l = item;
-                    pictures.Draw(canvas, item, bounds, c => DrawElement(c, l, options, true));
+                    SKRect bounds = InkBounds(item);
+                    if (bounds.IsEmpty || (region.HasValue && !bounds.IntersectsWith(region.Value))) continue;
+                    DrawThrough(canvas, item, bounds, elements, options, pictures);
                 }
             }
+            finally { figure.DeferInvalidated(false); }
+        }
+
+        // an element through its recording, so that it can be replayed when something over or under it changes; not a
+        // frosted one (its backdrop may change), nor an axes that nothing overlaps: it would never be replayed, and the
+        // recording of a dense plot takes memory
+        private static void DrawThrough(SKCanvas canvas, ElementLayout item, SKRect bounds, IReadOnlyList<ElementLayout> among,
+                                        SkiaRenderOptions options, ElementPictureCache pictures)
+        {
+            var frosted = item.Element as IBackdropBlur;
+            if (pictures == null || (frosted != null && frosted.BackdropBlur > 0) || (item.Element is Axes && !IsOverlapped(item, bounds, among)))
+                DrawElement(canvas, item, options, true);
+            else pictures.Draw(canvas, item, bounds, c => DrawElement(c, item, options, true));
+            if (pictures != null) pictures.Drawn(item.Element);
+        }
+
+        private static bool IsOverlapped(ElementLayout item, SKRect bounds, IReadOnlyList<ElementLayout> among)
+        {
+            foreach (ElementLayout other in among)
+                if (other.Element != item.Element && InkBounds(other).IntersectsWith(bounds)) return true;
+            return false;
         }
 
         /// <summary>All an element can draw on, in figure pixels: its rectangle grown by its ink, within its containers' viewport.</summary>

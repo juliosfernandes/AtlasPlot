@@ -11,7 +11,7 @@ const OPS = [null,
     'BindRenderbuffer', 'DeleteRenderbuffer', 'RenderbufferStorageMultisample', 'FramebufferRenderbuffer',
     'FramebufferTexture2D', 'Scissor', 'BlitFramebuffer', 'LineWidth', 'LinkProgram', 'PixelStore', 'PolygonOffset', 'ReadPixels',
     'TexImage2D', 'TexParameter', 'Uniform1f', 'Uniform1i', 'Uniform2f', 'Uniform3f', 'Uniform4f', 'UniformMatrix4', 'UseProgram',
-    'VertexAttribPointer', 'Viewport', 'VertexAttrib4f'];
+    'VertexAttribPointer', 'Viewport', 'VertexAttrib4f', 'TexSubImage2D'];
 const OP = {};
 OPS.forEach((name, i) => { if (name) OP[name] = i; });
 
@@ -189,6 +189,15 @@ class GlContext {
                         pixels = mem.subarray(data, data + width * height * (format === 0x1903 /* RED */ ? 1 : 4));
                     }
                     gl.texImage2D(target, level, internal, width, height, border, format, type, pixels);
+                    break;
+                }
+                case OP.TexSubImage2D: {
+                    const target = w[i], level = w[i + 1], x = w[i + 2], y = w[i + 3], width = w[i + 4], height = w[i + 5];
+                    const format = w[i + 6], type = w[i + 7], data = w[i + 8];
+                    i += 9;
+                    const mem = heap();
+                    gl.texSubImage2D(target, level, x, y, width, height, format, type,
+                        mem.subarray(data, data + width * height * (format === 0x1903 /* RED */ ? 1 : 4)));
                     break;
                 }
                 case OP.TexParameter: gl.texParameteri(w[i], w[i + 1], w[i + 2]); i += 3; break;

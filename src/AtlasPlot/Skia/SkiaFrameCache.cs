@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using AtlasPlot.Interactivity;
 using SkiaSharp;
-using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Skia
 {
@@ -19,17 +18,11 @@ namespace AtlasPlot.Skia
     /// </summary>
     internal sealed class SkiaFrameCache : IDisposable
     {
-        private struct Placed
-        {
-            public FigureElement Element;
-            public PixelRect Rect, Clip;
-            public float Ink;
-        }
-
         private SKSurface surface;
         private int width, height;
         private float scale;
-        private Placed[] kept = new Placed[0];
+        private readonly KeptLayout kept = new KeptLayout();
+        private bool followed;
         private readonly ElementPictureCache pictures = new ElementPictureCache();
 
         /// <summary>Frames that drew the whole figure, part of it, or nothing (for tests and measurements).</summary>
@@ -67,21 +60,37 @@ namespace AtlasPlot.Skia
             else if (!damage.IsEmpty)
             {
                 IReadOnlyList<ElementLayout> layout = figure.Layout(w, h);
-                if (!SameLayout(layout)) DrawAll(figure, c, w, h, options);
+                var changed = new HashSet<FigureElement>(damage.Elements);
+                var left = new Dictionary<FigureElement, SKRect>();
+                if (!kept.Matches(layout, changed, left)) DrawAll(figure, c, w, h, options);
                 else
                 {
-                    foreach (FigureElement e in damage.Elements) pictures.Forget(e);
+                    pictures.AddMoved(changed);
+                    KeptLayout.AddFrosted(layout, changed);
+                    foreach (FigureElement e in changed) pictures.Forget(e);
                     c.ResetMatrix();
                     c.Scale(scale);
-                    foreach (SKRect region in Regions(layout, damage.Elements, w, h))
-                        SkiaBackend.RenderRegion(figure, c, w, h, layout, region, options, pictures);
+                    foreach (SKRectI r in KeptLayout.Regions(layout, changed, left, scale, scale, width, height))
+                        SkiaBackend.RenderRegion(figure, c, w, h, layout, new SKRect(r.Left / scale, r.Top / scale, r.Right / scale, r.Bottom / scale), options, pictures);
                     c.Flush();
+                    kept.Keep(layout);
                     PartialFrames++;
                 }
             }
             else KeptFrames++;
             DrawKept(canvas);
             SkiaBackend.RenderOverlays(figure, canvas, new SkiaRenderOptions());
+            FollowMoved(figure);
+        }
+
+        // drawing an axes can move another (code of yours that listens to its limits): one more frame draws it
+        private void FollowMoved(Figure figure)
+        {
+            var moved = new HashSet<FigureElement>();
+            bool any = figure.PartialRedraws && pictures.AddMoved(moved);
+            bool ask = any && !followed;   // once: two axes that move each other would draw forever
+            followed = ask;
+            if (ask) foreach (FigureElement e in moved) figure.Invalidate(e);
         }
 
         /// <summary>Draws the last frame again, without the figure (it is being exported on another thread).</summary>
@@ -112,49 +121,8 @@ namespace AtlasPlot.Skia
             if (figure.PartialRedraws) SkiaBackend.RenderRecorded(figure, c, w, h, options, pictures);
             else SkiaBackend.Render(figure, c, w, h, options);
             c.Flush();
-            IReadOnlyList<ElementLayout> layout = figure.LastLayout;
-            kept = new Placed[layout.Count];
-            for (int i = 0; i < layout.Count; i++) kept[i] = Place(layout[i]);
+            kept.Keep(figure.LastLayout);
             FullFrames++;
-        }
-
-        private static Placed Place(ElementLayout l)
-        {
-            return new Placed { Element = l.Element, Rect = l.Rect, Clip = l.Clip, Ink = l.Element.InkOverflow };
-        }
-
-        // the same elements in the same order and places as in the kept frame: else what moved must be drawn everywhere
-        private bool SameLayout(IReadOnlyList<ElementLayout> layout)
-        {
-            if (layout.Count != kept.Length) return false;
-            for (int i = 0; i < kept.Length; i++)
-            {
-                Placed now = Place(layout[i]);
-                if (now.Element != kept[i].Element || now.Ink != kept[i].Ink
-                    || !ElementPictureCache.Same(now.Rect, kept[i].Rect) || !ElementPictureCache.Same(now.Clip, kept[i].Clip)) return false;
-            }
-            return true;
-        }
-
-        // where the changed elements draw, grown to whole device pixels; one region for the whole figure when they cover most of it
-        private List<SKRect> Regions(IReadOnlyList<ElementLayout> layout, ICollection<FigureElement> changed, int w, int h)
-        {
-            var regions = new List<SKRect>();
-            float area = 0;
-            foreach (ElementLayout item in layout)
-            {
-                if (!changed.Contains(item.Element)) continue;
-                SKRect b = SkiaBackend.InkBounds(item);
-                if (b.IsEmpty) continue;
-                b = new SKRect((float)Math.Floor(b.Left * scale - 1) / scale, (float)Math.Floor(b.Top * scale - 1) / scale,
-                               (float)Math.Ceiling(b.Right * scale + 1) / scale, (float)Math.Ceiling(b.Bottom * scale + 1) / scale);
-                b.Intersect(SKRect.Create(w, h));
-                if (b.IsEmpty) continue;
-                regions.Add(b);
-                area += b.Width * b.Height;
-            }
-            if (area > 0.6f * w * h) return new List<SKRect> { SKRect.Create(w, h) };
-            return regions;
         }
 
         public void Dispose()
@@ -162,7 +130,7 @@ namespace AtlasPlot.Skia
             pictures.Clear();
             if (surface != null) surface.Dispose();
             surface = null;
-            kept = new Placed[0];
+            kept.Clear();
         }
     }
 }

@@ -48,6 +48,22 @@ namespace AtlasPlot
         /// <summary>The coordinate system of this axes.</summary>
         public abstract CoordinateSystem CoordinateSystem { get; }
 
+        /// <summary>
+        /// A number that changes with the view (the limits of the axis, the camera), so that a partial frame finds the axes
+        /// that moved with another. The data is not in it: after a change of the data, call <see cref="FigureElement.Invalidate"/>.
+        /// </summary>
+        internal virtual long ViewStamp { get { return 0; } }
+
+        /// <summary>Adds <paramref name="value"/> to a <see cref="ViewStamp"/>.</summary>
+        internal static long Stamp(long stamp, double value)
+        {
+            unchecked
+            {
+                ulong h = ((ulong)stamp ^ (ulong)System.BitConverter.DoubleToInt64Bits(value)) * 0x9E3779B97F4A7C15UL;
+                return (long)(h ^ (h >> 32));
+            }
+        }
+
         private readonly System.Collections.Generic.Dictionary<string, ScottPlot.Color> themed = new System.Collections.Generic.Dictionary<string, ScottPlot.Color>();
 
         /// <summary>Gives this axes the colors of <paramref name="theme"/>, except those changed by hand.</summary>

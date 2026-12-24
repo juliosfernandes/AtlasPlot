@@ -56,6 +56,20 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public override CoordinateSystem CoordinateSystem { get { return CoordinateSystem.Cartesian3D; } }
 
+        internal override long ViewStamp
+        {
+            get
+            {
+                Plot3D.Camera c = Plot.Camera;
+                long s = Stamp(Stamp(Stamp(17, c.Azimuth), c.Elevation), c.Distance);
+                s = Stamp(Stamp(Stamp(s, c.Target.X), c.Target.Y), c.Target.Z);
+                s = Stamp(Stamp(s, c.FieldOfView), c.Orthographic ? 1 : 0);
+                s = Stamp(Stamp(s, Plot.Axes.XAxis.Min), Plot.Axes.XAxis.Max);
+                s = Stamp(Stamp(s, Plot.Axes.YAxis.Min), Plot.Axes.YAxis.Max);
+                return Stamp(Stamp(s, Plot.Axes.ZAxis.Min), Plot.Axes.ZAxis.Max);
+            }
+        }
+
         /// <summary>
         /// Fits the camera to the content at every render (keeping its rotation) until the view is moved by
         /// <see cref="Rotate"/>, <see cref="Pan"/> or <see cref="Zoom"/>. On by default, so a new axes frames its data.

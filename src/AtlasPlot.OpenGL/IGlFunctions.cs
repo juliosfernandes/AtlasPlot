@@ -72,6 +72,7 @@ namespace AtlasPlot.OpenGL
         void ReadPixels(int x, int y, int width, int height, uint format, uint type, IntPtr pixels);
         void ShaderSource(uint shader, string source);
         void TexImage2D(uint target, int level, int internalFormat, int width, int height, int border, uint format, uint type, IntPtr pixels);
+        void TexSubImage2D(uint target, int level, int x, int y, int width, int height, uint format, uint type, IntPtr pixels);
         void TexParameter(uint target, uint pname, int value);
         void Uniform1(int location, float v);
         void Uniform1(int location, int v);
