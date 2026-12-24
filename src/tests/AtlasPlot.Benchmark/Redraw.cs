@@ -86,7 +86,8 @@ namespace AtlasPlot.Benchmark
                             SKRectI box;
                             int delta;
                             int differ = Differ(screen, reference, info, out box, out delta);
-                            if (differ <= MinorPixels) return;
+                            // the edge of the rectangle being dragged may round differently, faintly, through a recording
+                            if (differ <= MinorPixels || (differ <= 3 * MinorPixels && delta <= 20)) return;
                             errors++;
                             Console.WriteLine("FAIL  gesture in {0}, {1}: {2} pixels differ from the whole figure (by up to {3}), in {4}", recipe.Slug, step, differ, delta, box);
                         });

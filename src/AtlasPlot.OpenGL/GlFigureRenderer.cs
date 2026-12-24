@@ -131,6 +131,7 @@ namespace AtlasPlot.OpenGL
             var changed = new HashSet<FigureElement>(damage.Elements);
             if (!kept.Matches(layout, changed, left)) return null;
             AddMoved(changed);
+            foreach (Layer layer in layers) layer.Pictures.AddUnsettled(changed);
             // the caret of the text being edited is drawn with it: it may have blinked
             var edited = figure.Input.KeyboardFocus as FigureElement;
             if (edited is IFrameOverlay) changed.Add(edited);
