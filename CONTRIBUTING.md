@@ -57,3 +57,10 @@ next to it.
 2. Run `python tools/gen_csproj.py` if you added a file.
 3. Push. The CI renders every recipe, regenerates `docs/` and commits it on main. Locally:
    run `AtlasPlot.RenderTests.exe render-output`, then `python tools/make_docs.py render-output`.
+
+## Releases
+
+A tag `v<version>` on main (`v0.1.0`, `v0.2.0-preview.1`) publishes the packages to nuget.org: `release.yml` builds them,
+draws a figure with each in a new program and pushes them, with nuget.org's trusted publishing instead of a stored key. A
+published version cannot be replaced or deleted, only unlisted. To try the packages without publishing, on Windows after a
+Release build of the solution: `nuget/pack.ps1 -Version 0.0.0-test`, then `nuget/test.ps1 -Version 0.0.0-test`.

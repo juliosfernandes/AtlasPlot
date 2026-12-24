@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packed by nuget/pack.ps1, from the root of the repository. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata minClientVersion="3.3.0">
+    <id>AtlasPlot.Native</id>
+    <version>$version$</version>
+    <title>AtlasPlot.Native</title>
+    <authors>juliosfernandes</authors>
+    <description>A window for AtlasPlot figures made with the Win32 API alone, without Windows Forms: FigureForm, dialogs and a message loop. Windows; .NET Framework 4.6.1 and .NET 8.</description>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/juliosfernandes/AtlasPlot</projectUrl>
+    <repository type="git" url="https://github.com/juliosfernandes/AtlasPlot.git" commit="$commit$" />
+    <readme>README.md</readme>
+    <tags>plot chart 3d win32 window atlasplot</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.6.1">
+        <dependency id="AtlasPlot" version="[$version$]" />
+        <dependency id="AtlasPlot.OpenGL" version="[$version$]" />
+      </group>
+      <group targetFramework=".NETStandard2.0">
+        <dependency id="AtlasPlot" version="[$version$]" />
+        <dependency id="AtlasPlot.OpenGL" version="[$version$]" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="src\AtlasPlot.Native\bin\Release\AtlasPlot.Native.dll" target="lib\net461" />
+    <file src="src\AtlasPlot.Native\bin\Release\AtlasPlot.Native.xml" target="lib\net461" />
+    <file src="src\AtlasPlot.Native\bin.std\Release\AtlasPlot.Native.dll" target="lib\netstandard2.0" />
+    <file src="src\AtlasPlot.Native\bin.std\Release\AtlasPlot.Native.xml" target="lib\netstandard2.0" />
+    <file src="nuget\README.md" target="" />
+  </files>
+</package>

@@ -203,6 +203,15 @@ jobs:
           if git diff --cached --quiet; then echo "docs up to date"; exit 0; fi
           git commit -q -m "docs: regenerate from the cookbook recipes"
           git push -q origin HEAD:main
+      # the NuGet packages, used as a new program would (release.yml publishes them)
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: NuGet packages
+        shell: pwsh
+        run: |
+          nuget/pack.ps1 -Version 0.0.0-ci
+          nuget/test.ps1 -Version 0.0.0-ci
       # the core also builds as netstandard2.0 with the dotnet SDK
       - name: Build the netstandard2.0 core
         run: |

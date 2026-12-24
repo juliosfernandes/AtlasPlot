@@ -1,0 +1,70 @@
+name: release
+
+# publishes the NuGet packages of a version: git tag v0.1.0-preview.1, git push origin v0.1.0-preview.1
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The version, from the tag
+        id: version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then echo "not a version: $GITHUB_REF_NAME"; exit 1; fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then echo "the tag is not on main"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: nuget restore src/AtlasPlot.sln
+      - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
+      - run: msbuild src/AtlasPlot.sln /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+      - name: Pack, and use the packages in new programs
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          nuget/pack.ps1 -Version $env:VERSION
+          nuget/test.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: nuget-output/*.nupkg
+          if-no-files-found: error
+
+  # apart from the build, so that only these steps can ask nuget.org for a key
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write   # nuget.org's trusted publishing: a key for one hour, no secret stored here
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: juliosfernandes
+      - name: Push to nuget.org
+        env:
+          KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "packages/*.nupkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

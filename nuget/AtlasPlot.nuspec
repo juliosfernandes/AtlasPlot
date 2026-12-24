@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packed by nuget/pack.ps1, from the root of the repository. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata minClientVersion="3.3.0">
+    <id>AtlasPlot</id>
+    <version>$version$</version>
+    <title>AtlasPlot</title>
+    <authors>juliosfernandes</authors>
+    <description>Scientific figures for .NET with any number of axes: 2D, 3D, polar and more, side by side, in grids or over one another, with buttons, panels and menus in the same figure. Saves PNG, JPEG, SVG, PDF and video without a window; the controls that show a figure are in AtlasPlot.WinForms, AtlasPlot.Native, AtlasPlot.Avalonia and AtlasPlot.Blazor. Includes ScottPlot 5, compiled for .NET Framework 4.6.1 and .NET Standard 2.0.</description>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/juliosfernandes/AtlasPlot</projectUrl>
+    <repository type="git" url="https://github.com/juliosfernandes/AtlasPlot.git" commit="$commit$" />
+    <readme>README.md</readme>
+    <tags>plot chart graph 3d surface figure scientific visualization svg skia scottplot</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.6.1">
+        <dependency id="SkiaSharp" version="[2.88.9,3.0.0)" />
+        <dependency id="SkiaSharp.HarfBuzz" version="[2.88.9,3.0.0)" />
+        <dependency id="System.Memory" version="4.5.5" />
+        <dependency id="System.Numerics.Vectors" version="4.5.0" />
+        <dependency id="System.ValueTuple" version="4.5.0" />
+      </group>
+      <group targetFramework=".NETStandard2.0">
+        <dependency id="SkiaSharp" version="[2.88.9,3.0.0)" />
+        <dependency id="SkiaSharp.HarfBuzz" version="[2.88.9,3.0.0)" />
+        <dependency id="System.Numerics.Vectors" version="4.5.0" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="src\AtlasPlot\bin\Release\AtlasPlot.dll" target="lib\net461" />
+    <file src="src\AtlasPlot\bin\Release\AtlasPlot.xml" target="lib\net461" />
+    <file src="src\AtlasPlot\bin.std\Release\AtlasPlot.dll" target="lib\netstandard2.0" />
+    <file src="src\AtlasPlot\bin.std\Release\AtlasPlot.xml" target="lib\netstandard2.0" />
+    <!-- ScottPlot 5, compiled against SkiaSharp 2.88.9: the package of the same name is for another SkiaSharp -->
+    <file src="libs\ScottPlot\ScottPlot.dll" target="lib\net461" />
+    <file src="libs\ScottPlot\ScottPlot.xml" target="lib\net461" />
+    <file src="libs\ScottPlot\netstandard2.0\ScottPlot.dll" target="lib\netstandard2.0" />
+    <file src="libs\ScottPlot\netstandard2.0\ScottPlot.xml" target="lib\netstandard2.0" />
+    <file src="libs\ScottPlot\LICENSE-ScottPlot.txt" target="licenses" />
+    <file src="src\AtlasPlot\LiberationSans-LICENSE.txt" target="licenses" />
+    <file src="nuget\AtlasPlot.targets" target="build\net461" />
+    <file src="nuget\AtlasPlot.transitive.targets" target="buildTransitive\net461\AtlasPlot.targets" />
+    <file src="libs\ScottPlot\x86\*.dll" target="build\net461\x86" />
+    <file src="libs\ScottPlot\x64\*.dll" target="build\net461\x64" />
+    <file src="libs\ScottPlot\arm64\*.dll" target="build\net461\arm64" />
+    <file src="nuget\README.md" target="" />
+  </files>
+</package>
