@@ -326,6 +326,8 @@ namespace AtlasPlot
                     t => t.Accent.Equals(t.DefaultAccent) ? ControlStyle.Accent() : ControlStyle.Accent(t.Accent));
             }
             else if (stack != null) yield return Of("Style", () => stack.Style, v => stack.Style = v, PanelStyle.Light, t => t.Panel());
+            var splitter = e as GridSplitter;
+            if (splitter != null) yield return Of("Style", () => splitter.Style, v => splitter.Style = v, SplitterStyle.Light, t => t.Styled(t.IsDark ? SplitterStyle.Dark() : SplitterStyle.Light()));
             var title = e as TitleBar;
             if (title != null) yield return Of("Style", () => title.Style, v => title.Style = v, TitleBarStyle.Light, t => t.Styled(t.IsDark ? TitleBarStyle.Dark() : TitleBarStyle.Light()));
             var ribbon = e as Ribbon;

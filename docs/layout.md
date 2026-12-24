@@ -31,7 +31,7 @@ Where each axes goes in its figure is its `Placement`:
   children along its sides (`DockPanel.SetDock(child, Dock.Top)`) and gives the last one the rest; `Grid` has rows and
   columns (`new RowDefinitions("Auto,*,2*,120")`, `Grid.SetRow(child, 1)`, spans); `StackPanel` puts one after another;
   `Border` frames one (`Child`). A row or a column has a least and a most size (`MinHeight`, `MaxWidth`...) and says the size
-  it got (`ActualWidth`); a `GridSplitter` in a row or column of its own lets the mouse resize the two beside it. Children are controls, axes and other panels (`panel.Children.Add(axes)`). In the room it
+  it got (`ActualWidth`); a `GridSplitter` in a row or column of its own lets the mouse resize the two beside it (its `Style` is the line, its thickness and its grip). Children are controls, axes and other panels (`panel.Children.Add(axes)`). In the room it
   gets, every element sits by its `Margin`, its `Width` and `Height` (`NaN`: what it wants), their `Min` and `Max`, and its
   `HorizontalAlignment` and `VerticalAlignment`; an axes wants 320 × 240 where a panel asks. A panel of your own derives from
   `Panel` and overrides `Measure` and `Arrange`.

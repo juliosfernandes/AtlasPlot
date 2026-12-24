@@ -79,7 +79,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The color of the thumb.</summary>
-        public Color Background { get { return background; } set { SetProperty(ref background, value); } }
+        public virtual Color Background { get { return background; } set { SetProperty(ref background, value); } }
         private Color background = new Color(209, 213, 219);
 
         /// <summary>True while the mouse drags it.</summary>
@@ -208,6 +208,104 @@ namespace AtlasPlot.Controls
         PreviousAndNext,
     }
 
+    /// <summary>What a <see cref="GridSplitter"/> shows in its middle, to say that it can be dragged.</summary>
+    public enum SplitterGrip
+    {
+        /// <summary>Nothing.</summary>
+        None,
+        /// <summary>Dots along the bar.</summary>
+        Dots,
+        /// <summary>Short lines across the bar.</summary>
+        Lines,
+        /// <summary>One line along the bar, as a handle.</summary>
+        Bar,
+    }
+
+    /// <summary>
+    /// The look of a <see cref="GridSplitter"/>: a line along a bar, with a grip in its middle. The mouse takes the whole bar,
+    /// however thin the line is.
+    /// </summary>
+    public class SplitterStyle
+    {
+        /// <summary>The line.</summary>
+        public Color LineColor { get; set; } = new Color(209, 213, 219);
+
+        /// <summary>The line under the mouse; null: darker than <see cref="LineColor"/>.</summary>
+        public Color? HoverLineColor { get; set; }
+
+        /// <summary>The line while it is dragged; null: darker still.</summary>
+        public Color? DragLineColor { get; set; }
+
+        /// <summary>How thick the line is, in pixels; <see cref="float.NaN"/> (the default): the whole bar.</summary>
+        public float LineThickness { get; set; } = float.NaN;
+
+        /// <summary>How thick it is under the mouse and while it is dragged; <see cref="float.NaN"/> (the default): the same.</summary>
+        public float HoverLineThickness { get; set; } = float.NaN;
+
+        /// <summary>Solid, dashed, dotted…</summary>
+        public ScottPlot.LinePattern LinePattern { get; set; } = ScottPlot.LinePattern.Solid;
+
+        /// <summary>Space between the line and each end of the bar, in pixels.</summary>
+        public float LineMargin { get; set; }
+
+        /// <summary>How round the ends of a solid line are, in pixels.</summary>
+        public float CornerRadius { get; set; }
+
+        /// <summary>The bar behind the line (transparent: what is under it shows).</summary>
+        public Color FillColor { get; set; } = new Color(0, 0, 0, 0);
+
+        /// <summary>How thick the bar is in a column or a row whose size is Auto, in pixels; one of a fixed size has its own.</summary>
+        public float Thickness { get; set; } = 6;
+
+        /// <summary>What it shows in its middle.</summary>
+        public SplitterGrip Grip { get; set; } = SplitterGrip.Dots;
+
+        /// <summary>The grip; null: darker than the line.</summary>
+        public Color? GripColor { get; set; }
+
+        /// <summary>The thickness of the grip's dots or lines, in pixels.</summary>
+        public float GripSize { get; set; } = 3;
+
+        /// <summary>The length of the grip along the bar, in pixels.</summary>
+        public float GripLength { get; set; } = 13;
+
+        /// <summary>How many dots or lines the grip has.</summary>
+        public int GripCount { get; set; } = 3;
+
+        /// <summary>The line that shows where it goes, with <see cref="GridSplitter.ShowsPreview"/>.</summary>
+        public Color PreviewColor { get; set; } = new Color(37, 99, 235, 150);
+
+        /// <summary>A copy, to change without touching this one.</summary>
+        public SplitterStyle Clone() { return (SplitterStyle)MemberwiseClone(); }
+
+        /// <summary>A light gray bar with three dots.</summary>
+        public static SplitterStyle Light() { return new SplitterStyle(); }
+
+        /// <summary>A dark gray bar with three dots.</summary>
+        public static SplitterStyle Dark()
+        {
+            return new SplitterStyle
+            {
+                LineColor = new Color(55, 65, 81),
+                HoverLineColor = new Color(75, 85, 99),
+                DragLineColor = new Color(107, 114, 128),
+                GripColor = new Color(156, 163, 175),
+                PreviewColor = new Color(96, 165, 250, 150),
+            };
+        }
+
+        /// <summary>A line one pixel thick with no grip, that gets thicker and blue under the mouse.</summary>
+        public static SplitterStyle Thin(Color? line = null, Color? hover = null)
+        {
+            Color over = hover ?? new Color(37, 99, 235);
+            return new SplitterStyle
+            {
+                LineColor = line ?? new Color(209, 213, 219), HoverLineColor = over, DragLineColor = over,
+                LineThickness = 1, HoverLineThickness = 3, Grip = SplitterGrip.None,
+            };
+        }
+    }
+
     /// <summary>
     /// The bar between two columns (or rows) of a <see cref="Grid"/> that the mouse drags to resize them, as Avalonia's
     /// GridSplitter: put it in a column of its own (<c>ColumnDefinitions = "200,4,*"</c>) or at the edge of one. The two
@@ -246,9 +344,22 @@ namespace AtlasPlot.Controls
         public double KeyboardIncrement { get { return keyboardIncrement; } set { SetProperty(ref keyboardIncrement, value); } }
         private double keyboardIncrement = 10;
 
-        /// <summary>The color of the line shown with <see cref="ShowsPreview"/>.</summary>
-        public Color PreviewColor { get { return previewColor; } set { SetProperty(ref previewColor, value); } }
-        private Color previewColor = new Color(37, 99, 235, 150);
+        /// <summary>The look: the line, its thickness, the grip. Set it, or change a <see cref="SplitterStyle.Clone"/> of a preset.</summary>
+        public SplitterStyle Style
+        {
+            get { return style; }
+            set { SetProperty(ref style, value ?? SplitterStyle.Light()); SetByHand("Style"); }
+        }
+        private SplitterStyle style = SplitterStyle.Light();
+
+        /// <summary>The color of the line: <see cref="SplitterStyle.LineColor"/> of its <see cref="Style"/>.</summary>
+        public override Color Background { get { return Style.LineColor; } set { SplitterStyle s = Style.Clone(); s.LineColor = value; Style = s; } }
+
+        /// <summary>The color of the line shown with <see cref="ShowsPreview"/>: <see cref="SplitterStyle.PreviewColor"/> of its <see cref="Style"/>.</summary>
+        public Color PreviewColor { get { return Style.PreviewColor; } set { SplitterStyle s = Style.Clone(); s.PreviewColor = value; Style = s; } }
+
+        /// <summary>The size it wants: the <see cref="SplitterStyle.Thickness"/> of its <see cref="Style"/>, for a column or a row whose size is Auto.</summary>
+        public override PixelSize DesiredSize { get { return new PixelSize(Style.Thickness, Style.Thickness); } }
 
         /// <inheritdoc/>
         protected override bool FocusableByDefault { get { return true; } }
@@ -423,16 +534,63 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public override void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            base.Render(canvas, rect, options);
-            // a grip in the middle: three dots along the bar
+            SplitterStyle s = Style;
             bool vertical = ActualResizeDirection == GridResizeDirection.Columns;
-            float cx = (rect.Left + rect.Right) / 2, cy = (rect.Top + rect.Bottom) / 2, r = Math.Min(1.5f, Math.Min(rect.Width, rect.Height) / 3);
-            using (SKPaint dot = ControlPainter.Fill(Shade(Background, 0.55)))
-                for (int k = -1; k <= 1; k++) canvas.DrawCircle(vertical ? cx : cx + 5 * k, vertical ? cy + 5 * k : cy, r, dot);
+            var bar = SKRect.Create(rect.Left, rect.Top, rect.Width, rect.Height);
+            if (s.FillColor.A > 0)
+                using (SKPaint fill = ControlPainter.Fill(s.FillColor)) canvas.DrawRect(bar, fill);
+
+            bool over = IsPointerOver && !options.Vector, active = IsDragging || over;
+            Color color = IsDragging ? s.DragLineColor ?? Shade(s.LineColor, 0.75) : over ? s.HoverLineColor ?? Shade(s.LineColor, 0.87) : s.LineColor;
+            float across = vertical ? rect.Width : rect.Height;
+            float thickness = active && !float.IsNaN(s.HoverLineThickness) ? s.HoverLineThickness : s.LineThickness;
+            thickness = float.IsNaN(thickness) ? across : Math.Max(0, Math.Min(across, thickness));
+            float inset = (across - thickness) / 2;
+            // a thin line on whole pixels, so that it is sharp
+            if (inset > 0) inset = (float)Math.Floor(inset);
+            SKRect line = vertical ? SKRect.Create(rect.Left + inset, rect.Top + s.LineMargin, thickness, rect.Height - 2 * s.LineMargin)
+                                   : SKRect.Create(rect.Left + s.LineMargin, rect.Top + inset, rect.Width - 2 * s.LineMargin, thickness);
+            if (color.A > 0 && thickness > 0 && line.Width > 0 && line.Height > 0)
+            {
+                if (s.LinePattern.Equals(ScottPlot.LinePattern.Solid))
+                    using (SKPaint paint = ControlPainter.Fill(color)) canvas.DrawRoundRect(line, s.CornerRadius, s.CornerRadius, paint);
+                else
+                    using (SKPaint paint = ControlPainter.Stroke(color, thickness))
+                    using (SKPathEffect pattern = s.LinePattern.GetPathEffect())
+                    {
+                        paint.StrokeCap = SKStrokeCap.Butt;
+                        paint.PathEffect = pattern;
+                        if (vertical) canvas.DrawLine(line.MidX, line.Top, line.MidX, line.Bottom, paint);
+                        else canvas.DrawLine(line.Left, line.MidY, line.Right, line.MidY, paint);
+                    }
+            }
+            DrawGrip(canvas, bar, vertical, across);
             if (preview == 0) return;
-            SKRect line = vertical ? SKRect.Create(rect.Left + preview, rect.Top, rect.Width, rect.Height)
+            line = vertical ? SKRect.Create(rect.Left + preview, rect.Top, rect.Width, rect.Height)
                                    : SKRect.Create(rect.Left, rect.Top + preview, rect.Width, rect.Height);
             using (SKPaint paint = ControlPainter.Fill(PreviewColor)) canvas.DrawRect(line, paint);
+        }
+
+        // in the middle of the bar, along it
+        private void DrawGrip(SKCanvas canvas, SKRect bar, bool vertical, float across)
+        {
+            SplitterStyle s = Style;
+            if (s.Grip == SplitterGrip.None || s.GripSize <= 0) return;
+            float size = Math.Min(s.GripSize, s.Grip == SplitterGrip.Lines ? s.GripSize : across * 2 / 3), length = Math.Max(size, s.GripLength);
+            // a rectangle by where it is along the bar, and its lengths along and across it
+            Func<float, float, float, SKRect> at = (along, l, w) => vertical
+                ? SKRect.Create(bar.MidX - w / 2, bar.MidY + along - l / 2, w, l) : SKRect.Create(bar.MidX + along - l / 2, bar.MidY - w / 2, l, w);
+            using (SKPaint ink = ControlPainter.Fill(s.GripColor ?? Shade(s.LineColor, 0.55)))
+            {
+                if (s.Grip == SplitterGrip.Bar) { canvas.DrawRoundRect(at(0, length, size), size / 2, size / 2, ink); return; }
+                int n = Math.Max(1, s.GripCount);
+                for (int k = 0; k < n; k++)
+                {
+                    float along = n == 1 ? 0 : (length - size) * ((float)k / (n - 1) - 0.5f);
+                    if (s.Grip == SplitterGrip.Dots) canvas.DrawRoundRect(at(along, size, size), size / 2, size / 2, ink);
+                    else canvas.DrawRect(at(along, size, Math.Max(1, across - 2)), ink);
+                }
+            }
         }
     }
 }
