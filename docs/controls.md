@@ -62,7 +62,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
 | `CalendarDatePicker`, `Calendar` | a date (and time), and the calendar | `SelectedDate`, `ShowTime`, `DisplayDateStart`, `DisplayDateEnd` | `SelectedDateChanged`, `SelectedDatesChanged` | DateTimePicker, Calendar |
 | `ChipGroup` | chips that select and remove | `Chips`, `SelectionMode` | `SelectionChanged`, `ChipRemoved` | chips, tags |
-| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `SelectedItems`, `SelectAll`, `CanDragItems`, `GetDropLocation` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped` | ListView, TreeView |
+| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `SelectedItem`, `SelectedItems`, `SelectAll`, `AlwaysSelected`, `HideSelection`, `CanDragItems`, `GetDropLocation`; a tree's `ExpanderKind`, `ShowLines` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped` | ListView, TreeView |
 | `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`), `BeginEdit`, `CommitEdit`, `CancelEdit` | `CellEditEnding`, `CellEditEnded` | DataGrid |
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
@@ -696,6 +696,9 @@ to change:
 | `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |
 | `GridSplitter.PreviewColor` | `PreviewContent`, a template |
 | `DragDrop.SetAllowDrop(element, true)`, `element.AddHandler(DragDrop.DropEvent, h)`, `DragDrop.DoDragDrop(e, data, effects)` | the same (`Avalonia.Input`); `DataObject`, `DataFormats` and `DragEventArgs` too |
+| `TreeView.ExpanderKind`, `TreeView.ShowLines` | a control theme of your own for `TreeViewItem` |
+| `SelectionMode.MultipleSameLevel`, `HideSelection` | nothing by themselves: a handler of `SelectionChanged`, a style of your own |
+| `AlwaysSelected = true`, `SelectionMode.Toggle` alone | flags of `SelectionMode`: `Multiple, Toggle, AlwaysSelected` |
 | `ListBox.CanDragItems` and the rows a list places itself (`ItemsDropped`) | handlers of your own on the list: Avalonia's lists drag nothing by themselves |
 | `e.GetPosition(element)` returns a `Pixel` | a `Point` |
 | pages `.axml`, items `AtlasPlotXml`, `xmlns="https://github.com/juliosfernandes/AtlasPlot"` | `.axaml`, items `AvaloniaXaml`, `xmlns="https://github.com/avaloniaui"`; `x:`, `{Binding}`, `x:Name`, `x:Class` and the code-behind are the same |
