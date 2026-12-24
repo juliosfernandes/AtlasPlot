@@ -4,7 +4,7 @@
   of the process from x86\, x64\ or arm64\ next to the program.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <ItemGroup Condition="'$(TargetFrameworkVersion)' == 'v4.6.1' and '$(AtlasPlotNativeCopied)' != 'true'">
+  <ItemGroup Condition="'$(TargetFrameworkVersion)' == 'v4.6.1'">
     <None Include="$(MSBuildThisFileDirectory)x86\*.dll">
       <Link>x86\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -21,7 +21,4 @@
       <Visible>false</Visible>
     </None>
   </ItemGroup>
-  <PropertyGroup>
-    <AtlasPlotNativeCopied>true</AtlasPlotNativeCopied>
-  </PropertyGroup>
 </Project>
