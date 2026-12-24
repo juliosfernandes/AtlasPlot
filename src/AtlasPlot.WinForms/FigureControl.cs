@@ -75,7 +75,7 @@ namespace AtlasPlot.WinForms
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
-            timer.Tick += (s, e) => { popups.Tick(); if (Visible) host.Tick(); };
+            timer.Tick += (s, e) => { popups.Tick(); FollowScreenDpi(); if (Visible) host.Tick(); };
             timer.Start();
         }
 
@@ -279,6 +279,7 @@ namespace AtlasPlot.WinForms
         {
             base.OnHandleCreated(e);
             UpdatePopupArea();
+            FollowScreenDpi();
         }
 
         /// <inheritdoc/>
@@ -390,30 +391,70 @@ namespace AtlasPlot.WinForms
         internal int ToScreen(float length) { return (int)Math.Ceiling(length * dpiScale - 0.001f); }
 
         /// <summary>
-        /// The screen's pixels per figure pixel: 1 (the default) is 100%, 96 dpi; 1.5 draws the figure as Windows' 150%
-        /// does. The figure is laid out at 100% and drawn at the screen's resolution, so text, lines and controls grow and
-        /// stay sharp, and what it opens grows with it. From 0.5 to 5. For the scale of the screen, in a DPI aware program:
-        /// <code>
-        /// using (Graphics g = control.CreateGraphics()) control.DpiScale = g.DpiX / 96;
-        /// </code>
+        /// The screen's pixels per figure pixel: 1 is 100%, 96 dpi; 1.5 draws the figure as Windows' 150% does. The figure is
+        /// laid out at 100% and drawn at the screen's resolution, so text, lines and controls grow and stay sharp, and what
+        /// it opens grows with it. It is that of the screen (<see cref="DpiScaleMode"/>); setting it, from 0.5 to 5, makes
+        /// the mode <see cref="DpiScaleMode.Manual"/>.
         /// </summary>
-        [DefaultValue(1f)]
         public float DpiScale
         {
             get { return dpiScale; }
             set
             {
-                float scale = Math.Max(0.5f, Math.Min(5, value));
-                if (float.IsNaN(value) || scale == dpiScale) return;
-                popups.Close();
-                if (nativeSession != null) nativeSession.End();   // its box has the font of the old scale
-                dpiScale = scale;
-                OnDpiScaleChanged();
-                UpdateFigureSize();
-                Redraw();
+                if (float.IsNaN(value)) return;
+                dpiScaleMode = DpiScaleMode.Manual;
+                ApplyDpiScale(value);
             }
         }
         private float dpiScale = 1;
+
+        /// <summary>
+        /// <see cref="DpiScaleMode.Automatic"/> (the default) to follow the scale of the screen, also when the window goes to
+        /// another; <see cref="DpiScaleMode.Manual"/> to keep the <see cref="DpiScale"/> given. A program that is not DPI
+        /// aware is always at 100% for Windows, which stretches its windows.
+        /// </summary>
+        [DefaultValue(DpiScaleMode.Automatic)]
+        public DpiScaleMode DpiScaleMode
+        {
+            get { return dpiScaleMode; }
+            set
+            {
+                dpiScaleMode = value;
+                FollowScreenDpi();
+            }
+        }
+        private DpiScaleMode dpiScaleMode = DpiScaleMode.Automatic;
+
+        /// <summary>Raised when <see cref="DpiScale"/> changed: set, or followed from the screen.</summary>
+        public event EventHandler DpiScaleChanged;
+
+        // the designer writes the scale only when it was given
+        private bool ShouldSerializeDpiScale() { return dpiScaleMode == DpiScaleMode.Manual; }
+
+        private void ResetDpiScale() { DpiScaleMode = DpiScaleMode.Automatic; }
+
+        /// <summary>The scale of the screen the control is on, which <see cref="DpiScaleMode.Automatic"/> follows: 1.5 at 150%.</summary>
+        protected virtual float GetScreenDpiScale() { return ScreenDpi.ScaleOf(this); }
+
+        // also on the timer: a child window is not told of a new scale by every version of Windows
+        private void FollowScreenDpi()
+        {
+            if (dpiScaleMode == DpiScaleMode.Automatic && IsHandleCreated && !IsInDesigner()) ApplyDpiScale(GetScreenDpiScale());
+        }
+
+        private void ApplyDpiScale(float value)
+        {
+            float scale = Math.Max(0.5f, Math.Min(5, value));
+            if (scale == dpiScale) return;
+            popups.Close();
+            if (nativeSession != null) nativeSession.End();   // its box has the font of the old scale
+            dpiScale = scale;
+            OnDpiScaleChanged();
+            UpdateFigureSize();
+            Redraw();
+            EventHandler handler = DpiScaleChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
 
         /// <summary><see cref="DpiScale"/> changed: a control as large as its content fits it again.</summary>
         internal virtual void OnDpiScaleChanged() { }

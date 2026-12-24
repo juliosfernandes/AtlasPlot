@@ -110,11 +110,20 @@ frame, and fullscreen. A click on that progress, Escape or the control's `Cancel
 deletes the file begun.
 
 `DpiScale` is the screen's pixels per figure pixel: at 1.5 the control, a `RibbonHost`, a `ControlHost` or a
-`TitleBarHost` is laid out at 100% and drawn at 150%, sharp, with OpenGL or Skia, and what it opens grows with it. It is
-1 until the program sets it (`control.DpiScale = graphics.DpiX / 96` in a DPI aware program). Images and videos saved from
-the control have its size at 100%.
+`TitleBarHost` is laid out at 100% and drawn at 150%, sharp, with OpenGL or Skia, and what it opens grows with it.
+`DpiScaleMode` says where it comes from:
+
+- `Automatic` (the default): the scale of the screen the control is on. It follows the window to another screen, and the
+  setting of Windows while the program runs; `DpiScaleChanged` tells.
+- `Manual`: the value given. Setting `DpiScale` changes to it; `DpiScaleMode = DpiScaleMode.Automatic` goes back.
+
+Windows tells the scale only to a program that says it is DPI aware, in its manifest or before its first window
+(`SetProcessDpiAwarenessContext`); for the others it stretches the window, blurred, and the scale here is 1. Windows Forms
+of .NET Framework 4.6.1 does not resize its forms and native controls when the scale changes: a form does it in `WM_DPICHANGED`, as the example
+does. Images and videos saved from the control have its size at 100%.
 [`AtlasPlot.Examples.Dpi`](../src/examples/AtlasPlot.Examples.Dpi/Program.cs) is a window with a ribbon, a panel of
-controls and axes, and a slider for its scale; the demo has one for every recipe.
+controls and axes, with a switch for the automatic scale and a slider for the manual one; the demo has a slider for every
+recipe.
 
 `FigureForm` (in the `AtlasPlot.Native` project and namespace) shows a figure in a window made with the Win32 API
 alone, without Windows Forms or OpenTK, for .NET Framework and (as netstandard2.0) .NET 8: `NativeApplication.Run(form)` runs the message loop (with `BeginInvoke`, `Invoke`, `DoEvents` and a
