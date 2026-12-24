@@ -110,6 +110,11 @@ namespace AtlasPlot
             {
                 if (!p.CanWrite) continue;
                 if (p.PropertyType == typeof(Color)) p.SetValue(style, Map((Color)p.GetValue(style, null)), null);
+                else if (p.PropertyType == typeof(Color?))
+                {
+                    var own = (Color?)p.GetValue(style, null);
+                    if (own.HasValue) p.SetValue(style, (Color?)Map(own.Value), null);
+                }
                 else if (p.PropertyType == typeof(string) && p.Name == "FontName") { if (FontName != null) p.SetValue(style, FontName, null); }
                 else if (p.PropertyType != typeof(float)) continue;
                 else if (p.Name.EndsWith("FontSize", StringComparison.Ordinal))
