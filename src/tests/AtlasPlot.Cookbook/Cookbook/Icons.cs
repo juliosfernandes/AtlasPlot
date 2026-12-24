@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
@@ -103,7 +104,7 @@ namespace AtlasPlot.Cookbook.Pages
             shapes.Select(gear);
         }
 
-        [Recipe("SVG icons with a style sheet", "Icons exported by Illustrator, Figma or Inkscape put their colors in a <style> sheet and give the shapes classes (class=\"cls-1\"). IconSource.FromSvg reads those sheets: rules for tags, .classes and #ids, compound selectors (path.a.b), descendant and child selectors (g .a, g > .a), comma lists and @media blocks, with !important and comments ignored. A rule wins over a fill attribute by its specificity and loses to a style attribute, as in a browser; display: none and visibility: hidden hide a shape. Here a badge drawn only with classes, on three buttons.")]
+        [Recipe("SVG icons with a style sheet", "Icons exported by Illustrator, Figma or Inkscape put their colors in a <style> sheet and give the shapes classes (class=\"cls-1\"). IconSource.FromSvg reads those sheets: rules for tags, .classes and #ids, compound selectors (path.a.b), descendant and child selectors (g .a, g > .a), comma lists, !important and @media blocks (as on a screen in light colors). A rule wins over a fill attribute by its specificity and loses to a style attribute, as in a browser; display: none and visibility: hidden hide a shape. Here a badge drawn only with classes, on three buttons.")]
         public static void SvgStyleSheets(Figure figure)
         {
             const string badge = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
@@ -120,6 +121,59 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(new Button(icon, "Approved"), new FigureRect(0.06, 0.06, 0.22, 0.09));
             figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.31, 0.06, 0.09, 0.09));
             figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
+        }
+
+        [Recipe("An SVG icon in other colors (WithColor, WithStyle)", "SvgIcon.WithColor gives a copy of an icon with one of its colors replaced, however the SVG spells it, in fills, strokes, gradients and style sheets; WithStyle gives a copy with CSS rules of yours added, to restyle, recolor or hide parts by tag, .class or #id. The icon itself does not change, and SvgIcon.Svg of the copy is its SVG text, ready to be saved. Pick a color: the first button's icon takes it.")]
+        public static void RecolorSvgIcons(Figure figure)
+        {
+            const string folder = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+                + "<path d='M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v3H2z' fill='#d97706'/>"
+                + "<path d='M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z' fill='#fbbf24'/>"
+                + "<path class='mark' d='M8 14.5l2.7 2.7 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+            SvgIcon icon = IconSource.FromSvg(folder);
+            Color back = Color.FromHex("#d97706"), front = Color.FromHex("#fbbf24");
+
+            var panel = figure.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }, new FigureRect(0.05, 0.08, 0.9, 0.3));
+            Func<IconSource, string, Button> add = (source, text) =>
+            {
+                var button = new Button(source, text) { IconPlacement = IconPlacement.Top, IconSize = 56 };
+                panel.Add(button);
+                return button;
+            };
+            Button picked = add(icon, "Picked");
+            add(icon, "Original");
+            add(icon.WithColor(back, Color.FromHex("#1d4ed8")).WithColor(front, Color.FromHex("#60a5fa")), "WithColor");
+            add(icon.WithStyle(".mark { stroke: #dc2626; stroke-width: 3 }"), "WithStyle");
+            add(icon.WithStyle(".mark { display: none }"), "Hidden mark");
+
+            var picker = figure.Add(new ColorPicker("Color", Color.FromHex("#16a34a")), new FigureRect(0.05, 0.45, 0.32, 0.1));
+            Action apply = () => picked.Icon = icon.WithColor(front, picker.Color).WithColor(back, picker.Color.Darken(0.25));
+            picker.ColorChanged += (sender, e) => apply();
+            apply();
+        }
+
+        [Recipe("A badge on an icon (WithOverlay)", "IconSource.WithOverlay draws an icon over another, as a badge: a plus for New, a warning, a check. Any icons go together (SVG, images, code), at the corner or side and the size you say, and the result is an icon as any other: for buttons, ribbons, menus and shapes, turning gray when disabled. The combo box and the slider change the badge of the first button.")]
+        public static void IconBadges(Figure figure)
+        {
+            IconSource folder = Asset("icon-folder.svg"), save = Asset("icon-save.svg"), gear = Asset("icon-gear.svg");
+            Func<string, string, IconSource> badge = (color, mark) => IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+                + "<circle cx='12' cy='12' r='11' fill='" + color + "' stroke='white' stroke-width='2'/>"
+                + "<path d='" + mark + "' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+            IconSource plus = badge("#16a34a", "M12 7v10M7 12h10"), warning = badge("#dc2626", "M12 6.5v6M12 17v.1"), check = badge("#2563eb", "M7.5 12.5l3 3 6-6.5");
+
+            var panel = figure.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 }, new FigureRect(0.05, 0.08, 0.9, 0.28));
+            var first = new Button(folder.WithOverlay(plus), "New") { IconPlacement = IconPlacement.Top, IconSize = 52 };
+            panel.Add(first);
+            panel.Add(new Button(save.WithOverlay(warning), "Not saved") { IconPlacement = IconPlacement.Top, IconSize = 52 });
+            panel.Add(new Button(gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f), "Ready") { IconPlacement = IconPlacement.Top, IconSize = 52, Style = ControlStyle.Dark() });
+            panel.Add(new Button(save.WithOverlay(warning), "Disabled") { IconPlacement = IconPlacement.Top, IconSize = 52, IsEnabled = false });
+
+            var corners = new[] { ScottPlot.Alignment.LowerRight, ScottPlot.Alignment.UpperRight, ScottPlot.Alignment.UpperLeft, ScottPlot.Alignment.LowerLeft };
+            var corner = figure.Add(new ComboBox(corners.Select(c => c.ToString()).ToArray()) { SelectedIndex = 0 }, new FigureRect(0.05, 0.44, 0.3, 0.09));
+            var size = figure.Add(new Slider("Size", 0.2, 1, 0.5), new FigureRect(0.4, 0.42, 0.4, 0.12));
+            Action apply = () => first.Icon = folder.WithOverlay(plus, corners[Math.Max(0, corner.SelectedIndex)], (float)size.Value);
+            corner.SelectionChanged += (sender, e) => apply();
+            size.ValueChanged += (sender, e) => apply();
         }
 
         [Recipe("SVG icons with gradients, symbols and clip paths", "The icons of designers and of icon sets use more than plain colors. IconSource.FromSvg draws linear and radial gradients (fill=\"url(#id)\", in the shape's box or in user space, with gradientTransform, spreadMethod, stop-opacity, and stops taken from another gradient through href), a color after url(...) for when the reference is missing, use of shapes and of symbols (fitted into the use's width and height), clip-path, stroke-dasharray, embedded images (data: URLs), nested svg elements, and every CSS color: #rgb, #rrggbbaa, rgb() and hsl() with percentages, and the names. Here one such icon, on buttons and large.")]
