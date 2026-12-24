@@ -6,7 +6,7 @@ using System.Text;
 namespace AtlasPlot.OpenGL
 {
     /// <summary>
-    /// Where the time of <see cref="GlFigureRenderer.Render"/> goes, for benchmarks: set <see cref="Current"/> and the
+    /// Where the time of <see cref="GlFigureRenderer.Render(Figure, int, int, int)"/> goes, for benchmarks: set <see cref="Current"/> and the
     /// renderer and <see cref="GlBackend3D"/> add up their stages into it, frame after frame. Each profiled frame ends
     /// with glFinish, so the GPU's work is counted apart from the CPU's (and no longer overlaps it). Not for
     /// production use: single-threaded, and the renderer does none of this while <see cref="Current"/> is null.

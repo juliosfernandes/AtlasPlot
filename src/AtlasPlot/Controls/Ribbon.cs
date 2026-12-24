@@ -1525,6 +1525,7 @@ namespace AtlasPlot.Controls
 
         private void SetKeyTips(int level)
         {
+            Invalidate();   // a press elsewhere closes them, and may redraw nothing else
             keyTipLevel = Math.Max(0, Math.Min(2, level));
             typed = "";
             keyTips = new List<KeyTipTarget>();

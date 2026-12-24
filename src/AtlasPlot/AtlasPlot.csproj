@@ -273,6 +273,7 @@
     <Compile Include="Skia\FrameDamage.cs" />
     <Compile Include="Skia\IBackdropBlur.cs" />
     <Compile Include="Skia\ISkiaRenderable.cs" />
+    <Compile Include="Skia\KeptLayout.cs" />
     <Compile Include="Skia\NativeSkia.cs" />
     <Compile Include="Skia\Plot3D\Axes3DRenderer.cs" />
     <Compile Include="Skia\Plot3D\SkiaBackend3D.cs" />

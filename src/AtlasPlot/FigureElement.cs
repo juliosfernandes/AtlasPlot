@@ -205,6 +205,12 @@ namespace AtlasPlot
             if (figure != null) figure.Invalidate(this);
         }
 
+        /// <summary>
+        /// Whether it may look different when the user moves the view of an axes (a view cube, a status bar with coordinates):
+        /// it is then drawn again with that axes. Elements of your own do; the library's say so.
+        /// </summary>
+        internal virtual bool FollowsViews { get { return !(this is Axes) && GetType().Assembly != typeof(FigureElement).Assembly; } }
+
         /// <summary>It was told that it changed: what it keeps from one frame to the next is to be made again.</summary>
         internal virtual void OnInvalidating() { }
 

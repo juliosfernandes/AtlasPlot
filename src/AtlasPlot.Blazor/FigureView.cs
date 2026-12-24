@@ -554,7 +554,7 @@ namespace AtlasPlot.Blazor
                 // the 3D axes at the full resolution of the screen; the Skia layers (drawn on the CPU) at most at 2
                 glRenderer.PixelScale = (float)scale;
                 glRenderer.LayerScale = (float)Math.Min(scale, 2);
-                lock (host.Sync) glRenderer.Render(host.Figure, w, h, 0);
+                lock (host.Sync) glRenderer.Render(host, w, h, 0);
                 glFunctions.Flush();
                 if (RendererInfo.Length == 0) RendererInfo = "WebGL2 (" + GL.GetString(0x1F01) + ")";
                 FrameCount++;

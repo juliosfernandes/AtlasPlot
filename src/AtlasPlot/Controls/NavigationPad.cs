@@ -19,6 +19,8 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class NavigationPad : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private enum Part { None, Stick, Up, Down, Left, Right, ZoomIn, ZoomOut, Home }
 
         private Part held = Part.None, hover = Part.None;

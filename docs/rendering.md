@@ -74,11 +74,13 @@ after each change, and the values follow what the user or an animation does to i
 ### What a frame draws
 
 Frames are drawn on demand: when the input changed something, a player plays, a frame update asks for more, or the
-code asks. With Skia, the controls (`FigureControl`, `FigureForm`, both `FigureView`s) keep the last frame and draw
-only what changed since it:
+code asks. The controls (`FigureControl`, `FigureForm`, both `FigureView`s) keep the last frame and draw only what changed
+since it, with Skia and with OpenGL:
 
-- **everything** after a refresh (`figure.Invalidate()`, the control's own refresh), a gesture, an animation frame,
-  a new size or any change of the layout (an element added, removed, moved, shown or hidden);
+- **everything** after a refresh (`figure.Invalidate()`, the control's own refresh), an animation frame, the end of a
+  drag, a new size or any change of the layout (an element added, removed, moved, shown or hidden);
+- **the axes whose view moved**, when the user pans, zooms, rotates or autoscales one: that axes, those linked to it and
+  the controls that show a view (a view cube, a status bar, an overview). The other axes are not drawn;
 - **the regions of the elements that changed**, when only they did: a control whose hover or pressed state changed,
   a status bar following the pointer, a tooltip, the rows of a list. Those elements are drawn again; the others in
   those regions (a dense plot under a button) are played back from a recording of their drawing commands, made the
@@ -89,11 +91,17 @@ An element says it changed with `Invalidate()`. The controls of the library call
 look changes, and every property of an element does when it is set to a new value: `label.Text = "…"` or
 `button.IsEnabled = false` shows at the next frame, without a refresh.
 An object changed inside (the colors of a style, the items of a list, the data of a plot) is not seen: call the
-element's `Invalidate()` after, or the control's refresh for a plot. When a control raises an event of yours, the
+element's `Invalidate()` after; for a plot, `axes.Invalidate()` draws that axes alone. When a control raises an event of yours, the
 whole figure is drawn again, since your code may change anything. A control of your own does the same with
 `SetProperty` in its setters and `RaiseChanged` for its events (see the recipe "A control of your own"). `figure.PartialRedraws =
-false` draws the whole figure in every frame. Drawing with OpenGL, every frame draws the figure, the 3D axes from
-the meshes kept on the GPU.
+false` draws the whole figure in every frame. So does a gesture when your code listens to `ActionStarting` or
+`ActionCompleted`, or replaced the action, since it may change anything.
+
+With OpenGL, a 3D axes that did not change is shown from the texture it was drawn into, and a layer of 2D axes and
+controls draws and uploads only the regions that changed. The textures on the GPU are the only copy of those pixels;
+in memory there are only the recordings of the drawing commands of the elements that something overlaps, as a dense
+plot under a button. A host of your own gets the same with `GlFigureRenderer.Render(host, width, height)`, given a
+`FigureHost`; `Render(figure, width, height)` draws everything.
 
 The control sends mouse and keys to the figure's `UserInputProcessor` (`figure.Input`), shows the context menu
 (the figure's items, then save image, copy image and, with a player, export animation), and drives every
