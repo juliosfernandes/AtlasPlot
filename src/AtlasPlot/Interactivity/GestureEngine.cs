@@ -53,7 +53,7 @@ namespace AtlasPlot.Interactivity
 
         private bool Perform(FigureActionEventArgs args)
         {
-            bool viewOnly, changed = input.Perform(args, out viewOnly);
+            bool viewOnly, changed = input.PerformMarked(args, out viewOnly);
             if (viewOnly) marked = true;
             else if (changed) unmarked = true;
             return changed;

@@ -58,7 +58,7 @@ namespace AtlasPlot.OpenGL
 
         /// <summary>
         /// Device pixels per figure pixel (default 1). The figure is laid out in figure pixels (<c>width</c> ×
-        /// <c>height</c> of <see cref="Render"/>, the size of text and lines), and drawn into a framebuffer that many
+        /// <c>height</c> of <see cref="Render(Figure, int, int, int)"/>, the size of text and lines), and drawn into a framebuffer that many
         /// times larger: a phone screen (window.devicePixelRatio 2 to 3) shows it sharp, with the 3D axes multisampled
         /// at the full resolution.
         /// </summary>
