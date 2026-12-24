@@ -18,6 +18,7 @@ Recipes on this page:
 - [A table layout](#layout-table-form)
 - [A tree of panels](#layout-tree-of-panels)
 - [Panes resized with a GridSplitter](#layout-splitters)
+- [The look of a splitter](#layout-splitter-styles)
 - [Docked elements](#layout-docked)
 - [Two Y axes with aligned grids](#layout-two-yaxes)
 - [Two Y axes after a zoom](#layout-two-yaxes-zoomed)
@@ -403,6 +404,48 @@ Simulate.Move(figure.Input, new ScottPlot.Pixel(1, 1));   // lays the figure out
 ScottPlot.Pixel c = columnSplitter.LastRect.Center, r = rowSplitter.LastRect.Center;
 Simulate.Drag(figure.Input, c, new ScottPlot.Pixel(c.X + 80, c.Y));
 Simulate.Drag(figure.Input, r, new ScottPlot.Pixel(r.X, r.Y - 40));
+```
+
+<a id="layout-splitter-styles"></a>
+
+## The look of a splitter
+
+GridSplitter.Style is its look: the color and the thickness of the line, others under the mouse and while it is dragged, solid or dashed, the grip in its middle (dots, lines, a bar or none) and the bar behind it. The mouse takes the whole bar, however thin the line is: its size is its column's, or Thickness when the column is Auto. SplitterStyle has presets: Light, Dark and Thin. Here, from the left: the default, Thin with the mouse over it, a dashed line with a handle, and a colored bar with lines.
+
+<img src="../images/cookbook/layout-splitter-styles.png" alt="The look of a splitter">
+
+<sub>[PNG](../images/cookbook/layout-splitter-styles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SplitterStyles`</sub>
+
+```cs
+var dashed = new SplitterStyle
+{
+    Thickness = 12,
+    LineColor = new Color(148, 163, 184), LineThickness = 2, LinePattern = ScottPlot.LinePattern.Dashed, LineMargin = 8,
+    Grip = SplitterGrip.Bar, GripSize = 6, GripLength = 40, GripColor = new Color(71, 85, 105),
+};
+var colored = new SplitterStyle
+{
+    Thickness = 14,
+    FillColor = new Color(224, 231, 255), LineColor = new Color(129, 140, 248), LineThickness = 8, CornerRadius = 4, LineMargin = 20,
+    Grip = SplitterGrip.Lines, GripSize = 1.5f, GripLength = 20, GripCount = 5, GripColor = new Color(255, 255, 255),
+};
+SplitterStyle[] styles = { SplitterStyle.Light(), SplitterStyle.Thin(), dashed, colored };
+
+// the splitters are as thick as their styles say: their columns are Auto
+var root = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*,Auto,*,Auto,*,Auto,*") };
+var splitters = new GridSplitter[styles.Length];
+for (int i = 0; i < 9; i++)
+{
+    FigureElement part = i % 2 == 0
+        ? (FigureElement)new TextBlock("Pane " + (i / 2 + 1)) { Margin = new Thickness(10) }
+        : splitters[i / 2] = new GridSplitter { Style = styles[i / 2] };
+    Grid.SetColumn(part, i);
+    root.Children.Add(part);
+}
+figure.Content = root;
+
+Simulate.Move(figure.Input, new ScottPlot.Pixel(1, 1));   // lays the figure out
+Simulate.Move(figure.Input, splitters[1].LastRect.Center);
 ```
 
 <a id="layout-docked"></a>
