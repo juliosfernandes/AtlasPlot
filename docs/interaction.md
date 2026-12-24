@@ -194,7 +194,8 @@ the hit test of their axes, so a 3D object behind another does not get the point
   the mouse is over them. Events: `SelectionChanged`, `ItemChecked`, `ItemHovered`, `ItemActivated` (a double
   click), `ItemExpanded`. `AlwaysSelected` never lets the selection become empty, and `HideSelection = true`
   highlights it only while the control has the keyboard focus. In a tree, `ExpanderKind = PlusMinus` opens the nodes
-  with + and − boxes instead of arrows, and `ShowLines` draws the lines of the hierarchy. `ListStyle` presets: `Light`, `Dark`, `Frosted`, `FrostedDark`.
+  with + and − boxes instead of arrows, and `ShowLines` draws the lines of the hierarchy. `ScrollIntoView(item)`
+  expands the parents of a node and scrolls to it; setting `SelectedItem` does too. `ListStyle` presets: `Light`, `Dark`, `Frosted`, `FrostedDark`.
 - Frosted glass: `BackdropBlur` in a `PanelStyle` or a `MenuStyle` blurs what lies below, under a translucent fill
   (presets `Frosted` and `FrostedDark`). The plot below is drawn again, blurred, only where the glass is, also over
   a GPU-drawn 3D axes; SVG and PDF leave the blur out.

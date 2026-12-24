@@ -59,6 +59,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("several items selected", SeveralSelected);
             Run("the lines and boxes of a tree", TreeLook);
             Run("the selection kept", SelectionKept);
+            Run("a node shown", NodeShown);
             Run("yellow handles of a shape resized", ResizedHandles);
             Run("shapes of your own", OwnShapes);
             Run("tools of your own", OwnShapeTools);
@@ -722,6 +723,55 @@ namespace AtlasPlot.Avalonia.Tests
             ScottPlot.PixelRect row = tree.ItemRect(middle);
             Simulate.Click(figure.Input, new Pixel(row.Left + tree.Style.PaddingX + tree.Style.Indent + 5, row.Center.Y));
             Check(middle.IsExpanded, "a click on the box opens it");
+        }
+
+        private static void NodeShown()
+        {
+            var figure = new Figure();
+            var tree = figure.Add(new TreeView(), new FigureRect(0, 0, 1, 1));
+            for (int i = 0; i < 30; i++) tree.Add("N" + i).Add("C" + i).Add("L" + i);
+            ViewItem branch = tree.Items[20], leaf = branch.Items[0].Items[0];
+            figure.Layout(640, 480);
+            Func<ViewItem, bool> shown = item =>
+            {
+                ScottPlot.PixelRect r = tree.ItemRect(item);
+                return r.Height > 0 && r.Top >= tree.LastRect.Top && r.Bottom <= tree.LastRect.Bottom;
+            };
+            string opened = "";
+            tree.ItemExpanded += (s, e) => opened += e.Item.Text + " ";
+            int frames = 0;
+            EventHandler wanted = (s, e) => frames++;
+            typeof(Figure).GetEvent("Invalidated", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetAddMethod(true).Invoke(figure, new object[] { wanted });
+            tree.ScrollIntoView(leaf);
+            Check(frames > 0, "a new frame is asked for (" + frames + ")");
+            frames = 0;
+            Check(shown(leaf) && opened == "N20 C20 " && tree.SelectedItem == null, "its parents opened, each told, and the selection left alone (" + opened + ")");
+            float at = tree.ScrollOffset;
+            tree.ScrollIntoView(leaf);
+            Check(tree.ScrollOffset == at && opened == "N20 C20 " && frames == 0, "nothing when it is shown already");
+
+            tree.ExpandAll(false);
+            tree.ScrollOffset = 0;
+            tree.SelectedItem = leaf;
+            Check(shown(leaf) && tree.SelectedItem == leaf, "SelectedItem shows a node of closed parents");
+            Simulate.Key(figure.Input, Key.Down, tree.ItemRect(leaf).Center);
+            Check(tree.SelectedItem == tree.Items[21], "and the arrows go on from it (" + tree.SelectedItem + ")");
+
+            // children loaded when their parent opens
+            var lazy = figure.Add(new TreeView(), new FigureRect(0, 0, 1, 1));
+            ViewItem folder = lazy.Add("Folder");
+            ViewItem file = folder.Add("File");
+            lazy.ItemExpanded += (s, e) => e.Item.Add("Loaded");
+            lazy.ScrollIntoView(file);
+            Check(folder.Items.Count == 2, "a handler may add the children");
+
+            // before the first layout, it waits for the size
+            var late = new Figure();
+            var first = late.Add(new TreeView(), new FigureRect(0, 0, 1, 1));
+            for (int i = 0; i < 60; i++) first.Add("N" + i);
+            first.ScrollIntoView(first.Items[50]);
+            using (FigureExport.GetImage(late, 640, 480, 1)) { }
+            Check(first.ScrollOffset > 0, "asked before the figure is drawn (" + first.ScrollOffset + ")");
         }
 
         private static void SelectionKept()

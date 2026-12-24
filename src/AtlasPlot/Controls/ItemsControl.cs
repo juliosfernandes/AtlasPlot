@@ -266,13 +266,17 @@ namespace AtlasPlot.Controls
         /// <summary>A column's width was changed by the user (dragging its line in the header).</summary>
         public event EventHandler ColumnResized;
 
-        /// <summary>The first selected item, or null; setting it selects only that item (null: none).</summary>
+        /// <summary>
+        /// The first selected item, or null; setting it selects only that item (null: none) and shows it, as
+        /// <see cref="ScrollIntoView"/> does.
+        /// </summary>
         public ViewItem SelectedItem
         {
             get { return SelectedItems.FirstOrDefault(); }
             set
             {
                 RefreshRows();
+                ScrollIntoView(value);   // first: a node in a closed parent has no row before
                 focus = IndexOf(value);
                 anchor = value;
                 ChangeSelection(() =>
@@ -280,7 +284,6 @@ namespace AtlasPlot.Controls
                     ClearSelection(value);
                     if (value != null) value.IsSelected = true;
                 });
-                if (focus >= 0) ScrollIntoView(value);
                 Invalidate();
             }
         }
@@ -296,12 +299,30 @@ namespace AtlasPlot.Controls
 
         private ViewItem toShow;
 
-        /// <summary>Scrolls so that <paramref name="item"/> is visible (its parents are expanded).</summary>
+        /// <summary>
+        /// Makes <paramref name="item"/> visible (<c>EnsureVisible</c> in Windows Forms): its closed parents are expanded, from
+        /// the top down, each raising <see cref="TreeView.ItemExpanded"/>, and the rows scroll as little as needed. The
+        /// selection does not change.
+        /// </summary>
         public void ScrollIntoView(ViewItem item)
         {
             if (item == null) return;
-            if (IsTree) foreach (ViewItem parent in PathTo(item).Where(p => p != item)) parent.IsExpanded = true;
+            float before = offset;
+            bool opened = false;
+            if (IsTree)
+                foreach (ViewItem parent in PathTo(item).Where(p => p != item && !p.IsExpanded))
+                {
+                    parent.IsExpanded = opened = true;
+                    OnExpandedChanged(parent);
+                }
             RefreshRows();
+            ScrollToRow(item);
+            if (opened || offset != before || toShow != null) Invalidate();
+        }
+
+        // scrolls to the row of an item whose parents are open
+        private void ScrollToRow(ViewItem item)
+        {
             toShow = null;
             int row = IndexOf(item);
             if (row < 0) return;
@@ -706,7 +727,7 @@ namespace AtlasPlot.Controls
             RefreshRows();
         }
 
-        /// <summary>Called when a node is expanded or collapsed (by the user).</summary>
+        /// <summary>Called when a node is expanded or collapsed (by the user, or to show a node in it).</summary>
         protected virtual void OnExpandedChanged(ViewItem item) { }
 
         /// <summary>
@@ -804,8 +825,8 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public virtual void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            if (toShow != null) ScrollIntoView(toShow);
             RefreshRows();
+            if (toShow != null) ScrollToRow(toShow);
             ListStyle s = Style;
             SKRect box = Box(rect);
             using (var shape = new SKRoundRect(box, s.CornerRadius))
@@ -1046,7 +1067,10 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class TreeView : ItemsControl
     {
-        /// <summary>Raised when a node is expanded or collapsed by the user.</summary>
+        /// <summary>
+        /// Raised when a node is expanded or collapsed by the user, by <see cref="Expand"/>, or to show a node in it
+        /// (<see cref="ItemsControl.ScrollIntoView"/>).
+        /// </summary>
         public event EventHandler<ViewItemEventArgs> ItemExpanded;
 
         /// <inheritdoc/>
