@@ -33,8 +33,9 @@ namespace AtlasPlot.WinForms
         public PixelRect Room(Pixel at)
         {
             Point corner = control.SurfaceBounds.Location;
-            Rectangle r = Screen.FromPoint(new Point(corner.X + (int)at.X, corner.Y + (int)at.Y)).WorkingArea;
-            return new PixelRect(r.Left - corner.X, r.Right - corner.X, r.Bottom - corner.Y, r.Top - corner.Y);
+            float scale = control.DpiScale;
+            Rectangle r = Screen.FromPoint(new Point(corner.X + (int)(at.X * scale), corner.Y + (int)(at.Y * scale))).WorkingArea;
+            return new PixelRect((r.Left - corner.X) / scale, (r.Right - corner.X) / scale, (r.Bottom - corner.Y) / scale, (r.Top - corner.Y) / scale);
         }
 
         /// <summary>A frame was drawn: the windows follow it, once its painting is over.</summary>
@@ -65,13 +66,15 @@ namespace AtlasPlot.WinForms
             {
                 SKRect b = ((IPopup)item.Element).PopupBounds;
                 if (b.IsEmpty) continue;
-                Show(figure, item, SKRectI.Ceiling(b, true));
+                float scale = control.DpiScale;
+                Show(figure, item, SKRectI.Ceiling(new SKRect(b.Left * scale, b.Top * scale, b.Right * scale, b.Bottom * scale), true));
                 open.Add(item.Element);
             }
             foreach (FigureElement gone in windows.Keys.Where(e => !open.Contains(e)).ToArray()) Remove(gone);
             if (windows.Count == 0) Stop();
         }
 
+        // b: where, in pixels of the screen from the corner of the control's surface
         private void Show(Figure figure, ElementLayout item, SKRectI b)
         {
             Rectangle surface = control.SurfaceBounds;
@@ -93,6 +96,7 @@ namespace AtlasPlot.WinForms
             window.Present(bounds.Size, bounds.Location, canvas =>
             {
                 canvas.Translate(-b.Left, -b.Top);
+                canvas.Scale(control.DpiScale);
                 SkiaBackend.RenderPopup(figure, canvas, item);
             });
             if (!window.Visible) window.Show(new Root(control.Handle));

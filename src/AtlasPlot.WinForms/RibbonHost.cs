@@ -85,7 +85,7 @@ namespace AtlasPlot.WinForms
 
         /// <summary>The height the ribbon wants: its tabs, and its groups unless it is minimized.</summary>
         [Browsable(false)]
-        public int RibbonHeight { get { return Math.Max(1, (int)Math.Ceiling(ribbon.DesiredSize.Height)); } }
+        public int RibbonHeight { get { return Math.Max(1, ToScreen(ribbon.DesiredSize.Height)); } }
 
         /// <summary>Whether a menu, a gallery or the groups of a minimized ribbon are open over the controls under it.</summary>
         [Browsable(false)]
@@ -113,7 +113,7 @@ namespace AtlasPlot.WinForms
                 int top = area.PointToClient(PointToScreen(Point.Empty)).Y;
                 room = Math.Max(room, area.ClientSize.Height - top);
             }
-            return new Size(surface.Width, Math.Max(room, RibbonHeight));
+            return ToFigure(new Size(surface.Width, Math.Max(room, RibbonHeight)));
         }
 
         // where what opens can go: the form (over any of its controls), or the parent outside a form
@@ -207,6 +207,14 @@ namespace AtlasPlot.WinForms
             graphics.Clear(under != null ? under.BackColor : SystemColors.Control);
         }
 
+        internal override void OnDpiScaleChanged()
+        {
+            if (part == null) return;
+            ClosePopup();
+            HidePart();   // the frame it showed has another size
+            FitHeight();
+        }
+
         private void FitHeight()
         {
             int h = RibbonHeight;
@@ -239,7 +247,7 @@ namespace AtlasPlot.WinForms
                 float b = Math.Min(r.Bottom, layout.Clip.Bottom) + layout.Element.InkOverflow;
                 if (b > bottom) bottom = b;
             }
-            return (int)Math.Ceiling(Math.Min(bottom, figure.Height));
+            return ToScreen(Math.Min(bottom, figure.Height));
         }
 
         private void ShowPart(int bottom)

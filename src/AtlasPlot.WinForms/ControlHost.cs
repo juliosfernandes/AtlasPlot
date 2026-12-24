@@ -93,7 +93,7 @@ namespace AtlasPlot.WinForms
             if (content == null || !content.HasWantedSize) return Size;
             float room = 2 * UpdateRoom();
             ScottPlot.PixelSize wanted = content.WantedSize();
-            return new Size((int)Math.Ceiling(wanted.Width + room) + Padding.Horizontal, (int)Math.Ceiling(wanted.Height + room) + Padding.Vertical);
+            return new Size(ToScreen(wanted.Width + room) + Padding.Horizontal, ToScreen(wanted.Height + room) + Padding.Vertical);
         }
 
         // the margin around the content: what it draws past its rectangle
@@ -113,6 +113,8 @@ namespace AtlasPlot.WinForms
             if (Dock == DockStyle.None) Size = size;
             if (Parent != null) Parent.PerformLayout(this, "PreferredSize");   // a layout panel, or what it is docked in, places it
         }
+
+        internal override void OnDpiScaleChanged() { Fit(); }
 
         // something changed in the figure: the size its content wants may have. Not after a frame: a host out of sight draws none
         private void ScheduleFit()
