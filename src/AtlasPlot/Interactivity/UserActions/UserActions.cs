@@ -177,7 +177,12 @@ namespace AtlasPlot.Interactivity.UserActions
         {
             var mouse = action as IMouseAction;
             if (mouse == null) return action;
-            var p = new Pixel(mouse.Pixel.X + dx, mouse.Pixel.Y + dy);
+            return At(action, new Pixel(mouse.Pixel.X + dx, mouse.Pixel.Y + dy));
+        }
+
+        /// <summary>The same mouse action at <paramref name="p"/>; an action without a pixel is returned as it is.</summary>
+        internal static IUserAction At(IUserAction action, Pixel p)
+        {
             if (action is LeftMouseDown) return new LeftMouseDown(p);
             if (action is LeftMouseUp) return new LeftMouseUp(p);
             if (action is RightMouseDown) return new RightMouseDown(p);
@@ -187,6 +192,8 @@ namespace AtlasPlot.Interactivity.UserActions
             if (action is MouseMove) return new MouseMove(p);
             if (action is MouseWheelUp) return new MouseWheelUp(p);
             if (action is MouseWheelDown) return new MouseWheelDown(p);
+            if (action is MouseWheelLeft) return new MouseWheelLeft(p);
+            if (action is MouseWheelRight) return new MouseWheelRight(p);
             return action;
         }
     }
