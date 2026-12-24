@@ -137,6 +137,17 @@ namespace AtlasPlot
             }
         }
 
+        /// <summary>
+        /// Draws the whole figure again, asking for the frame now even while the input is processed: before code of the
+        /// application runs, which may open a dialog (the control paints meanwhile) or fail.
+        /// </summary>
+        internal void InvalidateFrameNow()
+        {
+            InvalidateAll();
+            EventHandler handler = Invalidated;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
         private void RaiseInvalidated()
         {
             lock (damageLock) if (deferred > 0) return;

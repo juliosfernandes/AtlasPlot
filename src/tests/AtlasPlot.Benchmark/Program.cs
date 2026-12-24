@@ -23,7 +23,7 @@ namespace AtlasPlot.Benchmark
             EmbeddedFonts.UseForScottPlot();
             if (args.Length > 0 && args[0] == "export") return Exports(args.Skip(1).ToArray());
             if (args.Length > 0 && args[0] == "redraw") return Redraw.Run();
-            if (args.Length > 0 && args[0] == "dragdrop") return DragDropTests.Run() + SplitterTests.Run() + AxesToolbarTests.Run() + BindingTests.Run() + AxmlTests.Run() + SvgIconTests.Run() + PopupTests.Run();
+            if (args.Length > 0 && args[0] == "dragdrop") return DragDropTests.Run() + RectangleTests.Run() + SplitterTests.Run() + AxesToolbarTests.Run() + BindingTests.Run() + AxmlTests.Run() + SvgIconTests.Run() + PopupTests.Run();
             string[] slugs = args.Length > 0 ? args : new[]
             {
                 "layout-insets-both-ways", "animations-interlagos", "animations-whole-figure",

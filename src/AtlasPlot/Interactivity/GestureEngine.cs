@@ -43,7 +43,14 @@ namespace AtlasPlot.Interactivity
             dragDecided = false;
             drag = null;
             if (target != null) target.EndSelectionPreview();
-            input.Figure.Remove(overlay);
+            // the focus lost during the drag: no input asks for the frame without the rectangle
+            if (input.Figure.Remove(overlay)) input.Figure.InvalidateFrame();
+        }
+
+        /// <summary>The release of <paramref name="button"/> went to something else: the gesture it was pressed for is over.</summary>
+        public void Forget(MouseButton button)
+        {
+            if (pressedButton != null && pressedButton.Equals(button)) Reset();
         }
 
         /// <summary>True when all the last action changed is marked in the figure: the views it moved, or the rectangle being drawn.</summary>
@@ -205,8 +212,9 @@ namespace AtlasPlot.Interactivity
                 drag = null;
                 if (binding.Intent.Drag == DragKind.Rectangle)
                 {
-                    input.Figure.Remove(overlay);
                     if (target != null) target.EndSelectionPreview();
+                    // asked for before the action, whose handlers (SelectionChanged...) may open a dialog or fail
+                    if (input.Figure.Remove(overlay)) input.Figure.InvalidateFrameNow();
                     bool forward = button.Pixel.X >= start.X;
                     FigureIntent intent = forward || binding.Intent.Reverse == null ? binding.Intent : binding.Intent.Reverse;
                     FigureActionEventArgs args = Args(binding, target, button.Pixel, pressModifiers);

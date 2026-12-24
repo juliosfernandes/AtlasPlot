@@ -752,7 +752,13 @@ namespace AtlasPlot.Interactivity
             Figure.Layout(Width, Height);   // every axes knows its rectangle before a response looks at it
 
             // the pointer events of the elements: a handler that handles a press keeps it from the rest
-            if (mouse != null && RaisePointerEvent(action, mouse)) return false;   // a handler ran: the figure is drawn again
+            if (mouse != null && RaisePointerEvent(action, mouse))
+            {
+                // a release that a handler took ends the drag all the same: else its rectangle would stay, and follow the mouse
+                var released = action as IMouseButtonAction;
+                if (released != null && !released.IsPressed) gestures.Forget(released.Button);
+                return false;   // a handler ran: the figure is drawn again
+            }
             if (DragSession != null) return true;   // a handler started a drag
             if (captured == null) FocusWithMouse(action);
 
