@@ -9,7 +9,8 @@ namespace AtlasPlot.Icons
     /// A rule of an SVG's &lt;style&gt; sheet, as design tools write them: <c>.cls-1, path.a { fill: #f00 }</c>. The
     /// selectors read are tags, <c>*</c>, <c>.classes</c> and <c>#ids</c>, compound (<c>path.a.b</c>), with descendant
     /// (space) and child (<c>&gt;</c>) combinators; a selector with anything else (attributes, pseudo-classes) matches
-    /// nothing. <c>@media</c> blocks are read as if they applied; other at-rules are skipped.
+    /// nothing. <c>@media</c> blocks are read as on a screen in light colors: those for print or for a dark color scheme are
+    /// left out; other at-rules are skipped.
     /// </summary>
     internal sealed class CssRule
     {
@@ -40,6 +41,9 @@ namespace AtlasPlot.Icons
 
         /// <summary>The declarations, by property.</summary>
         public readonly Dictionary<string, string> Declarations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The declarations marked <c>!important</c>.</summary>
+        public readonly Dictionary<string, string> Important = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The rule's place in the sheets (a later rule wins over one as specific).</summary>
         public int Order;
@@ -79,8 +83,8 @@ namespace AtlasPlot.Icons
                 i = close + 1;
                 if (prelude.StartsWith("@", StringComparison.Ordinal))
                 {
-                    // the rules of a media query apply (an icon has no media); other at-rules (font-face...) are skipped
-                    if (prelude.StartsWith("@media", StringComparison.OrdinalIgnoreCase)) Parse(body, rules);
+                    // other at-rules (font-face...) are skipped
+                    if (prelude.StartsWith("@media", StringComparison.OrdinalIgnoreCase) && Applies(prelude.Substring(6))) Parse(body, rules);
                     continue;
                 }
                 var rule = new CssRule { Order = rules.Count };
@@ -89,13 +93,28 @@ namespace AtlasPlot.Icons
                     Selector selector = ParseSelector(text.Trim());
                     if (selector != null) rule.selectors.Add(selector);
                 }
-                ReadDeclarations(body, rule.Declarations);
-                if (rule.selectors.Count > 0 && rule.Declarations.Count > 0) rules.Add(rule);
+                ReadDeclarations(body, rule.Declarations, rule.Important);
+                if (rule.selectors.Count > 0 && rule.Declarations.Count + rule.Important.Count > 0) rules.Add(rule);
             }
         }
 
-        /// <summary>Reads <c>name: value; ...</c> into <paramref name="values"/> (<c>!important</c> is dropped).</summary>
-        public static void ReadDeclarations(string text, Dictionary<string, string> values)
+        // a media query list: one of its queries is for a screen in light colors (sizes and the rest are taken as true)
+        private static bool Applies(string media)
+        {
+            foreach (string query in media.Split(','))
+            {
+                string q = query.Trim().ToLowerInvariant();
+                bool not = q.StartsWith("not ", StringComparison.Ordinal);
+                if (not) q = q.Substring(4).Trim();
+                bool other = q.StartsWith("print", StringComparison.Ordinal) || q.StartsWith("speech", StringComparison.Ordinal)
+                    || (q.Contains("prefers-color-scheme") && q.Contains("dark"));
+                if (not ? other : !other) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Reads <c>name: value; ...</c> into <paramref name="values"/>, and those marked <c>!important</c> into <paramref name="importantValues"/>.</summary>
+        public static void ReadDeclarations(string text, Dictionary<string, string> values, Dictionary<string, string> importantValues)
         {
             foreach (string item in text.Split(';'))
             {
@@ -104,7 +123,7 @@ namespace AtlasPlot.Icons
                 string value = item.Substring(colon + 1).Trim();
                 int important = value.IndexOf("!important", StringComparison.OrdinalIgnoreCase);
                 if (important >= 0) value = value.Substring(0, important).Trim();
-                values[item.Substring(0, colon).Trim()] = value;
+                (important >= 0 ? importantValues : values)[item.Substring(0, colon).Trim()] = value;
             }
         }
 

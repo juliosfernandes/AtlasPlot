@@ -24,10 +24,12 @@ namespace AtlasPlot.Icons
     /// images (<c>data:</c> URLs), <c>display</c> and <c>visibility</c>;</item>
     /// <item>the style: attributes, the <c>style</c> attribute, and <c>&lt;style&gt;</c> sheets as design tools
     /// export them (rules for tags, <c>.classes</c>, <c>#ids</c>, compound, descendant and child selectors, comma lists,
-    /// <c>@media</c> blocks), which win over the attributes by their specificity and lose to the <c>style</c> attribute,
-    /// as in a browser.</item>
+    /// <c>@media</c> blocks), which win over the attributes by their specificity and lose to the <c>style</c> attribute
+    /// unless <c>!important</c>, as in a browser; <c>color</c>, which <c>currentColor</c> then is (but not as an attribute of
+    /// the outer svg element: the control gives that one).</item>
     /// </list>
-    /// Text along a path, other filter primitives and scripts are not drawn.
+    /// <see cref="WithColor"/> and <see cref="WithStyle"/> make a copy in other colors, and
+    /// <see cref="IconSource.WithOverlay"/> puts a badge on it. Text along a path, other filter primitives and scripts are not drawn.
     /// </summary>
     public sealed class SvgIcon : IconSource
     {
@@ -96,6 +98,8 @@ namespace AtlasPlot.Icons
             public string Fill = "black", Stroke = "none", FillRule = "nonzero", Cap = "butt", Join = "miter", Dash = "none";
             public string FontFamily = "sans-serif", FontWeight = "normal", FontStyle = "normal", TextAnchor = "start";
             public string MarkerStart, MarkerMid, MarkerEnd;
+            public string Color;          // what currentColor is; null: the color the icon is drawn with
+            public bool Visible = true;
             public float StrokeWidth = 1, FillOpacity = 1, StrokeOpacity = 1, MiterLimit = 4, DashOffset, FontSize = 16;
             // not inherited: they apply to the element they are on
             public string ClipPath, Filter, Mask;
@@ -116,6 +120,7 @@ namespace AtlasPlot.Icons
         private readonly List<CssRule> rules = new List<CssRule>();
         private readonly Dictionary<string, XElement> ids = new Dictionary<string, XElement>(StringComparer.Ordinal);
 
+        private bool measuring;       // while reading a group only for its box (BoxOf)
         private float? grays;         // while reading the drawing of a disabled control: the gray of black (see IconSource)
         private SvgIcon disabled;     // that drawing, read when first drawn
         private float disabledBlack;
@@ -143,6 +148,89 @@ namespace AtlasPlot.Icons
 
         /// <summary>The SVG text.</summary>
         public string Svg { get; private set; }
+
+        /// <summary>
+        /// A copy of the icon with a color replaced: every fill, stroke and gradient stop written as
+        /// <paramref name="from"/>, however it is spelled ("red", "#f00", "rgb(255, 0, 0)"), is <paramref name="to"/>. The
+        /// alphas are not compared: a half transparent part stays so. Black is also the parts with no fill of their own.
+        /// <c>currentColor</c>, masks and shadows stay as they are. This icon does not change; <see cref="Svg"/> of the copy
+        /// has the new colors.
+        /// </summary>
+        public SvgIcon WithColor(Color from, Color to)
+        {
+            XDocument document = XDocument.Parse(Svg, LoadOptions.PreserveWhitespace);
+            foreach (XElement e in document.Root.DescendantsAndSelf().ToList())
+            {
+                string name = e.Name.LocalName;
+                if (name == "style") e.Value = Recolor(e.Value, from, to);
+                if (e.AncestorsAndSelf().Any(a => a.Name.LocalName == "mask")) continue;   // its colors say how much is kept
+                foreach (string property in Recolored)
+                {
+                    XAttribute a = e.Attribute(property);
+                    if (a != null) a.Value = Recolor(a.Value, from, to, a.Value);
+                }
+                XAttribute style = e.Attribute("style");
+                if (style != null) style.Value = Recolor(style.Value, from, to);
+            }
+            if (from.R == 0 && from.G == 0 && from.B == 0)
+            {
+                // the initial values that are black, written where they start
+                string color = Hex(to, 255);
+                foreach (XElement e in document.Root.DescendantsAndSelf())
+                {
+                    string name = e.Name.LocalName;
+                    if (name == "mask" && e.Attribute("fill") == null) e.SetAttributeValue("fill", "#000000");
+                    if (e.AncestorsAndSelf().Any(a => a.Name.LocalName == "mask")) continue;
+                    if ((e == document.Root || name == "marker" || name == "pattern") && e.Attribute("fill") == null) e.SetAttributeValue("fill", color);
+                    if (name == "stop" && e.Attribute("stop-color") == null) e.SetAttributeValue("stop-color", color);
+                }
+            }
+            return Copy(document);
+        }
+
+        /// <summary>
+        /// A copy of the icon with a style sheet added after its own: <c>.cls-1 { fill: #e33 } #badge { display: none }</c>.
+        /// Its rules win over the attributes, and over the icon's own rules as specific as them; a declaration with
+        /// <c>!important</c> also wins over a <c>style</c> attribute, as in a browser. <c>svg { color: #e33 }</c> sets what
+        /// <c>currentColor</c> is. This icon does not change; <see cref="Svg"/> of the copy has the sheet.
+        /// </summary>
+        public SvgIcon WithStyle(string css)
+        {
+            if (css == null) throw new ArgumentNullException(nameof(css));
+            XDocument document = XDocument.Parse(Svg, LoadOptions.PreserveWhitespace);
+            document.Root.Add(new XElement(document.Root.Name.Namespace + "style", css));
+            return Copy(document);
+        }
+
+        private SvgIcon Copy(XDocument document)
+        {
+            return new SvgIcon(document.ToString(SaveOptions.DisableFormatting)) { Monochrome = Monochrome, Stretch = Stretch };
+        }
+
+        private static readonly string[] Recolored = { "fill", "stroke", "stop-color", "color" };
+
+        private static readonly System.Text.RegularExpressions.Regex ColorDeclaration =
+            new System.Text.RegularExpressions.Regex(@"(?<=(?:^|[;{\s/])(?:fill|stroke|stop-color|color)\s*:\s*)[^;}!]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        // the declarations of a style sheet or attribute
+        private static string Recolor(string css, Color from, Color to)
+        {
+            return ColorDeclaration.Replace(css, m => Recolor(m.Value, from, to, m.Value));
+        }
+
+        // a value, or "other" when it is not the color looked for
+        private static string Recolor(string value, Color from, Color to, string other)
+        {
+            SKColor? c = ParseColor(value);
+            return c.HasValue && c.Value.Red == from.R && c.Value.Green == from.G && c.Value.Blue == from.B ? Hex(to, c.Value.Alpha) : other;
+        }
+
+        private static string Hex(Color c, byte alpha)
+        {
+            int a = c.A * alpha / 255;
+            string rgb = "#" + c.R.ToString("x2") + c.G.ToString("x2") + c.B.ToString("x2");
+            return a == 255 ? rgb : rgb + a.ToString("x2");
+        }
 
         /// <summary>The drawing's own rectangle (its viewBox, or its width and height).</summary>
         public SKRect ViewBox { get { return viewBox; } }
@@ -309,18 +397,20 @@ namespace AtlasPlot.Icons
         };
 
         // the element, and what is inside it, as nodes added to "into"
-        private void Walk(XElement e, Style inherited, SKMatrix matrix, List<Node> into, int depth, bool root = false)
+        private void Walk(XElement e, Style inherited, SKMatrix matrix, List<Node> into, int depth, bool root = false, bool measured = false)
         {
             string name = e.Name.LocalName;
             if (NotDrawn.Contains(name) || depth > 24) return;
             bool hidden;
             Style s = Read(e, inherited.Inherit(), out hidden);
             if (hidden) return;
+            if (measuring) s.ClipPath = s.Filter = s.Mask = null;   // they do not change the box
             string transform = (string)e.Attribute("transform");
-            if (transform != null) matrix = SKMatrix.Concat(matrix, Transform(transform));
+            if (transform != null && !measured) matrix = SKMatrix.Concat(matrix, Transform(transform));
 
             SKPath path = ShapeOf(e, name);
-            SKRect box = path != null ? path.Bounds : SKRect.Empty;
+            SKRect box = path != null ? path.TightBounds : SKRect.Empty;   // the curves', not their control points'
+            if (path == null && (InBox(s.ClipPath, "clipPathUnits") || InBox(s.Mask, "maskContentUnits"))) box = BoxOf(e, inherited, depth, root);
             SKPath clip = s.ClipPath != null ? ClipPathOf(s.ClipPath, matrix, box) : null;
             SKImageFilter filter = s.Filter != null ? FilterOf(s.Filter, matrix) : null;
             XElement mask = s.Mask != null ? Referenced(s.Mask) : null;
@@ -376,7 +466,7 @@ namespace AtlasPlot.Icons
             }
             else if (name == "image")
             {
-                AddImage(e, opacity, matrix, clip, target);
+                if (s.Visible || measuring) AddImage(e, opacity, matrix, clip, target);
                 return;
             }
             else if (name == "text")
@@ -394,22 +484,67 @@ namespace AtlasPlot.Icons
 
             if (path != null)
             {
+                if (!s.Visible && !measuring) return;
                 path.FillType = s.FillRule == "evenodd" ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
                 var local = new SKPath(path);
                 path.Transform(matrix);
                 float scale = Scale(matrix);
-                Ink fill = name == "line" ? null : InkOf(s.Fill, opacity * s.FillOpacity, box, matrix, depth);   // a line has no inside
-                Ink stroke = InkOf(s.Stroke, opacity * s.StrokeOpacity, box, matrix, depth);
+                Ink fill = name == "line" ? null : InkOf(Paint(s.Fill, s), opacity * s.FillOpacity, box, matrix, depth);   // a line has no inside
+                Ink stroke = InkOf(Paint(s.Stroke, s), opacity * s.StrokeOpacity, box, matrix, depth);
                 target.Add(new Shape
                 {
                     Path = path, Fill = fill, Stroke = stroke, StrokeWidth = s.StrokeWidth * scale, Cap = Cap(s.Cap), Join = Join(s.Join),
                     MiterLimit = s.MiterLimit, Dash = Dashes(s.Dash, scale), DashOffset = s.DashOffset * scale, Clip = clip,
                 });
+                if (measuring) return;
                 if (name == "path" || name == "line" || name == "polyline" || name == "polygon")
                     AddMarkers(local, s, matrix, target, depth, name == "polygon");
                 return;
             }
             foreach (XElement child in e.Elements()) Walk(child, s, matrix, target, depth);
+        }
+
+        // whether a clip path or mask has its content in fractions of the box of the element that uses it
+        private bool InBox(string reference, string units)
+        {
+            XElement e = reference != null ? Referenced(reference) : null;
+            return e != null && (string)e.Attribute(units) == "objectBoundingBox";
+        }
+
+        // the box of a group, text, image or use, in its own coordinates: around the shapes in it, without their strokes
+        private SKRect BoxOf(XElement e, Style inherited, int depth, bool root)
+        {
+            var content = new List<Node>();
+            measuring = true;
+            try { Walk(e, inherited, SKMatrix.Identity, content, depth, root, true); }
+            finally { measuring = false; }
+            SKRect box = SKRect.Empty;
+            bool any = false;
+            Action<SKRect> add = r =>
+            {
+                if (any) box = new SKRect(Math.Min(box.Left, r.Left), Math.Min(box.Top, r.Top), Math.Max(box.Right, r.Right), Math.Max(box.Bottom, r.Bottom));
+                else box = r;
+                any = true;
+            };
+            Action<List<Node>> visit = null;
+            visit = nodes =>
+            {
+                foreach (Node node in nodes)
+                {
+                    var shape = node as Shape;
+                    var picture = node as Picture;
+                    var text = node as Text;
+                    var group = node as Group;
+                    if (shape != null) add(shape.Path.TightBounds);
+                    else if (picture != null) add(picture.Matrix.MapRect(picture.Rect));
+                    else if (group != null) visit(group.Children);
+                    else if (text != null)
+                        foreach (TextRun run in text.Runs)
+                            add(text.Matrix.MapRect(SKRect.Create(run.X, run.Y - run.Size, Measure(run), run.Size * 1.2f)));
+                }
+            };
+            visit(content);
+            return box;
         }
 
         private static float Scale(SKMatrix m)
@@ -490,7 +625,7 @@ namespace AtlasPlot.Icons
                 if (p == null) continue;
                 bool hidden;
                 Style s = Read(shape, new Style(), out hidden);
-                if (hidden) continue;
+                if (hidden || !s.Visible) continue;
                 string rule;
                 p.FillType = Values(shape).TryGetValue("clip-rule", out rule) && rule == "evenodd" ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
                 if (child != shape)
@@ -651,10 +786,15 @@ namespace AtlasPlot.Icons
 
         // ---- paints ----
 
+        private static bool IsCurrentColor(string value) { return value != null && value.Trim().Equals("currentColor", StringComparison.OrdinalIgnoreCase); }
+
+        // a fill or stroke of a style, its currentColor replaced by the color property where the drawing sets it
+        private static string Paint(string value, Style s) { return s.Color != null && IsCurrentColor(value) ? s.Color : value; }
+
         // a color, currentColor, a gradient or a pattern (url(#id), with a color after it for when the reference fails), or none
         private Ink InkOf(string value, float opacity, SKRect box, SKMatrix matrix, int depth)
         {
-            if (string.IsNullOrWhiteSpace(value)) return null;
+            if (measuring || string.IsNullOrWhiteSpace(value)) return null;
             value = value.Trim();
             if (value == "none") return null;
             if (value.StartsWith("url(", StringComparison.OrdinalIgnoreCase))
@@ -670,7 +810,7 @@ namespace AtlasPlot.Icons
                 if (ink != null) return ink;
                 return fallback.Length > 0 ? InkOf(fallback, opacity, box, matrix, depth) : null;
             }
-            if (value.Equals("currentColor", StringComparison.OrdinalIgnoreCase))
+            if (IsCurrentColor(value))
                 return new Ink { Current = true, Color = SKColors.Black.WithAlpha(Byte(255 * opacity)) };
             SKColor? c = ParseColor(value);
             if (!c.HasValue) return null;
@@ -1016,8 +1156,11 @@ namespace AtlasPlot.Icons
                     var run = new TextRun { Text = content, X = x, Y = y, Typeface = face, Size = s.FontSize, StrokeWidth = s.StrokeWidth };
                     float width = Measure(run);
                     SKRect box = SKRect.Create(x, y - s.FontSize, width, s.FontSize * 1.2f);
-                    run.Fill = InkOf(s.Fill, opacity * s.FillOpacity, box, SKMatrix.Identity, 0);
-                    run.Stroke = InkOf(s.Stroke, opacity * s.StrokeOpacity, box, SKMatrix.Identity, 0);
+                    if (s.Visible)   // hidden text keeps its room
+                    {
+                        run.Fill = InkOf(Paint(s.Fill, s), opacity * s.FillOpacity, box, SKMatrix.Identity, 0);
+                        run.Stroke = InkOf(Paint(s.Stroke, s), opacity * s.StrokeOpacity, box, SKMatrix.Identity, 0);
+                    }
                     chunks[chunks.Count - 1].Runs.Add(run);
                     x += width;
                 }
@@ -1093,7 +1236,7 @@ namespace AtlasPlot.Icons
             "fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "fill-rule", "stroke-linecap", "stroke-linejoin",
             "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "clip-path", "clip-rule", "display", "visibility",
             "stop-color", "stop-opacity", "flood-color", "flood-opacity", "filter", "mask", "mask-type", "marker", "marker-start",
-            "marker-mid", "marker-end", "font-family", "font-size", "font-weight", "font-style", "text-anchor",
+            "marker-mid", "marker-end", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "color",
         };
 
         // the element's style values: its attributes, then the sheet's rules that match it (by specificity, then order),
@@ -1103,16 +1246,24 @@ namespace AtlasPlot.Icons
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string key in Properties)
             {
+                // icon sets write a color attribute on their <svg> that stands for the page's: the control gives it here
+                if (key == "color" && e.Parent == null) continue;
                 string v = (string)e.Attribute(key);
                 if (v != null) values[key] = v.Trim();
             }
-            if (rules.Count > 0)
-                foreach (KeyValuePair<CssRule, int> match in rules
-                    .Select(rule => new KeyValuePair<CssRule, int>(rule, rule.Specificity(e))).Where(m => m.Value >= 0)
-                    .OrderBy(m => m.Value).ThenBy(m => m.Key.Order))
-                    foreach (KeyValuePair<string, string> d in match.Key.Declarations) values[d.Key] = d.Value;
+            List<KeyValuePair<CssRule, int>> matches = rules
+                .Select(rule => new KeyValuePair<CssRule, int>(rule, rule.Specificity(e))).Where(m => m.Value >= 0)
+                .OrderBy(m => m.Value).ThenBy(m => m.Key.Order).ToList();
+            foreach (KeyValuePair<CssRule, int> match in matches)
+                foreach (KeyValuePair<string, string> d in match.Key.Declarations) values[d.Key] = d.Value;
             string style = (string)e.Attribute("style");
-            if (style != null) CssRule.ReadDeclarations(style, values);
+            var important = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (style != null) CssRule.ReadDeclarations(style, values, important);
+            // the !important ones win over all the others, those of the style attribute over the sheet's
+            foreach (KeyValuePair<CssRule, int> match in matches)
+                foreach (KeyValuePair<string, string> d in match.Key.Important)
+                    values[d.Key] = d.Value;
+            foreach (KeyValuePair<string, string> d in important) values[d.Key] = d.Value;
             foreach (string key in values.Where(p => p.Value == "inherit").Select(p => p.Key).ToList()) values.Remove(key);
             return values;
         }
@@ -1121,7 +1272,10 @@ namespace AtlasPlot.Icons
         {
             Dictionary<string, string> values = Values(e);
             string x;
-            hidden = (values.TryGetValue("display", out x) && x == "none") || (values.TryGetValue("visibility", out x) && (x == "hidden" || x == "collapse"));
+            hidden = values.TryGetValue("display", out x) && x == "none";
+            // inherited, unlike display: a child can be visible again
+            if (values.TryGetValue("visibility", out x)) s.Visible = x != "hidden" && x != "collapse";
+            if (values.TryGetValue("color", out x) && !IsCurrentColor(x)) s.Color = x;
             if (values.TryGetValue("fill", out x)) s.Fill = x;
             if (values.TryGetValue("stroke", out x)) s.Stroke = x;
             if (values.TryGetValue("stroke-width", out x)) s.StrokeWidth = Length(x, s.StrokeWidth);

@@ -31,6 +31,14 @@ namespace AtlasPlot.Benchmark
             Test("filters: blur, drop shadow, color matrix", Filters);
             Test("a marker at the end of a line, turned with it", Markers);
             Test("text, its anchor and a tspan", TextRuns);
+            Test("visibility: a visible child of a hidden group", Visibility);
+            Test("a mask and a clip in the box of a group", GroupBoxes);
+            Test("a gradient over the box of a curve, not of its control points", CurveBox);
+            Test("color sets currentColor, but not on the outer svg", ColorProperty);
+            Test("!important wins over a style attribute; dark and print media are left out", Important);
+            Test("WithColor: every spelling, gradients, sheets, black by default, not masks", WithColor);
+            Test("WithStyle: rules added, the original unchanged, Svg kept", WithStyle);
+            Test("WithOverlay: a corner, its size, disabled, monochrome", WithOverlay);
             Test("Stretch.None: a PNG at its own size, sharp at 100 %, in units at 200 %", StretchNone);
             Test("Stretch.Fill and Stretch.UniformToFill", StretchFillAndCover);
             Console.WriteLine(failed == 0 ? "svg icons: all passed" : "svg icons: " + failed + " failed");
@@ -292,6 +300,110 @@ namespace AtlasPlot.Benchmark
                 }
             if (left < 50 || right > 5) throw new Exception("text-anchor end: " + left + " pixels left of x, " + right + " right of it");
             if (green < 50) throw new Exception("the tspan's color: " + green + " green pixels");
+        }
+
+        private static void Visibility()
+        {
+            SKBitmap b = Draw("<g visibility='hidden'><rect width='50' height='100' fill='red'/><rect x='50' width='50' height='100' fill='blue' visibility='visible'/></g>");
+            Near(b, 25, 50, new SKColor(0, 0, 0, 0), "the hidden one");
+            Near(b, 75, 50, SKColors.Blue, "the visible one");
+        }
+
+        private static void GroupBoxes()
+        {
+            // the group covers x 20 to 80: half of it is 20 to 50
+            const string shapes = "<rect x='20' y='0' width='30' height='100' fill='red'/><rect x='10' y='0' width='30' height='100' fill='red' transform='translate(40 0)'/>";
+            SKBitmap b = Draw("<defs><mask id='m' maskContentUnits='objectBoundingBox'><rect width='0.5' height='1' fill='white'/></mask></defs><g mask='url(#m)'>" + shapes + "</g>");
+            Near(b, 35, 50, SKColors.Red, "mask: the first half");
+            Near(b, 65, 50, new SKColor(0, 0, 0, 0), "mask: the second half");
+            b = Draw("<defs><clipPath id='c' clipPathUnits='objectBoundingBox'><rect width='0.5' height='1'/></clipPath></defs><g transform='scale(1 0.5)' clip-path='url(#c)'>" + shapes + "</g>");
+            Near(b, 35, 25, SKColors.Red, "clip: the first half");
+            Near(b, 65, 25, new SKColor(0, 0, 0, 0), "clip: the second half");
+        }
+
+        private static void CurveBox()
+        {
+            // the curve reaches y = 25 to 100, its control points y = 0: the gradient's hard stop is at 62.5, not 50
+            SKBitmap b = Draw("<defs><linearGradient id='g' x2='0' y2='1'><stop offset='0.5' stop-color='red'/><stop offset='0.5' stop-color='blue'/></linearGradient></defs>"
+                + "<path d='M0 100C0 0 100 0 100 100z' fill='url(#g)'/>");
+            Near(b, 50, 56, SKColors.Red, "above the middle of the curve's box");
+            Near(b, 50, 70, SKColors.Blue, "below it");
+        }
+
+        private static void ColorProperty()
+        {
+            SKBitmap b = Draw("<g color='#00ff00'><rect width='50' height='100' fill='currentColor'/></g><rect x='50' width='50' height='100' fill='currentColor'/>");
+            Near(b, 25, 50, new SKColor(0, 255, 0), "the group's color");
+            Near(b, 75, 50, new SKColor(255, 0, 255), "the control's color");
+            var icon = new SvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' color='#000'><rect width='100' height='100' fill='currentColor'/></svg>");
+            Near(DrawIcon(icon.WithStyle("svg { color: red }"), SKRect.Create(0, 0, 64, 64)), 32, 32, SKColors.Red, "the sheet's color");
+            using (var canvas = new SKCanvas(b)) icon.Draw(canvas, SKRect.Create(0, 0, 100, 100), new ScottPlot.Color(0, 0, 255));
+            Near(b, 50, 50, SKColors.Blue, "the outer svg's attribute does not count");
+        }
+
+        private static void Important()
+        {
+            SKBitmap b = Draw("<style>.a { fill: lime !important } @media (prefers-color-scheme: dark) { .b { fill: red } } @media print { .b { fill: red } } @media screen { .b { fill: blue } }</style>"
+                + "<rect class='a' width='50' height='100' style='fill: red'/><rect class='b' x='50' width='50' height='100'/>");
+            Near(b, 25, 50, new SKColor(0, 255, 0), "!important");
+            Near(b, 75, 50, SKColors.Blue, "@media");
+        }
+
+        private static void WithColor()
+        {
+            var red = new ScottPlot.Color(255, 0, 0);
+            var icon = new SvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><style>.c { fill: #F00 }</style>"
+                + "<defs><linearGradient id='g'><stop stop-color='red'/><stop offset='1' style='stop-color:rgb(255,0,0)'/></linearGradient>"
+                + "<mask id='m'><rect width='100' height='100' fill='white'/></mask></defs>"
+                + "<rect width='20' height='100' fill='red' fill-opacity='0.5'/><rect class='c' x='20' width='20' height='100'/><rect x='40' width='20' height='100' fill='url(#g)'/>"
+                + "<rect x='60' width='20' height='100' mask='url(#m)'/><rect x='80' width='20' height='100' fill='white'/></svg>") { Stretch = Stretch.Fill };
+            SvgIcon other = icon.WithColor(red, new ScottPlot.Color(0, 0, 255));
+            if (other.Stretch != Stretch.Fill) throw new Exception("Stretch lost");
+            SKRect all = SKRect.Create(0, 0, 64, 64);
+            SKBitmap b = DrawIcon(other, all);
+            Near(b, 6, 32, new SKColor(0, 0, 255, 128), "an attribute, half transparent");
+            Near(b, 19, 32, SKColors.Blue, "a class");
+            Near(b, 32, 32, SKColors.Blue, "a gradient");
+            Near(b, 45, 32, SKColors.Black, "black stays");
+            Near(DrawIcon(icon, all), 19, 32, SKColors.Red, "the original");
+            Near(DrawIcon(new SvgIcon(other.Svg), all), 32, 32, SKColors.Blue, "read again from Svg");
+            b = DrawIcon(icon.WithColor(new ScottPlot.Color(0, 0, 0), new ScottPlot.Color(0, 255, 0)), all);
+            Near(b, 45, 32, new SKColor(0, 255, 0), "black by default");
+            Near(b, 19, 32, SKColors.Red, "red stays");
+            b = DrawIcon(icon.WithColor(new ScottPlot.Color(255, 255, 255), new ScottPlot.Color(0, 0, 0)), all);
+            Near(b, 57, 32, SKColors.Black, "white");
+            Near(b, 45, 32, SKColors.Black, "the mask still keeps all");
+        }
+
+        private static void WithStyle()
+        {
+            var icon = new SvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><style>.a { fill: red }</style><g><rect class='a' width='50' height='100'/></g><rect id='b' x='50' width='50' height='100'/></svg>");
+            SvgIcon other = icon.WithStyle("g > .a { fill: lime } #b { display: none }");
+            SKRect all = SKRect.Create(0, 0, 64, 64);
+            SKBitmap b = DrawIcon(new SvgIcon(other.Svg), all);
+            Near(b, 16, 32, new SKColor(0, 255, 0), "the added rule");
+            Near(b, 48, 32, new SKColor(0, 0, 0, 0), "hidden");
+            Near(DrawIcon(icon, all), 48, 32, SKColors.Black, "the original");
+        }
+
+        private static void WithOverlay()
+        {
+            Func<string, IconSource> square = color => new SvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='" + color + "'/></svg>");
+            SKRect all = SKRect.Create(0, 0, 100, 100);
+            var text = new ScottPlot.Color(156, 163, 175);
+            IconSource icon = square("red").WithOverlay(square("blue"), ScottPlot.Alignment.UpperRight, 0.25f);
+            SKBitmap b = DrawIcon(icon, SKRect.Create(0, 0, 64, 64));
+            Near(b, 56, 8, SKColors.Blue, "the badge");
+            Near(b, 44, 8, SKColors.Red, "left of it");
+            Near(b, 56, 20, SKColors.Red, "below it");
+            b = DrawDisabled(icon, text);
+            Gray(b, 90, 10, 220, "the badge, disabled");
+            Gray(b, 50, 50, 220, "the icon, disabled");
+            IconSource mono = square("red").WithOverlay(square("currentColor"));
+            mono.Monochrome = true;
+            using (var canvas = new SKCanvas(b)) mono.Draw(canvas, all, new ScottPlot.Color(0, 255, 0));
+            Near(b, 20, 20, new SKColor(0, 255, 0), "monochrome");
+            Near(b, 80, 80, new SKColor(0, 255, 0), "monochrome, the badge");
         }
 
         // a 16 × 16 image: red on the left half, blue on the right

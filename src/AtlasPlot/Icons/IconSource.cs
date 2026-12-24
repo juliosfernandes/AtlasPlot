@@ -183,6 +183,19 @@ namespace AtlasPlot.Icons
             }
         }
 
+        /// <summary>
+        /// This icon with <paramref name="overlay"/> drawn over it, as a badge: a plus, a check, a warning. Any icons go
+        /// together (SVG, images, code), and the result is an icon as any other, which can take a second overlay. Both take the
+        /// color the control gives, and turn gray when it is disabled.
+        /// </summary>
+        /// <param name="overlay">The icon on top.</param>
+        /// <param name="alignment">The corner or side it is at.</param>
+        /// <param name="size">Its larger side, as a fraction of this icon's smaller one.</param>
+        public OverlayIcon WithOverlay(IconSource overlay, ScottPlot.Alignment alignment = ScottPlot.Alignment.LowerRight, float size = 0.5f)
+        {
+            return new OverlayIcon(this, overlay, alignment, size);
+        }
+
         /// <summary>The icon as a drawing for a <see cref="Controls.MenuItem.Icon"/>, in <paramref name="color"/>.</summary>
         public Action<SKCanvas, SKRect> ToDrawing(Color color)
         {
@@ -304,5 +317,70 @@ namespace AtlasPlot.Icons
 
         /// <inheritdoc/>
         protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color) { draw(canvas, rect, color); }
+    }
+
+    /// <summary>An icon with another over it, as a badge (<see cref="IconSource.WithOverlay"/>).</summary>
+    public sealed class OverlayIcon : IconSource
+    {
+        internal OverlayIcon(IconSource icon, IconSource overlay, ScottPlot.Alignment alignment, float size)
+        {
+            if (!(size > 0 && size <= 1)) throw new ArgumentOutOfRangeException(nameof(size), "more than 0, up to 1");
+            Icon = icon;
+            Overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
+            Alignment = alignment;
+            Size = size;
+            Stretch = icon.Stretch;
+        }
+
+        /// <summary>The icon below.</summary>
+        public IconSource Icon { get; private set; }
+
+        /// <summary>The icon on top.</summary>
+        public IconSource Overlay { get; private set; }
+
+        /// <summary>The corner or side <see cref="Overlay"/> is at.</summary>
+        public ScottPlot.Alignment Alignment { get; private set; }
+
+        /// <summary>The larger side of <see cref="Overlay"/>, as a fraction of the smaller side of <see cref="Icon"/>.</summary>
+        public float Size { get; private set; }
+
+        /// <inheritdoc/>
+        public override float AspectRatio { get { return Icon.AspectRatio; } }
+
+        /// <summary>The size of <see cref="Icon"/>.</summary>
+        public override SKSize NaturalSize { get { return Icon.NaturalSize; } }
+
+        /// <inheritdoc/>
+        protected override void DrawFitted(SKCanvas canvas, SKRect rect, Color color)
+        {
+            // monochrome: both drawn as they are, then every pixel takes the color
+            if (Monochrome)
+                using (var layer = new SKPaint { ColorFilter = SKColorFilter.CreateBlendMode(Sk(color), SKBlendMode.SrcIn) })
+                    canvas.SaveLayer(layer);
+            DrawBoth(canvas, rect, color, true);
+            if (Monochrome) canvas.Restore();
+        }
+
+        /// <inheritdoc/>
+        protected override void DrawDisabled(SKCanvas canvas, SKRect rect, Color color) { DrawBoth(canvas, rect, color, false); }
+
+        private void DrawBoth(SKCanvas canvas, SKRect rect, Color color, bool enabled)
+        {
+            Icon.Draw(canvas, rect, color, enabled);
+            float side = Size * Math.Min(rect.Width, rect.Height), aspect = Overlay.AspectRatio > 0 ? Overlay.AspectRatio : 1;
+            float w = aspect >= 1 ? side : side * aspect, h = aspect >= 1 ? side / aspect : side;
+            float x = rect.MidX - w / 2, y = rect.MidY - h / 2;
+            switch (Alignment)
+            {
+                case ScottPlot.Alignment.UpperLeft: case ScottPlot.Alignment.MiddleLeft: case ScottPlot.Alignment.LowerLeft: x = rect.Left; break;
+                case ScottPlot.Alignment.UpperRight: case ScottPlot.Alignment.MiddleRight: case ScottPlot.Alignment.LowerRight: x = rect.Right - w; break;
+            }
+            switch (Alignment)
+            {
+                case ScottPlot.Alignment.UpperLeft: case ScottPlot.Alignment.UpperCenter: case ScottPlot.Alignment.UpperRight: y = rect.Top; break;
+                case ScottPlot.Alignment.LowerLeft: case ScottPlot.Alignment.LowerCenter: case ScottPlot.Alignment.LowerRight: y = rect.Bottom - h; break;
+            }
+            Overlay.Draw(canvas, SKRect.Create(x, y, w, h), color, enabled);
+        }
     }
 }
