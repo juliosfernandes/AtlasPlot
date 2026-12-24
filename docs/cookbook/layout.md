@@ -10,6 +10,7 @@ Recipes on this page:
 - [Cells that span rows or columns](#layout-spans)
 - [An inset](#layout-inset)
 - [3D and 2D in one figure](#layout-mixed3-d2-d)
+- [Light and heavy plots in one figure](#layout-light-and-heavy)
 - [Subplots and insets of every kind](#layout-insets-both-ways)
 - [Shared X axes](#layout-shared-x)
 - [Shared 3D view](#layout-shared-view)
@@ -121,6 +122,35 @@ profile.Plot.Title("cut at y = 0");
 
 Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
 inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
+```
+
+<a id="layout-light-and-heavy"></a>
+
+## Light and heavy plots in one figure
+
+The controls draw again only what changed: panning one axes, or a button lighting up, leaves the others as they are, so heavy and light plots can share a figure. AtlasPlot does not watch your data: after changing it, call Invalidate() on that axes alone.
+
+<img src="../images/cookbook/layout-light-and-heavy.png" alt="Light and heavy plots in one figure">
+
+<sub>[PNG](../images/cookbook/layout-light-and-heavy.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.LightAndHeavy`</sub>
+
+```cs
+GridSpec grid = figure.Grid(1, 2);
+Axes2D heavy = figure.AddAxes2D(grid[0, 0]);
+heavy.Plot.Add.Signal(SampleData.Sin(200000));
+
+double[] levels = { 3, 5, 2, 4 };
+Axes2D light = figure.AddAxes2D(grid[0, 1]);
+light.Plot.Add.Bars(levels);
+
+var button = figure.Add(new Button("Next"), new AnchorPlacement(AnchorEdges.Top | AnchorEdges.Right) { Parent = light, Width = 60, Height = 26 });
+button.Click += (sender, e) =>
+{
+    light.Plot.Clear();
+    System.Array.Reverse(levels);
+    light.Plot.Add.Bars(levels);
+    light.Invalidate();   // your data changed: draw this axes again
+};
 ```
 
 <a id="layout-insets-both-ways"></a>
