@@ -893,12 +893,12 @@ namespace AtlasPlot.Interactivity
         public bool Perform(FigureActionEventArgs action)
         {
             bool viewOnly;
-            return Perform(action, out viewOnly);
+            return PerformMarked(action, out viewOnly);
         }
 
         // viewOnly: nothing but the view of the target changed, and it was marked (Figure.InvalidateView). Not when code of
         // yours ran, a handler or an action of your own: it may have changed anything
-        internal bool Perform(FigureActionEventArgs action, out bool viewOnly)
+        internal bool PerformMarked(FigureActionEventArgs action, out bool viewOnly)
         {
             viewOnly = false;
             // what is under the mouse, for the intents that act on an item: before the handlers, so they can see it
