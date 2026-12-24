@@ -86,6 +86,24 @@ namespace AtlasPlot
             RaiseInvalidated();
         }
 
+        /// <summary>
+        /// A gesture moved the view of <paramref name="axes"/>: it is drawn again, with the elements that show the view of an axes
+        /// (<see cref="FigureElement.FollowsViews"/>); the axes linked to it are found when the frame is drawn.
+        /// </summary>
+        internal void InvalidateView(Axes axes)
+        {
+            lock (damageLock)
+            {
+                if (!damagedAll)
+                {
+                    damaged.Add(axes);
+                    foreach (FigureElement e in elements) if (e.IsVisible && e.FollowsViews) damaged.Add(e);
+                }
+                DamageVersion++;
+            }
+            RaiseInvalidated();
+        }
+
         /// <summary>While on (the input being processed), changes are only recorded: the host asks for the frame after.</summary>
         internal void DeferInvalidated(bool on)
         {

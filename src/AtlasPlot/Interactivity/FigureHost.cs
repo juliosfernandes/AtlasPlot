@@ -305,7 +305,7 @@ namespace AtlasPlot.Interactivity
                 return false;
             }
             if (action == null) return false;
-            bool redraw;
+            bool redraw, marked;
             ContextMenuEventArgs menu;
             Action[] chosen;
             lock (Sync)
@@ -317,6 +317,7 @@ namespace AtlasPlot.Interactivity
                 damageBefore = figure.DamageVersion;
                 try { redraw = Input.Process(action); }
                 finally { figure.DeferInvalidated(false); }
+                marked = redraw && Input.ChangedViewsOnly;   // a pan, a zoom: only what moved is drawn again
                 if (Input.Cursor != before) cursorChanged = true;
                 // typing or clicking shows the caret at once, and the blink starts again
                 var caret = Input.KeyboardFocus as Skia.IBlinkingCaret;
@@ -324,14 +325,14 @@ namespace AtlasPlot.Interactivity
                 {
                     blinking = caret;
                     blinkStart = clock.Elapsed.TotalSeconds;
-                    if (!caret.CaretVisible) { caret.CaretVisible = true; redraw = true; }
+                    if (!caret.CaretVisible) { caret.CaretVisible = true; redraw = true; marked = false; }
                 }
                 menu = pendingMenu;
                 pendingMenu = null;
                 chosen = Input.TakeMenuActions();
             }
-            if (redraw) RedrawAll();
-            else if (figure.DamageVersion != damageBefore) OnFigureInvalidated(this, EventArgs.Empty);
+            if (redraw && !marked) RedrawAll();
+            else if (marked || figure.DamageVersion != damageBefore) OnFigureInvalidated(this, EventArgs.Empty);
             if (cursorChanged)
             {
                 cursorChanged = false;

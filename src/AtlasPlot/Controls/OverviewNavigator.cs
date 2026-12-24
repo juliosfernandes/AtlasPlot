@@ -17,6 +17,8 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class OverviewNavigator : Control, ISkiaRenderable, IInputElement, IHoverable
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private enum Grab { None, Move, Left, Right }
 
         private Grab grab = Grab.None, hover = Grab.None;

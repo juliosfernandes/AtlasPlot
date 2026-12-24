@@ -19,6 +19,8 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class StatusBar : Control, ISkiaRenderable, IPointerWatcher, IDesiredSize
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private string pointer = "";
 
         /// <summary>The texts at the right, left to right.</summary>

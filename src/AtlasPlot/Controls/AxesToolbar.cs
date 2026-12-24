@@ -41,6 +41,8 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class AxesToolbar : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
+        internal override bool FollowsViews { get { return true; } }
+
         private struct Item
         {
             public AxesToolbarButtons Button;

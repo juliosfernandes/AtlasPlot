@@ -46,8 +46,22 @@ namespace AtlasPlot.Interactivity
             input.Figure.Remove(overlay);
         }
 
+        /// <summary>True when all the last action changed is marked in the figure: the views it moved, or the rectangle being drawn.</summary>
+        public bool ChangedViewsOnly { get { return marked && !unmarked; } }
+
+        private bool marked, unmarked;
+
+        private bool Perform(FigureActionEventArgs args)
+        {
+            bool viewOnly, changed = input.Perform(args, out viewOnly);
+            if (viewOnly) marked = true;
+            else if (changed) unmarked = true;
+            return changed;
+        }
+
         public bool Execute(IUserAction action)
         {
+            marked = unmarked = false;
             var button = action as IMouseButtonAction;
             if (button != null) return button.IsPressed ? Press(button) : Release(button);
 
@@ -79,7 +93,7 @@ namespace AtlasPlot.Interactivity
                 FigureActionEventArgs args = Args(binding, axes, pixel, gesture.Modifiers);
                 if (values != null) values(args);
                 if (binding.Setup != null) binding.Setup(args);
-                bool changed = input.Perform(args);
+                bool changed = Perform(args);
                 if (changed || args.Cancel) return changed;
             }
             return false;
@@ -129,12 +143,13 @@ namespace AtlasPlot.Interactivity
             switch (drag.Intent.Drag)
             {
                 case DragKind.Rectangle:
-                    ShowRectangle(pixel);
+                    if (ShowRectangle(pixel)) marked = true;
+                    else unmarked = true;
                     changed = true;
                     break;
                 default:
                     FigureActionEventArgs args = DragArgs(drag, DragPhase.Move, pixel);
-                    changed = input.Perform(args);
+                    changed = Perform(args);
                     break;
             }
             previous = pixel;
@@ -148,7 +163,7 @@ namespace AtlasPlot.Interactivity
             {
                 if (binding.Intent.Drag == DragKind.Rectangle) return binding;
                 FigureActionEventArgs begin = DragArgs(binding, DragPhase.Begin, start);
-                bool changed = input.Perform(begin);
+                bool changed = Perform(begin);
                 if (begin.Cancel) continue;
                 if (binding.Intent.Drag == DragKind.Item && !changed) continue;   // nothing to drag there
                 return binding;
@@ -199,10 +214,12 @@ namespace AtlasPlot.Interactivity
                     args.Start = start;
                     args.Rectangle = RectangleFrom(button.Pixel, intent);
                     if (binding.Setup != null) binding.Setup(args);
-                    input.Perform(args);
+                    Perform(args);
+                    unmarked = true;   // the rectangle is gone
                     return true;
                 }
-                input.Perform(DragArgs(binding, DragPhase.End, button.Pixel));
+                unmarked = true;
+                Perform(DragArgs(binding, DragPhase.End, button.Pixel));
                 return true;
             }
             if (dragDecided) return false;   // moved, but no binding took the drag: not a click either
@@ -226,8 +243,10 @@ namespace AtlasPlot.Interactivity
             return changed;
         }
 
-        private void ShowRectangle(Pixel pixel)
+        // true when the rectangle was there already: only it (and the preview of a selection) changed, and is marked
+        private bool ShowRectangle(Pixel pixel)
         {
+            bool shown = overlay.Figure == input.Figure;
             bool forward = pixel.X >= start.X;
             FigureIntent intent = forward || drag.Intent.Reverse == null ? drag.Intent : drag.Intent.Reverse;
             RectangleStyle style;
@@ -240,7 +259,11 @@ namespace AtlasPlot.Interactivity
             // what the rectangle would select shows while it is dragged
             bool selecting = intent == FigureIntent.SelectRegion || intent == FigureIntent.DeselectRegion;
             if (selecting && target != null && target.IsInteractive && target.IsEnabled(intent))
+            {
                 target.PreviewSelectRegion(overlay.Rect, intent == FigureIntent.DeselectRegion);
+                target.Invalidate();
+            }
+            return shown;
         }
 
         // the rectangle from where the drag began, kept inside the axes it began in; a 2D zoom rectangle almost
