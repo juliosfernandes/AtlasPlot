@@ -268,6 +268,30 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(popup.ItemRect("Red")));
         }
 
+        [Recipe("A toolbar for any window", "A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.")]
+        public static void ToolbarForAnyWindow(Figure figure)
+        {
+            var axes = new Axes2D();
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = 8 };
+            var width = new ComboBox("Thin", "Medium", "Thick") { SelectedItem = "Medium" };
+            width.SelectionChanged += (sender, e) => { line.LineWidth = 1 + 2 * width.SelectedIndex; axes.Invalidate(); };
+            line.LineWidth = 1 + 2 * width.SelectedIndex;
+            var color = new ColorPicker("Color", new Color(37, 99, 235));
+            color.ColorChanged += (sender, e) => { line.Color = color.Color; axes.Invalidate(); };
+            line.Color = color.Color;
+            var fit = new Button("Fit");
+            fit.Click += (sender, e) => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); };
+            toolbar.Children.Add(width);
+            toolbar.Children.Add(new CalendarDatePicker(new DateTime(2026, 3, 14)) { CustomDateFormatString = "yyyy-MM-dd" });
+            toolbar.Children.Add(color);
+            toolbar.Children.Add(fit);
+
+            figure.Add(toolbar, DockPlacement.Top);
+            figure.Add(axes);
+        }
+
         [Recipe("A list with no room below", "The list of a ComboBox opens below its box, or above it where there is no room, as here, and scrolls when it is taller than the figure. In a Windows Forms window, figureControl.AllowPopupsOutside = true lets the lists and menus of a figure open past the edges of the window instead, as native ones do.")]
         public static void ListWithNoRoomBelow(Figure figure)
         {

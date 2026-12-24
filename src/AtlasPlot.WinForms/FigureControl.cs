@@ -243,7 +243,7 @@ namespace AtlasPlot.WinForms
 
         /// <summary>
         /// True to let what the figure opens reach past the control and its form, on any side, as native menus do: its menus,
-        /// context menus and the lists of its combo boxes get the whole screen (its working area) for room, in windows of
+        /// context menus, the lists of its boxes, calendars, color panels and tooltips get the whole screen (its working area) for room, in windows of
         /// their own. False (the default): they stay inside the figure, moved, turned or scrolled to fit. A click elsewhere,
         /// the control moving or another window taking the keyboard closes them.
         /// </summary>
@@ -393,6 +393,9 @@ namespace AtlasPlot.WinForms
 
         /// <summary>Whether a click gives the control the keyboard.</summary>
         internal virtual bool TakesFocus { get { return true; } }
+
+        /// <summary>Tab, or Shift+Tab, before the figure gets it: true if the keyboard went to another control of the form instead.</summary>
+        internal virtual bool LeaveOnTab(bool forward) { return false; }
 
         /// <summary>Called after each frame drawn with Skia, before it is shown.</summary>
         internal virtual void OnSkiaFrame() { }
@@ -563,7 +566,7 @@ namespace AtlasPlot.WinForms
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Escape) { session.End(); e.SuppressKeyPress = true; }
-                else if (e.KeyCode == Keys.Tab) { session.MoveFocus(!e.Shift); e.SuppressKeyPress = e.Handled = true; }
+                else if (e.KeyCode == Keys.Tab) { if (!LeaveOnTab(!e.Shift)) session.MoveFocus(!e.Shift); e.SuppressKeyPress = e.Handled = true; }
             };
             box.LostFocus += (s, e) => session.End();
             session.Ended += (s, e) => BeginInvoke((Action)(() => { if (nativeSession == session) EndNativeEdit(); }));
@@ -795,6 +798,7 @@ namespace AtlasPlot.WinForms
             c.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Escape && fullscreenForm != null) { ToggleFullscreen(); return; }
+                if (e.KeyCode == Keys.Tab && !e.Control && !e.Alt && LeaveOnTab(!e.Shift)) { e.Handled = true; return; }
                 Key key = ToKey(e.KeyCode);
                 if (key != null) Send(new UA.KeyDown(key));
             };

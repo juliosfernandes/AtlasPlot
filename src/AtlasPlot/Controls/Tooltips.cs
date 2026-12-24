@@ -64,7 +64,7 @@ namespace AtlasPlot.Controls
     /// (<see cref="Providers"/>, such as the point of a plot under the mouse). It appears after <see cref="Delay"/>
     /// and goes away when the mouse moves on or a button is pressed.
     /// </summary>
-    public class Tooltips : FigureElement, ISkiaRenderable, IPointerWatcher, IBackdropBlur
+    public class Tooltips : FigureElement, ISkiaRenderable, IPointerWatcher, IBackdropBlur, IPopup
     {
         private readonly Dictionary<FigureElement, Func<string>> texts = new Dictionary<FigureElement, Func<string>>();
         private string text, pending;
@@ -74,7 +74,7 @@ namespace AtlasPlot.Controls
 
         internal Tooltips()
         {
-            Placement = WholeFigure.Instance;   // a tip may show over a ribbon too
+            Placement = PopupPlacement.Instance;   // a tip may show over a ribbon too
             IsExported = false;
         }
 
@@ -209,8 +209,27 @@ namespace AtlasPlot.Controls
             return lines;
         }
 
-        private SKRect Bubble(PixelRect area, out List<string> lines, out float lineHeight)
+        bool IPopup.IsPopup { get { return true; } }
+
+        Pixel IPopup.PopupAnchor { get { return at; } }
+
+        SKRect IPopup.PopupBounds
         {
+            get
+            {
+                if (text == null) return SKRect.Empty;
+                List<string> lines;
+                float lineHeight;
+                SKRect b = Bubble(out lines, out lineHeight);
+                return PopupPlacement.Bounds(new PixelRect(b.Left, b.Right, b.Bottom, b.Top), ControlPainter.ShadowRoom(Style.ShadowColor, 8, 2));
+            }
+        }
+
+        void IPopup.Close() { if (Hide()) Invalidate(); }
+
+        private SKRect Bubble(out List<string> lines, out float lineHeight)
+        {
+            PixelRect area = Figure != null && Figure.PopupArea != null ? Figure.PopupArea(at) : LastRect;
             using (SKPaint paint = ControlPainter.Text(Style.FontName, Style.FontSize, false, Style.TextColor))
             {
                 lines = Lines(paint);
@@ -235,7 +254,7 @@ namespace AtlasPlot.Controls
                 if (text == null) yield break;
                 List<string> lines;
                 float lh;
-                yield return new SKRoundRect(Bubble(LastRect, out lines, out lh), Style.CornerRadius);
+                yield return new SKRoundRect(Bubble(out lines, out lh), Style.CornerRadius);
             }
         }
 
@@ -246,7 +265,7 @@ namespace AtlasPlot.Controls
             TooltipStyle s = Style;
             List<string> lines;
             float lineHeight;
-            SKRect bubble = Bubble(rect, out lines, out lineHeight);
+            SKRect bubble = Bubble(out lines, out lineHeight);
             using (var shape = new SKRoundRect(bubble, s.CornerRadius))
             {
                 ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, 8, 2);
@@ -270,7 +289,7 @@ namespace AtlasPlot.Controls
             if (tips == null)
             {
                 tips = new Tooltips();
-                figure.Add(tips, WholeFigure.Instance);
+                figure.Add(tips, PopupPlacement.Instance);
             }
             return tips;
         }

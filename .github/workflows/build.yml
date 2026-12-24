@@ -133,6 +133,13 @@ jobs:
             if ($p.ExitCode -ne 0) { $failed = $true }
           }
           if ($failed) { throw "the popups example failed" }
+      # controls of AtlasPlot among those of a form: their size, what they open past the form, Tab
+      - name: Controls in a Windows Forms window
+        shell: pwsh
+        run: |
+          $p = Start-Process src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -ArgumentList "--selftest", "$PWD\smoke-controlhost.txt" -Wait -PassThru
+          Get-Content smoke-controlhost.txt
+          if ($p.ExitCode -ne 0) { throw "the control host example failed" }
       - name: Native window smoke test (Win32, no Windows Forms)
         shell: pwsh
         run: |

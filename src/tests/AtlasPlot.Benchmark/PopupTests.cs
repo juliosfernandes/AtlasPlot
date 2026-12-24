@@ -22,6 +22,10 @@ namespace AtlasPlot.Benchmark
             Test("above where the room ends below", Above);
             Test("a click past the figure chooses, one elsewhere closes", Clicks);
             Test("a submenu past the figure", Submenu);
+            Test("a calendar past the figure", CalendarPopup);
+            Test("a color panel past the figure, above it", ColorPopup);
+            Test("a calendar placed in a figure is no popup", PlacedCalendar);
+            Test("a tooltip past the figure", Tooltip);
             Test("frames leave the popup out, it is drawn alone", Drawing);
             Console.WriteLine(failed == 0 ? "popups: all passed" : "popups: " + failed + " failed");
             return failed;
@@ -96,6 +100,71 @@ namespace AtlasPlot.Benchmark
             ContextMenu menu = ContextMenu.Show(figure, new[] { MenuItem.Submenu("More", new MenuItem("One", null), new MenuItem("Two", null)) }, new Pixel(280, 100));
             menu.PointAt(Center(menu.ItemRect("More")));
             Check(menu.ItemRect("More").Left >= 280 && menu.ItemRect("Two").Left > menu.ItemRect("More").Right, "submenu at " + menu.ItemRect("Two"));
+        }
+
+        private static Figure Small(FigureElement element, float below)
+        {
+            var figure = new Figure { PopupArea = at => new PixelRect(-500, 1000, 40 + below, -600) };
+            figure.Input.SetSize(160, 40);
+            figure.Add(element, new PixelPlacement(new PixelRect(5, 155, 35, 5)));
+            figure.Layout(160, 40);
+            return figure;
+        }
+
+        private static void Press(Figure figure, Pixel p)
+        {
+            figure.Input.Process(new MouseMove(p));
+            figure.Input.Process(new LeftMouseDown(p));
+            figure.Input.Process(new LeftMouseUp(p));
+        }
+
+        private static void CalendarPopup()
+        {
+            var picker = new CalendarDatePicker(new DateTime(2026, 3, 14));
+            Figure figure = Small(picker, 600);
+            picker.Open();
+            var calendar = (Calendar)figure.LastLayout.First(l => l.Element is Calendar).Element;
+            PixelRect r = calendar.LastRect;
+            Check(r.Top == 41 && r.Height == calendar.DesiredSize.Height && figure.ShowsOutside(calendar), "at " + r);
+            Press(figure, Center(r));
+            Check(!picker.IsDropDownOpen && picker.SelectedDate != new DateTime(2026, 3, 14), "no day chosen: " + picker.SelectedDate);
+            picker.Open();
+            figure.Input.Process(new LeftMouseDown(new Pixel(-200, 300)));
+            Check(!picker.IsDropDownOpen, "not closed by a click elsewhere");
+        }
+
+        private static void ColorPopup()
+        {
+            var picker = new ColorPicker(null, new ScottPlot.Color(200, 40, 40));
+            Figure figure = Small(picker, 60);
+            picker.Open();
+            PixelRect r = figure.LastLayout.First(l => l.Element is ColorView).Rect;
+            Check(r.Bottom == -1 && r.Right == 155, "at " + r);
+            Press(figure, new Pixel(r.Left + 100, r.Top + 60));
+            Check(picker.IsDropDownOpen && picker.Color.ToHex() != "#C82828", "the click did not choose a color");
+            ((IPopup)figure.Elements.OfType<ColorView>().First()).Close();
+            Check(!picker.IsDropDownOpen, "not closed");
+        }
+
+        private static void PlacedCalendar()
+        {
+            var calendar = new Calendar();
+            Figure figure = Small(calendar, 600);
+            Check(!figure.ShowsOutside(calendar), "taken for a popup");
+        }
+
+        private static void Tooltip()
+        {
+            Figure figure = Small(new Button("Go") { ToolTip = "Goes there" }, 600);
+            Tooltips tips = figure.Tooltips();
+            tips.Delay = 0;
+            Check(((IPopup)tips).PopupBounds.IsEmpty, "shown before the mouse is there");
+            figure.Input.Process(new MouseMove(new Pixel(100, 30)));
+            figure.Layout(160, 40);
+            SKRect b = ((IPopup)tips).PopupBounds;
+            Check(tips.ShownText != null && b.Bottom > 60 && b.Right > 160, "at " + b);
+            figure.Input.Process(new MouseLeave());
+            Check(((IPopup)tips).PopupBounds.IsEmpty, "still shown");
         }
 
         private static void Drawing()

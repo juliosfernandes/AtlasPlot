@@ -15,8 +15,12 @@ namespace AtlasPlot.WinForms
         private IntPtr memory, bitmap, oldBitmap, bits;
         private Size dib;
 
-        public LayeredPopup()
+        private readonly bool clickThrough;
+
+        /// <summary>A window not shown yet; with <paramref name="clickThrough"/>, the mouse goes to what is under it (a tooltip).</summary>
+        public LayeredPopup(bool clickThrough = false)
         {
+            this.clickThrough = clickThrough;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -30,9 +34,10 @@ namespace AtlasPlot.WinForms
         {
             get
             {
-                const int WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
+                const int WS_EX_LAYERED = 0x80000, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x8000000;
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+                if (clickThrough) cp.ExStyle |= WS_EX_TRANSPARENT;
                 return cp;
             }
         }

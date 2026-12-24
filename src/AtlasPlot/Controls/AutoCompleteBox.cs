@@ -161,7 +161,7 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The list of suggestions, below the box.</summary>
-        private sealed class SuggestionList : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher
+        private sealed class SuggestionList : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IPopup
         {
             private readonly AutoCompleteBox box;
             private int hover = -1;
@@ -184,6 +184,11 @@ namespace AtlasPlot.Controls
             public override bool IsHitTestVisible { get { return box.IsDropDownOpen; } }
             protected override int DefaultZIndex { get { return box.ZIndex >= 1000 ? box.ZIndex + 1 : 1000; } }   // above a dialog it sits in
 
+            bool IPopup.IsPopup { get { return true; } }
+            Pixel IPopup.PopupAnchor { get { return new Pixel(box.LastRect.Left, box.LastRect.Top); } }
+            SKRect IPopup.PopupBounds { get { return box.IsDropDownOpen ? PopupPlacement.Bounds(LastRect, InkOverflow) : SKRect.Empty; } }
+            void IPopup.Close() { if (box.IsDropDownOpen) box.CloseList(); }
+
             private sealed class BelowPlacement : Placement
             {
                 private readonly AutoCompleteBox box;
@@ -192,7 +197,10 @@ namespace AtlasPlot.Controls
                 {
                     PixelRect r = rectOf(box);
                     float h = box.IsDropDownOpen ? box.suggestions.Count * box.ListStyle.ItemHeight + 2 * box.ListStyle.Inset : 0;
-                    return new PixelRect(r.Left, r.Right, r.Bottom + 4 + h, r.Bottom + 4);
+                    float y = r.Bottom + 4;
+                    // on the screen, above the box where the room ends below it
+                    if (h > 0 && box.Figure != null && box.Figure.PopupArea != null && y + h > PopupPlacement.Room(box.Figure, new Pixel(r.Left, r.Top)).Bottom) y = r.Top - 4 - h;
+                    return new PixelRect(r.Left, r.Right, y + h, y);
                 }
             }
 

@@ -14,7 +14,7 @@ using PixelRect = ScottPlot.PixelRect;
 namespace AtlasPlot.WinForms
 {
     /// <summary>
-    /// The popups of a figure (<see cref="IPopup"/>: its menus, the lists of its combo boxes) in layered windows of their
+    /// The popups of a figure (<see cref="IPopup"/>: its menus, the lists of its combo boxes, calendars, color panels, tooltips) in layered windows of their
     /// own, so they reach past the control and its form, on any side. The figure lays them out in the screen's working area and
     /// leaves them out of its frames; after each frame every open one is drawn with Skia in its window, whatever draws
     /// the figure. The mouse over a window goes to the figure; the keyboard stays with the control.
@@ -23,7 +23,7 @@ namespace AtlasPlot.WinForms
     {
         private readonly FigureControl control;
         private readonly Dictionary<FigureElement, LayeredPopup> windows = new Dictionary<FigureElement, LayeredPopup>();
-        private Rectangle shownFrom;   // the control's surface on the screen when they opened
+        private Point shownFrom;       // the corner of the control's surface on the screen when they opened
         private Form form;             // the window whose deactivation closes them
         private bool pending;
 
@@ -53,7 +53,7 @@ namespace AtlasPlot.WinForms
         private IEnumerable<FigureElement> OpenPopups()
         {
             Figure figure = control.Figure;
-            return figure.Elements.Where(figure.ShowsOutside);
+            return figure.Elements.Where(e => figure.ShowsOutside(e) && !((IPopup)e).PopupBounds.IsEmpty);
         }
 
         private void Sync()
@@ -79,7 +79,7 @@ namespace AtlasPlot.WinForms
             if (!windows.TryGetValue(item.Element, out window))
             {
                 if (windows.Count == 0) Start(surface);
-                LayeredPopup made = window = new LayeredPopup();
+                LayeredPopup made = window = new LayeredPopup(!item.Element.IsHitTestVisible);
                 windows.Add(item.Element, window);
                 // its pixels are the figure's, from the corner of the window on the screen
                 control.HookPart(made, () =>
@@ -100,7 +100,7 @@ namespace AtlasPlot.WinForms
 
         private void Start(Rectangle surface)
         {
-            shownFrom = surface;
+            shownFrom = surface.Location;
             form = control.TopLevelControl as Form;
             if (form != null) form.Deactivate += OnDeactivate;
             OutsideClicks.Watch(this);
@@ -115,10 +115,10 @@ namespace AtlasPlot.WinForms
 
         private void OnDeactivate(object sender, EventArgs e) { Close(); }
 
-        /// <summary>On the control's timer: what is open closes when the control moves on the screen (its form, a panel that scrolls), is resized or hidden.</summary>
+        /// <summary>On the control's timer: what is open closes when the control moves on the screen (its form, a panel that scrolls) or is hidden.</summary>
         public void Tick()
         {
-            if (windows.Count > 0 && (!control.Visible || control.SurfaceBounds != shownFrom)) Close();
+            if (windows.Count > 0 && (!control.Visible || control.SurfaceBounds.Location != shownFrom)) Close();
         }
 
         /// <summary>Closes the popups of the figure, and their windows.</summary>

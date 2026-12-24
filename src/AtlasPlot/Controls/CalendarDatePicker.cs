@@ -16,7 +16,7 @@ namespace AtlasPlot.Controls
     /// minutes (− and +, or the wheel over them). A click on a day chooses it (<see cref="SelectedDatesChanged"/>, then
     /// <see cref="DayChosen"/>). A <see cref="CalendarDatePicker"/> opens one; it can also stay in a figure on its own.
     /// </summary>
-    public class Calendar : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur
+    public class Calendar : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize, IBackdropBlur, IPopup
     {
         private const float Pad = 12, Cell = 32, HeaderH = 34, WeekH = 22, TimeH = 40;
         private DateTime value, shown;   // the chosen date and time; the month shown
@@ -83,6 +83,17 @@ namespace AtlasPlot.Controls
         public event EventHandler DayChosen;
         /// <summary>Raised when Escape is pressed over it.</summary>
         public event EventHandler CloseRequested;
+
+        /// <summary>Closes the panel, set by the picker that opened it; null for one placed in a figure.</summary>
+        internal Action Dismiss { get; set; }
+
+        bool IPopup.IsPopup { get { return Dismiss != null; } }
+
+        Pixel IPopup.PopupAnchor { get { PixelRect r = (Opener ?? this).LastRect; return new Pixel(r.Left, r.Top); } }
+
+        SKRect IPopup.PopupBounds { get { return PopupPlacement.Bounds(LastRect, InkOverflow); } }
+
+        void IPopup.Close() { if (Dismiss != null) Dismiss(); }
 
         /// <inheritdoc/>
         protected override int DefaultZIndex { get { return PopupZIndex; } }
@@ -363,19 +374,16 @@ namespace AtlasPlot.Controls
             if (Figure == null) return;
             Close();
             var panel = new Calendar(value) { ShowTime = ShowTime, DisplayDateStart = DisplayDateStart, DisplayDateEnd = DisplayDateEnd, Style = PanelStyle, Opener = this };
-            ScottPlot.PixelSize size = panel.DesiredSize;
-            float fw = Figure.Input.Width, fh = Figure.Input.Height;
-            float x = Math.Max(2, Math.Min(fw - size.Width - 2, LastRect.Left));
-            float y = LastRect.Bottom + 6;
-            if (y + size.Height > fh - 2) y = Math.Max(2, LastRect.Top - 6 - size.Height);
+            panel.Dismiss = Close;
             panel.SelectedDatesChanged += (s, e) => SelectedDate = panel.SelectedDate;
             panel.DayChosen += (s, e) => { if (!ShowTime) Close(); };
             panel.CloseRequested += (s, e) => Close();
             open = panel;
-            Figure.Add(panel, new PixelPlacement(new PixelRect((float)Math.Round(x), (float)Math.Round(x) + size.Width, (float)Math.Round(y) + size.Height, (float)Math.Round(y))));
+            Figure.Add(panel, new PixelPlacement(PopupPlacement.Beside(Figure, LastRect, panel.DesiredSize, false)));
             Figure.Input.KeyboardFocus = panel;
             panel.LostFocus += (s, e) => Close();
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
+            Figure.InvalidateFrame();
         }
 
         /// <summary>Closes the calendar.</summary>
@@ -385,7 +393,9 @@ namespace AtlasPlot.Controls
             open = null;
             if (panel == null || panel.Figure == null) return;
             if (panel.IsFocused) panel.Figure.Input.KeyboardFocus = Figure == panel.Figure && Focusable ? this : null;
-            panel.Figure.Remove(panel);
+            Figure figure = panel.Figure;
+            figure.Remove(panel);
+            figure.InvalidateFrame();
         }
 
         bool IPointerWatcher.Watch(UserInputProcessor input, IUserAction action)

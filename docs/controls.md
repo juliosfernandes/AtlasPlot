@@ -350,18 +350,41 @@ What opens is shown in a layered window of its own above the form. Windows blend
 controls under it, and those controls go on drawing (an OpenGL figure too). A click where it is transparent reaches
 them, and the keyboard stays with the ribbon.
 
+## A control among those of a Windows Forms window
+
+`ControlHost` (namespace `AtlasPlot.WinForms`) shows one control of AtlasPlot in an ordinary form, without a figure to
+set up:
+
+```cs
+var units = new AtlasPlot.Controls.ComboBox("mm", "cm", "m") { SelectedIndex = 0 };
+form.Controls.Add(new ControlHost(units) { Location = new Point(12, 12) });
+```
+
+- `Content` is any element: a control, or a panel (`StackPanel`, `Grid`) with a whole toolbar.
+- It is as large as its content wants, also in a `TableLayoutPanel` or a `FlowLayoutPanel`, and follows it when that changes.
+  Docked, it stretches along its edge; with `AutoSize = false` it keeps the size you give it, and the content fills it.
+- It has the color of what it is in; set `BackColor` for another.
+- Lists, menus, calendars, color panels and tooltips open past it and past the form (see the next section).
+- Tab goes through the controls in it, then to the next control of the form; `Enabled = false` shows them disabled.
+
+Each host is a window of its own: for many controls together, put one panel with all of them in one host.
+
+<!-- include: src/examples/AtlasPlot.Examples.ControlHost/Program.cs -->
+<!-- /include -->
+
 ## Lists and menus past the edges of the window
 
 In a small control a combo box has little room for its list. With `AllowPopupsOutside = true`, a `FigureControl` (Windows
 Forms) opens it past the control and its form, on any side, as native menus do:
 
-- the lists of `ComboBox` and `DropDownButton`, `Menu`, and the context menu with its submenus have the whole screen for
-  room, whether the figure is drawn with OpenGL or Skia;
+- the lists of `ComboBox`, `DropDownButton` and `AutoCompleteBox`, `Menu`, the context menu with its submenus, the
+  calendar of `CalendarDatePicker`, the panel of `ColorPicker` and the tooltips have the whole screen for room, whether
+  the figure is drawn with OpenGL or Skia;
 - a list opens above its box where the screen ends below it;
-- a click elsewhere, Esc, the control moving or being resized, or another window taking the keyboard closes them.
+- a click elsewhere, Esc, the control moving, or another window taking the keyboard closes them.
 
 It is off by default: popups then stay inside the figure, moved, turned or scrolled to fit, as they always do in the other
-hosts. Tooltips, the calendar and the color picker open inside the figure in both cases. A frosted menu
+hosts. A frosted menu
 (`MenuStyle.BackdropBlur`) blurs the figure under it, and shows the figure's background color where it reaches past it.
 
 <!-- include: src/examples/AtlasPlot.Examples.Popups/Program.cs -->

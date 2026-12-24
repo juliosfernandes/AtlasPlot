@@ -165,6 +165,35 @@ namespace AtlasPlot
     {
         public static readonly PopupPlacement Instance = new PopupPlacement();
 
+        /// <summary>The room of a popup opened at <paramref name="anchor"/>: the figure, or the screen there where the host shows popups outside it.</summary>
+        public static PixelRect Room(Figure figure, ScottPlot.Pixel anchor)
+        {
+            return figure.PopupArea != null ? figure.PopupArea(anchor) : new PixelRect(0, figure.Input.Width, figure.Input.Height, 0);
+        }
+
+        /// <summary>
+        /// Where a panel of <paramref name="size"/> opened by a control at <paramref name="opener"/> goes: below it, above
+        /// where there is no room, its left edge (or its right one) at the control's, kept in the room there is.
+        /// </summary>
+        public static PixelRect Beside(Figure figure, PixelRect opener, ScottPlot.PixelSize size, bool alignRight)
+        {
+            PixelRect room = Room(figure, new ScottPlot.Pixel(opener.Left, opener.Top));
+            float x = (float)Math.Round(Math.Max(room.Left + 2, Math.Min(room.Right - size.Width - 2, alignRight ? opener.Right - size.Width : opener.Left)));
+            float y = opener.Bottom + 6;
+            if (y + size.Height > room.Bottom - 2) y = Math.Max(room.Top + 2, opener.Top - 6 - size.Height);
+            y = (float)Math.Round(y);
+            return new PixelRect(x, x + size.Width, y + size.Height, y);
+        }
+
+        /// <summary>All a popup filling <paramref name="rect"/> draws: with its shadow, <paramref name="ink"/> pixels, or a focus ring.</summary>
+        public static SkiaSharp.SKRect Bounds(PixelRect rect, float ink)
+        {
+            var b = new SkiaSharp.SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            if (b.Width < 1 || b.Height < 1) return SkiaSharp.SKRect.Empty;
+            b.Inflate(Math.Max(ink, 6), Math.Max(ink, 6));
+            return b;
+        }
+
         public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return area; }
 
         public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
@@ -173,7 +202,7 @@ namespace AtlasPlot
             Figure figure = element != null ? element.Figure : null;
             var popup = element as Controls.IPopup;
             if (popup == null || figure == null || figure.PopupArea == null) return whole;
-            PixelRect room = figure.PopupArea(popup.PopupAnchor);
+            PixelRect room = Room(figure, popup.PopupAnchor);
             return new PixelRect(Math.Min(whole.Left, room.Left), Math.Max(whole.Right, room.Right),
                                  Math.Max(whole.Bottom, room.Bottom), Math.Min(whole.Top, room.Top));
         }

@@ -113,6 +113,8 @@ namespace AtlasPlot.Controls
             }
         }
 
+        bool IPopup.IsPopup { get { return true; } }
+
         Pixel IPopup.PopupAnchor
         {
             get { return OpenedFrom.HasValue ? new Pixel(OpenedFrom.Value.Left, OpenedFrom.Value.Top) : Anchor; }

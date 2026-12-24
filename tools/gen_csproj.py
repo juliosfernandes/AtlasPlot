@@ -24,6 +24,7 @@ GUIDS = {
     'AtlasPlot.Examples.DrawingExtensions': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E0F}',
     'AtlasPlot.Examples.Mdi': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E10}',
     'AtlasPlot.Examples.Popups': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E11}',
+    'AtlasPlot.Examples.ControlHost': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E12}',
 }
 
 def ref(name, version, path):
@@ -320,6 +321,14 @@ csproj('AtlasPlot.Examples.Popups', 'src/examples/AtlasPlot.Examples.Popups', 'W
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.Popups', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# controls of AtlasPlot among those of Windows Forms (ControlHost)
+csproj('AtlasPlot.Examples.ControlHost', 'src/examples/AtlasPlot.Examples.ControlHost', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
+packages('src/examples/AtlasPlot.Examples.ControlHost', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
@@ -336,7 +345,8 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Examples.RibbonHost', 'examples\\AtlasPlot.Examples.RibbonHost\\AtlasPlot.Examples.RibbonHost.csproj'),
                 ('AtlasPlot.Examples.DrawingExtensions', 'examples\\AtlasPlot.Examples.DrawingExtensions\\AtlasPlot.Examples.DrawingExtensions.csproj'),
                 ('AtlasPlot.Examples.Mdi', 'examples\\AtlasPlot.Examples.Mdi\\AtlasPlot.Examples.Mdi.csproj'),
-                ('AtlasPlot.Examples.Popups', 'examples\\AtlasPlot.Examples.Popups\\AtlasPlot.Examples.Popups.csproj')]
+                ('AtlasPlot.Examples.Popups', 'examples\\AtlasPlot.Examples.Popups\\AtlasPlot.Examples.Popups.csproj'),
+                ('AtlasPlot.Examples.ControlHost', 'examples\\AtlasPlot.Examples.ControlHost\\AtlasPlot.Examples.ControlHost.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']
