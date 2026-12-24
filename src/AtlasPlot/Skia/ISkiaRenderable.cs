@@ -23,6 +23,9 @@ namespace AtlasPlot.Skia
         /// what they draw as an overlay (<see cref="IFrameOverlay"/>), which is drawn on top afterwards.
         /// </summary>
         internal bool SkipOverlays { get; set; }
+
+        /// <summary>True when a popup is drawn in its own window: else the popups the host shows outside the figure are left out.</summary>
+        internal bool Popups { get; set; }
     }
 
     /// <summary>

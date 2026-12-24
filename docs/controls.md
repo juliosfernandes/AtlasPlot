@@ -350,6 +350,23 @@ What opens is shown in a layered window of its own above the form. Windows blend
 controls under it, and those controls go on drawing (an OpenGL figure too). A click where it is transparent reaches
 them, and the keyboard stays with the ribbon.
 
+## Lists and menus past the edges of the window
+
+In a small control a combo box has little room for its list. With `AllowPopupsOutside = true`, a `FigureControl` (Windows
+Forms) opens it past the control and its form, on any side, as native menus do:
+
+- the lists of `ComboBox` and `DropDownButton`, `Menu`, and the context menu with its submenus have the whole screen for
+  room, whether the figure is drawn with OpenGL or Skia;
+- a list opens above its box where the screen ends below it;
+- a click elsewhere, Esc, the control moving or being resized, or another window taking the keyboard closes them.
+
+It is off by default: popups then stay inside the figure, moved, turned or scrolled to fit, as they always do in the other
+hosts. Tooltips, the calendar and the color picker open inside the figure in both cases. A frosted menu
+(`MenuStyle.BackdropBlur`) blurs the figure under it, and shows the figure's background color where it reaches past it.
+
+<!-- include: src/examples/AtlasPlot.Examples.Popups/Program.cs -->
+<!-- /include -->
+
 ## A title bar for any form, MDI children too
 
 `TitleBarHost` (namespace `AtlasPlot.WinForms`) puts a `TitleBar` in place of the one Windows gives a form. Add it to the

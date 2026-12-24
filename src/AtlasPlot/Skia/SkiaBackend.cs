@@ -96,6 +96,18 @@ namespace AtlasPlot.Skia
             finally { figure.DeferInvalidated(false); }
         }
 
+        /// <summary>
+        /// Draws a popup alone (<see cref="Figure.PopupArea"/>), in figure pixels: the host moves the canvas to the
+        /// corner of the popup's window. What is not drawn stays transparent.
+        /// </summary>
+        internal static void RenderPopup(Figure figure, SKCanvas canvas, ElementLayout popup)
+        {
+            NativeSkia.EnsureLoaded();
+            figure.DeferInvalidated(true);
+            try { DrawElement(canvas, popup, new SkiaRenderOptions { Popups = true }, true); }
+            finally { figure.DeferInvalidated(false); }
+        }
+
         /// <summary>Draws the overlays (<see cref="IFrameOverlay"/>) of the last layout of <paramref name="figure"/>, each clipped to its element.</summary>
         internal static void RenderOverlays(Figure figure, SKCanvas canvas, SkiaRenderOptions options)
         {
@@ -181,11 +193,14 @@ namespace AtlasPlot.Skia
         internal static SKRect InkBounds(ElementLayout item)
         {
             PixelRect r = item.Rect, c = item.Clip;
-            if (r.Width < 1 || r.Height < 1) return SKRect.Empty;
+            if (r.Width < 1 || r.Height < 1 || IsOutside(item)) return SKRect.Empty;
             float ink = Ink(item.Element);
             var b = new SKRect(Math.Max(r.Left - ink, c.Left), Math.Max(r.Top - ink, c.Top), Math.Min(r.Right + ink, c.Right), Math.Min(r.Bottom + ink, c.Bottom));
             return b.Width > 0 && b.Height > 0 ? b : SKRect.Empty;
         }
+
+        // in a window of its own, not in the figure's frame
+        private static bool IsOutside(ElementLayout item) { return item.Element.Figure != null && item.Element.Figure.ShowsOutside(item.Element); }
 
         private static void DrawBackground(Figure figure, SKCanvas canvas, int width, int height, bool fill, bool title = true)
         {
@@ -217,6 +232,7 @@ namespace AtlasPlot.Skia
             PixelRect r = item.Rect;
             if (r.Width < 1 || r.Height < 1) return;
             if (options.Export && !item.Element.IsExportedWithContainers) return;
+            if (!options.Popups && IsOutside(item)) return;
             canvas.Save();
             float ink = Ink(item.Element);   // room for a shadow or a focus ring
             canvas.ClipRect(new SKRect(r.Left - ink, r.Top - ink, r.Right + ink, r.Bottom + ink));

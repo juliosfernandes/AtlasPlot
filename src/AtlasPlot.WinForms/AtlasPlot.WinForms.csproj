@@ -89,6 +89,8 @@
     <Compile Include="FigureControl.cs" />
     <Compile Include="FigureRendering.cs" />
     <Compile Include="FormWindow.cs" />
+    <Compile Include="LayeredPopup.cs" />
+    <Compile Include="PopupWindows.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RibbonHost.cs" />
     <Compile Include="TitleBarHost.cs" />

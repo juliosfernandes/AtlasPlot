@@ -392,6 +392,16 @@ namespace AtlasPlot
             return new PixelRect(left, right, bottom, top);
         }
 
+        /// <summary>
+        /// Set by a host that shows the popups (<see cref="Controls.IPopup"/>) in windows of their own: the room a popup opened
+        /// at a pixel has, in figure pixels (the screen there, usually larger than the figure). The frames then leave the
+        /// popups out: the host draws each with <see cref="Skia.SkiaBackend.RenderPopup"/>. Null (the default): popups open in the figure.
+        /// </summary>
+        internal Func<Pixel, PixelRect> PopupArea { get; set; }
+
+        /// <summary>Whether the host shows <paramref name="element"/> in a window of its own (<see cref="PopupArea"/>).</summary>
+        internal bool ShowsOutside(FigureElement element) { return PopupArea != null && element is Controls.IPopup; }
+
         // the size of the last layout, for elements that fit themselves to the figure (a dialog on a phone)
         internal float LastWidth { get; private set; }
 

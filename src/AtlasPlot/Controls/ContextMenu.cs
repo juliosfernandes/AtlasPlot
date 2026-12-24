@@ -30,7 +30,7 @@ namespace AtlasPlot.Controls
     /// takes the mouse and the keys of the whole figure. The context menu of the figure is one
     /// (<see cref="UserInputProcessor.DrawsContextMenus"/>).
     /// </summary>
-    public class ContextMenu : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur
+    public class ContextMenu : FigureElement, ISkiaRenderable, IInputElement, IHoverable, IBackdropBlur, IPopup
     {
         private sealed class Level
         {
@@ -60,7 +60,7 @@ namespace AtlasPlot.Controls
         {
             Items = new List<MenuItem>(items ?? Enumerable.Empty<MenuItem>());
             if (style != null) Style = style;
-            Placement = WholeFigure.Instance;   // it takes the whole figure, a ribbon too: a click anywhere else closes it
+            Placement = PopupPlacement.Instance;   // it takes the whole figure, a ribbon too: a click anywhere else closes it
             IsExported = false;
         }
 
@@ -113,6 +113,31 @@ namespace AtlasPlot.Controls
             }
         }
 
+        Pixel IPopup.PopupAnchor
+        {
+            get { return OpenedFrom.HasValue ? new Pixel(OpenedFrom.Value.Left, OpenedFrom.Value.Top) : Anchor; }
+        }
+
+        SKRect IPopup.PopupBounds
+        {
+            get
+            {
+                Arrange();
+                SKRect all = SKRect.Empty;
+                foreach (Level level in levels) all = all.IsEmpty ? level.Rect : SKRect.Union(all, level.Rect);
+                if (all.IsEmpty) return all;
+                float shadow = ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY);
+                all.Inflate(shadow, shadow);
+                return all;
+            }
+        }
+
+        // the room the panels have: the figure, or the screen where the host shows popups outside the figure
+        private PixelRect Room
+        {
+            get { return Figure != null && Figure.PopupArea != null ? Figure.PopupArea(((IPopup)this).PopupAnchor) : LastRect; }
+        }
+
         /// <inheritdoc/>
         protected override int DefaultZIndex { get { return PopupZIndex; } }
 
@@ -153,8 +178,9 @@ namespace AtlasPlot.Controls
             levels.Clear();
             pressedItem = null;
             arrangedFor = default(PixelRect);
-            figure.Add(this, WholeFigure.Instance);
+            figure.Add(this, PopupPlacement.Instance);
             figure.Layout(figure.Input.Width, figure.Input.Height);   // its rectangle is known at once (to place the panels)
+            figure.InvalidateFrame();   // opened from code, it asks for the frame that shows it
         }
 
         /// <summary>Closes the menu.</summary>
@@ -164,6 +190,7 @@ namespace AtlasPlot.Controls
             if (figure == null) return;
             figure.Remove(this);
             levels.Clear();
+            figure.InvalidateFrame();
             RaiseChanged(Closed);
         }
 
@@ -174,7 +201,7 @@ namespace AtlasPlot.Controls
 
         private void Arrange()
         {
-            PixelRect area = LastRect;
+            PixelRect area = Room;
             if (levels.Count > 0 && Same(area, arrangedFor)) return;
             arrangedFor = area;
             levels.Clear();

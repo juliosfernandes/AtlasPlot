@@ -157,6 +157,28 @@ namespace AtlasPlot
         }
     }
 
+    /// <summary>
+    /// For an <see cref="Controls.IPopup"/>: the whole figure, and all the room the popup has around it where the host shows
+    /// popups outside the figure (<see cref="Figure.PopupArea"/>), so it takes the mouse everywhere.
+    /// </summary>
+    internal sealed class PopupPlacement : Placement
+    {
+        public static readonly PopupPlacement Instance = new PopupPlacement();
+
+        public override PixelRect Resolve(PixelRect area, Func<FigureElement, PixelRect> rectOf) { return area; }
+
+        public override PixelRect ResolveFor(FigureElement element, PixelRect area, Func<FigureElement, PixelRect> rectOf)
+        {
+            PixelRect whole = WholeFigure.Instance.ResolveFor(element, area, rectOf);
+            Figure figure = element != null ? element.Figure : null;
+            var popup = element as Controls.IPopup;
+            if (popup == null || figure == null || figure.PopupArea == null) return whole;
+            PixelRect room = figure.PopupArea(popup.PopupAnchor);
+            return new PixelRect(Math.Min(whole.Left, room.Left), Math.Max(whole.Right, room.Right),
+                                 Math.Max(whole.Bottom, room.Bottom), Math.Min(whole.Top, room.Top));
+        }
+    }
+
     /// <summary>One cell of a <see cref="GridSpec"/>, possibly spanning several rows and columns.</summary>
     public sealed class GridSpecCell : Placement
     {
