@@ -57,32 +57,32 @@ namespace AtlasPlot.Benchmark
             var info = new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul);
             foreach (Recipe recipe in Recipes.All)
             {
-                Figure figure;
-                try { figure = recipe.CreateFigure(); }
+                Figure figure, whole;
+                try { figure = recipe.CreateFigure(); whole = recipe.CreateFigure(); }
                 catch (Exception) { continue; }
+                whole.PartialRedraws = false;
                 if (figure.Axes.Count == 0 || figure.FrameUpdates.Count > 0 || figure.Elements.OfType<Animations.PlayerOverlay>().Any()) continue;
                 recipes++;
-                var host = new FigureHost(figure);
+                FigureHost host = new FigureHost(figure), twin = new FigureHost(whole);
                 host.SetSize(W, H);
-                using (var cache = new SkiaFrameCache())
+                twin.SetSize(W, H);
+                using (SkiaFrameCache cache = new SkiaFrameCache(), twinCache = new SkiaFrameCache())
                 using (SKSurface screen = SKSurface.Create(info))
                 using (SKSurface reference = SKSurface.Create(info))
                 {
                     int errors = 0;
+                    Action frame = () => { cache.Render(host, screen.Canvas, W, H); twinCache.Render(twin, reference.Canvas, W, H); };
                     try
                     {
-                        for (int i = 0; i < 3; i++) { host.RequestRedraw(); cache.Render(host, screen.Canvas, W, H); }
-                        GestureScript.Run(host, step =>
+                        for (int i = 0; i < 3; i++) { host.RequestRedraw(); frame(); }
+                        GestureScript.Run(host, twin, step =>
                         {
                             if (errors > 0) return;
                             int before = cache.PartialFrames;
-                            for (int i = 0; i < 3 && figure.HasDamage; i++) cache.Render(host, screen.Canvas, W, H);
+                            for (int i = 0; i < 3 && figure.HasDamage; i++) frame();
                             if (cache.PartialFrames == before) return;
                             partial += cache.PartialFrames - before;
                             compared++;
-                            reference.Canvas.Clear();
-                            SkiaBackend.Render(figure, reference.Canvas, W, H, new SkiaRenderOptions { SkipOverlays = true });
-                            SkiaBackend.RenderOverlays(figure, reference.Canvas, new SkiaRenderOptions());
                             SKRectI box;
                             int delta;
                             int differ = Differ(screen, reference, info, out box, out delta);
