@@ -31,7 +31,7 @@ namespace AtlasPlot.Benchmark
             Test("filters: blur, drop shadow, color matrix", Filters);
             Test("a marker at the end of a line, turned with it", Markers);
             Test("text, its anchor and a tspan", TextRuns);
-            Test("Stretch.None: a PNG at its own size, sharp, also on a scaled canvas", StretchNone);
+            Test("Stretch.None: a PNG at its own size, sharp at 100 %, in units at 200 %", StretchNone);
             Test("Stretch.Fill and Stretch.UniformToFill", StretchFillAndCover);
             Console.WriteLine(failed == 0 ? "svg icons: all passed" : "svg icons: " + failed + " failed");
             return failed;
@@ -321,17 +321,20 @@ namespace AtlasPlot.Benchmark
 
         private static void StretchNone()
         {
-            foreach (float scale in new[] { 1f, 2f })
-            {
-                SKBitmap b = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(0, 0, 64 / scale, 64 / scale), scale);
-                string at = " (canvas scaled " + scale + ")";
-                Near(b, 23, 32, new SKColor(0, 0, 0, 0), "left of the 16 pixels" + at, 0);
-                Near(b, 24, 32, new SKColor(255, 0, 0), "its first pixel" + at, 0);
-                Near(b, 31, 32, new SKColor(255, 0, 0), "the last red pixel, not blended" + at, 0);
-                Near(b, 32, 32, new SKColor(0, 0, 255), "the first blue pixel, not blended" + at, 0);
-                Near(b, 39, 32, new SKColor(0, 0, 255), "its last pixel" + at, 0);
-                Near(b, 40, 32, new SKColor(0, 0, 0, 0), "right of the 16 pixels" + at, 0);
-            }
+            // at 100 %: 16 pixels of the screen, copied exactly
+            SKBitmap b = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(0, 0, 64, 64));
+            Near(b, 23, 32, new SKColor(0, 0, 0, 0), "left of the 16 pixels", 0);
+            Near(b, 24, 32, new SKColor(255, 0, 0), "its first pixel", 0);
+            Near(b, 31, 32, new SKColor(255, 0, 0), "the last red pixel, not blended", 0);
+            Near(b, 32, 32, new SKColor(0, 0, 255), "the first blue pixel, not blended", 0);
+            Near(b, 39, 32, new SKColor(0, 0, 255), "its last pixel", 0);
+            Near(b, 40, 32, new SKColor(0, 0, 0, 0), "right of the 16 pixels", 0);
+            // at 200 %, as Avalonia: 16 units, 32 pixels of the screen
+            SKBitmap twice = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(0, 0, 32, 32), 2);
+            Near(twice, 15, 32, new SKColor(0, 0, 0, 0), "200 %: left of the 32 pixels", 0);
+            Near(twice, 17, 32, new SKColor(255, 0, 0), "200 %: its first pixels", 8);
+            Near(twice, 46, 32, new SKColor(0, 0, 255), "200 %: its last pixels", 8);
+            Near(twice, 48, 32, new SKColor(0, 0, 0, 0), "200 %: right of the 32 pixels", 0);
             // larger than the rectangle: cut at it
             SKBitmap small = DrawIcon(HalfAndHalf(Stretch.None), SKRect.Create(28, 28, 8, 8));
             Near(small, 26, 32, new SKColor(0, 0, 0, 0), "cut at the rectangle", 0);
