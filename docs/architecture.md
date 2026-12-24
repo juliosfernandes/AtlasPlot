@@ -13,6 +13,7 @@
 | `AtlasPlot.Avalonia` | `FigureView` (OpenGL or Skia) | Avalonia 11; SDK-style, netstandard2.0 |
 | `AtlasPlot.Blazor` | `FigureView` component (Skia in WebAssembly) | SkiaSharp.Views.Blazor; SDK-style, .NET 8 |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
+| `tests/AtlasPlot.Tests` | unit tests of the algorithms (xunit, .NET 8) | |
 | `tests/AtlasPlot.RenderTests` | renders every recipe for the docs | |
 | `tests/AtlasPlot.Demo` | demo application | |
 | `examples/*` | complete example programs shown in the docs | |

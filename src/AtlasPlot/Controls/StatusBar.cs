@@ -8,7 +8,6 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -24,7 +23,6 @@ namespace AtlasPlot.Controls
         private string pointer = "";
 
         /// <summary>The texts at the right, left to right.</summary>
-        [Content]
         public List<string> Items { get; } = new List<string>();
         /// <summary>Shows what is under the mouse at the left.</summary>
         public bool ShowPointer { get { return showPointer; } set { SetProperty(ref showPointer, value); } }

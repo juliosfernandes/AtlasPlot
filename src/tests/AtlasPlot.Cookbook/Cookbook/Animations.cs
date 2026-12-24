@@ -5,7 +5,7 @@ using AtlasPlot.Animations;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(8, "animations", "Animations", "An Animation is a timeline for a whole figure: the camera of any 3D axes, the limits of 2D axes, transforms, any value and code per frame. AnimationPlayer plays it on the figure, PlayerOverlay is its control bar over the figure, and Export writes the figure as a video.")]
+    [CookbookCategory(9, "animations", "Animations", "An Animation is a timeline for a whole figure: the camera of any 3D axes, the limits of 2D axes, transforms, any value and code per frame. AnimationPlayer plays it on the figure, PlayerOverlay is its control bar over the figure, and Export writes the figure as a video.")]
     public static class AnimationRecipes
     {
         [Recipe("Animate a whole figure", "One animation moves several axes together: the 3D camera turns, the 2D axes zoom in and a marker sweeps the profile. The player bar sits over the whole figure; here the player is paused at 6 s.")]

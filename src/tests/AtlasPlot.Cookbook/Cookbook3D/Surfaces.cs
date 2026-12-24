@@ -8,7 +8,7 @@ using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(12, "3d-surfaces", "3D: Surfaces z = f(x, y)", "Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.")]
+    [CookbookCategory(13, "3d-surfaces", "3D: Surfaces z = f(x, y)", "Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.")]
     public static class Surfaces
     {
         [Recipe("Colormap", "Each node is colored by its height through the colormap (Viridis by default).")]

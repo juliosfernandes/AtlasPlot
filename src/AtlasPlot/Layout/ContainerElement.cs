@@ -22,7 +22,6 @@ namespace AtlasPlot
         internal override bool FollowsViews { get { return false; } }
 
         /// <summary>The children, in order: add to it, or take out of it.</summary>
-        [Xml.Content]
         public Controls.ElementCollection Children { get { return children; } }
 
         /// <summary>Adds <paramref name="child"/>, <paramref name="height"/> pixels high (0: its desired height). Returns it.</summary>

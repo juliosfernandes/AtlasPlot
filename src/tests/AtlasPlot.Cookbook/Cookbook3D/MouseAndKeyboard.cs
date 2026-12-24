@@ -17,7 +17,7 @@ using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(24, "3d-interaction", "3D: Mouse and keyboard", "The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.")]
+    [CookbookCategory(26, "3d-interaction", "3D: Mouse and keyboard", "The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.")]
     public static class MouseAndKeyboard
     {
         [Recipe("Rotate with the left button", "Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.")]

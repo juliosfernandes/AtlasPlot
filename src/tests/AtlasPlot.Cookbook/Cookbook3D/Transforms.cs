@@ -6,7 +6,7 @@ using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(26, "3d-transform", "3D: Moving and rotating", "Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.")]
+    [CookbookCategory(28, "3d-transform", "3D: Moving and rotating", "Transform places a plottable on the axes without touching its data: rotation, translation, scale and a pivot. Only a matrix changes, so large meshes can be moved every frame; parents make parts move with a body.")]
     public static class Transforms
     {
         [Recipe("Roll, pitch and yaw", "The same race car twice: in gray as its STL file is, in color with one Transform shared by body and wheels (roll 15°, pitch −10°, yaw 35° about the middle of the car). The data is never rebuilt.")]

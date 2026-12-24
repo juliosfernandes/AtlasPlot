@@ -8,7 +8,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(29, "shapes", "Shapes", "Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.")]
+    [CookbookCategory(31, "shapes", "Shapes", "Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.")]
     public static partial class ShapesPage
     {
         [Recipe("Shapes in an axes", "axes.Shapes adds shapes in data units: lines and arrows, rectangles (square or rounded), ellipses, diamonds and text boxes. A selected shape shows PowerPoint's handles: eight to resize, the round arrow to turn it, a yellow one for the corner radius.")]

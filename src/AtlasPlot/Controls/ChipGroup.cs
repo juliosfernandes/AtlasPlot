@@ -8,7 +8,6 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -82,7 +81,6 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The chips, in order.</summary>
-        [Content]
         public List<Chip> Chips { get; } = new List<Chip>();
         /// <summary>None, Single or Multiple (the default) chips selected.</summary>
         public SelectionMode SelectionMode { get { return selectionMode; } set { SetProperty(ref selectionMode, value); } }

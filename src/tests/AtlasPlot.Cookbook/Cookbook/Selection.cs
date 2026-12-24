@@ -5,7 +5,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(5, "selection", "Selection and highlight", "Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.")]
+    [CookbookCategory(6, "selection", "Selection and highlight", "Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.")]
     public static class Selection
     {
         [Recipe("Select points with a rectangle", "Ctrl + left drag from left to right selects the points inside the rectangle. Scatter2D rings the selected points and raises SelectionChanged.", Svg = true)]

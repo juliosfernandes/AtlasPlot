@@ -8,7 +8,6 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -65,7 +64,6 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The items.</summary>
-        [Content]
         public List<MenuItem> Items { get; private set; }
 
         /// <summary>The look.</summary>

@@ -113,6 +113,7 @@ namespace AtlasPlot.Plot3D.Plottables
             base.Invalidate();
             selectionGeometryDirty = true;
             hoverQuad = -1;
+            nodePixels = null;
         }
 
         /// <inheritdoc/>
@@ -130,7 +131,7 @@ namespace AtlasPlot.Plot3D.Plottables
             var limits = AxisLimits3D.NoLimits;
             for (int i = 0; i < Nu; i++)
                 for (int j = 0; j < Nv; j++)
-                    limits = limits.Expanded(Xs[i, j], Ys[i, j], Zs[i, j]);
+                    limits = Include(limits, Xs[i, j], Ys[i, j], Zs[i, j]);
             return ToAxes(limits);   // the data is in the body frame
         }
 
@@ -177,16 +178,16 @@ namespace AtlasPlot.Plot3D.Plottables
         /// so the lighting jumped across the seam. The normal sums of coincident vertices are added together (signs
         /// aligned first: across the seam of a Möbius strip the orientation flips) and shared by all copies.
         /// </summary>
-        private void MergeCoincidentNormals(Vector3d[] normalSums)
+        private void MergeCoincidentNormals(Vector3d[] normalSums, double[,] xs, double[,] ys, double[,] zs)
         {
             double xMin = double.MaxValue, xMax = double.MinValue, yMin = double.MaxValue, yMax = double.MinValue, zMin = double.MaxValue, zMax = double.MinValue;
             for (int i = 0; i < Nu; i++)
                 for (int j = 0; j < Nv; j++)
                 {
-                    if (!Finite(Xs[i, j]) || !Finite(Ys[i, j]) || !Finite(Zs[i, j])) continue;
-                    xMin = Math.Min(xMin, Xs[i, j]); xMax = Math.Max(xMax, Xs[i, j]);
-                    yMin = Math.Min(yMin, Ys[i, j]); yMax = Math.Max(yMax, Ys[i, j]);
-                    zMin = Math.Min(zMin, Zs[i, j]); zMax = Math.Max(zMax, Zs[i, j]);
+                    if (!Finite(xs[i, j]) || !Finite(ys[i, j]) || !Finite(zs[i, j])) continue;
+                    xMin = Math.Min(xMin, xs[i, j]); xMax = Math.Max(xMax, xs[i, j]);
+                    yMin = Math.Min(yMin, ys[i, j]); yMax = Math.Max(yMax, ys[i, j]);
+                    zMin = Math.Min(zMin, zs[i, j]); zMax = Math.Max(zMax, zs[i, j]);
                 }
             double size = Math.Max(xMax - xMin, Math.Max(yMax - yMin, zMax - zMin));
             if (!(size > 0)) return;
@@ -198,7 +199,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 for (int j = 0; j < Nv; j++)
                 {
                     int v = Vertex(i, j);
-                    px[v] = Xs[i, j]; py[v] = Ys[i, j]; pz[v] = Zs[i, j];
+                    px[v] = xs[i, j]; py[v] = ys[i, j]; pz[v] = zs[i, j];
                 }
             int[] rep = Plot3D.Rendering.PointWelder.Representatives(px, py, pz, quantum);
             var groups = new Dictionary<int, List<int>>();
@@ -230,6 +231,7 @@ namespace AtlasPlot.Plot3D.Plottables
             int nu = Nu, nv = Nv, n = nu * nv;
 
             CoordinateRange zRange = GetColorRange();
+            double[,] xs = ToMesh(Axes.XAxis, Xs), ys = ToMesh(Axes.YAxis, Ys), zs = ToMesh(Axes.ZAxis, Zs);
 
             var positions = new float[n * 3];
             var colors = new float[n * 4];
@@ -239,9 +241,10 @@ namespace AtlasPlot.Plot3D.Plottables
                 for (int j = 0; j < nv; j++)
                 {
                     int v = Vertex(i, j);
-                    positions[v * 3] = (float)Xs[i, j];
-                    positions[v * 3 + 1] = (float)Ys[i, j];
-                    positions[v * 3 + 2] = (float)Zs[i, j];
+                    if (!Finite(xs[i, j]) || !Finite(ys[i, j])) zs[i, j] = double.NaN;   // a hole
+                    positions[v * 3] = (float)xs[i, j];
+                    positions[v * 3 + 1] = (float)ys[i, j];
+                    positions[v * 3 + 2] = (float)zs[i, j];
                     Color c = ColorOf(ColorValue(i, j), zRange);
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                     if (c.A < 255) translucentColors = true;
@@ -256,11 +259,12 @@ namespace AtlasPlot.Plot3D.Plottables
                 for (int j = 0; j < nv - 1; j++)
                 {
                     int a = Vertex(i, j), b = Vertex(i + 1, j), c = Vertex(i + 1, j + 1), d = Vertex(i, j + 1);
-                    if (!Finite(Zs[i, j]) || !Finite(Zs[i + 1, j]) || !Finite(Zs[i + 1, j + 1]) || !Finite(Zs[i, j + 1])) continue;
+                    if (!Finite(zs[i, j]) || !Finite(zs[i + 1, j]) || !Finite(zs[i + 1, j + 1]) || !Finite(zs[i, j + 1])) continue;
                     if (!CellInRange(i, j)) continue;
 
                     // face normal (same orientation for every cell, so averaging is consistent)
-                    Vector3d pa = ToVec(i, j), pb = ToVec(i + 1, j), pc = ToVec(i + 1, j + 1), pd = ToVec(i, j + 1);
+                    Vector3d pa = new Vector3d(xs[i, j], ys[i, j], zs[i, j]), pb = new Vector3d(xs[i + 1, j], ys[i + 1, j], zs[i + 1, j]),
+                             pc = new Vector3d(xs[i + 1, j + 1], ys[i + 1, j + 1], zs[i + 1, j + 1]), pd = new Vector3d(xs[i, j + 1], ys[i, j + 1], zs[i, j + 1]);
                     Vector3d face = Vector3d.Cross(pc - pa, pd - pb);
                     normalSums[a] += face; normalSums[b] += face; normalSums[c] += face; normalSums[d] += face;
 
@@ -273,7 +277,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 }
             }
 
-            MergeCoincidentNormals(normalSums);
+            MergeCoincidentNormals(normalSums, xs, ys, zs);
 
             var normals = new float[n * 3];
             for (int v = 0; v < n; v++)
@@ -303,8 +307,6 @@ namespace AtlasPlot.Plot3D.Plottables
             selectionGeometryDirty = true;
         }
 
-        private Vector3d ToVec(int i, int j) { return new Vector3d(Xs[i, j], Ys[i, j], Zs[i, j]); }
-
         private static void AddEdge(HashSet<long> edges, List<uint> list, int a, int b)
         {
             long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
@@ -317,7 +319,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
@@ -369,7 +371,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 selectionGeometryDirty = false;
             }
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             rp.Graphics.Draw(selectionFill, PrimitiveKind.Triangles, mvp,
                 new DrawStyle { Color = SelectionColor.WithAlpha((byte)210), Depth = DepthMode.Disabled });
             if (SelectionEdgeStyle.CanBeRendered)
@@ -377,8 +379,9 @@ namespace AtlasPlot.Plot3D.Plottables
                     new DrawStyle { Color = SelectionEdgeStyle.Color, LineWidth = SelectionEdgeStyle.Width, Depth = DepthMode.Disabled });
         }
 
-        private static void Add(List<float> list, Coordinates3D c)
+        private void Add(List<float> list, Coordinates3D c)
         {
+            c = Axes.ToMesh(c);
             list.Add((float)c.X); list.Add((float)c.Y); list.Add((float)c.Z);
         }
 
@@ -413,7 +416,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 hoverQuad = hit.Index;
             }
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             rp.Graphics.Draw(hoverFill, PrimitiveKind.Triangles, mvp, new DrawStyle { Color = HighlightColor.WithAlpha((byte)90), Depth = DepthMode.Disabled });
             rp.Graphics.Draw(hoverEdges, PrimitiveKind.Lines, mvp, new DrawStyle { Color = HighlightColor, LineWidth = 2.5f, Depth = DepthMode.Disabled });
         }
@@ -421,7 +424,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, ModelToClip, new DrawStyle
+            rp.Graphics.Draw(edgeMesh, PrimitiveKind.Lines, MeshToClip, new DrawStyle
             {
                 Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
             });
@@ -442,32 +445,24 @@ namespace AtlasPlot.Plot3D.Plottables
             var hits = new List<HitTestResult>();
             if (Axes == null || Axes.Scene == null) return hits;
 
-            Matrix4x4 toClip = ModelToClip;
-            SceneTransform scene = Axes.Scene;
-            int nu = Nu, nv = Nv;
-            var px = new Pixel[nu * nv];
-            var depth = new double[nu * nv];
-            var ok = new bool[nu * nv];
-            for (int i = 0; i < nu; i++)
+            ProjectNodes();
+            Pixel[] px = nodePixels;
+            double[] depth = nodeDepths;
+            // the quads near the pixel: all of them in a small surface
+            int quads = QuadCount;
+            List<int> near = null;
+            if (quads >= 512)
             {
-                for (int j = 0; j < nv; j++)
-                {
-                    int v = Vertex(i, j);
-                    if (!Finite(Zs[i, j])) continue;
-                    Vector4 clip = MathUtil.Transform(new Vector4((float)Xs[i, j], (float)Ys[i, j], (float)Zs[i, j], 1f), toClip);
-                    if (clip.W <= 1e-6f) continue;
-                    ok[v] = scene.Project(toClip, Xs[i, j], Ys[i, j], Zs[i, j], out px[v]);
-                    depth[v] = clip.Z / clip.W;
-                }
+                if (quadIndex == null) quadIndex = IndexQuads();
+                near = quadIndex.Near(pixel.X, pixel.Y, 0);
             }
-
-            for (int i = 0; i < nu - 1; i++)
             {
-                for (int j = 0; j < nv - 1; j++)
+                for (int k = 0, candidates = near != null ? near.Count : quads; k < candidates; k++)
                 {
+                    int i, j;
+                    GetQuadCorner(near != null ? near[k] : k, out i, out j);
                     int a = Vertex(i, j), b = Vertex(i + 1, j), c = Vertex(i + 1, j + 1), d = Vertex(i, j + 1);
-                    if (!ok[a] || !ok[b] || !ok[c] || !ok[d] || !CellInRange(i, j)) continue;
-
+                    if (float.IsNaN(px[a].X) || float.IsNaN(px[b].X) || float.IsNaN(px[c].X) || float.IsNaN(px[d].X) || !CellInRange(i, j)) continue;
                     double w0, w1, w2;
                     int[] tri = null;
                     int triangle = 0;
@@ -482,7 +477,7 @@ namespace AtlasPlot.Plot3D.Plottables
                         w0 * p0.X + w1 * p1.X + w2 * p2.X,
                         w0 * p0.Y + w1 * p1.Y + w2 * p2.Y,
                         w0 * p0.Z + w1 * p1.Z + w2 * p2.Z);
-                    hits.Add(new HitTestResult(this, i * (nv - 1) + j, ToAxes(point), 0f, z, HitElementKind.Face)
+                    hits.Add(new HitTestResult(this, i * (Nv - 1) + j, ToAxes(point), 0f, z, HitElementKind.Face)
                     {
                         Tag = new QuadHitInfo { I = i, J = j, Triangle = triangle, W0 = w0, W1 = w1, W2 = w2 },
                     });
@@ -491,6 +486,53 @@ namespace AtlasPlot.Plot3D.Plottables
 
             hits.Sort((h1, h2) => h1.Depth.CompareTo(h2.Depth));
             return hits;
+        }
+
+        // where the nodes are on screen (NaN: nowhere), kept until the data or the view changes
+        private Pixel[] nodePixels;
+        private double[] nodeDepths;
+        private ScreenIndex quadIndex;
+        private Matrix4x4 nodesToClip;
+        private ScottPlot.PixelSize nodesSize;
+
+        private void ProjectNodes()
+        {
+            Matrix4x4 toClip = MeshToClip;
+            SceneTransform scene = Axes.Scene;
+            if (nodePixels != null && toClip == nodesToClip && scene.Size.Width == nodesSize.Width && scene.Size.Height == nodesSize.Height) return;
+            int n = Nu * Nv;
+            var pixels = new Pixel[n];
+            var depths = new double[n];
+            for (int v = 0; v < n; v++)
+            {
+                pixels[v] = new Pixel(float.NaN, float.NaN);
+                Coordinates3D p = Axes.ToMesh(NodeAt(v));
+                if (!p.AreReal) continue;
+                Vector4 clip = MathUtil.Transform(new Vector4((float)p.X, (float)p.Y, (float)p.Z, 1f), toClip);
+                if (clip.W <= 1e-6f) continue;
+                scene.Project(toClip, p.X, p.Y, p.Z, out pixels[v]);
+                depths[v] = clip.Z / clip.W;
+            }
+            nodePixels = pixels;
+            nodeDepths = depths;
+            quadIndex = null;
+            nodesToClip = toClip;
+            nodesSize = scene.Size;
+        }
+
+        private ScreenIndex IndexQuads()
+        {
+            int n = QuadCount;
+            var x0 = new float[n]; var x1 = new float[n]; var y0 = new float[n]; var y1 = new float[n];
+            for (int q = 0; q < n; q++)
+            {
+                int i, j;
+                GetQuadCorner(q, out i, out j);
+                Pixel a = nodePixels[Vertex(i, j)], b = nodePixels[Vertex(i + 1, j)], c = nodePixels[Vertex(i + 1, j + 1)], d = nodePixels[Vertex(i, j + 1)];
+                x0[q] = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X)); x1[q] = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));   // NaN stays NaN
+                y0[q] = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y)); y1[q] = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+            }
+            return new ScreenIndex(x0, x1, y0, y1, nodesSize.Width, nodesSize.Height);
         }
 
         private Coordinates3D NodeAt(int vertex) { return Node(vertex / Nv, vertex % Nv); }

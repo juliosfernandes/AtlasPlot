@@ -232,7 +232,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             for (int v = 0; v < n; v++)
             {
                 Vector4 clip = MathUtil.Transform(new Vector4(mesh.GetPosition(v), 1f), toClip);
-                if (clip.W <= 1e-6f) continue;
+                if (!(clip.W > 1e-6f)) continue;   // behind the camera, or NaN
                 float nx = clip.X / clip.W, ny = clip.Y / clip.W;
                 pixels[v] = new Pixel(vpX + (nx + 1f) * 0.5f * vpW, vpY + (1f - ny) * 0.5f * vpH);
                 depths[v] = clip.Z / clip.W;
@@ -270,7 +270,8 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                         List<Plane3> planes;
                         if (cuts != null && cuts.TryGetValue(e, out planes))
                         {
-                            EmitPieces(mesh, triangles, e, a, b, c, c0, c1, c2, planes, toClip, bias, layer, meshId);
+                            EmitPieces(mesh, triangles, e, a, b, c, c0, c1, c2, planes, toClip, bias, layer,
+                                       mesh.TrianglesPerPart > 0 ? meshId + e / 3 / mesh.TrianglesPerPart : meshId);
                             continue;
                         }
                         Primitive2D q = Rent();
@@ -287,7 +288,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
                         q.Z0 = (float)depths[a];
                         q.Z1 = (float)depths[b];
                         q.Z2 = (float)depths[c];
-                        q.MeshId = meshId;
+                        q.MeshId = mesh.TrianglesPerPart > 0 && meshId >= 0 ? meshId + e / 3 / mesh.TrianglesPerPart : meshId;
                         q.HasVertexDepth = true;
                         q.Layer = layer;
                         Add(q);
@@ -492,14 +493,16 @@ namespace AtlasPlot.Plot3D.Rendering.Software
             foreach (var k in new List<PairKey>(pairCache.Keys)) if (!usedPairs.Contains(k)) pairCache.Remove(k);
             stats.SearchMilliseconds = watch.Elapsed.TotalMilliseconds;
 
+            int id = 0;
             for (int i = 0; i < pending.Count; i++)
             {
                 var p = pending[i];
                 if (p.Cuts != null) stats.SplitTriangles += p.Cuts.Count;
                 emitZOrder = p.ZOrder;
-                Emit(p.Mesh, PrimitiveKind.Triangles, p.ToClip, p.Style, p.Layer, p.Triangles, p.Cuts, i);
+                Emit(p.Mesh, PrimitiveKind.Triangles, p.ToClip, p.Style, p.Layer, p.Triangles, p.Cuts, id);
+                id += p.Mesh.TrianglesPerPart > 0 ? p.Mesh.ElementCount / 3 / p.Mesh.TrianglesPerPart + 1 : 1;
             }
-            meshesInFrame = pending.Count;
+            meshesInFrame = id;
             stats.TotalMilliseconds = watch.Elapsed.TotalMilliseconds;
             pending.Clear();
         }

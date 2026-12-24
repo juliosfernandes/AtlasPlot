@@ -31,6 +31,25 @@ lines, as MATLAB's `plotyy`: when the axes scale to their data, both get nice li
 intervals.
 See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([3D: Quickstart](cookbook/3d-quickstart.md) and the pages after it).
 
+## Logarithmic axes and dates
+
+A 3D axis has a `Scale`: `axes.Plot.Axes.XAxis.Scale = AxisScaleType.Log10` gives each power of ten the same room. The
+data, the limits and the hit tests stay in the units of the data; values of zero or less are not drawn. For dates, use
+the numbers of `DateTime.ToOADate` and give the axis a `DateTimeAutomatic` tick generator. Recipes:
+[Logarithmic axes](cookbook/3d-axes.md#3d-axes-logarithmic-axes), [Dates on an axis](cookbook/3d-axes.md#3d-axes-date-axis).
+
+In 2D, ScottPlot plots the logarithms of the values and labels the ticks with the powers they stand for, and has
+`DateTimeTicksBottom()` for dates. Recipes: [Logarithmic axis](cookbook/2d-plots.md#2d-plots-logarithmic),
+[Dates on the X axis](cookbook/2d-plots.md#2d-plots-dates).
+
+## Coordinates far from zero
+
+Coordinates are `double`. Graphics cards, and the meshes made for them, use single precision, which has steps of half
+a meter at the coordinates of a map and of two minutes at a time in seconds since 1970. So the meshes of a 3D axes are
+measured from an origin near its limits, and are as precise there as near zero
+([recipe](cookbook/3d-axes.md#3d-axes-large-coordinates)). A plottable of your own gets the same, and logarithmic axes
+too, by building its meshes with `Axes.ToMesh(coordinates)` and drawing them with `MeshToClip`.
+
 ## ScottPlot and AtlasPlot names
 
 Some basic types exist in both libraries: `Color`, `Pixel`, `PixelRect`, `Alignment`, `LineStyle`, `MarkerShape` and
@@ -40,6 +59,7 @@ one a name means with an alias, such as `using Color = AtlasPlot.Color;`.
 
 | matplotlib | AtlasPlot |
 |---|---|
+| `ax.set_xscale("log")` (3D) | `axes.Plot.Axes.XAxis.Scale = AxisScaleType.Log10` |
 | `add_subplot(projection='polar')` | 2D axes, polar coordinate system |
 | `add_subplot(projection='3d')` | 3D axes |
 | `ax.set_xscale('log')` | axis scale |

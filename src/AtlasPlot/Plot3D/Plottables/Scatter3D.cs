@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using AtlasPlot.Plot3D.Rendering;
 using Color = ScottPlot.Color;
@@ -66,15 +67,73 @@ namespace AtlasPlot.Plot3D.Plottables
             set { LineStyle.Color = value; MarkerColor = value; }
         }
 
-        /// <summary>If set, points and line are colored by their Z value.</summary>
+        /// <summary>If set, points and line are colored by <see cref="ColorValues"/>, or by their Z value without them.</summary>
         public IColormap Colormap
         {
             get { return colormap; }
             set { colormap = value; Invalidate(); }
         }
 
+        private double[] colorValues;
+        private CoordinateRange? colormapRange;
+        private Color[] pointColors;
+        private float[] pointSizes;
+
+        /// <summary>
+        /// A value per point for the <see cref="Colormap"/>, a fourth variable besides X, Y and Z (null: Z). Setting it without
+        /// a colormap sets Viridis.
+        /// </summary>
+        public double[] ColorValues
+        {
+            get { return colorValues; }
+            set
+            {
+                CheckLength(value);
+                colorValues = value;
+                if (value != null && colormap == null) colormap = new ScottPlot.Colormaps.Viridis();
+                Invalidate();
+            }
+        }
+
+        /// <summary>The range of values mapped onto the colormap (null: the range of the data).</summary>
+        public CoordinateRange? ColormapRange
+        {
+            get { return colormapRange; }
+            set { colormapRange = value; Invalidate(); }
+        }
+
+        /// <summary>A color per point, instead of the colormap and <see cref="MarkerColor"/> (null: none). The line takes them too.</summary>
+        public Color[] PointColors
+        {
+            get { return pointColors; }
+            set { CheckLength(value); pointColors = value; Invalidate(); }
+        }
+
+        /// <summary>
+        /// The diameter of the marker of each point, in pixels, instead of <see cref="MarkerSize"/> (null: that one for all).
+        /// Sizes are drawn to the nearest half pixel; points of size 0 have no marker.
+        /// </summary>
+        public float[] PointSizes
+        {
+            get { return pointSizes; }
+            set { CheckLength(value); pointSizes = value; Invalidate(); }
+        }
+
+        private void CheckLength(System.Array values)
+        {
+            if (values != null && values.Length != Xs.Length) throw new ArgumentException("one value per point is required");
+        }
+
+        private bool HasPointColors { get { return pointColors != null || colormap != null; } }
+
+        private Color ColorAt(int index, CoordinateRange range)
+        {
+            if (pointColors != null) return pointColors[index];
+            return colormap.ColorAt(range.Normalize((colorValues ?? Zs)[index])).WithAlpha(MarkerColor.A);
+        }
+
         /// <inheritdoc/>
-        public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.GetColor().A < 255; } }
+        public bool IsTransparent { get { return LineStyle.Color.A < 255 || MarkerStyle.GetColor().A < 255 || translucentPoints; } }
 
         /// <summary>Replaces the points (the arrays are used, not copied).</summary>
         public void SetData(double[] xs, double[] ys, double[] zs)
@@ -83,6 +142,10 @@ namespace AtlasPlot.Plot3D.Plottables
             if (xs.Length != ys.Length || xs.Length != zs.Length)
                 throw new ArgumentException("xs, ys and zs must have the same length");
             Xs = xs; Ys = ys; Zs = zs;
+            // what was given per point no longer fits another number of them
+            if (colorValues != null && colorValues.Length != xs.Length) colorValues = null;
+            if (pointColors != null && pointColors.Length != xs.Length) pointColors = null;
+            if (pointSizes != null && pointSizes.Length != xs.Length) pointSizes = null;
             ClearSelection();
             Invalidate();
         }
@@ -90,8 +153,9 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <inheritdoc/>
         public CoordinateRange GetColorRange()
         {
+            if (colormapRange.HasValue) return colormapRange.Value;
             var range = CoordinateRange.NoLimits;
-            foreach (double z in Zs) range = range.Including(z);
+            foreach (double z in colorValues ?? Zs) range = range.Including(z);
             return range;
         }
 
@@ -99,7 +163,7 @@ namespace AtlasPlot.Plot3D.Plottables
         public override AxisLimits3D GetAxisLimits()
         {
             var limits = AxisLimits3D.NoLimits;
-            for (int i = 0; i < Xs.Length; i++) limits = limits.Expanded(Xs[i], Ys[i], Zs[i]);
+            for (int i = 0; i < Xs.Length; i++) limits = Include(limits, Xs[i], Ys[i], Zs[i]);
             return ToAxes(limits);   // the data is in the body frame
         }
 
@@ -115,7 +179,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>
         /// The first point drawn, or null for the first one. With <see cref="MaxRenderIndex"/> it draws only a part of
         /// the points without changing the data, as ScottPlot's signal plots do: a path that grows in an animation (the
-        /// trajectory up to where the plane is), a window that slides along a long record. The points left out are not
+        /// part already traveled), a window that slides along a long record. The points left out are not
         /// hit or selected, the colormap keeps the range of all the data, and so do the axes.
         /// </summary>
         public int? MinRenderIndex { get { return minRenderIndex; } set { if (minRenderIndex != value) { minRenderIndex = value; Invalidate(); } } }
@@ -149,26 +213,63 @@ namespace AtlasPlot.Plot3D.Plottables
             var positions = new float[n * 3];
             for (int i = 0; i < n; i++)
             {
-                positions[i * 3] = (float)Xs[first + i];
-                positions[i * 3 + 1] = (float)Ys[first + i];
-                positions[i * 3 + 2] = (float)Zs[first + i];
+                Coordinates3D p = Axes.ToMesh(new Coordinates3D(Xs[first + i], Ys[first + i], Zs[first + i]));
+                positions[i * 3] = (float)p.X;
+                positions[i * 3 + 1] = (float)p.Y;
+                positions[i * 3 + 2] = (float)p.Z;
             }
 
             float[] colors = null;
-            if (colormap != null)
+            translucentPoints = false;
+            if (HasPointColors)
             {
-                var zRange = CoordinateRange.NoLimits;
-                foreach (double z in Zs) zRange = zRange.Including(z);
+                CoordinateRange range = GetColorRange();
                 colors = new float[n * 4];
                 for (int i = 0; i < n; i++)
                 {
-                    Vector4 c = colormap.ColorAt(zRange.Normalize(Zs[first + i])).WithAlpha(MarkerColor.A).ToVector4();
+                    Color color = ColorAt(first + i, range);
+                    if (pointColors != null && color.A < 255) translucentPoints = true;
+                    Vector4 c = color.ToVector4();
                     colors[i * 4] = c.X; colors[i * 4 + 1] = c.Y; colors[i * 4 + 2] = c.Z; colors[i * 4 + 3] = c.W;
                 }
             }
 
             mesh.Set(positions, colors);
+            BuildSizes(positions, colors, first, n);
         }
+
+        // the backends draw the points of a mesh in one size: a mesh for each size there is
+        private void BuildSizes(float[] positions, float[] colors, int first, int n)
+        {
+            foreach (MeshData m in sizeMeshes.Values) m.Release();
+            sizeMeshes.Clear();
+            if (pointSizes == null) return;
+            var groups = new SortedDictionary<float, List<int>>();
+            for (int i = 0; i < n; i++)
+            {
+                float size = (float)Math.Round(pointSizes[first + i] * 2) / 2;
+                if (!(size > 0) || float.IsInfinity(size)) continue;
+                List<int> group;
+                if (!groups.TryGetValue(size, out group)) groups[size] = group = new List<int>();
+                group.Add(i);
+            }
+            foreach (KeyValuePair<float, List<int>> g in groups)
+            {
+                var p = new float[g.Value.Count * 3];
+                float[] c = colors != null ? new float[g.Value.Count * 4] : null;
+                for (int k = 0; k < g.Value.Count; k++)
+                {
+                    Array.Copy(positions, g.Value[k] * 3, p, k * 3, 3);
+                    if (c != null) Array.Copy(colors, g.Value[k] * 4, c, k * 4, 4);
+                }
+                var m = new MeshData();
+                m.Set(p, c);
+                sizeMeshes[g.Key] = m;
+            }
+        }
+
+        private readonly SortedDictionary<float, MeshData> sizeMeshes = new SortedDictionary<float, MeshData>();
+        private bool translucentPoints;
 
         /// <inheritdoc/>
         public override void Render(RenderPack rp)
@@ -176,7 +277,7 @@ namespace AtlasPlot.Plot3D.Plottables
             if (DrawnCount == 0) return;
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             if (LineStyle.CanBeRendered && DrawnCount > 1)
@@ -184,7 +285,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 // with a colormap the line follows the vertex colors, otherwise it uses LineColor
                 rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
                 {
-                    Color = colormap != null ? (Color?)null : LineColor,
+                    Color = HasPointColors ? (Color?)null : LineColor,
                     LineWidth = LineWidth,
                     Depth = depth,
                 });
@@ -192,23 +293,29 @@ namespace AtlasPlot.Plot3D.Plottables
 
             if (MarkerStyle.CanBeRendered())
             {
-                rp.Graphics.Draw(mesh, PrimitiveKind.Points, mvp, new DrawStyle
-                {
-                    Color = colormap != null ? (Color?)null : MarkerColor,
-                    PointSize = MarkerSize,
-                    PointShape = MarkerStyle.Shape,
-                    PointLineWidth = MarkerStyle.LineWidth,
-                    Depth = depth,
-                });
+                if (pointSizes == null) DrawMarkers(rp, mesh, MarkerSize, mvp, depth);
+                else foreach (KeyValuePair<float, MeshData> m in sizeMeshes) DrawMarkers(rp, m.Value, m.Key, mvp, depth);
             }
 
             RenderInteractionOverlays(rp);
         }
 
+        private void DrawMarkers(RenderPack rp, MeshData points, float size, Matrix4x4 mvp, DepthMode depth)
+        {
+            rp.Graphics.Draw(points, PrimitiveKind.Points, mvp, new DrawStyle
+            {
+                Color = HasPointColors ? (Color?)null : MarkerColor,
+                PointSize = size,
+                PointShape = MarkerStyle.Shape,
+                PointLineWidth = MarkerStyle.LineWidth,
+                Depth = depth,
+            });
+        }
+
         /// <summary>Whole-object hover: the line and markers redrawn thicker in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             if (DrawnCount > 1)
                 rp.Graphics.Draw(mesh, PrimitiveKind.LineStrip, mvp, new DrawStyle
                 {
@@ -244,6 +351,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             base.ReleaseGpuResources();
             mesh.Release();
+            foreach (MeshData m in sizeMeshes.Values) m.Release();
         }
     }
 }

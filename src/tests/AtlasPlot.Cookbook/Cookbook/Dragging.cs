@@ -9,7 +9,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(6, "dragging", "Dragging", "Plottables that implement IDraggable can be moved with a left drag that starts on them; elsewhere the left drag still zooms. Each plottable decides what a drag moves; Scatter2D moves a point or all of its points, as DragMode says.")]
+    [CookbookCategory(7, "dragging", "Dragging", "Plottables that implement IDraggable can be moved with a left drag that starts on them; elsewhere the left drag still zooms. Each plottable decides what a drag moves; Scatter2D moves a point or all of its points, as DragMode says.")]
     public static class Dragging
     {
         [Recipe("Drag a point", "With DragMode.Item a left drag on a point moves that point (its values in Xs and Ys change). The Dragged event follows the drag.", Svg = true)]

@@ -12,7 +12,7 @@ using Palette = ScottPlot.Palette;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(22, "3d-colors", "3D: Colormaps and palettes", "The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.")]
+    [CookbookCategory(24, "3d-colors", "3D: Colormaps and palettes", "The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.")]
     public static class ColorsAndPalettes
     {
         [Recipe("Sequential colormaps", "Low to high in one direction: the right choice for most data. Viridis (the default), Plasma, Inferno and Magma are perceptually uniform; the others come from cmocean.")]

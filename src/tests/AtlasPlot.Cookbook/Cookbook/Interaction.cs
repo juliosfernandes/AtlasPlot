@@ -12,7 +12,7 @@ namespace AtlasPlot.Cookbook.Pages
 {
     // These recipes feed mouse actions to the figure's UserInputProcessor by hand, as a control does, so the docs can
     // show each step. In an application the control (FigureControl) owns the processor and passes it the real mouse.
-    [CookbookCategory(4, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.")]
+    [CookbookCategory(5, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.")]
     public static class Interaction
     {
         [Recipe("Zoom rectangle", "Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.")]

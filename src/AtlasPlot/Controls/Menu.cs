@@ -6,7 +6,6 @@ using AtlasPlot.Skia;
 using SkiaSharp;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -30,7 +29,6 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The titles, each with the items of its menu.</summary>
-        [Content]
         public List<MenuItem> Items { get; private set; }
 
         /// <summary>

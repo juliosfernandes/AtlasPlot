@@ -6,7 +6,7 @@ using AtlasPlot.Plottables;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(7, "hit-tests", "Hit tests", "A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag where the plottable keeps anything else, such as which part was hit. It is the same in 2D and 3D, reaches the plottable when it is selected, dragged or highlighted, and reaches your code in the interaction events (e.Hit, menu.Hit).")]
+    [CookbookCategory(8, "hit-tests", "Hit tests", "A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag where the plottable keeps anything else, such as which part was hit. It is the same in 2D and 3D, reaches the plottable when it is selected, dragged or highlighted, and reaches your code in the interaction events (e.Hit, menu.Hit).")]
     public static class HitTests
     {
         [Recipe("Drag the parts of a plottable", "HandleRectangle (an example plottable in the cookbook) puts the part under the mouse in the hit's Tag: a corner or the body. Dragging a corner resizes the rectangle, dragging the body moves it, and the part under the mouse is highlighted.", Svg = true)]

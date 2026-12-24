@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Color = ScottPlot.Color;
-using AtlasPlot.Xml;
 
 namespace AtlasPlot.Controls
 {
@@ -47,7 +46,6 @@ namespace AtlasPlot.Controls
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>The child nodes (in a <see cref="TreeView"/>).</summary>
-        [Content]
         public List<ViewItem> Items { get; private set; } = new List<ViewItem>();
 
         /// <summary>True when its children are shown (in a <see cref="TreeView"/>).</summary>
@@ -105,7 +103,6 @@ namespace AtlasPlot.Controls
         public ListBoxItem(string content = null, params string[] values) : base(content, values) { }
 
         /// <summary>The text (<see cref="ViewItem.Text"/>).</summary>
-        [Content]
         public string Content { get { return Text; } set { Text = value; } }
     }
 

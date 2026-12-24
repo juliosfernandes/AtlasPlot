@@ -79,6 +79,7 @@
     <Compile Include="Cookbook3D\AxesAndCamera.cs" />
     <Compile Include="Cookbook3D\ColorsAndPalettes.cs" />
     <Compile Include="Cookbook3D\Expressions.cs" />
+    <Compile Include="Cookbook3D\Fields.cs" />
     <Compile Include="Cookbook3D\Games.cs" />
     <Compile Include="Cookbook3D\Lighting.cs" />
     <Compile Include="Cookbook3D\MouseAndKeyboard.cs" />
@@ -100,6 +101,7 @@
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
     <Compile Include="Cookbook\PlotControls.cs" />
+    <Compile Include="Cookbook\Plots2D.cs" />
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
     <Compile Include="Cookbook\Ribbon.cs" />

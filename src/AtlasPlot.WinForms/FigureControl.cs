@@ -995,13 +995,7 @@ namespace AtlasPlot.WinForms
         {
             Size size = ToFigure(surface.ClientSize);
             int w = Math.Max(1, size.Width), h = Math.Max(1, size.Height);
-            switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
-            {
-                case ".svg": Figure.SaveSvg(path, w, h); break;
-                case ".pdf": Figure.SavePdf(path, w, h); break;
-                case ".jpg": case ".jpeg": Figure.SaveJpeg(path, w, h); break;
-                default: Figure.SavePng(path, w, h); break;
-            }
+            host.SaveImage(path, w, h);
         }
 
         /// <summary>Copies the figure to the clipboard as an image, at the control's size at 100%.</summary>

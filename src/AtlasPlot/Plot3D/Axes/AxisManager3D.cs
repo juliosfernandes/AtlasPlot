@@ -237,14 +237,18 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>Half-extents in world units of the primary axes box (smaller than <see cref="BoxAspect"/> with EqualScale).</summary>
+        // decades on a logarithmic axis
+        private static double SpanOf(IAxis3D axis) { return axis.Scale == AxisScaleType.Linear ? axis.Max - axis.Min : axis.ToMesh(axis.Max) - axis.ToMesh(axis.Min); }
+
         internal Vector3 GetWorldHalfExtents()
         {
             if (!EqualScale) return BoxAspect;
             AxisLimits3D l = GetLimits();
             if (!l.IsReal) return BoxAspect;
             Vector3 k = axisScale;
-            double s = System.Math.Min(2 * BoxAspect.X / (l.XSpan * k.X), System.Math.Min(2 * BoxAspect.Y / (l.YSpan * k.Y), 2 * BoxAspect.Z / (l.ZSpan * k.Z)));
-            return new Vector3((float)(s * k.X * l.XSpan / 2), (float)(s * k.Y * l.YSpan / 2), (float)(s * k.Z * l.ZSpan / 2));
+            double sx = SpanOf(XAxis), sy = SpanOf(YAxis), sz = SpanOf(ZAxis);
+            double s = System.Math.Min(2 * BoxAspect.X / (sx * k.X), System.Math.Min(2 * BoxAspect.Y / (sy * k.Y), 2 * BoxAspect.Z / (sz * k.Z)));
+            return new Vector3((float)(s * k.X * sx / 2), (float)(s * k.Y * sy / 2), (float)(s * k.Z * sz / 2));
         }
 
         /// <summary>Panels drawn by the RenderPanels action, with the primary axes.</summary>

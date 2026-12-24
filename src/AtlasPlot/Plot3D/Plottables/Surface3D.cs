@@ -24,7 +24,9 @@ namespace AtlasPlot.Plot3D.Plottables
     {
         private readonly MeshData wireMesh = new MeshData();
         private readonly MeshData markerMesh = new MeshData();
+        private readonly MeshData contourMesh = new MeshData();
         private int markerEvery = 1;
+        private double[] contourLevels;
 
         /// <summary>The surface zs[i, j] over (xs[i], ys[j]).</summary>
         public Surface3D(double[] xs, double[] ys, double[,] zs)
@@ -46,6 +48,24 @@ namespace AtlasPlot.Plot3D.Plottables
             get { return markerEvery; }
             set { markerEvery = Math.Max(1, value); Invalidate(); }
         }
+
+        /// <summary>
+        /// The heights at which contour lines are drawn on the surface; null (the default) draws none. For contours apart from
+        /// a surface, see <see cref="Contour3D"/>.
+        /// </summary>
+        public double[] ContourLevels
+        {
+            get { return contourLevels; }
+            set { contourLevels = value; Invalidate(); }
+        }
+
+        /// <summary>Draws contour lines on the surface at about <paramref name="count"/> round heights (see <see cref="ContourLevels"/>).</summary>
+        public void ShowContours(int count = 10) { ContourLevels = ContourLines.Levels(GetColorRange(), count); }
+
+        /// <summary>The contour lines of <see cref="ContourLevels"/>. Width in screen pixels.</summary>
+        public LineStyle ContourLineStyle { get; } = new LineStyle { Color = new Color(0, 0, 0, 170), Width = 1.2f };
+
+        private bool HasContours { get { return contourLevels != null && ContourLineStyle.CanBeRendered && !contourMesh.IsEmpty; } }
 
         /// <summary>Replaces the grid (the arrays are used, not copied).</summary>
         public void SetData(double[] xs, double[] ys, double[,] zs)
@@ -76,7 +96,7 @@ namespace AtlasPlot.Plot3D.Plottables
             var limits = AxisLimits3D.NoLimits;
             for (int i = 0; i < Xs.Length; i++)
                 for (int j = 0; j < Ys.Length; j++)
-                    limits = limits.Expanded(Xs[i], Ys[j], Zs[i, j]);
+                    limits = Include(limits, Xs[i], Ys[j], Zs[i, j]);
             return ToAxes(limits);   // the data is in the body frame
         }
 
@@ -95,6 +115,8 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             translucentColors = false;
             int nx = Xs.Length, ny = Ys.Length;
+            double[] xs = ToMesh(Axes.XAxis, Xs), ys = ToMesh(Axes.YAxis, Ys);
+            double[,] zs = ToMesh(Axes.ZAxis, Zs);
 
             CoordinateRange range;
             if (ColormapRange.HasValue) range = ColormapRange.Value;
@@ -118,14 +140,16 @@ namespace AtlasPlot.Plot3D.Plottables
                     double z = Zs[i, j];
 
                     // data-space normal from central differences: n = (-dz/dx, -dz/dy, 1)
-                    double dzdx = (Zs[i1, j] - Zs[i0, j]) / (Xs[i1] - Xs[i0]);
-                    double dzdy = (Zs[i, j1] - Zs[i, j0]) / (Ys[j1] - Ys[j0]);
+                    double dzdx = (zs[i1, j] - zs[i0, j]) / (xs[i1] - xs[i0]);
+                    double dzdy = (zs[i, j1] - zs[i, j0]) / (ys[j1] - ys[j0]);
                     var n = new Vector3d(-dzdx, -dzdy, 1.0);
                     n = Finite(n.X) && Finite(n.Y) ? n.Normalized() : Vector3d.UnitZ;
 
                     Color c = SolidColor ?? Colormap.ColorAt(range.Normalize(z));
 
-                    positions[v * 3] = (float)Xs[i]; positions[v * 3 + 1] = (float)Ys[j]; positions[v * 3 + 2] = Finite(z) ? (float)z : 0f;
+                    if (!Finite(xs[i]) || !Finite(ys[j])) zs[i, j] = double.NaN;   // what a logarithmic axis cannot show is a hole
+                    bool hole = !Finite(zs[i, j]);
+                    positions[v * 3] = hole ? 0f : (float)xs[i]; positions[v * 3 + 1] = hole ? 0f : (float)ys[j]; positions[v * 3 + 2] = hole ? 0f : (float)zs[i, j];
                     normals[v * 3] = (float)n.X; normals[v * 3 + 1] = (float)n.Y; normals[v * 3 + 2] = (float)n.Z;
                     colors[v * 4] = c.R / 255f; colors[v * 4 + 1] = c.G / 255f; colors[v * 4 + 2] = c.B / 255f; colors[v * 4 + 3] = c.A / 255f;
                     if (c.A < 255) translucentColors = true;
@@ -141,15 +165,15 @@ namespace AtlasPlot.Plot3D.Plottables
                     uint a = (uint)(i * ny + j);
                     uint b = (uint)((i + 1) * ny + j);
                     uint d = (uint)(i * ny + j + 1);
-                    bool za = Finite(Zs[i, j]) && NodeInRange(i, j);
+                    bool za = Finite(zs[i, j]) && NodeInRange(i, j);
 
-                    if (i < nx - 1 && za && Finite(Zs[i + 1, j]) && NodeInRange(i + 1, j)) { lines.Add(a); lines.Add(b); }
-                    if (j < ny - 1 && za && Finite(Zs[i, j + 1]) && NodeInRange(i, j + 1)) { lines.Add(a); lines.Add(d); }
+                    if (i < nx - 1 && za && Finite(zs[i + 1, j]) && NodeInRange(i + 1, j)) { lines.Add(a); lines.Add(b); }
+                    if (j < ny - 1 && za && Finite(zs[i, j + 1]) && NodeInRange(i, j + 1)) { lines.Add(a); lines.Add(d); }
 
                     if (i < nx - 1 && j < ny - 1 && CellInRange(i, j))
                     {
                         uint c = (uint)((i + 1) * ny + j + 1);
-                        if (za && Finite(Zs[i + 1, j]) && Finite(Zs[i + 1, j + 1]) && Finite(Zs[i, j + 1]))
+                        if (za && Finite(zs[i + 1, j]) && Finite(zs[i + 1, j + 1]) && Finite(zs[i, j + 1]))
                         {
                             triangles.Add(a); triangles.Add(b); triangles.Add(c);
                             triangles.Add(a); triangles.Add(c); triangles.Add(d);
@@ -167,7 +191,7 @@ namespace AtlasPlot.Plot3D.Plottables
             {
                 for (int j = 0; j < ny; j += markerEvery)
                 {
-                    if (!Finite(Zs[i, j]) || !NodeInRange(i, j)) continue;
+                    if (!Finite(zs[i, j]) || !NodeInRange(i, j)) continue;
                     int v = i * ny + j;
                     for (int c = 0; c < 3; c++) markerPositions.Add(positions[v * 3 + c]);
                     for (int c = 0; c < 4; c++) markerColors.Add(colors[v * 4 + c]);
@@ -175,6 +199,18 @@ namespace AtlasPlot.Plot3D.Plottables
             }
             markerMesh.Set(markerPositions.ToArray(), markerColors.ToArray());
             wireMesh.Set(positions, null, null, lines.ToArray());
+
+            var contours = new List<float>();
+            if (contourLevels != null)
+            {
+                double[] at = ToMesh(Axes.ZAxis, contourLevels);
+                ContourLines.Find(xs, ys, zs, at, CellInRange, (k, x0, y0, x1, y1) =>
+                {
+                    contours.Add((float)x0); contours.Add((float)y0); contours.Add((float)at[k]);
+                    contours.Add((float)x1); contours.Add((float)y1); contours.Add((float)at[k]);
+                });
+            }
+            contourMesh.Set(contours.ToArray());
         }
 
         /// <inheritdoc/>
@@ -182,7 +218,7 @@ namespace AtlasPlot.Plot3D.Plottables
         {
             Prepare(rp); // no-op unless the data changed
 
-            var mvp = ModelToClip;
+            var mvp = MeshToClip;
             var depth = IsTransparent ? DepthMode.ReadOnly : DepthMode.Normal;
 
             rp.Graphics.Draw(fillMesh, PrimitiveKind.Triangles, mvp, new DrawStyle
@@ -195,7 +231,7 @@ namespace AtlasPlot.Plot3D.Plottables
                 Ambient = Ambient,
                 Opacity = Opacity,
                 Depth = depth,
-                PushBack = GetHover(rp) != null || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered(), // keep lines/markers on top of the fill
+                PushBack = GetHover(rp) != null || HasContours || EdgeLineStyle.CanBeRendered || MarkerStyle.CanBeRendered(), // keep lines/markers on top of the fill
             });
 
             if (EdgeLineStyle.CanBeRendered)
@@ -208,6 +244,12 @@ namespace AtlasPlot.Plot3D.Plottables
                     Depth = depth,
                 });
             }
+
+            if (HasContours)
+                rp.Graphics.Draw(contourMesh, PrimitiveKind.Lines, mvp, new DrawStyle
+                {
+                    Color = ContourLineStyle.Color, LineWidth = ContourLineStyle.Width, Opacity = Opacity, Depth = depth,
+                });
 
             if (MarkerStyle.CanBeRendered())
             {
@@ -231,7 +273,7 @@ namespace AtlasPlot.Plot3D.Plottables
         /// <summary>Whole-object hover: every edge redrawn in <see cref="Plottable3DBase.HighlightColor"/>.</summary>
         protected override void RenderPlottableHighlight(RenderPack rp, HitTestResult hit)
         {
-            rp.Graphics.Draw(wireMesh, PrimitiveKind.Lines, ModelToClip, new DrawStyle
+            rp.Graphics.Draw(wireMesh, PrimitiveKind.Lines, MeshToClip, new DrawStyle
             {
                 Color = HighlightColor, LineWidth = 1.5f, Depth = DepthMode.Normal,
             });
@@ -249,6 +291,7 @@ namespace AtlasPlot.Plot3D.Plottables
             base.ReleaseGpuResources();
             fillMesh.Release();
             wireMesh.Release();
+            contourMesh.Release();
             markerMesh.Release();
         }
     }

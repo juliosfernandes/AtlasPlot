@@ -16,6 +16,14 @@ namespace AtlasPlot.Plot3D
     /// </remarks>
     public class Transform3D
     {
+        /// <summary>This transform and its parents in double precision.</summary>
+        internal Affine3D ToAffine()
+        {
+            Affine3D a = Affine3D.Create(Pivot, scale, Rotation, Translation);
+            for (var t = parent; t != null; t = t.parent) a = a.Then(Affine3D.Create(t.Pivot, t.scale, t.Rotation, t.Translation));
+            return a;
+        }
+
         private Transform3D parent;
         private Vector3 scale = Vector3.One;
 
@@ -107,33 +115,30 @@ namespace AtlasPlot.Plot3D
         public Coordinates3D Apply(Coordinates3D point)
         {
             if (IsIdentity) return point;
-            Vector3 p = Vector3.Transform(new Vector3((float)point.X, (float)point.Y, (float)point.Z), Matrix);
-            return new Coordinates3D(p.X, p.Y, p.Z);
+            return ToAffine().Apply(point);
         }
 
         /// <summary>Converts a point in data units on the axes back to the body frame.</summary>
         public Coordinates3D ApplyInverse(Coordinates3D point)
         {
             if (IsIdentity) return point;
-            Matrix4x4 inverse;
-            if (!Matrix4x4.Invert(Matrix, out inverse)) return point;
-            Vector3 p = Vector3.Transform(new Vector3((float)point.X, (float)point.Y, (float)point.Z), inverse);
-            return new Coordinates3D(p.X, p.Y, p.Z);
+            Affine3D inverse;
+            return ToAffine().TryInvert(out inverse) ? inverse.Apply(point) : point;
         }
 
         /// <summary>Limits of the body-frame box <paramref name="limits"/> once transformed (all 8 corners).</summary>
         public AxisLimits3D Apply(AxisLimits3D limits)
         {
             if (!limits.IsReal || IsIdentity) return limits;
-            Matrix4x4 m = Matrix;
+            Affine3D m = ToAffine();
             var result = AxisLimits3D.NoLimits;
             for (int k = 0; k < 8; k++)
             {
-                var corner = new Vector3(
-                    (float)((k & 1) == 0 ? limits.XMin : limits.XMax),
-                    (float)((k & 2) == 0 ? limits.YMin : limits.YMax),
-                    (float)((k & 4) == 0 ? limits.ZMin : limits.ZMax));
-                Vector3 p = Vector3.Transform(corner, m);
+                var corner = new Vector3d(
+                    (k & 1) == 0 ? limits.XMin : limits.XMax,
+                    (k & 2) == 0 ? limits.YMin : limits.YMax,
+                    (k & 4) == 0 ? limits.ZMin : limits.ZMax);
+                Vector3d p = m.Apply(corner);
                 result = result.Expanded(p.X, p.Y, p.Z);
             }
             return result;

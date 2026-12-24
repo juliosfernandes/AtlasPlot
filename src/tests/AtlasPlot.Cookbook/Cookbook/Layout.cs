@@ -7,7 +7,7 @@ using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(2, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
+    [CookbookCategory(3, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
     public static class Layout
     {
         [Recipe("A grid of subplots", "Subplots(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].", Svg = true)]
