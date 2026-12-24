@@ -27,7 +27,8 @@ namespace AtlasPlot.Skia
             {
                 if (Environment.OSVersion.Platform != PlatformID.Win32NT) return true;
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                if (File.Exists(Path.Combine(baseDir, "libSkiaSharp.dll"))) return true;
+                // the folder of the process first, even with a libSkiaSharp.dll next to the program: the .NET SDK puts the 32-bit
+                // one there for .NET Framework, whatever the process will be
                 // PROCESSOR_ARCHITECTURE describes the process (ARM64, AMD64 or x86); RuntimeInformation is not in 4.6.1
                 string cpu = Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "";
                 string arch = cpu.Equals("ARM64", StringComparison.OrdinalIgnoreCase) ? "arm64"
