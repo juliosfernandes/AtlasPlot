@@ -65,11 +65,12 @@ jobs:
           $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--selftest", "$PWD\designer-selftest.txt", "$PWD\designer.png" -Wait -PassThru
           Get-Content designer-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the designer self-test failed" }
-          # the pictures of docs/designer.md, made from the example view (checked in docs/images/designer)
+          # the pictures of docs/designer.md, made from the example view
           $s = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", "$PWD\src\examples\AtlasPlot.Examples.Designer\Views\SettingsView.Designer.cs", "$PWD\designer-shots", "saveButton" -Wait -PassThru
           if ($s.ExitCode -ne 0) { throw "the pictures of the designer failed" }
           $e = Start-Process src/examples/AtlasPlot.Examples.Designer/bin/Release/AtlasPlot.Examples.Designer.exe -ArgumentList "--selftest", "$PWD\designer-shots\designer-running.png" -Wait -PassThru
           if ($e.ExitCode -ne 0) { throw "the designer example failed" }
+          Copy-Item designer-shots/designer-*.png docs/images/designer -Force
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
         shell: pwsh
