@@ -124,7 +124,7 @@ When there is not room for every group, the ribbon shrinks them one step at a ti
 Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var ribbon = new Ribbon();
-figure.Add(ribbon, AnchorPlacement.TopLeft(230, 125, 10));   // 230 pixels on any screen
+figure.Add(ribbon, AnchorPlacement.TopLeft(230, ribbon.DesiredSize.Height, 10));   // 230 pixels on any screen
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
@@ -162,7 +162,7 @@ When even folded the groups do not fit, those on the right go behind a » button
 Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var ribbon = new Ribbon();
-figure.Add(ribbon, AnchorPlacement.TopLeft(150, 125, 10));
+figure.Add(ribbon, AnchorPlacement.TopLeft(150, ribbon.DesiredSize.Height, 10));
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
