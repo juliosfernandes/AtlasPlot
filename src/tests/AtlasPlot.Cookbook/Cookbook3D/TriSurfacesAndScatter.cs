@@ -113,7 +113,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Add.Colorbar(points, "temperature [°C]");
         }
 
-        [Recipe("Two clouds with a legend", "One color per series (Category10 palette), open and filled markers.", Svg = true)]
+        [Recipe("Two clouds with a legend", "One color per series, from the default palette, open and filled markers.", Svg = true)]
         public static void TwoClusters(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;

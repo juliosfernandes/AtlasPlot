@@ -30,6 +30,12 @@ namespace AtlasPlot
             var white = new ScottPlot.Color(255, 255, 255);
             var ink = new ScottPlot.Color(30, 30, 30);
             Plot3D.Grids.DefaultGrid3D grid = Plot.Axes.DefaultGrid;
+            ScottPlot.IPalette palette = AtlasPalette.For(Plot.Add.Palette, theme.Surface);
+            if (palette != Plot.Add.Palette)
+            {
+                new PaletteSwap(Plot.Add.Palette, palette).Apply(Plot.GetPlottables());
+                Plot.Add.Palette = palette;
+            }
             Tint("back", Plot.Background, white, theme.StylesAxes ? theme.Background : white, c => Plot.Background = c);
             Tint("pane", grid.PaneFillColor, white, theme.Surface, c => grid.PaneFillColor = c);
             Tint("major", grid.MajorLineStyle.Color, new ScottPlot.Color(212, 212, 212), theme.MajorGrid, c => grid.MajorLineStyle.Color = c);
