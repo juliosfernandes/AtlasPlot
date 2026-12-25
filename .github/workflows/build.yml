@@ -135,7 +135,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "the control host example failed" }
       # what a screen reader finds in the windows, asked from another process through UI Automation
       - name: Screen readers
-        shell: pwsh
+        shell: powershell   # .NET Framework: its UI Automation reads Active Accessibility too
         run: |
           tools/reader.ps1 -Program src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -Expect 'Order'
           tools/reader.ps1 -Program src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -Arguments '--native' -Expect 'Chart', '3D chart'

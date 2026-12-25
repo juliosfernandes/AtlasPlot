@@ -15,39 +15,61 @@ using AutomationTree = AtlasPlot.Automation.AutomationTree;
 namespace AtlasPlot.Avalonia
 {
     /// <summary>
-    /// The figure for a screen reader: its children are the elements of the figure. Avalonia tells readers of the focus of
-    /// its own controls only, so the view itself says, as its value, which element of the figure has the keyboard.
+    /// The figure for a screen reader: its children are the elements of the figure, and the one with the figure's keyboard has
+    /// the focus while the view has Avalonia's (as with a native control embedded in a window).
     /// </summary>
-    internal sealed class FigureViewAutomationPeer : ControlAutomationPeer, IValueProvider
+    internal sealed class FigureViewAutomationPeer : ControlAutomationPeer, IEmbeddedRootProvider
     {
         private readonly FigureHost host;
         private readonly Dictionary<ElementPeer, Child> children = new Dictionary<ElementPeer, Child>();
-        private string value = "";
+        private string said = "";
 
         public FigureViewAutomationPeer(FigureView owner, FigureHost host) : base(owner)
         {
             this.host = host;
-            host.Automation.FocusChanged += Read;
-            host.Automation.ValueChanged += Read;
-            host.Automation.Announced += Say;
+            host.Automation.FocusChanged += peer =>
+            {
+                InvalidateChildren();   // what the figure shows may have changed with it
+                EventHandler handler = FocusChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            };
+            host.Automation.ValueChanged += peer => ChildOf(peer, this).RaiseValue();
+            host.Automation.Announced += text =>
+            {
+                string before = said;
+                said = text;
+                InvalidateChildren();
+                RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, before, text);
+            };
         }
 
-        private void Read(ElementPeer peer)
+        /// <summary>The element with the keyboard changed.</summary>
+        public event EventHandler FocusChanged;
+
+        /// <summary>The element with the keyboard, or the view itself.</summary>
+        public AutomationPeer GetFocus()
         {
-            InvalidateChildren();   // what the figure shows may have changed with it
-            Say(host.Automation.Ask(() => AutomationTree.Read(peer)));
+            ElementPeer focused = host.Automation.Focused;
+            return focused == null ? (AutomationPeer)this : ChildOf(focused, this);
         }
 
-        private void Say(string text)
+        /// <summary>The topmost element at a point of the window, or the view itself.</summary>
+        public AutomationPeer GetPeerFromPoint(Point point)
         {
-            string before = value;
-            value = text;
-            if (before != text) RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, before, text);
+            IReadOnlyList<ElementPeer> peers = host.Automation.Peers();
+            for (int i = peers.Count - 1; i >= 0; i--) if (Bounds(peers[i]).Contains(point)) return ChildOf(peers[i], this);
+            return this;
         }
 
-        bool IValueProvider.IsReadOnly { get { return true; } }
-        string IValueProvider.Value { get { return value; } }
-        void IValueProvider.SetValue(string text) { }
+        private Child ChildOf(ElementPeer peer, AutomationPeer parent)
+        {
+            Child child;
+            if (!children.TryGetValue(peer, out child)) children[peer] = child = new Child(this, peer, parent);
+            return child;
+        }
+
+        // the last message, a toast
+        protected override string GetHelpTextCore() { return said.Length > 0 ? said : base.GetHelpTextCore(); }
 
         protected override AutomationControlType GetAutomationControlTypeCore() { return AutomationControlType.Group; }
 
@@ -62,12 +84,7 @@ namespace AtlasPlot.Avalonia
         private IReadOnlyList<AutomationPeer> Children(IReadOnlyList<ElementPeer> peers, AutomationPeer parent)
         {
             var result = new List<AutomationPeer>();
-            foreach (ElementPeer peer in peers)
-            {
-                Child child;
-                if (!children.TryGetValue(peer, out child)) children[peer] = child = new Child(this, peer, parent);
-                result.Add(child);
-            }
+            foreach (ElementPeer peer in peers) result.Add(ChildOf(peer, parent));
             // those of elements that went
             if (parent == this)
                 foreach (ElementPeer gone in children.Keys.Where(p => p.Owner.Figure != host.Figure).ToList()) children.Remove(gone);
@@ -96,6 +113,19 @@ namespace AtlasPlot.Avalonia
                 this.view = view;
                 this.peer = peer;
                 this.parent = parent;
+            }
+
+            private string read = "";
+
+            /// <summary>Tells that its value or state changed.</summary>
+            public void RaiseValue()
+            {
+                double value = 0, min = 0, max = 0;
+                if (Ask(() => peer.TryGetRange(out value, out min, out max))) RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, null, value);
+                // (Avalonia has no event for a text or for what is on or off: the name, read again, says it)
+                string before = read;
+                read = Ask(() => AutomationTree.Read(peer));
+                RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, before, read);
             }
 
             private AutomationTree Tree { get { return view.host.Automation; } }
