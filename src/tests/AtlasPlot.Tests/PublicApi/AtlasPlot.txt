@@ -2240,6 +2240,23 @@ AtlasPlot.Coordinates3D.Z : readonly Double
 AtlasPlot.Coordinates3D.new(Double x, Double y, Double z)
 AtlasPlot.Coordinates3D.op_Addition(AtlasPlot.Coordinates3D a, AtlasPlot.Coordinates3D b) : static AtlasPlot.Coordinates3D
 AtlasPlot.Coordinates3D.op_Subtraction(AtlasPlot.Coordinates3D a, AtlasPlot.Coordinates3D b) : static AtlasPlot.Coordinates3D
+AtlasPlot.Design.DesignerCaptionAttribute : sealed class Attribute
+AtlasPlot.Design.DesignerCaptionAttribute.new()
+AtlasPlot.Design.DesignerEditorAttribute : sealed class Attribute
+AtlasPlot.Design.DesignerEditorAttribute.Filter : String { get; set; }
+AtlasPlot.Design.DesignerEditorAttribute.Kind : AtlasPlot.Design.DesignerEditorKind { get; }
+AtlasPlot.Design.DesignerEditorAttribute.new(AtlasPlot.Design.DesignerEditorKind kind)
+AtlasPlot.Design.DesignerEditorKind : enum
+AtlasPlot.Design.DesignerEditorKind.Code = 3
+AtlasPlot.Design.DesignerEditorKind.Default = 0
+AtlasPlot.Design.DesignerEditorKind.FilePath = 2
+AtlasPlot.Design.DesignerEditorKind.MultilineText = 1
+AtlasPlot.Design.ToolboxGroupAttribute : sealed class Attribute
+AtlasPlot.Design.ToolboxGroupAttribute.Group : String { get; }
+AtlasPlot.Design.ToolboxGroupAttribute.new(String group)
+AtlasPlot.Design.ToolboxIconAttribute : sealed class Attribute
+AtlasPlot.Design.ToolboxIconAttribute.Resource : String { get; }
+AtlasPlot.Design.ToolboxIconAttribute.new(String resource)
 AtlasPlot.DockPlacement : sealed class AtlasPlot.Placement
 AtlasPlot.DockPlacement.Bottom : static AtlasPlot.DockPlacement { get; }
 AtlasPlot.DockPlacement.Left : static AtlasPlot.DockPlacement { get; }

@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+
+namespace AtlasPlot.Designer.Code
+{
+    // What crosses between the designer and the AppDomain of the project: plain data, copied, no object of the project.
+
+    /// <summary>What the designer asks the preview for: the designer file as it is now, and how to show it.</summary>
+    [Serializable]
+    public sealed class PreviewRequest
+    {
+        /// <summary>The text of the designer file.</summary>
+        public string DesignerText;
+
+        /// <summary>The path of the designer file (for the code-behind and the project).</summary>
+        public string DesignerPath;
+
+        /// <summary>The size of the page, in pixels of the view.</summary>
+        public int Width, Height;
+
+        /// <summary>Pixels of the picture for each pixel of the view.</summary>
+        public float Scale = 1;
+
+        /// <summary>The page in the dark theme.</summary>
+        public bool Dark;
+
+        /// <summary>The field of the node whose properties to describe ("this" for the view, null for none).</summary>
+        public string Selected;
+    }
+
+    /// <summary>Where a node of the view is and what it is, as the preview made it.</summary>
+    [Serializable]
+    public sealed class NodeInfo
+    {
+        /// <summary>Its field ("this" for the view).</summary>
+        public string Field;
+
+        /// <summary>The full name of its type, and its name.</summary>
+        public string TypeFullName, TypeName;
+
+        /// <summary>False when its type is not found (the project not built, a using missing).</summary>
+        public bool TypeFound;
+
+        /// <summary>True for a view (a UserControl) of the project.</summary>
+        public bool IsProjectView;
+
+        /// <summary>How it holds its children: "Children", "Child", "Content" or null.</summary>
+        public string Slot;
+
+        /// <summary>The types (as code) whose values its children can have: "Grid" for Grid.SetRow, "DockPanel".</summary>
+        public string[] ChildAttachedOwners = new string[0];
+
+        /// <summary>True when it is drawn on the page.</summary>
+        public bool Shown;
+
+        /// <summary>Its rectangle in pixels of the view.</summary>
+        public float Left, Top, Right, Bottom;
+
+        /// <summary>For a StackPanel: 0 down, 1 across; -1 for other nodes.</summary>
+        public int StackOrientation = -1;
+
+        /// <summary>For a Grid: the start and end of each column and row, in pixels of the view; null for other nodes.</summary>
+        public float[] GridColumns, GridRows;
+
+        /// <summary>What went wrong making it.</summary>
+        public string[] Problems = new string[0];
+    }
+
+    /// <summary>What an editor of a property is.</summary>
+    public enum PropertyKind
+    {
+        /// <summary>Any other value: edited as C# code.</summary>
+        Code,
+        /// <summary>true or false.</summary>
+        Bool,
+        /// <summary>A whole number.</summary>
+        Integer,
+        /// <summary>A float ("f").</summary>
+        Float,
+        /// <summary>A double.</summary>
+        Double,
+        /// <summary>Text.</summary>
+        Text,
+        /// <summary>A value of an enum.</summary>
+        Enum,
+        /// <summary>A color.</summary>
+        Color,
+        /// <summary>A margin or a padding.</summary>
+        Thickness,
+        /// <summary>The rows of a grid.</summary>
+        Rows,
+        /// <summary>The columns of a grid.</summary>
+        Columns,
+        /// <summary>An icon.</summary>
+        Icon,
+    }
+
+    /// <summary>A property of the node selected, as the inspector shows it.</summary>
+    [Serializable]
+    public sealed class PropertyDescription
+    {
+        /// <summary>Its name.</summary>
+        public string Name;
+
+        /// <summary>Its editor.</summary>
+        public PropertyKind Kind;
+
+        /// <summary>The name of its type, to show.</summary>
+        public string TypeName;
+
+        /// <summary>Its value now as code (null when it cannot be written as code).</summary>
+        public string ValueCode;
+
+        /// <summary>Its value now as text: a number, a text, the name of an enum value, "#RRGGBB", "1, 2, 3, 4", "Auto,*".</summary>
+        public string ValueText;
+
+        /// <summary>Its value on a new object, as code: what the file need not write.</summary>
+        public string DefaultCode;
+
+        /// <summary>Its code in the file, or null when the file does not set it.</summary>
+        public string FileCode;
+
+        /// <summary>For an enum: its values as code ("Orientation.Horizontal") and their names.</summary>
+        public string[] EnumCodes, EnumNames;
+
+        /// <summary>The namespaces its code needs in the usings of the file.</summary>
+        public string[] Usings = new string[0];
+
+        /// <summary>True when the file sets it with code the designer would not write that way (a field, a call, a style): edited as code.</summary>
+        public bool IsOwnCode;
+
+        /// <summary>Its group in the inspector ([Category], or the designer's own for the controls of AtlasPlot).</summary>
+        public string Category;
+
+        /// <summary>What it is ([Description]), shown as a tip.</summary>
+        public string Description;
+
+        /// <summary>The name shown ([DisplayName]; null: its name).</summary>
+        public string DisplayName;
+
+        /// <summary>The editor asked for ([DesignerEditor]: "MultilineText", "FilePath", "Code"; null: that of its type).</summary>
+        public string Editor;
+
+        /// <summary>The filter of the dialog of a file path.</summary>
+        public string Filter;
+    }
+
+    /// <summary>An event of the node selected.</summary>
+    [Serializable]
+    public sealed class EventDescription
+    {
+        /// <summary>Its name.</summary>
+        public string Name;
+
+        /// <summary>The parameters of a handler, written for the code-behind: "object sender, EventArgs e".</summary>
+        public string HandlerParameters;
+
+        /// <summary>The namespaces those parameters need in the code-behind.</summary>
+        public string[] Usings = new string[0];
+
+        /// <summary>What it is ([Description]), shown as a tip.</summary>
+        public string Description;
+    }
+
+    /// <summary>A value the panel of the node selected keeps for it (Grid.Row, DockPanel.Dock).</summary>
+    [Serializable]
+    public sealed class AttachedDescription
+    {
+        /// <summary>The panel type as code ("Grid"), and the name ("Row").</summary>
+        public string Owner, Name;
+
+        /// <summary>Integer or Enum.</summary>
+        public PropertyKind Kind;
+
+        /// <summary>Its value now as text, and its default as code.</summary>
+        public string ValueText, DefaultCode;
+
+        /// <summary>For an enum: its values as code and their names.</summary>
+        public string[] EnumCodes, EnumNames;
+    }
+
+    /// <summary>A control the toolbox offers.</summary>
+    [Serializable]
+    public sealed class ToolboxEntry
+    {
+        /// <summary>Its full name, and its name.</summary>
+        public string FullName, Name;
+
+        /// <summary>Its group: Layout, Controls, Plots or the name of its assembly.</summary>
+        public string Group;
+
+        /// <summary>Its type as the designer file writes it, and the namespace that needs (or null).</summary>
+        public string TypeCode, Namespace;
+
+        /// <summary>How it holds children (null: none).</summary>
+        public string Slot;
+
+        /// <summary>The property showing its name until it is set ("Content", "Text"), or null.</summary>
+        public string Caption;
+
+        /// <summary>True for a view (a UserControl) of the project.</summary>
+        public bool IsProjectView;
+
+        /// <summary>Its own icon ([ToolboxIcon]): the bytes of the SVG or PNG.</summary>
+        public byte[] IconBytes;
+
+        /// <summary>The name of the resource of <see cref="IconBytes"/>.</summary>
+        public string IconName;
+
+        /// <summary>What it is ([Description] of the class), shown as a tip.</summary>
+        public string Description;
+
+        /// <inheritdoc/>
+        public override string ToString() { return Name; }
+    }
+
+    /// <summary>What the preview made: the picture of the page, where each node is, and the node selected described.</summary>
+    /// <summary>A library the project refers to, as the preview found it.</summary>
+    [Serializable]
+    public sealed class ReferenceStatus
+    {
+        /// <summary>Its name.</summary>
+        public string Name;
+
+        /// <summary>The DLL, or null.</summary>
+        public string Path;
+
+        /// <summary>What happened to it: "loaded", "the designer's own", "not built"...</summary>
+        public string Status;
+
+        /// <summary>How many controls of it the toolbox offers.</summary>
+        public int Controls;
+    }
+
+    [Serializable]
+    public sealed class PreviewResult
+    {
+        /// <summary>The picture: BGRA pixels, premultiplied, row by row.</summary>
+        public byte[] Pixels;
+
+        /// <summary>Its size in pixels.</summary>
+        public int PixelWidth, PixelHeight;
+
+        /// <summary>The scale it was made at.</summary>
+        public float Scale = 1;
+
+        /// <summary>Every node ("this" first).</summary>
+        public NodeInfo[] Nodes = new NodeInfo[0];
+
+        /// <summary>The properties, events and panel values of the node selected.</summary>
+        public PropertyDescription[] Properties = new PropertyDescription[0];
+
+        /// <summary>The events of the node selected.</summary>
+        public EventDescription[] Events = new EventDescription[0];
+
+        /// <summary>The values its panel keeps for the node selected.</summary>
+        public AttachedDescription[] Attached = new AttachedDescription[0];
+
+        /// <summary>What went wrong with the whole preview, or null.</summary>
+        public string Error;
+
+        /// <summary>The build of the project loaded (its file), or null.</summary>
+        public string Build;
+
+        /// <summary>A problem loading the build, or null.</summary>
+        public string BuildProblem;
+
+        /// <summary>The designer files of the views of the project drawn in the page (nested ones too).</summary>
+        public string[] ViewFiles = new string[0];
+
+        /// <summary>The libraries the project refers to, and what the preview did with each.</summary>
+        public ReferenceStatus[] References = new ReferenceStatus[0];
+
+        /// <summary>The node of a field, or null.</summary>
+        public NodeInfo Node(string field)
+        {
+            foreach (NodeInfo n in Nodes) if (n.Field == field) return n;
+            return null;
+        }
+    }
+}

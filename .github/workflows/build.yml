@@ -70,6 +70,15 @@ jobs:
           if ($s.ExitCode -ne 0) { throw "the pictures of the designer failed" }
           $e = Start-Process src/examples/AtlasPlot.Examples.Designer/bin/Release/AtlasPlot.Examples.Designer.exe -ArgumentList "--selftest", "$PWD\designer-shots\designer-running.png" -Wait -PassThru
           if ($e.ExitCode -ne 0) { throw "the designer example failed" }
+          # a view holding another view and a control of a library the project refers to (MainView): the build of the
+          # project must be loaded in the preview's AppDomain only
+          $m = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", "$PWD\src\examples\AtlasPlot.Examples.Designer\Views\MainView.Designer.cs", "$PWD\designer-main", "settingsView", "View" -Wait -PassThru
+          if (Test-Path designer-main\preview.txt) { Get-Content designer-main\preview.txt }
+          if ($m.ExitCode -ne 0) { throw "the pictures of the view in a view failed" }
+          $a = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", "$PWD\src\examples\AtlasPlot.Examples.Designer\Views\MainView.Designer.cs", "$PWD\designer-attributes", "status", "Status" -Wait -PassThru
+          if ($a.ExitCode -ne 0) { throw "the pictures of the attributes failed" }
+          Copy-Item designer-main/designer-page.png designer-shots/designer-nested.png -Force
+          Copy-Item designer-attributes/designer-page.png designer-shots/designer-attributes.png -Force
           Copy-Item designer-shots/designer-*.png docs/images/designer -Force
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application

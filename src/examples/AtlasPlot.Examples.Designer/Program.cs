@@ -1,5 +1,5 @@
-// A view made with AtlasPlot.Designer (Views\SettingsView.Designer.cs, written by the designer, and
-// Views\SettingsView.cs, the code of the view), shown in a Windows Forms window.
+// Two views made with AtlasPlot.Designer, each a .Designer.cs written by the designer and a .cs of its code: MainView, a list
+// of runs, holds SettingsView, the settings of the run selected. MainView is shown in a Windows Forms window.
 using System;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
@@ -14,10 +14,10 @@ namespace AtlasPlot.Examples.Designer
         private static int Main(string[] args)
         {
             Application.EnableVisualStyles();
-            var form = new Form { Text = "A view made in AtlasPlot.Designer", Width = 560, Height = 380 };
+            var form = new Form { Text = "Views made in AtlasPlot.Designer", Width = 800, Height = 480 };
             var control = new FigureControl { Dock = DockStyle.Fill };
             control.Figure.Padding = 0;
-            control.Figure.Content = new SettingsView();
+            control.Figure.Content = new MainView();
             form.Controls.Add(control);
             if (args.Length == 2 && args[0] == "--selftest")
             {

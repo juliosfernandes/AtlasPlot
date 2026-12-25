@@ -11,6 +11,7 @@ using AtlasPlot.Designer.Ui;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.WinForms;
 using Button = AtlasPlot.Controls.Button;
+using TreeView = AtlasPlot.Controls.TreeView;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
 
@@ -69,7 +70,7 @@ namespace AtlasPlot.Designer.SelfTest
             };
             layout();
             DesignSession s = view.Session;
-            Check(view.Outline.Items.Count == 1 && view.Outline.Items[0].Tag == s.Doc.Root, "the outline shows the tree of the view");
+            Check(view.Outline.Items.Count == 1 && view.Outline.Items[0].Tag == s.Doc.View && view.Outline.Items[0].Items[0].Tag == s.Doc.Root, "the outline shows the view, then its tree");
             Check(view.Toolbox.Items.Any(g => g.Text == "Layout") && view.Toolbox.Items.SelectMany(g => g.Items).Any(i => i.Text == "Button"), "the toolbox has the panels and the controls");
 
             DesignNode button = s.Doc.Find("openButton");
@@ -80,8 +81,9 @@ namespace AtlasPlot.Designer.SelfTest
             figure.Input.Process(new LeftMouseDown(center));
             figure.Input.Process(new LeftMouseUp(center));
             Check(s.Selected == button, "a click on the page selects the control under it");
-            Check(view.Inspector.SelectedObject == button.Live, "the inspector shows it");
-            Check(((Button)button.Live).Icon != null, "its icon, an embedded resource of the project not built, is shown");
+            Check(view.Inspector.Properties.Any(p => p.Name == "Content" && p.ValueText == "button1"), "the inspector shows it: " + string.Join(", ", view.Inspector.Properties.Select(p => p.Name + "=" + p.ValueText)));
+            Check(s.Last.Properties.Any(p => p.Name == "Icon" && p.ValueText == "(icon)"), "its icon, an embedded resource of the project not built, is shown");
+            Check(s.Host.IsIsolated, "the preview runs in an AppDomain of its own");
 
             // a drop from the toolbox, as the canvas works it out: into the stack, after the button
             DesignNode stack = s.Doc.Find("stackPanel1");
@@ -89,7 +91,7 @@ namespace AtlasPlot.Designer.SelfTest
             Check(target != null && target.Parent == stack, "a drop under the button goes into its stack");
             if (target != null) s.Insert(typeof(Slider), target.Parent, target.Index);
             layout();
-            Check(stack.Children.Count == 2 && stack.Children[1].Type == typeof(Slider), "a slider added after the button");
+            Check(stack.Children.Count == 2 && stack.Children[1].TypeName == "Slider", "a slider added after the button");
 
             // a double click on the button: its handler (there already)
             s.Selected = null;
@@ -133,6 +135,26 @@ namespace AtlasPlot.Designer.SelfTest
             view.ShowCode(1);
             view.Save();
             Check(!s.IsDirty && File.ReadAllText(file).Contains("new Slider()"), "saved");
+            // the tree of the project: a folder and a view made in it
+            view.ShowLeft(1);
+            TreeView tree = view.ProjectTreeView;
+            Check(tree.Items.Count == 1 && ((ProjectNode)tree.Items[0].Tag).Kind == ProjectNodeKind.Project, "the tree of the project");
+            var root = (ProjectNode)tree.Items[0].Tag;
+            ProjectNode dialogs = root.Children.FirstOrDefault(c => c.Name == "Dialogs");
+            if (dialogs == null && view.NewFolderIn(root, "Dialogs")) dialogs = ((ProjectNode)tree.Items[0].Tag).Children.FirstOrDefault(c => c.Name == "Dialogs");
+            Check(dialogs != null, "a folder made from the tree");
+            if (dialogs != null)
+            {
+                string about = Path.Combine(dialogs.FullPath, "AboutView.cs");
+                if (File.Exists(about)) { File.Delete(about); File.Delete(CodeBehind.DesignerPathOf(about)); }
+                Check(view.NewViewIn(dialogs, "AboutView"), "a view made in it");
+                Check(s.Doc.ClassName == "AboutView" && s.Doc.Namespace == "Demo.Dialogs" && File.Exists(about), "open, in the namespace of its folder");
+                var after = (ProjectNode)tree.Items[0].Tag;
+                Check(after.SelfAndDescendants().Any(n => n.Name == "AboutView.cs" && n.Kind == ProjectNodeKind.View), "and in the tree, as a view");
+                Check(File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), "..", "Demo.csproj")).Contains(@"Dialogs\AboutView.Designer.cs"), "and in the project");
+                view.Open(file);
+            }
+            view.ShowLeft(0);
             layout();
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))

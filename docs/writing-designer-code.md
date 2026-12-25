@@ -35,7 +35,11 @@ was written by it):
 | the place in a grid or dock panel | `Grid.SetRow(this.saveButton, 1);` `Grid.SetColumnSpan(this.buttons, 2);` `DockPanel.SetDock(this.toolbar, Dock.Top);` |
 | a handler | `this.saveButton.Click += this.saveButton_Click;` (the method is in the other file) |
 
-5. Last, the root of the view, once: `this.Content = this.root;`.
+5. Last, the view itself: its own properties and handlers (`this.Padding = new Thickness(16f);`,
+   `this.SizeChanged += this.OnSizeChanged;`), then its root, once: `this.Content = this.root;`.
+
+The figure is not in the view: it belongs to the window that shows the view (a `FigureControl`, a `ControlHost`), so its
+padding and theme are set there. The view's own padding, background and border are those of the `UserControl`.
 
 Every control must be in the tree (a child of a panel, or the root); one that is only a value of a property of another
 (a menu) is kept, shown in the outline beside the tree.

@@ -173,12 +173,41 @@ namespace AtlasPlot.Designer.Ui
             return n.Replace("_", "").Replace("-", "").Replace(" ", "").ToLowerInvariant();
         }
 
-        /// <summary>The icon of a control type.</summary>
+        /// <summary>The icon of an entry of the toolbox.</summary>
+        public IconSource For(ToolboxEntry entry)
+        {
+            if (entry.IconBytes != null)
+            {
+                // its own icon ([ToolboxIcon]), kept for the outline too
+                IconSource own;
+                string key = "own:" + (entry.FullName ?? entry.Name);
+                if (cache.TryGetValue(key, out own)) return own;
+                try { using (var st = new MemoryStream(entry.IconBytes)) own = IconSource.FromStream(st, entry.IconName); }
+                catch (Exception) { own = null; }
+                if (own != null) { cache[key] = own; return own; }
+            }
+            return For(entry.FullName ?? entry.Name, entry.Name, entry.Group, entry.IsProjectView);
+        }
+
+        /// <summary>The icon of a control known by name (of the project, from the preview): see <see cref="For(Type)"/>.</summary>
+        public IconSource For(string fullName, string name, string group, bool isView)
+        {
+            IconSource icon;
+            if (cache.TryGetValue("own:" + fullName, out icon)) return icon;   // its own, seen in the toolbox
+            if (cache.TryGetValue(fullName, out icon)) return icon;
+            icon = isView ? Fluent.AtlasView : FromFolder(name) ?? Fluent.ControlIcon(name) ?? Glyph(group);
+            cache[fullName] = icon;
+            return icon;
+        }
+
+        /// <summary>The icon of a control of <paramref name="type"/>: of the folder of icons, of the library, its own, or of its group.</summary>
         public IconSource For(Type type)
         {
             IconSource icon;
             if (cache.TryGetValue(type.FullName, out icon)) return icon;
-            icon = FromFolder(type.Name) ?? Glyph(type);
+            // a view of the project (a UserControl of its own) has the icon of the views of AtlasPlot
+            bool view = typeof(AtlasPlot.Controls.UserControl).IsAssignableFrom(type) && type.Assembly != typeof(AtlasPlot.Controls.UserControl).Assembly;
+            icon = view ? Fluent.AtlasView : FromFolder(type.Name) ?? Fluent.ControlIcon(type.Name) ?? Glyph(type);
             cache[type.FullName] = icon;
             return icon;
         }
@@ -221,6 +250,36 @@ namespace AtlasPlot.Designer.Ui
             catch (Exception) { return null; }
         }
 
+        /// <summary>Forgets the icons made, after the colors of the designer changed.</summary>
+        public void Forget() { cache.Clear(); }
+
+        /// <summary>The file of the first of <paramref name="names"/> the library has (SVG first), or null.</summary>
+        public string FirstOf(params string[] names)
+        {
+            Index();
+            foreach (string n in names)
+            {
+                List<string> list;
+                if (!files.TryGetValue(Normalize(n), out list)) continue;
+                return list.OrderBy(f => f.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                    .ThenBy(f => Path.GetFileName(f).Contains("16") ? 0 : 1)
+                    .ThenBy(f => f.Length).First();
+            }
+            return null;
+        }
+
+        /// <summary>The icon of the first of <paramref name="names"/> the library has, or null.</summary>
+        public IconSource IconOf(params string[] names)
+        {
+            string key = string.Join("|", names);
+            IconSource icon;
+            if (cache.TryGetValue("name:" + key, out icon)) return icon;
+            string file = FirstOf(names);
+            icon = file == null ? null : Preview(new LibraryIcon { Key = file, FileName = Path.GetFileName(file.Replace('/', Path.DirectorySeparatorChar)) });
+            cache["name:" + key] = icon;
+            return icon;
+        }
+
         /// <summary>The file of the icon of a control type in the folder, or null.</summary>
         public string FileFor(string typeName)
         {
@@ -253,9 +312,11 @@ namespace AtlasPlot.Designer.Ui
         }
 
         /// <summary>The designer's own glyph for a type: a layout, a control, a plot or a control of the project.</summary>
-        public static IconSource Glyph(Type type)
+        public static IconSource Glyph(Type type) { return Glyph(DesignTypes.GroupOf(type)); }
+
+        /// <summary>The glyph of a group of the toolbox.</summary>
+        public static IconSource Glyph(string group)
         {
-            string group = DesignTypes.GroupOf(type);
             string svg = group == "Layout" ? LayoutGlyph : group == "Controls" ? ControlGlyph : group == "Plots" ? PlotGlyph : ProjectGlyph;
             IconSource icon = IconSource.FromSvg(svg);
             icon.Monochrome = true;

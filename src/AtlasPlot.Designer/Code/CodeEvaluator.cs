@@ -813,6 +813,7 @@ namespace AtlasPlot.Designer.Code
                         try { values[i] = Convert(args[i], pt); }
                         catch (Exception) { ok = false; }
                     }
+                    else if (IsParams(ps[i])) values[i] = Array.CreateInstance(ps[i].ParameterType.GetElementType(), 0);
                     else if (ps[i].IsOptional) values[i] = ps[i].DefaultValue is DBNull ? null : ps[i].DefaultValue;
                     else ok = false;
                 }

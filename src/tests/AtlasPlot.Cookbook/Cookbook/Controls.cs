@@ -1076,5 +1076,47 @@ namespace AtlasPlot.Cookbook.Pages
 
             void IHoverable.OnPointerExited(ItemPointerEventArgs e) { SetHover(-1); }
         }
+
+        [Recipe("A control the designer understands", "AtlasPlot.Designer reads attributes on a control of yours, at no cost when the program runs. Those of System.ComponentModel, which Visual Studio knows too: [Browsable(false)] hides a property or an event, [Category] groups the inspector, [Description] is its tip, [DisplayName] the name shown, [DefaultValue] the value never written, [ToolboxItem(false)] keeps a class out of the toolbox. And those of AtlasPlot.Design: [ToolboxGroup] and [ToolboxIcon] (an embedded SVG) place it in the toolbox, [DesignerCaption] says which text takes the name of a control dropped (meter1), [DesignerEditor] asks for an editor of several lines, of a file path or of code. Here two Meter controls; the attributes are on the class Meter below the recipe.")]
+        public static void DesignerAttributes(Figure figure)
+        {
+            var panel = new StackPanel { Spacing = 12, Margin = new Thickness(24) };
+            panel.Children.Add(new Meter { Label = "Load", Level = 0.35 });
+            panel.Children.Add(new Meter { Label = "Memory", Level = 0.8 });
+            figure.Content = panel;
+        }
+
+        // a bar with a label; what the designer shows of it is said by its attributes
+        [AtlasPlot.Design.ToolboxGroup("Gauges")]
+        [System.ComponentModel.Description("A bar filled to a level")]
+        private sealed class Meter : Control, AtlasPlot.Skia.ISkiaRenderable, AtlasPlot.IDesiredSize
+        {
+            private string label;
+            private double level;
+
+            [AtlasPlot.Design.DesignerCaption, System.ComponentModel.Category("Meter"), System.ComponentModel.Description("The text before the bar")]
+            public string Label { get { return label; } set { SetProperty(ref label, value); } }
+
+            [System.ComponentModel.Category("Meter"), System.ComponentModel.DefaultValue(0.0), System.ComponentModel.Description("From 0 (empty) to 1 (full)")]
+            public double Level { get { return level; } set { SetProperty(ref level, Math.Max(0, Math.Min(1, value))); } }
+
+            [System.ComponentModel.Browsable(false)]
+            public object Tag { get; set; }
+
+            public ScottPlot.PixelSize DesiredSize { get { return new ScottPlot.PixelSize(320, 28); } }
+
+            public void Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options)
+            {
+                using (var text = new SkiaSharp.SKPaint { IsAntialias = true, TextSize = 14, Color = new SkiaSharp.SKColor(31, 41, 55) })
+                using (var back = new SkiaSharp.SKPaint { IsAntialias = true, Color = new SkiaSharp.SKColor(229, 231, 235) })
+                using (var fill = new SkiaSharp.SKPaint { IsAntialias = true, Color = new SkiaSharp.SKColor(37, 99, 235) })
+                {
+                    canvas.DrawText(label ?? "", rect.Left, rect.Top + rect.Height / 2 + 5, text);
+                    var bar = SkiaSharp.SKRect.Create(rect.Left + 90, rect.Top + rect.Height / 2 - 6, rect.Width - 90, 12);
+                    canvas.DrawRoundRect(bar, 6, 6, back);
+                    canvas.DrawRoundRect(SkiaSharp.SKRect.Create(bar.Left, bar.Top, (float)(bar.Width * level), bar.Height), 6, 6, fill);
+                }
+            }
+        }
     }
 }

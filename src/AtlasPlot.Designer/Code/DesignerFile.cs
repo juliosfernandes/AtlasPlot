@@ -30,6 +30,8 @@ namespace AtlasPlot.Designer.Code
         private static readonly Regex AttachedSet = new Regex(@"^([\w.]+)\.Set(\w+)\(\s*" + Field + @"\s*,\s*(.+)\)$", RegexOptions.Singleline);
         private static readonly Regex EventAdd = new Regex(@"^" + Field + @"\.(\w+)\s*\+=\s*(?:new\s+[\w.<>]+\(\s*)?(?:this\.)?(\w+)\s*\)?$");
         private static readonly Regex PropertySet = new Regex(@"^" + Field + @"\.(\w+)\s*=\s*(.+)$", RegexOptions.Singleline);
+        private static readonly Regex SelfSet = new Regex(@"^this\.(\w+)\s*=\s*(.+)$", RegexOptions.Singleline);
+        private static readonly Regex SelfEvent = new Regex(@"^this\.(\w+)\s*\+=\s*(?:new\s+[\w.<>]+\(\s*)?(?:this\.)?(\w+)\s*\)?$");
         private static readonly Regex StartsWithField = new Regex(@"^(?:this\.)?(@?\w+)\b");
 
         /// <summary>A new document: a view holding an empty grid.</summary>
@@ -38,7 +40,7 @@ namespace AtlasPlot.Designer.Code
             var doc = new DesignDocument { Namespace = ns, ClassName = className };
             doc.Usings.Add("using AtlasPlot;");
             doc.Usings.Add("using AtlasPlot.Controls;");
-            doc.Root = new DesignNode { Field = "root", TypeName = "Grid", Type = typeof(AtlasPlot.Controls.Grid) };
+            doc.Root = new DesignNode { Field = "root", TypeName = "Grid", Type = typeof(AtlasPlot.Controls.Grid), Slot = "Children" };
             return doc;
         }
 
@@ -118,11 +120,13 @@ namespace AtlasPlot.Designer.Code
                 }
                 if ((m = ChildAdd.Match(s)).Success && node(m.Groups[1].Value) != null && node(m.Groups[2].Value) != null && node(m.Groups[2].Value).Parent == null)
                 {
+                    node(m.Groups[1].Value).Slot = "Children";
                     Adopt(node(m.Groups[1].Value), node(m.Groups[2].Value));
                     continue;
                 }
                 if ((m = ChildSet.Match(s)).Success && node(m.Groups[1].Value) != null && node(m.Groups[3].Value) != null && node(m.Groups[3].Value).Parent == null)
                 {
+                    node(m.Groups[1].Value).Slot = m.Groups[2].Value;
                     Adopt(node(m.Groups[1].Value), node(m.Groups[3].Value));
                     continue;
                 }
@@ -134,6 +138,17 @@ namespace AtlasPlot.Designer.Code
                 if ((m = EventAdd.Match(s)).Success && node(m.Groups[1].Value) != null)
                 {
                     node(m.Groups[1].Value).Events.Add(new DesignEvent { Name = m.Groups[2].Value, Handler = m.Groups[3].Value });
+                    continue;
+                }
+                // the view's own properties and handlers: this.Padding = ..., this.Loaded += ...
+                if ((m = SelfSet.Match(s)).Success && node(m.Groups[1].Value) == null && !declared.ContainsKey(m.Groups[1].Value) && m.Groups[1].Value != "Content")
+                {
+                    doc.View.Set(m.Groups[1].Value, m.Groups[2].Value.Trim());
+                    continue;
+                }
+                if ((m = SelfEvent.Match(s)).Success && node(m.Groups[1].Value) == null && !declared.ContainsKey(m.Groups[1].Value))
+                {
+                    doc.View.Events.Add(new DesignEvent { Name = m.Groups[1].Value, Handler = m.Groups[2].Value });
                     continue;
                 }
                 if ((m = PropertySet.Match(s)).Success && node(m.Groups[1].Value) != null && m.Groups[2].Value != "Children")
@@ -264,7 +279,7 @@ namespace AtlasPlot.Designer.Code
                 lines.AddRange(ordered.Select((kv, i) => new { kv, i }).OrderBy(x => x.kv.Key).ThenBy(x => x.i).Select(x => x.kv.Value));
                 lines.AddRange(after);
                 foreach (DesignAttached a in n.Attached) lines.Add(a.Owner + ".Set" + a.Name + "(this." + n.Field + ", " + a.Code + ");");
-                string slot = DesignTypes.SlotOf(n.Type);
+                string slot = n.Slot ?? DesignTypes.SlotOf(n.Type);
                 foreach (DesignNode c in n.Children)
                     lines.Add(slot == "Children" || slot == null ? "this." + n.Field + ".Children.Add(this." + c.Field + ");" : "this." + n.Field + "." + slot + " = this." + c.Field + ";");
                 foreach (DesignEvent e in n.Events) lines.Add("this." + n.Field + "." + e.Name + " += this." + e.Handler + ";");
@@ -275,11 +290,12 @@ namespace AtlasPlot.Designer.Code
             }
             if (doc.Extra.Count > 0) b.AppendLine();
             foreach (string x in doc.Extra) b.AppendLine("            " + x + ";");
-            if (doc.Root != null)
-            {
-                b.AppendLine();
-                b.AppendLine("            this.Content = this." + doc.Root.Field + ";");
-            }
+            // the view itself, last: its properties, its handlers, what it holds
+            b.AppendLine();
+            b.AppendLine("            // " + doc.ClassName);
+            foreach (DesignProperty p in doc.View.Properties.OrderBy(p => p.Order)) b.AppendLine("            this." + p.Name + " = " + p.Code + ";");
+            foreach (DesignEvent e in doc.View.Events) b.AppendLine("            this." + e.Name + " += this." + e.Handler + ";");
+            if (doc.Root != null) b.AppendLine("            this.Content = this." + doc.Root.Field + ";");
             b.AppendLine("        }");
             foreach (string m in doc.OtherMembers.Where(m => m.Contains("{")))
             {

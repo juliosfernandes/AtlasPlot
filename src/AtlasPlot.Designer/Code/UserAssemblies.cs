@@ -50,6 +50,62 @@ namespace AtlasPlot.Designer.Code
             }
         }
 
+        /// <summary>The libraries loaded for the project (those it refers to that use AtlasPlot), by name.</summary>
+        public static IEnumerable<Assembly> Libraries { get { return libraries; } }
+        private static readonly List<Assembly> libraries = new List<Assembly>();
+
+        /// <summary>
+        /// Loads a library the project refers to, from its bytes, when it uses AtlasPlot (so it may hold controls); one the
+        /// designer has (AtlasPlot, SkiaSharp...) is never loaded again. Returns what happened, for the tree of the project.
+        /// </summary>
+        public static string LoadLibrary(string path)
+        {
+            if (path == null || !File.Exists(path)) return "not found";
+            Hook();
+            string folder = Path.GetDirectoryName(path);
+            if (!Folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) Folders.Add(folder);
+            string name = Path.GetFileNameWithoutExtension(path);
+            if (IsDesigners(name)) return "the designer's own";
+            Assembly had;
+            if (Loaded.TryGetValue(name, out had)) return libraries.Contains(had) ? "loaded" : "found when needed";
+            byte[] bytes;
+            try { bytes = File.ReadAllBytes(path); }
+            catch (Exception e) { return "not read: " + e.Message; }
+            if (!UsesAtlasPlot(bytes)) return "no controls (it does not use AtlasPlot): loaded when needed";
+            try
+            {
+                Assembly a = LoadBytes(path);
+                libraries.Add(a);
+                CodeEvaluator.ResetExtensions();
+                return "loaded";
+            }
+            catch (Exception e) { return "not loaded: " + LiveTree.Message(e); }
+        }
+
+        // an assembly the designer has: loaded, or next to the designer
+        private static bool IsDesigners(string name)
+        {
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(a => !a.IsDynamic && string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase) && !Loaded.ContainsValue(a))) return true;
+            string bas = AppDomain.CurrentDomain.BaseDirectory;
+            return File.Exists(Path.Combine(bas, name + ".dll")) || File.Exists(Path.Combine(bas, name + ".exe"));
+        }
+
+        /// <summary>
+        /// True when an assembly refers to AtlasPlot: its metadata holds the name "AtlasPlot" between two zeros (the strings
+        /// of the names it refers to), found without loading it.
+        /// </summary>
+        public static bool UsesAtlasPlot(byte[] bytes)
+        {
+            byte[] key = System.Text.Encoding.ASCII.GetBytes("\0AtlasPlot\0");
+            for (int i = 0; i + key.Length <= bytes.Length; i++)
+            {
+                int k = 0;
+                while (k < key.Length && bytes[i + k] == key[k]) k++;
+                if (k == key.Length) return true;
+            }
+            return false;
+        }
+
         private static Assembly LoadBytes(string path)
         {
             byte[] bytes = File.ReadAllBytes(path);

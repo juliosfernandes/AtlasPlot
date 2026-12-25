@@ -26,6 +26,57 @@ namespace AtlasPlot.Designer.Code
         public override string ToString() { return ResxName ?? ResourceName ?? RelativePath; }
     }
 
+    /// <summary>A view of the project: its class and its designer file.</summary>
+    public sealed class ProjectView
+    {
+        /// <summary>The name of its class.</summary>
+        public string ClassName { get; set; }
+
+        /// <summary>Its namespace.</summary>
+        public string Namespace { get; set; }
+
+        /// <summary>Its .Designer.cs.</summary>
+        public string DesignerPath { get; set; }
+
+        /// <summary>Its full name.</summary>
+        public string FullName { get { return Namespace.Length > 0 ? Namespace + "." + ClassName : ClassName; } }
+    }
+
+    /// <summary>How a project refers to a library.</summary>
+    public enum ReferenceKind
+    {
+        /// <summary>A DLL, by its path (HintPath).</summary>
+        Assembly,
+        /// <summary>Another project of the solution: its build.</summary>
+        Project,
+        /// <summary>A NuGet package (PackageReference): its DLL in the build folder.</summary>
+        Package,
+        /// <summary>A library of .NET (System.Drawing...): the designer has it, nothing is loaded.</summary>
+        Framework,
+    }
+
+    /// <summary>A library the project refers to, and the DLL of it the designer loads (null: none).</summary>
+    public sealed class ProjectReference
+    {
+        /// <summary>Its name: that of the assembly, of the project or of the package.</summary>
+        public string Name { get; set; }
+
+        /// <summary>How it is referred to.</summary>
+        public ReferenceKind Kind { get; set; }
+
+        /// <summary>The DLL found, or null.</summary>
+        public string Path { get; set; }
+
+        /// <summary>The .csproj of a project referred to.</summary>
+        public string ProjectPath { get; set; }
+
+        /// <summary>Why no DLL was found ("not built"...), or null.</summary>
+        public string Problem { get; set; }
+
+        /// <inheritdoc/>
+        public override string ToString() { return Name; }
+    }
+
     /// <summary>
     /// The project a view belongs to, read from its .csproj (old style or SDK style): its namespace, where it is built,
     /// its embedded resources and the images of its .resx, and the items the designer adds to it.
@@ -200,6 +251,102 @@ namespace AtlasPlot.Designer.Code
             return System.IO.Path.Combine(Folder, path);
         }
 
+        /// <summary>
+        /// The libraries the project refers to: DLLs by their HintPath, other projects (their newest build), NuGet packages
+        /// (in the build folder) and the libraries of .NET. Read from the .csproj; nothing is loaded.
+        /// </summary>
+        public List<ProjectReference> References()
+        {
+            var list = new List<ProjectReference>();
+            foreach (XElement e in Items("Reference"))
+            {
+                string include = (string)e.Attribute("Include");
+                if (string.IsNullOrEmpty(include)) continue;
+                var r = new ProjectReference { Name = include.Split(',')[0].Trim(), Kind = ReferenceKind.Assembly };
+                string hint = (string)e.Element(ns + "HintPath");
+                if (hint == null || hint.Contains("$("))
+                {
+                    // no path: of .NET, unless a copy of it is in the build folder
+                    r.Path = InOutput(r.Name);
+                    if (r.Path == null) r.Kind = ReferenceKind.Framework;
+                }
+                else
+                {
+                    r.Path = System.IO.Path.GetFullPath(System.IO.Path.Combine(Folder, hint.Trim().Replace('\\', System.IO.Path.DirectorySeparatorChar)));
+                    if (!File.Exists(r.Path)) { r.Path = InOutput(r.Name); if (r.Path == null) r.Problem = "not found: " + hint.Trim(); }
+                }
+                list.Add(r);
+            }
+            foreach (XElement e in Items("ProjectReference"))
+            {
+                string include = (string)e.Attribute("Include");
+                if (string.IsNullOrEmpty(include)) continue;
+                string csproj = System.IO.Path.GetFullPath(System.IO.Path.Combine(Folder, include.Replace('\\', System.IO.Path.DirectorySeparatorChar)));
+                var r = new ProjectReference { Name = (string)e.Element(ns + "Name") ?? System.IO.Path.GetFileNameWithoutExtension(csproj), Kind = ReferenceKind.Project, ProjectPath = csproj };
+                if (!File.Exists(csproj)) r.Problem = "not found: " + include;
+                else
+                {
+                    ProjectInfo other;
+                    try { other = Load(csproj); }
+                    catch (Exception x) { r.Problem = "not read: " + x.Message; list.Add(r); continue; }
+                    // its own build, else the copy in this project's build folder
+                    r.Path = other.OutputAssembly() ?? InOutput(other.AssemblyName);
+                    if (r.Path == null) r.Problem = "not built";
+                }
+                list.Add(r);
+            }
+            foreach (XElement e in Items("PackageReference"))
+            {
+                string include = (string)e.Attribute("Include");
+                if (string.IsNullOrEmpty(include)) continue;
+                var r = new ProjectReference { Name = include, Kind = ReferenceKind.Package, Path = InOutput(include) };
+                if (r.Path == null) r.Problem = "not in the build folder: build the project";
+                list.Add(r);
+            }
+            return list;
+        }
+
+        // a DLL of that name in the newest build folder
+        private string InOutput(string assemblyName)
+        {
+            foreach (string d in OutputFolders())
+            {
+                string dll = System.IO.Path.Combine(d, assemblyName + ".dll");
+                if (File.Exists(dll)) return dll;
+            }
+            return null;
+        }
+
+        /// <summary>The views of the project: the classes of its .Designer.cs files, read from their text (no build).</summary>
+        public List<ProjectView> Views()
+        {
+            var views = new List<ProjectView>();
+            foreach (KeyValuePair<string, string> kv in Files())
+            {
+                if (!kv.Key.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) continue;
+                string full = System.IO.Path.Combine(Folder, kv.Key.Replace('\\', System.IO.Path.DirectorySeparatorChar));
+                if (!File.Exists(full)) continue;
+                string text;
+                try { text = File.ReadAllText(full); }
+                catch (Exception) { continue; }
+                Match c = Regex.Match(text, @"\bpartial\s+class\s+(\w+)");
+                if (!c.Success || !text.Contains("InitializeComponent")) continue;
+                Match n = Regex.Match(text, @"\bnamespace\s+([\w.]+)");
+                views.Add(new ProjectView { ClassName = c.Groups[1].Value, Namespace = n.Success ? n.Groups[1].Value : "", DesignerPath = full });
+            }
+            return views;
+        }
+
+        /// <summary>The files a preview of the project loads: its build and the DLLs it refers to (to tell when one changed).</summary>
+        public List<string> BuildFiles()
+        {
+            var files = new List<string>();
+            string own = OutputAssembly();
+            if (own != null) files.Add(own);
+            foreach (ProjectReference r in References()) if (r.Path != null && r.Kind != ReferenceKind.Framework) files.Add(r.Path);
+            return files;
+        }
+
         /// <summary>The file of an embedded resource by its name or the end of it, opened, or null.</summary>
         public Stream OpenResource(string name)
         {
@@ -258,6 +405,61 @@ namespace AtlasPlot.Designer.Code
             string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
             return ImageExtensions.Contains(ext);
         }
+
+        /// <summary>The item kinds whose files the project lists.</summary>
+        private static readonly string[] FileKinds = { "Compile", "EmbeddedResource", "None", "Content", "Page", "Resource", "ApplicationDefinition" };
+
+        /// <summary>
+        /// The files and folders of the project, relative to its folder: those its items list (an old-style project), or
+        /// every file under its folder but bin and obj (SDK style). With each file, the file it depends on (DependentUpon), if any.
+        /// </summary>
+        public List<KeyValuePair<string, string>> Files()
+        {
+            var list = new List<KeyValuePair<string, string>>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (IsSdkStyle)
+            {
+                foreach (string file in Directory.GetFiles(Folder, "*", SearchOption.AllDirectories))
+                {
+                    string rel = Relative(file);
+                    if (rel.StartsWith("bin\\", StringComparison.OrdinalIgnoreCase) || rel.StartsWith("obj\\", StringComparison.OrdinalIgnoreCase) || rel.StartsWith(".", StringComparison.Ordinal)) continue;
+                    if (seen.Add(rel)) list.Add(new KeyValuePair<string, string>(rel, null));
+                }
+            }
+            foreach (string kind in FileKinds)
+                foreach (XElement e in Items(kind))
+                {
+                    string include = (string)e.Attribute("Include") ?? (string)e.Attribute("Update");
+                    if (string.IsNullOrEmpty(include) || include.Contains("*") || include.StartsWith("..", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(include)) continue;
+                    include = include.Replace('/', '\\');
+                    string dependent = (string)e.Element(ns + "DependentUpon");
+                    int i = list.FindIndex(kv => string.Equals(kv.Key, include, StringComparison.OrdinalIgnoreCase));
+                    if (i >= 0) { if (dependent != null) list[i] = new KeyValuePair<string, string>(list[i].Key, dependent); continue; }
+                    seen.Add(include);
+                    list.Add(new KeyValuePair<string, string>(include, dependent));
+                }
+            // folders listed alone (<Folder Include="Views\" />)
+            foreach (XElement e in Items("Folder"))
+            {
+                string include = ((string)e.Attribute("Include") ?? "").Replace('/', '\\').TrimEnd('\\');
+                if (include.Length > 0 && seen.Add(include + "\\")) list.Add(new KeyValuePair<string, string>(include + "\\", null));
+            }
+            return list;
+        }
+
+        /// <summary>Makes a folder in the project (and lists it in an old-style project while it is empty).</summary>
+        public string AddFolder(string relativePath)
+        {
+            string rel = relativePath.Replace('/', '\\').Trim('\\');
+            string full = System.IO.Path.Combine(Folder, rel.Replace('\\', System.IO.Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(full);
+            if (!IsSdkStyle && !Items("Folder").Any(e => string.Equals(((string)e.Attribute("Include") ?? "").TrimEnd('\\'), rel, StringComparison.OrdinalIgnoreCase)))
+                AddItem("Folder", rel + "\\", null);
+            return full;
+        }
+
+        /// <summary>When the .csproj was written last: read again when it changes.</summary>
+        public DateTime Stamp { get { return File.Exists(Path) ? File.GetLastWriteTimeUtc(Path) : DateTime.MinValue; } }
 
         /// <summary>Embeds a file of the project as a resource (Build Action = Embedded Resource) and returns its name in the assembly.</summary>
         public string Embed(string fullPath)
