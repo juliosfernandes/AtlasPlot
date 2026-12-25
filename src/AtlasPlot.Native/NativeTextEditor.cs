@@ -102,7 +102,7 @@ namespace AtlasPlot.Native
                         switch ((int)wParam)
                         {
                             case 0x0D: session.Submit(); return IntPtr.Zero;                     // Enter
-                            case 0x1B: session.End(); return IntPtr.Zero;                        // Escape
+                            case 0x1B: if (!session.SendKey(Key.Escape)) session.End(); return IntPtr.Zero;   // Escape
                             case 0x09: session.MoveFocus(Win32.GetKeyState(Win32.VK_SHIFT) >= 0); return IntPtr.Zero;   // Tab
                             case 0x26: if (session.SendKey(Key.Up)) return IntPtr.Zero; break;   // a combo box's list
                             case 0x28: if (session.SendKey(Key.Down)) return IntPtr.Zero; break;

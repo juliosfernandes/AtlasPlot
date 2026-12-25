@@ -746,6 +746,11 @@ namespace AtlasPlot.Interactivity
                     InputResult own = SendToFocused((UserActions.KeyDown)action);
                     if (own.Handled) return own.NeedsRedraw;
                 }
+                else if (KeyboardFocus != null && action is UserActions.TextInput)
+                {
+                    InputResult own = KeyboardFocus.Execute(this, action);   // a number begins to be typed
+                    if (own.Handled) return own.NeedsRedraw;
+                }
             }
             var mouse = action as IMouseAction;
             if (mouse != null) LastMousePixel = mouse.Pixel;

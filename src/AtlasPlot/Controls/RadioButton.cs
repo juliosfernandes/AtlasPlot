@@ -101,7 +101,7 @@ namespace AtlasPlot.Controls
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, 115) });
-            DrawChoice(canvas, Style, rect.Left + 2, (rect.Top + rect.Bottom) / 2, Content, isChecked, IsPointerOver && IsEnabled && !options.Vector);
+            DrawChoice(canvas, Style.In(AppliedTheme), rect.Left + 2, (rect.Top + rect.Bottom) / 2, Content, isChecked, IsPointerOver && IsEnabled && !options.Vector);
             if (!IsEnabled) canvas.Restore();
         }
 
