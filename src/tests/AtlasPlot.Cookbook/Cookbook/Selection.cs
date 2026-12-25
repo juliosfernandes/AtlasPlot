@@ -12,7 +12,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void SelectRegion(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
             points.SelectionChanged += (sender, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
 
             var input = figure.Input;
@@ -26,7 +26,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void DeselectRegion(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
             var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
@@ -43,7 +43,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             double[] xs = SampleData.Linspace(0, 10, 21);
-            Scatter2D points = axes.AddScatter2D(xs, SampleData.Sin(21, amplitude: 2));
+            Scatter2D points = axes.Plot.Add.Scatter2D(xs, SampleData.Sin(21, amplitude: 2));
             points.LineWidth = 1;
 
             var input = figure.Input;
@@ -61,7 +61,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             double[] xs = SampleData.Linspace(0, 10, 21);
-            Scatter2D points = axes.AddScatter2D(xs, SampleData.Sin(21, amplitude: 2));
+            Scatter2D points = axes.Plot.Add.Scatter2D(xs, SampleData.Sin(21, amplitude: 2));
 
             var input = figure.Input;
             input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
@@ -72,7 +72,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200), ScottPlot.Colors.Gray);
-            axes.AddScatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
+            axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
 
             var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
@@ -110,7 +110,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void DeleteSelected(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
             var input = figure.Input;
             input.ActionStarting += (sender, e) =>
@@ -126,7 +126,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void SelectionPreview(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
             axes.Plot.Title("dragging: " + points.SelectedIndices.Count + " selected so far");
 
             var input = figure.Input;

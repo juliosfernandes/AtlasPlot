@@ -58,7 +58,9 @@ namespace AtlasPlot.OpenGL
         void IExportFrameRenderer.Render(byte[] pixels, SKColorType format)
         {
             framebuffer.Begin(width, height);
-            renderer.Render(figure, width, height, framebuffer.Id);
+            System.Threading.Interlocked.Increment(ref figure.Saving);
+            try { renderer.Render(figure, width, height, framebuffer.Id); }
+            finally { System.Threading.Interlocked.Decrement(ref figure.Saving); }
             framebuffer.Read(pixels, null, format == SKColorType.Bgra8888);
             // the frame is opaque, as the Skia path's
             if (figure.Background.A < 255)

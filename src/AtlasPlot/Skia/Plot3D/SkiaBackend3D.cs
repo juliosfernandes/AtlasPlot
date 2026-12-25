@@ -20,7 +20,7 @@ namespace AtlasPlot.Skia.Plot3D
     /// anti-aliasing on any <see cref="SKCanvas"/>: bitmap (PNG/JPEG), PDF document or SKSvgCanvas.
     /// Marker sizes and line widths are screen pixels.
     /// </summary>
-    public sealed class SkiaBackend3D : SoftwareBackendBase
+    internal sealed class SkiaBackend3D : SoftwareBackendBase
     {
         /// <inheritdoc/>
         public override string Name { get { return "Skia"; } }

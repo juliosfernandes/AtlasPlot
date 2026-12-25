@@ -9,7 +9,7 @@ using AtlasPlot.Plot3D.Extensibility;
 namespace AtlasPlot.Plot3D.RenderActions
 {
     /// <summary>Small XYZ triad in a corner showing the current camera orientation.</summary>
-    public class RenderOrientationGizmo : IRenderAction, IGpuResource
+    internal class RenderOrientationGizmo : IRenderAction, IGpuResource
     {
         private readonly MeshData mesh = new MeshData();
 

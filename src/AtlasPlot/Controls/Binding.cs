@@ -246,7 +246,7 @@ namespace AtlasPlot.Controls
         private readonly Action stopTarget;
         private readonly SynchronizationContext context;
         private PathObserver path;
-        private bool busy, dirty, disposed;
+        private bool busy, dirty, disposed, removed;
         private Timer delay;
 
         internal BindingExpression(FigureElement target, Binding binding, Type targetType, Func<object> readTarget, Action<object> writeTarget,
@@ -264,7 +264,11 @@ namespace AtlasPlot.Controls
             if ((mode == BindingMode.TwoWay || mode == BindingMode.OneWayToSource) && listenTarget != null && readTarget != null)
                 stopTarget = listenTarget(OnTargetChanged);
             if (this.binding.UpdateSourceTrigger == UpdateSourceTrigger.LostFocus && target != null) target.LostFocus += OnLostFocus;
-            if (target != null) target.DataContextChanged += OnRootChanged;
+            if (target != null)
+            {
+                target.DataContextChanged += OnRootChanged;
+                target.AttachedChanged += OnAttachedChanged;
+            }
             Rebind();
             if (mode == BindingMode.OneWayToSource) UpdateSource();
         }
@@ -284,7 +288,7 @@ namespace AtlasPlot.Controls
             object root = FindRoot();
             if (path != null && ReferenceEquals(path.Root, root)) { if (mode != BindingMode.OneWayToSource) UpdateTarget(); return; }
             if (path != null) path.Dispose();
-            path = new PathObserver(root, binding.Path, OnSourceChanged);
+            path = new PathObserver(root, binding.Path, OnSourceChanged, target != null, !removed);
             if (mode != BindingMode.OneWayToSource) UpdateTarget();
         }
 
@@ -305,6 +309,16 @@ namespace AtlasPlot.Controls
         }
 
         private void OnRootChanged(object sender, EventArgs e) { Rebind(); }
+
+        // a control taken out of its figure listens to its source no more, which would keep it in memory; back in a
+        // figure, it shows what the source has by then
+        private void OnAttachedChanged(object sender, EventArgs e)
+        {
+            if (disposed) return;
+            removed = target.Figure == null;
+            if (path != null) path.Listen(!removed);
+            if (!removed) Rebind();
+        }
 
         private void OnSourceChanged()
         {
@@ -401,6 +415,7 @@ namespace AtlasPlot.Controls
             {
                 target.DataContextChanged -= OnRootChanged;
                 target.LostFocus -= OnLostFocus;
+                target.AttachedChanged -= OnAttachedChanged;
             }
         }
     }
@@ -415,20 +430,37 @@ namespace AtlasPlot.Controls
         private readonly Action changed;
         private readonly object[] objects;
         private readonly PropertyInfo[] properties;
-        private readonly Action[] stops;
+        private readonly Action[] stops, callbacks;
+        private readonly bool weak;
+        private bool listening;
 
-        public PathObserver(object root, string path, Action changed)
+        /// <summary>
+        /// Follows <paramref name="path"/> from <paramref name="root"/>. <paramref name="weak"/>: what the objects keep to
+        /// call back does not keep this observer in memory (someone else does: its control).
+        /// </summary>
+        public PathObserver(object root, string path, Action changed, bool weak = false, bool listening = true)
         {
             Root = root;
+            this.weak = weak;
+            this.listening = listening;
             this.changed = changed;
             names = string.IsNullOrEmpty(path) || path == "." ? new string[0] : path.Split('.');
             objects = new object[names.Length + 1];
             properties = new PropertyInfo[names.Length];
             stops = new Action[names.Length];
+            callbacks = new Action[names.Length];
             Follow(0, root);
         }
 
         public object Root { get; private set; }
+
+        /// <summary>Starts or stops hearing of the changes; not listening, the path is followed again at every read and write.</summary>
+        public void Listen(bool on)
+        {
+            if (listening == on) return;
+            listening = on;
+            Follow(0, Root);
+        }
 
         // from level i on: the objects, their properties, and what tells of a change
         private void Follow(int i, object value)
@@ -443,8 +475,12 @@ namespace AtlasPlot.Controls
                 if (p == null || p.GetIndexParameters().Length > 0) return;
                 properties[k] = p;
                 int level = k;
-                stops[k] = Observers.Watch(o, names[k], () => OnChanged(level));
-                if (k + 1 <= names.Length - 1 || true) objects[k + 1] = p.CanRead ? p.GetValue(o, null) : null;
+                if (listening)
+                {
+                    callbacks[k] = () => OnChanged(level);
+                    stops[k] = weak ? Observers.WatchWeakly(o, names[k], callbacks[k]) : Observers.Watch(o, names[k], callbacks[k]);
+                }
+                objects[k + 1] = p.CanRead ? p.GetValue(o, null) : null;
             }
         }
 
@@ -470,6 +506,7 @@ namespace AtlasPlot.Controls
         {
             value = null;
             if (names.Length == 0) { value = Root; return Root != null; }
+            if (!listening) Follow(0, Root);
             PropertyInfo last = properties[names.Length - 1];
             object owner = objects[names.Length - 1];
             if (last == null || owner == null || !last.CanRead) return false;
@@ -480,6 +517,7 @@ namespace AtlasPlot.Controls
         public bool TrySetValue(object value)
         {
             if (names.Length == 0) return false;
+            if (!listening) Follow(0, Root);
             PropertyInfo last = properties[names.Length - 1];
             object owner = objects[names.Length - 1];
             if (last == null || owner == null || !last.CanWrite || last.GetSetMethod() == null) return false;
@@ -530,6 +568,23 @@ namespace AtlasPlot.Controls
                 }
             }
             return () => { foreach (Action stop in stops) stop(); };
+        }
+
+        /// <summary>
+        /// As <see cref="Watch"/>, without keeping <paramref name="callback"/> in memory: when nothing else does, it stops by
+        /// itself at the next change. An object that lives as long as the program does not hold every window it was shown in.
+        /// </summary>
+        public static Action WatchWeakly(object owner, string name, Action callback)
+        {
+            var weak = new WeakReference<Action>(callback);
+            Action stop = null;
+            stop = Watch(owner, name, () =>
+            {
+                Action alive;
+                if (weak.TryGetTarget(out alive)) alive();
+                else stop();
+            });
+            return stop;
         }
 
         /// <summary>The event that says the user (or code) changed <paramref name="name"/>: "NameChanged", else SelectionChanged for "Selected…".</summary>
@@ -684,27 +739,27 @@ namespace AtlasPlot.Controls
         {
             PropertyInfo p = PropertyOf(property);
             // what is around it may move: the whole figure is drawn again
-            return Legacy(source, p, v => element.IsVisible = (bool)v, v => v, null, null, null,
+            return Legacy(element, source, p, v => element.IsVisible = (bool)v, v => v, null, null, null,
                 () => { if (element.Figure != null) element.Figure.Invalidate(); });
         }
 
         /// <summary>Lets <paramref name="command"/> run (<see cref="FigureCommand.CanExecute"/>) while the property is true.</summary>
         public static BindingExpression BindCanExecute<T>(this FigureCommand command, T source, Expression<Func<T, bool>> property)
         {
-            return Legacy(source, PropertyOf(property), v => command.CanExecute = (bool)v, v => v, null, null, null, () => { });
+            return Legacy(null, source, PropertyOf(property), v => command.CanExecute = (bool)v, v => v, null, null, null, () => { });
         }
 
         /// <summary>Ties the on/off state of <paramref name="command"/> (<see cref="FigureCommand.IsChecked"/>) to a true or false property.</summary>
         public static BindingExpression BindIsChecked<T>(this FigureCommand command, T source, Expression<Func<T, bool>> property)
         {
-            return Legacy(source, PropertyOf(property), v => command.IsChecked = (bool)v, v => v,
+            return Legacy(null, source, PropertyOf(property), v => command.IsChecked = (bool)v, v => v,
                 () => command.IsChecked == true, v => v, Listener(h => command.Changed += h, h => command.Changed -= h), () => { });
         }
 
         private static BindingExpression Make<T, V>(FigureElement element, T source, Expression<Func<T, V>> property, Action<V> show,
             Func<V> read, Action<EventHandler> add, Action<EventHandler> remove)
         {
-            return Legacy(source, PropertyOf(property), v => show((V)v), v => v, read == null ? (Func<object>)null : () => read(), v => v,
+            return Legacy(element, source, PropertyOf(property), v => show((V)v), v => v, read == null ? (Func<object>)null : () => read(), v => v,
                 read == null ? null : Listener(add, remove), element.Invalidate);
         }
 
@@ -712,7 +767,7 @@ namespace AtlasPlot.Controls
             Func<double> read, Action<EventHandler> add, Action<EventHandler> remove)
         {
             PropertyInfo p = PropertyOf(property);
-            return Legacy(source, p, v => show((double)v), v => Convert.ToDouble(v), read == null ? (Func<object>)null : () => read(),
+            return Legacy(element, source, p, v => show((double)v), v => Convert.ToDouble(v), read == null ? (Func<object>)null : () => read(),
                 v => Convert.ChangeType(v, p.PropertyType), read == null ? null : Listener(add, remove), element.Invalidate);
         }
 
@@ -722,17 +777,17 @@ namespace AtlasPlot.Controls
             PropertyInfo p = PropertyOf(property);
             Array values = Enum.GetValues(p.PropertyType);
             if (options.Count == 0) options.AddRange(Enum.GetNames(p.PropertyType));
-            return Legacy(source, p, v => show((int)v), v => Array.IndexOf(values, v), () => read(),
+            return Legacy(element, source, p, v => show((int)v), v => Array.IndexOf(values, v), () => read(),
                 v => values.GetValue(Math.Max(0, Math.Min(values.Length - 1, (int)v))), Listener(add, remove), element.Invalidate);
         }
 
         // a control tied to a property named in code: the source is the object given, not the data context
-        private static BindingExpression Legacy(object source, PropertyInfo property, Action<object> show, Func<object, object> toControl,
+        private static BindingExpression Legacy(FigureElement element, object source, PropertyInfo property, Action<object> show, Func<object, object> toControl,
             Func<object> read, Func<object, object> toProperty, Func<Action, Action> listen, Action changed)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
             var binding = new Binding(property.Name) { Source = source };
-            return new BindingExpression(null, binding, typeof(object), read, v => { show(v); changed(); }, listen, toControl, toProperty);
+            return new BindingExpression(element, binding, typeof(object), read, v => { show(v); changed(); }, listen, toControl, toProperty);
         }
 
         /// <summary>

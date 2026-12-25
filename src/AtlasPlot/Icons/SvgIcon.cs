@@ -33,9 +33,6 @@ namespace AtlasPlot.Icons
     /// </summary>
     public sealed class SvgIcon : IconSource
     {
-        // its fields are made before the constructor of IconSource runs: the native Skia of .NET Framework first
-        static SvgIcon() { Skia.NativeSkia.EnsureLoaded(); }
-
         private const string XLink = "http://www.w3.org/1999/xlink";
 
         /// <summary>What fills or strokes a shape: a color (or the icon's color), a gradient or a pattern.</summary>

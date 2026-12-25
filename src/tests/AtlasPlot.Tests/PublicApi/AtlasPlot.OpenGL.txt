@@ -1,0 +1,146 @@
+AtlasPlot.OpenGL.GL : static class
+AtlasPlot.OpenGL.GL.Finish() : static Void
+AtlasPlot.OpenGL.GL.GetError() : static Int32
+AtlasPlot.OpenGL.GL.GetInteger(UInt32 name) : static Int32
+AtlasPlot.OpenGL.GL.GetString(UInt32 name) : static String
+AtlasPlot.OpenGL.GL.IsLoaded : static Boolean { get; }
+AtlasPlot.OpenGL.GL.Load(Func<String, IntPtr> getProcAddress) : static Void
+AtlasPlot.OpenGL.GL.ReadPixels(Int32 x, Int32 y, Int32 width, Int32 height, Byte[] pixels, Boolean bgra) : static Void
+AtlasPlot.OpenGL.GL.ReadPixels(Int32 x, Int32 y, Int32 width, Int32 height, Byte[] rgba) : static Void
+AtlasPlot.OpenGL.GL.Use(AtlasPlot.OpenGL.IGlFunctions functions) : static Void
+AtlasPlot.OpenGL.GlBackend3D : sealed class AtlasPlot.Plot3D.Rendering.IRenderBackend, IDisposable
+AtlasPlot.OpenGL.GlBackend3D.BatchStrokes : Boolean { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.BatchUploadCount : Int32 { get; }
+AtlasPlot.OpenGL.GlBackend3D.BeginFrame(ScottPlot.PixelSize canvasSize) : Void
+AtlasPlot.OpenGL.GlBackend3D.CachedMeshCount : Int32 { get; }
+AtlasPlot.OpenGL.GlBackend3D.Clear(ScottPlot.Color background) : Void
+AtlasPlot.OpenGL.GlBackend3D.Dispose() : Void
+AtlasPlot.OpenGL.GlBackend3D.Draw(AtlasPlot.Plot3D.Rendering.MeshData mesh, AtlasPlot.Plot3D.Rendering.PrimitiveKind kind, System.Numerics.Matrix4x4 toClip, AtlasPlot.Plot3D.Rendering.DrawStyle style) : Void
+AtlasPlot.OpenGL.GlBackend3D.DrawText(String text, ScottPlot.Pixel anchor, Single fontSizePx, ScottPlot.Color color, ScottPlot.Alignment alignment) : Void
+AtlasPlot.OpenGL.GlBackend3D.DrawTextInFrame(String text, AtlasPlot.Plot3D.Rendering.TextFrame frame, ScottPlot.Color color, ScottPlot.Alignment alignment, AtlasPlot.Plot3D.Rendering.DepthMode depth) : Void
+AtlasPlot.OpenGL.GlBackend3D.EndFrame() : Void
+AtlasPlot.OpenGL.GlBackend3D.EvictAfterFrames : Int32 { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.GetShaderSources(AtlasPlot.OpenGL.GlProfile profile) : static System.Collections.Generic.IDictionary<String, String>
+AtlasPlot.OpenGL.GlBackend3D.IsInteractive : Boolean { get; }
+AtlasPlot.OpenGL.GlBackend3D.MaxSortedTriangles : Int32 { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.MeasureText(String text, Single fontSizePx) : ScottPlot.PixelSize
+AtlasPlot.OpenGL.GlBackend3D.Name : String { get; }
+AtlasPlot.OpenGL.GlBackend3D.PixelScale : Single { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.Profile : AtlasPlot.OpenGL.GlProfile { get; }
+AtlasPlot.OpenGL.GlBackend3D.PushBackFactor : Single { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.ResetViewport() : Void
+AtlasPlot.OpenGL.GlBackend3D.ScreenSpaceStrokes : Boolean { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.SetViewport(Int32 x, Int32 y, Int32 width, Int32 height) : Void
+AtlasPlot.OpenGL.GlBackend3D.SmoothLines : Boolean { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.SortTransparentTriangles : Boolean { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.UploadCount : Int32 { get; }
+AtlasPlot.OpenGL.GlBackend3D.ZOrder : Int32 { get; set; }
+AtlasPlot.OpenGL.GlBackend3D.new(Func<String, IntPtr> getProcAddress = null, AtlasPlot.OpenGL.GlProfile profile = 0)
+AtlasPlot.OpenGL.GlExportRenderer : sealed class IDisposable
+AtlasPlot.OpenGL.GlExportRenderer.Dispose() : Void
+AtlasPlot.OpenGL.GlExportRenderer.new(AtlasPlot.Figure figure, Int32 width, Int32 height, Action makeCurrent, Action releaseContext, Func<String, IntPtr> getProcAddress, AtlasPlot.OpenGL.GlProfile profile = 0)
+AtlasPlot.OpenGL.GlFigureRenderer : sealed class IDisposable
+AtlasPlot.OpenGL.GlFigureRenderer.Backend3D : AtlasPlot.OpenGL.GlBackend3D { get; }
+AtlasPlot.OpenGL.GlFigureRenderer.Dispose() : Void
+AtlasPlot.OpenGL.GlFigureRenderer.LastAxes3DDrawn : Int32 { get; }
+AtlasPlot.OpenGL.GlFigureRenderer.LastLayerCount : Int32 { get; }
+AtlasPlot.OpenGL.GlFigureRenderer.LastLayerPixels : Int64 { get; }
+AtlasPlot.OpenGL.GlFigureRenderer.LayerScale : Single { get; set; }
+AtlasPlot.OpenGL.GlFigureRenderer.PixelScale : Single { get; set; }
+AtlasPlot.OpenGL.GlFigureRenderer.Profile : AtlasPlot.OpenGL.GlProfile { get; }
+AtlasPlot.OpenGL.GlFigureRenderer.Render(AtlasPlot.Figure figure, Int32 width, Int32 height, Int32 targetFramebuffer = 0) : Void
+AtlasPlot.OpenGL.GlFigureRenderer.Render(AtlasPlot.Interactivity.FigureHost host, Int32 width, Int32 height, Int32 targetFramebuffer = 0) : Void
+AtlasPlot.OpenGL.GlFigureRenderer.RenderOptions : AtlasPlot.Skia.SkiaRenderOptions { get; set; }
+AtlasPlot.OpenGL.GlFigureRenderer.Samples : Int32 { get; set; }
+AtlasPlot.OpenGL.GlFigureRenderer.new(Func<String, IntPtr> getProcAddress = null, AtlasPlot.OpenGL.GlProfile profile = 0)
+AtlasPlot.OpenGL.GlFrameCapture : sealed class IDisposable
+AtlasPlot.OpenGL.GlFrameCapture.Dispose() : Void
+AtlasPlot.OpenGL.GlFrameCapture.Render(AtlasPlot.Plot3D.Plot plot, Int32 width, Int32 height) : Byte[]
+AtlasPlot.OpenGL.GlFrameCapture.Render(AtlasPlot.Plot3D.Plot plot, Int32 width, Int32 height, Byte[] rgba) : Void
+AtlasPlot.OpenGL.GlFrameCapture.new(Int32 samples = 8)
+AtlasPlot.OpenGL.GlFramebuffer : sealed class IDisposable
+AtlasPlot.OpenGL.GlFramebuffer.Begin(Int32 width, Int32 height) : Void
+AtlasPlot.OpenGL.GlFramebuffer.BlitTo(Int32 target) : Void
+AtlasPlot.OpenGL.GlFramebuffer.Dispose() : Void
+AtlasPlot.OpenGL.GlFramebuffer.Id : Int32 { get; }
+AtlasPlot.OpenGL.GlFramebuffer.Read(Byte[] rgba, AtlasPlot.OpenGL.GlFramebuffer resolve = null) : Void
+AtlasPlot.OpenGL.GlFramebuffer.Read(Byte[] rgba, AtlasPlot.OpenGL.GlFramebuffer resolve, Boolean bgra) : Void
+AtlasPlot.OpenGL.GlFramebuffer.RequestedSamples : Int32 { get; }
+AtlasPlot.OpenGL.GlFramebuffer.Samples : Int32 { get; }
+AtlasPlot.OpenGL.GlFramebuffer.new(Int32 samples = 4)
+AtlasPlot.OpenGL.GlProfile : enum
+AtlasPlot.OpenGL.GlProfile.Core33 = 0
+AtlasPlot.OpenGL.GlProfile.Es30 = 1
+AtlasPlot.OpenGL.IGlFunctions : interface
+AtlasPlot.OpenGL.IGlFunctions.ActiveTexture(UInt32 texture) : Void
+AtlasPlot.OpenGL.IGlFunctions.AttachShader(UInt32 program, UInt32 shader) : Void
+AtlasPlot.OpenGL.IGlFunctions.BindBuffer(UInt32 target, UInt32 buffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.BindFramebuffer(UInt32 target, UInt32 framebuffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.BindRenderbuffer(UInt32 target, UInt32 renderbuffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.BindTexture(UInt32 target, UInt32 texture) : Void
+AtlasPlot.OpenGL.IGlFunctions.BindVertexArray(UInt32 array) : Void
+AtlasPlot.OpenGL.IGlFunctions.BlendFunc(UInt32 src, UInt32 dst) : Void
+AtlasPlot.OpenGL.IGlFunctions.BlendFuncSeparate(UInt32 srcRgb, UInt32 dstRgb, UInt32 srcAlpha, UInt32 dstAlpha) : Void
+AtlasPlot.OpenGL.IGlFunctions.BlitFramebuffer(Int32 srcX0, Int32 srcY0, Int32 srcX1, Int32 srcY1, Int32 dstX0, Int32 dstY0, Int32 dstX1, Int32 dstY1, UInt32 mask, UInt32 filter) : Void
+AtlasPlot.OpenGL.IGlFunctions.BufferData(UInt32 target, IntPtr size, IntPtr data, UInt32 usage) : Void
+AtlasPlot.OpenGL.IGlFunctions.CheckFramebufferStatus(UInt32 target) : UInt32
+AtlasPlot.OpenGL.IGlFunctions.Clear(UInt32 mask) : Void
+AtlasPlot.OpenGL.IGlFunctions.ClearColor(Single r, Single g, Single b, Single a) : Void
+AtlasPlot.OpenGL.IGlFunctions.CompileShader(UInt32 shader) : Void
+AtlasPlot.OpenGL.IGlFunctions.CreateProgram() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.CreateShader(UInt32 type) : UInt32
+AtlasPlot.OpenGL.IGlFunctions.DeleteBuffer(UInt32 buffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteFramebuffer(UInt32 framebuffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteProgram(UInt32 program) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteRenderbuffer(UInt32 renderbuffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteShader(UInt32 shader) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteTexture(UInt32 texture) : Void
+AtlasPlot.OpenGL.IGlFunctions.DeleteVertexArray(UInt32 array) : Void
+AtlasPlot.OpenGL.IGlFunctions.DepthFunc(UInt32 func) : Void
+AtlasPlot.OpenGL.IGlFunctions.DepthMask(Boolean flag) : Void
+AtlasPlot.OpenGL.IGlFunctions.DetachShader(UInt32 program, UInt32 shader) : Void
+AtlasPlot.OpenGL.IGlFunctions.Disable(UInt32 cap) : Void
+AtlasPlot.OpenGL.IGlFunctions.DisableVertexAttribArray(UInt32 index) : Void
+AtlasPlot.OpenGL.IGlFunctions.DrawArrays(UInt32 mode, Int32 first, Int32 count) : Void
+AtlasPlot.OpenGL.IGlFunctions.DrawElements(UInt32 mode, Int32 count, UInt32 type, IntPtr offset) : Void
+AtlasPlot.OpenGL.IGlFunctions.Enable(UInt32 cap) : Void
+AtlasPlot.OpenGL.IGlFunctions.EnableVertexAttribArray(UInt32 index) : Void
+AtlasPlot.OpenGL.IGlFunctions.Finish() : Void
+AtlasPlot.OpenGL.IGlFunctions.FramebufferRenderbuffer(UInt32 target, UInt32 attachment, UInt32 renderbufferTarget, UInt32 renderbuffer) : Void
+AtlasPlot.OpenGL.IGlFunctions.FramebufferTexture2D(UInt32 target, UInt32 attachment, UInt32 textureTarget, UInt32 texture, Int32 level) : Void
+AtlasPlot.OpenGL.IGlFunctions.GenBuffer() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GenFramebuffer() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GenRenderbuffer() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GenTexture() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GenVertexArray() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GenerateMipmap(UInt32 target) : Void
+AtlasPlot.OpenGL.IGlFunctions.GetError() : UInt32
+AtlasPlot.OpenGL.IGlFunctions.GetInteger(UInt32 name) : Int32
+AtlasPlot.OpenGL.IGlFunctions.GetProgram(UInt32 program, UInt32 pname) : Int32
+AtlasPlot.OpenGL.IGlFunctions.GetProgramInfoLog(UInt32 program) : String
+AtlasPlot.OpenGL.IGlFunctions.GetShader(UInt32 shader, UInt32 pname) : Int32
+AtlasPlot.OpenGL.IGlFunctions.GetShaderInfoLog(UInt32 shader) : String
+AtlasPlot.OpenGL.IGlFunctions.GetString(UInt32 name) : String
+AtlasPlot.OpenGL.IGlFunctions.GetUniformLocation(UInt32 program, String name) : Int32
+AtlasPlot.OpenGL.IGlFunctions.Hint(UInt32 target, UInt32 mode) : Void
+AtlasPlot.OpenGL.IGlFunctions.LineWidth(Single width) : Void
+AtlasPlot.OpenGL.IGlFunctions.LinkProgram(UInt32 program) : Void
+AtlasPlot.OpenGL.IGlFunctions.PixelStore(UInt32 pname, Int32 value) : Void
+AtlasPlot.OpenGL.IGlFunctions.PolygonOffset(Single factor, Single units) : Void
+AtlasPlot.OpenGL.IGlFunctions.ReadPixels(Int32 x, Int32 y, Int32 width, Int32 height, UInt32 format, UInt32 type, IntPtr pixels) : Void
+AtlasPlot.OpenGL.IGlFunctions.RenderbufferStorageMultisample(UInt32 target, Int32 samples, UInt32 format, Int32 width, Int32 height) : Void
+AtlasPlot.OpenGL.IGlFunctions.Scissor(Int32 x, Int32 y, Int32 width, Int32 height) : Void
+AtlasPlot.OpenGL.IGlFunctions.ShaderSource(UInt32 shader, String source) : Void
+AtlasPlot.OpenGL.IGlFunctions.TexImage2D(UInt32 target, Int32 level, Int32 internalFormat, Int32 width, Int32 height, Int32 border, UInt32 format, UInt32 type, IntPtr pixels) : Void
+AtlasPlot.OpenGL.IGlFunctions.TexParameter(UInt32 target, UInt32 pname, Int32 value) : Void
+AtlasPlot.OpenGL.IGlFunctions.TexSubImage2D(UInt32 target, Int32 level, Int32 x, Int32 y, Int32 width, Int32 height, UInt32 format, UInt32 type, IntPtr pixels) : Void
+AtlasPlot.OpenGL.IGlFunctions.Uniform1(Int32 location, Int32 v) : Void
+AtlasPlot.OpenGL.IGlFunctions.Uniform1(Int32 location, Single v) : Void
+AtlasPlot.OpenGL.IGlFunctions.Uniform2(Int32 location, Single x, Single y) : Void
+AtlasPlot.OpenGL.IGlFunctions.Uniform3(Int32 location, Single x, Single y, Single z) : Void
+AtlasPlot.OpenGL.IGlFunctions.Uniform4(Int32 location, Single x, Single y, Single z, Single w) : Void
+AtlasPlot.OpenGL.IGlFunctions.UniformMatrix4(Int32 location, Int32 count, Boolean transpose, Single[] value) : Void
+AtlasPlot.OpenGL.IGlFunctions.UseProgram(UInt32 program) : Void
+AtlasPlot.OpenGL.IGlFunctions.VertexAttrib4(UInt32 index, Single x, Single y, Single z, Single w) : Void
+AtlasPlot.OpenGL.IGlFunctions.VertexAttribPointer(UInt32 index, Int32 size, UInt32 type, Boolean normalized, Int32 stride, IntPtr offset) : Void
+AtlasPlot.OpenGL.IGlFunctions.Viewport(Int32 x, Int32 y, Int32 width, Int32 height) : Void

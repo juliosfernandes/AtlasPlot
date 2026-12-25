@@ -145,6 +145,9 @@ namespace AtlasPlot.Plot3D
 
         private Plottables.Annotation titleAnnotation;
 
+        /// <summary>The text of <see cref="Title"/>, or null.</summary>
+        internal string TitleText { get { return titleAnnotation == null ? null : titleAnnotation.Text; } }
+
         /// <summary>Title centered above the plot (like ScottPlot's <c>plot.Title()</c>). Calling it again updates the text.</summary>
         public Plottables.Annotation Title(string text, float fontSize = 15f)
         {
@@ -185,6 +188,12 @@ namespace AtlasPlot.Plot3D
 
         /// <summary>The plottables of type <typeparamref name="T"/>.</summary>
         public IEnumerable<T> GetPlottables<T>() where T : IPlottable3D { return PlottableList.OfType<T>(); }
+
+        /// <summary>What to do with a plottable that threw as it was drawn (its axes tells the figure); null: it throws out of the render.</summary>
+        internal Action<IPlottable3D, Exception> PlottableFailed { get; set; }
+
+        /// <summary>Called when a plottable was drawn.</summary>
+        internal Action<IPlottable3D> PlottableRendered { get; set; }
 
         internal void OnPlottablesChanged(IPlottable3D plottable)
         {

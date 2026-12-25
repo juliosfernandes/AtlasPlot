@@ -39,7 +39,7 @@ namespace AtlasPlot.Benchmark
             figure = new Figure();
             figure.Input.SetSize(800, 600);
             Axes2D axes = figure.AddAxes2D();
-            points = axes.AddScatter2D(SampleData.Linspace(0, 10, 50), SampleData.Linspace(0, 10, 50));
+            points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 50), SampleData.Linspace(0, 10, 50));
             axes.Plot.Axes.SetLimits(0, 10, 0, 10);
             toolbar = AxesToolbar.AddTo(axes);
             figure.Input.Process(new MouseMove(new Pixel(1, 1)));

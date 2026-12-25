@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Applications
 
@@ -9,7 +9,6 @@ Recipes on this page:
 - [A whole application](#applications-whole-application)
 - [The keyboard in a form](#applications-keyboard-focus)
 - [A property inspector](#applications-property-inspector)
-- [An inspector of one object](#applications-inspector-of-one-object)
 - [One theme for the whole figure](#applications-whole-theme)
 - [Data binding](#applications-data-binding)
 - [Bindings to the data context](#applications-data-context-binding)
@@ -99,49 +98,6 @@ figure.Add(axes);
 var inspector = new FigureInspector(figure);
 inspector.Changed += (sender, e) => figure.Title = "Changed: " + inspector.SelectedObject.GetType().Name;
 figure.Add(inspector, new DockPlacement(Dock.Right, 330));
-```
-
-<a id="applications-inspector-of-one-object"></a>
-
-## An inspector of one object
-
-With IsTreeVisible = false, FigureInspector is the property grid of one object, any object set as its SelectedObject, as in a designer. EditorRequested lets you hide a property or give it an editor of your own (here Content gets a list of words); ValueChanged tells which property the user changed and its value. Here the width of the button was changed in the inspector.
-
-<img src="../images/cookbook/applications-inspector-of-one-object.png" alt="An inspector of one object">
-
-<sub>[PNG](../images/cookbook/applications-inspector-of-one-object.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.InspectorOfOneObject`</sub>
-
-```cs
-var button = new Button("Open") { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-var log = new TextBlock("Change a property") { Margin = new Thickness(12) };
-var inspector = new FigureInspector { IsTreeVisible = false, SelectedObject = button };
-inspector.EditorRequested += (sender, e) =>
-{
-    if (e.PropertyName != "Content" && e.PropertyName != "Width" && e.PropertyName != "IsEnabled" && e.PropertyName != "Margin") { e.IsHidden = true; return; }
-    if (e.PropertyName != "Content") return;
-    var words = new ComboBox("Open", "Save", "Close") { SelectedIndex = 0 };
-    words.SelectionChanged += (s, a) => { button.Content = words.SelectedItem; log.Text = "Content = " + words.SelectedItem; };
-    e.Editor = words;
-};
-inspector.ValueChanged += (sender, e) => log.Text = e.PropertyName + " = " + e.Value;
-var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,320") };
-var left = new DockPanel();
-DockPanel.SetDock(log, Dock.Top);
-left.Children.Add(log);
-left.Children.Add(new Border { Child = button });
-Grid.SetColumn(inspector, 1);
-grid.Children.Add(left);
-grid.Children.Add(inspector);
-figure.Content = grid;
-
-// the width typed in its box
-TextBox width = inspector.Children.OfType<ScrollViewer>().SelectMany(v => ((Grid)v.Content).Children).OfType<TextBox>().FirstOrDefault(t => t.ToolTip != null && t.ToolTip.StartsWith("Width", StringComparison.Ordinal));
-if (width != null)
-{
-    width.Focus();
-    width.Text = "180";
-    figure.Input.Process(new KeyDown(new Key("Enter")));
-}
 ```
 
 <a id="applications-whole-theme"></a>

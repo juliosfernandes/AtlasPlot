@@ -176,6 +176,10 @@ namespace AtlasPlot.Blazor
             b.AddAttribute(15, "onpointermove", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerMove));
             b.AddAttribute(16, "onpointerup", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
             b.AddAttribute(17, "onpointercancel", EventCallback.Factory.Create<PointerEventArgs>(this, OnPointerUp));
+            b.AddAttribute(18, "role", "application");   // the keys go to the figure, not to the reader
+            b.AddAttribute(19, "aria-label", host.Automation.Name);
+            b.AddAttribute(20, "aria-describedby", readerId);
+            b.AddAttribute(21, "onfocusin", EventCallback.Factory.Create<FocusEventArgs>(this, e => { if (reader != null) reader.Update(); }));
             b.AddEventPreventDefaultAttribute(12, "oncontextmenu", true);
             b.AddElementReferenceCapture(13, r => element = r);
 
@@ -209,6 +213,12 @@ namespace AtlasPlot.Blazor
             b.AddElementReferenceCapture(58, r => textInput = r);
             b.CloseElement();
 
+            b.OpenComponent<FigureReader>(70);
+            b.AddAttribute(71, nameof(FigureReader.Host), host);
+            b.AddAttribute(72, nameof(FigureReader.Id), readerId);
+            b.AddComponentReferenceCapture(73, r => reader = (FigureReader)r);
+            b.CloseComponent();
+
             if (menu != null) BuildMenu(b);
             if (host.IsExporting)
             {
@@ -222,6 +232,8 @@ namespace AtlasPlot.Blazor
             b.CloseElement();
         }
 
+        private readonly string readerId = "atlasplot-" + Guid.NewGuid().ToString("N");
+        private FigureReader reader;
         private ElementReference textInput;
         private string textRectsSent = "";
         private string keysSent = "";

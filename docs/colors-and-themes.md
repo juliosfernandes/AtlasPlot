@@ -1,4 +1,4 @@
-[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · **Colors & themes** · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · **Colors & themes** · [Rendering & export](rendering.md) · [Architecture](architecture.md)
 
 # Colors & themes
 
@@ -11,8 +11,5 @@ colormaps of `ScottPlot.Colormaps` and the palettes of `ScottPlot.Palettes`. Add
   literal, whose meaning depends on its type and size.
 - **Colormaps** map a value to a color (`new Viridis()`, `new Turbo()`, `new Reversed(new Inferno())`,
   `Colormap.FromColors(colors, smooth: false)`). 3D surfaces use Viridis unless their `Colormap` is set.
-- **Palettes** give distinct colors to series: 2D and 3D plottables take theirs in turn from `plot.Add.Palette`.
-  It starts as `AtlasPalette` ([recipe](cookbook/2d-plots.md#2d-plots-default-colors)): black, petrol and vermilion,
-  then seven more. With a dark `figure.Theme` it becomes `new AtlasPalette(isDark: true)`, black turning white, and the
-  series already drawn follow. Any palette of ScottPlot replaces it: `plot.Add.Palette = new ScottPlot.Palettes.Category10()`,
-  or `ScottPlot.Palette.Default = ...` for every new plot.
+- **Palettes** give distinct colors to series; 3D plottables take theirs from `plot.Add.Palette`
+  (Category10 unless set).

@@ -1,0 +1,141 @@
+AtlasPlot.Native.FigureForm : class AtlasPlot.Native.NativeForm, AtlasPlot.Interactivity.IFigureWindow
+AtlasPlot.Native.FigureForm.AllowFileDrop : Boolean { get; set; }
+AtlasPlot.Native.FigureForm.BorderColor : ScottPlot.Color { get; set; }
+AtlasPlot.Native.FigureForm.CancelExport() : Void
+AtlasPlot.Native.FigureForm.CopyImage() : Void
+AtlasPlot.Native.FigureForm.ExportAnimationAsync(AtlasPlot.Animations.PlayerOverlay overlay, String path) : System.Threading.Tasks.Task
+AtlasPlot.Native.FigureForm.ExportAnimationWithDialog(AtlasPlot.Animations.PlayerOverlay overlay) : Void
+AtlasPlot.Native.FigureForm.FallbackReason : String { get; }
+AtlasPlot.Native.FigureForm.Figure : AtlasPlot.Figure { get; set; }
+AtlasPlot.Native.FigureForm.FilesDropped : event EventHandler<AtlasPlot.Native.NativeFilesEventArgs>
+AtlasPlot.Native.FigureForm.FrameCount : Int64 { get; }
+AtlasPlot.Native.FigureForm.IsOpenGL : Boolean { get; }
+AtlasPlot.Native.FigureForm.IsTranslucent : Boolean { get; }
+AtlasPlot.Native.FigureForm.LastFrameMilliseconds : Double { get; }
+AtlasPlot.Native.FigureForm.LastRenderError : Exception { get; }
+AtlasPlot.Native.FigureForm.MaxLayerScale : Single { get; set; }
+AtlasPlot.Native.FigureForm.MenuItems : System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> { get; }
+AtlasPlot.Native.FigureForm.NativeTextEditing : Boolean { get; set; }
+AtlasPlot.Native.FigureForm.OnClosed() : protected override Void
+AtlasPlot.Native.FigureForm.OnDpiChanged() : protected override Void
+AtlasPlot.Native.FigureForm.OnIconChanged() : protected override Void
+AtlasPlot.Native.FigureForm.OnResize() : protected override Void
+AtlasPlot.Native.FigureForm.OnTextChanged() : protected override Void
+AtlasPlot.Native.FigureForm.Pasted : event EventHandler<AtlasPlot.Native.NativePasteEventArgs>
+AtlasPlot.Native.FigureForm.Redraw() : Void
+AtlasPlot.Native.FigureForm.RendererInfo : String { get; }
+AtlasPlot.Native.FigureForm.Rendering : AtlasPlot.Native.NativeRendering { get; }
+AtlasPlot.Native.FigureForm.ResizeScale : Single { get; set; }
+AtlasPlot.Native.FigureForm.SaveImage(String path) : Void
+AtlasPlot.Native.FigureForm.SaveImageWithDialog() : Void
+AtlasPlot.Native.FigureForm.Shadow : Boolean { get; set; }
+AtlasPlot.Native.FigureForm.ShowContextMenu : Boolean { get; set; }
+AtlasPlot.Native.FigureForm.Stats : AtlasPlot.Native.NativeFrameStats { get; }
+AtlasPlot.Native.FigureForm.TitleBar : AtlasPlot.Controls.TitleBar { get; }
+AtlasPlot.Native.FigureForm.ToggleFullscreen() : Void
+AtlasPlot.Native.FigureForm.UseFigureTitleBar(AtlasPlot.Controls.TitleBar bar = null) : AtlasPlot.Controls.TitleBar
+AtlasPlot.Native.FigureForm.UseNativeTitleBar() : Void
+AtlasPlot.Native.FigureForm.VSync : Boolean { get; set; }
+AtlasPlot.Native.FigureForm.WndProc(UInt32 msg, IntPtr wParam, IntPtr lParam) : protected override IntPtr
+AtlasPlot.Native.FigureForm.new(String text = "AtlasPlot", Int32 width = 900, Int32 height = 650, AtlasPlot.Figure figure = null, AtlasPlot.Native.NativeRendering rendering = 0)
+AtlasPlot.Native.NativeApplication : static class
+AtlasPlot.Native.NativeApplication.BeginInvoke(Action action) : static Void
+AtlasPlot.Native.NativeApplication.DoEvents() : static Void
+AtlasPlot.Native.NativeApplication.Exit() : static Void
+AtlasPlot.Native.NativeApplication.HighDpi : static Boolean { get; set; }
+AtlasPlot.Native.NativeApplication.Invoke(Action action) : static Void
+AtlasPlot.Native.NativeApplication.IsUiThread : static Boolean { get; }
+AtlasPlot.Native.NativeApplication.OpenForms : static System.Collections.Generic.IReadOnlyList<AtlasPlot.Native.NativeForm> { get; }
+AtlasPlot.Native.NativeApplication.Run() : static Void
+AtlasPlot.Native.NativeApplication.Run(AtlasPlot.Native.NativeForm mainForm) : static Void
+AtlasPlot.Native.NativeApplication.ThreadException : static event EventHandler<System.Threading.ThreadExceptionEventArgs>
+AtlasPlot.Native.NativeDialogResult : enum
+AtlasPlot.Native.NativeDialogResult.Cancel = 2
+AtlasPlot.Native.NativeDialogResult.No = 4
+AtlasPlot.Native.NativeDialogResult.None = 0
+AtlasPlot.Native.NativeDialogResult.OK = 1
+AtlasPlot.Native.NativeDialogResult.Yes = 3
+AtlasPlot.Native.NativeDialogs : static class
+AtlasPlot.Native.NativeDialogs.AskYesNo(AtlasPlot.Native.NativeForm owner, String text, String caption) : static Boolean
+AtlasPlot.Native.NativeDialogs.CopyImage(AtlasPlot.Native.NativeForm owner, SkiaSharp.SKImage image) : static Void
+AtlasPlot.Native.NativeDialogs.GetClipboardFiles(AtlasPlot.Native.NativeForm owner = null) : static String[]
+AtlasPlot.Native.NativeDialogs.GetClipboardImage(AtlasPlot.Native.NativeForm owner = null) : static SkiaSharp.SKImage
+AtlasPlot.Native.NativeDialogs.GetClipboardText(AtlasPlot.Native.NativeForm owner = null) : static String
+AtlasPlot.Native.NativeDialogs.OpenFile(AtlasPlot.Native.NativeForm owner, String title, String filter) : static String
+AtlasPlot.Native.NativeDialogs.SaveFile(AtlasPlot.Native.NativeForm owner, String title, String filter, String fileName = "") : static String
+AtlasPlot.Native.NativeDialogs.SetClipboardText(AtlasPlot.Native.NativeForm owner, String text) : static Void
+AtlasPlot.Native.NativeDialogs.ShowMessage(AtlasPlot.Native.NativeForm owner, String text, String caption, Boolean warning = False) : static Void
+AtlasPlot.Native.NativeFilesEventArgs : sealed class EventArgs
+AtlasPlot.Native.NativeFilesEventArgs.Paths : String[] { get; }
+AtlasPlot.Native.NativeFilesEventArgs.Point : ScottPlot.Pixel { get; }
+AtlasPlot.Native.NativeFilesEventArgs.new(String[] paths, ScottPlot.Pixel point)
+AtlasPlot.Native.NativeForm : class IDisposable
+AtlasPlot.Native.NativeForm.Activate() : Void
+AtlasPlot.Native.NativeForm.Activated : event EventHandler
+AtlasPlot.Native.NativeForm.Bounds : AtlasPlot.Native.NativeRect { get; set; }
+AtlasPlot.Native.NativeForm.CenterToOwner() : Void
+AtlasPlot.Native.NativeForm.CenterToScreen() : Void
+AtlasPlot.Native.NativeForm.ClientHeight : Int32 { get; }
+AtlasPlot.Native.NativeForm.ClientWidth : Int32 { get; }
+AtlasPlot.Native.NativeForm.Close() : Void
+AtlasPlot.Native.NativeForm.Closed : event EventHandler
+AtlasPlot.Native.NativeForm.Closing : event EventHandler<System.ComponentModel.CancelEventArgs>
+AtlasPlot.Native.NativeForm.DialogResult : AtlasPlot.Native.NativeDialogResult { get; set; }
+AtlasPlot.Native.NativeForm.Dispose() : Void
+AtlasPlot.Native.NativeForm.DpiChanged : event EventHandler
+AtlasPlot.Native.NativeForm.DpiScale : Single { get; }
+AtlasPlot.Native.NativeForm.Handle : IntPtr { get; }
+AtlasPlot.Native.NativeForm.Hide() : Void
+AtlasPlot.Native.NativeForm.Icon : AtlasPlot.Icons.IconSource { get; set; }
+AtlasPlot.Native.NativeForm.Invalidate() : Void
+AtlasPlot.Native.NativeForm.IsDisposed : Boolean { get; }
+AtlasPlot.Native.NativeForm.IsSizing : protected Boolean { get; }
+AtlasPlot.Native.NativeForm.MinimumHeight : Int32 { get; set; }
+AtlasPlot.Native.NativeForm.MinimumWidth : Int32 { get; set; }
+AtlasPlot.Native.NativeForm.OnClosed() : protected virtual Void
+AtlasPlot.Native.NativeForm.OnDpiChanged() : protected virtual Void
+AtlasPlot.Native.NativeForm.OnIconChanged() : protected virtual Void
+AtlasPlot.Native.NativeForm.OnResize() : protected virtual Void
+AtlasPlot.Native.NativeForm.OnTextChanged() : protected virtual Void
+AtlasPlot.Native.NativeForm.Owner : AtlasPlot.Native.NativeForm { get; set; }
+AtlasPlot.Native.NativeForm.PointToScreen(Int32 x, Int32 y) : AtlasPlot.Native.NativeRect
+AtlasPlot.Native.NativeForm.Resize : event EventHandler
+AtlasPlot.Native.NativeForm.SetClientSize(Int32 width, Int32 height) : Void
+AtlasPlot.Native.NativeForm.Show() : Void
+AtlasPlot.Native.NativeForm.ShowDialog(AtlasPlot.Native.NativeForm owner = null) : AtlasPlot.Native.NativeDialogResult
+AtlasPlot.Native.NativeForm.Text : String { get; set; }
+AtlasPlot.Native.NativeForm.Visible : Boolean { get; set; }
+AtlasPlot.Native.NativeForm.WindowState : AtlasPlot.Native.NativeWindowState { get; set; }
+AtlasPlot.Native.NativeForm.WndProc(UInt32 msg, IntPtr wParam, IntPtr lParam) : protected virtual IntPtr
+AtlasPlot.Native.NativeForm.new(String text = "", Int32 width = 800, Int32 height = 600)
+AtlasPlot.Native.NativeFrameStats : sealed class
+AtlasPlot.Native.NativeFrameStats.DrawMs : Double { get; }
+AtlasPlot.Native.NativeFrameStats.FrameTimes : System.Collections.Generic.List<Double> { get; }
+AtlasPlot.Native.NativeFrameStats.Frames : Int32 { get; }
+AtlasPlot.Native.NativeFrameStats.Paints : Int32 { get; }
+AtlasPlot.Native.NativeFrameStats.PrepareMs : Double { get; }
+AtlasPlot.Native.NativeFrameStats.PresentMs : Double { get; }
+AtlasPlot.Native.NativeFrameStats.Reset() : Void
+AtlasPlot.Native.NativeFrameStats.ResizeMs : Double { get; }
+AtlasPlot.Native.NativeFrameStats.Sizes : Int32 { get; }
+AtlasPlot.Native.NativeFrameStats.ToString() : override String
+AtlasPlot.Native.NativeFrameStats.new()
+AtlasPlot.Native.NativePasteEventArgs : sealed class EventArgs
+AtlasPlot.Native.NativePasteEventArgs.Files : String[] { get; }
+AtlasPlot.Native.NativePasteEventArgs.Image : SkiaSharp.SKImage { get; }
+AtlasPlot.Native.NativePasteEventArgs.Text : String { get; }
+AtlasPlot.Native.NativePasteEventArgs.new(String text, SkiaSharp.SKImage image, String[] files)
+AtlasPlot.Native.NativeRect : struct
+AtlasPlot.Native.NativeRect.Height : Int32 { get; set; }
+AtlasPlot.Native.NativeRect.Width : Int32 { get; set; }
+AtlasPlot.Native.NativeRect.X : Int32 { get; set; }
+AtlasPlot.Native.NativeRect.Y : Int32 { get; set; }
+AtlasPlot.Native.NativeRect.new(Int32 x, Int32 y, Int32 width, Int32 height)
+AtlasPlot.Native.NativeRendering : enum
+AtlasPlot.Native.NativeRendering.Auto = 0
+AtlasPlot.Native.NativeRendering.OpenGL = 1
+AtlasPlot.Native.NativeRendering.Skia = 2
+AtlasPlot.Native.NativeWindowState : enum
+AtlasPlot.Native.NativeWindowState.Maximized = 2
+AtlasPlot.Native.NativeWindowState.Minimized = 1
+AtlasPlot.Native.NativeWindowState.Normal = 0
