@@ -119,6 +119,9 @@ namespace AtlasPlot.Designer.Code
                 result.ViewFiles = tree.ViewFiles.ToArray();
                 var figure = new Figure { Padding = 0, Theme = request.Dark ? Theme.Dark() : Theme.Light() };
                 figure.Content = doc.View.Live as FigureElement;
+                // the groups with nothing in them yet are shown, to drop items in
+                foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
+                ShowTabOf(request.Selected);
                 Draw(figure, request, result);
                 result.Nodes = new[] { doc.View }.Concat(doc.Nodes).Select(n => Info(n, figure)).ToArray();
                 Describe(request.Selected, request.DesignerPath, result);
@@ -158,6 +161,26 @@ namespace AtlasPlot.Designer.Code
             }
         }
 
+        // a part of a tab selected (the tab, a group, an item): the ribbon shows that tab
+        private void ShowTabOf(string selected)
+        {
+            DesignNode n = selected != null && selected != "this" ? doc.Find(selected) : null;
+            for (; n != null; n = n.Parent)
+            {
+                var tab = n.Live as RibbonTab;
+                var ribbon = n.Parent != null ? n.Parent.Live as Ribbon : null;
+                if (tab != null && ribbon != null) { ribbon.SelectedTab = tab; return; }
+            }
+        }
+
+        // the ribbon or the menu bar a part is drawn by, from the nodes above it
+        private static FigureElement OwnerOfPart(DesignNode n)
+        {
+            for (DesignNode up = n.Parent; up != null; up = up.Parent)
+                if (up.Live is FigureElement) return (FigureElement)up.Live;
+            return null;
+        }
+
         private NodeInfo Info(DesignNode n, Figure figure)
         {
             Type t = n == doc.View ? typeof(UserControl) : n.Type;
@@ -172,9 +195,24 @@ namespace AtlasPlot.Designer.Code
                 Slot = n == doc.View || n.ViewFile != null ? null : DesignTypes.SlotOf(t),
                 Problems = n.Problems.ToArray(),
             };
+            info.Kind = n == doc.View ? "Element" : DesignTypes.KindOf(t);
+            info.Accepts = n.ViewFile != null ? null : DesignTypes.AcceptsOf(n == doc.View ? null : t);
             TypeResolver names = tree.Resolver;
             if (t != null) info.ChildAttachedOwners = DesignTypes.AttachedOf(t).Select(a => names.NameOf(a.Owner)).Distinct().ToArray();
             names.Added.Clear();
+            // a part of a ribbon or a menu bar: where its owner draws it
+            if (!(n.Live is FigureElement) && n.Live != null)
+            {
+                FigureElement owner = OwnerOfPart(n);
+                ScottPlot.PixelRect pr = default(ScottPlot.PixelRect);
+                if (owner is Ribbon) pr = ((Ribbon)owner).PartRect(n.Live);
+                else if (owner is Menu && n.Live is MenuItem) pr = ((Menu)owner).ItemRect((MenuItem)n.Live);
+                info.Shown = owner != null && owner.Figure == figure && pr.Width > 0;
+                info.Left = pr.Left; info.Top = pr.Top; info.Right = pr.Right; info.Bottom = pr.Bottom;
+                if (n.Live is RibbonTab || n.Live is RibbonGroup) info.StackOrientation = 1;   // their parts go left to right
+                return info;
+            }
+            if (n.Live is Ribbon || n.Live is Menu) info.StackOrientation = 1;
             var e = n.Live as FigureElement;
             bool shown = e != null && e.Figure == figure;
             for (FigureElement up = e; shown && up != null; up = up.Parent) if (!up.IsVisible) shown = false;
@@ -232,6 +270,7 @@ namespace AtlasPlot.Designer.Code
                 if (d != null) props.Add(d);
             }
             result.Properties = props.ToArray();
+            result.Items = ItemsOf(n.Live, names);
 
             TypeResolver behind = new CodeBehind(designerPath ?? "View.Designer.cs").Resolver(doc.Namespace);
             result.Events = DesignTypes.Events(t).Where(DesignTypes.IsBrowsable).Select(ev =>
@@ -252,8 +291,8 @@ namespace AtlasPlot.Designer.Code
                     {
                         Owner = names.NameOf(a.Owner),
                         Name = a.Name,
-                        Kind = a.ValueType.IsEnum ? PropertyKind.Enum : PropertyKind.Integer,
-                        ValueText = now != null ? Convert.ToString(now, CultureInfo.InvariantCulture) : "",
+                        Kind = a.ValueType.IsEnum ? PropertyKind.Enum : a.ValueType == typeof(double) ? PropertyKind.Double : PropertyKind.Integer,
+                        ValueText = now is double && double.IsNaN((double)now) ? "" : now is double ? ((double)now).ToString("R", CultureInfo.InvariantCulture) : now != null ? Convert.ToString(now, CultureInfo.InvariantCulture) : "",
                         DefaultCode = CodeValues.ToCode(fresh, a.ValueType, names),
                     };
                     if (a.ValueType.IsEnum)
@@ -264,6 +303,32 @@ namespace AtlasPlot.Designer.Code
                     return d;
                 }).ToArray();
             names.Added.Clear();
+        }
+
+        // the items of a list the designer edits: a List<string> (ComboBox, SegmentedControl, RadioGroup) or flat rows
+        // (ListBox; not a TreeView, whose rows hold rows, nor a DataGrid or a legend)
+        private static ItemsDescription ItemsOf(object live, TypeResolver names)
+        {
+            if (live == null) return null;
+            Type t = live.GetType();
+            if (live is ItemsControl)
+            {
+                if (live is TreeView || live is DataGrid || live is LegendView) return null;
+                var rows = ((ItemsControl)live).Items;
+                Type row = rows.Count > 0 ? rows[0].GetType() : typeof(ListBoxItem);
+                if (row != typeof(ListBoxItem) && row != typeof(ViewItem)) row = typeof(ListBoxItem);
+                names.Added.Clear();
+                var d = new ItemsDescription { Kind = "ViewItems", Texts = rows.Select(r => r.Text ?? "").ToArray(), ItemTypeCode = names.NameOf(row) };
+                names.Added.Clear();
+                return d;
+            }
+            PropertyInfo items = t.GetProperty("Items", BindingFlags.Public | BindingFlags.Instance);
+            if (items != null && items.PropertyType == typeof(List<string>))
+            {
+                var list = items.GetValue(live) as List<string>;
+                return list == null ? null : new ItemsDescription { Kind = "Strings", Texts = list.ToArray() };
+            }
+            return null;
         }
 
         private PropertyDescription Property(DesignNode n, PropertyInfo p, TypeResolver names)
@@ -302,7 +367,9 @@ namespace AtlasPlot.Designer.Code
                 object a, b;
                 string error;
                 bool failed = n.Problems.Any(x => x.StartsWith(p.Name + ":", StringComparison.Ordinal));
-                d.IsOwnCode = failed || d.ValueCode == null || (d.Kind != PropertyKind.Icon && RefersToCode(d.FileCode))
+                // an icon keeps the picker of icons whatever the code that makes it (FromResource, a file)
+                if (d.Kind == PropertyKind.Icon) d.IsOwnCode = failed;
+                else d.IsOwnCode = failed || d.ValueCode == null || RefersToCode(d.FileCode)
                     || !(tree.Evaluator.TryEvaluate(d.FileCode, type, out a, out error) && tree.Evaluator.TryEvaluate(d.ValueCode, type, out b, out error) && CodeValues.Same(a, b));
             }
             if (d.Kind == PropertyKind.Enum)
@@ -397,6 +464,14 @@ namespace AtlasPlot.Designer.Code
                     }
                 foreach (Type t in DesignTypes.Toolbox(assemblies, t => t.FullName == own))
                     if (!entries.Any(e => e.FullName == t.FullName)) entries.Add(Entry(t, names));
+                // the parts of ribbons and menus, which are not controls
+                foreach (Type part in new[] { typeof(RibbonTab), typeof(RibbonGroup), typeof(RibbonButton), typeof(MenuItem) })
+                {
+                    ToolboxEntry e = Entry(part, names);
+                    e.Group = "Ribbon and menus";
+                    entries.Add(e);
+                }
+                foreach (ToolboxEntry e in entries.Where(x => x.Name == "Ribbon" || x.Name == "Menu")) e.Group = "Ribbon and menus";
                 return entries.ToArray();
             }
             catch (Exception) { return new ToolboxEntry[0]; }
@@ -414,6 +489,7 @@ namespace AtlasPlot.Designer.Code
                 Description = DesignTypes.DescriptionOf(t),
                 TypeCode = names.NameOf(t),
                 Slot = DesignTypes.SlotOf(t),
+                Kind = DesignTypes.KindOf(t) ?? "Element",
                 IsProjectView = typeof(UserControl).IsAssignableFrom(t) && t.Assembly != typeof(UserControl).Assembly,
             };
             e.Namespace = names.Added.FirstOrDefault();
@@ -439,6 +515,9 @@ namespace AtlasPlot.Designer.Code
             // [DesignerCaption] says which text gets the control's name
             PropertyInfo marked = t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.PropertyType == typeof(string) && p.CanWrite && Attribute.IsDefined(p, typeof(AtlasPlot.Design.DesignerCaptionAttribute), true));
             if (marked != null) { e.Caption = marked.Name; return e; }
+            // a part of a ribbon or a menu shows its name until it is set
+            if (typeof(RibbonTab).IsAssignableFrom(t) || typeof(RibbonGroup).IsAssignableFrom(t) || typeof(MenuItem).IsAssignableFrom(t)) { e.Caption = "Header"; return e; }
+            if (typeof(RibbonItem).IsAssignableFrom(t)) { e.Caption = "Text"; return e; }
             // a caption shows the control's name, as in Windows Forms, until it is set (not the text a user types)
             bool caption = typeof(Button).IsAssignableFrom(t) || typeof(ToggleSwitch).IsAssignableFrom(t) || typeof(RadioButton).IsAssignableFrom(t)
                 || typeof(TextBlock).IsAssignableFrom(t) || typeof(GroupBox).IsAssignableFrom(t);

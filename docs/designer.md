@@ -269,7 +269,7 @@ The tree is read again when the `.csproj` changes on disk.
 |---|---|
 | Ribbon (top) | Home: files, undo, delete, order, and the panels shown or hidden (**Toolbox**, **Properties**, to give the page all the room); Page: its design size, zoom and theme; Tools: the icons and the build |
 | Toolbox (left) | the panels, controls and axes of AtlasPlot, and the controls of your project once it is built. Drag one to the page or to the outline, or double click it to add it to the selected panel |
-| Page (middle) | the view live, at its design size and zoom (tab Page of the ribbon). A click selects, a drag moves a control to another place or panel, a double click adds the handler of its main event (Click, ValueChanged, TextChanged...) |
+| Page (middle) | the view live, at its design size and zoom (tab Page of the ribbon). A click selects, a drag moves a control to another place or panel, a double click adds the handler of its main event (Click, ValueChanged, TextChanged...). The handles of the control selected resize it (its `Width` and `Height`; in a grid, an edge dragged into another cell changes its cell and `ColumnSpan` or `RowSpan` instead); a double click on a handle gives it back the size of its content. With the view selected, the handles of the page change its design size. Ctrl or Shift and a click select several controls (on the page or in the outline): they are deleted, copied or dragged together |
 | Designer file, Code-behind | the code of the view: the designer file as it will be saved, and your file as it is on disk, at the selected control |
 | Outline (top right) | the tree of the view: at the top the view itself (`this`, a `UserControl`: its padding, background, border and handlers are edited as those of any control, and written as `this.Padding = ...`), then the panels and controls in it; drag to reorder or to move into another panel |
 | Properties | the name of the field, the values its panel keeps (row and column of a grid, side of a dock panel), and every property of the control |
@@ -285,7 +285,60 @@ where). The controls of the view are never clicked themselves: the page only sel
 ![The code of the designer file, as it will be saved](images/designer/designer-code.png)
 
 Shortcuts: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Z and Ctrl+Y (every change can be undone), Delete, Alt+Up and Alt+Down (the
-order among the siblings), Esc (the panel above), F5 (load the build again).
+order among the siblings), Esc (the panel above), F5 (load the build again), Ctrl+C, Ctrl+X, Ctrl+V (copy, cut, paste: into the panel selected, or after the control selected) and Ctrl+D (duplicate).
+
+Controls copied go to the clipboard of Windows as the code of a designer file of their own, so they can be pasted in
+another view, or in a designer open on another view. With them go what is in them, their properties, panel values and
+statements; a name already taken becomes a new one (`button1` → `button2`), in the code that names it too; code that names
+a control not copied is left out, and the handlers are kept only in the same view.
+
+## A canvas
+
+A `Canvas` (in the toolbox with the panels) puts each control at distances from its edges: `Canvas.SetLeft` and
+`SetTop` from the top left, `SetRight` and `SetBottom` from the other edges, so a control held by its right edge stays
+there when the view grows, and one held by both edges of a direction stretches between them. On the page:
+
+- a control dropped on a canvas goes where it is let go (its `Left` and `Top`);
+- a drag moves a control in its canvas: every edge it is held by follows it (Shift and a drag takes it to another panel,
+  as anywhere else);
+- the handles size it and keep the edges it is held by;
+- under its name in the inspector, a check for each edge says whether it is held by it, with the distance in pixels:
+  checked, it is held where it is now; unchecked, it is let go from that edge.
+
+![A canvas: the note held by the right and bottom edges](images/designer/designer-canvas.png)
+
+## Ribbons and menus
+
+A `Ribbon` and a `Menu` are dropped from the group **Ribbon and menus** of the toolbox, with their parts: `RibbonTab`,
+`RibbonGroup`, `RibbonButton` and `MenuItem`. A tab goes in a ribbon, a group in a tab, a button in a group, a menu item
+in a menu bar, in another menu item (a submenu) or in a button (its drop-down menu): the toolbox, the page and the outline
+refuse the rest. On the page a click selects a tab by its title, a group or a button; a group of another tab selected
+in the outline shows its tab. Each part is a field of the designer file, its properties (`Header`, `Text`, `Size`,
+`Kind`, `Icon`) and its `Click` written as those of a control:
+
+```cs
+this.ribbon.Tabs.Add(this.runsTab);
+this.runsTab.Header = "Runs";
+this.runsTab.Groups.Add(this.runGroup);
+this.runGroup.Items.Add(this.startButton);
+this.startButton.Text = "Start";
+this.startButton.Click += this.startButton_Click;
+```
+
+They are copied, pasted (a group pasted on a button goes in its tab), moved and deleted as controls.
+
+## Lists, rows and columns
+
+The items of a `ListBox`, a `ComboBox`, a `SegmentedControl` or a `RadioGroup` are the first row of the inspector:
+**Items** opens a list to add, remove, order and rename them. They are written as one `Items.AddRange(new[] { ... })`
+of texts, or an `Items.Add(new ListBoxItem("..."))` each for the rows of a `ListBox`, where the old ones were and before
+`SelectedIndex`. Items written with more than a text (an icon, a tag, made by a method) are said to be written again as
+texts alone before anything changes.
+
+![The items of a ComboBox](images/designer/designer-items.png)
+
+The `RowDefinitions` and `ColumnDefinitions` of a grid are typed as text (`Auto,120,*`) or edited one by one with the
+button **...**: each row or column is Auto, a size in pixels, or a share of what is left (`*`, `2*`).
 
 ## Icons
 
@@ -325,17 +378,23 @@ In the designer file of `MainView`, `SettingsView` is a field like the others:
 // <auto-generated>
 // Written by AtlasPlot.Designer: changes made here are lost when the designer saves.
 // Write the code of MainView in MainView.cs.
-// DesignSize: 760 x 420
+// DesignSize: 760 x 520
 // </auto-generated>
 using AtlasPlot;
 using AtlasPlot.Controls;
 using AtlasPlot.Examples.Controls;
+using AtlasPlot.Icons;
 
 namespace AtlasPlot.Examples.Designer.Views
 {
     partial class MainView
     {
         private DockPanel root;
+        private Ribbon ribbon;
+        private RibbonTab runsTab;
+        private RibbonGroup runGroup;
+        private RibbonButton startButton;
+        private RibbonButton stopButton;
         private TextBlock header;
         private StatusBadge status;
         private ListBox runs;
@@ -344,16 +403,45 @@ namespace AtlasPlot.Examples.Designer.Views
         private void InitializeComponent()
         {
             this.root = new DockPanel();
+            this.ribbon = new Ribbon();
+            this.runsTab = new RibbonTab();
+            this.runGroup = new RibbonGroup();
+            this.startButton = new RibbonButton();
+            this.stopButton = new RibbonButton();
             this.header = new TextBlock();
             this.status = new StatusBadge();
             this.runs = new ListBox();
             this.settingsView = new SettingsView();
 
             // root
+            this.root.Children.Add(this.ribbon);
             this.root.Children.Add(this.header);
             this.root.Children.Add(this.status);
             this.root.Children.Add(this.runs);
             this.root.Children.Add(this.settingsView);
+
+            // ribbon
+            DockPanel.SetDock(this.ribbon, Dock.Top);
+            this.ribbon.Tabs.Add(this.runsTab);
+
+            // runsTab
+            this.runsTab.Header = "Runs";
+            this.runsTab.Groups.Add(this.runGroup);
+
+            // runGroup
+            this.runGroup.Header = "Run";
+            this.runGroup.Items.Add(this.startButton);
+            this.runGroup.Items.Add(this.stopButton);
+
+            // startButton
+            this.startButton.Text = "Start";
+            this.startButton.Icon = IconSource.FromResource(typeof(MainView).Assembly, "AtlasPlot.Examples.Designer.Icons.save.svg");
+            this.startButton.Click += this.startButton_Click;
+
+            // stopButton
+            this.stopButton.Text = "Stop";
+            this.stopButton.Size = RibbonItemSize.Medium;
+            this.stopButton.Click += this.stopButton_Click;
 
             // header
             this.header.Text = "Runs";
@@ -404,6 +492,18 @@ namespace AtlasPlot.Examples.Designer.Views
             InitializeComponent();
         }
 
+        private void startButton_Click(object sender, EventArgs e)
+        {
+            status.Status = RunStatus.Running;
+            status.Text = "Running";
+        }
+
+        private void stopButton_Click(object sender, EventArgs e)
+        {
+            status.Status = RunStatus.Failed;
+            status.Text = "Stopped";
+        }
+
         private void runs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // the view of the runs drives the view of the settings in it
@@ -433,6 +533,15 @@ the domain is unloaded, with all it loaded, and made again with the new files.
   `HintPath`, another project of the solution (its newest build) or a NuGet package (its DLL in the build folder). Only
   libraries that use AtlasPlot are looked at; AtlasPlot itself and the libraries the designer has are its own. The
   example's `StatusBadge` comes from `AtlasPlot.Examples.Controls`, a project `AtlasPlot.Examples.Designer` refers to.
+
+## The designer, made with itself
+
+The window of the designer and its dialogs (the picker of icons, the editor of lists, the question of a name) are views
+like yours: `DesignerView.cs` and `DesignerView.Designer.cs` in `src/AtlasPlot.Designer/Ui`, and so on. Opened in the
+designer, its own window, ribbon included, is drawn from its designer file; the code-behind keeps what a designer file
+does not say: the page, made with the session, the controls in the ribbon, the recent files, and the colors of the theme.
+
+![The designer open on its own window](images/designer/designer-itself.png)
 
 ## Attributes that guide the designer
 

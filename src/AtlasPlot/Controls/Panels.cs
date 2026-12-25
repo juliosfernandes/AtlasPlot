@@ -190,6 +190,80 @@ namespace AtlasPlot.Controls
         }
     }
 
+    /// <summary>
+    /// A panel that puts each child at distances from its edges, as Avalonia's Canvas: <see cref="SetLeft"/> and
+    /// <see cref="SetTop"/> from the top left, <see cref="SetRight"/> and <see cref="SetBottom"/> from the other edges (a
+    /// child held by its right edge stays there when the panel grows). A child takes its desired size (or its
+    /// <see cref="FigureElement.Width"/> and <see cref="FigureElement.Height"/>); one held at both edges of a direction and
+    /// with no size of its own stretches between them, as an anchor of Windows Forms (in Avalonia the left and top win).
+    /// </summary>
+    public class Canvas : Panel
+    {
+        /// <summary>The distance of <paramref name="element"/> from the left edge of its canvas (NaN: not held there).</summary>
+        public static void SetLeft(FigureElement element, double value) { element.PanelLeft = value; element.Invalidate(); }
+
+        /// <summary>The distance of <paramref name="element"/> from the left edge of its canvas, or NaN.</summary>
+        public static double GetLeft(FigureElement element) { return element.PanelLeft; }
+
+        /// <summary>The distance of <paramref name="element"/> from the top edge of its canvas (NaN: not held there).</summary>
+        public static void SetTop(FigureElement element, double value) { element.PanelTop = value; element.Invalidate(); }
+
+        /// <summary>The distance of <paramref name="element"/> from the top edge of its canvas, or NaN.</summary>
+        public static double GetTop(FigureElement element) { return element.PanelTop; }
+
+        /// <summary>The distance of <paramref name="element"/> from the right edge of its canvas (NaN: not held there).</summary>
+        public static void SetRight(FigureElement element, double value) { element.PanelRight = value; element.Invalidate(); }
+
+        /// <summary>The distance of <paramref name="element"/> from the right edge of its canvas, or NaN.</summary>
+        public static double GetRight(FigureElement element) { return element.PanelRight; }
+
+        /// <summary>The distance of <paramref name="element"/> from the bottom edge of its canvas (NaN: not held there).</summary>
+        public static void SetBottom(FigureElement element, double value) { element.PanelBottom = value; element.Invalidate(); }
+
+        /// <summary>The distance of <paramref name="element"/> from the bottom edge of its canvas, or NaN.</summary>
+        public static double GetBottom(FigureElement element) { return element.PanelBottom; }
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            // room for the children held by their left and top edges
+            float width = 0, height = 0;
+            foreach (FigureElement c in VisibleChildren)
+            {
+                PixelSize s = SizeOf(c);
+                width = Math.Max(width, (float)(Offset(c.PanelLeft) + Offset(c.PanelRight)) + s.Width);
+                height = Math.Max(height, (float)(Offset(c.PanelTop) + Offset(c.PanelBottom)) + s.Height);
+            }
+            return new PixelSize(width, height);
+        }
+
+        private static double Offset(double v) { return double.IsNaN(v) ? 0 : v; }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            foreach (FigureElement c in VisibleChildren)
+            {
+                PixelSize s = SizeOf(c);
+                float x, w, y, h;
+                Span(rect.Left, rect.Width, c.PanelLeft, c.PanelRight, s.Width, float.IsNaN(c.Width), out x, out w);
+                Span(rect.Top, rect.Height, c.PanelTop, c.PanelBottom, s.Height, float.IsNaN(c.Height), out y, out h);
+                place(c, Room(x, y, w, h));
+            }
+        }
+
+        // one direction: held at the start, at the end, at both (stretched when free to), or at neither (at the start)
+        private static void Span(float start, float length, double near, double far, float wanted, bool free, out float at, out float size)
+        {
+            bool n = !double.IsNaN(near), f = !double.IsNaN(far);
+            size = wanted;
+            if (n && f && free) size = Math.Max(0, length - (float)near - (float)far);
+            if (n) at = start + (float)near;
+            else if (f) at = start + length - (float)far - size;
+            else at = start;
+        }
+    }
+
     /// <summary>How a <see cref="GridLength"/> is given.</summary>
     public enum GridUnitType
     {

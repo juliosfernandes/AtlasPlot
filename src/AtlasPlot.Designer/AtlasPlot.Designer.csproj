@@ -107,9 +107,25 @@
     <Compile Include="SelfTest\WindowTests.cs" />
     <Compile Include="Ui\DesignCanvas.cs" />
     <Compile Include="Ui\DesignerSettings.cs" />
+    <Compile Include="Ui\DesignerView.Designer.cs">
+      <DependentUpon>DesignerView.cs</DependentUpon>
+    </Compile>
     <Compile Include="Ui\DesignerView.cs" />
     <Compile Include="Ui\FileIcons.cs" />
     <Compile Include="Ui\Fluent.cs" />
+    <Compile Include="Ui\IconPickerView.Designer.cs">
+      <DependentUpon>IconPickerView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Ui\IconPickerView.cs" />
+    <Compile Include="Ui\ListEditor.cs" />
+    <Compile Include="Ui\ListEditorView.Designer.cs">
+      <DependentUpon>ListEditorView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Ui\ListEditorView.cs" />
+    <Compile Include="Ui\NameView.Designer.cs">
+      <DependentUpon>NameView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Ui\NameView.cs" />
     <Compile Include="Ui\PropertyGrid.cs" />
     <Compile Include="Ui\ToolboxIcons.cs" />
   </ItemGroup>

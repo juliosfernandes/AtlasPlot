@@ -825,6 +825,40 @@ namespace AtlasPlot.Designer.Code
                     given = values;
                 }
             }
+            // a params array given as separate arguments: new ComboBox("a", "b")
+            foreach (MethodBase m in methods)
+            {
+                ParameterInfo[] ps = m.GetParameters();
+                if (ps.Length == 0 || !IsParams(ps[ps.Length - 1]) || args.Count < ps.Length - 1) continue;
+                int fixedCount = ps.Length - 1;
+                Type element = ps[fixedCount].ParameterType.GetElementType();
+                if (args.Count == ps.Length && args[fixedCount] != null && ps[fixedCount].ParameterType.IsInstanceOfType(args[fixedCount])) continue;   // the array itself: done above
+                bool ok = true;
+                int cost = 1;
+                var values = new object[ps.Length];
+                for (int i = 0; i < fixedCount && ok; i++)
+                {
+                    if (!Fits(args[i], ps[i].ParameterType)) { ok = false; break; }
+                    if (args[i] != null && args[i].GetType() != ps[i].ParameterType) cost++;
+                    try { values[i] = Convert(args[i], ps[i].ParameterType); }
+                    catch (Exception) { ok = false; }
+                }
+                Array rest = Array.CreateInstance(element, args.Count - fixedCount);
+                for (int i = fixedCount; i < args.Count && ok; i++)
+                {
+                    if (!Fits(args[i], element)) { ok = false; break; }
+                    if (args[i] != null && args[i].GetType() != element) cost++;
+                    try { rest.SetValue(Convert(args[i], element), i - fixedCount); }
+                    catch (Exception) { ok = false; }
+                }
+                values[fixedCount] = rest;
+                if (ok && cost < bestCost)
+                {
+                    best = m;
+                    bestCost = cost;
+                    given = values;
+                }
+            }
             return best;
         }
 

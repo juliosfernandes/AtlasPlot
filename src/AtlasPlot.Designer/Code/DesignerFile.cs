@@ -25,7 +25,7 @@ namespace AtlasPlot.Designer.Code
 
         private static readonly Regex Create = new Regex(@"^" + Field + @"\s*=\s*new\s+([\w.]+)\s*(?:\((.*?)\))?\s*(\{.*\})?$", RegexOptions.Singleline);
         private static readonly Regex Root = new Regex(@"^this\.Content\s*=\s*" + Field + "$");
-        private static readonly Regex ChildAdd = new Regex(@"^" + Field + @"\.Children\.Add\(\s*" + Field + @"\s*\)$");
+        private static readonly Regex ChildAdd = new Regex(@"^" + Field + @"\.(Children|Tabs|Groups|Items)\.Add\(\s*" + Field + @"\s*\)$");
         private static readonly Regex ChildSet = new Regex(@"^" + Field + @"\.(Child|Content)\s*=\s*" + Field + "$");
         private static readonly Regex AttachedSet = new Regex(@"^([\w.]+)\.Set(\w+)\(\s*" + Field + @"\s*,\s*(.+)\)$", RegexOptions.Singleline);
         private static readonly Regex EventAdd = new Regex(@"^" + Field + @"\.(\w+)\s*\+=\s*(?:new\s+[\w.<>]+\(\s*)?(?:this\.)?(\w+)\s*\)?$");
@@ -118,10 +118,10 @@ namespace AtlasPlot.Designer.Code
                     doc.Root = node(m.Groups[1].Value);
                     continue;
                 }
-                if ((m = ChildAdd.Match(s)).Success && node(m.Groups[1].Value) != null && node(m.Groups[2].Value) != null && node(m.Groups[2].Value).Parent == null)
+                if ((m = ChildAdd.Match(s)).Success && node(m.Groups[1].Value) != null && node(m.Groups[3].Value) != null && node(m.Groups[3].Value).Parent == null)
                 {
-                    node(m.Groups[1].Value).Slot = "Children";
-                    Adopt(node(m.Groups[1].Value), node(m.Groups[2].Value));
+                    node(m.Groups[1].Value).Slot = m.Groups[2].Value;
+                    Adopt(node(m.Groups[1].Value), node(m.Groups[3].Value));
                     continue;
                 }
                 if ((m = ChildSet.Match(s)).Success && node(m.Groups[1].Value) != null && node(m.Groups[3].Value) != null && node(m.Groups[3].Value).Parent == null)
@@ -281,7 +281,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignAttached a in n.Attached) lines.Add(a.Owner + ".Set" + a.Name + "(this." + n.Field + ", " + a.Code + ");");
                 string slot = n.Slot ?? DesignTypes.SlotOf(n.Type);
                 foreach (DesignNode c in n.Children)
-                    lines.Add(slot == "Children" || slot == null ? "this." + n.Field + ".Children.Add(this." + c.Field + ");" : "this." + n.Field + "." + slot + " = this." + c.Field + ";");
+                    lines.Add(DesignTypes.IsCollection(slot) || slot == null ? "this." + n.Field + "." + (slot ?? "Children") + ".Add(this." + c.Field + ");" : "this." + n.Field + "." + slot + " = this." + c.Field + ";");
                 foreach (DesignEvent e in n.Events) lines.Add("this." + n.Field + "." + e.Name + " += this." + e.Handler + ";");
                 if (lines.Count == 0) continue;
                 b.AppendLine();

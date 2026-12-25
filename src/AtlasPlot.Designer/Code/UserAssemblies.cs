@@ -32,6 +32,17 @@ namespace AtlasPlot.Designer.Code
             Hook();
             string folder = Path.GetDirectoryName(path);
             if (!Folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) Folders.Insert(0, folder);
+            // the designer open on its own project: its build is the designer itself, already here (a second copy of an
+            // assembly of the same name would make every type of it twice)
+            string name = Path.GetFileNameWithoutExtension(path);
+            Assembly running = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => !a.IsDynamic && string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase) && !Loaded.ContainsValue(a));
+            if (running != null)
+            {
+                if (Project == running) return false;
+                Project = running;
+                CodeEvaluator.ResetExtensions();
+                return true;
+            }
             DateTime stamp = File.GetLastWriteTimeUtc(path);
             DateTime had;
             if (Project != null && Stamps.TryGetValue(path, out had) && had == stamp) return false;

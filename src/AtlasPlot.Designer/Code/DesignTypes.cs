@@ -47,17 +47,72 @@ namespace AtlasPlot.Designer.Code
         public static string SlotOf(Type type)
         {
             if (type == null) return null;
-            if (typeof(StackPanel).IsAssignableFrom(type) || typeof(DockPanel).IsAssignableFrom(type) || typeof(Grid).IsAssignableFrom(type)) return "Children";
+            // the parts of ribbons and menus: lists of parts
+            if (typeof(Ribbon).IsAssignableFrom(type)) return "Tabs";
+            if (typeof(RibbonTab).IsAssignableFrom(type)) return "Groups";
+            if (typeof(RibbonGroup).IsAssignableFrom(type)) return "Items";
+            if (typeof(RibbonButton).IsAssignableFrom(type) || typeof(Menu).IsAssignableFrom(type) || typeof(ContextMenu).IsAssignableFrom(type) || typeof(MenuItem).IsAssignableFrom(type)) return "Items";
+            if (typeof(StackPanel).IsAssignableFrom(type) || typeof(DockPanel).IsAssignableFrom(type) || typeof(Grid).IsAssignableFrom(type) || typeof(Canvas).IsAssignableFrom(type)) return "Children";
             if (typeof(UserControl).IsAssignableFrom(type)) return null;   // a control of the project builds what it holds
             if (typeof(Border).IsAssignableFrom(type)) return "Child";
             if (typeof(StackContainer).IsAssignableFrom(type)) return "Content";
             return null;
         }
 
+        /// <summary>True for a slot that holds a list (Children, Tabs, Groups, Items), written <c>this.a.Items.Add(this.b)</c>.</summary>
+        public static bool IsCollection(string slot)
+        {
+            return slot == "Children" || slot == "Tabs" || slot == "Groups" || slot == "Items";
+        }
+
         /// <summary>True if a node holding children in <paramref name="slot"/> can take one more, having <paramref name="count"/>.</summary>
         public static bool CanTake(string slot, int count)
         {
-            return slot == "Children" || (slot != null && count == 0);
+            return IsCollection(slot) || (slot != null && count == 0);
+        }
+
+        /// <summary>
+        /// What a node of <paramref name="type"/> is, for what may hold it: "Element" (a control or panel), "RibbonTab",
+        /// "RibbonGroup", "RibbonItem" or "MenuItem"; null for anything else.
+        /// </summary>
+        public static string KindOf(Type type)
+        {
+            if (type == null) return null;
+            if (typeof(RibbonTab).IsAssignableFrom(type)) return "RibbonTab";
+            if (typeof(RibbonGroup).IsAssignableFrom(type)) return "RibbonGroup";
+            if (typeof(RibbonItem).IsAssignableFrom(type)) return "RibbonItem";
+            if (typeof(MenuItem).IsAssignableFrom(type)) return "MenuItem";
+            return typeof(FigureElement).IsAssignableFrom(type) ? "Element" : null;
+        }
+
+        /// <summary>The kind of node (see <see cref="KindOf"/>) a node of <paramref name="type"/> holds, or null when it holds none.</summary>
+        public static string AcceptsOf(Type type)
+        {
+            if (type == null) return null;
+            if (typeof(Ribbon).IsAssignableFrom(type)) return "RibbonTab";
+            if (typeof(RibbonTab).IsAssignableFrom(type)) return "RibbonGroup";
+            if (typeof(RibbonGroup).IsAssignableFrom(type)) return "RibbonItem";
+            if (SlotOf(type) == "Items") return "MenuItem";
+            return SlotOf(type) != null ? "Element" : null;
+        }
+
+        /// <summary>
+        /// True when <paramref name="parent"/> can hold one more node of <paramref name="kind"/> (null: a control), as the
+        /// preview described it: a panel takes controls, a ribbon tabs, a tab groups, a group items, a menu menu items.
+        /// </summary>
+        public static bool Accepts(DesignNode parent, string kind, int count)
+        {
+            if (parent == null) return false;
+            string slot = parent.Slot ?? (parent.Info != null ? parent.Info.Slot : null);
+            if (slot == null) return false;
+            string accepts = parent.Info != null && parent.Info.Accepts != null ? parent.Info.Accepts : "Element";
+            return accepts == (kind ?? "Element") && CanTake(slot, count);
+        }
+
+        /// <summary>The kind of a node of the document, as the preview described it (a control when it has not).</summary>
+        public static string KindOf(DesignNode node)
+        {
+            return node != null && node.Info != null && node.Info.Kind != null ? node.Info.Kind : "Element";
         }
 
         /// <summary>True if a node of <paramref name="type"/> can take one more child, having <paramref name="count"/>.</summary>
