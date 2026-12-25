@@ -100,7 +100,7 @@ namespace AtlasPlot.Designer.Code
                 if (selected == value && others.Count == 0) return;
                 selected = value;
                 others.Clear();
-                DescribeSelected();
+                if (!FollowTab()) DescribeSelected();
                 if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
             }
         }
@@ -135,7 +135,7 @@ namespace AtlasPlot.Designer.Code
             }
             else if (others.Contains(node)) others.Remove(node);
             else { others.Add(selected); selected = node; }
-            DescribeSelected();
+            if (!FollowTab()) DescribeSelected();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
         }
 
@@ -146,8 +146,23 @@ namespace AtlasPlot.Designer.Code
             selected = list.FirstOrDefault();
             others.Clear();
             others.AddRange(list.Skip(1));
-            DescribeSelected();
+            if (!FollowTab()) DescribeSelected();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
+        private readonly List<string> shownTabs = new List<string>();   // the tab each ribbon shows, chosen by a selection
+
+        // a part of a tab selected (the tab, a group, an item) that its ribbon does not show: drawn again on that tab
+        private bool FollowTab()
+        {
+            DesignNode tab = selected;
+            while (tab != null && !(tab.Info != null && tab.Info.Kind == "RibbonTab")) tab = tab.Parent;
+            if (tab == null || shownTabs.Contains(tab.Field)) return false;
+            if (tab.Parent != null)
+                foreach (DesignNode sibling in tab.Parent.Children) shownTabs.Remove(sibling.Field);
+            shownTabs.Add(tab.Field);
+            Rebuild();
+            return true;
         }
 
         // the properties, events and panel values of the node selected, from the controls the preview made last
@@ -180,6 +195,7 @@ namespace AtlasPlot.Designer.Code
             Doc = DesignerFile.Read(text);
             SavedText = text;
             cleanText = DesignerFile.Write(Doc);   // a file written by hand compares as the designer would write it
+            shownTabs.Clear();
             undo.Clear();
             redo.Clear();
             IsDirty = false;
@@ -321,6 +337,7 @@ namespace AtlasPlot.Designer.Code
                 Scale = Scale,
                 Dark = DarkPage,
                 Selected = selected != null ? selected.Field : null,
+                ShownTabs = shownTabs.Where(f => Doc.Find(f) != null).ToArray(),
             });
             viewStamps = Stamps(Last.ViewFiles);
             if (Last.BuildProblem != null) Status = Last.BuildProblem;
@@ -446,6 +463,22 @@ namespace AtlasPlot.Designer.Code
             selected = nodes.FirstOrDefault();
             others.Clear();
             others.AddRange(nodes.Skip(1));
+        }
+
+        /// <summary>
+        /// Gives row (or column) <paramref name="index"/> of a grid a height (or width) of <paramref name="pixels"/>, the
+        /// others as they are: a divider of the grid dragged on the page.
+        /// </summary>
+        public void SetGridLength(DesignNode grid, bool row, int index, float pixels)
+        {
+            string[] lengths = grid != null && grid.Info != null ? (row ? grid.Info.GridRowLengths : grid.Info.GridColumnLengths) : null;
+            if (lengths == null || index < 0 || index >= lengths.Length) throw new ArgumentException("the grid has no " + (row ? "row " : "column ") + index);
+            string[] now = (string[])lengths.Clone();
+            now[index] = Math.Max(0, Math.Round(pixels)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string text = string.Join(",", now);
+            object value = row ? (object)new RowDefinitions(text) : new ColumnDefinitions(text);
+            if (!SetValue(grid, row ? "RowDefinitions" : "ColumnDefinitions", value)) throw new InvalidOperationException(Status);
+            Status = (row ? "Row " : "Column ") + index + " of " + grid.Field + ": " + now[index] + " (" + text + ")";
         }
 
         /// <summary>Goes back before the last change.</summary>

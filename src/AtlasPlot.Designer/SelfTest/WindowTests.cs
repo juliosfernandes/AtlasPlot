@@ -317,6 +317,43 @@ namespace AtlasPlot.Designer.SelfTest
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);
             s.Save();
+
+            // a grid of Auto rows: the bottom handle of a control in one makes it taller (the row follows), not spanned
+            string rows = CodeTests.GridFile(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "rows"));
+            Check(view.Open(rows), "a view with Auto rows opens");
+            layout();
+            DesignNode big = s.Doc.Find("big");
+            s.Selected = big;
+            layout();
+            float rowBefore = s.Doc.Root.Info.GridRows[1] - s.Doc.Root.Info.GridRows[0];
+            PixelRect br = view.Canvas.RectOf(big);
+            Pixel south = DesignCanvas.HandlePoint(br, 5);
+            figure.Input.Process(new MouseMove(south));
+            figure.Input.Process(new LeftMouseDown(south));
+            figure.Input.Process(new MouseMove(new Pixel(south.X, south.Y + 40)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(south.X, south.Y + 40)));
+            layout();
+            float rowAfter = s.Doc.Root.Info.GridRows[1] - s.Doc.Root.Info.GridRows[0];
+            Check(big.Get("Height") != null && big.GetAttached("RowSpan") == null && rowAfter > rowBefore + 20,
+                "in an Auto row the bottom handle sets the height, the row grows: " + big.Get("Height") + " span " + big.GetAttached("RowSpan") + ", row " + rowBefore + " → " + rowAfter + " / " + s.Status);
+            // the line between two rows dragged: that row gets a height
+            s.Selected = big;
+            layout();
+            NodeInfo gi = s.Doc.Root.Info;
+            var lineAt = new Pixel(view.Canvas.Page.Left + (gi.Left + (gi.Right - gi.Left) * 0.75f) * view.Canvas.Scale, view.Canvas.Page.Top + gi.GridRows[1] * view.Canvas.Scale);
+            GridDivider d = view.Canvas.DividerAt(lineAt);
+            Check(d != null && d.Row && d.Index == 0 && d.Grid == s.Doc.Root, "the line under the first row is found: " + (d != null ? d.Index.ToString() : "none"));
+            figure.Input.Process(new MouseMove(lineAt));
+            figure.Input.Process(new LeftMouseDown(lineAt));
+            figure.Input.Process(new MouseMove(new Pixel(lineAt.X, lineAt.Y + 30)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(lineAt.X, lineAt.Y + 30)));
+            string rowExpected = Math.Round(rowAfter + 30 / view.Canvas.Scale).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string written = s.Doc.Root.Get("RowDefinitions") ?? "";
+            Check(written.Contains("\"" + rowExpected + ",*,Auto\"") || written.Contains("\"" + (int.Parse(rowExpected) - 1) + ",*,Auto\"") || written.Contains("\"" + (int.Parse(rowExpected) + 1) + ",*,Auto\""),
+                "dragged: the row gets a height, the others kept: " + written + " (about " + rowExpected + ") / " + s.Status + " / divider " + (view.Canvas.DividerAt(lineAt) != null));
+            s.Undo();
+            Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto\""), "and undone");
+            s.Save();
             view.Open(file);
             view.ShowLeft(0);
             layout();

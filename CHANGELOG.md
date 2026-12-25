@@ -23,6 +23,8 @@ The first version to be published. Compared with the code of earlier commits:
   `DesignerView.HandleShortcut`, and tells of each edit (`Edited`), of a handler made or gone to (`HandlerReady`) and of a
   file it is about to change (`BeforeWrite`, which can stop the edit). Undo restores the code-behind of a rename, a failed
   edit leaves nothing behind, and undoing back to the file saved marks it saved. Several designers share the settings.
+- In the designer a part of a ribbon tab selected shows that tab at once; in an Auto row or column of a grid a handle sizes
+  the control (the row follows) instead of spanning; the lines between rows and columns of a grid drag to size them.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

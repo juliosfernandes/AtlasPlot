@@ -306,6 +306,35 @@ namespace AtlasPlot.Designer.Ui
             return n != null && session.Doc != null && n != session.Doc.Root && (n == session.Doc.View || RectOf(n).Width > 0);
         }
 
+        /// <summary>
+        /// The divider of a grid under a pixel of the canvas: of the grid selected, or of the grid the control selected is in.
+        /// Null when there is none (a single row or column, or not near a line between two).
+        /// </summary>
+        public GridDivider DividerAt(Pixel p)
+        {
+            DesignNode n = session.Selected;
+            if (n == null || session.Selection.Count > 1 || session.Doc == null) return null;
+            foreach (DesignNode grid in new[] { n, n.Parent })
+            {
+                NodeInfo i = grid != null ? grid.Info : null;
+                if (i == null || !i.Shown || i.GridRows == null || i.GridColumns == null || i.GridRowLengths == null || i.GridColumnLengths == null) continue;
+                PixelRect r = ToCanvas(new PixelRect(i.Left, i.Right, i.Bottom, i.Top));
+                if (p.X < r.Left - 3 || p.X > r.Right + 3 || p.Y < r.Top - 3 || p.Y > r.Bottom + 3) continue;
+                for (int k = 0; k + 1 < i.GridRowLengths.Length && k * 2 + 1 < i.GridRows.Length; k++)
+                    if (Math.Abs(page.Top + i.GridRows[k * 2 + 1] * Scale - p.Y) <= 3) return new GridDivider { Grid = grid, Row = true, Index = k, Start = i.GridRows[k * 2] };
+                for (int k = 0; k + 1 < i.GridColumnLengths.Length && k * 2 + 1 < i.GridColumns.Length; k++)
+                    if (Math.Abs(page.Left + i.GridColumns[k * 2 + 1] * Scale - p.X) <= 3) return new GridDivider { Grid = grid, Row = false, Index = k, Start = i.GridColumns[k * 2] };
+            }
+            return null;
+        }
+
+        /// <summary>The length a divider dragged to <paramref name="p"/> (a pixel of the canvas) gives its row or column, in pixels of the view.</summary>
+        public float LengthAt(GridDivider d, Pixel p)
+        {
+            Pixel v = ToView(p);
+            return (float)Math.Max(0, Math.Round((d.Row ? v.Y : v.X) - d.Start));
+        }
+
         /// <summary>The handle of the node selected under a pixel of the canvas (see <see cref="HandlePoint"/>), or -1.</summary>
         public int HandleAt(Pixel p)
         {
@@ -345,8 +374,8 @@ namespace AtlasPlot.Designer.Ui
             {
                 c.Grid = grid.ChildAttachedOwners.FirstOrDefault(o => o == "Grid" || o.EndsWith(".Grid", StringComparison.Ordinal)) ?? "Grid";
                 Pixel a = ToView(new Pixel(to.Left, to.Top)), b = ToView(new Pixel(to.Right, to.Bottom));
-                if (across) Span(n, handle == 0 || handle == 6 || handle == 7, grid.GridColumns, a.X, b.X, "Column", c, words);
-                if (down) Span(n, handle == 0 || handle == 1 || handle == 2, grid.GridRows, a.Y, b.Y, "Row", c, words);
+                if (across) Span(n, handle == 0 || handle == 6 || handle == 7, grid.GridColumns, grid.GridColumnLengths, a.X, b.X, "Column", c, words);
+                if (down) Span(n, handle == 0 || handle == 1 || handle == 2, grid.GridRows, grid.GridRowLengths, a.Y, b.Y, "Row", c, words);
             }
             // in a canvas: the edges it is held by follow the new rectangle; held by both, it stretches and has no size
             string canvasName = DesignSession.CanvasName(n.Parent);
@@ -367,11 +396,14 @@ namespace AtlasPlot.Designer.Ui
             return c;
         }
 
-        // an edge in another cell of the grid: the cell and span of the node change (and its size there is let go)
-        private void Span(DesignNode n, bool start, float[] bounds, float from, float to, string what, ResizeChange c, List<string> words)
+        // an edge in another cell of the grid: the cell and span of the node change (and its size there is let go). An
+        // edge of an Auto row or column has no cell to go into: the row follows the control, which gets the size
+        private void Span(DesignNode n, bool start, float[] bounds, string[] lengths, float from, float to, string what, ResizeChange c, List<string> words)
         {
             int first = AttachedInt(n, what, 0), span = Math.Max(1, AttachedInt(n, what + "Span", 1)), last = first + span - 1;
             int count = bounds.Length / 2;
+            Func<int, bool> auto = i => lengths != null && i >= 0 && i < lengths.Length && string.Equals(lengths[i], "Auto", StringComparison.OrdinalIgnoreCase);
+            if (auto(start ? first : last)) return;
             if (start)
             {
                 int at = Math.Min(Cell(bounds, from + 1), last);
@@ -480,6 +512,9 @@ namespace AtlasPlot.Designer.Ui
             private DesignNode placing;
             private Pixel placeTo;
             private bool pressedWithShift, leftDown;
+            // a divider of a grid dragged: which, where the mouse is
+            private GridDivider divider;
+            private Pixel dividerTo;
 
             public Layer(DesignCanvas owner)
             {
@@ -495,6 +530,7 @@ namespace AtlasPlot.Designer.Ui
                     leftDown = false;
                     if (resizing >= 0) FinishResize();
                     if (placing != null) FinishPlacing();
+                    if (divider != null) FinishDivider();
                 };
                 AddHandler(DragDrop.DragOverEvent, OnDragOver);
                 AddHandler(DragDrop.DropEvent, OnDrop);
@@ -524,6 +560,14 @@ namespace AtlasPlot.Designer.Ui
                     resized = node;
                     resizeFrom = node == Session.Doc.View ? owner.Page : owner.RectOf(node);
                     resizeTo = p;
+                    Invalidate();
+                    return;
+                }
+                GridDivider line = owner.DividerAt(p);
+                if (line != null)
+                {
+                    divider = line;
+                    dividerTo = p;
                     Invalidate();
                     return;
                 }
@@ -557,10 +601,20 @@ namespace AtlasPlot.Designer.Ui
                     Invalidate();
                     return;
                 }
+                if (divider != null)
+                {
+                    dividerTo = p;
+                    Invalidate();
+                    return;
+                }
                 if (!leftDown && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
                 {
                     int handle = owner.HandleAt(p);
-                    if (Figure != null) Figure.Input.Cursor = handle < 0 ? AtlasPlot.Interactivity.FigureCursor.Default : HandleCursors[handle];
+                    GridDivider line = handle < 0 ? owner.DividerAt(p) : null;
+                    if (Figure != null)
+                        Figure.Input.Cursor = handle >= 0 ? HandleCursors[handle]
+                            : line != null ? (line.Row ? AtlasPlot.Interactivity.FigureCursor.SizeNS : AtlasPlot.Interactivity.FigureCursor.SizeWE)
+                            : AtlasPlot.Interactivity.FigureCursor.Default;
                     DesignNode h = owner.NodeAt(p);
                     if (h != hover) { hover = h; Invalidate(); }
                     return;
@@ -640,6 +694,16 @@ namespace AtlasPlot.Designer.Ui
                     CanvasEdges c = owner.EdgesFor(node, owner.ToViewRect(from), dx, dy, false, false);
                     Session.PlaceInCanvas(node, c.Left, c.Top, c.Right, c.Bottom);
                 });
+            }
+
+            // the divider let go: its row or column gets the length up to it
+            private void FinishDivider()
+            {
+                GridDivider d = divider;
+                divider = null;
+                Invalidate();
+                float length = owner.LengthAt(d, dividerTo);
+                owner.Run(() => Session.SetGridLength(d.Grid, d.Row, d.Index, length));
             }
 
             private void FinishResize()
@@ -778,6 +842,23 @@ namespace AtlasPlot.Designer.Ui
                             canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
                         }
                 }
+                if (divider != null && divider.Grid.Info != null)
+                {
+                    NodeInfo gi = divider.Grid.Info;
+                    PixelRect gr = owner.ToCanvas(new PixelRect(gi.Left, gi.Right, gi.Bottom, gi.Top));
+                    string text = (divider.Row ? "row " : "column ") + divider.Index + ": " + owner.LengthAt(divider, dividerTo);
+                    using (var pen = new SKPaint { Color = accent, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true })
+                    using (var font = new SKPaint { TextSize = 12, IsAntialias = true, Color = SKColors.White })
+                    using (var back = new SKPaint { Color = accent, IsAntialias = true })
+                    {
+                        if (divider.Row) canvas.DrawLine(gr.Left, dividerTo.Y, gr.Right, dividerTo.Y, pen);
+                        else canvas.DrawLine(dividerTo.X, gr.Top, dividerTo.X, gr.Bottom, pen);
+                        float tw = font.MeasureText(text) + 12;
+                        var box = SKRect.Create(dividerTo.X + 8, dividerTo.Y + 8, tw, 20);
+                        canvas.DrawRoundRect(box, 4, 4, back);
+                        canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
+                    }
+                }
                 if (drop != null && drop.Mark.Width > 0)
                 {
                     PixelRect m = drop.Mark;
@@ -867,6 +948,22 @@ namespace AtlasPlot.Designer.Ui
 
 namespace AtlasPlot.Designer.Ui
 {
+    /// <summary>A line between two rows or two columns of a grid on the page, which a drag sizes.</summary>
+    public sealed class GridDivider
+    {
+        /// <summary>The grid.</summary>
+        public DesignNode Grid { get; set; }
+
+        /// <summary>True between rows, false between columns.</summary>
+        public bool Row { get; set; }
+
+        /// <summary>The row or column before the line: the one it sizes.</summary>
+        public int Index { get; set; }
+
+        /// <summary>Where that row or column starts, in pixels of the view.</summary>
+        public float Start { get; set; }
+    }
+
     /// <summary>What a handle of the page changes on a control: its size, or in a grid its cell and spans (null: not changed).</summary>
     public sealed class ResizeChange
     {

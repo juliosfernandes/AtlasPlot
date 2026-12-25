@@ -1,5 +1,6 @@
 using System.Linq;
 using AtlasPlot.Controls;
+using AtlasPlot.Interactivity.UserActions;
 using Xunit;
 using Pixel = ScottPlot.Pixel;
 
@@ -42,6 +43,35 @@ namespace AtlasPlot.Tests
             ribbon.ShowsEmptyGroups = true;
             figure.Layout(900, 600);
             Assert.True(ribbon.PartRect(empty).Width >= 56);             // shown, with room to drop in
+        }
+
+        [Fact]
+        public void A_click_on_a_tab_shows_its_groups()
+        {
+            var ribbon = new Ribbon();
+            var home = new RibbonTab { Header = "Home" };
+            var view = new RibbonTab { Header = "View" };
+            var files = new RibbonGroup { Header = "File" };
+            var zoom = new RibbonGroup { Header = "Zoom" };
+            files.Items.Add(new RibbonButton { Text = "Open" });
+            zoom.Items.Add(new RibbonButton { Text = "Fit" });
+            home.Groups.Add(files);
+            view.Groups.Add(zoom);
+            ribbon.Tabs.Add(home);
+            ribbon.Tabs.Add(view);
+            var figure = new Figure();
+            figure.Add(ribbon, DockPlacement.Top);
+            figure.Layout(900, 600);
+            Assert.True(ribbon.PartRect(files).Width > 0 && ribbon.PartRect(zoom).Width == 0);
+
+            ScottPlot.PixelRect title = ribbon.PartRect(view);
+            var at = new Pixel((title.Left + title.Right) / 2, (title.Top + title.Bottom) / 2);
+            figure.Input.Process(new MouseMove(at));
+            figure.Input.Process(new LeftMouseDown(at));
+            figure.Input.Process(new LeftMouseUp(at));
+            figure.Layout(900, 600);
+            Assert.Same(view, ribbon.SelectedTab);
+            Assert.True(ribbon.PartRect(zoom).Width > 0 && ribbon.PartRect(files).Width == 0);
         }
 
         [Fact]
