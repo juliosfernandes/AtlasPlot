@@ -218,7 +218,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            SliderStyle s = Style;
+            SliderStyle s = Style.In(AppliedTheme);
             Layout(rect);
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, (byte)(255 * s.DisabledOpacity)) });
             float t = s.TrackThickness;
@@ -228,8 +228,8 @@ namespace AtlasPlot.Controls
             using (SKPaint paint = ControlPainter.Fill(s.FillColor))
                 canvas.DrawRoundRect(new SKRect(lx, whole.Top, ux, whole.Bottom), t / 2, t / 2, paint);
             bool active = (IsPointerOver || dragging >= 0) && IsEnabled && !options.Vector;
-            DrawThumb(canvas, lx, track.MidY, active && dragging != 1);
-            DrawThumb(canvas, ux, track.MidY, active && dragging != 0);
+            DrawThumb(canvas, s, lx, track.MidY, active && dragging != 1);
+            DrawThumb(canvas, s, ux, track.MidY, active && dragging != 0);
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.LabelColor))
             {
                 if (!string.IsNullOrEmpty(Label)) ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, track.MidY, text);
@@ -240,9 +240,8 @@ namespace AtlasPlot.Controls
             if (!IsEnabled) canvas.Restore();
         }
 
-        private void DrawThumb(SKCanvas canvas, float x, float y, bool active)
+        private static void DrawThumb(SKCanvas canvas, SliderStyle s, float x, float y, bool active)
         {
-            SliderStyle s = Style;
             float size = s.ThumbSize + (active ? s.HoverGrowth : 0);
             if (active && s.HaloColor.A > 0)
                 using (SKPaint halo = ControlPainter.Fill(s.HaloColor)) canvas.DrawCircle(x, y, s.ThumbSize * 0.95f, halo);

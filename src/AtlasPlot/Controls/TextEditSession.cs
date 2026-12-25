@@ -77,8 +77,8 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>
-        /// A key the native box does not need (↑ and ↓ in a one-line box): the field may use it (a search box moves
-        /// through its suggestions). Returns true when it did, so the box can ignore the key.
+        /// A key the native box does not need (↑ and ↓ in a one-line box, Escape before <see cref="End"/>): the field may use it
+        /// (a search box moves through its suggestions, a cell of a grid takes back what was typed). Returns true when it did, so the box can ignore the key.
         /// </summary>
         public bool SendKey(Key key)
         {

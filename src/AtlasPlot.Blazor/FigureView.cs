@@ -338,12 +338,14 @@ namespace AtlasPlot.Blazor
             var rects = new List<float>();
             foreach (ElementLayout item in host.Figure.LastLayout)
             {
-                var field = item.Element as AtlasPlot.Controls.TextBox;
-                if (field == null || !field.IsEnabled) continue;
-                rects.Add(item.Rect.Left);
-                rects.Add(item.Rect.Top);
-                rects.Add(item.Rect.Width);
-                rects.Add(item.Rect.Height);
+                var number = item.Element as AtlasPlot.Controls.NumericUpDown;
+                var control = number ?? (AtlasPlot.Controls.Control)(item.Element as AtlasPlot.Controls.TextBox);
+                if (control == null || !control.IsEnabled) continue;
+                ScottPlot.PixelRect r = number != null ? number.EditRect : item.Rect;
+                rects.Add(r.Left);
+                rects.Add(r.Top);
+                rects.Add(r.Width);
+                rects.Add(r.Height);
             }
             if (nativeSession != null && nativeSession.IsActive)
             {
@@ -407,7 +409,11 @@ namespace AtlasPlot.Blazor
         [JSInvokable]
         public void OnNativeKey(string key) { if (nativeSession != null) nativeSession.SendKey(ToKey(key)); }
 
-        /// <summary>The native box lost the focus, or Escape (called by atlasplot.js).</summary>
+        /// <summary>Escape in the native box (called by atlasplot.js): the field may take it, or its editing ends.</summary>
+        [JSInvokable]
+        public void OnNativeEscape() { if (nativeSession != null && !nativeSession.SendKey(Key.Escape) && nativeSession != null) nativeSession.End(); }
+
+        /// <summary>The native box lost the focus (called by atlasplot.js).</summary>
         [JSInvokable]
         public void OnNativeEnd() { if (nativeSession != null) nativeSession.End(); }
 
