@@ -351,7 +351,7 @@ namespace AtlasPlot.Avalonia
                 if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
                 else if (e.Key == global::Avalonia.Input.Key.Up && session.SendKey(AtlasPlot.Interactivity.Key.Up)) e.Handled = true;
                 else if (e.Key == global::Avalonia.Input.Key.Down && session.SendKey(AtlasPlot.Interactivity.Key.Down)) e.Handled = true;
-                else if (e.Key == global::Avalonia.Input.Key.Escape) { session.End(); e.Handled = true; }
+                else if (e.Key == global::Avalonia.Input.Key.Escape) { if (!session.SendKey(AtlasPlot.Interactivity.Key.Escape)) session.End(); e.Handled = true; }
                 else if (e.Key == global::Avalonia.Input.Key.Tab) { session.MoveFocus((e.KeyModifiers & KeyModifiers.Shift) == 0); e.Handled = true; }
             };
             box.LostFocus += (s, e) => session.End();

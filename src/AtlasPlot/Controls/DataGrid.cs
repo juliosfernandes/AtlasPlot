@@ -33,7 +33,7 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class DataGrid : ListBox
     {
-        private TextBox editor;
+        private InPlaceEditor editor;
         private ViewItem editedItem;
         private int editedColumn;
 
@@ -100,13 +100,18 @@ namespace AtlasPlot.Controls
             if (cell.Width < 4) return;
             var style = ControlStyle.Light();
             style.CornerRadius = 4;
+            // the colors of the grid, whatever its look
+            style.FillColor = Style.FillColor.WithAlpha((byte)255);
+            style.TextColor = Style.TextColor;
+            style.BorderColor = Style.BorderColor;
             style.PaddingX = Style.PaddingX + 2;
             style.ShadowColor = Color.FromARGB(0);
             style.FontName = Style.FontName;
             style.FontSize = Style.FontSize;
             editedItem = item;
             editedColumn = column;
-            editor = new TextBox(null, Get(item, column) ?? "") { Style = style, ZIndex = ZIndex + 10, Opener = this, TabIndex = -1 };
+            editor = new InPlaceEditor(this, Get(item, column) ?? "", true) { Style = style };
+            editor.Cancelled += (s, e) => EndEdit(false);
             editor.Submitted += (s, e) => EndEdit(true);
             editor.LostFocus += (s, e) => EndEdit(true);
             Figure.Add(editor, new PixelPlacement(new PixelRect(cell.Left, cell.Right, cell.Bottom + 1, cell.Top - 1)));
