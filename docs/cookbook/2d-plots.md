@@ -47,7 +47,7 @@ axes.Plot.YLabel("amplitude");
 
 ## The default colors
 
-New series take the colors of AtlasPalette in turn: a gray almost black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.
+New series take the colors of AtlasPalette in turn: a gray almost black, petrol and raspberry first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.
 
 <img src="../images/cookbook/2d-plots-default-colors.png" alt="The default colors">
 
