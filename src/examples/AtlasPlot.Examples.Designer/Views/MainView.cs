@@ -12,6 +12,18 @@ namespace AtlasPlot.Examples.Designer.Views
             InitializeComponent();
         }
 
+        private void startButton_Click(object sender, EventArgs e)
+        {
+            status.Status = RunStatus.Running;
+            status.Text = "Running";
+        }
+
+        private void stopButton_Click(object sender, EventArgs e)
+        {
+            status.Status = RunStatus.Failed;
+            status.Text = "Stopped";
+        }
+
         private void runs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // the view of the runs drives the view of the settings in it

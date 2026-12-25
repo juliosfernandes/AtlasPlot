@@ -92,6 +92,17 @@ namespace AtlasPlot.Controls
 
         private SKRect TitleRect(int i) { return titles[i]; }
 
+        /// <summary>Where the title of an item of the bar is drawn; empty when it is not one of <see cref="Items"/> or not laid out yet.</summary>
+        public PixelRect ItemRect(MenuItem item)
+        {
+            if (LastRect.Width <= 0) return default(PixelRect);
+            Arrange(LastRect);
+            int i = Items.IndexOf(item);
+            if (i < 0 || i >= titles.Count) return default(PixelRect);
+            SKRect r = titles[i];
+            return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+        }
+
         private int TitleAt(Pixel pixel)
         {
             if (!LastRect.Contains(pixel)) return -1;

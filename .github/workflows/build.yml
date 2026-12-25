@@ -79,6 +79,11 @@ jobs:
           if ($a.ExitCode -ne 0) { throw "the pictures of the attributes failed" }
           Copy-Item designer-main/designer-page.png designer-shots/designer-nested.png -Force
           Copy-Item designer-attributes/designer-page.png designer-shots/designer-attributes.png -Force
+          # the designer open on its own window, a view made with it
+          $o = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", "$PWD\src\AtlasPlot.Designer\Ui\DesignerView.Designer.cs", "$PWD\designer-itself", "outline" -Wait -PassThru
+          if ($o.ExitCode -ne 0) { throw "the pictures of the designer open on itself failed" }
+          Copy-Item designer-itself/designer-page.png designer-shots/designer-itself.png -Force
+          if (Test-Path designer-board.png) { Copy-Item designer-board.png designer-shots/designer-canvas.png -Force }
           Copy-Item designer-shots/designer-*.png docs/images/designer -Force
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application

@@ -250,13 +250,23 @@ namespace AtlasPlot.Designer.Code
             var container = n.Live as ContainerElement;
             foreach (DesignNode c in n.Children)
             {
-                var child = c.Live as FigureElement;
-                if (child == null) continue;
+                object part = c.Live;
+                var child = part as FigureElement;
+                if (part == null) continue;
                 try
                 {
-                    if (slot == "Children" && container != null) container.Children.Add(child);
-                    else if (slot != null) n.Type.GetProperty(slot).SetValue(n.Live, child);
-                    else n.Problems.Add(c.Field + " is in a " + n.TypeName + ", which does not hold controls");
+                    if (slot == "Children" && container != null && child != null) container.Children.Add(child);
+                    else if (DesignTypes.IsCollection(slot))
+                    {
+                        // a list of parts: the tabs of a ribbon, the items of a group or a menu
+                        PropertyInfo list = n.Type.GetProperty(slot, BindingFlags.Public | BindingFlags.Instance);
+                        var items = list != null ? list.GetValue(n.Live) as System.Collections.IList : null;
+                        Type element = items != null && list.PropertyType.IsGenericType ? list.PropertyType.GetGenericArguments()[0] : null;
+                        if (items == null || (element != null && !element.IsInstanceOfType(part))) n.Problems.Add(c.Field + " cannot go in the " + slot + " of a " + n.TypeName);
+                        else items.Add(part);
+                    }
+                    else if (slot != null && child != null) n.Type.GetProperty(slot).SetValue(n.Live, child);
+                    else n.Problems.Add(c.Field + " is in a " + n.TypeName + ", which does not hold it");
                 }
                 catch (Exception e) { n.Problems.Add(c.Field + " not placed: " + Message(e)); }
             }

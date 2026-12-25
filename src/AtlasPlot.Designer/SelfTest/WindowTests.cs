@@ -85,6 +85,73 @@ namespace AtlasPlot.Designer.SelfTest
             Check(s.Last.Properties.Any(p => p.Name == "Icon" && p.ValueText == "(icon)"), "its icon, an embedded resource of the project not built, is shown");
             Check(s.Host.IsIsolated, "the preview runs in an AppDomain of its own");
 
+            // the handle at the bottom right of the button, dragged 30 pixels to the right: its width
+            Pixel corner = DesignCanvas.HandlePoint(r, 4);
+            Check(view.Canvas.HandleAt(corner) == 4, "a handle of the control selected");
+            string step = "move to the handle";
+            try
+            {
+                figure.Input.Process(new MouseMove(corner));
+                step = "press on it";
+                figure.Input.Process(new LeftMouseDown(corner));
+                step = "drag";
+                figure.Input.Process(new MouseMove(new Pixel(corner.X + 30, corner.Y)));
+                step = "release";
+                figure.Input.Process(new LeftMouseUp(new Pixel(corner.X + 30, corner.Y)));
+            }
+            catch (Exception x) { Check(false, "the resize failed at " + step + ": " + x); }
+            float expected = (float)Math.Round((r.Width + 30) / view.Canvas.Scale);
+            float width;
+            string widthCode = button.Get("Width");
+            Check(widthCode != null && float.TryParse(widthCode.TrimEnd('f'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out width) && Math.Abs(width - expected) <= 2 + 2 / view.Canvas.Scale,
+                "a handle dragged sets the width: " + widthCode + " (about " + expected + "f)");
+            Check(s.Selected == button && button.Get("Height") == null, "only the width; still selected");
+            s.Undo();
+            layout();
+            button = s.Doc.Find("openButton");   // undone: the document is read again
+            Check(button.Get("Width") == null, "undone in one step");
+            // the page itself, from its corner
+            s.Selected = s.Doc.View;
+            layout();
+            int designWidth = s.Doc.DesignWidth, designHeight = s.Doc.DesignHeight;
+            Pixel pageCorner = DesignCanvas.HandlePoint(view.Canvas.Page, 4);
+            figure.Input.Process(new MouseMove(pageCorner));
+            figure.Input.Process(new LeftMouseDown(pageCorner));
+            figure.Input.Process(new MouseMove(new Pixel(pageCorner.X + 40, pageCorner.Y + 20)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(pageCorner.X + 40, pageCorner.Y + 20)));
+            Check(s.Doc.DesignWidth > designWidth && s.Doc.DesignHeight > designHeight, "the corner of the page makes the design size larger: " + s.Doc.DesignWidth + " x " + s.Doc.DesignHeight);
+            s.Undo();
+            button = s.Doc.Find("openButton");
+            // the editor of rows and columns: one added, made 120 pixels, moved up
+            List<string> sizes = null;
+            ListEditor sizesEditor = ListEditor.Show(figure, "Rows", null, ListEditorKind.GridLengths, new[] { "Auto", "*" }, l => sizes = l);
+            sizesEditor.Press("Add");
+            sizesEditor.Type("Pixels", 120);
+            sizesEditor.SelectAt(0);
+            sizesEditor.Press("Down");
+            sizesEditor.Dialog.Close("OK");
+            Check(sizes != null && string.Join(",", sizes) == "120,Auto,*", "the editor of rows: " + (sizes != null ? string.Join(",", sizes) : "not closed"));
+            List<string> texts = null;
+            ListEditor textsEditor = ListEditor.Show(figure, "Items", null, ListEditorKind.Texts, new[] { "a" }, l => texts = l);
+            textsEditor.Press("Add");
+            textsEditor.Type("b");
+            textsEditor.Dialog.Close("Cancel");
+            Check(texts == null && textsEditor.Items.SequenceEqual(new[] { "a", "b" }), "the editor of items: a text typed; Cancel changes nothing");
+
+            // copied through the clipboard of Windows, pasted after it in its stack, then undone
+            s.Selected = button;
+            view.CopySelected();
+            view.PasteHere();
+            DesignNode copyOf = s.Selected;
+            Check(copyOf != null && copyOf != button && copyOf.Parent == button.Parent && copyOf.Parent.Children.IndexOf(copyOf) == copyOf.Parent.Children.IndexOf(button) + 1,
+                "Ctrl+C, Ctrl+V: a copy after the button: " + (copyOf != null ? copyOf.Field : "none") + " " + s.Status);
+            s.Undo();
+            button = s.Doc.Find("openButton");
+            s.Selected = button;
+            layout();
+            r = view.Canvas.RectOf(button);
+            center = new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2);
+
             // a drop from the toolbox, as the canvas works it out: into the stack, after the button
             DesignNode stack = s.Doc.Find("stackPanel1");
             DropTarget target = view.Canvas.DropAt(new Pixel(center.X, r.Bottom + 2));
@@ -154,6 +221,42 @@ namespace AtlasPlot.Designer.SelfTest
                 Check(File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), "..", "Demo.csproj")).Contains(@"Dialogs\AboutView.Designer.cs"), "and in the project");
                 view.Open(file);
             }
+            // a canvas on the page: a drag moves the control in it, a handle sizes it and keeps its edges
+            string board = CodeTests.CanvasFile(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "board"));
+            Check(view.Open(board), "a view with a canvas opens");
+            view.ShowCode(0);   // the page, not the code
+            view.ShowLeft(0);
+            layout();
+            DesignNode go = s.Doc.Find("go");
+            PixelRect gr = view.Canvas.RectOf(go);
+            var grab = new Pixel((gr.Left + gr.Right) / 2, (gr.Top + gr.Bottom) / 2);
+            figure.Input.Process(new MouseMove(grab));
+            figure.Input.Process(new LeftMouseDown(grab));
+            figure.Input.Process(new MouseMove(new Pixel(grab.X + 20, grab.Y + 5)));
+            figure.Input.Process(new MouseMove(new Pixel(grab.X + 40, grab.Y + 30)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(grab.X + 40, grab.Y + 30)));
+            double gl, gt;
+            bool parsed = double.TryParse((go.GetAttached("Left") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out gl)
+                & double.TryParse((go.GetAttached("Top") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out gt);
+            Check(parsed && Math.Abs(gl - (20 + 40 / view.Canvas.Scale)) <= 2 && Math.Abs(gt - (10 + 30 / view.Canvas.Scale)) <= 2,
+                "dragged in its canvas: placed where it was let go: " + go.GetAttached("Left") + ", " + go.GetAttached("Top"));
+            Check(s.Selected == go && go.Parent == s.Doc.Root, "still in the canvas, selected");
+            DesignNode note = s.Doc.Find("note");
+            s.Selected = note;
+            layout();
+            PixelRect nr = view.Canvas.RectOf(note);
+            Pixel west = DesignCanvas.HandlePoint(nr, 7);
+            Check(view.Canvas.HandleAt(west) == 7, "the left handle of the note: " + view.Canvas.HandleAt(west) + " at " + west.X + "," + west.Y + " of " + nr.Left + "-" + nr.Right + " x " + nr.Top + "-" + nr.Bottom);
+            figure.Input.Process(new MouseMove(west));
+            figure.Input.Process(new LeftMouseDown(west));
+            figure.Input.Process(new MouseMove(new Pixel(west.X - 30, west.Y)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(west.X - 30, west.Y)));
+            Check(note.Get("Width") != null && note.GetAttached("Right") == "16d" && note.GetAttached("Left") == null, "its left handle widens it, held by the right edge as before: " + note.Get("Width") + " " + note.GetAttached("Right") + " / " + s.Status);
+            if (screenshot != null)
+                using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
+                    shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);
+            s.Save();
+            view.Open(file);
             view.ShowLeft(0);
             layout();
             if (screenshot != null)

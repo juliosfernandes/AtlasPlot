@@ -35,6 +35,12 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Called when the button of a file path is clicked, with what to do with the path chosen.</summary>
         public Action<PropertyDescription, Action<string>> FileRequested { get; set; }
 
+        /// <summary>Called when the button of the items is clicked.</summary>
+        public Action<ItemsDescription> ItemsRequested { get; set; }
+
+        /// <summary>The editor of a list open (the items, or rows or columns), for the self-test; null when none.</summary>
+        public ListEditor OpenListEditor { get; private set; }
+
         /// <summary>Called when an editor cannot make code of what was typed.</summary>
         public Action<string> Problem { get; set; }
 
@@ -42,7 +48,7 @@ namespace AtlasPlot.Designer.Ui
         public Func<TypeResolver> Names { get; set; }
 
         /// <summary>Shows <paramref name="properties"/> (none: empty).</summary>
-        public void Show(IEnumerable<PropertyDescription> properties)
+        public void Show(IEnumerable<PropertyDescription> properties, ItemsDescription items = null)
         {
             filling = true;
             try
@@ -54,6 +60,18 @@ namespace AtlasPlot.Designer.Ui
                 rows.Children.Clear();
                 var lines = new RowDefinitions();
                 string category = null;
+                // the items of a list first: they are what one edits most in it
+                if (items != null)
+                {
+                    lines.Add(new RowDefinition(GridLength.Auto));
+                    var name = new TextBlock("Items") { VerticalAlignment = VerticalAlignment.Center, FontWeight = items.Texts.Length > 0 ? FontWeight.Bold : FontWeight.Normal, Foreground = Fluent.Text };
+                    string shown = items.Texts.Length == 0 ? "Add items..." : items.Texts.Length + (items.Texts.Length == 1 ? " item..." : " items...");
+                    var edit = new Button(shown) { ToolTip = items.Texts.Length == 0 ? "Add, remove, order and rename the items" : string.Join(", ", items.Texts.Take(8)) + (items.Texts.Length > 8 ? "..." : ""), HorizontalAlignment = HorizontalAlignment.Stretch };
+                    edit.Click += (s, e) => { if (ItemsRequested != null) ItemsRequested(items); };
+                    Grid.SetColumn(edit, 1);
+                    rows.Children.Add(name);
+                    rows.Children.Add(edit);
+                }
                 foreach (PropertyDescription p in Properties)
                 {
                     string group = p.Category ?? "Misc";
@@ -161,9 +179,9 @@ namespace AtlasPlot.Designer.Ui
                 case PropertyKind.Thickness:
                     return TextEditor(p, p.ValueText, "left, top, right, bottom", text => CodeValues.ToCode(Thickness.Parse(text), typeof(Thickness), Resolver()));
                 case PropertyKind.Rows:
-                    return TextEditor(p, p.ValueText, "Auto,*", text => CodeValues.ToCode(new RowDefinitions(text), typeof(RowDefinitions), Resolver()));
+                    return SizesEditor(p, "rows", text => CodeValues.ToCode(new RowDefinitions(text), typeof(RowDefinitions), Resolver()));
                 case PropertyKind.Columns:
-                    return TextEditor(p, p.ValueText, "Auto,*", text => CodeValues.ToCode(new ColumnDefinitions(text), typeof(ColumnDefinitions), Resolver()));
+                    return SizesEditor(p, "columns", text => CodeValues.ToCode(new ColumnDefinitions(text), typeof(ColumnDefinitions), Resolver()));
                 default:
                     return new TextBlock(p.ValueText);
             }
@@ -194,6 +212,42 @@ namespace AtlasPlot.Designer.Ui
             box.Submitted += commit;
             box.LostFocus += commit;
             return box;
+        }
+
+        // the rows or columns of a grid: typed ("Auto,120,*"), or edited one by one in a list
+        private FigureElement SizesEditor(PropertyDescription p, string what, Func<string, string> code)
+        {
+            var row = new DockPanel();
+            var open = new Button("...") { ToolTip = "Edit the " + what + " one by one", Margin = new Thickness(4, 0, 0, 0) };
+            DockPanel.SetDock(open, Dock.Right);
+            FigureElement box = TextEditor(p, p.ValueText, "Auto,*", code);
+            open.Click += (s, e) =>
+            {
+                if (Figure == null) return;
+                string[] now = (p.ValueText ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
+                OpenListEditor = ListEditor.Show(Figure, "The " + what + " of the grid", "Auto: as tall or wide as what is in it; pixels; or a share (*) of what is left.", ListEditorKind.GridLengths, now, list =>
+                {
+                    OpenListEditor = null;
+                    string text = string.Join(",", list);
+                    string made;
+                    try { made = list.Count == 0 ? (p.DefaultCode ?? code(text)) : code(text); }
+                    catch (Exception x) { if (Problem != null) Problem(p.Name + " is not changed: " + x.Message); return; }
+                    Send(p, made);
+                });
+                OpenListEditor.Dialog.Closed += (s2, e2) => OpenListEditor = null;
+            };
+            row.Children.AddRange(new FigureElement[] { open, box });
+            return row;
+        }
+
+        /// <summary>Opens the editor of the items given (see <see cref="ItemsRequested"/>); <paramref name="done"/> gets them on OK.</summary>
+        public ListEditor EditItems(ItemsDescription items, bool replacesCode, Action<List<string>> done)
+        {
+            if (Figure == null) return null;
+            string message = replacesCode ? "These items are written with more than their texts: on OK they are written again as texts alone." : null;
+            OpenListEditor = ListEditor.Show(Figure, "Items", message, ListEditorKind.Texts, items.Texts, list => { OpenListEditor = null; done(list); });
+            OpenListEditor.Dialog.Closed += (s, e) => OpenListEditor = null;
+            return OpenListEditor;
         }
 
         // a text of several lines: written when it is left

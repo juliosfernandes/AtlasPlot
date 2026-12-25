@@ -307,6 +307,30 @@ namespace AtlasPlot.Cookbook.Pages
             width.IsDropDownOpen = true;
         }
 
+        [Recipe("A canvas", "Canvas puts each child at distances from its edges, as in Avalonia: Canvas.SetLeft and SetTop from the top left, SetRight and SetBottom from the other edges. A child held by its right edge stays there when the figure grows; one held by both edges of a direction and with no size of its own stretches between them (in Avalonia the left and top win). Here a title at the top left, a button at the top right, a note at the bottom right and a slider stretched along the bottom.")]
+        public static void CanvasRecipe(Figure figure)
+        {
+            var canvas = new Canvas { Background = new Color(248, 250, 252) };
+            var title = new TextBlock("Measurements") { FontSize = 18, FontWeight = FontWeight.Bold };
+            Canvas.SetLeft(title, 16);
+            Canvas.SetTop(title, 12);
+            var run = new Button("Run");
+            Canvas.SetRight(run, 16);
+            Canvas.SetTop(run, 12);
+            var note = new TextBlock("Held by the right and bottom edges");
+            Canvas.SetRight(note, 16);
+            Canvas.SetBottom(note, 56);
+            var slider = new Slider();   // held by the left and right edges, no width: it stretches
+            Canvas.SetLeft(slider, 16);
+            Canvas.SetRight(slider, 16);
+            Canvas.SetBottom(slider, 16);
+            canvas.Children.Add(title);
+            canvas.Children.Add(run);
+            canvas.Children.Add(note);
+            canvas.Children.Add(slider);
+            figure.Content = canvas;
+        }
+
         [Recipe("A menu bar and a dropdown", "Menu draws a bar of menus (File, Edit, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
         public static void MenuBarAndDropdown(Figure figure)
         {

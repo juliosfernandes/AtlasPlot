@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using AtlasPlot.Designer.Code;
 using AtlasPlot.Designer.Ui;
@@ -56,6 +57,18 @@ namespace AtlasPlot.Designer.SelfTest
             view.ShowIconPicker(node, "Icon");
             shot("designer-icons.png");
             if (view.IconPicker != null) view.IconPicker.Dialog.Close();
+            // the editor of the items of the first list of the view
+            foreach (DesignNode list in view.Session.Doc.Nodes.ToList())
+            {
+                view.Session.Selected = list;
+                if (view.Session.Last.Items == null || view.Session.Last.Items.Texts.Length == 0) continue;
+                ListEditor items = view.Inspector.EditItems(view.Session.Last.Items, false, l => { });
+                if (items == null) break;
+                items.SelectAt(0);
+                shot("designer-items.png");
+                items.Dialog.Close("Cancel");
+                break;
+            }
             view.SetDarkDesigner(false);
             view.Session.Selected = node;
             shot("designer-light.png");
@@ -68,7 +81,9 @@ namespace AtlasPlot.Designer.SelfTest
                 string name = Path.GetFileNameWithoutExtension(build);
                 bool here = Array.Exists(AppDomain.CurrentDomain.GetAssemblies(), a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase));
                 File.WriteAllText(Path.Combine(folder, "preview.txt"), "Preview: " + (view.Session.Host.IsIsolated ? "AppDomain of its own" : "designer's domain") + ", build " + (view.Session.Last.Build ?? "(none)") + ", generation " + view.Session.Host.Generation + ", " + name + (here ? " LOADED in the designer's domain" : " not in the designer's domain"));
-                if (here && view.Session.Host.IsIsolated) result = 3;
+                // the designer open on itself: its build is the designer, here by nature
+                bool itself = string.Equals(name, typeof(Screenshots).Assembly.GetName().Name, StringComparison.OrdinalIgnoreCase);
+                if (here && view.Session.Host.IsIsolated && !itself) result = 3;
             }
             // what the preview found: the libraries, the views of the project, a control not found
             var report = new System.Text.StringBuilder();

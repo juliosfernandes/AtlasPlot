@@ -48,7 +48,6 @@ namespace AtlasPlot.Designer
             View = new DesignerView(this, new DesignerSettings());
             figure.Figure.Padding = 0;
             figure.Figure.Theme = Fluent.Theme();
-            figure.Figure.Add(View.Ribbon, AtlasPlot.DockPlacement.Top);
             figure.Figure.Content = View;
             figure.Figure.Input.ContextMenuRequested += (s, e) => e.Handled = true;
             Controls.Add(figure);
@@ -80,6 +79,10 @@ namespace AtlasPlot.Designer
                 case Keys.Control | Keys.Z: if (typing) break; View.Undo(); return true;
                 case Keys.Control | Keys.Y: if (typing) break; View.Redo(); return true;
                 case Keys.Delete: if (typing) break; View.DeleteSelected(); return true;
+                case Keys.Control | Keys.C: if (typing) break; View.CopySelected(); return true;
+                case Keys.Control | Keys.X: if (typing) break; View.CutSelected(); return true;
+                case Keys.Control | Keys.V: if (typing) break; View.PasteHere(); return true;
+                case Keys.Control | Keys.D: if (typing) break; View.DuplicateSelected(); return true;
                 case Keys.Alt | Keys.Up: View.Session.Shift(View.Session.Selected, -1); return true;
                 case Keys.Alt | Keys.Down: View.Session.Shift(View.Session.Selected, 1); return true;
                 case Keys.Escape:
@@ -94,6 +97,20 @@ namespace AtlasPlot.Designer
         {
             using (var d = new OpenFileDialog { Title = "Open a view", Filter = "Views (*.Designer.cs;*.cs)|*.Designer.cs;*.cs|All files|*.*" })
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
+        }
+
+        public string ClipboardText
+        {
+            get
+            {
+                try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+                catch (Exception) { return null; }
+            }
+            set
+            {
+                try { if (value != null) Clipboard.SetText(value); }
+                catch (Exception) { }
+            }
         }
 
         public string AskFile(string title, string filter)

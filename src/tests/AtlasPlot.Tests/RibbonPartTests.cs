@@ -1,0 +1,63 @@
+using System.Linq;
+using AtlasPlot.Controls;
+using Xunit;
+using Pixel = ScottPlot.Pixel;
+
+namespace AtlasPlot.Tests
+{
+    /// <summary>Where the parts of a ribbon and of a menu bar are, for a designer.</summary>
+    public class RibbonPartTests
+    {
+        [Fact]
+        public void A_ribbon_tells_where_its_parts_are_and_what_is_under_a_pixel()
+        {
+            var ribbon = new Ribbon();
+            var tab = new RibbonTab { Header = "Home" };
+            var other = new RibbonTab { Header = "View" };
+            var group = new RibbonGroup { Header = "File" };
+            var open = new RibbonButton { Text = "Open" };
+            var save = new RibbonButton { Text = "Save", Size = RibbonItemSize.Medium };
+            group.Items.Add(open);
+            group.Items.Add(save);
+            tab.Groups.Add(group);
+            ribbon.Tabs.Add(tab);
+            ribbon.Tabs.Add(other);
+            var figure = new Figure();
+            figure.Add(ribbon, DockPlacement.Top);
+            figure.Layout(900, 600);
+
+            ScottPlot.PixelRect title = ribbon.PartRect(tab), box = ribbon.PartRect(group), button = ribbon.PartRect(open);
+            Assert.True(title.Width > 0 && box.Width > 0 && button.Width > 0);
+            Assert.True(button.Left >= box.Left && button.Right <= box.Right + 0.5f && button.Top >= box.Top);
+            Assert.Same(open, ribbon.PartAt(new Pixel((button.Left + button.Right) / 2, (button.Top + button.Bottom) / 2)));
+            Assert.Same(tab, ribbon.PartAt(new Pixel((title.Left + title.Right) / 2, (title.Top + title.Bottom) / 2)));
+            Assert.Equal(0, ribbon.PartRect(new RibbonGroup()).Width);   // not in the ribbon
+            Assert.True(ribbon.PartRect(other).Width > 0);               // the title of a tab not shown
+
+            var empty = new RibbonGroup { Header = "New" };
+            tab.Groups.Add(empty);
+            ribbon.Refresh();
+            figure.Layout(900, 601);
+            Assert.Equal(0, ribbon.PartRect(empty).Width);               // left out, as in Office
+            ribbon.ShowsEmptyGroups = true;
+            figure.Layout(900, 600);
+            Assert.True(ribbon.PartRect(empty).Width >= 56);             // shown, with room to drop in
+        }
+
+        [Fact]
+        public void A_menu_bar_tells_where_its_items_are()
+        {
+            var menu = new Menu();
+            var file = new MenuItem { Header = "File" };
+            var edit = new MenuItem { Header = "Edit" };
+            menu.Items.Add(file);
+            menu.Items.Add(edit);
+            var figure = new Figure();
+            figure.Add(menu, DockPlacement.Top);
+            figure.Layout(600, 400);
+            ScottPlot.PixelRect a = menu.ItemRect(file), b = menu.ItemRect(edit);
+            Assert.True(a.Width > 0 && b.Width > 0 && b.Left >= a.Right - 0.5f);
+            Assert.Equal(0, menu.ItemRect(new MenuItem { Header = "Other" }).Width);
+        }
+    }
+}

@@ -121,6 +121,11 @@ namespace AtlasPlot
         internal int PanelColumn { get; set; }
         internal int PanelRowSpan { get; set; } = 1;
         internal int PanelColumnSpan { get; set; } = 1;
+        // where a Canvas puts it: distances to its edges, NaN where not set
+        internal double PanelLeft { get; set; } = double.NaN;
+        internal double PanelTop { get; set; } = double.NaN;
+        internal double PanelRight { get; set; } = double.NaN;
+        internal double PanelBottom { get; set; } = double.NaN;
 
         /// <summary>True when it says how large it wants to be.</summary>
         internal bool HasWantedSize { get { return this is IDesiredSize || !float.IsNaN(Width) || !float.IsNaN(Height); } }

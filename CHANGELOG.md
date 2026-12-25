@@ -14,6 +14,14 @@ The first version to be published. Compared with the code of earlier commits:
   It shows the tree of the project, draws the page in an AppDomain of its own that loads the build of the project and the
   libraries it refers to (their controls are in the toolbox), draws a view used in another from its own designer file, and
   draws the page again when one of those files changes.
+- The designer resizes with handles (in a grid, the cell and spans), selects several controls, copies, cuts, pastes and
+  duplicates through the clipboard, edits the items of lists and the rows and columns of grids in a list, lays out
+  ribbons and menus (tabs, groups, buttons, items), and places the controls of a canvas. Its own window and dialogs are
+  views it opens.
+- `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
+  with no size, stretches.
+- `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with
+  no arguments, for designers.
 - `AtlasPlot.Design`: attributes that tell the designer how to show a control (`ToolboxGroup`, `ToolboxIcon`,
   `DesignerCaption`, `DesignerEditor`); it also reads `Browsable`, `Category`, `Description`, `DisplayName`, `DefaultValue`,
   `DesignerSerializationVisibility` and `ToolboxItem` of `System.ComponentModel`.

@@ -546,6 +546,18 @@ AtlasPlot.Controls.CalendarDatePicker.SelectedDate : DateTime? { get; set; }
 AtlasPlot.Controls.CalendarDatePicker.SelectedDateChanged : event EventHandler
 AtlasPlot.Controls.CalendarDatePicker.ShowTime : Boolean { get; set; }
 AtlasPlot.Controls.CalendarDatePicker.new(DateTime? value = null)
+AtlasPlot.Controls.Canvas : class AtlasPlot.Controls.Panel
+AtlasPlot.Controls.Canvas.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
+AtlasPlot.Controls.Canvas.GetBottom(AtlasPlot.FigureElement element) : static Double
+AtlasPlot.Controls.Canvas.GetLeft(AtlasPlot.FigureElement element) : static Double
+AtlasPlot.Controls.Canvas.GetRight(AtlasPlot.FigureElement element) : static Double
+AtlasPlot.Controls.Canvas.GetTop(AtlasPlot.FigureElement element) : static Double
+AtlasPlot.Controls.Canvas.Measure() : protected override ScottPlot.PixelSize
+AtlasPlot.Controls.Canvas.SetBottom(AtlasPlot.FigureElement element, Double value) : static Void
+AtlasPlot.Controls.Canvas.SetLeft(AtlasPlot.FigureElement element, Double value) : static Void
+AtlasPlot.Controls.Canvas.SetRight(AtlasPlot.FigureElement element, Double value) : static Void
+AtlasPlot.Controls.Canvas.SetTop(AtlasPlot.FigureElement element, Double value) : static Void
+AtlasPlot.Controls.Canvas.new()
 AtlasPlot.Controls.CellEditEventArgs : class EventArgs
 AtlasPlot.Controls.CellEditEventArgs.Cancel : Boolean { get; set; }
 AtlasPlot.Controls.CellEditEventArgs.Column : Int32 { get; }
@@ -1169,6 +1181,7 @@ AtlasPlot.Controls.ListStyle.new()
 AtlasPlot.Controls.Menu : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.Menu.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.Menu.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.Menu.ItemRect(AtlasPlot.Controls.MenuItem item) : ScottPlot.PixelRect
 AtlasPlot.Controls.Menu.Items : System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> { get; }
 AtlasPlot.Controls.Menu.OpenMenu(Int32 index) : AtlasPlot.Controls.ContextMenu
 AtlasPlot.Controls.Menu.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
@@ -1449,6 +1462,8 @@ AtlasPlot.Controls.Ribbon.OpenGallery(AtlasPlot.Controls.RibbonGallery gallery) 
 AtlasPlot.Controls.Ribbon.OpenGroup(AtlasPlot.Controls.RibbonGroup group) : Void
 AtlasPlot.Controls.Ribbon.OpenOverflow() : Void
 AtlasPlot.Controls.Ribbon.PanelWidth : Single { get; set; }
+AtlasPlot.Controls.Ribbon.PartAt(ScottPlot.Pixel pixel) : Object
+AtlasPlot.Controls.Ribbon.PartRect(Object part) : ScottPlot.PixelRect
 AtlasPlot.Controls.Ribbon.QuickAccess : System.Collections.Generic.List<AtlasPlot.Interactivity.FigureCommand> { get; }
 AtlasPlot.Controls.Ribbon.RailWidth : Single { get; set; }
 AtlasPlot.Controls.Ribbon.Refresh() : Void
@@ -1458,6 +1473,7 @@ AtlasPlot.Controls.Ribbon.SelectedTab : AtlasPlot.Controls.RibbonTab { get; set;
 AtlasPlot.Controls.Ribbon.SelectionChanged : event EventHandler
 AtlasPlot.Controls.Ribbon.ShowKeyTips : Boolean { get; set; }
 AtlasPlot.Controls.Ribbon.ShowsChild(AtlasPlot.FigureElement child) : protected override Boolean
+AtlasPlot.Controls.Ribbon.ShowsEmptyGroups : Boolean { get; set; }
 AtlasPlot.Controls.Ribbon.Side : AtlasPlot.Controls.Dock { get; }
 AtlasPlot.Controls.Ribbon.Style : AtlasPlot.Controls.RibbonStyle { get; set; }
 AtlasPlot.Controls.Ribbon.Tabs : System.Collections.Generic.List<AtlasPlot.Controls.RibbonTab> { get; }
@@ -1538,6 +1554,7 @@ AtlasPlot.Controls.RibbonGroup.Items : System.Collections.Generic.List<AtlasPlot
 AtlasPlot.Controls.RibbonGroup.KeyTip : String { get; set; }
 AtlasPlot.Controls.RibbonGroup.Launcher : Action { get; set; }
 AtlasPlot.Controls.RibbonGroup.ReductionPriority : Int32 { get; set; }
+AtlasPlot.Controls.RibbonGroup.new()
 AtlasPlot.Controls.RibbonGroup.new(String header, AtlasPlot.Icons.IconSource icon = null)
 AtlasPlot.Controls.RibbonItem : abstract class
 AtlasPlot.Controls.RibbonItem.Command : AtlasPlot.Interactivity.FigureCommand { get; set; }
@@ -1594,6 +1611,7 @@ AtlasPlot.Controls.RibbonTab.Header : String { get; set; }
 AtlasPlot.Controls.RibbonTab.Icon : AtlasPlot.Icons.IconSource { get; set; }
 AtlasPlot.Controls.RibbonTab.IsVisible : Boolean { get; set; }
 AtlasPlot.Controls.RibbonTab.KeyTip : String { get; set; }
+AtlasPlot.Controls.RibbonTab.new()
 AtlasPlot.Controls.RibbonTab.new(String header, AtlasPlot.Icons.IconSource icon = null)
 AtlasPlot.Controls.RowDefinition : class
 AtlasPlot.Controls.RowDefinition.ActualHeight : Double { get; }

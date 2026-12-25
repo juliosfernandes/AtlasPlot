@@ -66,11 +66,57 @@ namespace AtlasPlot.Designer.Code
             get { return selected; }
             set
             {
-                if (selected == value) return;
+                if (selected == value && others.Count == 0) return;
                 selected = value;
+                others.Clear();
                 DescribeSelected();
                 if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
             }
+        }
+
+        private readonly List<DesignNode> others = new List<DesignNode>();
+
+        /// <summary>The nodes selected: <see cref="Selected"/> first (the one the inspector shows), then the others, in the order chosen.</summary>
+        public IList<DesignNode> Selection
+        {
+            get
+            {
+                var list = new List<DesignNode>();
+                if (selected != null) list.Add(selected);
+                list.AddRange(others.Where(n => n != selected));
+                return list.AsReadOnly();
+            }
+        }
+
+        /// <summary>
+        /// Adds a node to the selection, or takes it out if it is in it (Ctrl+click); the node added becomes the one the
+        /// inspector shows. The view and the root are selected alone.
+        /// </summary>
+        public void ToggleSelected(DesignNode node)
+        {
+            if (node == null) return;
+            if (node == Doc.View || node == Doc.Root || selected == null || selected == Doc.View || selected == Doc.Root) { Selected = node; return; }
+            if (node == selected)
+            {
+                if (others.Count == 0) return;
+                selected = others[others.Count - 1];
+                others.RemoveAt(others.Count - 1);
+            }
+            else if (others.Contains(node)) others.Remove(node);
+            else { others.Add(selected); selected = node; }
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
+        /// <summary>Selects several nodes; the first is the one the inspector shows.</summary>
+        public void SelectAll(IEnumerable<DesignNode> nodes)
+        {
+            List<DesignNode> list = nodes.Where(n => n != null).Distinct().ToList();
+            selected = list.FirstOrDefault();
+            others.Clear();
+            others.AddRange(list.Skip(1));
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
         }
 
         // the properties, events and panel values of the node selected, from the controls the preview made last
@@ -81,6 +127,7 @@ namespace AtlasPlot.Designer.Code
             Last.Properties = d.Properties;
             Last.Events = d.Events;
             Last.Attached = d.Attached;
+            Last.Items = d.Items;
         }
 
         /// <summary>True when there is something to undo.</summary>
@@ -105,6 +152,7 @@ namespace AtlasPlot.Designer.Code
             redo.Clear();
             IsDirty = false;
             selected = null;
+            others.Clear();
             Rebuild();
             Status = "Opened " + Path.GetFileName(path);
         }
@@ -125,6 +173,7 @@ namespace AtlasPlot.Designer.Code
             undo.Clear();
             redo.Clear();
             selected = null;
+            others.Clear();
             Rebuild();
             Save();
             Behind.CreateIfMissing(Doc);
@@ -197,6 +246,12 @@ namespace AtlasPlot.Designer.Code
         public void Rebuild()
         {
             if (selected != null && selected != Doc.View && !Doc.Nodes.Contains(selected)) selected = selected.Field == "this" ? Doc.View : Doc.Find(selected.Field);
+            for (int i = others.Count - 1; i >= 0; i--)
+            {
+                if (Doc.Nodes.Contains(others[i])) continue;
+                DesignNode again = Doc.Find(others[i].Field);
+                if (again != null) others[i] = again; else others.RemoveAt(i);
+            }
             // a build changed since the domain was made (or the domain is new: its files noted)
             if (Project != null && Host.IsStale(Project.BuildFiles())) Host.Recycle();
             Last = Host.Render(new PreviewRequest
@@ -281,6 +336,7 @@ namespace AtlasPlot.Designer.Code
             Doc = DesignerFile.Read(state[0]);
             IsDirty = true;
             selected = state[1] == "this" ? Doc.View : state[1] != null ? Doc.Find(state[1]) : null;
+            others.Clear();
             Status = what;
             Rebuild();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
@@ -323,9 +379,9 @@ namespace AtlasPlot.Designer.Code
         /// Puts a new control of the toolbox in <paramref name="parent"/> at <paramref name="index"/> (-1: at the end), in a
         /// cell of a grid when <paramref name="row"/> and <paramref name="column"/> are given. Returns it, selected.
         /// </summary>
-        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1)
+        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN)
         {
-            if (parent == null || !DesignTypes.CanTake(parent.Slot, parent.Children.Count)) throw new InvalidOperationException((parent != null ? parent.Field : "nothing") + " cannot hold one more control");
+            if (parent == null || !DesignTypes.Accepts(parent, entry.Kind, parent.Children.Count)) throw new InvalidOperationException((parent != null ? parent.Field : "nothing") + " cannot hold " + (entry.Kind == "Element" ? "one more control" : "a " + entry.Name));
             DesignNode node = null;
             Edit("Added a " + entry.Name, () =>
             {
@@ -337,6 +393,9 @@ namespace AtlasPlot.Designer.Code
                     if (row > 0) node.SetAttached(grid, "Row", row.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     if (column > 0) node.SetAttached(grid, "Column", column.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
+                // dropped on a canvas: where it was dropped
+                string canvas = CanvasName(parent);
+                if (canvas != null && !double.IsNaN(canvasLeft)) SetCanvas(node, canvas, canvasLeft, canvasTop, null, null);
                 if (entry.Namespace != null) AddUsings(new[] { entry.Namespace });
                 node.Parent = parent;
                 if (index < 0 || index > parent.Children.Count) parent.Children.Add(node);
@@ -354,7 +413,7 @@ namespace AtlasPlot.Designer.Code
             if (node == null || parent == null || node == Doc.Root || node == Doc.View) return;
             for (DesignNode p = parent; p != null; p = p.Parent) if (p == node) throw new InvalidOperationException("a control cannot go into itself");
             bool same = node.Parent == parent;
-            if (!same && !DesignTypes.CanTake(parent.Slot, parent.Children.Count)) throw new InvalidOperationException(parent.Field + " cannot hold one more control");
+            if (!same && !DesignTypes.Accepts(parent, DesignTypes.KindOf(node), parent.Children.Count)) throw new InvalidOperationException(parent.Field + " cannot hold " + node.Field);
             Edit("Moved " + node.Field, () =>
             {
                 int old = node.Parent != null ? node.Parent.Children.IndexOf(node) : -1;
@@ -384,16 +443,23 @@ namespace AtlasPlot.Designer.Code
         }
 
         /// <summary>Deletes a node and what is in it (not the root).</summary>
-        public void Delete(DesignNode node)
+        public void Delete(DesignNode node) { Delete(new[] { node }); }
+
+        /// <summary>Deletes nodes and what is in them (not the root nor the view), in one step of undo.</summary>
+        public void Delete(IEnumerable<DesignNode> nodes)
         {
-            if (node == null || node == Doc.Root || node == Doc.View) return;
-            DesignNode parent = node.Parent;
-            Edit("Deleted " + node.Field, () =>
+            List<DesignNode> tops = TopsOf(nodes);
+            if (tops.Count == 0) return;
+            DesignNode parent = tops[0].Parent;
+            Edit("Deleted " + Names(tops), () =>
             {
-                if (parent != null) parent.Children.Remove(node);
-                else Doc.Components.Remove(node);
-                // statements of others that named it would not compile: they go too
-                var gone = new HashSet<string>(node.SelfAndDescendants().Select(n => n.Field));
+                foreach (DesignNode node in tops)
+                {
+                    if (node.Parent != null) node.Parent.Children.Remove(node);
+                    else Doc.Components.Remove(node);
+                }
+                // statements of others that named them would not compile: they go too
+                var gone = new HashSet<string>(tops.SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
                 foreach (DesignNode n in Doc.Nodes)
                 {
                     n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g)));
@@ -401,10 +467,279 @@ namespace AtlasPlot.Designer.Code
                 }
                 Doc.Extra.RemoveAll(x => gone.Any(g => Mentions(x, g)));
                 selected = parent;
+                others.Clear();
             });
             DescribeSelected();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
         }
+
+        // the nodes that are not in another of them (not the root nor the view), in the order of the file
+        private List<DesignNode> TopsOf(IEnumerable<DesignNode> nodes)
+        {
+            var set = new HashSet<DesignNode>(nodes.Where(n => n != null && n != Doc.Root && n != Doc.View));
+            return Doc.Nodes.Where(n => set.Contains(n) && !Ancestors(n).Any(set.Contains)).ToList();
+        }
+
+        private static IEnumerable<DesignNode> Ancestors(DesignNode n)
+        {
+            for (DesignNode p = n.Parent; p != null; p = p.Parent) yield return p;
+        }
+
+        private static string Names(List<DesignNode> nodes)
+        {
+            return nodes.Count == 1 ? nodes[0].Field : nodes.Count + " controls";
+        }
+
+        /// <summary>Moves nodes into <paramref name="parent"/> at <paramref name="index"/> (-1: at the end), in their order, in one step.</summary>
+        public void Move(IEnumerable<DesignNode> nodes, DesignNode parent, int index = -1)
+        {
+            List<DesignNode> tops = TopsOf(nodes);
+            if (tops.Count == 1) { Move(tops[0], parent, index); return; }
+            if (tops.Count == 0 || parent == null) return;
+            foreach (DesignNode node in tops)
+                for (DesignNode p = parent; p != null; p = p.Parent) if (p == node) throw new InvalidOperationException("a control cannot go into itself");
+            int coming = tops.Count(t => t.Parent != parent);
+            if (coming > 0 && (!DesignTypes.IsCollection(parent.Slot) || tops.Any(t => t.Parent != parent && !DesignTypes.Accepts(parent, DesignTypes.KindOf(t), 0)))) throw new InvalidOperationException(parent.Field + " cannot hold " + Names(tops));
+            Edit("Moved " + Names(tops), () =>
+            {
+                foreach (DesignNode node in tops)
+                {
+                    bool same = node.Parent == parent;
+                    int old = node.Parent != null ? node.Parent.Children.IndexOf(node) : -1;
+                    if (node.Parent != null) node.Parent.Children.Remove(node);
+                    else Doc.Components.Remove(node);
+                    if (same && old >= 0 && index > old) index--;
+                    if (!same) node.Attached.RemoveAll(a => parent.Info == null || !parent.Info.ChildAttachedOwners.Contains(a.Owner));
+                    node.Parent = parent;
+                    if (index < 0 || index > parent.Children.Count) parent.Children.Add(node);
+                    else parent.Children.Insert(index++, node);
+                }
+            });
+        }
+
+        #region Items
+
+        // a statement on the items of a node: this.box.Items.Add(...), .AddRange(...), .Clear()
+        private static System.Text.RegularExpressions.Regex ItemsStatement(string field)
+        {
+            return new System.Text.RegularExpressions.Regex(@"^\s*this\." + System.Text.RegularExpressions.Regex.Escape(field) + @"\.Items\.(Add|AddRange|Clear|Insert)\s*\(");
+        }
+
+        /// <summary>
+        /// False when the items of a node are written with more than texts (icons, tags, a loop, a method): editing them
+        /// in the designer writes them again as texts alone.
+        /// </summary>
+        public bool ItemsAreTexts(DesignNode node)
+        {
+            var statement = ItemsStatement(node.Field);
+            const string text = @"(@?""(?:[^""\\]|\\.|"""")*"")";
+            var simple = new[]
+            {
+                new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*" + text + @"\s*\)$"),
+                new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*new\s+[\w.]*ListBoxItem\(\s*" + text + @"\s*\)\s*\)$"),
+                new System.Text.RegularExpressions.Regex(@"\.Items\.AddRange\(\s*new\s*(string)?\[\]\s*\{\s*(" + text + @"\s*,?\s*)*\}\s*\)$"),
+                new System.Text.RegularExpressions.Regex(@"\.Items\.Clear\(\s*\)$"),
+            };
+            return node.Extra.Where(x => statement.IsMatch(x)).All(x => simple.Any(r => r.IsMatch(x.Trim().TrimEnd(';').Trim())));
+        }
+
+        /// <summary>
+        /// Writes the items of a list (<see cref="ItemsDescription"/>) as <paramref name="texts"/>, in place of the
+        /// statements that added them, at the same place in the file (before SelectedIndex): an AddRange of strings, or an
+        /// Add of a row each.
+        /// </summary>
+        public void SetItems(DesignNode node, ItemsDescription items, IList<string> texts)
+        {
+            if (node == null || items == null) return;
+            var statement = ItemsStatement(node.Field);
+            Edit(node.Field + ": " + texts.Count + (texts.Count == 1 ? " item" : " items"), () =>
+            {
+                List<string> old = node.Extra.Where(x => statement.IsMatch(x)).ToList();
+                int at = int.MaxValue;
+                foreach (string x in old)
+                {
+                    int o;
+                    if (node.ExtraOrder.TryGetValue(x, out o)) at = Math.Min(at, o);
+                    node.Extra.Remove(x);
+                    node.ExtraOrder.Remove(x);
+                }
+                // items given to the constructor (new ComboBox("a", "b")) move to the statements
+                if (items.Kind == "Strings" && System.Text.RegularExpressions.Regex.IsMatch(node.ConstructorArguments, @"^\s*(@?""(?:[^""\\]|\\.|"""")*""\s*,?\s*)+$")) node.ConstructorArguments = "";
+                var made = new List<string>();
+                if (items.Kind == "Strings" && texts.Count > 0)
+                    made.Add("this." + node.Field + ".Items.AddRange(new[] { " + string.Join(", ", texts.Select(CSharpText.Quote)) + " })");
+                else if (items.Kind == "ViewItems")
+                    foreach (string t in texts) made.Add("this." + node.Field + ".Items.Add(new " + (items.ItemTypeCode ?? "ListBoxItem") + "(" + CSharpText.Quote(t) + "))");
+                if (made.Count == 0) return;
+                // where they were; else before what picks an item (SelectedIndex), else at the end
+                if (at == int.MaxValue)
+                {
+                    DesignProperty pick = node.Properties.FirstOrDefault(p => p.Name == "SelectedIndex" || p.Name == "SelectedItem");
+                    at = pick != null ? pick.Order : node.NextOrder();
+                }
+                foreach (DesignProperty p in node.Properties) if (p.Order >= at) p.Order += made.Count;
+                foreach (string k in node.ExtraOrder.Keys.ToList()) if (node.ExtraOrder[k] >= at) node.ExtraOrder[k] += made.Count;
+                foreach (string m in made)
+                {
+                    node.Extra.Add(m);
+                    node.ExtraOrder[m] = at++;
+                }
+            });
+        }
+
+        #endregion
+
+        #region Copy and paste
+
+        private const string ClipboardMark = "// AtlasPlot.Designer: controls copied";
+
+        /// <summary>What was copied last, when the window has no clipboard of the system.</summary>
+        public string Clipboard { get; set; }
+
+        /// <summary>
+        /// The code of <paramref name="nodes"/> and what is in them, as a designer file of their own (so it can be pasted in
+        /// this view, another view or another designer): their properties, panel values, events and statements; what names
+        /// a control not copied is left out. Null when there is nothing to copy (the view, the root).
+        /// </summary>
+        public string Copy(IEnumerable<DesignNode> nodes)
+        {
+            List<DesignNode> tops = TopsOf(nodes);
+            if (tops.Count == 0) return null;
+            DesignDocument copy = DesignerFile.Read(DesignerFile.Write(Doc));   // a copy to cut from
+            var holder = new DesignNode { Field = "copied", TypeName = "StackPanel", Slot = "Children" };
+            foreach (DesignNode top in tops)
+            {
+                DesignNode n = copy.Find(top.Field);
+                if (n == null) continue;
+                if (n.Parent != null) n.Parent.Children.Remove(n); else copy.Components.Remove(n);
+                n.Parent = holder;
+                holder.Children.Add(n);
+            }
+            copy.Root = holder;
+            copy.Components.Clear();
+            copy.Extra.Clear();
+            copy.View.Properties.Clear();
+            copy.View.Events.Clear();
+            copy.View.Extra.Clear();
+            var kept = new HashSet<string>(holder.SelfAndDescendants().Select(n => n.Field));
+            var all = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
+            all.ExceptWith(kept);
+            foreach (DesignNode n in holder.SelfAndDescendants().Skip(1))
+            {
+                n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)));
+                foreach (string x in n.Extra.Where(x => all.Any(f => Mentions(x, f))).ToList()) { n.Extra.Remove(x); n.ExtraOrder.Remove(x); }
+            }
+            string text = ClipboardMark + "\r\n" + DesignerFile.Write(copy);
+            Clipboard = text;
+            Status = "Copied " + Names(tops);
+            return text;
+        }
+
+        /// <summary>True when <paramref name="text"/> is controls copied by the designer.</summary>
+        public static bool IsCopied(string text) { return text != null && text.StartsWith(ClipboardMark, StringComparison.Ordinal); }
+
+        /// <summary>
+        /// Pastes controls copied (<see cref="Copy"/>) into <paramref name="target"/> at <paramref name="index"/> (-1: at the
+        /// end), or into the first panel above it that can hold them. A name taken here becomes a new one (button1 →
+        /// button2), in the code that names it too; handlers are kept in the same view, left out in another. The controls
+        /// pasted are selected and returned.
+        /// </summary>
+        public List<DesignNode> Paste(string text, DesignNode target, int index = -1)
+        {
+            if (!IsCopied(text)) throw new InvalidOperationException("nothing the designer copied to paste");
+            DesignDocument frag = DesignerFile.Read(text.Substring(ClipboardMark.Length).TrimStart('\r', '\n'));
+            List<DesignNode> pasted = frag.Root != null ? frag.Root.Children.ToList() : new List<DesignNode>();
+            if (pasted.Count == 0) return pasted;
+            string kind = KindOfTypeName(pasted[0].TypeName);
+            while (target != null && !(DesignTypes.Accepts(target, kind, target.Children.Count + pasted.Count - 1) || (DesignTypes.Accepts(target, kind, 0) && target.Children.Count == 0 && pasted.Count == 1))) target = target.Parent;
+            if (target == null) throw new InvalidOperationException("no panel here can hold " + Names(pasted));
+            DesignNode into = target;
+            bool sameView = frag.ClassName == Doc.ClassName && frag.Namespace == Doc.Namespace;
+            Edit("Pasted " + Names(pasted), () =>
+            {
+                // new names where they are taken, in two passes so button1 → button2 and button2 → button3 do not meet
+                var taken = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
+                List<DesignNode> coming = pasted.SelectMany(p => p.SelfAndDescendants()).ToList();
+                var names = new Dictionary<string, string>();
+                foreach (DesignNode n in coming)
+                {
+                    string name = n.Field;
+                    if (taken.Contains(name)) name = FreeName(n.TypeName, taken);
+                    taken.Add(name);
+                    names[n.Field] = name;
+                }
+                int k = 0;
+                var temp = names.Keys.ToDictionary(old => old, old => "__pasted" + (k++) + "__");
+                foreach (KeyValuePair<string, string> kv in temp) foreach (DesignNode n in coming) RenameIn(n, kv.Key, kv.Value);
+                foreach (KeyValuePair<string, string> kv in temp) foreach (DesignNode n in coming) RenameIn(n, kv.Value, names[kv.Key]);
+                foreach (DesignNode n in coming)
+                {
+                    n.Field = names[n.Field];
+                    if (!sameView) n.Events.Clear();   // the handlers are methods of the other view
+                }
+                foreach (string u in frag.Usings) if (!Doc.Usings.Contains(u)) Doc.Usings.Add(u);
+                foreach (DesignNode p in pasted)
+                {
+                    if (into.Info != null) p.Attached.RemoveAll(a => !into.Info.ChildAttachedOwners.Contains(a.Owner));
+                    p.Parent = into;
+                    if (index < 0 || index > into.Children.Count) into.Children.Add(p);
+                    else into.Children.Insert(index++, p);
+                }
+                selected = pasted[0];
+                others.Clear();
+                others.AddRange(pasted.Skip(1));
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return pasted;
+        }
+
+        /// <summary>Copies the nodes and pastes them after the last of them, in the same panel.</summary>
+        public List<DesignNode> Duplicate(IEnumerable<DesignNode> nodes)
+        {
+            List<DesignNode> tops = TopsOf(nodes);
+            if (tops.Count == 0) return new List<DesignNode>();
+            DesignNode last = tops[tops.Count - 1];
+            string keep = Clipboard;
+            string text = Copy(tops);
+            Clipboard = keep;   // a duplicate leaves the clipboard as it was
+            DesignNode parent = last.Parent;
+            int index = parent != null ? parent.Children.IndexOf(last) + 1 : -1;
+            return Paste(text, parent ?? Doc.Root, index);
+        }
+
+        // what a node of a type named in the file is (a control, or a part of a ribbon or a menu)
+        private string KindOfTypeName(string typeName)
+        {
+            Type t = Doc.Resolver().Resolve(typeName);
+            return DesignTypes.KindOf(t) ?? "Element";
+        }
+
+        private static string FreeName(string typeName, HashSet<string> taken)
+        {
+            string bare = typeName.Substring(typeName.LastIndexOf('.') + 1);
+            int generic = bare.IndexOf('<');
+            if (generic > 0) bare = bare.Substring(0, generic);
+            string stem = bare.Length == 0 ? "control" : char.ToLowerInvariant(bare[0]) + bare.Substring(1);
+            for (int i = 1; ; i++) if (!taken.Contains(stem + i)) return stem + i;
+        }
+
+        // a field renamed in the code of a node: its properties and statements
+        private static void RenameIn(DesignNode n, string old, string name)
+        {
+            foreach (DesignProperty p in n.Properties) p.Code = CSharpText.RenameIdentifier(p.Code, old, name);
+            foreach (DesignAttached a in n.Attached) a.Code = CSharpText.RenameIdentifier(a.Code, old, name);
+            for (int i = 0; i < n.Extra.Count; i++)
+            {
+                string was = n.Extra[i], now = CSharpText.RenameIdentifier(was, old, name);
+                if (now == was) continue;
+                n.Extra[i] = now;
+                int order;
+                if (n.ExtraOrder.TryGetValue(was, out order)) { n.ExtraOrder.Remove(was); n.ExtraOrder[now] = order; }
+            }
+        }
+
+        #endregion
 
         private static bool Mentions(string code, string field)
         {
@@ -528,6 +863,63 @@ namespace AtlasPlot.Designer.Code
             height = Math.Max(100, Math.Min(8000, height));
             if (width == Doc.DesignWidth && height == Doc.DesignHeight) return;
             Edit("Design size " + width + " x " + height, () => { Doc.DesignWidth = width; Doc.DesignHeight = height; });
+        }
+
+        /// <summary>
+        /// Resizes a control as the handles of the page did, in one step of undo: <paramref name="width"/> and
+        /// <paramref name="height"/> in pixels of the view (NaN: back to its size from its content; null: not changed), and in
+        /// a grid its cell and spans (null: not changed; 0 for a row or column and 1 for a span are not written).
+        /// </summary>
+        public void Resize(DesignNode node, float? width, float? height, int? column = null, int? row = null, int? columnSpan = null, int? rowSpan = null, string grid = "Grid",
+            double? canvasLeft = null, double? canvasTop = null, double? canvasRight = null, double? canvasBottom = null, string canvas = "Canvas")
+        {
+            if (node == null || node == Doc.View) return;
+            Func<float, string> size = v => float.IsNaN(v) ? null : CodeValues.ToCode((float)Math.Round(Math.Max(1, v)), typeof(float), null);
+            Func<int, int, string> cell = (v, none) => v == none ? null : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var parts = new List<string>();
+            if (width.HasValue) parts.Add(float.IsNaN(width.Value) ? "auto width" : "width " + Math.Round(width.Value));
+            if (height.HasValue) parts.Add(float.IsNaN(height.Value) ? "auto height" : "height " + Math.Round(height.Value));
+            if (column.HasValue || columnSpan.HasValue) parts.Add("columns");
+            if (row.HasValue || rowSpan.HasValue) parts.Add("rows");
+            if (canvasLeft.HasValue || canvasTop.HasValue || canvasRight.HasValue || canvasBottom.HasValue) parts.Add("place");
+            if (parts.Count == 0) return;
+            Edit(node.Field + ": " + string.Join(", ", parts), () =>
+            {
+                if (width.HasValue) node.Set("Width", size(width.Value));
+                if (height.HasValue) node.Set("Height", size(height.Value));
+                if (column.HasValue) node.SetAttached(grid, "Column", cell(Math.Max(0, column.Value), 0));
+                if (row.HasValue) node.SetAttached(grid, "Row", cell(Math.Max(0, row.Value), 0));
+                if (columnSpan.HasValue) node.SetAttached(grid, "ColumnSpan", cell(Math.Max(1, columnSpan.Value), 1));
+                if (rowSpan.HasValue) node.SetAttached(grid, "RowSpan", cell(Math.Max(1, rowSpan.Value), 1));
+                SetCanvas(node, canvas, canvasLeft, canvasTop, canvasRight, canvasBottom);
+            });
+        }
+
+        /// <summary>
+        /// Places a control of a canvas, in one step: its distances to the left, top, right and bottom edges of the canvas
+        /// (null: not changed; NaN: not held by that edge), in pixels of the view.
+        /// </summary>
+        public void PlaceInCanvas(DesignNode node, double? left, double? top, double? right, double? bottom)
+        {
+            if (node == null || node.Parent == null) return;
+            string canvas = CanvasName(node.Parent);
+            Edit(node.Field + ": placed", () => SetCanvas(node, canvas, left, top, right, bottom));
+        }
+
+        /// <summary>How the canvas a node is in is named in the file ("Canvas"), or null when its panel is not a canvas.</summary>
+        public static string CanvasName(DesignNode panel)
+        {
+            if (panel == null || panel.Info == null) return null;
+            return panel.Info.ChildAttachedOwners.FirstOrDefault(o => o == "Canvas" || o.EndsWith(".Canvas", StringComparison.Ordinal));
+        }
+
+        private static void SetCanvas(DesignNode node, string canvas, double? left, double? top, double? right, double? bottom)
+        {
+            Func<double, string> code = v => double.IsNaN(v) ? null : CodeValues.ToCode(Math.Round(v), typeof(double), null);
+            if (left.HasValue) node.SetAttached(canvas, "Left", code(left.Value));
+            if (top.HasValue) node.SetAttached(canvas, "Top", code(top.Value));
+            if (right.HasValue) node.SetAttached(canvas, "Right", code(right.Value));
+            if (bottom.HasValue) node.SetAttached(canvas, "Bottom", code(bottom.Value));
         }
 
         /// <summary>

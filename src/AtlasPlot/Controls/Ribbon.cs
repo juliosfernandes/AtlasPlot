@@ -142,6 +142,13 @@ namespace AtlasPlot.Controls
         /// without icons the width of their titles (at most <see cref="RailWidth"/>). False: those widths exactly.
         /// </summary>
         public bool AutoSize { get { return autoSize; } set { SetProperty(ref autoSize, value); } }
+
+        /// <summary>
+        /// True to draw the groups that have no item visible, with their title (false: they are left out, as in Office). A
+        /// designer shows them, so items can be dropped in a new group.
+        /// </summary>
+        public bool ShowsEmptyGroups { get { return showsEmptyGroups; } set { SetProperty(ref showsEmptyGroups, value); arranged = null; } }
+        private bool showsEmptyGroups;
         private bool autoSize = true;
 
         /// <summary>The width of the panel of groups of a ribbon on a side, or its most with <see cref="AutoSize"/> (188).</summary>
@@ -237,6 +244,43 @@ namespace AtlasPlot.Controls
             Tabs.Add(tab);
             return tab;
         }
+
+        /// <summary>
+        /// Where a part of the ribbon is drawn: a <see cref="RibbonTab"/> (its title), or a <see cref="RibbonGroup"/> or a
+        /// <see cref="RibbonItem"/> of the tab shown. Empty when it is not shown (another tab, folded, behind ») or not laid
+        /// out yet. A designer draws its selection with it.
+        /// </summary>
+        public PixelRect PartRect(object part)
+        {
+            if (part == null || LastRect.Width <= 0) return default(PixelRect);
+            Arrangement a = Arranged(LastRect);
+            foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs) if (t.Key == part) return Px(t.Value);
+            foreach (GroupLayout g in a.Groups)
+            {
+                if (g.Group == part) return Px(g.Rect);
+                foreach (ItemBox i in g.Items) if (i.Item == part) return Px(i.Rect);
+            }
+            return default(PixelRect);
+        }
+
+        /// <summary>
+        /// The part of the ribbon at <paramref name="pixel"/>: an item, else its group, of the tab shown, or the title of a
+        /// tab; null over anything else.
+        /// </summary>
+        public object PartAt(Pixel pixel)
+        {
+            if (LastRect.Width <= 0) return null;
+            Arrangement a = Arranged(LastRect);
+            foreach (KeyValuePair<RibbonTab, SKRect> t in a.Tabs) if (t.Value.Contains(pixel.X, pixel.Y)) return t.Key;
+            foreach (GroupLayout g in a.Groups)
+            {
+                foreach (ItemBox i in g.Items) if (i.Rect.Contains(pixel.X, pixel.Y)) return i.Item;
+                if (g.Rect.Contains(pixel.X, pixel.Y)) return g.Group;
+            }
+            return null;
+        }
+
+        private static PixelRect Px(SKRect r) { return new PixelRect(r.Left, r.Right, r.Bottom, r.Top); }
 
         /// <summary>
         /// Takes in the controls of groups and tabs added to the lists by hand (the Add methods do it themselves).
@@ -627,7 +671,7 @@ namespace AtlasPlot.Controls
         // ReductionPriority first, then from the bottom), and the ones that still have none go behind a » button
         private List<GroupLayout> LayoutSideGroups(RibbonTab tab, SKRect panel, SKPaint paint, Arrangement a)
         {
-            List<RibbonGroup> groups = tab.Groups.Where(g => g.Items.Any(i => i.IsVisible)).ToList();
+            List<RibbonGroup> groups = tab.Groups.Where(g => showsEmptyGroups || g.Items.Any(i => i.IsVisible)).ToList();
             float[] full = groups.Select(g => PlaceSideGroup(g, 0, 0, panel.Width, paint).Rect.Height).ToArray();
             var folded = new bool[groups.Count];
             Func<float> total = () =>
@@ -773,7 +817,7 @@ namespace AtlasPlot.Controls
         // when even folded they have no room, the groups on the right go behind a » button that lists them
         private List<GroupLayout> LayoutGroups(RibbonTab tab, SKRect body, SKPaint paint, Arrangement a)
         {
-            List<RibbonGroup> groups = tab.Groups.Where(g => g.Items.Any(i => i.IsVisible)).ToList();
+            List<RibbonGroup> groups = tab.Groups.Where(g => showsEmptyGroups || g.Items.Any(i => i.IsVisible)).ToList();
             var levels = new int[groups.Count];
             Func<float> total = () =>
             {
@@ -928,7 +972,7 @@ namespace AtlasPlot.Controls
             }
             if (stacked > 0) width += column + 2;
             float header = paint.MeasureText(group.Header ?? "") + 12 + (group.Launcher != null ? 16 : 0);
-            return Math.Max(width + 10, header);
+            return Math.Max(Math.Max(width + 10, header), group.Items.Any(i => i.IsVisible) ? 0 : 56);   // an empty group shown: room to drop in
         }
 
         private GroupLayout PlaceGroup(RibbonGroup group, int level, float x, SKRect body, SKPaint paint)

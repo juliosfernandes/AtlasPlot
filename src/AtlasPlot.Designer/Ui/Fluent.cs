@@ -1,3 +1,4 @@
+using System;
 using AtlasPlot.Controls;
 using AtlasPlot.Icons;
 using Color = ScottPlot.Color;
@@ -117,6 +118,25 @@ namespace AtlasPlot.Designer.Ui
             return new Border { Child = content, Background = Card, BorderBrush = Stroke, BorderThickness = 1, CornerRadius = 8, Padding = new Thickness(8), Margin = margin };
         }
 
+        // the colors of the icons in the dark theme, and the same in the light one
+        private static readonly string[] DarkColors = { "#D6D6D6", "#479EF5", "#FF99A4" }, LightColors = { "#424242", "#0F6CBD", "#C42B1C" };
+
+        /// <summary>
+        /// An icon of the designer (made here, or with the colors of these icons) in the colors of the theme now: made in the
+        /// other theme, its colors are swapped. Any other icon is given back as it is.
+        /// </summary>
+        public static IconSource ForTheme(IconSource icon)
+        {
+            var svg = icon as SvgIcon;
+            if (svg == null || svg.Svg == null) return icon;
+            string[] from = Dark ? LightColors : DarkColors, to = Dark ? DarkColors : LightColors;
+            string text = svg.Svg;
+            bool changed = false;
+            for (int i = 0; i < from.Length; i++)
+                if (text.IndexOf(from[i], StringComparison.OrdinalIgnoreCase) >= 0) { text = text.Replace(from[i], to[i]); changed = true; }
+            return changed ? IconSource.FromSvg(text) : icon;
+        }
+
         // the line icons: 20 × 20, strokes of 1.4 in the color of the text, the brand blue where it says what changes
         private static string Head { get { return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='" + (Dark ? "#D6D6D6" : "#424242") + "' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'>"; } }
 
@@ -162,6 +182,18 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>A light page.</summary>
         public static IconSource Light { get { return Icon("<circle cx='10' cy='10' r='3.5' stroke='" + Blue + "'/><path d='M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4'/>"); } }
+
+        /// <summary>Copy.</summary>
+        public static IconSource Copy { get { return Icon("<rect x='6.5' y='6.5' width='10' height='11' rx='1.5'/><path d='M13.5 6.5V4a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 4v9A1.5 1.5 0 0 0 5 14.5h1.5' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>Paste.</summary>
+        public static IconSource Paste { get { return Icon("<path d='M7 3.5H5a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 5 17.5h3.5'/><path d='M13 3.5h2A1.5 1.5 0 0 1 16.5 5v3'/><rect x='7' y='2.5' width='6' height='3' rx='1'/><rect x='10.5' y='10' width='7' height='7.5' rx='1' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>Cut.</summary>
+        public static IconSource Cut { get { return Icon("<circle cx='6' cy='14.5' r='2.5'/><circle cx='14' cy='14.5' r='2.5'/><path d='M7.5 12.5L14.5 3M12.5 12.5L5.5 3' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>Duplicate.</summary>
+        public static IconSource Duplicate { get { return Icon("<rect x='2.5' y='2.5' width='9' height='9' rx='1.5'/><rect x='8.5' y='8.5' width='9' height='9' rx='1.5' stroke='" + Blue + "'/><path d='M13 11.5v3M11.5 13h3' stroke='" + Blue + "'/>"); } }
 
         /// <summary>A dark page.</summary>
         public static IconSource Moon { get { return Icon("<path d='M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z' stroke='" + Blue + "'/>"); } }
@@ -217,6 +249,10 @@ namespace AtlasPlot.Designer.Ui
             { "RadioButton", "<circle cx='8' cy='8' r='5.5' s/><circle cx='8' cy='8' r='2.8' a/>" },
             { "RadioGroup", "<circle cx='4.5' cy='5' r='2.5' s/><circle cx='4.5' cy='5' r='1.1' a/><circle cx='4.5' cy='11' r='2.5' s/><path d='M8.5 5h5M8.5 11h5' s/>" },
             { "RangeSlider", "<path d='M1.5 8h13' s/><path d='M5 8h6' A/><circle cx='5' cy='8' r='2' a/><circle cx='11' cy='8' r='2' a/>" },
+            { "RibbonTab", "<path d='M1.5 13.5V5a1 1 0 0 1 1-1H7l1 2h5.5a1 1 0 0 1 1 1v6.5z' s/><path d='M2.5 4.5h4' A/>" },
+            { "RibbonGroup", "<rect x='1.5' y='2.5' width='13' height='11' rx='1' s/><path d='M1.5 11h13' s/><rect x='3.5' y='4.5' width='4' height='4.5' rx='.5' A/><path d='M9.5 5.5h3M9.5 8h3' s/>" },
+            { "RibbonButton", "<rect x='3' y='2' width='10' height='12' rx='1.5' s/><rect x='5.5' y='4' width='5' height='5' rx='.8' A/><path d='M5.5 11.5h5' s/>" },
+            { "MenuItem", "<rect x='2' y='3' width='12' height='10' rx='1' s/><path d='M4 6h6M4 8.5h8M4 11h5' s/><path d='M11.5 5l1 1-1 1' A/>" },
             { "Ribbon", "<rect x='1' y='2' width='14' height='12' rx='1' s/><path d='M1 5h14M1 10.5h14' s/><rect x='3' y='6.3' width='3' height='3' rx='.5' a/><rect x='7.5' y='6.3' width='3' height='3' rx='.5' A/>" },
             { "SegmentedControl", "<rect x='1' y='4.5' width='14' height='7' rx='3.5' s/><rect x='1.8' y='5.3' width='5.2' height='5.4' rx='2.7' a/><path d='M10.5 6v4' s/>" },
             { "Slider", "<path d='M1.5 8h13' s/><path d='M1.5 8h6' A/><circle cx='8.5' cy='8' r='2.3' a/>" },

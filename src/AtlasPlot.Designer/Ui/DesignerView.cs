@@ -35,6 +35,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>A file for a property of a control ([DesignerEditor(FilePath)]), or null.</summary>
         string AskFile(string title, string filter);
 
+        /// <summary>The text of the clipboard of the system (null: none, or it cannot be read).</summary>
+        string ClipboardText { get; set; }
+
         /// <summary>A zip file (of icons), or null.</summary>
         string AskZip(string title);
 
@@ -53,38 +56,19 @@ namespace AtlasPlot.Designer.Ui
     /// outline of the view, the inspector of the selected control with the values its panel keeps, its events, and the
     /// status bar.
     /// </summary>
-    public sealed class DesignerView : UserControl
+    public sealed partial class DesignerView : UserControl
     {
         private readonly DesignSession session = new DesignSession();
         private readonly DesignerSettings settings;
         private readonly IDesignerWindow window;
         private ToolboxIcons icons;
 
-        private readonly TextBox toolboxFilter = new TextBox { PlaceholderText = "Search the toolbox" };
-        private readonly TreeView toolbox = new TreeView { CanDragItems = true, ItemsDragEffects = DragDropEffects.Copy, ShowLines = false };
         private readonly DesignCanvas canvas;
-        private readonly TreeView outline = new TreeView { CanDragItems = true, ItemsDragEffects = DragDropEffects.Move, ShowLines = true };
-        private readonly SegmentedControl tabs = new SegmentedControl("Properties", "Events");
-        private readonly TextBox nameBox = new TextBox { PlaceholderText = "Name of the field" };
-        private readonly TextBlock typeText = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
-        private readonly StackPanel attached = new StackPanel { Spacing = 4 };
-        private readonly PropertyGrid inspector = new PropertyGrid();
         private TypeResolver gridNames;
         private ToolboxEntry[] toolboxEntries;
         private string toolboxKey;
-        private readonly DockPanel propertiesPage = new DockPanel();
-        private readonly ScrollViewer eventsPage = new ScrollViewer { IsVisible = false };
-        private readonly Grid eventRows = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 6, RowSpacing = 4 };
-        private readonly TextBlock problems = new TextBlock { Foreground = new Color(185, 28, 28), TextTrimming = TextTrimming.CharacterEllipsis, IsVisible = false };
-        private readonly StatusBar status = new StatusBar();
         private readonly NumericUpDown widthBox = new NumericUpDown(null, 800, 100, 8000) { Increment = 10, FormatString = "0" };
         private readonly NumericUpDown heightBox = new NumericUpDown(null, 600, 100, 8000) { Increment = 10, FormatString = "0" };
-        private readonly SegmentedControl views = new SegmentedControl("Design", "Designer file", "Code-behind");
-        private readonly TextArea code = new TextArea { IsReadOnly = true, IsVisible = false, TextWrapping = TextWrapping.NoWrap };
-        private readonly SegmentedControl leftTabs = new SegmentedControl("Toolbox", "Project");
-        private readonly DockPanel toolboxPage = new DockPanel();
-        private readonly DockPanel projectPage = new DockPanel { IsVisible = false };
-        private readonly TreeView projectTree = new TreeView { CanDragItems = true, ItemsDragEffects = DragDropEffects.Copy, ShowLines = true };
         private ProjectInfo openedProject;     // a project opened alone, before any view
         private DateTime projectStamp;
         private FileIcons fileIcons;
@@ -101,9 +85,10 @@ namespace AtlasPlot.Designer.Ui
             if (settings.IconFolder == null && (found = ToolboxIcons.FindLibrary()) != null) settings.IconFolder = found;
             icons = new ToolboxIcons(settings.IconFolder);
             fileIcons = new FileIcons(icons, window.ShellIcon);
+            InitializeComponent();
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
-            Content = Build();
+            Wire();
             session.Changed += (s, e) => OnChanged();
             session.SelectionChanged += (s, e) => OnSelection();
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
@@ -137,118 +122,35 @@ namespace AtlasPlot.Designer.Ui
 
         #region Layout
 
-        private FigureElement Build()
+        // what the designer file does not say: the page (made with the session), the ribbon, the callbacks of the
+        // inspector, the colors of the theme
+        private void Wire()
         {
             widthBox.ValueChanged += (s, e) => SizeChanged();
             heightBox.ValueChanged += (s, e) => SizeChanged();
-            BuildRibbon();
+            WireRibbon();
+            body.Children.Insert(0, canvas);
+            DragDrop.SetAllowDrop(outline, true);
+            code.Style.FontName = "Consolas";
+            code.Style.FontSize = 12;
             toolbox.Style = Fluent.List();
             projectTree.Style = Fluent.List();
             outline.Style = Fluent.List();
-
-            // the toolbox, or the tree of the project
-            var left = new DockPanel();
-            DockPanel.SetDock(leftTabs, Dock.Top);
-            leftTabs.Margin = new Thickness(0, 0, 0, 8);
-            leftTabs.SelectedIndex = 0;
-            leftTabs.SelectionChanged += (s, e) => ShowLeft(leftTabs.SelectedIndex);
-            DockPanel.SetDock(toolboxFilter, Dock.Top);
-            toolboxFilter.Margin = new Thickness(0, 0, 0, 6);
-            toolboxFilter.TextChanged += (s, e) => FillToolbox();
-            toolbox.ItemActivated += (s, e) => InsertFromToolbox(e.Item.Tag as ToolboxEntry);
-            toolboxPage.Children.Add(toolboxFilter);
-            toolboxPage.Children.Add(toolbox);
-            var projectBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 0, 0, 6) };
-            var newView = new Button(Fluent.NewView, "View") { ToolTip = "A new view in the folder selected: its .cs and .Designer.cs, added to the project", IconSize = 16 };
-            var newFolder = new Button(Fluent.Folder, "Folder") { ToolTip = "A new folder in the folder selected", IconSize = 16 };
-            var refresh = new Button(Fluent.Reload, "") { ToolTip = "Read the project again", IconSize = 16 };
-            newView.Click += (s, e) => AskNewView();
-            newFolder.Click += (s, e) => AskNewFolder();
-            refresh.Click += (s, e) => FillProject();
-            projectBar.Children.AddRange(new FigureElement[] { newView, newFolder, refresh });
-            DockPanel.SetDock(projectBar, Dock.Top);
-            projectTree.ItemActivated += (s, e) => OpenProjectItem(e.Item.Tag as ProjectNode);
-            projectPage.Children.Add(projectBar);
-            projectPage.Children.Add(projectTree);
-            var leftPages = new Grid();
-            leftPages.Children.Add(toolboxPage);
-            leftPages.Children.Add(projectPage);
-            left.Children.Add(leftTabs);
-            left.Children.Add(leftPages);
-            leftCard = Card(left, new Thickness(8, 8, 0, 8));
-
-            // the page, or the code of the view
-            var center = new DockPanel();
-            views.SelectedIndex = 0;
-            views.SelectionChanged += (s, e) => ShowView();
-            views.HorizontalAlignment = HorizontalAlignment.Left;
-            views.Width = 360;
-            views.Margin = new Thickness(0, 0, 0, 8);
-            DockPanel.SetDock(views, Dock.Top);
-            code.Style.FontName = "Consolas";
-            code.Style.FontSize = 12;
-            var body = new Grid();
-            body.Children.Add(canvas);
-            body.Children.Add(code);
-            center.Children.Add(views);
-            center.Children.Add(body);
-            centerCard = Card(center, new Thickness(0, 8, 0, 8));
-
-            // the outline, and the selected control below it
-            var right = new Grid { RowDefinitions = new RowDefinitions("2*,6,3*") };
-            outline.SelectionChanged += (s, e) =>
-            {
-                if (updating) return;
-                var item = outline.SelectedItem;
-                session.Selected = item != null ? item.Tag as DesignNode : null;
-            };
-            DragDrop.SetAllowDrop(outline, true);
-            outline.ItemsDropped += OnOutlineDrop;
-            var outlineTitle = new TextBlock("Outline") { FontWeight = FontWeight.Bold, Margin = new Thickness(2, 0, 0, 6) };
-            DockPanel.SetDock(outlineTitle, Dock.Top);
-            var outlinePanel = new DockPanel();
-            outlinePanel.Children.AddRange(new FigureElement[] { outlineTitle, outline });
-            right.Children.Add(Card(outlinePanel, new Thickness(0)));
-            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Rows };
-            Grid.SetRow(split, 1);
-            right.Children.Add(split);
-
-            var selection = new DockPanel();
-            tabs.SelectedIndex = 0;
-            tabs.SelectionChanged += (s, e) =>
-            {
-                propertiesPage.IsVisible = tabs.SelectedIndex == 0;
-                eventsPage.IsVisible = tabs.SelectedIndex == 1;
-            };
-            DockPanel.SetDock(tabs, Dock.Top);
-            tabs.Margin = new Thickness(0, 0, 0, 8);
-            DockPanel.SetDock(problems, Dock.Bottom);
-            problems.Margin = new Thickness(0, 6, 0, 0);
-
-            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 4, Margin = new Thickness(8, 0, 8, 4) };
-            var nameLabel = new TextBlock("Name") { VerticalAlignment = VerticalAlignment.Center, Foreground = Fluent.Muted };
-            mutedLabels.Add(nameLabel);
-            Grid.SetColumn(nameBox, 1);
-            nameBox.Submitted += (s, e) => RenameSelected();
-            nameBox.LostFocus += (s, e) => RenameSelected();
-            var typeLabel = new TextBlock("Type") { VerticalAlignment = VerticalAlignment.Center, Foreground = Fluent.Muted };
-            mutedLabels.Add(typeLabel);
-            Grid.SetRow(typeLabel, 1);
-            Grid.SetRow(typeText, 1);
-            Grid.SetColumn(typeText, 1);
-            Grid.SetRow(attached, 2);
-            Grid.SetColumnSpan(attached, 2);
-            header.Children.AddRange(new FigureElement[] { nameLabel, nameBox, typeLabel, typeText, attached });
-            DockPanel.SetDock(header, Dock.Top);
-            propertiesPage.Children.Add(header);
-            propertiesPage.Children.Add(inspector);
+            cards.AddRange(new[] { leftCard, centerCard, outlineCard, selectionCard });
+            mutedLabels.AddRange(new[] { nameLabel, typeLabel });
             inspector.Names = () => gridNames = session.Doc.Resolver();
-            inspector.Commit = (p, code) =>
+            inspector.Commit = (p, value) =>
             {
                 DesignNode n = session.Selected;
                 if (n == null || updating) return;
                 string[] usings = gridNames != null ? gridNames.Added.ToArray() : new string[0];
-                Run(() => session.SetProperty(n, p, code, usings));
+                Run(() => session.SetProperty(n, p, value, usings));
+            };
+            inspector.ItemsRequested = items =>
+            {
+                DesignNode n = session.Selected;
+                if (n == null) return;
+                inspector.EditItems(items, !session.ItemsAreTexts(n), list => Run(() => session.SetItems(n, items, list)));
             };
             inspector.IconRequested = p => { if (session.Selected != null) ShowIconPicker(session.Selected, p.Name); };
             inspector.Problem = Say;
@@ -261,54 +163,74 @@ namespace AtlasPlot.Designer.Ui
                     file = session.Project.Relative(file);
                 use(file);
             };
-            eventsPage.Content = eventRows;
-            eventRows.Margin = new Thickness(8, 0, 8, 0);
-            var pages = new Grid();
-            pages.Children.Add(propertiesPage);
-            pages.Children.Add(eventsPage);
-            selection.Children.AddRange(new FigureElement[] { tabs, problems, pages });
-            Border selectionCard = Card(selection, new Thickness(0));
-            Grid.SetRow(selectionCard, 2);
-            right.Children.Add(selectionCard);
-            right.Margin = new Thickness(0, 8, 8, 8);
-            rightCard = right;
+            ApplyColors();
+            status.Items.Add("Open a view or a project, or make a new view (Home > New view)");
+        }
 
-            main = new Grid { ColumnDefinitions = new ColumnDefinitions(LeftWidth + ",8,*,8," + RightWidth) };
-            main.ColumnDefinitions[0].MinWidth = 150;
-            main.ColumnDefinitions[4].MinWidth = 260;
-            leftSplit = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
-            rightSplit = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
-            Grid.SetColumn(leftSplit, 1);
-            Grid.SetColumn(centerCard, 2);
-            Grid.SetColumn(rightSplit, 3);
-            Grid.SetColumn(right, 4);
-            main.Children.AddRange(new FigureElement[] { leftCard, leftSplit, centerCard, rightSplit, right });
-
-            var root = new DockPanel { Background = Fluent.Window };
-            rootPanel = root;
-            DockPanel.SetDock(status, Dock.Bottom);
+        // the colors of the theme of the designer on its cards, labels, status bar and page
+        private void ApplyColors()
+        {
+            foreach (Border card in cards) { card.Background = Fluent.Card; card.BorderBrush = Fluent.Stroke; }
+            foreach (TextBlock t in mutedLabels) t.Foreground = Fluent.Muted;
+            problems.Foreground = Fluent.Danger;
+            rootPanel.Background = Fluent.Window;
             status.Background = Fluent.Window;
             status.BorderBrush = Fluent.Stroke;
             status.Foreground = Fluent.Muted;
-            problems.Foreground = Fluent.Danger;
             canvas.Background = Fluent.Stage;
-            root.Children.AddRange(new FigureElement[] { status, main });
-            status.Items.Add("Open a view or a project, or make a new view (Home > New view)");
-            return root;
         }
+
+        #region Handlers of the designer file
+
+        private void leftTabs_SelectionChanged(object sender, EventArgs e) { ShowLeft(leftTabs.SelectedIndex); }
+
+        private void toolboxFilter_TextChanged(object sender, EventArgs e) { FillToolbox(); }
+
+        private void toolbox_ItemActivated(object sender, ViewItemEventArgs e) { InsertFromToolbox(e.Item.Tag as ToolboxEntry); }
+
+        private void newViewButton_Click(object sender, ItemPointerEventArgs e) { AskNewView(); }
+
+        private void newFolderButton_Click(object sender, ItemPointerEventArgs e) { AskNewFolder(); }
+
+        private void refreshButton_Click(object sender, ItemPointerEventArgs e) { FillProject(); }
+
+        private void projectTree_ItemActivated(object sender, ViewItemEventArgs e) { OpenProjectItem(e.Item.Tag as ProjectNode); }
+
+        private void views_SelectionChanged(object sender, EventArgs e) { ShowView(); }
+
+        private void outline_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (updating) return;
+            // Ctrl or Shift in the outline selects several, as on the page
+            List<DesignNode> picked = outline.SelectedItems.Select(i => i.Tag as DesignNode).Where(x => x != null).ToList();
+            if (picked.Count > 1)
+            {
+                var first = outline.SelectedItem != null ? outline.SelectedItem.Tag as DesignNode : null;
+                if (first != null && picked.Remove(first)) picked.Insert(0, first);
+                session.SelectAll(picked);
+                return;
+            }
+            var item = outline.SelectedItem;
+            session.Selected = item != null ? item.Tag as DesignNode : null;
+        }
+
+        private void outline_ItemsDropped(object sender, ItemsDroppedEventArgs e) { OnOutlineDrop(sender, e); }
+
+        private void tabs_SelectionChanged(object sender, EventArgs e)
+        {
+            propertiesPage.IsVisible = tabs.SelectedIndex == 0;
+            eventsPage.IsVisible = tabs.SelectedIndex == 1;
+        }
+
+        private void nameBox_Submitted(object sender, EventArgs e) { RenameSelected(); }
+
+        private void nameBox_LostFocus(object sender, EventArgs e) { RenameSelected(); }
+
+        #endregion
 
         private const int LeftWidth = 250, RightWidth = 360;
         private readonly List<Border> cards = new List<Border>();
         private readonly List<TextBlock> mutedLabels = new List<TextBlock>();
-        private DockPanel rootPanel;
-        private RibbonButton darkDesigner;
-
-        private Border Card(FigureElement content, Thickness margin)
-        {
-            Border card = Fluent.CardOf(content, margin);
-            cards.Add(card);
-            return card;
-        }
 
         /// <summary>
         /// The colors of the designer, dark (the default) or light, applied to the ribbon, the cards, the lists and every
@@ -324,20 +246,18 @@ namespace AtlasPlot.Designer.Ui
         private void ApplyLook()
         {
             if (Figure != null) Figure.Theme = Fluent.Theme();
-            Ribbon.Style = Fluent.Ribbon();
-            Ribbon.Tabs.Clear();
-            BuildRibbonTabs();
+            ribbon.Style = Fluent.Ribbon();
+            // the icons of the ribbon and of the buttons, in the colors of the theme
+            foreach (RibbonTab tab in ribbon.Tabs)
+                foreach (RibbonGroup group in tab.Groups)
+                    foreach (RibbonItem item in group.Items) item.Icon = Fluent.ForTheme(item.Icon);
+            foreach (Button b in new[] { newViewButton, newFolderButton, refreshButton }) b.Icon = Fluent.ForTheme(b.Icon);
+            darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
+            darkDesigner.IsChecked = Fluent.Dark;
             toolbox.Style = Fluent.List();
             projectTree.Style = Fluent.List();
             outline.Style = Fluent.List();
-            foreach (Border card in cards) { card.Background = Fluent.Card; card.BorderBrush = Fluent.Stroke; }
-            foreach (TextBlock t in mutedLabels) t.Foreground = Fluent.Muted;
-            problems.Foreground = Fluent.Danger;
-            rootPanel.Background = Fluent.Window;
-            status.Background = Fluent.Window;
-            status.BorderBrush = Fluent.Stroke;
-            status.Foreground = Fluent.Muted;
-            canvas.Background = Fluent.Stage;
+            ApplyColors();
             icons.Forget();
             fileIcons = new FileIcons(icons, window.ShellIcon);
             FillToolbox();
@@ -347,14 +267,9 @@ namespace AtlasPlot.Designer.Ui
             Invalidate();
             if (Figure != null) Figure.Invalidate();
         }
-        private Grid main;
-        private Border leftCard, centerCard;
-        private Grid rightCard;
-        private GridSplitter leftSplit, rightSplit;
-        private RibbonButton leftToggle, rightToggle, lightPage, darkPage;
 
         /// <summary>The ribbon of the designer, docked at the top of its window.</summary>
-        public Ribbon Ribbon { get; private set; }
+        public Ribbon Ribbon { get { return ribbon; } }
 
         /// <summary>True while the toolbox and the tree of the project are shown.</summary>
         public bool IsLeftPanelVisible { get { return leftCard.IsVisible; } }
@@ -390,91 +305,96 @@ namespace AtlasPlot.Designer.Ui
             if (Ribbon != null) Ribbon.Invalidate();
         }
 
-        private void BuildRibbon()
+        private readonly ComboBox zoom = new ComboBox("Fit", "50%", "75%", "100%", "150%", "200%") { SelectedIndex = 0 };
+
+        // what the designer file does not say of the ribbon: its style, the controls in it, the recent files, the
+        // states of its toggles
+        private void WireRibbon()
         {
-            Ribbon = new Ribbon { Style = Fluent.Ribbon() };
-            BuildRibbonTabs();
-        }
-
-        private void BuildRibbonTabs()
-        {
-
-            RibbonTab home = Ribbon.AddTab("Home");
-            RibbonGroup file = home.AddGroup("File");
-            file.AddLarge("New view", Fluent.NewView).Click += (s, e) => NewFile();
-            file.AddLarge("Open", Fluent.Open).Click += (s, e) => OpenFile();
-            file.AddLarge("Save", Fluent.Save).Click += (s, e) => Save();
-            file.AddMedium("Open a project", Fluent.Project).Click += (s, e) => { string p = window.AskProject(); if (p != null) OpenProject(p); };
-            var recent = new List<MenuItem>();
-            foreach (string f in settings.RecentFiles)
-            {
-                string path = f;
-                recent.Add(new MenuItem(Path.GetFileName(path) + "   " + Path.GetDirectoryName(path), () => Open(path)));
-            }
-            if (recent.Count > 0) file.AddDropDown("Recent", Fluent.Open, RibbonItemSize.Medium, recent.ToArray());
-
-            RibbonGroup edit = home.AddGroup("Edit");
-            edit.AddLarge("Undo", Fluent.Undo).Click += (s, e) => Undo();
-            edit.AddMedium("Redo", Fluent.Redo).Click += (s, e) => Redo();
-            edit.AddMedium("Delete", Fluent.Delete).Click += (s, e) => DeleteSelected();
-            edit.AddMedium("Panel above", Fluent.SelectParent).Click += (s, e) => { if (session.Selected != null && session.Selected.Parent != null) session.Selected = session.Selected.Parent; };
-            edit.AddMedium("Move up", Fluent.MoveUp).Click += (s, e) => Run(() => session.Shift(session.Selected, -1));
-            edit.AddMedium("Move down", Fluent.MoveDown).Click += (s, e) => Run(() => session.Shift(session.Selected, 1));
-
-            RibbonGroup panels = home.AddGroup("Panels");
-            leftToggle = panels.AddLarge("Toolbox", Fluent.LeftPanel);
-            leftToggle.Kind = RibbonButtonKind.Toggle;
-            leftToggle.IsChecked = leftCard == null || leftCard.IsVisible;
-            leftToggle.ToolTip = "Show or hide the toolbox and the tree of the project";
-            leftToggle.Click += (s, e) => SetLeftPanel(leftToggle.IsChecked);
-            rightToggle = panels.AddLarge("Properties", Fluent.RightPanel);
-            rightToggle.Kind = RibbonButtonKind.Toggle;
-            rightToggle.IsChecked = rightCard == null || rightCard.IsVisible;
-            rightToggle.ToolTip = "Show or hide the outline and the properties";
-            rightToggle.Click += (s, e) => SetRightPanel(rightToggle.IsChecked);
-
-            RibbonTab page = Ribbon.AddTab("Page");
-            RibbonGroup size = page.AddGroup("Size");
-            size.AddControl(widthBox, 130, "Width");
-            size.AddControl(heightBox, 130, "Height");
-            RibbonGroup zoomGroup = page.AddGroup("Zoom");
-            var zoom = new ComboBox("Fit", "50%", "75%", "100%", "150%", "200%") { SelectedIndex = 0 };
+            ribbon.Style = Fluent.Ribbon();
+            sizeGroup.AddControl(widthBox, 130, "Width");
+            sizeGroup.AddControl(heightBox, 130, "Height");
             zoom.SelectionChanged += (s, e) =>
             {
                 float[] zooms = { 0, 0.5f, 0.75f, 1, 1.5f, 2 };
                 canvas.Zoom = zooms[Math.Max(0, zoom.SelectedIndex)];
             };
-            zoomGroup.AddLarge("Fit", Fluent.Fit).Click += (s, e) => { zoom.SelectedIndex = 0; canvas.Zoom = 0; };
             zoomGroup.AddControl(zoom, 100, "Zoom");
-            RibbonGroup show = page.AddGroup("Show");
-            RibbonButton lines = show.AddLarge("Layout lines", Fluent.LayoutLines);
-            lines.Kind = RibbonButtonKind.Toggle;
-            lines.IsChecked = canvas.ShowsLayoutLines;
-            lines.ToolTip = "The panels in dashed lines: their bounds, and the rows and columns of each grid";
-            lines.Click += (s, e) => { canvas.ShowsLayoutLines = lines.IsChecked; settings.HideLayoutLines = !lines.IsChecked; };
-            RibbonGroup theme = page.AddGroup("Theme");
-            lightPage = theme.AddLarge("Light", Fluent.Light);
-            darkPage = theme.AddLarge("Dark", Fluent.Moon);
-            lightPage.Kind = darkPage.Kind = RibbonButtonKind.Toggle;
+            FillRecent();
+            leftToggle.IsChecked = true;
+            rightToggle.IsChecked = true;
+            layoutLinesItem.IsChecked = canvas.ShowsLayoutLines;
             lightPage.IsChecked = !settings.DarkPreview;
             darkPage.IsChecked = settings.DarkPreview;
-            lightPage.Click += (s, e) => SetDark(false);
-            darkPage.Click += (s, e) => SetDark(true);
-
-            RibbonTab tools = Ribbon.AddTab("Tools");
-            RibbonGroup library = tools.AddGroup("Icons");
-            library.AddLarge("Visual Studio library", Fluent.Library).Click += (s, e) => ChooseIconZip();
-            library.AddMedium("Folder of icons", Fluent.Folder).Click += (s, e) => ChooseIconFolder();
-            library.AddMedium("Designer's glyphs", Fluent.Glyphs).Click += (s, e) => SetIconFolder(null);
-            RibbonGroup build = tools.AddGroup("Project");
-            build.AddLarge("Load the build", Fluent.Reload).Click += (s, e) => ReloadBuild();
-            RibbonGroup look = tools.AddGroup("Designer");
-            darkDesigner = look.AddLarge("Dark", Fluent.Dark ? Fluent.Moon : Fluent.Light);
-            darkDesigner.Kind = RibbonButtonKind.Toggle;
+            darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
             darkDesigner.IsChecked = Fluent.Dark;
-            darkDesigner.ToolTip = "The colors of the designer; the views keep their own theme";
-            darkDesigner.Click += (s, e) => SetDarkDesigner(darkDesigner.IsChecked);
         }
+
+        // the files opened last, under Recent
+        private void FillRecent()
+        {
+            recentItem.Items.Clear();
+            foreach (string f in settings.RecentFiles)
+            {
+                string path = f;
+                recentItem.Items.Add(new MenuItem(Path.GetFileName(path) + "   " + Path.GetDirectoryName(path), () => Open(path)));
+            }
+            recentItem.IsVisible = recentItem.Items.Count > 0;
+        }
+
+        #region Handlers of the ribbon
+
+        private void newViewItem_Click(object sender, EventArgs e) { NewFile(); }
+
+        private void openItem_Click(object sender, EventArgs e) { OpenFile(); }
+
+        private void saveItem_Click(object sender, EventArgs e) { Save(); }
+
+        private void openProjectItem_Click(object sender, EventArgs e) { string p = window.AskProject(); if (p != null) OpenProject(p); }
+
+        private void pasteItem_Click(object sender, EventArgs e) { PasteHere(); }
+
+        private void copyItem_Click(object sender, EventArgs e) { CopySelected(); }
+
+        private void cutItem_Click(object sender, EventArgs e) { CutSelected(); }
+
+        private void duplicateItem_Click(object sender, EventArgs e) { DuplicateSelected(); }
+
+        private void undoItem_Click(object sender, EventArgs e) { Undo(); }
+
+        private void redoItem_Click(object sender, EventArgs e) { Redo(); }
+
+        private void deleteItem_Click(object sender, EventArgs e) { DeleteSelected(); }
+
+        private void panelAboveItem_Click(object sender, EventArgs e) { if (session.Selected != null && session.Selected.Parent != null) session.Selected = session.Selected.Parent; }
+
+        private void moveUpItem_Click(object sender, EventArgs e) { Run(() => session.Shift(session.Selected, -1)); }
+
+        private void moveDownItem_Click(object sender, EventArgs e) { Run(() => session.Shift(session.Selected, 1)); }
+
+        private void leftToggle_Click(object sender, EventArgs e) { SetLeftPanel(leftToggle.IsChecked); }
+
+        private void rightToggle_Click(object sender, EventArgs e) { SetRightPanel(rightToggle.IsChecked); }
+
+        private void fitItem_Click(object sender, EventArgs e) { zoom.SelectedIndex = 0; canvas.Zoom = 0; }
+
+        private void layoutLinesItem_Click(object sender, EventArgs e) { canvas.ShowsLayoutLines = layoutLinesItem.IsChecked; settings.HideLayoutLines = !layoutLinesItem.IsChecked; }
+
+        private void lightPage_Click(object sender, EventArgs e) { SetDark(false); }
+
+        private void darkPage_Click(object sender, EventArgs e) { SetDark(true); }
+
+        private void libraryItem_Click(object sender, EventArgs e) { ChooseIconZip(); }
+
+        private void iconFolderItem_Click(object sender, EventArgs e) { ChooseIconFolder(); }
+
+        private void glyphsItem_Click(object sender, EventArgs e) { SetIconFolder(null); }
+
+        private void loadBuildItem_Click(object sender, EventArgs e) { ReloadBuild(); }
+
+        private void darkDesigner_Click(object sender, EventArgs e) { SetDarkDesigner(darkDesigner.IsChecked); }
+
+        #endregion
 
         #endregion
 
@@ -488,6 +408,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 session.Open(path);
                 settings.AddRecent(session.FilePath);
+                FillRecent();
                 Say(session.Status);
                 return true;
             }
@@ -516,6 +437,7 @@ namespace AtlasPlot.Designer.Ui
                 if (File.Exists(CodeBehind.DesignerPathOf(path))) { session.Open(path); return; }
                 session.New(path);
                 settings.AddRecent(session.FilePath);
+                FillRecent();
             });
         }
 
@@ -609,8 +531,51 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Does again the change undone.</summary>
         public void Redo() { Run(session.Redo); }
 
-        /// <summary>Deletes the selected control.</summary>
-        public void DeleteSelected() { Run(() => session.Delete(session.Selected)); }
+        /// <summary>Deletes the selected controls.</summary>
+        public void DeleteSelected() { Run(() => session.Delete(session.Selection)); }
+
+        /// <summary>Copies the selected controls, to the clipboard of the system (as code), so another view or designer can paste them.</summary>
+        public void CopySelected()
+        {
+            Run(() =>
+            {
+                string text = session.Copy(session.Selection);
+                if (text == null) { Say("Select controls to copy (not the view nor its root)"); return; }
+                window.ClipboardText = text;
+                Say(session.Status);
+            });
+        }
+
+        /// <summary>Copies the selected controls and deletes them.</summary>
+        public void CutSelected()
+        {
+            Run(() =>
+            {
+                string text = session.Copy(session.Selection);
+                if (text == null) { Say("Select controls to cut (not the view nor its root)"); return; }
+                window.ClipboardText = text;
+                session.Delete(session.Selection);
+            });
+        }
+
+        /// <summary>
+        /// Pastes the controls copied: into the panel selected, or after the control selected in its panel.
+        /// </summary>
+        public void PasteHere()
+        {
+            string text = window.ClipboardText;
+            if (!DesignSession.IsCopied(text)) text = session.Clipboard;
+            if (!DesignSession.IsCopied(text)) { Say("Nothing copied from the designer to paste"); return; }
+            DesignNode at = session.Selected ?? session.Doc.Root;
+            if (at == session.Doc.View) at = session.Doc.Root;
+            DesignNode target = at;
+            int index = -1;
+            if (at.Slot == null && at.Parent != null) { target = at.Parent; index = at.Parent.Children.IndexOf(at) + 1; }
+            Run(() => session.Paste(text, target, index));
+        }
+
+        /// <summary>Copies the selected controls after themselves, in their panel.</summary>
+        public void DuplicateSelected() { Run(() => session.Duplicate(session.Selection)); }
 
         /// <summary>True when a field of the designer (a text box) has the keyboard: its keys are its own.</summary>
         public bool IsTyping
@@ -671,7 +636,7 @@ namespace AtlasPlot.Designer.Ui
         {
             if (type == null || session.Doc == null) return;
             DesignNode target = session.Selected ?? session.Doc.Root;
-            while (target != null && !DesignTypes.CanTake(target.Slot, target.Children.Count)) target = target.Parent;
+            while (target != null && !DesignTypes.Accepts(target, type.Kind, target.Children.Count)) target = target.Parent;
             if (target == null) { Say("Select a panel that can hold one more control"); return; }
             Run(() => session.Insert(type, target));
         }
@@ -702,6 +667,8 @@ namespace AtlasPlot.Designer.Ui
             DesignNode parent = e.Location.Parent != null ? e.Location.Parent.Tag as DesignNode : null;
             if (parent == null) { session.Rebuild(); return; }   // nothing goes beside the root
             int index = e.Location.Index;
+            List<DesignNode> moved = e.Items.Select(i => i.Tag as DesignNode).Where(x => x != null).ToList();
+            if (moved.Count > 1 && moved.Count == e.Items.Count()) { Run(() => session.Move(moved, parent, index)); if (session.Status != null) session.Rebuild(); return; }
             Run(() =>
             {
                 foreach (ViewItem item in e.Items)
@@ -842,6 +809,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 session.New(path);
                 settings.AddRecent(session.FilePath);
+                FillRecent();
                 session.CurrentProjectReload();
                 FillProject();
                 Say(session.Status);
@@ -891,8 +859,11 @@ namespace AtlasPlot.Designer.Ui
         private void AskName(string title, string hint, string initial, Action<string> done)
         {
             if (Figure == null) return;
-            var box = new TextBox { Text = initial, PlaceholderText = hint };
-            var dialog = new Dialog(title, null, "OK", "Cancel") { PreferredWidth = 380, Content = box };
+            var view = new NameView();
+            TextBox box = view.NameBox;
+            box.Text = initial;
+            box.PlaceholderText = hint;
+            var dialog = new Dialog(title, null, "OK", "Cancel") { PreferredWidth = 380, Content = view };
             dialog.Closed += (s, e) => { if (dialog.Result == "OK") done(box.Text); };
             dialog.Show(Figure);
             box.Focus();
@@ -998,13 +969,16 @@ namespace AtlasPlot.Designer.Ui
             try
             {
                 DesignNode n = session.Selected;
+                IList<DesignNode> all = session.Selection;
                 ViewItem item = Find(outline.Items, n);
-                if (item != null && outline.SelectedItem != item) { outline.Select(item); outline.ScrollIntoView(item); }
+                if (all.Count > 1) outline.SelectedItems = all.Select(x => Find(outline.Items, x)).Where(x => x != null).ToList();
+                else if (item != null && outline.SelectedItem != item) { outline.Select(item); outline.ScrollIntoView(item); }
                 bool isView = n != null && n == session.Doc.View;
                 nameBox.Text = isView ? session.Doc.ClassName : n != null ? n.Field : "";
                 nameBox.IsEnabled = n != null && !isView;
                 typeText.Text = isView ? "UserControl: the view itself (this)" : n != null ? n.TypeName + (n.Info == null || n.Info.TypeFound ? "" : " (not found)") : "";
-                inspector.Show(n != null ? session.Last.Properties : null);
+                if (all.Count > 1) typeText.Text += "  (" + all.Count + " selected: the properties of " + n.Field + ")";
+                inspector.Show(n != null ? session.Last.Properties : null, n != null ? session.Last.Items : null);
                 FillAttached(n);
                 FillEvents(n);
                 problems.Text = n != null ? string.Join("\n", n.Problems) : "";
@@ -1084,9 +1058,12 @@ namespace AtlasPlot.Designer.Ui
         {
             attached.Children.Clear();
             if (n == null || n.Parent == null || session.Selected != n) return;
+            AttachedDescription[] edges = session.Last.Attached.Where(x => x.Kind == PropertyKind.Double && DesignSession.CanvasName(n.Parent) == x.Owner).ToArray();
+            if (edges.Length > 0) attached.Children.Add(CanvasEditor(n, edges));
             foreach (AttachedDescription info in session.Last.Attached)
             {
                 AttachedDescription a = info;
+                if (edges.Contains(a)) continue;
                 string label = a.Owner + "." + a.Name;
                 if (a.Kind == PropertyKind.Integer)
                 {
@@ -1107,6 +1084,68 @@ namespace AtlasPlot.Designer.Ui
                     attached.Children.Add(row);
                 }
             }
+        }
+
+        // where a control of a canvas is: the edges it is held by (a check each), and its distance to each, in pixels
+        private FigureElement CanvasEditor(DesignNode n, AttachedDescription[] edges)
+        {
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 6, RowSpacing = 4 };
+            var title = new TextBlock("Held by the edges of " + n.Parent.Field) { Foreground = Fluent.Muted };
+            Grid.SetColumnSpan(title, 4);
+            grid.Children.Add(title);
+            string[] order = { "Left", "Top", "Right", "Bottom" };
+            for (int i = 0; i < order.Length; i++)
+            {
+                AttachedDescription edge = edges.FirstOrDefault(x => x.Name == order[i]);
+                if (edge == null) continue;
+                string name = edge.Name;
+                bool held = edge.ValueText.Length > 0;
+                var check = new CheckBox(name, held) { ToolTip = "Held at a distance from the " + name.ToLowerInvariant() + " edge of the canvas" };
+                var box = new TextBox { Text = edge.ValueText, PlaceholderText = "-", IsEnabled = held, ToolTip = "Pixels from the " + name.ToLowerInvariant() + " edge" };
+                int row = 1 + i / 2, col = (i % 2) * 2;
+                Grid.SetRow(check, row); Grid.SetColumn(check, col);
+                Grid.SetRow(box, row); Grid.SetColumn(box, col + 1);
+                check.IsCheckedChanged += (s, e) =>
+                {
+                    if (updating) return;
+                    // held now: at the distance it is at; let go: not held by it
+                    double value = check.IsChecked == true ? CurrentDistance(n, name) : double.NaN;
+                    Run(() => PlaceEdge(n, name, value));
+                };
+                EventHandler commit = (s, e) =>
+                {
+                    double v;
+                    string text = (box.Text ?? "").Trim();
+                    if (updating || text == edge.ValueText) return;
+                    if (text.Length == 0) Run(() => PlaceEdge(n, name, double.NaN));
+                    else if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) Run(() => PlaceEdge(n, name, v));
+                    else Say(name + " is not changed: " + text + " is not a number");
+                };
+                box.Submitted += commit;
+                box.LostFocus += commit;
+                grid.Children.Add(check);
+                grid.Children.Add(box);
+            }
+            return grid;
+        }
+
+        // the distance of a control to an edge of its canvas, as the page shows it
+        private double CurrentDistance(DesignNode n, string edge)
+        {
+            NodeInfo me = n.Info, panel = n.Parent != null ? n.Parent.Info : null;
+            if (me == null || panel == null) return 0;
+            switch (edge)
+            {
+                case "Left": return Math.Round(me.Left - panel.Left);
+                case "Top": return Math.Round(me.Top - panel.Top);
+                case "Right": return Math.Round(panel.Right - me.Right);
+                default: return Math.Round(panel.Bottom - me.Bottom);
+            }
+        }
+
+        private void PlaceEdge(DesignNode n, string edge, double value)
+        {
+            session.PlaceInCanvas(n, edge == "Left" ? value : (double?)null, edge == "Top" ? value : (double?)null, edge == "Right" ? value : (double?)null, edge == "Bottom" ? value : (double?)null);
         }
 
         private void FillEvents(DesignNode n)
@@ -1156,9 +1195,11 @@ namespace AtlasPlot.Designer.Ui
             if (Figure == null) return;
             List<ProjectImage> images = session.Project != null ? session.Project.Images() : new List<ProjectImage>();
             bool library = icons.Count > 0;
-            var source = new SegmentedControl(library ? new[] { "Project", "Visual Studio library" } : new[] { "Project" }) { SelectedIndex = 0 };
-            var list = new ListBox { Height = 340 };
-            var filter = new TextBox { PlaceholderText = "Search" };
+            var view = new IconPickerView();
+            SegmentedControl source = view.Source;
+            ListBox list = view.List;
+            TextBox filter = view.Filter;
+            source.IsVisible = library;   // only the project: nothing to choose
             Action fill = () =>
             {
                 list.Items.Clear();
@@ -1184,11 +1225,8 @@ namespace AtlasPlot.Designer.Ui
             filter.TextChanged += (s, e) => fill();
             source.SelectionChanged += (s, e) => fill();
             fill();
-            var content = new StackPanel { Spacing = 8 };
-            if (library) content.Children.Add(source);
-            content.Children.AddRange(new FigureElement[] { filter, list });
             string message = library ? null : "Icons of the Visual Studio Image Library: Tools > Zip of the Visual Studio Image Library.";
-            var dialog = new Dialog("Icon of " + n.Field + "." + property, message, "Use", "From a file...", "Cancel") { PreferredWidth = 560, Content = content };
+            var dialog = new Dialog("Icon of " + n.Field + "." + property, message, "Use", "From a file...", "Cancel") { PreferredWidth = 560, Content = view };
             list.ItemActivated += (s, e) => dialog.Close("Use");
             dialog.Closed += (s, e) =>
             {

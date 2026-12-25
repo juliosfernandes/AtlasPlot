@@ -27,6 +27,9 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>What to draw, in the canvas's pixels: a line between children or the room it goes in.</summary>
         public PixelRect Mark;
+
+        /// <summary>In a Canvas: where it goes, from the left and top edges of the canvas, in pixels of the view (NaN: not a canvas).</summary>
+        public double CanvasLeft = double.NaN, CanvasTop = double.NaN;
     }
 
     /// <summary>
@@ -200,13 +203,14 @@ namespace AtlasPlot.Designer.Ui
         /// Where a control dropped at a pixel of the canvas goes: into the deepest panel there that can take it (a cell of a
         /// grid, a place among the children of a stack), else beside the control there, in its panel.
         /// </summary>
-        public DropTarget DropAt(Pixel canvas, DesignNode moving = null)
+        public DropTarget DropAt(Pixel canvas, DesignNode moving = null, string kind = null)
         {
+            kind = kind ?? (moving != null ? DesignTypes.KindOf(moving) : "Element");
             DesignNode n = NodeAt(canvas);
             if (n == null) return null;
             // not into itself
             if (moving != null) for (DesignNode up = n; up != null; up = up.Parent) if (up == moving) { n = moving.Parent; break; }
-            while (n != null && !DesignTypes.CanTake(n.Slot, n.Children.Count(c => c != moving))) n = n.Parent;
+            while (n != null && !DesignTypes.Accepts(n, kind, n.Children.Count(c => c != moving))) n = n.Parent;
             if (n == null) return null;
             NodeInfo e = InfoOf(n);
             var target = new DropTarget { Parent = n, Mark = Shown(e) ? ToCanvas(RectInView(e)) : default(PixelRect) };
@@ -226,11 +230,26 @@ namespace AtlasPlot.Designer.Ui
                 target.Index = moving != null && moving.Parent == n ? IndexWith(n, kids, index, moving) : index;
                 // a line where it goes
                 PixelRect r = RectInView(e);
+                // a tab holds groups drawn under its title: the line goes along them
+                foreach (DesignNode k in kids)
+                {
+                    NodeInfo ki = InfoOf(k);
+                    if (!Shown(ki)) continue;
+                    r = new PixelRect(Math.Min(r.Left, ki.Left), Math.Max(r.Right, ki.Right), Math.Max(r.Bottom, ki.Bottom), Math.Min(r.Top, ki.Top));
+                }
                 float at;
                 if (kids.Count == 0) at = across ? r.Left + 2 : r.Top + 2;
                 else if (index < kids.Count && Shown(InfoOf(kids[index]))) at = across ? InfoOf(kids[index]).Left - 1 : InfoOf(kids[index]).Top - 1;
                 else { NodeInfo last = InfoOf(kids[kids.Count - 1]); at = !Shown(last) ? (across ? r.Left : r.Top) : across ? last.Right + 1 : last.Bottom + 1; }
                 target.Mark = ToCanvas(across ? new PixelRect(at - 1.5f, at + 1.5f, r.Bottom, r.Top) : new PixelRect(r.Left, r.Right, at + 1.5f, at - 1.5f));
+            }
+            else if (e != null && Shown(e) && DesignSession.CanvasName(n) != null)
+            {
+                // a canvas: where the mouse is, the top left corner of what is dropped
+                target.CanvasLeft = Math.Round(Math.Max(0, p.X - e.Left));
+                target.CanvasTop = Math.Round(Math.Max(0, p.Y - e.Top));
+                PixelRect at = ToCanvas(new PixelRect(p.X, p.X + 40, p.Y + 24, p.Y));
+                target.Mark = at;
             }
             else if (e != null && e.GridColumns != null && e.GridRows != null)
             {
@@ -262,6 +281,161 @@ namespace AtlasPlot.Designer.Ui
                 at += actual[i] + spacing;
             }
             return b;
+        }
+
+        /// <summary>A handle of a rectangle, clockwise from the top left: 0 top left, 1 top, 2 top right, 3 right, 4 bottom right, 5 bottom, 6 bottom left, 7 left.</summary>
+        public static Pixel HandlePoint(PixelRect r, int handle)
+        {
+            float l = r.Left - 1, t = r.Top - 1, rt = r.Right + 1, b = r.Bottom + 1, mx = (l + rt) / 2, my = (t + b) / 2;
+            switch (handle)
+            {
+                case 0: return new Pixel(l, t);
+                case 1: return new Pixel(mx, t);
+                case 2: return new Pixel(rt, t);
+                case 3: return new Pixel(rt, my);
+                case 4: return new Pixel(rt, b);
+                case 5: return new Pixel(mx, b);
+                case 6: return new Pixel(l, b);
+                default: return new Pixel(l, my);
+            }
+        }
+
+        /// <summary>True when the handles of a node resize it: a control of the view (not its root), or the page itself.</summary>
+        public bool CanResize(DesignNode n)
+        {
+            return n != null && session.Doc != null && n != session.Doc.Root && (n == session.Doc.View || RectOf(n).Width > 0);
+        }
+
+        /// <summary>The handle of the node selected under a pixel of the canvas (see <see cref="HandlePoint"/>), or -1.</summary>
+        public int HandleAt(Pixel p)
+        {
+            DesignNode n = session.Selected;
+            if (!CanResize(n) || session.Selection.Count > 1) return -1;
+            PixelRect r = n == session.Doc.View ? Page : RectOf(n);
+            for (int i = 0; i < 8; i++)
+            {
+                if (n == session.Doc.View && i != 3 && i != 4 && i != 5) continue;
+                Pixel h = HandlePoint(r, i);
+                if (Math.Abs(p.X - h.X) <= 5 && Math.Abs(p.Y - h.Y) <= 5) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// What a handle dragged from <paramref name="from"/> to <paramref name="to"/> (in the canvas's pixels) changes: the
+        /// size in pixels of the view, or in a grid, when an edge goes into another cell, the cell and the span.
+        /// </summary>
+        public ResizeChange ChangeOf(DesignNode n, int handle, PixelRect from, PixelRect to)
+        {
+            var c = new ResizeChange();
+            // a corner sets only what it changed
+            bool across = handle != 1 && handle != 5 && Math.Abs(to.Width - from.Width) >= 2;
+            bool down = handle != 3 && handle != 7 && Math.Abs(to.Height - from.Height) >= 2;
+            float w = to.Width / Scale, h = to.Height / Scale;
+            if (n == session.Doc.View)
+            {
+                c.Width = across ? (float?)Math.Round(w) : null;
+                c.Height = down ? (float?)Math.Round(h) : null;
+                c.Text = Math.Round(across ? w : session.Doc.DesignWidth) + " x " + Math.Round(down ? h : session.Doc.DesignHeight);
+                return c;
+            }
+            NodeInfo grid = n.Parent != null ? n.Parent.Info : null;
+            var words = new List<string>();
+            if (grid != null && grid.GridColumns != null && grid.GridRows != null)
+            {
+                c.Grid = grid.ChildAttachedOwners.FirstOrDefault(o => o == "Grid" || o.EndsWith(".Grid", StringComparison.Ordinal)) ?? "Grid";
+                Pixel a = ToView(new Pixel(to.Left, to.Top)), b = ToView(new Pixel(to.Right, to.Bottom));
+                if (across) Span(n, handle == 0 || handle == 6 || handle == 7, grid.GridColumns, a.X, b.X, "Column", c, words);
+                if (down) Span(n, handle == 0 || handle == 1 || handle == 2, grid.GridRows, a.Y, b.Y, "Row", c, words);
+            }
+            // in a canvas: the edges it is held by follow the new rectangle; held by both, it stretches and has no size
+            string canvasName = DesignSession.CanvasName(n.Parent);
+            bool stretchX = false, stretchY = false;
+            if (canvasName != null)
+            {
+                c.Canvas = canvasName;
+                CanvasEdges edges = EdgesFor(n, ToViewRect(to), 0, 0, across, down);
+                c.CanvasLeft = edges.Left; c.CanvasTop = edges.Top; c.CanvasRight = edges.Right; c.CanvasBottom = edges.Bottom;
+                stretchX = n.GetAttached("Left") != null && n.GetAttached("Right") != null && n.Get("Width") == null;
+                stretchY = n.GetAttached("Top") != null && n.GetAttached("Bottom") != null && n.Get("Height") == null;
+            }
+            if (across && !stretchX && c.Column == null && c.ColumnSpan == null) { c.Width = (float)Math.Round(w); words.Insert(0, "width " + c.Width); }
+            if (down && !stretchY && c.Row == null && c.RowSpan == null) { c.Height = (float)Math.Round(h); words.Add("height " + c.Height); }
+            if (stretchX || stretchY) words.Add("stretched");
+            if (c.Width.HasValue && c.Height.HasValue) words = new List<string> { c.Width + " x " + c.Height };
+            c.Text = string.Join(", ", words);
+            return c;
+        }
+
+        // an edge in another cell of the grid: the cell and span of the node change (and its size there is let go)
+        private void Span(DesignNode n, bool start, float[] bounds, float from, float to, string what, ResizeChange c, List<string> words)
+        {
+            int first = AttachedInt(n, what, 0), span = Math.Max(1, AttachedInt(n, what + "Span", 1)), last = first + span - 1;
+            int count = bounds.Length / 2;
+            if (start)
+            {
+                int at = Math.Min(Cell(bounds, from + 1), last);
+                if (at == first) return;
+                if (what == "Column") { c.Column = at; c.ColumnSpan = last - at + 1; c.Width = float.NaN; }
+                else { c.Row = at; c.RowSpan = last - at + 1; c.Height = float.NaN; }
+                words.Add((what == "Column" ? "columns " : "rows ") + at + " to " + last);
+            }
+            else
+            {
+                int end = Math.Max(Cell(bounds, to - 1), first);
+                if (end == last || end >= count) return;
+                if (what == "Column") { c.ColumnSpan = end - first + 1; c.Width = float.NaN; }
+                else { c.RowSpan = end - first + 1; c.Height = float.NaN; }
+                words.Add((what == "Column" ? "columns " : "rows ") + first + " to " + end);
+            }
+        }
+
+        private static int AttachedInt(DesignNode n, string name, int none)
+        {
+            int v;
+            string code = n.GetAttached(name);
+            return code != null && int.TryParse(code, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : none;
+        }
+
+        /// <summary>A rectangle of the canvas's pixels in pixels of the view.</summary>
+        public PixelRect ToViewRect(PixelRect r)
+        {
+            Pixel a = ToView(new Pixel(r.Left, r.Top)), b = ToView(new Pixel(r.Right, r.Bottom));
+            return new PixelRect(a.X, b.X, b.Y, a.Y);
+        }
+
+        /// <summary>
+        /// The distances to the edges of its canvas a control gets when its rectangle in the view (<paramref name="rect"/>)
+        /// moves by <paramref name="dx"/>, <paramref name="dy"/> (and, when <paramref name="sized"/>, is the new one): every
+        /// edge it is held by follows it; held by none in a direction, the left or the top. Null for an edge not changed.
+        /// </summary>
+        public CanvasEdges EdgesFor(DesignNode node, PixelRect rect, float dx, float dy, bool sizedX, bool sizedY)
+        {
+            var c = new CanvasEdges();
+            NodeInfo panel = InfoOf(node.Parent);
+            if (panel == null) return c;
+            float left = rect.Left + dx - panel.Left, top = rect.Top + dy - panel.Top;
+            float right = panel.Right - (rect.Right + dx), bottom = panel.Bottom - (rect.Bottom + dy);
+            bool hasL = node.GetAttached("Left") != null, hasR = node.GetAttached("Right") != null;
+            bool hasT = node.GetAttached("Top") != null, hasB = node.GetAttached("Bottom") != null;
+            if (dx != 0 || sizedX)
+            {
+                if (hasL || !hasR) c.Left = Math.Round(left);
+                if (hasR) c.Right = Math.Round(right);
+            }
+            if (dy != 0 || sizedY)
+            {
+                if (hasT || !hasB) c.Top = Math.Round(top);
+                if (hasB) c.Bottom = Math.Round(bottom);
+            }
+            return c;
+        }
+
+        // a change asked by the mouse: an error goes to Problem, not up through the figure
+        private void Run(Action change)
+        {
+            try { change(); }
+            catch (Exception e) { if (Problem != null) Problem(this, LiveTree.Message(e)); }
         }
 
         private static int Cell(float[] bounds, float v)
@@ -297,13 +471,31 @@ namespace AtlasPlot.Designer.Ui
             private Pixel pressedAt;
             private bool dragging;
             private DropTarget drop;
+            // a resize by a handle: which, the node, its rectangle when pressed, where the mouse is
+            private int resizing = -1;
+            private DesignNode resized;
+            private PixelRect resizeFrom;
+            private Pixel resizeTo;
+            // a control of a canvas moved in it: the node, where the mouse is
+            private DesignNode placing;
+            private Pixel placeTo;
+            private bool pressedWithShift, leftDown;
 
             public Layer(DesignCanvas owner)
             {
                 this.owner = owner;
                 PointerPressed += OnPressed;
                 PointerMoved += OnMoved;
-                PointerReleased += (s, e) => { pressedNode = null; e.Handled = true; };
+                PointerReleased += (s, e) =>
+                {
+                    e.Handled = true;
+                    // a click with no drag on one of several selected: it alone
+                    if (pressedNode != null && !dragging && Session.Selection.Count > 1 && Session.Selection.Contains(pressedNode)) Session.Selected = pressedNode;
+                    pressedNode = null;
+                    leftDown = false;
+                    if (resizing >= 0) FinishResize();
+                    if (placing != null) FinishPlacing();
+                };
                 AddHandler(DragDrop.DragOverEvent, OnDragOver);
                 AddHandler(DragDrop.DropEvent, OnDrop);
                 AddHandler(DragDrop.DragLeaveEvent, (s, e) => { drop = null; Invalidate(); });
@@ -317,11 +509,34 @@ namespace AtlasPlot.Designer.Ui
             {
                 e.Handled = true;   // the controls of the view are not clicked
                 Pixel p = e.GetPosition(null);
+                int handle = owner.HandleAt(p);
+                if (handle >= 0)
+                {
+                    DesignNode node = Session.Selected;
+                    // a double click on a handle: back to the size of its content
+                    if (e.ClickCount == 2 && node != Session.Doc.View)
+                    {
+                        bool across = handle != 1 && handle != 5, down = handle != 3 && handle != 7;
+                        owner.Run(() => Session.Resize(node, across ? float.NaN : (float?)null, down ? float.NaN : (float?)null));
+                        return;
+                    }
+                    resizing = handle;
+                    resized = node;
+                    resizeFrom = node == Session.Doc.View ? owner.Page : owner.RectOf(node);
+                    resizeTo = p;
+                    Invalidate();
+                    return;
+                }
                 DesignNode n = owner.NodeAt(p);
                 pressedNode = n;
                 pressedAt = p;
+                pressedWithShift = (e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Shift) != 0;
+                leftDown = true;
                 if (n == null) return;
-                Session.Selected = n;
+                // Ctrl or Shift: one more control selected, or one less
+                if ((e.KeyModifiers & (AtlasPlot.Interactivity.KeyModifiers.Control | AtlasPlot.Interactivity.KeyModifiers.Shift)) != 0) { Session.ToggleSelected(n); pressedNode = null; Invalidate(); return; }
+                // a click on one of several selected keeps them (a drag moves them all)
+                if (!Session.Selection.Contains(n) || Session.Selection.Count == 1) Session.Selected = n;
                 Invalidate();
                 if (e.ClickCount == 2 && owner.NodeActivated != null) owner.NodeActivated(owner, new DesignNodeEventArgs(n));
             }
@@ -330,8 +545,22 @@ namespace AtlasPlot.Designer.Ui
             {
                 e.Handled = true;
                 Pixel p = e.GetPosition(null);
-                if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                if (resizing >= 0)
                 {
+                    resizeTo = p;
+                    Invalidate();
+                    return;
+                }
+                if (placing != null)
+                {
+                    placeTo = p;
+                    Invalidate();
+                    return;
+                }
+                if (!leftDown && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                {
+                    int handle = owner.HandleAt(p);
+                    if (Figure != null) Figure.Input.Cursor = handle < 0 ? AtlasPlot.Interactivity.FigureCursor.Default : HandleCursors[handle];
                     DesignNode h = owner.NodeAt(p);
                     if (h != hover) { hover = h; Invalidate(); }
                     return;
@@ -339,6 +568,14 @@ namespace AtlasPlot.Designer.Ui
                 // a drag of a control of the view, past a few pixels, not of the root
                 if (dragging || pressedNode == null || pressedNode == Session.Doc.Root || pressedNode == Session.Doc.View) return;
                 if (Math.Abs(p.X - pressedAt.X) + Math.Abs(p.Y - pressedAt.Y) < 6) return;
+                // in a canvas the control moves where it is let go (with Shift: into another panel, as anywhere)
+                if (!pressedWithShift && DesignSession.CanvasName(pressedNode.Parent) != null && Session.Selection.Count <= 1)
+                {
+                    placing = pressedNode;
+                    placeTo = p;
+                    Invalidate();
+                    return;
+                }
                 dragging = true;
                 var data = new DataObject();
                 data.Set(NodeFormat, pressedNode);
@@ -347,10 +584,79 @@ namespace AtlasPlot.Designer.Ui
                 finally
                 {
                     dragging = false;
+                    leftDown = false;
                     pressedNode = null;
                     drop = null;
                     Invalidate();
                 }
+            }
+
+            // the cursors of the handles, clockwise from the top left
+            private static readonly AtlasPlot.Interactivity.FigureCursor[] HandleCursors =
+            {
+                AtlasPlot.Interactivity.FigureCursor.SizeNWSE, AtlasPlot.Interactivity.FigureCursor.SizeNS, AtlasPlot.Interactivity.FigureCursor.SizeNESW, AtlasPlot.Interactivity.FigureCursor.SizeWE,
+                AtlasPlot.Interactivity.FigureCursor.SizeNWSE, AtlasPlot.Interactivity.FigureCursor.SizeNS, AtlasPlot.Interactivity.FigureCursor.SizeNESW, AtlasPlot.Interactivity.FigureCursor.SizeWE,
+            };
+
+            // the rectangle the handle makes, in the canvas's pixels
+            private PixelRect ResizedRect()
+            {
+                float dx = resizeTo.X - resizeFrom.Left, dy = resizeTo.Y - resizeFrom.Top;
+                PixelRect r = resizeFrom;
+                float left = r.Left, right = r.Right, top = r.Top, bottom = r.Bottom;
+                bool w = resizing == 0 || resizing == 6 || resizing == 7, e = resizing == 2 || resizing == 3 || resizing == 4;
+                bool n = resizing == 0 || resizing == 1 || resizing == 2, s = resizing == 4 || resizing == 5 || resizing == 6;
+                // the page grows only to the right and down
+                if (resized == Session.Doc.View) { w = false; n = false; }
+                if (w) left = Math.Min(resizeTo.X, right - 4);
+                if (e) right = Math.Max(resizeTo.X, left + 4);
+                if (n) top = Math.Min(resizeTo.Y, bottom - 4);
+                if (s) bottom = Math.Max(resizeTo.Y, top + 4);
+                return new PixelRect(left, right, bottom, top);
+            }
+
+            /// <summary>What the resize going on will do, in words ("120 x 32", "columns 1 to 2"), or null.</summary>
+            public string ResizeText
+            {
+                get
+                {
+                    if (resizing < 0) return null;
+                    ResizeChange c = owner.ChangeOf(resized, resizing, resizeFrom, ResizedRect());
+                    return c.Text;
+                }
+            }
+
+            // the control let go in its canvas: every edge it is held by follows it (the left and top when none)
+            private void FinishPlacing()
+            {
+                DesignNode node = placing;
+                placing = null;
+                Invalidate();
+                float dx = (placeTo.X - pressedAt.X) / owner.Scale, dy = (placeTo.Y - pressedAt.Y) / owner.Scale;
+                if (Math.Abs(dx) < 1 && Math.Abs(dy) < 1) return;
+                PixelRect from = owner.RectOf(node);
+                owner.Run(() =>
+                {
+                    CanvasEdges c = owner.EdgesFor(node, owner.ToViewRect(from), dx, dy, false, false);
+                    Session.PlaceInCanvas(node, c.Left, c.Top, c.Right, c.Bottom);
+                });
+            }
+
+            private void FinishResize()
+            {
+                int handle = resizing;
+                DesignNode node = resized;
+                PixelRect to = ResizedRect();
+                resizing = -1;
+                resized = null;
+                Invalidate();
+                if (node == null || (Math.Abs(to.Width - resizeFrom.Width) < 2 && Math.Abs(to.Height - resizeFrom.Height) < 2)) return;
+                ResizeChange c = owner.ChangeOf(node, handle, resizeFrom, to);
+                owner.Run(() =>
+                {
+                    if (node == Session.Doc.View) Session.SetDesignSize((int)Math.Round(c.Width ?? Session.Doc.DesignWidth), (int)Math.Round(c.Height ?? Session.Doc.DesignHeight));
+                    else Session.Resize(node, c.Width, c.Height, c.Column, c.Row, c.ColumnSpan, c.RowSpan, c.Grid, c.CanvasLeft, c.CanvasTop, c.CanvasRight, c.CanvasBottom, c.Canvas);
+                });
             }
 
             private void OnDragOver(object sender, DragEventArgs e)
@@ -361,7 +667,8 @@ namespace AtlasPlot.Designer.Ui
                 e.DragEffects = DragDropEffects.None;
                 if (moving != null || ToolTypes(e.Data).Count > 0)
                 {
-                    drop = owner.DropAt(p, moving);
+                    List<ToolboxEntry> dragged = ToolTypes(e.Data);
+                    drop = owner.DropAt(p, moving, moving == null && dragged.Count > 0 ? dragged[0].Kind : null);
                     if (drop != null) e.DragEffects = moving != null ? DragDropEffects.Move : DragDropEffects.Copy;
                 }
                 else if (ImageFiles(e.Data).Length > 0)
@@ -389,15 +696,19 @@ namespace AtlasPlot.Designer.Ui
                     var moving = e.Data.Get(NodeFormat) as DesignNode;
                     if (moving != null)
                     {
+                        // the controls selected go together when the one dragged is one of them
+                        IList<DesignNode> all = Session.Selection;
+                        if (all.Count > 1 && all.Contains(moving)) { Session.Move(all, target.Parent, target.Index); e.DragEffects = DragDropEffects.Move; return; }
                         Session.Move(moving, target.Parent, target.Index);
                         if (target.Row >= 0) SetCell(moving, target);
+                        if (!double.IsNaN(target.CanvasLeft)) Session.PlaceInCanvas(moving, target.CanvasLeft, target.CanvasTop, double.NaN, double.NaN);
                         e.DragEffects = DragDropEffects.Move;
                         return;
                     }
                     List<ToolboxEntry> types = ToolTypes(e.Data);
                     if (types.Count > 0)
                     {
-                        foreach (ToolboxEntry t in types) Session.Insert(t, target.Parent, target.Index, target.Row, target.Column);
+                        foreach (ToolboxEntry t in types) Session.Insert(t, target.Parent, target.Index, target.Row, target.Column, target.CanvasLeft, target.CanvasTop);
                         e.DragEffects = DragDropEffects.Copy;
                         return;
                     }
@@ -437,7 +748,36 @@ namespace AtlasPlot.Designer.Ui
                 var accent = new SKColor(15, 108, 189);
                 if (owner.ShowsLayoutLines) LayoutLines(canvas);
                 if (hover != null && hover != Session.Selected) Outline(canvas, owner.RectOf(hover), new SKColor(15, 108, 189, 110), 1, false);
-                if (Session.Selected != null) Outline(canvas, owner.RectOf(Session.Selected), accent, 2, true);
+                DesignNode sel = Session.Selected;
+                IList<DesignNode> selection = Session.Selection;
+                foreach (DesignNode other in selection) if (other != sel) Outline(canvas, owner.RectOf(other), accent, 1.5f, false);
+                // the handles when one control is selected
+                if (sel != null && resizing < 0) Outline(canvas, sel == Session.Doc.View ? owner.Page : owner.RectOf(sel), accent, 2, selection.Count == 1 && owner.CanResize(sel), sel == Session.Doc.View);
+                if (placing != null)
+                {
+                    PixelRect r0 = owner.RectOf(placing);
+                    float mx = placeTo.X - pressedAt.X, my = placeTo.Y - pressedAt.Y;
+                    using (var dash = SKPathEffect.CreateDash(new[] { 4f, 3f }, 0))
+                    using (var pen = new SKPaint { Color = accent, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f, PathEffect = dash, IsAntialias = true })
+                        canvas.DrawRect(new SKRect(r0.Left + mx, r0.Top + my, r0.Right + mx, r0.Bottom + my), pen);
+                }
+                if (resizing >= 0)
+                {
+                    PixelRect g = ResizedRect();
+                    using (var dash = SKPathEffect.CreateDash(new[] { 4f, 3f }, 0))
+                    using (var pen = new SKPaint { Color = accent, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f, PathEffect = dash, IsAntialias = true })
+                        canvas.DrawRect(new SKRect(g.Left, g.Top, g.Right, g.Bottom), pen);
+                    string text = ResizeText;
+                    if (text != null)
+                        using (var font = new SKPaint { TextSize = 12, IsAntialias = true, Color = SKColors.White })
+                        using (var back = new SKPaint { Color = accent, IsAntialias = true })
+                        {
+                            float tw = font.MeasureText(text) + 12;
+                            var box = SKRect.Create(g.Right - tw, g.Bottom + 6, tw, 20);
+                            canvas.DrawRoundRect(box, 4, 4, back);
+                            canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
+                        }
+                }
                 if (drop != null && drop.Mark.Width > 0)
                 {
                     PixelRect m = drop.Mark;
@@ -480,7 +820,7 @@ namespace AtlasPlot.Designer.Ui
                 canvas.Restore();
             }
 
-            private static void Outline(SKCanvas canvas, PixelRect r, SKColor color, float width, bool handles)
+            private static void Outline(SKCanvas canvas, PixelRect r, SKColor color, float width, bool handles, bool pageOnly = false)
             {
                 if (r.Width <= 0 && r.Height <= 0) return;
                 using (var pen = new SKPaint { Color = color, Style = SKPaintStyle.Stroke, StrokeWidth = width, IsAntialias = true })
@@ -488,8 +828,11 @@ namespace AtlasPlot.Designer.Ui
                 if (!handles) return;
                 using (var fill = new SKPaint { Color = SKColors.White, IsAntialias = true })
                 using (var pen = new SKPaint { Color = color, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, IsAntialias = true })
-                    foreach (var c in new[] { new SKPoint(r.Left - 1, r.Top - 1), new SKPoint(r.Right + 1, r.Top - 1), new SKPoint(r.Left - 1, r.Bottom + 1), new SKPoint(r.Right + 1, r.Bottom + 1) })
+                    for (int i = 0; i < 8; i++)
                     {
+                        if (pageOnly && i != 3 && i != 4 && i != 5) continue;   // the page grows to the right and down
+                        Pixel h = HandlePoint(r, i);
+                        var c = new SKPoint(h.X, h.Y);
                         var box = new SKRect(c.X - 3, c.Y - 3, c.X + 3, c.Y + 3);
                         canvas.DrawRect(box, fill);
                         canvas.DrawRect(box, pen);
@@ -519,5 +862,70 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>The files, full paths.</summary>
         public string[] Files { get; private set; }
+    }
+}
+
+namespace AtlasPlot.Designer.Ui
+{
+    /// <summary>What a handle of the page changes on a control: its size, or in a grid its cell and spans (null: not changed).</summary>
+    public sealed class ResizeChange
+    {
+        /// <summary>The width in pixels of the view (NaN: let go).</summary>
+        public float? Width { get; set; }
+
+        /// <summary>The height in pixels of the view (NaN: let go).</summary>
+        public float? Height { get; set; }
+
+        /// <summary>The first column in the grid.</summary>
+        public int? Column { get; set; }
+
+        /// <summary>The first row in the grid.</summary>
+        public int? Row { get; set; }
+
+        /// <summary>The columns it spans.</summary>
+        public int? ColumnSpan { get; set; }
+
+        /// <summary>The rows it spans.</summary>
+        public int? RowSpan { get; set; }
+
+        /// <summary>How the grid is named in the file.</summary>
+        public string Grid { get; set; } = "Grid";
+
+        /// <summary>In a canvas: its distances to the left, top, right and bottom edges (null: not changed).</summary>
+        public double? CanvasLeft { get; set; }
+
+        /// <summary>See <see cref="CanvasLeft"/>.</summary>
+        public double? CanvasTop { get; set; }
+
+        /// <summary>See <see cref="CanvasLeft"/>.</summary>
+        public double? CanvasRight { get; set; }
+
+        /// <summary>See <see cref="CanvasLeft"/>.</summary>
+        public double? CanvasBottom { get; set; }
+
+        /// <summary>How the canvas is named in the file.</summary>
+        public string Canvas { get; set; } = "Canvas";
+
+        /// <summary>The change in words, shown beside the mouse.</summary>
+        public string Text { get; set; }
+    }
+}
+
+namespace AtlasPlot.Designer.Ui
+{
+    /// <summary>The distances to the edges of its canvas a control gets (null: not changed).</summary>
+    public sealed class CanvasEdges
+    {
+        /// <summary>From the left edge.</summary>
+        public double? Left { get; set; }
+
+        /// <summary>From the top edge.</summary>
+        public double? Top { get; set; }
+
+        /// <summary>From the right edge.</summary>
+        public double? Right { get; set; }
+
+        /// <summary>From the bottom edge.</summary>
+        public double? Bottom { get; set; }
     }
 }

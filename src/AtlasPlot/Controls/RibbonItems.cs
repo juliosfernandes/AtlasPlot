@@ -399,6 +399,9 @@ namespace AtlasPlot.Controls
     {
         internal Ribbon Owner;
 
+        /// <summary>A group with no title yet (set <see cref="Header"/>), as a designer makes it.</summary>
+        public RibbonGroup() : this("") { }
+
         /// <summary>A group titled <paramref name="header"/>.</summary>
         public RibbonGroup(string header, IconSource icon = null)
         {
@@ -513,6 +516,9 @@ namespace AtlasPlot.Controls
     public class RibbonTab
     {
         internal Ribbon Owner;
+
+        /// <summary>A tab with no title yet (set <see cref="Header"/>), as a designer makes it.</summary>
+        public RibbonTab() : this("") { }
 
         /// <summary>A tab titled <paramref name="header"/>.</summary>
         public RibbonTab(string header, IconSource icon = null) { Header = header; Icon = icon; }

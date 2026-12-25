@@ -32,6 +32,12 @@ namespace AtlasPlot.Designer.Code
     [Serializable]
     public sealed class NodeInfo
     {
+        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem".</summary>
+        public string Kind;
+
+        /// <summary>The kind of node it holds (see <see cref="Kind"/>), or null.</summary>
+        public string Accepts;
+
         /// <summary>Its field ("this" for the view).</summary>
         public string Field;
 
@@ -201,6 +207,9 @@ namespace AtlasPlot.Designer.Code
         /// <summary>True for a view (a UserControl) of the project.</summary>
         public bool IsProjectView;
 
+        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem".</summary>
+        public string Kind = "Element";
+
         /// <summary>Its own icon ([ToolboxIcon]): the bytes of the SVG or PNG.</summary>
         public byte[] IconBytes;
 
@@ -230,6 +239,20 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>How many controls of it the toolbox offers.</summary>
         public int Controls;
+    }
+
+    /// <summary>The items of the node selected, when it is a list the designer edits (ListBox, ComboBox, SegmentedControl, RadioGroup).</summary>
+    [Serializable]
+    public sealed class ItemsDescription
+    {
+        /// <summary>"Strings" (a List of string: ComboBox...) or "ViewItems" (rows: ListBox).</summary>
+        public string Kind;
+
+        /// <summary>The texts of the items, as the control has them now.</summary>
+        public string[] Texts = new string[0];
+
+        /// <summary>The class of a row, as written in the file (ListBoxItem).</summary>
+        public string ItemTypeCode;
     }
 
     [Serializable]
@@ -267,6 +290,9 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The designer files of the views of the project drawn in the page (nested ones too).</summary>
         public string[] ViewFiles = new string[0];
+
+        /// <summary>The items of the node described, or null when it has none the designer edits.</summary>
+        public ItemsDescription Items;
 
         /// <summary>The libraries the project refers to, and what the preview did with each.</summary>
         public ReferenceStatus[] References = new ReferenceStatus[0];
