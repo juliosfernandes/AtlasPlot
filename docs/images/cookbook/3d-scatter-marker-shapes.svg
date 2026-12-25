@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480">
-	<clipPath id="cl_105">
+	<clipPath id="cl_103">
 		<rect width="640" height="480"/>
 	</clipPath>
-	<g clip-path="url(#cl_105)">
+	<g clip-path="url(#cl_103)">
 		<rect fill="white" width="640" height="480"/>
-		<clipPath id="cl_107">
+		<clipPath id="cl_105">
 			<rect x="8" y="8" width="624" height="464"/>
 		</clipPath>
-		<g clip-path="url(#cl_107)">
-			<clipPath id="cl_108">
+		<g clip-path="url(#cl_105)">
+			<clipPath id="cl_106">
 				<rect x="8" y="8" width="624" height="464"/>
 			</clipPath>
-			<g clip-path="url(#cl_108)">
+			<g clip-path="url(#cl_106)">
 				<rect fill="white" transform="translate(8 8)" width="640" height="480"/>
 				<path fill="white" stroke="white" stroke-width="0.5" stroke-miterlimit="4" transform="translate(8 8)" d="M85 394L85 394L85 45L85 394Z"/>
 				<path fill="white" stroke="white" stroke-width="0.5" stroke-miterlimit="4" transform="translate(8 8)" d="M85 394L85 45L85 45L85 394Z"/>
