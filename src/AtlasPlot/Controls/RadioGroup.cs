@@ -24,8 +24,7 @@ namespace AtlasPlot.Controls
         /// <summary>A halo around the circle under the mouse.</summary>
         public Color HoverColor { get; set; } = new Color(15, 108, 189, 28);
         /// <summary>The labels.</summary>
-        public Color LabelColor { get { return labelColor ?? new Color(36, 36, 36); } set { labelColor = value; } }
-        private Color? labelColor;
+        public Color LabelColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -37,15 +36,6 @@ namespace AtlasPlot.Controls
 
         /// <summary>A copy to change without touching this one.</summary>
         public RadioStyle Clone() { return (RadioStyle)MemberwiseClone(); }
-
-        /// <summary>This style in a figure with <paramref name="theme"/> (or null): the label nobody gave a color is the theme's.</summary>
-        internal RadioStyle In(Theme theme)
-        {
-            if (theme == null || labelColor.HasValue) return this;
-            RadioStyle s = Clone();
-            s.labelColor = theme.Text;
-            return s;
-        }
 
         /// <summary>White circles, the chosen one with a dot of <paramref name="accent"/> (default blue).</summary>
         public static RadioStyle Light(Color? accent = null)
@@ -207,7 +197,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            RadioStyle s = Style.In(AppliedTheme);
+            RadioStyle s = Style;
             Arrange(rect);
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, 115) });
             for (int i = 0; i < Items.Count; i++)

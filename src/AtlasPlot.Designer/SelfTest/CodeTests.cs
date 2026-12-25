@@ -72,6 +72,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("controls locked, in the header of the file", () => Locks(Path.Combine(root, "locks")));
+            Test("several controls lined up, of one size, spaced", () => Format(Path.Combine(root, "format")));
             Test("how long the designer takes", Timing);
             Test("the encoding of the code-behind and of the project kept", () => Encodings(Path.Combine(root, "encodings")));
             Test("an undo of a rename that cannot write the code-behind is not lost", () => UndoLocked(Path.Combine(root, "undo-locked")));
@@ -170,6 +172,61 @@ namespace Demo.Views
 
         // the windows and dialogs of the designer are views made with it: each opens with every control made, nothing
         // wrong, and is written again as it is
+        private void Locks(string folder)
+        {
+            string file = UndoFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetLocked(new[] { s.Doc.Find("ok") }, true);
+            string text = DesignerFile.Write(s.Doc);
+            Check(s.IsLocked(s.Doc.Find("ok")) && text.Contains("// Locked: ok\r\n") && s.IsDirty && DesignerFile.Read(text).Locked.Contains("ok") && DesignerFile.Write(DesignerFile.Read(text)) == text,
+                "locked: a line of the header, read back");
+            s.Rename(s.Doc.Find("ok"), "okButton");
+            Check(DesignerFile.Write(s.Doc).Contains("// Locked: okButton"), "renamed: still locked");
+            s.Undo();
+            s.SetLocked(new[] { s.Doc.Find("ok") }, false);
+            Check(!DesignerFile.Write(s.Doc).Contains("Locked:") && !s.IsLocked(s.Doc.Find("ok")), "unlocked: the line goes");
+            s.Undo();
+            Check(s.IsLocked(s.Doc.Find("ok")), "undone: locked again");
+        }
+
+        private void Format(string folder)
+        {
+            if (!WithNativeSkia) { lines.Add("skip  formatting needs the preview drawn"); return; }
+            var s = new DesignSession();
+            s.Open(CanvasFile(folder));
+            ToolboxEntry button = s.Host.Toolbox(DesignerFile.Write(s.Doc), s.FilePath).First(x => x.Name == "Button");
+            DesignNode third = s.Insert(button, s.Doc.Root, -1, -1, -1, 300, 150);
+            DesignNode go = s.Doc.Find("go"), note = s.Doc.Find("note");
+            Func<DesignNode, NodeInfo> info = n => s.Doc.Find(n.Field).Info;
+            s.Selected = go;
+            s.Align(new[] { third, go }, "Left");
+            Check(Math.Abs(info(third).Left - info(go).Left) < 1 && s.Doc.Find(third.Field).GetAttached("Left") == "20d", "lined up on the left of the one selected: " + s.Doc.Find(third.Field).GetAttached("Left"));
+            s.Align(new[] { go, note }, "Top");
+            Check(Math.Abs(info(note).Top - info(go).Top) < 1 && s.Doc.Find("note").GetAttached("Top") == null, "lined up at the top, by the edge it is held by (the bottom): " + info(note).Top + " / " + info(go).Top);
+            s.Undo();
+            s.SameSize(new[] { go, s.Doc.Find(third.Field) }, true, true);
+            Check(s.Doc.Find(third.Field).Get("Width") == "100f" && Math.Abs(info(third).Bottom - info(third).Top - (info(go).Bottom - info(go).Top)) < 1, "of the size of the one selected");
+            s.Undo();
+            s.Undo();
+            s.PlaceInCanvas(s.Doc.Find(third.Field), 230, null, null, null);
+            DesignNode extra = s.Insert(button, s.Doc.Root, -1, -1, -1, 120, 150);
+            DesignNode[] three = { s.Doc.Find("go"), s.Doc.Find(third.Field), extra };
+            s.Selected = three[0];
+            s.SpaceEvenly(three, true);
+            NodeInfo[] o = three.Select(info).OrderBy(i => i.Left).ToArray();
+            Check(Math.Abs((o[1].Left - o[0].Right) - (o[2].Left - o[1].Right)) < 1.5, "three spaced evenly across: " + (o[1].Left - o[0].Right) + " / " + (o[2].Left - o[1].Right));
+            // in a stack: the alignment of the panel
+            var t = new DesignSession();
+            t.Open(UndoFiles(Path.Combine(folder, "stack")));
+            t.Selected = t.Doc.Find("ok");
+            t.Align(new[] { t.Doc.Find("ok"), t.Doc.Find("cancel") }, "Right");
+            Check(t.Doc.Find("cancel").Get("HorizontalAlignment") == "HorizontalAlignment.Right", "in a stack: aligned to the right");
+            bool refused = false;
+            try { t.SpaceEvenly(new[] { t.Doc.Find("ok"), t.Doc.Find("cancel") }, true); } catch (InvalidOperationException) { refused = true; }
+            Check(refused, "spacing two in a stack refused");
+        }
+
         // the time of what the user waits for: opening, an edit, a selection, an undo; and what an edit is made of
         private void Timing()
         {

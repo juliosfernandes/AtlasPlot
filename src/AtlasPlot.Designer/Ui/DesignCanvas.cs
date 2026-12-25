@@ -80,6 +80,61 @@ namespace AtlasPlot.Designer.Ui
         }
         private ToolboxEntry armed;
 
+        /// <summary>
+        /// True while the turn of each control when Tab moves through the view is shown: a click on a control gives it the
+        /// next turn (<see cref="NextTabIndex"/>), from 0 when it is turned on.
+        /// </summary>
+        public bool ShowsTabOrder
+        {
+            get { return tabOrder; }
+            set { if (tabOrder == value) return; tabOrder = value; NextTabIndex = 0; TurnsGiven.Clear(); layer.Invalidate(); }
+        }
+        private bool tabOrder;
+
+        /// <summary>The controls given a turn since <see cref="ShowsTabOrder"/> was turned on (their badge is green).</summary>
+        public HashSet<string> TurnsGiven { get; } = new HashSet<string>();
+
+        /// <summary>
+        /// What is under the mouse, for the status bar: the control there, its size and place in the view; while a control
+        /// is dragged or a tool is chosen, where it would go. Null: nothing.
+        /// </summary>
+        public string PointerInfo { get { return pointerInfo; } }
+        private string pointerInfo;
+
+        /// <summary>Raised when <see cref="PointerInfo"/> changes.</summary>
+        public event EventHandler PointerInfoChanged;
+
+        internal void SetPointerInfo(string text)
+        {
+            if (text == pointerInfo) return;
+            pointerInfo = text;
+            if (PointerInfoChanged != null) PointerInfoChanged(this, EventArgs.Empty);
+        }
+
+        /// <summary>A control in words: its name and type, its size and where it is in the view, in pixels of the view.</summary>
+        public string Describe(DesignNode n)
+        {
+            NodeInfo i = n != null ? n.Info : null;
+            if (i == null || !i.Shown) return null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return string.Format(inv, "{0} ({1})   {2:0} × {3:0}   at {4:0}, {5:0}", n == session.Doc.View ? "the view" : n.Field, i.TypeName, i.Right - i.Left, i.Bottom - i.Top, i.Left, i.Top);
+        }
+
+        /// <summary>Where a drop goes, in words: a cell of a grid, a place in a canvas, before a control of a panel.</summary>
+        public string Describe(DropTarget t)
+        {
+            if (t == null || t.Parent == null) return null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string panel = t.Parent == session.Doc.View ? "the view" : t.Parent.Field;
+            if (t.Row >= 0) return string.Format(inv, "into {0}: row {1}, column {2}", panel, t.Row, t.Column);
+            if (!double.IsNaN(t.CanvasLeft)) return string.Format(inv, "into {0} at {1:0}, {2:0}", panel, t.CanvasLeft, t.CanvasTop);
+            if (t.Index >= 0 && t.Index < t.Parent.Children.Count) return "into " + panel + ", before " + t.Parent.Children[t.Index].Field;
+            return "into " + panel + ", at the end";
+        }
+
+        /// <summary>The turn the next control clicked gets while <see cref="ShowsTabOrder"/>.</summary>
+        public int NextTabIndex { get; set; }
+
         /// <summary>True (the default) to snap a control moved in a canvas or sized to the edges and middles of the others, with guides; Alt held turns it off for a drag.</summary>
         public bool Snaps { get; set; } = true;
 
@@ -393,7 +448,7 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>True when the handles of a node resize it: a control of the view (not its root), or the page itself.</summary>
         public bool CanResize(DesignNode n)
         {
-            return n != null && session.Doc != null && n != session.Doc.Root && (n == session.Doc.View || RectOf(n).Width > 0);
+            return n != null && session.Doc != null && n != session.Doc.Root && !session.IsLocked(n) && (n == session.Doc.View || RectOf(n).Width > 0);
         }
 
         /// <summary>
@@ -757,6 +812,17 @@ namespace AtlasPlot.Designer.Ui
                     if (owner.TasksRequested != null) owner.TasksRequested(owner, new NodeMenuEventArgs(Session.Selected, new Pixel(arrow.Left, arrow.Bottom + 2)));
                     return;
                 }
+                // the order of Tab: a click gives the control the next turn
+                if (owner.ShowsTabOrder)
+                {
+                    DesignNode at = owner.NodeAt(p);
+                    while (at != null && !(at.Info != null && at.Info.TabStop)) at = at.Parent;
+                    if (at == null) return;
+                    int turn = owner.NextTabIndex++;
+                    owner.TurnsGiven.Add(at.Field);
+                    owner.Run(() => Session.SetValue(at, "TabIndex", turn));
+                    return;
+                }
                 // a tool of the toolbox chosen: the click places it (Ctrl: and keeps it chosen)
                 ToolboxEntry tool = owner.ArmedTool;
                 if (tool != null)
@@ -856,6 +922,7 @@ namespace AtlasPlot.Designer.Ui
                 {
                     // where the tool chosen would go, marked as a drop is
                     drop = owner.DropAt(p, null, owner.ArmedTool.Kind);
+                    owner.SetPointerInfo(drop != null ? "A " + owner.ArmedTool.Name + " " + owner.Describe(drop) : "A " + owner.ArmedTool.Name + " cannot go here");
                     if (Figure != null) Figure.Input.Cursor = drop != null ? AtlasPlot.Interactivity.FigureCursor.Cross : AtlasPlot.Interactivity.FigureCursor.No;
                     Invalidate();
                     return;
@@ -870,10 +937,12 @@ namespace AtlasPlot.Designer.Ui
                             : AtlasPlot.Interactivity.FigureCursor.Default;
                     DesignNode h = owner.NodeAt(p);
                     if (h != hover) { hover = h; Invalidate(); }
+                    owner.SetPointerInfo(owner.Describe(h));
                     return;
                 }
                 // a drag of a control of the view, past a few pixels, not of the root
                 if (dragging || pressedNode == null || pressedNode == Session.Doc.Root || pressedNode == Session.Doc.View) return;
+                if (Session.IsLocked(pressedNode)) { owner.SetPointerInfo(pressedNode.Field + " is locked: unlock it to move it"); return; }
                 if (Math.Abs(p.X - pressedAt.X) + Math.Abs(p.Y - pressedAt.Y) < 6) return;
                 // in a canvas the control moves where it is let go (with Shift: into another panel, as anywhere)
                 if (!pressedWithShift && DesignSession.CanvasName(pressedNode.Parent) != null && Session.Selection.Count <= 1)
@@ -1071,6 +1140,8 @@ namespace AtlasPlot.Designer.Ui
                     List<ToolboxEntry> dragged = ToolTypes(e.Data);
                     drop = owner.DropAt(p, moving, moving == null && dragged.Count > 0 ? dragged[0].Kind : null);
                     if (drop != null) e.DragEffects = moving != null ? DragDropEffects.Move : DragDropEffects.Copy;
+                    string what = moving != null ? moving.Field : dragged.Count > 0 ? "a " + dragged[0].Name : "it";
+                    owner.SetPointerInfo(drop != null ? what + " goes " + owner.Describe(drop) : what + " cannot go here");
                 }
                 else if (ImageFiles(e.Data).Length > 0)
                 {
@@ -1180,6 +1251,35 @@ namespace AtlasPlot.Designer.Ui
                             canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
                         }
                 }
+                // a padlock on the controls locked
+                if (Session.Doc != null && Session.Doc.Locked.Count > 0)
+                    using (var pen = new SKPaint { Color = new SKColor(128, 128, 128, 220), Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f, IsAntialias = true })
+                    using (var body = new SKPaint { Color = new SKColor(128, 128, 128, 220), IsAntialias = true })
+                        foreach (DesignNode n in Session.Doc.Nodes)
+                        {
+                            if (!Session.IsLocked(n)) continue;
+                            PixelRect r = owner.RectOf(n);
+                            if (r.Width <= 0) continue;
+                            float x = r.Left + 3, y = r.Top + 3;
+                            canvas.DrawRoundRect(SKRect.Create(x, y + 4.5f, 9, 6.5f), 1, 1, body);
+                            canvas.DrawArc(SKRect.Create(x + 1.5f, y, 6, 8), 180, 180, false, pen);
+                        }
+                // the order of Tab: the turn of each control that takes the keyboard, in a badge at its top left
+                if (owner.ShowsTabOrder && Session.Doc != null)
+                    using (var back = new SKPaint { Color = accent, IsAntialias = true })
+                    using (var done = new SKPaint { Color = new SKColor(16, 124, 16), IsAntialias = true })
+                    using (var font = new SKPaint { TextSize = 11, IsAntialias = true, Color = SKColors.White, TextAlign = SKTextAlign.Center, FakeBoldText = true })
+                        foreach (DesignNode n in Session.Doc.Nodes)
+                        {
+                            if (n.Info == null || !n.Info.TabStop) continue;
+                            PixelRect r = owner.RectOf(n);
+                            if (r.Width <= 0) continue;
+                            string text = n.Info.TabIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            float w = Math.Max(18, font.MeasureText(text) + 8);
+                            var box = SKRect.Create(r.Left, r.Top, w, 16);
+                            canvas.DrawRoundRect(box, 3, 3, owner.TurnsGiven.Contains(n.Field) ? done : back);
+                            canvas.DrawText(text, box.MidX, box.Bottom - 4, font);
+                        }
                 // the "+" after the tabs of each ribbon, and the arrow of the tasks of the control selected
                 foreach (DesignNode ribbon in owner.Ribbons())
                 {

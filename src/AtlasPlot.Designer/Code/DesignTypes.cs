@@ -40,7 +40,7 @@ namespace AtlasPlot.Designer.Code
         private static readonly HashSet<string> HiddenProperties = new HashSet<string>
         {
             "Name", "DataContext", "Placement", "ZIndex", "IsExported", "Children", "Figure", "Parent",
-            "Focusable", "TabIndex", "IsTabStop", "LastRect", "DesiredSize", "IsFocused", "HasOwnDataContext",
+            "Focusable", "LastRect", "DesiredSize", "IsFocused", "HasOwnDataContext",
         };
 
         /// <summary>How a node of <paramref name="type"/> holds its children: "Children", "Child", "Content", or null for none.</summary>

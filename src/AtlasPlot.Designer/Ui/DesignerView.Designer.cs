@@ -41,6 +41,7 @@ namespace AtlasPlot.Designer.Ui
         private RibbonButton fitItem;
         private RibbonGroup showGroup;
         private RibbonButton layoutLinesItem;
+        private RibbonButton tabOrderItem;
         private RibbonGroup themeGroup;
         private RibbonButton lightPage;
         private RibbonButton darkPage;
@@ -93,6 +94,7 @@ namespace AtlasPlot.Designer.Ui
         private TextBlock typeLabel;
         private TextBlock typeText;
         private StackPanel attached;
+        private TextBlock propertyHelp;
         private PropertyGrid inspector;
         private ScrollViewer eventsPage;
         private Grid eventRows;
@@ -129,6 +131,7 @@ namespace AtlasPlot.Designer.Ui
             this.fitItem = new RibbonButton();
             this.showGroup = new RibbonGroup();
             this.layoutLinesItem = new RibbonButton();
+            this.tabOrderItem = new RibbonButton();
             this.themeGroup = new RibbonGroup();
             this.lightPage = new RibbonButton();
             this.darkPage = new RibbonButton();
@@ -181,6 +184,7 @@ namespace AtlasPlot.Designer.Ui
             this.typeLabel = new TextBlock();
             this.typeText = new TextBlock();
             this.attached = new StackPanel();
+            this.propertyHelp = new TextBlock();
             this.inspector = new PropertyGrid();
             this.eventsPage = new ScrollViewer();
             this.eventRows = new Grid();
@@ -354,6 +358,7 @@ namespace AtlasPlot.Designer.Ui
             // showGroup
             this.showGroup.Header = "Show";
             this.showGroup.Items.Add(this.layoutLinesItem);
+            this.showGroup.Items.Add(this.tabOrderItem);
 
             // layoutLinesItem
             this.layoutLinesItem.Text = "Layout lines";
@@ -361,6 +366,13 @@ namespace AtlasPlot.Designer.Ui
             this.layoutLinesItem.ToolTip = "The panels in dashed lines: their bounds, and the rows and columns of each grid";
             this.layoutLinesItem.Kind = RibbonButtonKind.Toggle;
             this.layoutLinesItem.Click += this.layoutLinesItem_Click;
+
+            // tabOrderItem
+            this.tabOrderItem.Text = "Tab order";
+            this.tabOrderItem.Icon = Fluent.TabOrder;
+            this.tabOrderItem.ToolTip = "The turn of each control when Tab moves through the view: click them in the order they take it (Esc: done)";
+            this.tabOrderItem.Kind = RibbonButtonKind.Toggle;
+            this.tabOrderItem.Click += this.tabOrderItem_Click;
 
             // themeGroup
             this.themeGroup.Header = "Theme";
@@ -623,6 +635,7 @@ namespace AtlasPlot.Designer.Ui
 
             // propertiesPage
             this.propertiesPage.Children.Add(this.header);
+            this.propertiesPage.Children.Add(this.propertyHelp);
             this.propertiesPage.Children.Add(this.inspector);
 
             // header
@@ -662,6 +675,11 @@ namespace AtlasPlot.Designer.Ui
             this.attached.Spacing = 4f;
             Grid.SetRow(this.attached, 2);
             Grid.SetColumnSpan(this.attached, 2);
+
+            // propertyHelp
+            this.propertyHelp.Margin = new Thickness(10f, 6f, 10f, 6f);
+            this.propertyHelp.FontSize = 12f;
+            DockPanel.SetDock(this.propertyHelp, Dock.Bottom);
 
             // eventsPage
             this.eventsPage.IsVisible = false;

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
@@ -13,8 +12,7 @@ namespace AtlasPlot.Controls
     /// <summary>
     /// A one-line text field drawn in the figure. A click puts the caret in it (it takes the keyboard:
     /// <see cref="UserInputProcessor.KeyboardFocus"/>), and a click elsewhere or Escape leaves it. It handles typing,
-    /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, undo and redo (Ctrl+Z, Ctrl+Y), and a drag to
-    /// select with the mouse;
+    /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, and a drag to select with the mouse;
     /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a line in <see cref="FocusColor"/> along its bottom while it is edited.
     /// </summary>
@@ -39,17 +37,6 @@ namespace AtlasPlot.Controls
         private int caret, anchor;
         private float scroll;
         private bool selecting;
-
-        // the text before a change of the user, to undo it
-        private struct State
-        {
-            public string Text;
-            public int Caret, Anchor;
-        }
-
-        private const int MaxUndo = 200;
-        private readonly List<State> undo = new List<State>(), redo = new List<State>();
-        private int typedTo = -1;   // where the caret was after a letter typed: the next one is undone with it
 
         /// <summary>A text box labeled <paramref name="label"/> holding <paramref name="text"/>.</summary>
         public TextBox(string label = null, string text = "")
@@ -124,16 +111,13 @@ namespace AtlasPlot.Controls
         /// <summary>Room right of the text, inside the box.</summary>
         protected virtual float TextIndentRight { get { return 0; } }
 
-        /// <summary>False when the control the field is in draws the box (<see cref="InPlaceEditor"/>).</summary>
-        internal virtual bool DrawsBox { get { return true; } }
-
         /// <summary>Draws what a subclass adds to the box (an icon), after the box and before the text.</summary>
         protected virtual void DrawAdornments(SKCanvas canvas, SKRect box, SkiaRenderOptions options) { }
 
         /// <inheritdoc/>
         protected override int DefaultZIndex { get { return 100; } }
 
-        /// <summary>The text. Setting it forgets what could be undone.</summary>
+        /// <summary>The text.</summary>
         public string Text
         {
             get { return text; }
@@ -143,9 +127,6 @@ namespace AtlasPlot.Controls
                 if (MaxLength > 0 && v.Length > MaxLength) v = v.Substring(0, MaxLength);
                 if (v == text) return;
                 text = v;
-                undo.Clear();
-                redo.Clear();
-                typedTo = -1;
                 caret = Math.Min(caret, text.Length);
                 anchor = Math.Min(anchor, text.Length);
                 RaiseChanged(TextChanged);
@@ -175,31 +156,6 @@ namespace AtlasPlot.Controls
         {
             anchor = Math.Max(0, Math.Min(text.Length, start));
             caret = Math.Max(0, Math.Min(text.Length, start + length));
-        }
-
-        /// <summary>True if there is something to undo.</summary>
-        public bool CanUndo { get { return undo.Count > 0; } }
-
-        /// <summary>True if there is something to redo.</summary>
-        public bool CanRedo { get { return redo.Count > 0; } }
-
-        /// <summary>Takes back the last change the user made.</summary>
-        public void Undo() { Restore(undo, redo); }
-
-        /// <summary>Makes the last change taken back again.</summary>
-        public void Redo() { Restore(redo, undo); }
-
-        private void Restore(List<State> from, List<State> to)
-        {
-            if (from.Count == 0) return;
-            State state = from[from.Count - 1];
-            from.RemoveAt(from.Count - 1);
-            to.Add(new State { Text = text, Caret = caret, Anchor = anchor });
-            text = state.Text;
-            caret = state.Caret;
-            anchor = state.Anchor;
-            typedTo = -1;
-            RaiseChanged(TextChanged);
         }
 
         /// <summary>The native editing in progress (null: the field edits itself).</summary>
@@ -268,32 +224,14 @@ namespace AtlasPlot.Controls
 
         #region Input
 
-        private void Insert(string s, bool typing = false)
+        private void Insert(string s)
         {
             int start = Math.Min(caret, anchor), length = Math.Abs(caret - anchor);
             string next = text.Remove(start, length).Insert(start, s);
             if (MaxLength > 0 && next.Length > MaxLength) return;
-            if (next == text) { caret = anchor = start + s.Length; return; }
-            // letters typed one after another are undone together, word by word
-            bool goesOn = typing && length == 0 && caret == typedTo && undo.Count > 0 && s.Length > 0 && !char.IsWhiteSpace(s[0]);
-            if (!goesOn) undo.Add(new State { Text = text, Caret = caret, Anchor = anchor });
-            if (undo.Count > MaxUndo) undo.RemoveAt(0);
-            redo.Clear();
             text = next;
             caret = anchor = start + s.Length;
-            typedTo = typing ? caret : -1;
             RaiseChanged(TextChanged);
-        }
-
-        // takes out the selection, or without one the text from the caret to an index; undone, the caret is back alone
-        private void Erase(int to)
-        {
-            bool selected = caret != anchor;
-            int at = caret;
-            if (!selected) anchor = to;
-            if (caret == anchor) return;
-            Insert("");
-            if (!selected && undo.Count > 0) { State state = undo[undo.Count - 1]; state.Caret = state.Anchor = at; undo[undo.Count - 1] = state; }
         }
 
         private static bool IsWordChar(char c) { return char.IsLetterOrDigit(c) || c == '_'; }
@@ -349,7 +287,7 @@ namespace AtlasPlot.Controls
             {
                 var clean = new System.Text.StringBuilder();
                 foreach (char c in typed.Text) if (!char.IsControl(c)) clean.Append(c);
-                if (clean.Length > 0) { Insert(clean.ToString(), true); KeepCaretVisible(); }
+                if (clean.Length > 0) { Insert(clean.ToString()); KeepCaretVisible(); }
                 return InputResult.Done;
             }
             var key = action as KeyDown;
@@ -367,15 +305,15 @@ namespace AtlasPlot.Controls
             else if (k.Equals(Key.End)) { caret = text.Length; if (!shift) anchor = caret; }
             else if (k.Equals(Key.Back))
             {
-                Erase(ctrl ? WordJump(caret, -1) : Math.Max(0, caret - 1));
+                if (caret == anchor && caret > 0) anchor = ctrl ? WordJump(caret, -1) : caret - 1;
+                if (caret != anchor) Insert("");
             }
             else if (k.Equals(Key.Delete))
             {
-                Erase(ctrl ? WordJump(caret, 1) : Math.Min(text.Length, caret + 1));
+                if (caret == anchor && caret < text.Length) anchor = ctrl ? WordJump(caret, 1) : caret + 1;
+                if (caret != anchor) Insert("");
             }
             else if (ctrl && k.Equals(Key.Character('A'))) Select(0, text.Length);
-            else if (ctrl && k.Equals(Key.Character('Z'))) { if (shift) Redo(); else Undo(); }
-            else if (ctrl && k.Equals(Key.Character('Y'))) Redo();
             else if (ctrl && (k.Equals(Key.Character('C')) || k.Equals(Key.Character('X'))))
             {
                 if (caret == anchor) return InputResult.Consumed;
@@ -423,7 +361,7 @@ namespace AtlasPlot.Controls
                     ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, box.MidY, paint);
 
             // the text is typed, not pressed: no hover fill
-            if (DrawsBox) ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s,
+            ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s,
                 IsEnabled ? ControlState.Normal : ControlState.Disabled, focused ? FocusColor : (Color?)null);
 
             DrawAdornments(canvas, box, options);

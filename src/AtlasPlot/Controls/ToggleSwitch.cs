@@ -76,8 +76,7 @@ namespace AtlasPlot.Controls
         /// <summary>Color of the text in the track when off.</summary>
         public Color OffTextColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Color of the label beside it.</summary>
-        public Color LabelColor { get { return labelColor ?? new Color(36, 36, 36); } set { labelColor = value; } }
-        private Color? labelColor;
+        public Color LabelColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Size of the label, in pixels.</summary>
@@ -91,15 +90,6 @@ namespace AtlasPlot.Controls
 
         /// <summary>A copy to change without touching this one.</summary>
         public ToggleStyle Clone() { return (ToggleStyle)MemberwiseClone(); }
-
-        /// <summary>This style in a figure with <paramref name="theme"/> (or null): the label nobody gave a color is the theme's.</summary>
-        internal ToggleStyle In(Theme theme)
-        {
-            if (theme == null || labelColor.HasValue) return this;
-            ToggleStyle s = Clone();
-            s.labelColor = theme.Text;
-            return s;
-        }
 
         /// <summary>The default look on a light background (<see cref="Fluent"/>).</summary>
         public static ToggleStyle Light() { return Fluent(); }
@@ -307,7 +297,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            ToggleStyle s = Style.In(AppliedTheme);
+            ToggleStyle s = Style;
             double p = KnobPosition;
             bool hover = IsPointerOver && IsEnabled && !options.Vector;
             float h = s.Height;

@@ -324,7 +324,25 @@ there when the view grows, and one held by both edges of a direction stretches b
 ## The inspector
 
 The box at the top of the properties shows those whose name has the text typed; **Set only** shows those the designer
-file sets. A property set, that has a default, has a small button that puts it back: it is no longer written.
+file sets; **A-Z** lists them by name, with no groups. A property set, that has a default, has a small button that puts
+it back: it is no longer written. A color is chosen in a color picker (written when its panel closes), a margin or a
+padding in four boxes (left, top, right, bottom), a font among those of the system. The line under the properties tells
+what the one under the mouse is: its type, its description, its value in the file.
+
+## Several controls
+
+With several selected, the right-click menu lines them up with the one selected first (**Align**: left, center, right,
+top, middle, bottom), gives them its width, height or both (**Make same size**), and spaces three or more of one canvas
+evenly (**Space evenly**). In a canvas they move; in another panel they take that alignment (`HorizontalAlignment`,
+`VerticalAlignment`).
+
+## Tab order, the status bar, locked controls
+
+**Page > Tab order** shows the turn of each control that takes the keyboard (`TabIndex`) in a badge; clicking them in
+order gives them 0, 1, 2...; Esc ends it. The status bar tells, after what was done, what is under the mouse (its name,
+type, size and place) and, while a control is dragged or a tool of the toolbox is chosen, where it would go. **Lock** in
+the menu of a control keeps the mouse from moving or sizing it (a padlock shows it); the designer file lists the
+controls locked in a line of its header, `// Locked: a, b`.
 
 ## New views from templates
 

@@ -44,6 +44,10 @@ The first version to be published. Compared with the code of earlier commits:
   one with no event (a text, a tab, a group); a control chosen in the toolbox is placed by a click on the page (Ctrl:
   several; Esc: none); a control moved in a canvas or sized snaps to the edges and middles of the others, with guides
   (Alt: no snapping).
+- The designer lines up several controls (left, center, right, top, middle, bottom), gives them one width or height,
+  and spaces those of a canvas evenly; its inspector has a color picker, four boxes for a margin, the fonts of the
+  system, an A-Z order and a line of help; a mode shows and sets the order of Tab by clicks; the status bar tells what is
+  under the mouse and where a drag would go; controls can be locked (a line of the header of the designer file).
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with
@@ -65,12 +69,6 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
-- `NumericUpDown` can be typed in: a click on the number, or a digit while it has the keyboard, edits it (`BeginEdit`, `CommitEdit`,
-  `CancelEdit`, `IsEditing`). Enter or a click elsewhere keeps it, Escape does not.
-- `TextBox` undoes and redoes what was typed, with Ctrl+Z and Ctrl+Y (`Undo`, `Redo`, `CanUndo`, `CanRedo`).
-- The cell editor of a `DataGrid` has the colors of the grid, and Escape in it keeps the old text (it kept the new one).
-- The presets of `SliderStyle`, `ProgressStyle`, `ToggleStyle` and `RadioStyle` can be read on a dark theme: a color of theirs that
-  was not given (the label, the value, the track) is the theme's. `SliderStyle.Minimal` is in the color of the text by default.
 - The controls look as those of Microsoft Office (Fluent 2) by default, light and dark: `Light()` and `Dark()` of every style and
   `Theme` have its colors, corners and spacing. The switch is `ToggleStyle.Fluent`, the slider `SliderStyle.Fluent`, a tooltip
   is light, and text fields have a line along their bottom

@@ -226,6 +226,8 @@ namespace AtlasPlot.Designer.Ui
         public static IconSource Reload { get { return Icon("<path d='M16 10a6 6 0 1 1-1.8-4.3'/><path d='M16 3.5v3.5h-3.5' stroke='" + Blue + "'/>"); } }
 
         /// <summary>The lines of the layout: a grid in dashes.</summary>
+        public static IconSource TabOrder { get { return Icon("<path d='M2.5 5.5h7M2.5 10h11M2.5 14.5h7'/><path d='M14 12l3 2.5-3 2.5' stroke='" + Blue + "'/>"); } }
+
         public static IconSource LayoutLines { get { return Icon("<rect x='2.5' y='2.5' width='15' height='15' rx='1' stroke-dasharray='2 2'/><path d='M10 2.5v15M2.5 10h15' stroke='" + Blue + "' stroke-dasharray='2 2'/>"); } }
 
         /// <summary>Zoom to fit.</summary>

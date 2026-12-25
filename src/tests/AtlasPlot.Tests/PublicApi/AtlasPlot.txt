@@ -1257,16 +1257,12 @@ AtlasPlot.Controls.NavigationPad.RotationSpeed : Double { get; set; }
 AtlasPlot.Controls.NavigationPad.ZoomSpeed : Double { get; set; }
 AtlasPlot.Controls.NavigationPad.new(AtlasPlot.Axes axes)
 AtlasPlot.Controls.NumericUpDown : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
-AtlasPlot.Controls.NumericUpDown.BeginEdit() : Void
-AtlasPlot.Controls.NumericUpDown.CancelEdit() : Void
-AtlasPlot.Controls.NumericUpDown.CommitEdit() : Void
 AtlasPlot.Controls.NumericUpDown.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.NumericUpDown.DesiredSize : ScottPlot.PixelSize { get; }
 AtlasPlot.Controls.NumericUpDown.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.NumericUpDown.FormatString : String { get; set; }
 AtlasPlot.Controls.NumericUpDown.Increment : Double { get; set; }
 AtlasPlot.Controls.NumericUpDown.InkOverflow : protected override Single { get; }
-AtlasPlot.Controls.NumericUpDown.IsEditing : Boolean { get; }
 AtlasPlot.Controls.NumericUpDown.Label : String { get; set; }
 AtlasPlot.Controls.NumericUpDown.LabelColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.NumericUpDown.Maximum : Double { get; set; }
@@ -1901,8 +1897,6 @@ AtlasPlot.Controls.TextBlock.TextAlignment : AtlasPlot.Controls.TextAlignment { 
 AtlasPlot.Controls.TextBlock.TextTrimming : AtlasPlot.Controls.TextTrimming { get; set; }
 AtlasPlot.Controls.TextBlock.new(String text = null)
 AtlasPlot.Controls.TextBox : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
-AtlasPlot.Controls.TextBox.CanRedo : Boolean { get; }
-AtlasPlot.Controls.TextBox.CanUndo : Boolean { get; }
 AtlasPlot.Controls.TextBox.CaretIndex : Int32 { get; set; }
 AtlasPlot.Controls.TextBox.Clear() : Void
 AtlasPlot.Controls.TextBox.DefaultZIndex : protected override Int32 { get; }
@@ -1917,7 +1911,6 @@ AtlasPlot.Controls.TextBox.Label : String { get; set; }
 AtlasPlot.Controls.TextBox.LabelColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TextBox.MaxLength : Int32 { get; set; }
 AtlasPlot.Controls.TextBox.PlaceholderText : String { get; set; }
-AtlasPlot.Controls.TextBox.Redo() : Void
 AtlasPlot.Controls.TextBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.TextBox.Select(Int32 start, Int32 length) : Void
 AtlasPlot.Controls.TextBox.SelectAll() : Void
@@ -1931,7 +1924,6 @@ AtlasPlot.Controls.TextBox.Text : String { get; set; }
 AtlasPlot.Controls.TextBox.TextChanged : event EventHandler
 AtlasPlot.Controls.TextBox.TextIndentLeft : protected virtual Single { get; }
 AtlasPlot.Controls.TextBox.TextIndentRight : protected virtual Single { get; }
-AtlasPlot.Controls.TextBox.Undo() : Void
 AtlasPlot.Controls.TextBox.new(String label = null, String text = "")
 AtlasPlot.Controls.TextEditSession : sealed class
 AtlasPlot.Controls.TextEditSession.BackgroundColor : ScottPlot.Color { get; }
