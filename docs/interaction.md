@@ -156,13 +156,15 @@ the hit test of their axes, so a 3D object behind another does not get the point
   `TooltipStyle` presets: `Light` (the default), `Dark`, `Frosted`.
 - `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
   move the range), in a `SliderStyle`. `NumericUpDown` steps a number with its arrows, the wheel, the arrow keys or a
-  sideways drag (`ValueChanged`).
+  sideways drag (`ValueChanged`); a click on the number, or typing, edits it: Enter keeps it, Escape does not (`BeginEdit`, `CommitEdit`,
+  `CancelEdit`, `IsEditing`).
 - `TextBox` is a one-line text field. In a control (WinForms, Avalonia, the browser) the system edits it: while it
   has the keyboard, a borderless native text box sits over its text in its font and colors, so selection, input
   methods, the clipboard and a phone's keyboard behave as everywhere else (`FigureHost.TextEditStarted`,
   `TextEditSession`); the figure draws the field's box and focus ring. Without a control (an image, a test) the
   field edits itself: caret, selection, Backspace, Delete, the arrows, Home, End, Ctrl+A. `TextChanged`, and
-  `Submitted` on Enter; a click elsewhere or Escape ends the editing.
+  `Submitted` on Enter; a click elsewhere or Escape ends the editing. Ctrl+Z and Ctrl+Y undo and redo what was typed (`Undo`,
+  `Redo`; the native box has the system's).
 - `ColorPicker` shows a color and opens a panel with a saturation and brightness square, a hue bar, an opacity bar
   and swatches (`ColorChanged`, live while dragging).
 - `ColorView` is the chooser itself, as an element that stays in place (`PreferredSize`, `ColorChanged`): a figure

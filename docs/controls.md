@@ -62,7 +62,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
 | `Knob` | a rotary value | `Minimum`, `Maximum`, `Value`, `DefaultValue` | `ValueChanged` | knob, dial |
-| `NumericUpDown` | a number with arrows up and down | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
+| `NumericUpDown` | a number with arrows up and down, or typed | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
 | `TextBox` | a line of text (edited by the system's text box) | `Text`, `PlaceholderText`, `MaxLength`, `SelectionStart`, `SelectionEnd` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
 | `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `TextWrapping`, `AppendLine`, `MaxLineCount`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
 | `AutoCompleteBox` | a text field with suggestions | `ItemsSource`, `SuggestionProvider` | `SelectionChanged` | AutoCompleteBox, `<datalist>` |

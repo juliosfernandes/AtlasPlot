@@ -31,15 +31,18 @@ namespace AtlasPlot.Controls
         /// <summary>Thickness of the track, in pixels.</summary>
         public float TrackThickness { get; set; } = 4;
         /// <summary>The track beyond the value.</summary>
-        public Color TrackColor { get; set; } = new Color(224, 224, 224);
+        public Color TrackColor { get { return trackColor ?? new Color(224, 224, 224); } set { trackColor = value; } }
+        private Color? trackColor;
         /// <summary>The track up to the value.</summary>
-        public Color FillColor { get; set; } = new Color(15, 108, 189);
+        public Color FillColor { get { return fillColor ?? (isInk ? new Color(36, 36, 36) : new Color(15, 108, 189)); } set { fillColor = value; } }
+        private Color? fillColor;
         /// <summary>Shape of the thumb.</summary>
         public ThumbShape ThumbShape { get; set; } = ThumbShape.Circle;
         /// <summary>Size of the thumb (its diameter; its height for a bar).</summary>
         public float ThumbSize { get; set; } = 20;
         /// <summary>Inside of the thumb.</summary>
-        public Color ThumbColor { get; set; } = new Color(15, 108, 189);
+        public Color ThumbColor { get { return thumbColor ?? (isInk ? new Color(36, 36, 36) : new Color(15, 108, 189)); } set { thumbColor = value; } }
+        private Color? thumbColor;
         /// <summary>Ring of the thumb (transparent: none).</summary>
         public Color ThumbBorderColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Width of the ring.</summary>
@@ -55,11 +58,14 @@ namespace AtlasPlot.Controls
         /// <summary>How much the thumb grows under the mouse and while dragged.</summary>
         public float HoverGrowth { get; set; } = 1;
         /// <summary>Tick marks (see <see cref="Slider.TickFrequency"/>).</summary>
-        public Color TickColor { get; set; } = new Color(189, 189, 189);
+        public Color TickColor { get { return tickColor ?? new Color(189, 189, 189); } set { tickColor = value; } }
+        private Color? tickColor;
         /// <summary>The label.</summary>
-        public Color LabelColor { get; set; } = new Color(36, 36, 36);
+        public Color LabelColor { get { return labelColor ?? new Color(36, 36, 36); } set { labelColor = value; } }
+        private Color? labelColor;
         /// <summary>The value text.</summary>
-        public Color ValueColor { get; set; } = new Color(66, 66, 66);
+        public Color ValueColor { get { return valueColor ?? new Color(66, 66, 66); } set { valueColor = value; } }
+        private Color? valueColor;
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -69,6 +75,23 @@ namespace AtlasPlot.Controls
 
         /// <summary>A copy to change without touching this one.</summary>
         public SliderStyle Clone() { return (SliderStyle)MemberwiseClone(); }
+
+        // the fill and the thumb are the color of the text, unless they are set (Minimal)
+        private bool isInk;
+
+        /// <summary>This style in a figure with <paramref name="theme"/> (or null): the colors nobody set are the theme's.</summary>
+        internal SliderStyle In(Theme theme)
+        {
+            if (theme == null || (trackColor.HasValue && fillColor.HasValue && thumbColor.HasValue && tickColor.HasValue && labelColor.HasValue && valueColor.HasValue)) return this;
+            SliderStyle s = Clone();
+            s.trackColor = trackColor ?? theme.Border;
+            s.fillColor = fillColor ?? (isInk ? theme.Text : theme.Accent);
+            s.thumbColor = thumbColor ?? (isInk ? theme.Text : theme.Accent);
+            s.tickColor = tickColor ?? (theme.IsDark ? new Color(117, 117, 117) : TickColor);
+            s.labelColor = labelColor ?? theme.Text;
+            s.valueColor = valueColor ?? theme.MutedText;
+            return s;
+        }
 
         /// <summary>The default look on a light background (<see cref="Modern"/>).</summary>
         public static SliderStyle Light() { return Fluent(); }
@@ -102,13 +125,12 @@ namespace AtlasPlot.Controls
             };
         }
 
-        /// <summary>A thin track and a small thumb.</summary>
+        /// <summary>A thin track and a small thumb, in <paramref name="color"/> (default: the color of the text).</summary>
         public static SliderStyle Minimal(Color? color = null)
         {
-            Color c = color ?? new Color(36, 36, 36);
             return new SliderStyle
             {
-                TrackThickness = 2, FillColor = c, ThumbSize = 12, ThumbColor = c, ThumbBorderColor = Colors.Transparent, ThumbOutlineColor = Colors.Transparent,
+                isInk = true, fillColor = color, thumbColor = color, TrackThickness = 2, ThumbSize = 12, ThumbBorderColor = Colors.Transparent, ThumbOutlineColor = Colors.Transparent,
                 ShadowColor = Colors.Transparent, HaloColor = Colors.Transparent, HoverGrowth = 3,
             };
         }
@@ -351,7 +373,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            SliderStyle s = Style;
+            SliderStyle s = Style.In(AppliedTheme);
             Layout(rect);
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, (byte)(255 * s.DisabledOpacity)) });
             float f = (float)Fraction;

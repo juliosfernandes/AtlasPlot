@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Skia;
@@ -11,7 +12,9 @@ namespace AtlasPlot.Controls
 {
     /// <summary>
     /// A number with an arrow up and one down, drawn in the figure. The arrows step it by <see cref="Increment"/>; the wheel and
-    /// the Up and Down keys too, while the mouse is over it; dragging the number sideways changes it continuously.
+    /// the Up and Down keys too, while the mouse is over it; dragging the number sideways changes it continuously. A click on
+    /// the number, or typing while it has the keyboard, edits it as a text: Enter or a click elsewhere keeps what was typed, if it is
+    /// a number, and Escape does not. The decimal separator is the current culture's or a point.
     /// <see cref="ValueChanged"/> tells when it changes. Its look is a <see cref="ControlStyle"/>.
     /// </summary>
     public class NumericUpDown : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
@@ -37,6 +40,8 @@ namespace AtlasPlot.Controls
         private Pixel pressPixel;
         private double pressValue;
         private bool dragged;
+        private InPlaceEditor editor;
+        private string editedText;   // what the editor began with
 
         /// <summary>A box labeled <paramref name="label"/> holding <paramref name="value"/>.</summary>
         public NumericUpDown(string label = null, double value = 0, double minimum = double.NegativeInfinity, double maximum = double.PositiveInfinity, double step = 1)
@@ -93,6 +98,89 @@ namespace AtlasPlot.Controls
             }
         }
 
+        /// <summary>True while the number is being typed.</summary>
+        public bool IsEditing { get { return editor != null; } }
+
+        /// <summary>Starts editing the number as a text, all of it selected.</summary>
+        public void BeginEdit() { BeginEdit(null); }
+
+        /// <summary>Ends the editing and takes the number typed; what is not a number leaves the value as it was.</summary>
+        public void CommitEdit() { EndEdit(true); }
+
+        /// <summary>Ends the editing and keeps the value.</summary>
+        public void CancelEdit() { EndEdit(false); }
+
+        private void BeginEdit(string typed)
+        {
+            if (Figure == null || !IsEnabled || editor != null) return;
+            ControlStyle look = Style.Clone();
+            look.CornerRadius = 0;
+            editedText = EditText;
+            var field = new InPlaceEditor(this, typed ?? editedText, false) { Style = look };
+            field.Submitted += (s, e) => EndEdit(true);
+            field.LostFocus += (s, e) => EndEdit(true);
+            field.Cancelled += (s, e) => EndEdit(false);
+            field.Step = StepTyped;
+            editor = field;
+            Figure.Add(field, new InPlaceEditor.PartPlacement(this, NumberRect));
+            Figure.Layout(Figure.Input.Width, Figure.Input.Height);
+            field.Focus();
+            if (typed == null) field.SelectAll(); else field.CaretIndex = typed.Length;
+            Invalidate();
+        }
+
+        private void EndEdit(bool keep)
+        {
+            InPlaceEditor field = editor;
+            if (field == null) return;
+            editor = null;
+            if (field.IsFocused) { field.Unfocus(); Focus(); }   // Enter, Escape: the keyboard goes back to the control
+            if (field.Figure != null) field.Figure.Remove(field);
+            Invalidate();
+            double typed;
+            if (keep && field.Text != editedText && TryRead(field.Text, out typed)) Value = typed;
+        }
+
+        // ↑ and ↓ while the number is typed: a step from what is there
+        private void StepTyped(int direction)
+        {
+            EndEdit(true);
+            Value += direction * Increment;
+            BeginEdit();   // a new field: a native box shows the text it began with
+        }
+
+        private bool ShowsPercent { get { return FormatString != null && (FormatString.IndexOf('%') >= 0 || FormatString.StartsWith("P", StringComparison.OrdinalIgnoreCase)); } }
+
+        // the number to edit: all its digits, as the culture writes them, without the unit
+        private string EditText { get { return (ShowsPercent ? value * 100 : value).ToString("G12", CultureInfo.CurrentCulture); } }
+
+        private bool TryRead(string text, out double number)
+        {
+            text = text.Trim();
+            string end = (Unit ?? "").Trim();
+            if (end.Length > 0 && text.EndsWith(end, StringComparison.CurrentCultureIgnoreCase)) text = text.Substring(0, text.Length - end.Length).Trim();
+            if (ShowsPercent) text = text.TrimEnd('%', ' ');
+            // a point is a decimal point in every culture, before it is one that groups digits
+            bool read = double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out number)
+                || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)
+                || double.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out number);
+            if (ShowsPercent) number /= 100;
+            return read && !double.IsNaN(number) && !double.IsInfinity(number);
+        }
+
+        private float TextInset { get { return Math.Min(Style.PaddingX, 10); } }
+
+        // where the number is edited: the box without its arrows, its text over the number drawn
+        private PixelRect NumberRect(PixelRect rect)
+        {
+            SKRect box = Box(rect);
+            float left = box.Left + TextInset - Style.PaddingX * 0.75f;
+            return new PixelRect(left, Math.Max(left + 1, box.Right - ButtonWidth(box)), box.Bottom, box.Top);
+        }
+
+        /// <summary>Where a tap edits the number, in figure pixels.</summary>
+        internal PixelRect EditRect { get { return NumberRect(LastRect); } }
+
         private double Clamp(double v)
         {
             if (double.IsNaN(v)) v = 0;
@@ -138,8 +226,13 @@ namespace AtlasPlot.Controls
                     return InputResult.Primary;
                 }
                 if (pressed == -2) return InputResult.None;
-                if (pressed != 0 && PartAt(button.Pixel) == pressed) Value += pressed * Increment;
+                int part = pressed;
                 pressed = -2;
+                if (PartAt(button.Pixel) == part)
+                {
+                    if (part != 0) Value += part * Increment;
+                    else if (!dragged) BeginEdit();
+                }
                 return InputResult.Done;
             }
             if (pressed != -2)
@@ -155,7 +248,10 @@ namespace AtlasPlot.Controls
             }
             if (action is MouseWheelUp) { Value += Increment; return InputResult.Done; }
             if (action is MouseWheelDown) { Value -= Increment; return InputResult.Done; }
+            var typed = action as TextInput;
+            if (typed != null && typed.Text.Length > 0 && StartsNumber(typed.Text[0])) { BeginEdit(typed.Text); return InputResult.Done; }
             var key = action as KeyDown;
+            if (key != null && key.Key.Name.Length == 1 && StartsNumber(key.Key.Name[0])) return InputResult.Consumed;   // its text comes next: no shortcut of the figure
             if (key != null && (key.Key.Equals(Key.Up) || key.Key.Equals(Key.Right))) { Value += Increment; return InputResult.Done; }
             if (key != null && (key.Key.Equals(Key.Down) || key.Key.Equals(Key.Left))) { Value -= Increment; return InputResult.Done; }
             if (mouse is MouseMove)
@@ -167,6 +263,11 @@ namespace AtlasPlot.Controls
                 return InputResult.Consumed;
             }
             return InputResult.None;
+        }
+
+        private static bool StartsNumber(char c)
+        {
+            return char.IsDigit(c) || c == '-' || c == '.' || CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator.IndexOf(c) >= 0;
         }
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { }
@@ -181,7 +282,8 @@ namespace AtlasPlot.Controls
             if (!string.IsNullOrEmpty(Label))
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, IsEnabled ? LabelColor : s.DisabledTextColor))
                     ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, box.MidY, text);
-            ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s, IsEnabled ? ControlState.Normal : ControlState.Disabled);
+            ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s, IsEnabled ? ControlState.Normal : ControlState.Disabled,
+                editor != null && !options.Vector ? editor.FocusColor : (Color?)null);
 
             float b = ButtonWidth(box);
             Color ink = IsEnabled ? s.TextColor : s.DisabledTextColor;
@@ -203,13 +305,13 @@ namespace AtlasPlot.Controls
                     canvas.DrawPath(arrow, stroke);
                 }
             }
+            if (editor != null) return;   // its field shows the number
             string shown = value.ToString(FormatString) + (Unit ?? "");
-            float left = Math.Min(s.PaddingX, 10);
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, ink))
             {
                 canvas.Save();
                 canvas.ClipRect(new SKRect(box.Left + 1, box.Top, box.Right - b, box.Bottom));
-                ControlPainter.DrawTextMiddle(canvas, shown, box.Left + left, box.MidY, text);
+                ControlPainter.DrawTextMiddle(canvas, shown, box.Left + TextInset, box.MidY, text);
                 canvas.Restore();
             }
         }

@@ -50,7 +50,8 @@ Plots and controls that share one canvas do things that are hard to get from a p
 
 It is made for scientific and technical tools: measurement and data viewers, instrument panels, front ends of
 simulations, laboratory software, also on .NET Framework 4.6.1. It is not the right choice for business forms or
-document editors, nor for an application that must work with screen readers: they do not see the controls of a figure.
+document editors. Screen readers are told what each control and axes is, its name and its value
+([Controls](docs/controls.md#what-every-control-has)).
 
 The controls that Avalonia has too are called as there, with the same properties and events, so a user interface can
 move between the two ([Moving to Avalonia](docs/controls.md#moving-to-avalonia)).
