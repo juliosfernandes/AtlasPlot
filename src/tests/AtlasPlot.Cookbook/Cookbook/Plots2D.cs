@@ -20,6 +20,38 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.YLabel("amplitude");
         }
 
+        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
+        public static void DefaultColors(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var palette = new AtlasPalette();   // what axes.Plot.Add.Palette starts with
+            double[] t = SampleData.Linspace(0, 10, 200);
+            for (int i = 0; i < 12; i++)
+            {
+                double damping = 0.08 + 0.06 * i;
+                var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
+                line.LineWidth = 2;
+                line.LinePattern = palette.GetLinePattern(i);
+                line.LegendText = "series " + (i + 1);
+            }
+            axes.Plot.ShowLegend(ScottPlot.Edge.Right);
+        }
+
+        [Recipe("The default colors on a dark theme", "A dark theme gives AtlasPalette its dark version, with white in place of black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).")]
+        public static void DefaultColorsDark(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] t = SampleData.Linspace(0, 10, 200);
+            foreach (double damping in new[] { 0.1, 0.25, 0.6 })
+            {
+                var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
+                line.LineWidth = 2;
+                line.LegendText = "damping " + damping.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            axes.Plot.ShowLegend(ScottPlot.Alignment.LowerRight);
+            figure.Theme = Theme.Dark();
+        }
+
         [Recipe("Bars", "Add.Bars takes the heights; a manual tick generator puts names under them. The lower margin of zero stands the bars on the axis.")]
         public static void Bars(Figure figure)
         {

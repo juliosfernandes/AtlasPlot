@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # 2D plots
 
@@ -7,14 +7,14 @@ The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, ba
 Recipes on this page:
 
 - [Lines with a legend](#2d-plots-lines)
+- [The default colors](#2d-plots-default-colors)
+- [The default colors on a dark theme](#2d-plots-default-colors-dark)
 - [Bars](#2d-plots-bars)
 - [Histogram](#2d-plots-histogram)
 - [Heatmap with a colorbar](#2d-plots-heatmap)
 - [Error bars](#2d-plots-error-bars)
 - [Dates on the X axis](#2d-plots-dates)
-- [Logarithmic axes](#2d-plots-logarithmic)
-- [A linear and a logarithmic Y axis](#2d-plots-linear-and-logarithmic)
-- [When a plottable fails](#2d-plots-render-failed)
+- [Logarithmic axis](#2d-plots-logarithmic)
 - [A scatter of many points](#2d-plots-many-points)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -39,6 +39,54 @@ envelope.LinePattern = ScottPlot.LinePattern.Dashed;
 axes.Plot.ShowLegend(ScottPlot.Alignment.UpperRight);
 axes.Plot.XLabel("time [s]");
 axes.Plot.YLabel("amplitude");
+```
+
+<a id="2d-plots-default-colors"></a>
+
+## The default colors
+
+New series take the colors of AtlasPalette in turn: black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.
+
+<img src="../images/cookbook/2d-plots-default-colors.png" alt="The default colors">
+
+<sub>[PNG](../images/cookbook/2d-plots-default-colors.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColors`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+var palette = new AtlasPalette();   // what axes.Plot.Add.Palette starts with
+double[] t = SampleData.Linspace(0, 10, 200);
+for (int i = 0; i < 12; i++)
+{
+    double damping = 0.08 + 0.06 * i;
+    var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
+    line.LineWidth = 2;
+    line.LinePattern = palette.GetLinePattern(i);
+    line.LegendText = "series " + (i + 1);
+}
+axes.Plot.ShowLegend(ScottPlot.Edge.Right);
+```
+
+<a id="2d-plots-default-colors-dark"></a>
+
+## The default colors on a dark theme
+
+A dark theme gives AtlasPalette its dark version, with white in place of black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).
+
+<img src="../images/cookbook/2d-plots-default-colors-dark.png" alt="The default colors on a dark theme">
+
+<sub>[PNG](../images/cookbook/2d-plots-default-colors-dark.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColorsDark`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+double[] t = SampleData.Linspace(0, 10, 200);
+foreach (double damping in new[] { 0.1, 0.25, 0.6 })
+{
+    var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
+    line.LineWidth = 2;
+    line.LegendText = "damping " + damping.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+axes.Plot.ShowLegend(ScottPlot.Alignment.LowerRight);
+figure.Theme = Theme.Dark();
 ```
 
 <a id="2d-plots-bars"></a>
@@ -150,65 +198,27 @@ axes.Plot.Axes.DateTimeTicksBottom();
 
 <a id="2d-plots-logarithmic"></a>
 
-## Logarithmic axes
+## Logarithmic axis
 
-XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.
+ScottPlot plots the logarithms of the values: take Math.Log10 of the data, and label the ticks with the powers they stand for. LogMinorTickGenerator spaces the minor grid as a logarithmic scale.
 
-<img src="../images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axes">
+<img src="../images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axis">
 
-<sub>[PNG](../images/cookbook/2d-plots-logarithmic.png) · [SVG](../images/cookbook/2d-plots-logarithmic.svg) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
+<sub>[PNG](../images/cookbook/2d-plots-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-double[] f = Array.ConvertAll(SampleData.Linspace(-1, 4, 200), e => Math.Pow(10, e));
-axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => 100 / Math.Sqrt(1 + x * x / 1600))).LineWidth = 2;
+double[] f = SampleData.Linspace(0, 100, 200);
+axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => Math.Log10(1000 / (1 + x * x))));
 
-axes.XScale = AxisScaleType.Log10;
-axes.YScale = AxisScaleType.Log10;
+axes.Plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic
+{
+    MinorTickGenerator = new ScottPlot.TickGenerators.LogMinorTickGenerator(),
+    IntegerTicksOnly = true,
+    LabelFormatter = y => Math.Pow(10, y).ToString("G4", System.Globalization.CultureInfo.InvariantCulture),
+};
 axes.Plot.XLabel("frequency [Hz]");
 axes.Plot.YLabel("gain");
-```
-
-<a id="2d-plots-linear-and-logarithmic"></a>
-
-## A linear and a logarithmic Y axis
-
-SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.
-
-<img src="../images/cookbook/2d-plots-linear-and-logarithmic.png" alt="A linear and a logarithmic Y axis">
-
-<sub>[PNG](../images/cookbook/2d-plots-linear-and-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.LinearAndLogarithmic`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-double[] t = SampleData.Linspace(0, 10, 100);
-ScottPlot.Plottables.Scatter temperature = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 80 - 60 * Math.Exp(-x / 3)));
-ScottPlot.Plottables.Scatter count = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 10 * Math.Exp(x)));
-
-count.Axes.YAxis = axes.Plot.Axes.Right;
-axes.SetScale(axes.Plot.Axes.Right, AxisScaleType.Log10);
-axes.Plot.XLabel("time [h]");
-axes.Plot.Axes.Left.Label.Text = "temperature [°C]";
-axes.Plot.Axes.Right.Label.Text = "cells per ml";
-```
-
-<a id="2d-plots-render-failed"></a>
-
-## When a plottable fails
-
-A plottable (or an element) that throws while it is drawn is left out, with a note in its place, and the rest of the figure is drawn. RenderFailed tells which one and why, once for each error. Without a handler, saving the figure throws the error instead, so no file is missing something unnoticed.
-
-<img src="../images/cookbook/2d-plots-render-failed.png" alt="When a plottable fails">
-
-<sub>[PNG](../images/cookbook/2d-plots-render-failed.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.RenderFailed`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 3));
-axes.Plot.Add.Function(x => { throw new InvalidOperationException("the sensor is off"); });
-axes.Plot.Axes.SetLimits(0, 100, -4, 4);
-
-figure.RenderFailed += (s, e) => Console.WriteLine(e.Plottable + " not drawn: " + e.Exception.Message);
 ```
 
 <a id="2d-plots-many-points"></a>
@@ -227,7 +237,7 @@ double[] xs = SampleData.RandomNormal(1, 300000), noise = SampleData.RandomNorma
 var ys = new double[xs.Length];
 for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(2 * xs[i]) + 0.3 * noise[i];
 
-Scatter2D cloud = axes.Plot.Add.Scatter2D(xs, ys);
+Scatter2D cloud = axes.AddScatter2D(xs, ys);
 cloud.MarkerSize = 2;
 ```
 

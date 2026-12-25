@@ -14,6 +14,8 @@ The first version to be published. Compared with the code of earlier commits:
 - Screen readers: every control and axes tells what it is, its name and its value, in Windows Forms, the native window, Avalonia
   and the browser. `AutomationProperties` and `AutomationPeer`.
 - `axes.Plot.Add.Scatter2D` and `Add.Button2D`: AtlasPlot's 2D plottables are added as ScottPlot's.
+- `AtlasPalette`, the colors new series take, which follow the theme.
+- `AtlasPlot.Designer`, a program to design views, which reads and writes their `.Designer.cs`.
 - Contours, isosurfaces, slices, bars and vector fields in 3D; date axes in 3D.
 
 ### Changed

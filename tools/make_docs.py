@@ -40,6 +40,7 @@ PAGES = [
     ('plottables.md', 'Plottables'),
     ('interaction.md', 'Interaction'),
     ('controls.md', 'Controls'),
+    ('designer.md', 'Designer'),
     ('colors-and-themes.md', 'Colors & themes'),
     ('rendering.md', 'Rendering & export'),
     ('architecture.md', 'Architecture'),

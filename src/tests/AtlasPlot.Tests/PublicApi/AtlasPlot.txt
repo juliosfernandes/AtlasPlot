@@ -160,6 +160,14 @@ AtlasPlot.Animations.TransformPose.Rotation : System.Numerics.Quaternion { get; 
 AtlasPlot.Animations.TransformPose.Scale : System.Numerics.Vector3 { get; }
 AtlasPlot.Animations.TransformPose.Translation : AtlasPlot.Coordinates3D { get; }
 AtlasPlot.Animations.TransformPose.new(AtlasPlot.Coordinates3D translation, System.Numerics.Quaternion rotation, System.Numerics.Vector3? scale = null)
+AtlasPlot.AtlasPalette : sealed class ScottPlot.IPalette
+AtlasPlot.AtlasPalette.Colors : ScottPlot.Color[] { get; }
+AtlasPlot.AtlasPalette.Description : String { get; }
+AtlasPlot.AtlasPalette.GetColor(Int32 index) : ScottPlot.Color
+AtlasPlot.AtlasPalette.GetLinePattern(Int32 index) : ScottPlot.LinePattern
+AtlasPlot.AtlasPalette.IsDark : Boolean { get; }
+AtlasPlot.AtlasPalette.Name : String { get; }
+AtlasPlot.AtlasPalette.new(Boolean isDark = False)
 AtlasPlot.Automation.AutomationControlType : enum
 AtlasPlot.Automation.AutomationControlType.Button = 1
 AtlasPlot.Automation.AutomationControlType.Calendar = 2
@@ -829,12 +837,15 @@ AtlasPlot.Controls.FigureInspector : class AtlasPlot.Controls.Panel
 AtlasPlot.Controls.FigureInspector.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
 AtlasPlot.Controls.FigureInspector.Changed : event EventHandler
 AtlasPlot.Controls.FigureInspector.CreateFigure(AtlasPlot.Figure target) : static AtlasPlot.Figure
+AtlasPlot.Controls.FigureInspector.EditorRequested : event EventHandler<AtlasPlot.Controls.InspectorEditorEventArgs>
+AtlasPlot.Controls.FigureInspector.IsTreeVisible : Boolean { get; set; }
 AtlasPlot.Controls.FigureInspector.Measure() : protected override ScottPlot.PixelSize
 AtlasPlot.Controls.FigureInspector.Rebuild() : Void
 AtlasPlot.Controls.FigureInspector.RefreshValues() : Void
-AtlasPlot.Controls.FigureInspector.SelectedObject : Object { get; }
+AtlasPlot.Controls.FigureInspector.SelectedObject : Object { get; set; }
 AtlasPlot.Controls.FigureInspector.Target : AtlasPlot.Figure { get; set; }
 AtlasPlot.Controls.FigureInspector.TreeShare : Single { get; set; }
+AtlasPlot.Controls.FigureInspector.ValueChanged : event EventHandler<AtlasPlot.Controls.InspectorValueChangedEventArgs>
 AtlasPlot.Controls.FigureInspector.new(AtlasPlot.Figure target = null)
 AtlasPlot.Controls.FigurePresenter : class AtlasPlot.Controls.Control, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.FigurePresenter.Content : AtlasPlot.Figure { get; }
@@ -1006,6 +1017,19 @@ AtlasPlot.Controls.HoverPanel.new(String title = null, AtlasPlot.Controls.PanelI
 AtlasPlot.Controls.IValueConverter : interface
 AtlasPlot.Controls.IValueConverter.Convert(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
 AtlasPlot.Controls.IValueConverter.ConvertBack(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
+AtlasPlot.Controls.InspectorEditorEventArgs : class EventArgs
+AtlasPlot.Controls.InspectorEditorEventArgs.CanWrite : Boolean { get; }
+AtlasPlot.Controls.InspectorEditorEventArgs.Editor : AtlasPlot.FigureElement { get; set; }
+AtlasPlot.Controls.InspectorEditorEventArgs.IsHidden : Boolean { get; set; }
+AtlasPlot.Controls.InspectorEditorEventArgs.PropertyName : String { get; }
+AtlasPlot.Controls.InspectorEditorEventArgs.PropertyType : Type { get; }
+AtlasPlot.Controls.InspectorEditorEventArgs.Target : Object { get; }
+AtlasPlot.Controls.InspectorEditorEventArgs.new(Object target, String propertyName, Type propertyType, Boolean canWrite)
+AtlasPlot.Controls.InspectorValueChangedEventArgs : class EventArgs
+AtlasPlot.Controls.InspectorValueChangedEventArgs.PropertyName : String { get; }
+AtlasPlot.Controls.InspectorValueChangedEventArgs.Target : Object { get; }
+AtlasPlot.Controls.InspectorValueChangedEventArgs.Value : Object { get; }
+AtlasPlot.Controls.InspectorValueChangedEventArgs.new(Object target, String propertyName, Object value)
 AtlasPlot.Controls.ItemDropLocation : sealed class
 AtlasPlot.Controls.ItemDropLocation.Index : Int32 { get; }
 AtlasPlot.Controls.ItemDropLocation.Item : AtlasPlot.Controls.ViewItem { get; }
@@ -3290,6 +3314,7 @@ AtlasPlot.Plot3D.PlottableAdder.Cylinder(AtlasPlot.Coordinates3D baseCenter, Dou
 AtlasPlot.Plot3D.PlottableAdder.Expression(String expression, Double xMin, Double xMax, Double yMin, Double yMax, Int32 resolution = 80) : AtlasPlot.Plot3D.Plottables.ExpressionSurface3D
 AtlasPlot.Plot3D.PlottableAdder.Function(Func<Double, Double, Double> f, Double xMin, Double xMax, Double yMin, Double yMax, Int32 nx = 60, Int32 ny = 60) : AtlasPlot.Plot3D.Plottables.Surface3D
 AtlasPlot.Plot3D.PlottableAdder.GetNextColor() : ScottPlot.Color
+AtlasPlot.Plot3D.PlottableAdder.GetNextSolidColor() : ScottPlot.Color
 AtlasPlot.Plot3D.PlottableAdder.Isosurface(Double[] xs, Double[] ys, Double[] zs, Double[,,] values, Double level, ScottPlot.Color? color = null) : AtlasPlot.Plot3D.Plottables.Isosurface3D
 AtlasPlot.Plot3D.PlottableAdder.Palette : ScottPlot.IPalette { get; set; }
 AtlasPlot.Plot3D.PlottableAdder.ParametricSurface(Double[,] xs, Double[,] ys, Double[,] zs) : AtlasPlot.Plot3D.Plottables.ParametricSurface3D
