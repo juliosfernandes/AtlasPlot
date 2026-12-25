@@ -10,7 +10,13 @@
   AtlasPlot.sln (they need the dotnet SDK; the Blazor demo also the `wasm-tools-net8` workload). They pick up their
   files themselves.
 - What computes has unit tests: `dotnet test src/tests/AtlasPlot.Tests` (triangulation, ticks, expressions, coordinates, hit
-  tests, contours, volumes). A fixed bug or a new algorithm comes with a test.
+  tests, contours, volumes, logarithmic axes) and what must not break: bad data, code that throws, other threads, bindings of
+  controls that went (`RobustnessTests`), what a screen reader is told. A fixed bug or a new algorithm comes with a test. The
+  CI prints how much of the code the tests run.
+- The public API is written down in `src/tests/AtlasPlot.Tests/PublicApi`: a change to it fails a test until the file changes too.
+  When it is meant, run `ATLASPLOT_UPDATE_API=1 dotnet test src/tests/AtlasPlot.Tests` and look at the difference: a line that
+  goes breaks the programs that use it. What only the library uses is `internal`.
+- What a user of the library notices goes in `CHANGELOG.md`, under "Unreleased".
 - Rendering speed: `dotnet run -c Release --project src/tests/AtlasPlot.Benchmark` prints the milliseconds per frame
   of a few recipes while a 3D view turns or an animation plays, per element and per stage of a 3D axes (the CI prints
   it too, and the browser's frame rate in the Blazor smoke test). Check it before and after a change to the renderer.
@@ -62,5 +68,6 @@ next to it.
 
 A tag `v<version>` on main (`v0.1.0`, `v0.2.0-preview.1`) publishes the packages to nuget.org: `release.yml` builds them,
 draws a figure with each in a new program and pushes them, with nuget.org's trusted publishing instead of a stored key. A
-published version cannot be replaced or deleted, only unlisted. To try the packages without publishing, on Windows after a
+published version cannot be replaced or deleted, only unlisted. Give the section "Unreleased" of `CHANGELOG.md` the version
+first. To try the packages without publishing, on Windows after a
 Release build of the solution: `nuget/pack.ps1 -Version 0.0.0-test`, then `nuget/test.ps1 -Version 0.0.0-test`.

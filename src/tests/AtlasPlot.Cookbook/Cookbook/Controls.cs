@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AtlasPlot.Automation;
 using AtlasPlot.Icons;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
@@ -1000,6 +1001,19 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
             Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
+        }
+
+        [Recipe("Names for a screen reader", "A screen reader (Narrator, NVDA, the browser's) is told of every control and axes: what it is, its text or label, its value, and for an axes its title, limits and data. AutomationProperties.SetName names what shows only a picture, and SetHelpText adds a sentence, as in Avalonia. An element of your own describes itself with an AutomationPeer (OnCreateAutomationPeer).")]
+        public static void ScreenReader(Figure figure)
+        {
+            var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
+            var panel = new StackPanel { Spacing = 12, Margin = 40 };
+            panel.Children.Add(play);
+            panel.Children.Add(new Slider("Speed", 0, 10, 4));
+            figure.Content = panel;
+
+            AutomationProperties.SetName(play, "Play");   // it shows only an icon
+            AutomationProperties.SetHelpText(play, "Runs the simulation from the start");
         }
 
         [Recipe("A control of your own", "A control is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.")]

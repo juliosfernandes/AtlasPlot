@@ -73,41 +73,6 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(inspector, new DockPlacement(Dock.Right, 330));
         }
 
-        [Recipe("An inspector of one object", "With IsTreeVisible = false, FigureInspector is the property grid of one object, any object set as its SelectedObject, as in a designer. EditorRequested lets you hide a property or give it an editor of your own (here Content gets a list of words); ValueChanged tells which property the user changed and its value. Here the width of the button was changed in the inspector.")]
-        public static void InspectorOfOneObject(Figure figure)
-        {
-            var button = new Button("Open") { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var log = new TextBlock("Change a property") { Margin = new Thickness(12) };
-            var inspector = new FigureInspector { IsTreeVisible = false, SelectedObject = button };
-            inspector.EditorRequested += (sender, e) =>
-            {
-                if (e.PropertyName != "Content" && e.PropertyName != "Width" && e.PropertyName != "IsEnabled" && e.PropertyName != "Margin") { e.IsHidden = true; return; }
-                if (e.PropertyName != "Content") return;
-                var words = new ComboBox("Open", "Save", "Close") { SelectedIndex = 0 };
-                words.SelectionChanged += (s, a) => { button.Content = words.SelectedItem; log.Text = "Content = " + words.SelectedItem; };
-                e.Editor = words;
-            };
-            inspector.ValueChanged += (sender, e) => log.Text = e.PropertyName + " = " + e.Value;
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,320") };
-            var left = new DockPanel();
-            DockPanel.SetDock(log, Dock.Top);
-            left.Children.Add(log);
-            left.Children.Add(new Border { Child = button });
-            Grid.SetColumn(inspector, 1);
-            grid.Children.Add(left);
-            grid.Children.Add(inspector);
-            figure.Content = grid;
-
-            // the width typed in its box
-            TextBox width = inspector.Children.OfType<ScrollViewer>().SelectMany(v => ((Grid)v.Content).Children).OfType<TextBox>().FirstOrDefault(t => t.ToolTip != null && t.ToolTip.StartsWith("Width", StringComparison.Ordinal));
-            if (width != null)
-            {
-                width.Focus();
-                width.Text = "180";
-                figure.Input.Process(new KeyDown(new Key("Enter")));
-            }
-        }
-
         [Recipe("One theme for the whole figure", "figure.Theme gives the background, the axes and every control their colors and font, those added later too. Start from Theme.Light() or Theme.Dark() and change what you like: Accent, Surface, Text, Border, FontName, FontSize, CornerRadius. What you styled yourself keeps your style, as the red button here.")]
         public static void WholeTheme(Figure figure)
         {

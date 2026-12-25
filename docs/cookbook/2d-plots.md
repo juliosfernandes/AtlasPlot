@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # 2D plots
 
@@ -7,8 +7,6 @@ The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, ba
 Recipes on this page:
 
 - [Lines with a legend](#2d-plots-lines)
-- [The default colors](#2d-plots-default-colors)
-- [The default colors on a dark theme](#2d-plots-default-colors-dark)
 - [Bars](#2d-plots-bars)
 - [Histogram](#2d-plots-histogram)
 - [Heatmap with a colorbar](#2d-plots-heatmap)
@@ -39,54 +37,6 @@ envelope.LinePattern = ScottPlot.LinePattern.Dashed;
 axes.Plot.ShowLegend(ScottPlot.Alignment.UpperRight);
 axes.Plot.XLabel("time [s]");
 axes.Plot.YLabel("amplitude");
-```
-
-<a id="2d-plots-default-colors"></a>
-
-## The default colors
-
-New series take the colors of AtlasPalette in turn: black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.
-
-<img src="../images/cookbook/2d-plots-default-colors.png" alt="The default colors">
-
-<sub>[PNG](../images/cookbook/2d-plots-default-colors.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColors`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-var palette = new AtlasPalette();   // what axes.Plot.Add.Palette starts with
-double[] t = SampleData.Linspace(0, 10, 200);
-for (int i = 0; i < 12; i++)
-{
-    double damping = 0.08 + 0.06 * i;
-    var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
-    line.LineWidth = 2;
-    line.LinePattern = palette.GetLinePattern(i);
-    line.LegendText = "series " + (i + 1);
-}
-axes.Plot.ShowLegend(ScottPlot.Edge.Right);
-```
-
-<a id="2d-plots-default-colors-dark"></a>
-
-## The default colors on a dark theme
-
-A dark theme gives AtlasPalette its dark version, with white in place of black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).
-
-<img src="../images/cookbook/2d-plots-default-colors-dark.png" alt="The default colors on a dark theme">
-
-<sub>[PNG](../images/cookbook/2d-plots-default-colors-dark.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColorsDark`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-double[] t = SampleData.Linspace(0, 10, 200);
-foreach (double damping in new[] { 0.1, 0.25, 0.6 })
-{
-    var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
-    line.LineWidth = 2;
-    line.LegendText = "damping " + damping.ToString(System.Globalization.CultureInfo.InvariantCulture);
-}
-axes.Plot.ShowLegend(ScottPlot.Alignment.LowerRight);
-figure.Theme = Theme.Dark();
 ```
 
 <a id="2d-plots-bars"></a>

@@ -120,6 +120,10 @@ namespace AtlasPlot.Interactivity
             }
         }
 
+        /// <summary>The figure as a screen reader sees it; a control tells the system's readers of its events.</summary>
+        internal Automation.AutomationTree Automation { get { return automation ?? (automation = new Automation.AutomationTree(this)); } }
+        private Automation.AutomationTree automation;
+
         /// <summary>The figure's input processor: bindings, responses, events.</summary>
         internal UserInputProcessor Input { get; private set; }
 
@@ -416,6 +420,7 @@ namespace AtlasPlot.Interactivity
         internal bool Tick()
         {
             if (IsExporting) return false;
+            Automation.Watch();
             bool redraw = false;
             SyncTextEditing();   // a text field focused from code
             lock (Sync) Blink();

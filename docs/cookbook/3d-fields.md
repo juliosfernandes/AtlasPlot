@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # 3D: Contours, volumes, vectors and bars
 
@@ -221,7 +221,7 @@ for (int s = 0; s < 3; s++)
 {
     double[] ys = Array.ConvertAll(xs, x => (double)s);
     Bars3D series = plot.Add.Bars(xs, ys, Array.ConvertAll(xs, x => 2 + s + Math.Sin(x + s) + x * 0.6));
-    series.SolidColor = plot.Add.GetNextSolidColor();
+    series.SolidColor = plot.Add.GetNextColor();
     series.WidthY = 0.5;
     series.LegendText = names[s];
 }

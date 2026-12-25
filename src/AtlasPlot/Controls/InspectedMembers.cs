@@ -14,10 +14,9 @@ namespace AtlasPlot.Controls
         private readonly Func<object> get;
         private readonly Action<object> set;
 
-        private InspectedValue(string name, Type type, int depth, Func<object> get, Action<object> set, string root = null)
+        private InspectedValue(string name, Type type, int depth, Func<object> get, Action<object> set)
         {
             Name = name;
-            Root = root ?? name;
             Type = type;
             Depth = depth;
             this.get = get;
@@ -25,9 +24,6 @@ namespace AtlasPlot.Controls
         }
 
         public string Name { get; private set; }
-
-        /// <summary>The member of the object this value is (or is a part of).</summary>
-        public string Root { get; private set; }
         public Type Type { get; private set; }
 
         /// <summary>0 for a member of the object, 1 for a part of it, 2 for a part of a part.</summary>
@@ -82,7 +78,7 @@ namespace AtlasPlot.Controls
                     Set(whole);
                 };
                 list.Add(new InspectedValue(member.Name, InspectedMembers.TypeOf(member), Depth + 1,
-                    () => { object whole = Get(); return whole == null ? null : InspectedMembers.Get(part, whole); }, CanWrite ? change : null, Root));
+                    () => { object whole = Get(); return whole == null ? null : InspectedMembers.Get(part, whole); }, CanWrite ? change : null));
             }
             return list;
         }

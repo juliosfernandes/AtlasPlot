@@ -78,6 +78,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="FigureForm.cs" />
+    <Compile Include="NativeAccessible.cs" />
     <Compile Include="NativeApplication.cs" />
     <Compile Include="NativeDialogs.cs" />
     <Compile Include="NativeDragDrop.cs" />

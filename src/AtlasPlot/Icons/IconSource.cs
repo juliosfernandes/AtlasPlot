@@ -42,9 +42,6 @@ namespace AtlasPlot.Icons
     /// </summary>
     public abstract class IconSource
     {
-        // an icon may be made (an SVG parsed, an image decoded) before anything is drawn: the native Skia of .NET Framework first
-        static IconSource() { Skia.NativeSkia.EnsureLoaded(); }
-
         /// <summary>Width over height of the picture (1 for a square icon).</summary>
         public abstract float AspectRatio { get; }
 
@@ -255,7 +252,7 @@ namespace AtlasPlot.Icons
     }
 
     /// <summary>An image as an icon.</summary>
-    public sealed class ImageIcon : IconSource
+    internal sealed class ImageIcon : IconSource
     {
         private SKImage disabled;       // the grays of a disabled control, made when first drawn
         private float disabledBlack;
@@ -304,7 +301,7 @@ namespace AtlasPlot.Icons
     }
 
     /// <summary>Code that draws, as an icon.</summary>
-    public sealed class DrawingIcon : IconSource
+    internal sealed class DrawingIcon : IconSource
     {
         private readonly Action<SKCanvas, SKRect, Color> draw;
         private readonly float aspect;

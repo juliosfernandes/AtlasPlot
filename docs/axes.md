@@ -1,4 +1,4 @@
-[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · **Axes** · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · **Axes** · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
 
 # Axes
 
@@ -33,14 +33,18 @@ See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) an
 
 ## Logarithmic axes and dates
 
-A 3D axis has a `Scale`: `axes.Plot.Axes.XAxis.Scale = AxisScaleType.Log10` gives each power of ten the same room. The
-data, the limits and the hit tests stay in the units of the data; values of zero or less are not drawn. For dates, use
-the numbers of `DateTime.ToOADate` and give the axis a `DateTimeAutomatic` tick generator. Recipes:
-[Logarithmic axes](cookbook/3d-axes.md#3d-axes-logarithmic-axes), [Dates on an axis](cookbook/3d-axes.md#3d-axes-date-axis).
+A logarithmic axis gives each power of ten the same room: `axes.XScale = AxisScaleType.Log10` and `axes.YScale` in 2D,
+`axes.Plot.Axes.XAxis.Scale` in 3D. The data, the limits, the mouse and the hit tests stay in the units of the data; values of
+zero or less are not drawn. Recipes: [2D](cookbook/2d-plots.md#2d-plots-logarithmic),
+[a linear and a logarithmic Y axis](cookbook/2d-plots.md#2d-plots-linear-and-logarithmic),
+[3D](cookbook/3d-axes.md#3d-axes-logarithmic-axes).
 
-In 2D, ScottPlot plots the logarithms of the values and labels the ticks with the powers they stand for, and has
-`DateTimeTicksBottom()` for dates. Recipes: [Logarithmic axis](cookbook/2d-plots.md#2d-plots-logarithmic),
-[Dates on the X axis](cookbook/2d-plots.md#2d-plots-dates).
+In 2D, the four axes a plot is made with can be logarithmic, not those added to it. What places each of its points follows the scale
+(scatters, lines, bars, fills, markers, texts, shapes); a heatmap or an image is stretched evenly between its corners. Do not
+take the logarithm of the data yourself as well.
+
+For dates, `axes.Plot.Axes.DateTimeTicksBottom()` in 2D ([recipe](cookbook/2d-plots.md#2d-plots-dates)); in 3D, the numbers of
+`DateTime.ToOADate` and a `DateTimeAutomatic` tick generator ([recipe](cookbook/3d-axes.md#3d-axes-date-axis)).
 
 ## Coordinates far from zero
 
@@ -59,8 +63,7 @@ one a name means with an alias, such as `using Color = AtlasPlot.Color;`.
 
 | matplotlib | AtlasPlot |
 |---|---|
-| `ax.set_xscale("log")` (3D) | `axes.Plot.Axes.XAxis.Scale = AxisScaleType.Log10` |
+| `ax.set_xscale("log")` | `axes.XScale = AxisScaleType.Log10`; in 3D `axes.Plot.Axes.XAxis.Scale` |
 | `add_subplot(projection='polar')` | 2D axes, polar coordinate system |
 | `add_subplot(projection='3d')` | 3D axes |
-| `ax.set_xscale('log')` | axis scale |
 | `ax.sharex(other)`, `ax.twinx()` | linked axes ([Layout](layout.md)) |

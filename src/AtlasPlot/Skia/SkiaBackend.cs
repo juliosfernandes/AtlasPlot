@@ -264,20 +264,40 @@ namespace AtlasPlot.Skia
             if (r.Width < 1 || r.Height < 1) return;
             if (options.Export && !item.Element.IsExportedWithContainers) return;
             if (!options.Popups && IsOutside(item)) return;
-            canvas.Save();
+            int saved = canvas.Save();
             float ink = Ink(item.Element);   // room for a shadow or a focus ring
             canvas.ClipRect(new SKRect(r.Left - ink, r.Top - ink, r.Right + ink, r.Bottom + ink));
             PixelRect c = item.Clip;
             canvas.ClipRect(new SKRect(c.Left, c.Top, c.Right, c.Bottom));   // the viewport of its containers
             var frosted = item.Element as IBackdropBlur;
             if (backdrops && frosted != null && frosted.BackdropBlur > 0 && !options.Vector) DrawBackdrop(canvas, item.Element, frosted, options);
-            var renderable = item.Element as ISkiaRenderable;
-            Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
-            if (renderable != null) renderable.Render(canvas, r, options);
-            else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
-            else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r);
+            int inside = canvas.Save();
+            Figure figure = item.Element.Figure;
+            try
+            {
+                var renderable = item.Element as ISkiaRenderable;
+                Action<FigureElement, SKCanvas, PixelRect, SkiaRenderOptions> render;
+                if (renderable != null) renderable.Render(canvas, r, options);
+                else if ((render = FindRenderer(item.Element.GetType())) != null) render(item.Element, canvas, r, options);
+                else if (item.Element is Axes) DrawPlaceholder(canvas, item.Element, r, item.Element.GetType().Name);
+                if (figure != null) figure.OnRendered(item.Element);
+            }
+            catch (Exception e) when (figure != null)   // code of the application, in most cases: the others are drawn
+            {
+                canvas.RestoreToCount(saved + 1);
+                figure.OnRenderFailed(item.Element, null, e);
+                DrawPlaceholder(canvas, item.Element, r, FailureNote(item.Element, e));
+            }
+            canvas.RestoreToCount(inside);
             if (ShowsRing(item.Element) && !options.Vector && !options.Export) DrawFocusRing(canvas, item.Element, r);
-            canvas.Restore();
+            canvas.RestoreToCount(saved);
+        }
+
+        /// <summary>What is written where something could not be drawn.</summary>
+        internal static string FailureNote(object what, Exception e)
+        {
+            string message = e.GetType().Name + (string.IsNullOrEmpty(e.Message) ? "" : ": " + e.Message.Split('\n')[0].Trim());
+            return what.GetType().Name + " not drawn: " + (message.Length > 120 ? message.Substring(0, 117) + "..." : message);
         }
 
         /// <summary>
@@ -342,13 +362,13 @@ namespace AtlasPlot.Skia
                 canvas.DrawRoundRect(around, radius, radius, ring);
         }
 
-        // an axes this backend cannot draw: a frame with its name, so the layout stays visible
-        private static void DrawPlaceholder(SKCanvas canvas, FigureElement axes, PixelRect r)
+        // an axes this backend cannot draw, or an element that failed: a frame with a text, so the layout stays visible
+        private static void DrawPlaceholder(SKCanvas canvas, FigureElement element, PixelRect r, string note)
         {
             using (var frame = new SKPaint { IsAntialias = true, Color = new SKColor(160, 160, 160), Style = SKPaintStyle.Stroke, StrokeWidth = 1 })
                 canvas.DrawRect(new SKRect(r.Left + 0.5f, r.Top + 0.5f, r.Right - 0.5f, r.Bottom - 0.5f), frame);
             using (var text = new SKPaint { IsAntialias = true, Color = new SKColor(120, 120, 120), TextSize = 13, TextAlign = SKTextAlign.Center })
-                canvas.DrawText(axes.GetType().Name, r.Center.X, r.Center.Y, text);
+                canvas.DrawText(note, r.Center.X, r.Center.Y, text);
         }
     }
 }

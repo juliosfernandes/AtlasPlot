@@ -1,4 +1,4 @@
-[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · **Architecture**
+[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · **Architecture**
 
 # Architecture
 
@@ -10,7 +10,6 @@
 | `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes (`GlBackend3D`) and of whole figures (`GlFigureRenderer`) | |
 | `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
 | `AtlasPlot.Native` | `FigureForm`: a window made with the Win32 API alone, OpenGL through WGL or Skia (`NativeApplication`, `NativeForm`, `NativeDialogs`) | net461, and netstandard2.0 for .NET 8 (`AtlasPlot.Native.Standard.csproj`) |
-| `AtlasPlot.Designer` | `AtlasPlot.Designer.exe`: a designer of views made of the controls, which reads and writes their `.Designer.cs` file ([Designer](designer.md)) | Windows Forms |
 | `AtlasPlot.Avalonia` | `FigureView` (OpenGL or Skia) | Avalonia 11; SDK-style, netstandard2.0 |
 | `AtlasPlot.Blazor` | `FigureView` component (Skia in WebAssembly) | SkiaSharp.Views.Blazor; SDK-style, .NET 8 |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
@@ -30,12 +29,12 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
 | `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
 | `Overlays/`, `Controls/` | `AtlasPlot.Overlays`, `AtlasPlot.Controls` | elements drawn over the axes (drag rectangle); controls (`Button`) and panels (`Grid`), called as in Avalonia |
+| `Automation/` | `AtlasPlot.Automation` | what a screen reader is told: `AutomationPeer` (what an element is, its name and value), `AutomationProperties`; each control passes it to its system |
 | `Icons/` | `AtlasPlot.Icons` | `IconSource`: pictures for buttons, menus, toolbars and shapes, from SVG (text, file, embedded resource), images or code; `SvgIcon` draws the shapes of icon sets through Skia (`WithColor`, `WithStyle`: a copy in other colors), `OverlayIcon` puts a badge on an icon (`WithOverlay`) |
 | `Shapes/` | `AtlasPlot.Shapes` | shapes the user draws and edits in a 2D axes as in PowerPoint (`axes.Shapes`, a `ShapeLayer`): `Shape2D` and its kinds, handles, undo, `Changing`/`Changed`, JSON; `ShapeRegistry`: kinds and tools of the application's own |
 | `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures, `FigureHost` (what every control does: input, context menu, players, export) |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
 | `Primitives/` | `AtlasPlot` | `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `ViewPreset`, and extension methods for ScottPlot's primitives |
-| `Palettes/` | `AtlasPlot` | `AtlasPalette`, the default colors of new series |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
 | `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |

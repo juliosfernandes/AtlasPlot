@@ -23,13 +23,130 @@ namespace AtlasPlot
         {
             NativeSkia.EnsureLoaded();   // ScottPlot touches SkiaSharp (fonts) as soon as a plot is created
             Plot = new ScottPlot.Plot();
-            Plot.Add.Palette = AtlasPalette.ForNewPlot();
+            UseScaledAxes();
             Plot.FigureBackground.Color = ScottPlot.Colors.Transparent;
             Plot.DataBackground.Color = ScottPlot.Colors.White;
             // ScottPlot clears the whole canvas before drawing when its background is transparent; in a figure that
             // would erase the axes drawn before this one
             Plot.RenderManager.ClearCanvasBeforeEachRender = false;
+            // a plottable that throws is left out, with a note, and the others are drawn
+            int drawing = Plot.RenderManager.RenderActions.FindIndex(a => a is ScottPlot.Rendering.RenderActions.RenderPlottables);
+            if (drawing >= 0) Plot.RenderManager.RenderActions[drawing] = new RenderPlottables(this);
             ApplyDefaultStyle(Plot);
+        }
+
+        /// <summary>ScottPlot's step that draws the plottables, each on its own: one that throws does not take the others with it.</summary>
+        private sealed class RenderPlottables : ScottPlot.IRenderAction
+        {
+            private readonly Axes2D axes;
+            public RenderPlottables(Axes2D axes) { this.axes = axes; }
+
+            public void Render(ScottPlot.RenderPack rp)
+            {
+                float y = rp.DataRect.Top + 18;
+                foreach (ScottPlot.IPlottable p in rp.Plot.PlottableList.Where(x => x.IsVisible).ToArray())
+                {
+                    p.Axes.DataRect = rp.DataRect;
+                    int saved = rp.Canvas.Save();
+                    Figure figure = axes.Figure;
+                    try
+                    {
+                        if (!(p is ScottPlot.IPlottableGL)) rp.Canvas.ClipRect(new SKRect(rp.DataRect.Left, rp.DataRect.Top, rp.DataRect.Right, rp.DataRect.Bottom));
+                        p.Render(rp);
+                        rp.Canvas.RestoreToCount(saved);
+                        if (figure != null) figure.OnRendered(p);
+                    }
+                    catch (Exception e) when (figure != null)
+                    {
+                        rp.Canvas.RestoreToCount(saved);
+                        figure.OnRenderFailed(axes, p, e);
+                        using (var ink = new SKPaint { IsAntialias = true, Color = new SKColor(200, 40, 40), TextSize = 13 })
+                            rp.Canvas.DrawText(SkiaBackend.FailureNote(p, e), rp.DataRect.Left + 10, y, ink);
+                        y += 18;
+                    }
+                }
+            }
+        }
+
+        // ScottPlot's four axes, replaced by ones that can be logarithmic
+        private void UseScaledAxes()
+        {
+            ScottPlot.AxisManager axes = Plot.Axes;
+            foreach (ScottPlot.IAxis axis in axes.GetAxes().ToArray()) axes.Remove(axis);
+            axes.AddXAxis(new ScaledBottomAxis());
+            axes.AddYAxis(new ScaledLeftAxis());
+            axes.AddXAxis(new ScaledTopAxis());
+            axes.AddYAxis(new ScaledRightAxis());
+            axes.DefaultGrid.XAxis = axes.Bottom;
+            axes.DefaultGrid.YAxis = axes.Left;
+        }
+
+        /// <summary>
+        /// The scale of the bottom axis: <see cref="AxisScaleType.Log10"/> gives each power of ten the same room, as
+        /// <see cref="Plot3D.IAxis3D.Scale"/> in 3D. The data stay as they are: limits, pixels and labels are in their units,
+        /// and what is zero or less is not drawn. For what places each of its points (scatters, lines, bars, markers,
+        /// texts, shapes); a heatmap or an image is stretched evenly between its corners all the same.
+        /// The axes that share their X limits (<see cref="ShareX"/>) take the scale too.
+        /// </summary>
+        public AxisScaleType XScale
+        {
+            get { return GetScale(Plot.Axes.Bottom); }
+            set
+            {
+                SetScale(Plot.Axes.Bottom, value);
+                if (SharedX != null) foreach (Axes2D m in SharedX.Members) if (m != this) m.SetScale(m.Plot.Axes.Bottom, value);
+            }
+        }
+
+        /// <summary>The scale of the left axis: see <see cref="XScale"/>.</summary>
+        public AxisScaleType YScale
+        {
+            get { return GetScale(Plot.Axes.Left); }
+            set
+            {
+                SetScale(Plot.Axes.Left, value);
+                if (SharedY != null) foreach (Axes2D m in SharedY.Members) if (m != this) m.SetScale(m.Plot.Axes.Left, value);
+            }
+        }
+
+        /// <summary>The scale of an axis of <see cref="Plot"/>.</summary>
+        public static AxisScaleType GetScale(ScottPlot.IAxis axis)
+        {
+            return AxisScale.IsLogarithmic(axis) ? AxisScaleType.Log10 : AxisScaleType.Linear;
+        }
+
+        /// <summary>
+        /// Sets the scale of one of the four axes a plot is made with: <c>axes.SetScale(axes.Plot.Axes.Right, AxisScaleType.Log10)</c>
+        /// for a second Y axis. An axis added to <see cref="Plot"/> (one of dates, a third Y axis) is linear.
+        /// Limits not above zero are fitted to the data again.
+        /// </summary>
+        public void SetScale(ScottPlot.IAxis axis, AxisScaleType scale)
+        {
+            if (axis == null) throw new ArgumentNullException(nameof(axis));
+            var scaled = axis as IScaledAxis;
+            if (scaled == null)
+            {
+                if (scale == AxisScaleType.Linear) return;
+                throw new NotSupportedException("only the four axes a plot is made with (Left, Right, Bottom, Top) can be logarithmic, not a " + axis.GetType().Name + " added to it");
+            }
+            if (scaled.Scaling.Type == scale) return;
+            lock (Plot.Sync)
+            {
+                scaled.Scaling.Type = scale;
+                if (scale == AxisScaleType.Log10)
+                {
+                    FollowScales();
+                    if (axis.Range.HasBeenSet && !(axis.Min > 0 && axis.Max > 0)) axis.Range.Reset();   // fitted at the next frame
+                }
+            }
+            Invalidate();
+        }
+
+        // the scaler of the plot knows of the logarithmic axes: also one set since (Plot.Axes.Margins makes another)
+        private void FollowScales()
+        {
+            if (!(Plot.Axes.AutoScaler is ScaledAutoScaler) && Plot.Axes.GetAxes().Any(AxisScale.IsLogarithmic))
+                Plot.Axes.AutoScaler = new ScaledAutoScaler(Plot, Plot.Axes.AutoScaler);
         }
 
         private const float MajorTickLength = 6;
@@ -53,6 +170,7 @@ namespace AtlasPlot
         // it is drawn (so axes added later, as a right axis for a second Y scale, get it too)
         private void StyleAxes()
         {
+            FollowScales();
             foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes())
                 if (styled.Add(axis)) StyleAxis(axis);
             if (theme != null) TintAxes();
@@ -64,12 +182,6 @@ namespace AtlasPlot
         internal override void ApplyTheme(Theme theme)
         {
             this.theme = theme;
-            ScottPlot.IPalette palette = AtlasPalette.For(Plot.Add.Palette, theme.Surface);
-            if (palette != Plot.Add.Palette)
-            {
-                new PaletteSwap(Plot.Add.Palette, palette).Apply(Plot.GetPlottables());
-                Plot.Add.Palette = palette;
-            }
             Tint("data", Plot.DataBackground.Color, ScottPlot.Colors.White, theme.Surface, c => Plot.DataBackground.Color = c);
             Tint("major", Plot.Grid.MajorLineColor, ScottPlot.Color.FromHex("#D4D4D4"), theme.MajorGrid, c => Plot.Grid.MajorLineColor = c);
             Tint("minor", Plot.Grid.XAxisStyle.MinorLineStyle.Color, ScottPlot.Color.FromHex("#EFEFEF"), theme.MinorGrid, c => Plot.Grid.MinorLineColor = c);
@@ -255,8 +367,14 @@ namespace AtlasPlot
         public void Pan(float dx, float dy)
         {
             EnsureLaidOut();
+            if (Plot.Axes.GetAxes().Any(AxisScale.IsLogarithmic))
+            {
+                ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
+                foreach (ScottPlot.IXAxis x in Plot.Axes.GetXAxes()) AxisScale.Move(x, x.GetCoordinate(data.Left, data), x.GetCoordinate(data.Left + dx, data));
+                foreach (ScottPlot.IYAxis y in Plot.Axes.GetYAxes()) AxisScale.Move(y, y.GetCoordinate(data.Top, data), y.GetCoordinate(data.Top + dy, data));
+            }
             // ScottPlot moves the limits, the opposite way to the content, and its Y axis points up
-            Plot.Axes.Pan(new ScottPlot.PixelOffset(-dx, dy));
+            else Plot.Axes.Pan(new ScottPlot.PixelOffset(-dx, dy));
             PushLimits();
         }
 
@@ -273,9 +391,7 @@ namespace AtlasPlot
             ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
             bool horizontal = axis.Edge == ScottPlot.Edge.Bottom || axis.Edge == ScottPlot.Edge.Top;
             float from = horizontal ? start.X : start.Y, to = from + (horizontal ? dx : dy);
-            double shift = axis.GetCoordinate(from, data) - axis.GetCoordinate(to, data);
-            axis.Min += shift;
-            axis.Max += shift;
+            AxisScale.Move(axis, axis.GetCoordinate(from, data), axis.GetCoordinate(to, data));
             PushLimits();
         }
 
@@ -290,10 +406,13 @@ namespace AtlasPlot
                 ScottPlot.IAxis axis = part.Axis;
                 ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
                 bool horizontal = axis.Edge == ScottPlot.Edge.Bottom || axis.Edge == ScottPlot.Edge.Top;
-                double c = axis.GetCoordinate(horizontal ? center.X : center.Y, data);
-                double min = axis.Min, max = axis.Max;
-                axis.Min = c - (c - min) / factor;
-                axis.Max = c + (max - c) / factor;
+                AxisScale.Zoom(axis, factor, axis.GetCoordinate(horizontal ? center.X : center.Y, data));
+            }
+            else if (factor > 0 && Plot.Axes.GetAxes().Any(AxisScale.IsLogarithmic))
+            {
+                ScottPlot.PixelRect data = Plot.RenderManager.LastRender.DataRect;
+                foreach (ScottPlot.IXAxis x in Plot.Axes.GetXAxes()) AxisScale.Zoom(x, factor, x.GetCoordinate(center.X, data));
+                foreach (ScottPlot.IYAxis y in Plot.Axes.GetYAxes()) AxisScale.Zoom(y, factor, y.GetCoordinate(center.Y, data));
             }
             else Plot.Axes.Zoom(center, factor, factor);
             PushLimits();
@@ -385,17 +504,17 @@ namespace AtlasPlot
         /// </summary>
         public T Add<T>(T plottable) where T : ScottPlot.IPlottable
         {
-            Plot.Add.Plottable(plottable);
+            lock (Plot.Sync) Plot.Add.Plottable(plottable);   // a frame may be being drawn on another thread
             return plottable;
         }
 
         /// <summary>
-        /// Adds AtlasPlot's <see cref="Plottables.Scatter2D"/>: points (and a line) that can be selected, highlighted
-        /// and dragged, which ScottPlot's own scatter cannot. It takes the palette's next color.
+        /// The same as <c>axes.Plot.Add.Scatter2D(xs, ys)</c> (<see cref="PlottableAdderExtensions.Scatter2D"/>), the way every other plottable is added.
         /// </summary>
+        [Obsolete("Use axes.Plot.Add.Scatter2D(xs, ys), as for every other plottable.")]
         public Plottables.Scatter2D AddScatter2D(double[] xs, double[] ys)
         {
-            return Add(new Plottables.Scatter2D(xs, ys) { Color = Plot.Add.GetNextColor() });
+            return Add(new Plottables.Scatter2D(xs, ys));
         }
 
         /// <summary>The figure pixel where the data point (<paramref name="x"/>, <paramref name="y"/>) is drawn.</summary>
@@ -554,6 +673,7 @@ namespace AtlasPlot
         /// <inheritdoc/>
         public void AutoScale()
         {
+            FollowScales();
             Plot.Axes.AutoScale();
             if (SharedX != null) InitializeLink(SharedX, true);
             if (SharedY != null) InitializeLink(SharedY, false);
@@ -568,6 +688,7 @@ namespace AtlasPlot
             EnsureLaidOut();
             AxesPartHit part = PartAt(pixel);
             if (!part.IsAxis || part.Axis == null) { AutoScale(); return; }
+            FollowScales();
             var x = part.Axis as ScottPlot.IXAxis;
             var y = part.Axis as ScottPlot.IYAxis;
             if (x != null) Plot.Axes.AutoScaleX(x);

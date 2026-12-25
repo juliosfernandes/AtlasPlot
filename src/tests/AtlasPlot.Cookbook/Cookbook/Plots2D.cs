@@ -20,38 +20,6 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.YLabel("amplitude");
         }
 
-        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
-        public static void DefaultColors(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            var palette = new AtlasPalette();   // what axes.Plot.Add.Palette starts with
-            double[] t = SampleData.Linspace(0, 10, 200);
-            for (int i = 0; i < 12; i++)
-            {
-                double damping = 0.08 + 0.06 * i;
-                var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
-                line.LineWidth = 2;
-                line.LinePattern = palette.GetLinePattern(i);
-                line.LegendText = "series " + (i + 1);
-            }
-            axes.Plot.ShowLegend(ScottPlot.Edge.Right);
-        }
-
-        [Recipe("The default colors on a dark theme", "A dark theme gives AtlasPalette its dark version, with white in place of black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).")]
-        public static void DefaultColorsDark(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            double[] t = SampleData.Linspace(0, 10, 200);
-            foreach (double damping in new[] { 0.1, 0.25, 0.6 })
-            {
-                var line = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 1 - Math.Exp(-damping * 2 * x) * Math.Cos(2 * x)));
-                line.LineWidth = 2;
-                line.LegendText = "damping " + damping.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            }
-            axes.Plot.ShowLegend(ScottPlot.Alignment.LowerRight);
-            figure.Theme = Theme.Dark();
-        }
-
         [Recipe("Bars", "Add.Bars takes the heights; a manual tick generator puts names under them. The lower margin of zero stands the bars on the axis.")]
         public static void Bars(Figure figure)
         {
@@ -119,21 +87,43 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.DateTimeTicksBottom();
         }
 
-        [Recipe("Logarithmic axis", "ScottPlot plots the logarithms of the values: take Math.Log10 of the data, and label the ticks with the powers they stand for. LogMinorTickGenerator spaces the minor grid as a logarithmic scale.")]
+        [Recipe("Logarithmic axes", "XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.", Svg = true)]
         public static void Logarithmic(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            double[] f = SampleData.Linspace(0, 100, 200);
-            axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => Math.Log10(1000 / (1 + x * x))));
+            double[] f = Array.ConvertAll(SampleData.Linspace(-1, 4, 200), e => Math.Pow(10, e));
+            axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => 100 / Math.Sqrt(1 + x * x / 1600))).LineWidth = 2;
 
-            axes.Plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic
-            {
-                MinorTickGenerator = new ScottPlot.TickGenerators.LogMinorTickGenerator(),
-                IntegerTicksOnly = true,
-                LabelFormatter = y => Math.Pow(10, y).ToString("G4", System.Globalization.CultureInfo.InvariantCulture),
-            };
+            axes.XScale = AxisScaleType.Log10;
+            axes.YScale = AxisScaleType.Log10;
             axes.Plot.XLabel("frequency [Hz]");
             axes.Plot.YLabel("gain");
+        }
+
+        [Recipe("A linear and a logarithmic Y axis", "SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.")]
+        public static void LinearAndLogarithmic(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] t = SampleData.Linspace(0, 10, 100);
+            ScottPlot.Plottables.Scatter temperature = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 80 - 60 * Math.Exp(-x / 3)));
+            ScottPlot.Plottables.Scatter count = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 10 * Math.Exp(x)));
+
+            count.Axes.YAxis = axes.Plot.Axes.Right;
+            axes.SetScale(axes.Plot.Axes.Right, AxisScaleType.Log10);
+            axes.Plot.XLabel("time [h]");
+            axes.Plot.Axes.Left.Label.Text = "temperature [°C]";
+            axes.Plot.Axes.Right.Label.Text = "cells per ml";
+        }
+
+        [Recipe("When a plottable fails", "A plottable (or an element) that throws while it is drawn is left out, with a note in its place, and the rest of the figure is drawn. RenderFailed tells which one and why, once for each error. Without a handler, saving the figure throws the error instead, so no file is missing something unnoticed.")]
+        public static void RenderFailed(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 3));
+            axes.Plot.Add.Function(x => { throw new InvalidOperationException("the sensor is off"); });
+            axes.Plot.Axes.SetLimits(0, 100, -4, 4);
+
+            figure.RenderFailed += (s, e) => Console.WriteLine(e.Plottable + " not drawn: " + e.Exception.Message);
         }
 
         [Recipe("A scatter of many points", "Scatter2D draws only the points that change the picture once there are more than ThinningCount (10,000): here 300,000 points, all of which can still be hit and selected.")]
@@ -144,7 +134,7 @@ namespace AtlasPlot.Cookbook.Pages
             var ys = new double[xs.Length];
             for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(2 * xs[i]) + 0.3 * noise[i];
 
-            Scatter2D cloud = axes.AddScatter2D(xs, ys);
+            Scatter2D cloud = axes.Plot.Add.Scatter2D(xs, ys);
             cloud.MarkerSize = 2;
         }
     }

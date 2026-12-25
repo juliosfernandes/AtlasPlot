@@ -186,7 +186,16 @@ namespace AtlasPlot.OpenGL
                 if (!isNew && changed != null && !changed.Contains(axes)) continue;   // its texture still shows it
                 if (isNew) axesTargets[axes] = target = new AxesTarget(Samples);
                 long start = GlFrameProfile.Now();
-                target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height, Scale);
+                try
+                {
+                    target.Draw(axes, Backend3D, (int)r.Width, (int)r.Height, Scale);
+                    figure.OnRendered(axes);
+                }
+                catch (Exception e)
+                {
+                    // the others are drawn; its texture keeps what it had
+                    figure.OnRenderFailed(axes, null, e);
+                }
                 if (profile != null) profile.Axes3D += GlFrameProfile.Since(start);
                 LastAxes3DDrawn++;
             }
@@ -216,7 +225,7 @@ namespace AtlasPlot.OpenGL
                 run.Clear();
                 title = false;
                 AxesTarget target;
-                if (axesTargets.TryGetValue(axes, out target))
+                if (axesTargets.TryGetValue(axes, out target) && target.Texture != 0)
                 {
                     // whole, and cut to what can be seen of it: the figure and the viewport of the containers it is in
                     PixelRect seen = Snap(Intersect(item.Rect, item.Clip), width, height);

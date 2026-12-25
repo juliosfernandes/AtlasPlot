@@ -123,7 +123,7 @@ namespace AtlasPlot.Tests
             Func<int, SkiaSharp.SKBitmap> draw = thinning =>
             {
                 var figure = new Figure();
-                Scatter2D scatter = figure.AddAxes2D().AddScatter2D(xs, ys);
+                Scatter2D scatter = figure.AddAxes2D().Plot.Add.Scatter2D(xs, ys);
                 scatter.LineWidth = 1;
                 scatter.MarkerSize = 5;
                 scatter.ThinningCount = thinning;

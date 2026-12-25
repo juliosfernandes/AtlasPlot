@@ -1,0 +1,34 @@
+# Changelog
+
+What changes for those who use the library, newest first. Versions follow [Semantic Versioning](https://semver.org): until 1.0
+a minor version may change the API, and says so here.
+
+## Unreleased
+
+The first version to be published. Compared with the code of earlier commits:
+
+### Added
+
+- Logarithmic axes in 2D: `Axes2D.XScale`, `YScale` and `SetScale`, as `Scale` in 3D.
+- `Figure.RenderFailed`: a plottable or an element that throws while it is drawn is left out, and the rest is drawn.
+- Screen readers: every control and axes tells what it is, its name and its value, in Windows Forms, the native window, Avalonia
+  and the browser. `AutomationProperties` and `AutomationPeer`.
+- `axes.Plot.Add.Scatter2D` and `Add.Button2D`: AtlasPlot's 2D plottables are added as ScottPlot's.
+- Contours, isosurfaces, slices, bars and vector fields in 3D; date axes in 3D.
+
+### Changed
+
+- Saving a figure with a size below 1 throws an `ArgumentOutOfRangeException`, and one too large for Skia an
+  `ArgumentException`, which say so.
+- Elements and children of panels may be added and removed on another thread while the figure is drawn.
+- A control taken out of its figure stops listening to what it is bound to until it is back.
+- `AxisScaleType` is in the namespace `AtlasPlot`.
+- What only draws the library's figures is no longer public (the 3D renderers, text measuring, the classes behind `IconSource`).
+
+### Deprecated
+
+- `Axes2D.AddScatter2D(xs, ys)`: use `axes.Plot.Add.Scatter2D(xs, ys)`.
+
+### Removed
+
+- The Vulkan renderer, and user interfaces written in XML with the build tasks that compiled them.

@@ -59,18 +59,19 @@ namespace AtlasPlot
         /// </summary>
         public static SKImage GetImage(this Figure figure, int width, int height, ExportOptions options)
         {
+            CheckSize(figure, width, height);
             SkiaBackend.EnsureNativeLibraries();
             PixelRect region = Region(figure, width, height, options);
             int w = (int)region.Width, h = (int)region.Height;
             int k = Math.Max(1, options != null ? options.Supersampling : 2);
-            using (var big = SKSurface.Create(new SKImageInfo(w * k, h * k, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            using (SKSurface big = Surface(w, h, k))
             {
                 big.Canvas.Scale(k, k);
                 Draw(figure, big.Canvas, width, height, region, new SkiaRenderOptions { Export = ExportOptions.Exporting(options) });
                 big.Canvas.Flush();
                 if (k == 1) return big.Snapshot();
                 using (SKImage hi = big.Snapshot())
-                using (var small = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul)))
+                using (SKSurface small = Surface(w, h, 1))
                 using (var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true })
                 {
                     small.Canvas.DrawImage(hi, new SKRect(0, 0, w, h), paint);
@@ -112,6 +113,7 @@ namespace AtlasPlot
         /// <summary>Returns the figure as SVG text.</summary>
         public static string ToSvg(this Figure figure, int width, int height, ExportOptions options = null)
         {
+            CheckSize(figure, width, height);
             SkiaBackend.EnsureNativeLibraries();
             PixelRect region = Region(figure, width, height, options);
             string svg;
@@ -128,6 +130,7 @@ namespace AtlasPlot
         /// <summary>Saves the figure as a one-page PDF file, vector like <see cref="SaveSvg"/>, with its fonts embedded.</summary>
         public static void SavePdf(this Figure figure, string path, int width, int height, ExportOptions options = null)
         {
+            CheckSize(figure, width, height);
             SkiaBackend.EnsureNativeLibraries();
             PixelRect region = Region(figure, width, height, options);
             using (var stream = new SKFileWStream(path))
@@ -140,7 +143,23 @@ namespace AtlasPlot
             }
         }
 
-        // the part of the figure saved: all of it, or the element's rectangle in the figure laid out at the full size
+        private static void CheckSize(Figure figure, int width, int height)
+        {
+            if (figure == null) throw new ArgumentNullException(nameof(figure));
+            if (width < 1) throw new ArgumentOutOfRangeException(nameof(width), width, "the width of the figure must be at least 1");
+            if (height < 1) throw new ArgumentOutOfRangeException(nameof(height), height, "the height of the figure must be at least 1");
+        }
+
+        // Skia gives none, without a word, for a size it cannot take
+        private static SKSurface Surface(int width, int height, int scale)
+        {
+            long w = (long)width * scale, h = (long)height * scale;
+            SKSurface surface = w * h * 4 > int.MaxValue ? null : SKSurface.Create(new SKImageInfo((int)w, (int)h, SKColorType.Rgba8888, SKAlphaType.Premul));
+            if (surface == null)
+                throw new ArgumentException("an image of " + w + " x " + h + " pixels" + (scale > 1 ? " (" + scale + " times the size, for smooth edges: see Supersampling)" : "") + " is too large for Skia");
+            return surface;
+        }
+
         /// <summary>
         /// Draws frame after frame of a figure into the same surfaces (a video export): no new surface per frame, the
         /// pixels read straight into the caller's buffer in the encoder's format.
@@ -156,6 +175,7 @@ namespace AtlasPlot
 
             public FrameRenderer(Figure figure, int width, int height, int supersampling)
             {
+                CheckSize(figure, width, height);
                 SkiaBackend.EnsureNativeLibraries();
                 this.figure = figure;
                 this.width = width;
@@ -163,10 +183,10 @@ namespace AtlasPlot
                 scale = Math.Max(1, supersampling);
                 options = new ExportOptions { Supersampling = scale };
                 renderOptions = new SkiaRenderOptions { Export = ExportOptions.Exporting(options) };
-                target = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+                target = Surface(width, height, 1);
                 if (scale > 1)
                 {
-                    big = SKSurface.Create(new SKImageInfo(width * scale, height * scale, SKColorType.Rgba8888, SKAlphaType.Premul));
+                    big = Surface(width, height, scale);
                     downscale = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
                 }
             }
@@ -212,6 +232,7 @@ namespace AtlasPlot
             }
         }
 
+        // the part of the figure saved: all of it, or the element's rectangle in the figure laid out at the full size
         private static PixelRect Region(Figure figure, int width, int height, ExportOptions options)
         {
             FigureElement element = options != null ? options.Element : null;
@@ -230,7 +251,9 @@ namespace AtlasPlot
             canvas.Save();
             canvas.ClipRect(SKRect.Create(region.Width, region.Height));
             canvas.Translate(-region.Left, -region.Top);
-            SkiaBackend.Render(figure, canvas, width, height, options);
+            System.Threading.Interlocked.Increment(ref figure.Saving);
+            try { SkiaBackend.Render(figure, canvas, width, height, options); }
+            finally { System.Threading.Interlocked.Decrement(ref figure.Saving); }
             canvas.Restore();
         }
     }

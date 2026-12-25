@@ -116,7 +116,7 @@ namespace AtlasPlot.Plot3D.Rendering.Software
     /// shader and collects <see cref="Primitive2D"/>s. <see cref="GetSortedPrimitives"/> returns them in
     /// painter's-algorithm order (far to near, then overlays and text), which replaces the depth buffer.
     /// </summary>
-    public abstract class SoftwareBackendBase : IRenderBackend
+    internal abstract class SoftwareBackendBase : IRenderBackend
     {
         private readonly List<Primitive2D> items = new List<Primitive2D>();
         // primitives reused from frame to frame: a scene of 15000 triangles otherwise allocates megabytes per frame,

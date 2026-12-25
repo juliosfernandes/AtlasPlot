@@ -1,0 +1,100 @@
+AtlasPlot.WinForms.ControlHost : class AtlasPlot.WinForms.FigureControl
+AtlasPlot.WinForms.ControlHost.AutoSize : override Boolean { get; set; }
+AtlasPlot.WinForms.ControlHost.Content : AtlasPlot.FigureElement { get; set; }
+AtlasPlot.WinForms.ControlHost.GetPreferredSize(System.Drawing.Size proposedSize) : override System.Drawing.Size
+AtlasPlot.WinForms.ControlHost.OnBackColorChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.OnEnabledChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.OnEnter(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.OnHandleCreated(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.OnLeave(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.OnParentChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.ControlHost.Select(Boolean directed, Boolean forward) : protected override Void
+AtlasPlot.WinForms.ControlHost.new()
+AtlasPlot.WinForms.ControlHost.new(AtlasPlot.FigureElement content)
+AtlasPlot.WinForms.DpiScaleMode : enum
+AtlasPlot.WinForms.DpiScaleMode.Automatic = 0
+AtlasPlot.WinForms.DpiScaleMode.Manual = 1
+AtlasPlot.WinForms.DrawingExtensions : static class
+AtlasPlot.WinForms.DrawingExtensions.SetFont(ScottPlot.LabelStyle style, System.Drawing.Font font) : static Void
+AtlasPlot.WinForms.DrawingExtensions.ToBitmap(AtlasPlot.Figure figure, Int32 width, Int32 height) : static System.Drawing.Bitmap
+AtlasPlot.WinForms.DrawingExtensions.ToBitmap(AtlasPlot.Icons.IconSource icon, Int32 width, Int32 height, System.Drawing.Color? color = null) : static System.Drawing.Bitmap
+AtlasPlot.WinForms.DrawingExtensions.ToBitmap(ScottPlot.Image image) : static System.Drawing.Bitmap
+AtlasPlot.WinForms.DrawingExtensions.ToBitmap(SkiaSharp.SKImage image) : static System.Drawing.Bitmap
+AtlasPlot.WinForms.DrawingExtensions.ToDrawingColor(ScottPlot.Color color) : static System.Drawing.Color
+AtlasPlot.WinForms.DrawingExtensions.ToIconSource(System.Drawing.Icon icon) : static AtlasPlot.Icons.IconSource
+AtlasPlot.WinForms.DrawingExtensions.ToIconSource(System.Drawing.Image image, Boolean monochrome = False) : static AtlasPlot.Icons.IconSource
+AtlasPlot.WinForms.DrawingExtensions.ToPixel(System.Drawing.Point point) : static ScottPlot.Pixel
+AtlasPlot.WinForms.DrawingExtensions.ToPixel(System.Drawing.PointF point) : static ScottPlot.Pixel
+AtlasPlot.WinForms.DrawingExtensions.ToPixelRect(System.Drawing.Rectangle rect) : static ScottPlot.PixelRect
+AtlasPlot.WinForms.DrawingExtensions.ToPixelRect(System.Drawing.RectangleF rect) : static ScottPlot.PixelRect
+AtlasPlot.WinForms.DrawingExtensions.ToPixelSize(System.Drawing.Size size) : static ScottPlot.PixelSize
+AtlasPlot.WinForms.DrawingExtensions.ToPixelSize(System.Drawing.SizeF size) : static ScottPlot.PixelSize
+AtlasPlot.WinForms.DrawingExtensions.ToPointF(ScottPlot.Pixel pixel) : static System.Drawing.PointF
+AtlasPlot.WinForms.DrawingExtensions.ToRectangleF(ScottPlot.PixelRect rect) : static System.Drawing.RectangleF
+AtlasPlot.WinForms.DrawingExtensions.ToSKImage(System.Drawing.Image image) : static SkiaSharp.SKImage
+AtlasPlot.WinForms.DrawingExtensions.ToScottPlotColor(System.Drawing.Color color) : static ScottPlot.Color
+AtlasPlot.WinForms.DrawingExtensions.ToScottPlotColors(System.Collections.Generic.IEnumerable<System.Drawing.Color> colors) : static ScottPlot.Color[]
+AtlasPlot.WinForms.DrawingExtensions.ToScottPlotImage(System.Drawing.Image image) : static ScottPlot.Image
+AtlasPlot.WinForms.DrawingExtensions.ToSizeF(ScottPlot.PixelSize size) : static System.Drawing.SizeF
+AtlasPlot.WinForms.FigureControl : class System.Windows.Forms.UserControl
+AtlasPlot.WinForms.FigureControl.AllowPopupsOutside : Boolean { get; set; }
+AtlasPlot.WinForms.FigureControl.CancelExport() : Void
+AtlasPlot.WinForms.FigureControl.CopyImage() : Void
+AtlasPlot.WinForms.FigureControl.Dispose(Boolean disposing) : protected override Void
+AtlasPlot.WinForms.FigureControl.DpiScale : Single { get; set; }
+AtlasPlot.WinForms.FigureControl.DpiScaleChanged : event EventHandler
+AtlasPlot.WinForms.FigureControl.DpiScaleMode : AtlasPlot.WinForms.DpiScaleMode { get; set; }
+AtlasPlot.WinForms.FigureControl.ExportAnimationAsync(AtlasPlot.Animations.PlayerOverlay overlay, String path) : System.Threading.Tasks.Task
+AtlasPlot.WinForms.FigureControl.ExportAnimationWithDialog(AtlasPlot.Animations.PlayerOverlay overlay) : Void
+AtlasPlot.WinForms.FigureControl.FallbackReason : String { get; }
+AtlasPlot.WinForms.FigureControl.Figure : AtlasPlot.Figure { get; set; }
+AtlasPlot.WinForms.FigureControl.FrameCount : Int64 { get; }
+AtlasPlot.WinForms.FigureControl.FrameDrawn : event EventHandler
+AtlasPlot.WinForms.FigureControl.GetScreenDpiScale() : protected virtual Single
+AtlasPlot.WinForms.FigureControl.Host : AtlasPlot.Interactivity.FigureHost { get; }
+AtlasPlot.WinForms.FigureControl.IsFullscreen : Boolean { get; }
+AtlasPlot.WinForms.FigureControl.IsOpenGL : Boolean { get; }
+AtlasPlot.WinForms.FigureControl.LastRenderError : Exception { get; }
+AtlasPlot.WinForms.FigureControl.OnGotFocus(EventArgs e) : protected override Void
+AtlasPlot.WinForms.FigureControl.OnHandleCreated(EventArgs e) : protected override Void
+AtlasPlot.WinForms.FigureControl.OnHandleDestroyed(EventArgs e) : protected override Void
+AtlasPlot.WinForms.FigureControl.OnLeave(EventArgs e) : protected override Void
+AtlasPlot.WinForms.FigureControl.Redraw() : Void
+AtlasPlot.WinForms.FigureControl.Refresh() : override Void
+AtlasPlot.WinForms.FigureControl.RendererInfo : String { get; }
+AtlasPlot.WinForms.FigureControl.Rendering : AtlasPlot.WinForms.FigureRendering { get; }
+AtlasPlot.WinForms.FigureControl.ReplaceTitleBar(AtlasPlot.Controls.TitleBar bar = null) : AtlasPlot.Controls.TitleBar
+AtlasPlot.WinForms.FigureControl.SaveImage(String path) : Void
+AtlasPlot.WinForms.FigureControl.SaveImageWithDialog() : Void
+AtlasPlot.WinForms.FigureControl.ShowContextMenu : Boolean { get; set; }
+AtlasPlot.WinForms.FigureControl.ToggleFullscreen() : Void
+AtlasPlot.WinForms.FigureControl.new()
+AtlasPlot.WinForms.FigureControl.new(AtlasPlot.WinForms.FigureRendering rendering)
+AtlasPlot.WinForms.FigureRendering : enum
+AtlasPlot.WinForms.FigureRendering.Auto = 0
+AtlasPlot.WinForms.FigureRendering.OpenGL = 1
+AtlasPlot.WinForms.FigureRendering.Skia = 2
+AtlasPlot.WinForms.RibbonHost : class AtlasPlot.WinForms.FigureControl
+AtlasPlot.WinForms.RibbonHost.ClosePopup() : Void
+AtlasPlot.WinForms.RibbonHost.Dispose(Boolean disposing) : protected override Void
+AtlasPlot.WinForms.RibbonHost.IsMinimized : Boolean { get; set; }
+AtlasPlot.WinForms.RibbonHost.IsPopupOpen : Boolean { get; }
+AtlasPlot.WinForms.RibbonHost.MinimizedChanged : event EventHandler
+AtlasPlot.WinForms.RibbonHost.OnHandleCreated(EventArgs e) : protected override Void
+AtlasPlot.WinForms.RibbonHost.OnLeave(EventArgs e) : protected override Void
+AtlasPlot.WinForms.RibbonHost.OnLocationChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.RibbonHost.OnParentChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.RibbonHost.ProcessCmdKey(ref System.Windows.Forms.Message msg, System.Windows.Forms.Keys keyData) : protected override Boolean
+AtlasPlot.WinForms.RibbonHost.Ribbon : AtlasPlot.Controls.Ribbon { get; }
+AtlasPlot.WinForms.RibbonHost.RibbonHeight : Int32 { get; }
+AtlasPlot.WinForms.RibbonHost.ToggleMinimized() : Void
+AtlasPlot.WinForms.RibbonHost.new()
+AtlasPlot.WinForms.RibbonHost.new(AtlasPlot.Controls.Ribbon ribbon)
+AtlasPlot.WinForms.TitleBarHost : class AtlasPlot.WinForms.FigureControl
+AtlasPlot.WinForms.TitleBarHost.Dispose(Boolean disposing) : protected override Void
+AtlasPlot.WinForms.TitleBarHost.OnHandleCreated(EventArgs e) : protected override Void
+AtlasPlot.WinForms.TitleBarHost.OnParentChanged(EventArgs e) : protected override Void
+AtlasPlot.WinForms.TitleBarHost.TitleBar : AtlasPlot.Controls.TitleBar { get; }
+AtlasPlot.WinForms.TitleBarHost.UseNativeTitleBar : Boolean { get; set; }
+AtlasPlot.WinForms.TitleBarHost.new()
+AtlasPlot.WinForms.TitleBarHost.new(AtlasPlot.Controls.TitleBar titleBar)

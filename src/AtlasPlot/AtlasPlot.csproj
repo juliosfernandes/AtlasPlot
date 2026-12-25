@@ -89,6 +89,8 @@
     <Compile Include="Animations\PlayerMenu.cs" />
     <Compile Include="Animations\PlayerOverlay.cs" />
     <Compile Include="Animations\VideoWriters.cs" />
+    <Compile Include="Automation\AutomationParts.cs" />
+    <Compile Include="Automation\AutomationPeer.cs" />
     <Compile Include="Axes\AlignedAutoScaler.cs" />
     <Compile Include="Axes\Axes.cs" />
     <Compile Include="Axes\Axes2D.cs" />
@@ -96,8 +98,10 @@
     <Compile Include="Axes\AxesLink.cs" />
     <Compile Include="Axes\AxesPart.cs" />
     <Compile Include="Axes\AxesPolar.cs" />
+    <Compile Include="Axes\AxisScaleType.cs" />
     <Compile Include="Axes\FigureExtensions2D.cs" />
     <Compile Include="Axes\FigureExtensions3D.cs" />
+    <Compile Include="Axes\ScaledAxes.cs" />
     <Compile Include="Capabilities\AxesCapabilities.cs" />
     <Compile Include="Capabilities\HitTestResult.cs" />
     <Compile Include="Capabilities\PlottableCapabilities.cs" />
@@ -194,7 +198,6 @@
     <Compile Include="Layout\Placement.cs" />
     <Compile Include="Layout\TableLayout.cs" />
     <Compile Include="Overlays\FigureOverlays.cs" />
-    <Compile Include="Palettes\AtlasPalette.cs" />
     <Compile Include="Plot3D\Axes\AxesLayout3D.cs" />
     <Compile Include="Plot3D\Axes\AxisManager3D.cs" />
     <Compile Include="Plot3D\Axes\FractionalAutoScaler3D.cs" />
@@ -255,6 +258,7 @@
     <Compile Include="Plot3D\TickGenerators\LogAutomatic.cs" />
     <Compile Include="Plot3D\TickGenerators\NumericAutomatic.cs" />
     <Compile Include="Plottables\Button2D.cs" />
+    <Compile Include="Plottables\PlottableAdderExtensions.cs" />
     <Compile Include="Plottables\Scatter2D.cs" />
     <Compile Include="Primitives\AxisLimits3D.cs" />
     <Compile Include="Primitives\Coordinates3D.cs" />

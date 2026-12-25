@@ -11,7 +11,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// (left, centered or right). Backends call it from <c>MeasureText</c>, <c>DrawText</c> and <c>DrawTextInFrame</c>
     /// with their single-line measuring and drawing.
     /// </summary>
-    public static class TextLayout
+    internal static class TextLayout
     {
         private static float lineSpacing = 1.2f;
 

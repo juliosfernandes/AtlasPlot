@@ -59,6 +59,7 @@ namespace AtlasPlot.Native
         private WglSurface gl;
         private IntPtr glWindow;              // the child window OpenGL draws in, over the inside (see StartOpenGL)
         private readonly Win32.WndProc glWindowProc;
+        private readonly NativeAccessible accessible;
         private GlFigureRenderer glRenderer;
         private NativeTextEditor editor;
         private TouchGestures touch;
@@ -102,6 +103,7 @@ namespace AtlasPlot.Native
             host.RedrawRequested += (s, e) => { if (editor != null) editor.Place(); };
             host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
+            accessible = new NativeAccessible(Handle, host, () => scale);
             host.MenuItems.Add(new MenuItem("Save image…", SaveImageWithDialog));
             host.MenuItems.Add(new MenuItem("Copy image", CopyImage));
             host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
@@ -510,6 +512,10 @@ namespace AtlasPlot.Native
             if (host == null) return base.WndProc(msg, wParam, lParam);
             switch (msg)
             {
+                case Win32.WM_GETOBJECT:   // a screen reader asks what the window holds
+                    IntPtr? answer = accessible == null ? null : accessible.Answer(wParam, lParam);
+                    if (answer.HasValue) return answer.Value;
+                    break;
                 case Win32.WM_PAINT:
                     Paint();
                     return IntPtr.Zero;

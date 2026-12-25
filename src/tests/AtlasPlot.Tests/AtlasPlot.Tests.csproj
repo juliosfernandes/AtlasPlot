@@ -1,5 +1,6 @@
 <!--
-  Unit tests of the parts that compute: triangulation, ticks, expressions, coordinates, hit tests, contours and volumes.
+  Unit tests of the parts that compute (triangulation, ticks, expressions, coordinates, hit tests, contours, volumes), of what must
+  not break (bad data, code that throws, threads) and of the public API.
   `dotnet test src/tests/AtlasPlot.Tests` (.NET 8, in the linux job of the CI); not part of AtlasPlot.sln.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -12,6 +13,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\AtlasPlot\AtlasPlot.Standard.csproj" />
+    <!-- for their public API -->
+    <ProjectReference Include="..\..\AtlasPlot.OpenGL\AtlasPlot.OpenGL.Standard.csproj" />
+    <ProjectReference Include="..\..\AtlasPlot.Native\AtlasPlot.Native.Standard.csproj" />
+    <ProjectReference Include="..\..\AtlasPlot.Avalonia\AtlasPlot.Avalonia.csproj" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

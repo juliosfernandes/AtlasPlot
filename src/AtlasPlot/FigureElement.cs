@@ -18,7 +18,22 @@ namespace AtlasPlot
         private int? zOrder;
 
         /// <summary>The figure this element belongs to, or null before it is added to one.</summary>
-        public Figure Figure { get; internal set; }
+        public Figure Figure
+        {
+            get { return figure; }
+            internal set
+            {
+                bool moved = (figure == null) != (value == null);
+                figure = value;
+                EventHandler handler = AttachedChanged;
+                if (moved && handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        private Figure figure;
+
+        /// <summary>It joined a figure, or left the one it was in.</summary>
+        internal event EventHandler AttachedChanged;
 
         /// <summary>Where the element sits: a grid cell, a rectangle of the figure, an inset of another element, or fixed pixels.</summary>
         public Placement Placement
@@ -607,6 +622,26 @@ namespace AtlasPlot
 
         /// <summary>Called when it gets or loses the keyboard focus, before the events.</summary>
         internal virtual void OnFocusChanged(bool focused) { }
+
+        #endregion
+
+        #region Screen readers
+
+        internal string AutomationName { get; set; }
+        internal string AutomationHelpText { get; set; }
+        private Automation.AutomationPeer automationPeer;
+
+        /// <summary>What a screen reader is told of it.</summary>
+        internal Automation.AutomationPeer AutomationPeer
+        {
+            get { return automationPeer ?? (automationPeer = OnCreateAutomationPeer() ?? new Automation.AutomationPeer(this)); }
+        }
+
+        /// <summary>
+        /// Makes what describes the element to a screen reader, once: override it in an element of your own to say what it is
+        /// and what its value is (see <see cref="Automation.AutomationPeer"/>).
+        /// </summary>
+        protected virtual Automation.AutomationPeer OnCreateAutomationPeer() { return new Automation.AutomationPeer(this); }
 
         #endregion
 

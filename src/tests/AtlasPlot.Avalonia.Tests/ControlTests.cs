@@ -6,6 +6,8 @@ using AtlasPlot.Cookbook;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -42,6 +44,7 @@ namespace AtlasPlot.Avalonia.Tests
             Run("scroll", TabScrolls);
             Run("view", RealKeysInAView);
             Run("theme", Themes);
+            Run("screen reader", ScreenReader);
             Run("text", TextEditing);
             Run("log", LongLog);
             Run("log before a frame", LogFilledFirst);
@@ -1382,6 +1385,43 @@ namespace AtlasPlot.Avalonia.Tests
         }
 
         // keys through the Avalonia view: Tab, and the native text box
+        // the elements of a figure as Avalonia's screen readers find them, their actions, and the focus as it moves
+        private static void ScreenReader()
+        {
+            var figure = new Figure();
+            var grid = figure.Add(new CheckBox("Grid"), new FigureRect(0.1, 0.1, 0.4, 0.1));
+            var gain = figure.Add(new Slider("Gain", 0, 10, 4), new FigureRect(0.1, 0.3, 0.4, 0.1));
+            figure.Add(new RadioGroup("Red", "Green") { SelectedIndex = 0 }, new FigureRect(0.1, 0.5, 0.4, 0.2));
+            var view = new FigureView(FigureRendering.Skia) { Figure = figure };
+            var window = new global::Avalonia.Controls.Window { Width = 640, Height = 480, Content = view };
+            window.Show();
+            view.Focus();
+            Dispatcher.UIThread.RunJobs();
+            window.CaptureRenderedFrame();
+            AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(view);
+            var children = peer.GetChildren();
+            Check(string.Join(",", children.Select(c => c.GetName() + ":" + c.GetAutomationControlType())) == "Grid:CheckBox,Gain:Slider,:Group", "a reader finds the elements");
+            Check(string.Join(",", children[2].GetChildren().Select(c => c.GetName())) == "Red,Green", "and the options of a group");
+            Check(children[0].GetParent() == peer && children[0].GetBoundingRectangle().Width > 200, "where they are");
+            children[0].GetProvider<IToggleProvider>().Toggle();
+            Check(grid.IsChecked == true && children[0].GetProvider<IToggleProvider>().ToggleState == ToggleState.On, "a reader checks a box");
+            var range = children[1].GetProvider<IRangeValueProvider>();
+            range.SetValue(7);
+            Check(gain.Value == 7 && range.Value == 7 && range.Maximum == 10, "and sets a slider");
+            Check(children[1].GetProvider<IToggleProvider>() == null, "what it cannot do is not offered");
+            var root = peer.GetProvider<IEmbeddedRootProvider>();
+            int moved = 0;
+            root.FocusChanged += (s, e) => moved++;
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            // the view's timer, which does not run here
+            typeof(FigureHost).GetMethod("Tick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(view.Host, null);
+            Check(moved == 1, "a reader is told that the keyboard moved (" + moved + ")");
+            Check(root.GetFocus().GetName() == "Grid" && children[0].HasKeyboardFocus(), "and to what: " + root.GetFocus().GetName());
+            window.Close();
+        }
+
         private static void RealKeysInAView()
         {
             var figure = new Figure();

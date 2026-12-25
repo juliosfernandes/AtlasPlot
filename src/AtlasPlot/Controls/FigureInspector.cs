@@ -25,7 +25,6 @@ namespace AtlasPlot.Controls
     /// </summary>
     public class FigureInspector : Panel, IHostTick
     {
-        private object pinned;   // the object set by SelectedObject
         /// <summary>A node of the tree: an object, or a collection of them.</summary>
         private sealed class Node : TreeViewItem
         {
@@ -78,13 +77,6 @@ namespace AtlasPlot.Controls
         }
         private Figure target;
 
-        /// <summary>
-        /// False to show only the properties of <see cref="SelectedObject"/>, without the tree of the figure: an inspector of
-        /// one object, as the property grid of a designer.
-        /// </summary>
-        public bool IsTreeVisible { get { return isTreeVisible; } set { SetProperty(ref isTreeVisible, value); tree.IsVisible = value; } }
-        private bool isTreeVisible = true;
-
         /// <summary>The share of the height the tree has (0 to 1; 0.4 by default).</summary>
         public float TreeShare { get { return treeShare; } set { SetProperty(ref treeShare, Math.Max(0, Math.Min(1, value))); } }
         private float treeShare = 0.4f;
@@ -92,31 +84,13 @@ namespace AtlasPlot.Controls
         /// <summary>Raised after the user changed a property.</summary>
         public event EventHandler Changed;
 
-        /// <summary>Raised after the user changed a property, with the object and the property changed.</summary>
-        public event EventHandler<InspectorValueChangedEventArgs> ValueChanged;
-
-        /// <summary>
-        /// Raised for each property of the object shown, before its editor is made: a handler can hide the property or give
-        /// an editor of its own (a picker of icons, a list of the names a designer knows).
-        /// </summary>
-        public event EventHandler<InspectorEditorEventArgs> EditorRequested;
-
-        /// <summary>
-        /// The object whose properties are shown (null: none, or a collection): the one selected in the tree, or any object
-        /// set here, of the figure or not (set null to go back to the tree).
-        /// </summary>
+        /// <summary>The object whose properties are shown (null: none, or a collection).</summary>
         public object SelectedObject
         {
             get
             {
-                if (pinned != null) return pinned;
                 var node = tree.SelectedItem as Node;
                 return node == null || node.IsGroup ? null : node.Value;
-            }
-            set
-            {
-                pinned = value;
-                ShowProperties();
             }
         }
 
@@ -128,9 +102,9 @@ namespace AtlasPlot.Controls
         {
             const float Gap = 8;
             float left = rect.Left + Gap, width = rect.Width - 2 * Gap, box = SizeOf(filter).Height;
-            float high = IsTreeVisible ? Math.Max(0, rect.Height - box - 4 * Gap) * TreeShare : 0, y = rect.Top + Gap;
+            float high = Math.Max(0, rect.Height - box - 4 * Gap) * TreeShare, y = rect.Top + Gap;
             place(tree, Room(left, y, width, high));
-            if (IsTreeVisible) y += high + Gap;
+            y += high + Gap;
             place(filter, Room(left, y, width, box));
             y += box + Gap;
             place(scroll, Room(left, y, width, rect.Bottom - Gap - y));
@@ -278,24 +252,19 @@ namespace AtlasPlot.Controls
                 foreach (MemberInfo m in InspectedMembers.Of(value.GetType()))
                 {
                     if (filter.Text.Length > 0 && m.Name.IndexOf(filter.Text, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    InspectedValue inspected = InspectedValue.Of(value, m);
-                    var asked = new InspectorEditorEventArgs(value, m.Name, inspected.Type, inspected.CanWrite);
-                    if (EditorRequested != null) EditorRequested(this, asked);
-                    if (asked.IsHidden) continue;
-                    if (asked.Editor != null) AddRow(inspected, lines, asked.Editor);
-                    else AddRow(inspected, lines);
+                    AddRow(InspectedValue.Of(value, m), lines);
                 }
             rows.RowDefinitions = lines;
             Invalidate();
         }
 
-        private void AddRow(InspectedValue value, RowDefinitions lines, FigureElement given = null)
+        private void AddRow(InspectedValue value, RowDefinitions lines)
         {
             Type type = value.Type, bare = Nullable.GetUnderlyingType(type) ?? type;
-            bool isStruct = given == null && bare.IsValueType && !bare.IsEnum && !bare.IsPrimitive && bare != typeof(decimal) && bare != typeof(Color) && bare != typeof(ScottPlot.LinePattern);
+            bool isStruct = bare.IsValueType && !bare.IsEnum && !bare.IsPrimitive && bare != typeof(decimal) && bare != typeof(Color) && bare != typeof(ScottPlot.LinePattern);
             List<InspectedValue> parts = isStruct && value.Depth < 3 ? value.Parts() : new List<InspectedValue>();
-            FigureElement editor = given ?? (parts.Count > 0 && parts.Count <= 4 && parts.All(p => InspectedMembers.IsNumber(p.Type)) && (type == bare || value.Get() != null)
-                ? Numbers(value, parts) : EditorOf(value, bare));
+            FigureElement editor = parts.Count > 0 && parts.Count <= 4 && parts.All(p => InspectedMembers.IsNumber(p.Type)) && (type == bare || value.Get() != null)
+                ? Numbers(value, parts) : EditorOf(value, bare);
             if (editor == null) return;   // an object: it is in the tree
             var name = new TextBlock(value.Name) { Margin = new Thickness(12 * value.Depth, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             int row = lines.Count;
@@ -358,15 +327,7 @@ namespace AtlasPlot.Controls
             if (reading) return;
             try { value.Set(now); }
             catch (Exception) { RefreshValues(); return; }   // refused: the editor shows the value it still has
-            object shown = SelectedObject;
             Notify();
-            if (ValueChanged != null && shown != null)
-            {
-                MemberInfo member = InspectedMembers.Of(shown.GetType()).FirstOrDefault(m => m.Name == value.Root);
-                object whole = null;
-                if (member != null) try { whole = InspectedMembers.Get(member, shown); } catch (Exception) { }
-                ValueChanged(this, new InspectorValueChangedEventArgs(shown, value.Root, whole));
-            }
             RefreshValues();
         }
 
@@ -525,14 +486,6 @@ namespace AtlasPlot.Controls
         // what was cached from the changed values (meshes, colors) is dropped, from the object up to its element; then a frame
         private void Notify()
         {
-            if (pinned != null)
-            {
-                // the object set: it and the elements it is in
-                for (var e = pinned as FigureElement; e != null; e = e.Parent) e.Invalidate();
-                if (target != null) target.Invalidate();
-                RaiseChanged(Changed);
-                return;
-            }
             for (var n = tree.SelectedItem as Node; n != null; n = n.Up)
             {
                 if (n.Value == null || n.IsGroup || n.Value is Figure) continue;
@@ -552,57 +505,5 @@ namespace AtlasPlot.Controls
         }
 
         #endregion
-    }
-
-    /// <summary>A property a <see cref="FigureInspector"/> is about to show (<see cref="FigureInspector.EditorRequested"/>).</summary>
-    public class InspectorEditorEventArgs : EventArgs
-    {
-        /// <summary>The property <paramref name="propertyName"/> of <paramref name="target"/>.</summary>
-        public InspectorEditorEventArgs(object target, string propertyName, Type propertyType, bool canWrite)
-        {
-            Target = target;
-            PropertyName = propertyName;
-            PropertyType = propertyType;
-            CanWrite = canWrite;
-        }
-
-        /// <summary>The object shown.</summary>
-        public object Target { get; private set; }
-
-        /// <summary>The name of the property.</summary>
-        public string PropertyName { get; private set; }
-
-        /// <summary>Its type.</summary>
-        public Type PropertyType { get; private set; }
-
-        /// <summary>True when it can be set.</summary>
-        public bool CanWrite { get; private set; }
-
-        /// <summary>True to leave the property out.</summary>
-        public bool IsHidden { get; set; }
-
-        /// <summary>An editor to show in its row instead of the inspector's own (null: the inspector's).</summary>
-        public FigureElement Editor { get; set; }
-    }
-
-    /// <summary>A property the user changed in a <see cref="FigureInspector"/> (<see cref="FigureInspector.ValueChanged"/>).</summary>
-    public class InspectorValueChangedEventArgs : EventArgs
-    {
-        /// <summary>The property <paramref name="propertyName"/> of <paramref name="target"/> is now <paramref name="value"/>.</summary>
-        public InspectorValueChangedEventArgs(object target, string propertyName, object value)
-        {
-            Target = target;
-            PropertyName = propertyName;
-            Value = value;
-        }
-
-        /// <summary>The object changed.</summary>
-        public object Target { get; private set; }
-
-        /// <summary>The property changed (for a part of a struct, such as Margin.Left, the whole: Margin).</summary>
-        public string PropertyName { get; private set; }
-
-        /// <summary>Its value now.</summary>
-        public object Value { get; private set; }
     }
 }

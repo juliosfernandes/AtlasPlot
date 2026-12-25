@@ -57,13 +57,6 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.RibbonHost/bin/Release/AtlasPlot.Examples.RibbonHost.exe -ArgumentList "--selftest", "$PWD\ribbon-selftest.txt" -Wait -PassThru
           Get-Content ribbon-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the RibbonHost example failed" }
-      # the designer: its reading and writing of code, then its window on a view (clicks, a drop, a drag, a save)
-      - name: AtlasPlot.Designer self-test
-        shell: pwsh
-        run: |
-          $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--selftest", "$PWD\designer-selftest.txt", "$PWD\designer.png" -Wait -PassThru
-          Get-Content designer-selftest.txt
-          if ($p.ExitCode -ne 0) { throw "the designer self-test failed" }
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
         shell: pwsh
@@ -140,6 +133,16 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -ArgumentList "--selftest", "$PWD\smoke-controlhost.txt" -Wait -PassThru
           Get-Content smoke-controlhost.txt
           if ($p.ExitCode -ne 0) { throw "the control host example failed" }
+      # what a screen reader finds in the windows, asked from another process through Active Accessibility
+      - name: Screen readers
+        shell: powershell   # .NET Framework, for Accessibility.dll
+        run: |
+          tools/reader.ps1 -Program src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -Expect 'Order'
+          tools/reader.ps1 -Program src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -Arguments '--native' -Expect 'Chart', '3D chart'
+      # the public API of the Windows Forms controls, as the unit tests check that of the other libraries
+      - name: Public API of AtlasPlot.WinForms
+        shell: pwsh
+        run: tools/api.ps1
       # a window with a ribbon, a panel and axes at 100% to 200%, with OpenGL (Mesa), then with Skia
       - name: A window at other DPI scales
         shell: pwsh
@@ -235,7 +238,9 @@ jobs:
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
       - name: Unit tests
-        run: dotnet test src/tests/AtlasPlot.Tests -c Release
+        run: dotnet test src/tests/AtlasPlot.Tests -c Release --collect "XPlat Code Coverage" --results-directory coverage
+      - name: How much of the code the tests run
+        run: python3 tools/coverage.py coverage >> "$GITHUB_STEP_SUMMARY" && python3 tools/coverage.py coverage
       - name: Render benchmark (ms per frame while turning a 3D view or playing an animation)
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release
       # a frame that redraws only the controls that changed, against the whole figure; every partial frame of every
