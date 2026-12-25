@@ -98,6 +98,8 @@ namespace AtlasPlot.Designer.Ui
             session.Changed += (s, e) => OnChanged();
             session.SelectionChanged += (s, e) => OnSelection();
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
+            canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
+            canvas.TasksRequested += (s, e) => ShowMenu(e.Node, e.At, false);
             canvas.FilesDropped += (s, e) => SetIconFromFile(e.Node, e.Files[0]);
             canvas.Problem += (s, e) => Say(e);
             FillToolbox();
@@ -423,6 +425,95 @@ namespace AtlasPlot.Designer.Ui
                 Say("Not opened: " + LiveTree.Message(e));
                 return false;
             }
+        }
+
+        /// <summary>The menu of a control open on the page (its tasks, or its right-click menu), or null.</summary>
+        public ContextMenu OpenMenu { get; private set; }
+
+        // a menu of a control at a pixel of the canvas: with the clipboard for a right click, its tasks alone for the arrow
+        private void ShowMenu(DesignNode n, ScottPlot.Pixel at, bool withClipboard)
+        {
+            Figure f = Figure;
+            if (n == null || f == null) return;
+            if (OpenMenu != null && OpenMenu.IsOpen) OpenMenu.Close();
+            List<MenuItem> items = MenuOf(n, withClipboard);
+            if (items.Count == 0) return;
+            OpenMenu = ContextMenu.Show(f, items, at);
+            OpenMenu.Closed += (s, e) => OpenMenu = null;
+        }
+
+        /// <summary>
+        /// What can be done with a control on the page: add the parts it holds (tabs, groups, buttons of each size, items),
+        /// rows and columns of a grid, its items, select the panel above, give back the size of its content, delete it;
+        /// for a right click (<paramref name="withClipboard"/>) cut, copy, paste and duplicate first.
+        /// </summary>
+        public List<MenuItem> MenuOf(DesignNode n, bool withClipboard)
+        {
+            var items = new List<MenuItem>();
+            if (n == null || session.Doc == null) return items;
+            bool isView = n == session.Doc.View;
+            if (withClipboard && !isView)
+            {
+                items.Add(new MenuItem("Cut", CutSelected) { InputGesture = "Ctrl+X" });
+                items.Add(new MenuItem("Copy", CopySelected) { InputGesture = "Ctrl+C" });
+                items.Add(new MenuItem("Paste", PasteHere) { InputGesture = "Ctrl+V" });
+                items.Add(new MenuItem("Duplicate", DuplicateSelected) { InputGesture = "Ctrl+D" });
+                items.Add(MenuItem.Separator());
+            }
+            int before = items.Count;
+            string accepts = n.Info != null ? n.Info.Accepts : null;
+            Func<string, Type, string[], MenuItem> add = (text, type, values) => new MenuItem(text, () => Run(() =>
+                session.Insert(type, n, -1, -1, -1, values == null ? null : new[] { new KeyValuePair<string, string>(values[0], values[1]) })));
+            switch (accepts)
+            {
+                case "RibbonTab":
+                    items.Add(add("Add tab", typeof(RibbonTab), null));
+                    break;
+                case "RibbonGroup":
+                    items.Add(add("Add group", typeof(RibbonGroup), null));
+                    break;
+                case "RibbonItem":
+                    items.Add(add("Add large button", typeof(RibbonButton), null));
+                    items.Add(add("Add medium button", typeof(RibbonButton), new[] { "Size", "RibbonItemSize.Medium" }));
+                    items.Add(add("Add small button", typeof(RibbonButton), new[] { "Size", "RibbonItemSize.Small" }));
+                    items.Add(add("Add toggle button", typeof(RibbonButton), new[] { "Kind", "RibbonButtonKind.Toggle" }));
+                    items.Add(add("Add drop-down button", typeof(RibbonButton), new[] { "Kind", "RibbonButtonKind.DropDown" }));
+                    items.Add(add("Add split button", typeof(RibbonButton), new[] { "Kind", "RibbonButtonKind.Split" }));
+                    items.Add(add("Add gallery", typeof(RibbonGallery), null));
+                    items.Add(add("Add separator", typeof(RibbonSeparator), null));
+                    break;
+                case "MenuItem":
+                    items.Add(add("Add item", typeof(MenuItem), null));
+                    break;
+                case "Element":
+                    if (!DesignTypes.Accepts(n, "Element", n.Children.Count)) break;
+                    items.Add(MenuItem.Submenu("Add control",
+                        add("Button", typeof(Button), null), add("Text", typeof(TextBlock), null), add("Text box", typeof(TextBox), null),
+                        add("Check box", typeof(CheckBox), null), add("Combo box", typeof(ComboBox), null), add("Stack panel", typeof(StackPanel), null),
+                        add("Grid", typeof(Grid), null), add("Border", typeof(Border), null)));
+                    break;
+            }
+            if (n.Info != null && n.Info.GridRowLengths != null && n.Info.GridColumnLengths != null)
+            {
+                string[] rows = n.Info.GridRowLengths, columns = n.Info.GridColumnLengths;
+                items.Add(new MenuItem("Add row", () => Run(() => session.SetValue(n, "RowDefinitions", new RowDefinitions(string.Join(",", (rows.Length == 0 ? new[] { "*" } : rows).Concat(new[] { "Auto" })))))));
+                items.Add(new MenuItem("Add column", () => Run(() => session.SetValue(n, "ColumnDefinitions", new ColumnDefinitions(string.Join(",", (columns.Length == 0 ? new[] { "*" } : columns).Concat(new[] { "*" })))))));
+                if (rows.Length > 1) items.Add(new MenuItem("Remove last row", () => Run(() => session.SetValue(n, "RowDefinitions", new RowDefinitions(string.Join(",", rows.Take(rows.Length - 1)))))));
+                if (columns.Length > 1) items.Add(new MenuItem("Remove last column", () => Run(() => session.SetValue(n, "ColumnDefinitions", new ColumnDefinitions(string.Join(",", columns.Take(columns.Length - 1)))))));
+            }
+            if (n == session.Selected && session.Last.Items != null)
+            {
+                ItemsDescription list = session.Last.Items;
+                items.Add(new MenuItem("Edit items…", () => inspector.EditItems(list, !session.ItemsAreTexts(n), texts => Run(() => session.SetItems(n, list, texts)))));
+            }
+            if (items.Count > before) items.Add(MenuItem.Separator());
+            if (n.Parent != null && !isView) items.Add(new MenuItem("Select " + (n.Parent == session.Doc.View ? "the view" : n.Parent.Field), () => session.Selected = n.Parent) { InputGesture = "Esc" });
+            if (!isView && (n.Get("Width") != null || n.Get("Height") != null))
+                items.Add(new MenuItem("Size to content", () => Run(() => session.Resize(n, float.NaN, float.NaN))));
+            if (!isView && n != session.Doc.Root)
+                items.Add(new MenuItem("Delete", () => Run(() => session.Delete(session.Selection.Contains(n) ? session.Selection : new[] { n }))) { InputGesture = "Del" });
+            while (items.Count > 0 && items[items.Count - 1].IsSeparator) items.RemoveAt(items.Count - 1);
+            return items;
         }
 
         /// <summary>Asks for a view and opens it.</summary>

@@ -12,6 +12,7 @@ using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.WinForms;
 using Button = AtlasPlot.Controls.Button;
 using TreeView = AtlasPlot.Controls.TreeView;
+using MenuItem = AtlasPlot.Controls.MenuItem;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
 
@@ -77,6 +78,25 @@ namespace AtlasPlot.Designer.SelfTest
             Check(view.NewViewIn(root, "Third") && window.Opened.Count == 4 && window.Opened[3] == Path.Combine(folder, "Third.Designer.cs") && s.FilePath == Path.GetFullPath(file) && window.AskedToSave == 0,
                 "a view made in the tree: through the window, the one shown kept");
             Check(File.ReadAllText(Path.Combine(folder, "Demo.csproj")).Contains(@"Third.Designer.cs"), "and in the project");
+        }
+
+        private static void Click(Figure figure, Pixel at, bool right)
+        {
+            figure.Input.Process(new MouseMove(at));
+            if (right) { figure.Input.Process(new RightMouseDown(at)); figure.Input.Process(new RightMouseUp(at)); }
+            else { figure.Input.Process(new LeftMouseDown(at)); figure.Input.Process(new LeftMouseUp(at)); }
+        }
+
+        // the arrow of tasks clicked, then the item of its menu named so; false if either is missing
+        private static bool Invoke(DesignerView view, Figure figure, PixelRect arrow, string header)
+        {
+            if (arrow.Width <= 0) return false;
+            Click(figure, new Pixel((arrow.Left + arrow.Right) / 2, (arrow.Top + arrow.Bottom) / 2), false);
+            MenuItem item = view.OpenMenu != null ? view.OpenMenu.Items.FirstOrDefault(i => i.Header == header) : null;
+            if (item == null) return false;
+            item.Invoke();
+            if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            return true;
         }
 
         public static int Run(string report, string screenshot)
@@ -353,7 +373,48 @@ namespace AtlasPlot.Designer.SelfTest
                 "dragged: the row gets a height, the others kept: " + written + " (about " + rowExpected + ") / " + s.Status + " / divider " + (view.Canvas.DividerAt(lineAt) != null));
             s.Undo();
             Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto\""), "and undone");
+            // the arrow of tasks of the grid: a row added
+            s.Selected = s.Doc.Root;
+            layout();
+            Check(Invoke(view, figure, view.Canvas.TaskArrowRect(), "Add row") && (s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto,Auto\""), "the tasks of a grid: Add row: " + s.Doc.Root.Get("RowDefinitions"));
             s.Save();
+
+            // a ribbon: the "+" adds a tab, the arrow of a group adds buttons, a right click deletes
+            string shell = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "ribbons", "ShellView.Designer.cs");
+            Check(view.Open(shell), "the view with a ribbon opens");
+            layout();
+            DesignNode ribbonNode = s.Doc.Find("ribbon");
+            int tabs = ribbonNode.Children.Count;
+            PixelRect plus = view.Canvas.AddTabRect(ribbonNode);
+            Click(figure, new Pixel((plus.Left + plus.Right) / 2, (plus.Top + plus.Bottom) / 2), false);
+            layout();
+            Check(plus.Width > 0 && ribbonNode.Children.Count == tabs + 1 && s.Selected != null && s.Selected.Info != null && s.Selected.Info.Kind == "RibbonTab", "the + after the tabs adds a tab, selected: " + ribbonNode.Children.Count);
+            s.Undo();
+            s.Selected = s.Doc.Find("fileGroup");
+            layout();
+            int inGroup = s.Doc.Find("fileGroup").Children.Count;
+            PixelRect arrow = view.Canvas.TaskArrowRect();
+            Check(arrow.Width > 0, "the arrow of the tasks of a group selected");
+            Click(figure, new Pixel((arrow.Left + arrow.Right) / 2, (arrow.Top + arrow.Bottom) / 2), false);
+            Check(view.OpenMenu != null && new[] { "Add large button", "Add medium button", "Add small button", "Add split button" }.All(h => view.OpenMenu.Items.Any(i => i.Header == h)),
+                "its tasks: buttons of each size: " + (view.OpenMenu != null ? string.Join(", ", view.OpenMenu.Items.Select(i => i.Header)) : "no menu"));
+            if (view.OpenMenu != null) view.OpenMenu.Items.First(i => i.Header == "Add small button").Invoke();
+            DesignNode small = s.Doc.Find("fileGroup").Children.LastOrDefault();
+            Check(s.Doc.Find("fileGroup").Children.Count == inGroup + 1 && small != null && small.Get("Size") == "RibbonItemSize.Small", "a small button added: " + (small != null ? small.Get("Size") : "none"));
+            if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            layout();
+            PixelRect openRect = view.Canvas.RectOf(s.Doc.Find("openButton"));
+            Click(figure, new Pixel((openRect.Left + openRect.Right) / 2, (openRect.Top + openRect.Bottom) / 2), true);
+            Check(view.OpenMenu != null && view.OpenMenu.Items.Any(i => i.Header == "Delete") && view.OpenMenu.Items.Any(i => i.Header == "Copy") && s.Selected == s.Doc.Find("openButton"), "a right click: the control selected, a menu with Delete");
+            if (view.OpenMenu != null) view.OpenMenu.Items.First(i => i.Header == "Delete").Invoke();
+            Check(s.Doc.Find("openButton") == null, "Delete removes it");
+            s.Undo();
+            s.Undo();
+            if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            s.Selected = s.Doc.Find("viewTab");
+            layout();
+            Check(s.Doc.Find("zoomGroup").Info.Shown && !s.Doc.Find("openButton").Info.Shown, "a tab selected in the outline or on the page: its groups shown");
+            if (s.IsDirty) s.Save();
             view.Open(file);
             view.ShowLeft(0);
             layout();
