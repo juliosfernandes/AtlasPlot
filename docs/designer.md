@@ -284,7 +284,9 @@ where). The controls of the view are never clicked themselves: the page only sel
 
 ![The code of the designer file, as it will be saved](images/designer/designer-code.png)
 
-Shortcuts: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Z and Ctrl+Y (every change can be undone), Delete, Alt+Up and Alt+Down (the
+Shortcuts (decided by `DesignerView.HandleShortcut`, which the window only gives the keys to): Ctrl+N, Ctrl+O, Ctrl+S,
+Ctrl+Z and Ctrl+Y (every change can be undone, a rename in the code-behind too; back to the file as saved, the view is
+saved again), Delete, Alt+Up and Alt+Down (the
 order among the siblings), Esc (the panel above), F5 (load the build again), Ctrl+C, Ctrl+X, Ctrl+V (copy, cut, paste: into the panel selected, or after the control selected) and Ctrl+D (duplicate).
 
 Controls copied go to the clipboard of Windows as the code of a designer file of their own, so they can be pasted in
@@ -542,6 +544,26 @@ designer, its own window, ribbon included, is drawn from its designer file; the 
 does not say: the page, made with the session, the controls in the ribbon, the recent files, and the colors of the theme.
 
 ![The designer open on its own window](images/designer/designer-itself.png)
+
+## The designer in another window
+
+`DesignerView` asks its window (`IDesignerWindow`) for everything outside it: files to choose, the clipboard, the title,
+and the views to open. Recent files, the tree of the project, Open and New view all go through
+`IDesignerWindow.OpenView(path)`; the designer's own window opens the view in place of the one shown, asking to save it
+first. Making a new view (`DesignSession.CreateView`) only writes its files and never touches the view open. Shortcuts
+are decided by `DesignerView.HandleShortcut(Key, KeyModifiers)`: a window only turns its keys into AtlasPlot's.
+
+`DesignSession` tells such a window what happens:
+
+| Member | When |
+|---|---|
+| `Edited` | once for each new change done, after the preview was made again (not by undo, redo, the selection, the zoom, opening, reading again, or a change that failed) |
+| `HandlerReady` | a handler was made in the code-behind, or the user goes to one: the file and the line of the method |
+| `BeforeWrite` | before the code-behind or the `.csproj` is read to be changed; `Cancel` makes the edit fail as a whole, files included |
+| `UndoLimit` | how many changes can be undone (200; 0 or less: no limit) |
+
+Several designers can run at once: the settings file is read again before each change, and only the key changed is
+written, one process at a time.
 
 ## Attributes that guide the designer
 

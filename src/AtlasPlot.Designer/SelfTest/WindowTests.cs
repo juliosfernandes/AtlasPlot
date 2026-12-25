@@ -33,6 +33,52 @@ namespace AtlasPlot.Designer.SelfTest
             if (!ok) failed++;
         }
 
+        // a window that only notes what the view asks of it: another program hosting the designer
+        private sealed class NotingWindow : IDesignerWindow
+        {
+            public readonly List<string> Opened = new List<string>();
+            public int AskedToSave;
+            public string OpenPath, NewPath;
+            public bool OpenView(string path) { Opened.Add(path); return true; }
+            public string AskOpenFile() { return OpenPath; }
+            public string AskNewFile() { return NewPath; }
+            public string AskFolder(string title, string current) { return null; }
+            public string[] AskImages() { return null; }
+            public string AskProject() { return null; }
+            public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return null; }
+            public string AskFile(string title, string filter) { return null; }
+            public string ClipboardText { get; set; }
+            public string AskZip(string title) { return null; }
+            public bool? AskSaveChanges(string file) { AskedToSave++; return null; }
+            public void SetTitle(string title) { }
+            public void Exit() { }
+        }
+
+        private static void OpenThroughTheWindow(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new NotingWindow();
+            var view = new DesignerView(window, new DesignerSettings(Path.Combine(folder, "settings.txt")));
+            Check(view.Open(file), "a view open in a designer of another window");
+            DesignSession s = view.Session;
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            window.NewPath = Path.Combine(folder, "Second.cs");
+            view.NewFile();
+            string second = Path.Combine(folder, "Second.Designer.cs");
+            Check(File.Exists(second) && window.Opened.Count == 1 && window.Opened[0] == second, "New view: the files made, the window asked to open it");
+            Check(window.AskedToSave == 0 && s.FilePath == Path.GetFullPath(file) && s.IsDirty && s.CanUndo, "the view shown kept, not asked to save");
+            view.NewFile();
+            Check(window.Opened.Count == 2 && window.Opened[1] == second, "a view that is there: only opened");
+            window.OpenPath = second;
+            view.OpenFile();
+            Check(window.Opened.Count == 3 && window.Opened[2] == second && s.FilePath == Path.GetFullPath(file), "Open: through the window");
+            view.ShowLeft(1);
+            var root = (ProjectNode)view.ProjectTreeView.Items[0].Tag;
+            Check(view.NewViewIn(root, "Third") && window.Opened.Count == 4 && window.Opened[3] == Path.Combine(folder, "Third.Designer.cs") && s.FilePath == Path.GetFullPath(file) && window.AskedToSave == 0,
+                "a view made in the tree: through the window, the one shown kept");
+            Check(File.ReadAllText(Path.Combine(folder, "Demo.csproj")).Contains(@"Third.Designer.cs"), "and in the project");
+        }
+
         public static int Run(string report, string screenshot)
         {
             string root = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest");
@@ -43,6 +89,7 @@ namespace AtlasPlot.Designer.SelfTest
                 Lines.AddRange(code.Lines);
                 failed += code.Failed;
                 Window(Path.Combine(root, "project", "Views", "MainView.Designer.cs"), screenshot);
+                OpenThroughTheWindow(Path.Combine(root, "open-view"));
             }
             catch (Exception e)
             {
@@ -221,6 +268,20 @@ namespace AtlasPlot.Designer.SelfTest
                 Check(File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), "..", "Demo.csproj")).Contains(@"Dialogs\AboutView.Designer.cs"), "and in the project");
                 view.Open(file);
             }
+            // the shortcuts: the window only turns its keys into AtlasPlot's, the view decides
+            Check(DesignerForm.ToKey(Keys.F5).Name == "F5" && DesignerForm.ToKey(Keys.Z).Equals(AtlasPlot.Interactivity.Key.Character('Z')) && DesignerForm.ToKey(Keys.Delete).Equals(AtlasPlot.Interactivity.Key.Delete)
+                && DesignerForm.ModifiersOf(Keys.Control | Keys.Z) == AtlasPlot.Interactivity.KeyModifiers.Control && DesignerForm.ModifiersOf(Keys.Alt | Keys.Up) == AtlasPlot.Interactivity.KeyModifiers.Alt,
+                "the keys of Windows Forms as AtlasPlot names them");
+            DesignNode keyed = s.Doc.Find("openButton");
+            s.Selected = keyed;
+            int siblings = keyed.Parent.Children.Count;
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('D'), AtlasPlot.Interactivity.KeyModifiers.Control) && s.Doc.Find("openButton").Parent.Children.Count == siblings + 1, "Ctrl+D duplicates");
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('Z'), AtlasPlot.Interactivity.KeyModifiers.Control) && s.Doc.Find("openButton").Parent.Children.Count == siblings && !s.IsDirty, "Ctrl+Z undoes it, back to the file as saved");
+            s.Selected = s.Doc.Find("openButton");
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Escape, AtlasPlot.Interactivity.KeyModifiers.None) && s.Selected == s.Doc.Find("openButton").Parent, "Esc selects the panel above");
+            Check(!view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('Q'), AtlasPlot.Interactivity.KeyModifiers.Control) && !view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('Z'), AtlasPlot.Interactivity.KeyModifiers.Shift), "other keys are not taken");
+            if (s.IsDirty) s.Save();
+
             // a canvas on the page: a drag moves the control in it, a handle sizes it and keeps its edges
             string board = CodeTests.CanvasFile(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "board"));
             Check(view.Open(board), "a view with a canvas opens");

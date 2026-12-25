@@ -452,10 +452,24 @@ namespace AtlasPlot.Designer.Code
         {
             string rel = relativePath.Replace('/', '\\').Trim('\\');
             string full = System.IO.Path.Combine(Folder, rel.Replace('\\', System.IO.Path.DirectorySeparatorChar));
+            Func<bool> listed = () => Items("Folder").Any(e => string.Equals(((string)e.Attribute("Include") ?? "").TrimEnd('\\'), rel, StringComparison.OrdinalIgnoreCase));
+            if (!IsSdkStyle && !listed()) Ask();
             Directory.CreateDirectory(full);
-            if (!IsSdkStyle && !Items("Folder").Any(e => string.Equals(((string)e.Attribute("Include") ?? "").TrimEnd('\\'), rel, StringComparison.OrdinalIgnoreCase)))
-                AddItem("Folder", rel + "\\", null);
+            if (!IsSdkStyle && !listed()) AddItem("Folder", rel + "\\", null);
             return full;
+        }
+
+        /// <summary>
+        /// Called with the path of the .csproj before it is read to be changed; it throws to stop the change. Null: the
+        /// project is changed at once.
+        /// </summary>
+        public Action<string> BeforeWrite { get; set; }
+
+        // asks before a change, then reads the file again so that the change goes on what is on disk now
+        private void Ask()
+        {
+            if (BeforeWrite != null) BeforeWrite(Path);
+            Reload();
         }
 
         /// <summary>When the .csproj was written last: read again when it changes.</summary>
@@ -466,6 +480,8 @@ namespace AtlasPlot.Designer.Code
         {
             string rel = Relative(fullPath);
             string name = ManifestName(rel);
+            if (Resources.ContainsKey(name)) return name;
+            Ask();
             if (Resources.ContainsKey(name)) return name;
             // it may be listed as None or Content: it moves
             foreach (XElement e in Items("None").Concat(Items("Content")).ToList())
@@ -480,7 +496,10 @@ namespace AtlasPlot.Designer.Code
         {
             if (IsSdkStyle && dependentUpon == null) return;
             string rel = Relative(fullPath);
-            if (Items("Compile").Any(e => string.Equals((string)e.Attribute("Include"), rel, StringComparison.OrdinalIgnoreCase) || string.Equals((string)e.Attribute("Update"), rel, StringComparison.OrdinalIgnoreCase))) return;
+            Func<bool> listed = () => Items("Compile").Any(e => string.Equals((string)e.Attribute("Include"), rel, StringComparison.OrdinalIgnoreCase) || string.Equals((string)e.Attribute("Update"), rel, StringComparison.OrdinalIgnoreCase));
+            if (listed()) return;
+            Ask();
+            if (listed()) return;
             AddItem("Compile", rel, dependentUpon == null ? null : System.IO.Path.GetFileName(dependentUpon), IsSdkStyle ? "Update" : "Include");
         }
 

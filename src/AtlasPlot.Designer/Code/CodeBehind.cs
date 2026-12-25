@@ -23,6 +23,14 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Its path.</summary>
         public string Path { get; private set; }
 
+        /// <summary>
+        /// Called with the path before the file is read to be changed (or made); it throws to stop the change. Null: the
+        /// file is changed at once.
+        /// </summary>
+        public Action<string> BeforeWrite { get; set; }
+
+        private void Ask() { if (BeforeWrite != null) BeforeWrite(Path); }
+
         /// <summary>True if the file exists.</summary>
         public bool Exists { get { return File.Exists(Path); } }
 
@@ -38,6 +46,7 @@ namespace AtlasPlot.Designer.Code
         public bool CreateIfMissing(DesignDocument doc)
         {
             if (Exists) return false;
+            Ask();
             var b = new StringBuilder();
             b.AppendLine("using System;");
             b.AppendLine("using AtlasPlot;");
@@ -70,7 +79,9 @@ namespace AtlasPlot.Designer.Code
         /// </summary>
         public int AddHandler(string className, string name, string parameters)
         {
-            if (!Exists || HasMethod(name)) return 0;
+            if (!Exists) return 0;
+            Ask();
+            if (HasMethod(name)) return 0;
             string text = File.ReadAllText(Path);
             string newline = text.Contains("\r\n") ? "\r\n" : "\n";
             Match cls = Regex.Match(text, @"\bclass\s+" + Regex.Escape(className) + @"\b[^{]*\{");
@@ -88,6 +99,19 @@ namespace AtlasPlot.Designer.Code
             File.WriteAllText(Path, result);
             int line = 1;
             for (int i = 0; i < before.Length + newline.Length + (empty ? 0 : newline.Length); i++) if (result[i] == '\n') line++;
+            return line;
+        }
+
+        /// <summary>The line (1-based) the method <paramref name="name"/> starts at, or 0 if the file has none.</summary>
+        public int LineOf(string name)
+        {
+            if (!Exists || string.IsNullOrEmpty(name)) return 0;
+            string text = File.ReadAllText(Path);
+            Match m = Regex.Match(text, @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
+            if (!m.Success) return 0;
+            int line = 1;
+            int at = m.Index + m.Value.IndexOf(name, StringComparison.Ordinal);
+            for (int i = 0; i < at; i++) if (text[i] == '\n') line++;
             return line;
         }
 
@@ -109,6 +133,7 @@ namespace AtlasPlot.Designer.Code
         public int AddUsings(System.Collections.Generic.IEnumerable<string> namespaces)
         {
             if (!Exists) return 0;
+            Ask();
             string text = File.ReadAllText(Path);
             string newline = text.Contains("\r\n") ? "\r\n" : "\n";
             MatchCollection usings = Regex.Matches(text, @"^\s*using\s+[\w.=\s]+;[^\n]*\n", RegexOptions.Multiline);
@@ -129,6 +154,7 @@ namespace AtlasPlot.Designer.Code
         public void Rename(string from, string to)
         {
             if (!Exists) return;
+            Ask();
             string text = File.ReadAllText(Path);
             string renamed = CSharpText.RenameIdentifier(text, from, to);
             if (renamed != text) File.WriteAllText(Path, renamed);
