@@ -26,6 +26,7 @@ structure follows matplotlib: a **Figure** holds **Axes**, and each axes holds *
 - [Interaction](interaction.md): mouse and keyboard, and how to intercept or change any action.
 - [Controls](controls.md): buttons, toggles, sliders, menus, lists, panels, dialogs and the other controls drawn in a
   figure, what they share, and their names in other libraries.
+- [Designer](designer.md): AtlasPlot.Designer.exe, to lay out a view of controls with the mouse; it writes the code.
 - [Colors & themes](colors-and-themes.md): colormaps, palettes and themes shared by 2D and 3D.
 - [Rendering & export](rendering.md): controls, image files, the Skia and OpenGL backends.
 - [Architecture](architecture.md): projects, dependencies and how a frame is drawn.

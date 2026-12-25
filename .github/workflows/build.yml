@@ -57,6 +57,13 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.RibbonHost/bin/Release/AtlasPlot.Examples.RibbonHost.exe -ArgumentList "--selftest", "$PWD\ribbon-selftest.txt" -Wait -PassThru
           Get-Content ribbon-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the RibbonHost example failed" }
+      # the designer: its reading and writing of code, then its window on a view (clicks, a drop, a drag, a save)
+      - name: AtlasPlot.Designer self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--selftest", "$PWD\designer-selftest.txt", "$PWD\designer.png" -Wait -PassThru
+          Get-Content designer-selftest.txt
+          if ($p.ExitCode -ne 0) { throw "the designer self-test failed" }
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
         shell: pwsh
