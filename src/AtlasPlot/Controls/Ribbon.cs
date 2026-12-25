@@ -1626,7 +1626,7 @@ namespace AtlasPlot.Controls
 
             if (popup != PopupKind.None && a.Popup.Width > 0)
             {
-                var shape = new SKRoundRect(a.Popup, s.UnderlinesTab ? 6 : 3);
+                var shape = new SKRoundRect(a.Popup, 6);
                 ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, 10, 3);
                 using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRoundRect(shape, fill);
                 using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawRoundRect(shape, line);
@@ -1681,17 +1681,9 @@ namespace AtlasPlot.Controls
             float edge = up ? tabTop : tabBottom;   // the edge between the tabs and the body
 
             using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(row, fill);
-            bool card = s.UnderlinesTab;
-            if (!isMinimized && card)
-            {
-                using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(a.Body, fill);
-                var sheet = new SKRoundRect(new SKRect(a.Body.Left + 3.5f, a.Body.Top + 0.5f, a.Body.Right - 3.5f, a.Body.Bottom - 3.5f), 6);
-                using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRoundRect(sheet, fill);
-                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(sheet, line);
-            }
-            else if (!isMinimized)
+            if (!isMinimized)
                 using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(a.Body, fill);
-            if (!card) using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
+            using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
             {
                 canvas.DrawLine(row.Left, up ? edge - 0.5f : edge + 0.5f, row.Right, up ? edge - 0.5f : edge + 0.5f, line);
                 if (!isMinimized)
@@ -1704,11 +1696,9 @@ namespace AtlasPlot.Controls
             if (ApplicationMenu.Count > 0)
             {
                 bool over = live && hover.Kind == HitKind.File;
-                if (!card)
-                    using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
-                        canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
-                else if (over) Highlight(canvas, a.File, s.HoverColor);
-                using (SKPaint text = TextPaint(card ? s.TabTextColor : s.AccentTextColor, 0, SKTextAlign.Center))
+                using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
+                    canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
+                using (SKPaint text = TextPaint(s.AccentTextColor, 0, SKTextAlign.Center))
                     ControlPainter.DrawTextMiddle(canvas, ApplicationMenuText, a.File.MidX, a.File.MidY, text);
             }
             RibbonTab selected = ShownSelectedTab();
@@ -1724,32 +1714,20 @@ namespace AtlasPlot.Controls
                     using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color.WithAlpha((byte)40)))
                         canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom + 2) : new SKRect(tr.Left, tr.Top - 2, tr.Right, edge), band);
                 bool overTab = live && hover.Kind == HitKind.Tab && hover.Target == tab;
-                if (card)
+                // the outer corners are round, but under the band of a contextual group
+                float round = tab.Contextual != null ? 0 : Math.Min(s.CornerRadius, tr.Width / 2);
+                if (isSelected)
                 {
-                    // a line under the text: the chosen tab in the accent (or its own color), the one under the mouse in gray
-                    Color mark = tab.Contextual != null ? tab.Contextual.Color : s.AccentColor;
-                    float y = up ? tr.Top + 4 : tr.Bottom - 6, inset = Math.Min(9, tr.Width / 4);
-                    if (isSelected || overTab)
-                        using (SKPaint bar = ControlPainter.Fill(isSelected ? mark : s.TabTextColor.WithAlpha((byte)80)))
-                            canvas.DrawRoundRect(new SKRect(tr.Left + inset, y, tr.Right - inset, y + 2.5f), 1.25f, 1.25f, bar);
-                }
-                else if (isSelected)
-                {
-                    using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(joined, fill);
-                    using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
-                    using (var path = new SKPath())
-                    {
-                        float e = up ? edge - 0.5f : edge + 0.5f, o = up ? outer - 0.5f : outer + 0.5f;
-                        path.MoveTo(tr.Left + 0.5f, e);
-                        path.LineTo(tr.Left + 0.5f, o);
-                        path.LineTo(tr.Right - 0.5f, o);
-                        path.LineTo(tr.Right - 0.5f, e);
-                        canvas.DrawPath(path, line);
-                    }
+                    using (SKPath shape = TabShape(joined, up, round))
+                    using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawPath(shape, fill);
+                    float e = up ? edge - 0.5f : edge + 0.5f, o = up ? outer - 0.5f : outer + 0.5f;
+                    using (SKPath shape = TabShape(new SKRect(tr.Left + 0.5f, Math.Min(e, o), tr.Right - 0.5f, Math.Max(e, o)), up, round))
+                    using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawPath(shape, line);
                 }
                 else if (overTab)
-                    using (SKPaint fill = ControlPainter.Fill(s.HoverColor.WithAlpha((byte)110)))
-                        canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom) : new SKRect(tr.Left, tr.Top, tr.Right, edge), fill);
+                    using (SKPath shape = TabShape(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom) : new SKRect(tr.Left, tr.Top, tr.Right, edge), up, round))
+                    using (SKPaint fill = ControlPainter.Fill(s.HoverColor.A == 255 ? s.HoverColor.WithAlpha((byte)110) : s.HoverColor))
+                        canvas.DrawPath(shape, fill);
                 if (tab.Contextual != null)
                     using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color))
                         canvas.DrawRect(up ? new SKRect(tr.Left, tr.Bottom - 1, tr.Right, tr.Bottom + 2) : new SKRect(tr.Left, tr.Top - 2, tr.Right, tr.Top + 1), band);
@@ -1761,6 +1739,20 @@ namespace AtlasPlot.Controls
             if (live && hover.Kind == HitKind.Minimize) Highlight(canvas, a.Minimize, s.HoverColor);
             // the arrow points where the body goes when it is minimized: up for a ribbon on top
             Chevron(canvas, a.Minimize.MidX, a.Minimize.MidY, up ? isMinimized : !isMinimized, s.TabTextColor);
+        }
+
+        // a tab, open at its edge with the body, with its two outer corners round
+        private static SKPath TabShape(SKRect r, bool up, float round)
+        {
+            float e = up ? r.Top : r.Bottom, o = up ? r.Bottom : r.Top, inner = up ? o - round : o + round;
+            var path = new SKPath();
+            path.MoveTo(r.Left, e);
+            path.LineTo(r.Left, inner);
+            path.QuadTo(r.Left, o, r.Left + round, o);
+            path.LineTo(r.Right - round, o);
+            path.QuadTo(r.Right, o, r.Right, inner);
+            path.LineTo(r.Right, e);
+            return path;
         }
 
         private void DrawQuickAccess(SKCanvas canvas, Arrangement a, bool live)
@@ -2057,11 +2049,13 @@ namespace AtlasPlot.Controls
             if (item.IsEnabled)
             {
                 if (down) Highlight(canvas, br, s.PressedColor);
-                else if (isChecked) Highlight(canvas, br, over ? s.PressedColor : s.CheckedColor);
+                else if (isChecked)
+                {
+                    bool tints = s.HoverColor.A < 255;   // a translucent hover color goes over the checked one
+                    Highlight(canvas, br, over && !tints ? s.PressedColor : s.CheckedColor);
+                    if (over && tints) Highlight(canvas, br, s.HoverColor);
+                }
                 else if (over) Highlight(canvas, br, s.HoverColor);
-                if (isChecked && !s.UnderlinesTab)
-                    using (SKPaint line = ControlPainter.Stroke(s.AccentColor.WithAlpha((byte)150), 1))
-                        canvas.DrawRoundRect(new SKRoundRect(Inset(br, 0.5f), s.CornerRadius), line);
                 if (over && button != null && button.Kind == RibbonButtonKind.Split)
                     using (SKPaint line = ControlPainter.Stroke(s.PressedColor, 1))
                     {
