@@ -72,6 +72,12 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>A double click on a control: go to its main event.</summary>
         public event EventHandler<DesignNodeEventArgs> NodeActivated;
 
+        /// <summary>A right click on a control (selected by it): the menu of what can be done with it.</summary>
+        public event EventHandler<NodeMenuEventArgs> MenuRequested;
+
+        /// <summary>A click on the small arrow beside the control selected: the menu of its tasks.</summary>
+        public event EventHandler<NodeMenuEventArgs> TasksRequested;
+
         /// <summary>Files dropped on a control (images: its icon).</summary>
         public event EventHandler<FilesDroppedEventArgs> FilesDropped;
 
@@ -304,6 +310,54 @@ namespace AtlasPlot.Designer.Ui
         public bool CanResize(DesignNode n)
         {
             return n != null && session.Doc != null && n != session.Doc.Root && (n == session.Doc.View || RectOf(n).Width > 0);
+        }
+
+        /// <summary>
+        /// The small arrow beside the control selected (at its top right, as in Visual Studio) that opens its tasks; empty
+        /// when there is none (no control selected, several, the view itself, not drawn).
+        /// </summary>
+        public PixelRect TaskArrowRect()
+        {
+            DesignNode n = session.Selected;
+            if (n == null || session.Doc == null || n == session.Doc.View || session.Selection.Count > 1) return default(PixelRect);
+            PixelRect r = RectOf(n);
+            if (r.Width <= 0) return default(PixelRect);
+            float left = r.Right + 3 + 15 <= page.Right + 20 ? r.Right + 3 : r.Right - 17;
+            return new PixelRect(left, left + 15, r.Top + 15, r.Top);
+        }
+
+        /// <summary>The discreet "+" after the last tab of a ribbon of the view, which adds a tab; empty when it is not drawn.</summary>
+        public PixelRect AddTabRect(DesignNode ribbon)
+        {
+            if (ribbon == null || ribbon.Info == null || ribbon.Info.Accepts != "RibbonTab") return default(PixelRect);
+            PixelRect r = RectOf(ribbon);
+            if (r.Width <= 0) return default(PixelRect);
+            PixelRect last = default(PixelRect);
+            foreach (DesignNode tab in ribbon.Children)
+            {
+                PixelRect t = RectOf(tab);
+                if (t.Width > 0 && t.Top < r.Top + (r.Bottom - r.Top) / 2 && t.Right > last.Right) last = t;
+            }
+            if (last.Width <= 0) return new PixelRect(r.Left + 4, r.Left + 26, r.Top + 24, r.Top + 2);
+            return new PixelRect(last.Right + 4, last.Right + 26, last.Bottom, last.Top);
+        }
+
+        // the ribbons of the view
+        private IEnumerable<DesignNode> Ribbons()
+        {
+            if (session.Doc == null || session.Doc.Root == null) return new DesignNode[0];
+            return session.Doc.Root.SelfAndDescendants().Where(n => n.Info != null && n.Info.Accepts == "RibbonTab");
+        }
+
+        /// <summary>The ribbon whose "+" tab is under a pixel of the canvas, or null.</summary>
+        public DesignNode AddTabAt(Pixel p)
+        {
+            foreach (DesignNode ribbon in Ribbons())
+            {
+                PixelRect r = AddTabRect(ribbon);
+                if (r.Width > 0 && p.X >= r.Left && p.X <= r.Right && p.Y >= r.Top && p.Y <= r.Bottom) return ribbon;
+            }
+            return null;
         }
 
         /// <summary>
@@ -545,6 +599,28 @@ namespace AtlasPlot.Designer.Ui
             {
                 e.Handled = true;   // the controls of the view are not clicked
                 Pixel p = e.GetPosition(null);
+                // a right click: the control selected (or the several, when it is one of them) and its menu
+                if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+                {
+                    DesignNode at = owner.NodeAt(p);
+                    if (at == null) return;
+                    if (!Session.Selection.Contains(at)) Session.Selected = at;
+                    Invalidate();
+                    if (owner.MenuRequested != null) owner.MenuRequested(owner, new NodeMenuEventArgs(at, p));
+                    return;
+                }
+                PixelRect arrow = owner.TaskArrowRect();
+                if (arrow.Width > 0 && p.X >= arrow.Left && p.X <= arrow.Right && p.Y >= arrow.Top && p.Y <= arrow.Bottom)
+                {
+                    if (owner.TasksRequested != null) owner.TasksRequested(owner, new NodeMenuEventArgs(Session.Selected, new Pixel(arrow.Left, arrow.Bottom + 2)));
+                    return;
+                }
+                DesignNode ribbonOfPlus = owner.AddTabAt(p);
+                if (ribbonOfPlus != null)
+                {
+                    owner.Run(() => Session.Insert(typeof(RibbonTab), ribbonOfPlus));
+                    return;
+                }
                 int handle = owner.HandleAt(p);
                 if (handle >= 0)
                 {
@@ -842,6 +918,32 @@ namespace AtlasPlot.Designer.Ui
                             canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
                         }
                 }
+                // the "+" after the tabs of each ribbon, and the arrow of the tasks of the control selected
+                foreach (DesignNode ribbon in owner.Ribbons())
+                {
+                    PixelRect plus = owner.AddTabRect(ribbon);
+                    if (plus.Width <= 0) continue;
+                    using (var pen = new SKPaint { Color = new SKColor(128, 128, 128, 170), Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f, IsAntialias = true })
+                    {
+                        float cx = (plus.Left + plus.Right) / 2, cy = (plus.Top + plus.Bottom) / 2;
+                        canvas.DrawLine(cx - 5, cy, cx + 5, cy, pen);
+                        canvas.DrawLine(cx, cy - 5, cx, cy + 5, pen);
+                    }
+                }
+                PixelRect tag = owner.TaskArrowRect();
+                if (tag.Width > 0 && resizing < 0 && placing == null)
+                    using (var back = new SKPaint { Color = accent, IsAntialias = true })
+                    using (var white = new SKPaint { Color = SKColors.White, IsAntialias = true })
+                    using (var path = new SKPath())
+                    {
+                        canvas.DrawRoundRect(new SKRect(tag.Left, tag.Top, tag.Right, tag.Bottom), 2, 2, back);
+                        float cx = (tag.Left + tag.Right) / 2, cy = (tag.Top + tag.Bottom) / 2;
+                        path.MoveTo(cx - 2.5f, cy - 4);
+                        path.LineTo(cx + 3.5f, cy);
+                        path.LineTo(cx - 2.5f, cy + 4);
+                        path.Close();
+                        canvas.DrawPath(path, white);
+                    }
                 if (divider != null && divider.Grid.Info != null)
                 {
                     NodeInfo gi = divider.Grid.Info;
@@ -948,6 +1050,19 @@ namespace AtlasPlot.Designer.Ui
 
 namespace AtlasPlot.Designer.Ui
 {
+    /// <summary>A control of the page and where to open a menu for it.</summary>
+    public sealed class NodeMenuEventArgs : EventArgs
+    {
+        /// <summary>For <paramref name="node"/>, opened at <paramref name="at"/> (a pixel of the canvas).</summary>
+        public NodeMenuEventArgs(DesignNode node, Pixel at) { Node = node; At = at; }
+
+        /// <summary>The node.</summary>
+        public DesignNode Node { get; private set; }
+
+        /// <summary>Where the menu opens.</summary>
+        public Pixel At { get; private set; }
+    }
+
     /// <summary>A line between two rows or two columns of a grid on the page, which a drag sizes.</summary>
     public sealed class GridDivider
     {

@@ -549,16 +549,17 @@ namespace AtlasPlot.Designer.Code
         }
 
         /// <summary>Puts a new control of <paramref name="type"/> (of AtlasPlot) in <paramref name="parent"/>: see the other Insert.</summary>
-        public DesignNode Insert(Type type, DesignNode parent, int index = -1, int row = -1, int column = -1)
+        public DesignNode Insert(Type type, DesignNode parent, int index = -1, int row = -1, int column = -1, IEnumerable<KeyValuePair<string, string>> values = null)
         {
-            return Insert(PreviewWorker.Entry(type, Names()), parent, index, row, column);
+            return Insert(PreviewWorker.Entry(type, Names()), parent, index, row, column, double.NaN, double.NaN, values);
         }
 
         /// <summary>
         /// Puts a new control of the toolbox in <paramref name="parent"/> at <paramref name="index"/> (-1: at the end), in a
-        /// cell of a grid when <paramref name="row"/> and <paramref name="column"/> are given. Returns it, selected.
+        /// cell of a grid when <paramref name="row"/> and <paramref name="column"/> are given, with the properties of
+        /// <paramref name="values"/> (name → code) set in the same change. Returns it, selected.
         /// </summary>
-        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN)
+        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN, IEnumerable<KeyValuePair<string, string>> values = null)
         {
             if (parent == null || !DesignTypes.Accepts(parent, entry.Kind, parent.Children.Count)) throw new InvalidOperationException((parent != null ? parent.Field : "nothing") + " cannot hold " + (entry.Kind == "Element" ? "one more control" : "a " + entry.Name));
             DesignNode node = null;
@@ -566,6 +567,7 @@ namespace AtlasPlot.Designer.Code
             {
                 node = new DesignNode { Field = Doc.NewFieldName(entry.Name), TypeName = entry.TypeCode, Slot = entry.Slot };
                 if (entry.Caption != null) node.Set(entry.Caption, CSharpText.Quote(node.Field));
+                foreach (KeyValuePair<string, string> v in values ?? new KeyValuePair<string, string>[0]) node.Set(v.Key, v.Value);
                 if (row >= 0 && parent.Info != null && parent.Info.GridRows != null)
                 {
                     string grid = parent.Info.ChildAttachedOwners.FirstOrDefault(o => o == "Grid" || o.EndsWith(".Grid", StringComparison.Ordinal)) ?? "Grid";

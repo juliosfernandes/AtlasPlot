@@ -329,6 +329,21 @@ this.startButton.Click += this.startButton_Click;
 
 They are copied, pasted (a group pasted on a button goes in its tab), moved and deleted as controls.
 
+A discreet **+** after the last tab of a ribbon adds a tab. A part of a tab selected, on the page or in the outline,
+shows that tab at once.
+
+## Tasks and the menu of a control
+
+The control selected has a small arrow at its top right, as in Visual Studio, that opens its tasks: in a ribbon
+**Add tab**; in a tab **Add group**; in a group buttons of each size (large, medium, small), toggle, drop-down and split
+buttons, a gallery and a separator; in a menu **Add item**; in a panel **Add control**; in a grid **Add row**,
+**Add column** and the removal of the last ones; **Edit items…** for a list; then **Select** the panel above,
+**Size to content** and **Delete**. A right click on a control selects it and opens the same menu with **Cut**,
+**Copy**, **Paste** and **Duplicate** first.
+
+The lines between the rows or the columns of a grid (selected, or holding the control selected) drag to give that row or
+column a size in pixels. In an `Auto` row or column the handles size the control and the row follows it.
+
 ## Lists, rows and columns
 
 The items of a `ListBox`, a `ComboBox`, a `SegmentedControl` or a `RadioGroup` are the first row of the inspector:
