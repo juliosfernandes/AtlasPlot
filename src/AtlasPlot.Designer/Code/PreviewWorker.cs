@@ -121,6 +121,7 @@ namespace AtlasPlot.Designer.Code
                 figure.Content = doc.View.Live as FigureElement;
                 // the groups with nothing in them yet are shown, to drop items in
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
+                foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
                 Draw(figure, request, result);
                 result.Nodes = new[] { doc.View }.Concat(doc.Nodes).Select(n => Info(n, figure)).ToArray();
@@ -233,8 +234,19 @@ namespace AtlasPlot.Designer.Code
                 ScottPlot.PixelRect g = grid.LastRect;
                 info.GridColumns = Bounds(g.Left, g.Width, grid.ColumnDefinitions.Select(c => (float)c.ActualWidth).ToArray(), grid.ColumnSpacing);
                 info.GridRows = Bounds(g.Top, g.Height, grid.RowDefinitions.Select(c => (float)c.ActualHeight).ToArray(), grid.RowSpacing);
+                info.GridColumnLengths = grid.ColumnDefinitions.Select(c => LengthText(c.Width)).ToArray();
+                info.GridRowLengths = grid.RowDefinitions.Select(c => LengthText(c.Height)).ToArray();
             }
             return info;
+        }
+
+        // a length of a row or column as it is typed: Auto, *, 2*, 120
+        private static string LengthText(GridLength g)
+        {
+            string v = g.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            if (g.GridUnitType == GridUnitType.Auto) return "Auto";
+            if (g.GridUnitType == GridUnitType.Star) return g.Value == 1 ? "*" : v + "*";
+            return v;
         }
 
         // the start and end of each row or column: [start0, end0, start1, end1...]

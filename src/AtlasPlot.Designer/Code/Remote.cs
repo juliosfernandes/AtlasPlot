@@ -26,6 +26,9 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The field of the node whose properties to describe ("this" for the view, null for none).</summary>
         public string Selected;
+
+        /// <summary>The fields of the tabs each ribbon shows (the one of <see cref="Selected"/> first; else its first tab).</summary>
+        public string[] ShownTabs;
     }
 
     /// <summary>Where a node of the view is and what it is, as the preview made it.</summary>
@@ -67,6 +70,9 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>For a Grid: the start and end of each column and row, in pixels of the view; null for other nodes.</summary>
         public float[] GridColumns, GridRows;
+
+        /// <summary>For a grid, the length each column and row asks for, as written: "Auto", "*", "2*", "120".</summary>
+        public string[] GridColumnLengths, GridRowLengths;
 
         /// <summary>What went wrong making it.</summary>
         public string[] Problems = new string[0];
