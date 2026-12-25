@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480">
+	<clipPath id="cl_32">
+		<rect width="640" height="480"/>
+	</clipPath>
+	<g clip-path="url(#cl_32)">
+		<rect fill="white" width="640" height="480"/>
+		<clipPath id="cl_34">
+			<rect x="8" y="8" width="624" height="464"/>
+		</clipPath>
+		<g clip-path="url(#cl_34)">
+			<clipPath id="cl_35">
+				<rect x="62.6875" y="23" width="554.3125" height="393.75781"/>
+			</clipPath>
+			<g clip-path="url(#cl_35)">
+				<rect fill="white" x="62.6875" y="23" width="554.3125" height="393.75781"/>
+			</g>
+			<path fill="none" stroke="#EFEFEF" stroke-width="1" stroke-miterlimit="4" d="M65.5247 416.758L65.5247 23M72.2719 416.758L72.2719 23M78.1165 416.758L78.1165 23M83.2719 416.758L83.2719 23M118.223 416.758L118.223 23M135.97 416.758L135.97 23M148.562 416.758L148.562 23M158.329 416.758L158.329 23M166.309 416.758L166.309 23M173.056 416.758L173.056 23M178.901 416.758L178.901 23M184.056 416.758L184.056 23M219.007 416.758L219.007 23M236.754 416.758L236.754 23M249.346 416.758L249.346 23M259.113 416.758L259.113 23M267.093 416.758L267.093 23M273.84 416.758L273.84 23M279.685 416.758L279.685 23M284.84 416.758L284.84 23M319.791 416.758L319.791 23M337.538 416.758L337.538 23M350.13 416.758L350.13 23M359.897 416.758L359.897 23M367.877 416.758L367.877 23M374.624 416.758L374.624 23M380.469 416.758L380.469 23M385.624 416.758L385.624 23M420.575 416.758L420.575 23M438.322 416.758L438.322 23M450.914 416.758L450.914 23M460.681 416.758L460.681 23M468.661 416.758L468.661 23M475.408 416.758L475.408 23M481.253 416.758L481.253 23M486.408 416.758L486.408 23M521.359 416.758L521.359 23M539.106 416.758L539.106 23M551.698 416.758L551.698 23M561.465 416.758L561.465 23M569.445 416.758L569.445 23M576.192 416.758L576.192 23M582.037 416.758L582.037 23M587.192 416.758L587.192 23"/>
+			<path fill="none" stroke="#D4D4D4" stroke-width="1" stroke-miterlimit="4" d="M87.8835 416.758L87.8835 23M188.668 416.758L188.668 23M289.452 416.758L289.452 23M390.236 416.758L390.236 23M491.02 416.758L491.02 23M591.804 416.758L591.804 23"/>
+			<path fill="none" stroke="#EFEFEF" stroke-width="1" stroke-miterlimit="4" d="M62.6875 408.917L617 408.917M62.6875 391.077L617 391.077M62.6875 377.24L617 377.24M62.6875 365.934L617 365.934M62.6875 356.374L617 356.374M62.6875 348.094L617 348.094M62.6875 340.79L617 340.79M62.6875 291.273L617 291.273M62.6875 266.129L617 266.129M62.6875 248.289L617 248.289M62.6875 234.452L617 234.452M62.6875 223.145L617 223.145M62.6875 213.586L617 213.586M62.6875 205.306L617 205.306M62.6875 198.002L617 198.002M62.6875 148.484L617 148.484M62.6875 123.341L617 123.341M62.6875 105.501L617 105.501M62.6875 91.6632L617 91.6632M62.6875 80.3571L617 80.3571M62.6875 70.7979L617 70.7979M62.6875 62.5173L617 62.5173M62.6875 55.2133L617 55.2133"/>
+			<path fill="none" stroke="#D4D4D4" stroke-width="1" stroke-miterlimit="4" d="M62.6875 334.256L617 334.256M62.6875 191.468L617 191.468M62.6875 48.6797L617 48.6797"/>
+			<clipPath id="cl_36">
+				<rect x="62.6875" y="23" width="554.3125" height="393.75781"/>
+			</clipPath>
+			<g clip-path="url(#cl_36)">
+				<path fill="none" stroke="#15191E" stroke-width="2" stroke-miterlimit="4" d="M87.8835 48.6799L90.4158 48.6799L92.9481 48.6799L95.4803 48.6799L98.0126 48.68L100.545 48.68L103.077 48.68L105.609 48.6801L108.142 48.6802L110.674 48.6802L113.206 48.6803L115.738 48.6804L118.271 48.6804L120.803 48.6805L123.335 48.6806L125.867 48.6808L128.4 48.6809L130.932 48.681L133.464 48.6812L135.997 48.6814L138.529 48.6816L141.061 48.6819L143.593 48.6821L146.126 48.6824L148.658 48.6828L151.19 48.6832L153.722 48.6836L156.255 48.6841L158.787 48.6846L161.319 48.6852L163.851 48.6859L166.384 48.6867L168.916 48.6875L171.448 48.6885L173.98 48.6896L176.513 48.6908L179.045 48.6921L181.577 48.6937L184.11 48.6954L186.642 48.6973L189.174 48.6995L191.706 48.7019L194.239 48.7047L196.771 48.7077L199.303 48.7112L201.835 48.715L204.368 48.7193L206.9 48.7242L209.432 48.7297L211.964 48.7358L214.497 48.7427L217.029 48.7504L219.561 48.7591L222.093 48.7688L224.626 48.7797L227.158 48.792L229.69 48.8057L232.223 48.8211L234.755 48.8384L237.287 48.8579L239.819 48.8797L242.352 48.9041L244.884 48.9315L247.416 48.9623L249.948 48.9968L252.481 49.0354L255.013 49.0788L257.545 49.1274L260.077 49.1819L262.61 49.2429L265.142 49.3113L267.674 49.3879L270.207 49.4737L272.739 49.5697L275.271 49.6772L277.803 49.7974L280.336 49.9317L282.868 50.0819L285.4 50.2496L287.932 50.4368L290.465 50.6457L292.997 50.8785L295.529 51.1378L298.061 51.4263L300.594 51.7471L303.126 52.1033L305.658 52.4984L308.19 52.936L310.723 53.4201L313.255 53.9547L315.787 54.544L318.32 55.1926L320.852 55.905L323.384 56.6857L325.916 57.5394L328.449 58.4706L330.981 59.4837L333.513 60.5831L336.045 61.7725L338.578 63.0557L341.11 64.4356L343.642 65.915L346.174 67.4959L348.707 69.1797L351.239 70.9671L353.771 72.8582L356.303 74.8522L358.836 76.948L361.368 79.1434L363.9 81.4361L366.433 83.8229L368.965 86.3002L371.497 88.8643L374.029 91.5108L376.562 94.2354L379.094 97.0335L381.626 99.9006L384.158 102.832L386.691 105.823L389.223 108.87L391.755 111.967L394.287 115.112L396.82 118.299L399.352 121.526L401.884 124.789L404.416 128.084L406.949 131.409L409.481 134.76L412.013 138.136L414.546 141.534L417.078 144.952L419.61 148.387L422.142 151.839L424.675 155.305L427.207 158.783L429.739 162.273L432.271 165.774L434.804 169.284L437.336 172.802L439.868 176.328L442.4 179.861L444.933 183.399L447.465 186.943L449.997 190.491L452.529 194.044L455.062 197.6L457.594 201.16L460.126 204.723L462.659 208.288L465.191 211.856L467.723 215.426L470.255 218.998L472.788 222.572L475.32 226.147L477.852 229.724L480.384 233.302L482.917 236.88L485.449 240.46L487.981 244.041L490.513 247.622L493.046 251.204L495.578 254.787L498.11 258.37L500.642 261.954L503.175 265.538L505.707 269.123L508.239 272.708L510.772 276.293L513.304 279.878L515.836 283.464L518.368 287.05L520.901 290.636L523.433 294.222L525.965 297.809L528.497 301.395L531.03 304.982L533.562 308.569L536.094 312.156L538.626 315.743L541.159 319.33L543.691 322.917L546.223 326.504L548.755 330.091L551.288 333.678L553.82 337.266L556.352 340.853L558.885 344.44L561.417 348.028L563.949 351.615L566.481 355.203L569.014 358.79L571.546 362.378L574.078 365.965L576.61 369.553L579.143 373.14L581.675 376.728L584.207 380.315L586.739 383.903L589.272 387.49L591.804 391.078"/>
+			</g>
+			<text transform="translate(339.844 468)" font-size="16" font-weight="600" font-family="Segoe UI" x="-55.757813, -49.625, -43.257813, -34.601563, -24.695313, -15.015625, -6.359375, 3.3203125, 11, 19.609375, 24.023438, 29.929688, 42.1875, 49.851563, " y="-6.890625, ">
+					frequency [Hz]
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M65.5247 416.758L65.5247 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M72.2719 416.758L72.2719 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M78.1165 416.758L78.1165 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M83.2719 416.758L83.2719 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M87.8835 416.758L87.8835 410.758"/>
+			<text transform="translate(87.8835 420.758)" font-size="12" font-family="Segoe UI" x="-7.7695313, -1.3007813, 1.3007813, " y="11.027344, ">
+					0.1
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M118.223 416.758L118.223 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M135.97 416.758L135.97 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M148.562 416.758L148.562 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M158.329 416.758L158.329 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M166.309 416.758L166.309 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M173.056 416.758L173.056 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M178.901 416.758L178.901 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M184.056 416.758L184.056 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M188.668 416.758L188.668 410.758"/>
+			<text transform="translate(188.668 420.758)" font-size="12" font-family="Segoe UI" x="-3.234375, " y="11.027344, ">
+					1
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M219.007 416.758L219.007 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M236.754 416.758L236.754 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M249.346 416.758L249.346 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M259.113 416.758L259.113 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M267.093 416.758L267.093 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M273.84 416.758L273.84 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M279.685 416.758L279.685 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M284.84 416.758L284.84 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M289.452 416.758L289.452 410.758"/>
+			<text transform="translate(289.452 420.758)" font-size="12" font-family="Segoe UI" x="-6.46875, 0, " y="11.027344, ">
+					10
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M319.791 416.758L319.791 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M337.538 416.758L337.538 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M350.13 416.758L350.13 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M359.897 416.758L359.897 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M367.877 416.758L367.877 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M374.624 416.758L374.624 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M380.469 416.758L380.469 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M385.624 416.758L385.624 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M390.236 416.758L390.236 410.758"/>
+			<text transform="translate(390.236 420.758)" font-size="12" font-family="Segoe UI" x="-9.703125, -3.234375, 3.234375, " y="11.027344, ">
+					100
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M420.575 416.758L420.575 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M438.322 416.758L438.322 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M450.914 416.758L450.914 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M460.681 416.758L460.681 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M468.661 416.758L468.661 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M475.408 416.758L475.408 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M481.253 416.758L481.253 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M486.408 416.758L486.408 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M491.02 416.758L491.02 410.758"/>
+			<text transform="translate(491.02 420.758)" font-size="12" font-family="Segoe UI" x="-12.9375, -6.46875, 0, 6.46875, " y="11.027344, ">
+					1000
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M521.359 416.758L521.359 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M539.106 416.758L539.106 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M551.698 416.758L551.698 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M561.465 416.758L561.465 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M569.445 416.758L569.445 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M576.192 416.758L576.192 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M582.037 416.758L582.037 416.758"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M587.192 416.758L587.192 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M591.804 416.758L591.804 410.758"/>
+			<text transform="translate(591.804 420.758)" font-size="12" font-family="Segoe UI" x="-16.171875, -9.703125, -3.234375, 3.234375, 9.703125, " y="11.027344, ">
+					10000
+			</text>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 416.758L617 416.758"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 23.1L617 23.1"/>
+			<text transform="matrix(0 -1 1 0 12 219.879)" font-size="16" font-weight="600" font-family="Segoe UI" x="-16.371094, -6.4648438, 2.1445313, 6.6914063, " y="14.390625, ">
+					gain
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 408.917L62.6875 408.917"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 391.077L62.6875 391.077"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 377.24L62.6875 377.24"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 365.934L62.6875 365.934"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 356.374L62.6875 356.374"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 348.094L62.6875 348.094"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 340.79L62.6875 340.79"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 334.256L68.6875 334.256"/>
+			<text transform="translate(57.6875 334.256)" font-size="12" font-family="Segoe UI" x="-6.46875, " y="3.046875, ">
+					1
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 291.273L62.6875 291.273"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 266.129L62.6875 266.129"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 248.289L62.6875 248.289"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 234.452L62.6875 234.452"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 223.145L62.6875 223.145"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 213.586L62.6875 213.586"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 205.306L62.6875 205.306"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 198.002L62.6875 198.002"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 191.468L68.6875 191.468"/>
+			<text transform="translate(57.6875 191.468)" font-size="12" font-family="Segoe UI" x="-12.9375, -6.46875, " y="3.046875, ">
+					10
+			</text>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 148.484L62.6875 148.484"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 123.341L62.6875 123.341"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 105.501L62.6875 105.501"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 91.6632L62.6875 91.6632"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 80.3571L62.6875 80.3571"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 70.7979L62.6875 70.7979"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 62.5173L62.6875 62.5173"/>
+			<path fill="none" stroke="#010101" stroke-width="1" stroke-miterlimit="4" stroke-opacity="0" d="M62.6875 55.2133L62.6875 55.2133"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 48.6797L68.6875 48.6797"/>
+			<text transform="translate(57.6875 48.6797)" font-size="12" font-family="Segoe UI" x="-19.40625, -12.9375, -6.46875, " y="3.046875, ">
+					100
+			</text>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M62.6875 416.758L62.6875 23"/>
+			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M617 416.758L617 23"/>
+		</g>
+	</g>
+</svg>
