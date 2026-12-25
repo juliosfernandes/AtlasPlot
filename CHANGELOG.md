@@ -69,6 +69,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- `NumericUpDown` can be typed in: a click on the number, or a digit while it has the keyboard, edits it (`BeginEdit`, `CommitEdit`,
+  `CancelEdit`, `IsEditing`). Enter or a click elsewhere keeps it, Escape does not.
+- `TextBox` undoes and redoes what was typed, with Ctrl+Z and Ctrl+Y (`Undo`, `Redo`, `CanUndo`, `CanRedo`).
+- The cell editor of a `DataGrid` has the colors of the grid, and Escape in it keeps the old text (it kept the new one).
+- The presets of `SliderStyle`, `ProgressStyle`, `ToggleStyle` and `RadioStyle` can be read on a dark theme: a color of theirs that
+  was not given (the label, the value, the track) is the theme's. `SliderStyle.Minimal` is in the color of the text by default.
 - The controls look as those of Microsoft Office (Fluent 2) by default, light and dark: `Light()` and `Dark()` of every style and
   `Theme` have its colors, corners and spacing. The switch is `ToggleStyle.Fluent`, the slider `SliderStyle.Fluent`, a tooltip
   is light, and text fields have a line along their bottom

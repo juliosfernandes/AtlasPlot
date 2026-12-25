@@ -89,7 +89,7 @@ export function initText(element, input, view) {
         e.stopPropagation();
         if (!editing) return;
         if (e.key === 'Enter') { e.preventDefault(); view.invokeMethodAsync('OnNativeSubmit'); }
-        else if (e.key === 'Escape') { e.preventDefault(); view.invokeMethodAsync('OnNativeEnd'); }
+        else if (e.key === 'Escape') { e.preventDefault(); view.invokeMethodAsync('OnNativeEscape'); }
         else if (e.key === 'Tab') { if (takesTab(element, e)) { e.preventDefault(); view.invokeMethodAsync('OnNativeTab', !e.shiftKey); } }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); view.invokeMethodAsync('OnNativeKey', e.key); }
     });
@@ -100,8 +100,11 @@ export function initText(element, input, view) {
         input.addEventListener(type, e => { if (editing) e.stopPropagation(); }, { passive: true });
     // a tap on a text field shows and focuses the box inside the touch itself: a phone opens its keyboard only for
     // a focus during the user's gesture, and the tap reaches .NET later (touchstart's default is prevented)
+    let start = null;   // a drag (of a number) is not a tap
+    element.addEventListener('touchstart', e => { const t = e.touches[0]; start = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
     element.addEventListener('touchend', e => {
         const t = e.changedTouches && e.changedTouches[0];
+        if (!t || !start || Math.hypot(t.clientX - start.x, t.clientY - start.y) > 10) return;
         const rects = element._textRects;
         if (!t || !rects || rects.length === 0 || editing) return;
         const box = element.getBoundingClientRect();

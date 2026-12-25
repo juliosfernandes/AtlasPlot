@@ -24,13 +24,15 @@ namespace AtlasPlot.Controls
         /// <summary>Thickness of the bar or the ring, in pixels.</summary>
         public float Thickness { get; set; } = 4;
         /// <summary>The part still to go.</summary>
-        public Color TrackColor { get; set; } = new Color(224, 224, 224);
+        public Color TrackColor { get { return trackColor ?? new Color(224, 224, 224); } set { trackColor = value; } }
+        private Color? trackColor;
         /// <summary>The part done.</summary>
         public Color FillColor { get; set; } = new Color(15, 108, 189);
         /// <summary>A second color the fill fades to along the bar (null: one color).</summary>
         public Color? FillEndColor { get; set; }
         /// <summary>The label and the percentage.</summary>
-        public Color TextColor { get; set; } = new Color(66, 66, 66);
+        public Color TextColor { get { return textColor ?? new Color(66, 66, 66); } set { textColor = value; } }
+        private Color? textColor;
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -38,6 +40,16 @@ namespace AtlasPlot.Controls
 
         /// <summary>A copy to change without touching this one.</summary>
         public ProgressStyle Clone() { return (ProgressStyle)MemberwiseClone(); }
+
+        /// <summary>This style in a figure with <paramref name="theme"/> (or null): the colors nobody set are the theme's.</summary>
+        internal ProgressStyle In(Theme theme)
+        {
+            if (theme == null || (trackColor.HasValue && textColor.HasValue)) return this;
+            ProgressStyle s = Clone();
+            s.trackColor = trackColor ?? theme.Border;
+            s.textColor = textColor ?? theme.MutedText;
+            return s;
+        }
 
         /// <summary>A gray track filled with <paramref name="color"/> (default blue).</summary>
         public static ProgressStyle Light(Color? color = null) { return new ProgressStyle { FillColor = color ?? new Color(15, 108, 189) }; }
@@ -154,7 +166,7 @@ namespace AtlasPlot.Controls
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             EnsureSpinning();
-            ProgressStyle s = Style;
+            ProgressStyle s = Style.In(AppliedTheme);
             double p = phase;
             if (wantsSpin && spinning == null) p = 0.3;   // no control drawing frames: a still pose
             if (s.Kind == ProgressKind.Ring) DrawRing(canvas, rect, s, p);
