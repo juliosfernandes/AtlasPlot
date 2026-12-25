@@ -73,12 +73,31 @@ namespace AtlasPlot.Skia
             if (!entries.TryGetValue(item.Element, out entry) || !Same(entry.Rect, item.Rect) || !Same(entry.Clip, item.Clip))
             {
                 if (entry != null) entry.Picture.Dispose();
-                entry = new Entry { Rect = item.Rect, Clip = item.Clip, Picture = Record(bounds, draw) };
+                entry = new Entry { Rect = item.Rect, Clip = item.Clip, Picture = Record(canvas, bounds, draw) };
                 entries[item.Element] = entry;
                 Recorded++;
             }
             else Replayed++;
             canvas.DrawPicture(entry.Picture);
+        }
+
+        [ThreadStatic] private static SKMatrix? played;   // while recording: the matrix of the canvas the recording is made for
+
+        /// <summary>
+        /// The matrix from a canvas to the pixels of the screen, for what is placed on whole pixels: a canvas that records an
+        /// element does not know the scale it is played at.
+        /// </summary>
+        internal static SKMatrix ToDevice(SKCanvas canvas)
+        {
+            return played.HasValue ? SKMatrix.Concat(played.Value, canvas.TotalMatrix) : canvas.TotalMatrix;
+        }
+
+        private static SKPicture Record(SKCanvas target, SKRect bounds, Action<SKCanvas> draw)
+        {
+            SKMatrix? before = played;
+            played = target.TotalMatrix;
+            try { return Record(bounds, draw); }
+            finally { played = before; }
         }
 
         private static SKPicture Record(SKRect bounds, Action<SKCanvas> draw)

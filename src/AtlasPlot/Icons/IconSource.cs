@@ -113,7 +113,7 @@ namespace AtlasPlot.Icons
                     {
                         // its own size in the figure's units, as Avalonia (on a screen at 100 %, a pixel of the PNG on a
                         // pixel of the screen), its corner on a whole pixel of the screen, so it stays sharp
-                        SKMatrix m = canvas.TotalMatrix;
+                        SKMatrix m = Skia.ElementPictureCache.ToDevice(canvas);
                         float sx = (float)Math.Sqrt(m.ScaleX * m.ScaleX + m.SkewY * m.SkewY), sy = (float)Math.Sqrt(m.ScaleY * m.ScaleY + m.SkewX * m.SkewX);
                         if (sx <= 0) sx = 1;
                         if (sy <= 0) sy = 1;
@@ -292,7 +292,7 @@ namespace AtlasPlot.Icons
         {
             if (image == null) return;
             // a pixel of the image on a pixel of the screen: copied as it is, no smoothing
-            SKMatrix m = canvas.TotalMatrix;
+            SKMatrix m = Skia.ElementPictureCache.ToDevice(canvas);
             bool exact = Stretch == Stretch.None && m.SkewX == 0 && m.SkewY == 0
                 && Math.Abs(m.ScaleX * rect.Width - image.Width) < 0.01f && Math.Abs(m.ScaleY * rect.Height - image.Height) < 0.01f;
             using (var paint = new SKPaint { FilterQuality = exact ? SKFilterQuality.None : SKFilterQuality.High, IsAntialias = !exact })
