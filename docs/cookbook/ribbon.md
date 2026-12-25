@@ -22,6 +22,7 @@ Recipes on this page:
 - [A ribbon and a menu bar in a window](#ribbon-ribbon-in-window)
 - [Gallery orientation](#ribbon-gallery-orientation)
 - [A minimized ribbon](#ribbon-minimized-ribbon)
+- [A ribbon built from its lists](#ribbon-ribbon-from-lists)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -608,6 +609,41 @@ ribbon.AddTab("View");
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
+```
+
+<a id="ribbon-ribbon-from-lists"></a>
+
+## A ribbon built from its lists
+
+The tabs, groups and buttons are objects with a constructor of no arguments, put in the lists Tabs, Groups and Items: this is the code AtlasPlot.Designer writes. ShowsEmptyGroups draws a group with nothing in it yet (Office leaves it out), to drop buttons in. PartRect tells where a tab, a group or a button is drawn and PartAt what is under a pixel, as a designer needs to select them: here a frame shows the group View, and the button under the mouse is named in the status line.
+
+<img src="../images/cookbook/ribbon-ribbon-from-lists.png" alt="A ribbon built from its lists">
+
+<sub>[PNG](../images/cookbook/ribbon-ribbon-from-lists.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonFromLists`</sub>
+
+```cs
+var ribbon = new Ribbon { ShowsEmptyGroups = true };
+var home = new RibbonTab { Header = "Home" };
+var view = new RibbonGroup { Header = "View" };
+var data = new RibbonGroup { Header = "Data" };
+view.Items.Add(new RibbonButton { Text = "Fit", Icon = FitIcon });
+view.Items.Add(new RibbonButton { Text = "Zoom in", Icon = ZoomInIcon, Size = RibbonItemSize.Medium });
+view.Items.Add(new RibbonButton { Text = "Zoom out", Icon = ZoomOutIcon, Size = RibbonItemSize.Medium });
+home.Groups.Add(view);
+home.Groups.Add(data);   // empty: shown with ShowsEmptyGroups
+ribbon.Tabs.Add(home);
+figure.Add(ribbon, DockPlacement.Top);
+var status = new StatusBar();
+figure.Add(status, DockPlacement.Bottom);
+figure.AddAxes2D().Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+figure.Layout(720, 360);
+
+ScottPlot.PixelRect frame = ribbon.PartRect(view);
+figure.Add(new Border { BorderBrush = new Color(220, 38, 38), BorderThickness = 2, CornerRadius = 4 },
+    new PixelPlacement(new ScottPlot.PixelRect(frame.Left - 2, frame.Right + 2, frame.Bottom + 2, frame.Top - 2)));
+ScottPlot.PixelRect fit = ribbon.PartRect(view.Items[0]);
+var under = ribbon.PartAt(new Pixel((fit.Left + fit.Right) / 2, (fit.Top + fit.Bottom) / 2)) as RibbonButton;
+status.Items.Add("Under the mouse: " + (under != null ? under.Text : "nothing"));
 ```
 
 ---

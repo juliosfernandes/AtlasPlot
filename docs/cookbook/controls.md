@@ -16,6 +16,7 @@ Recipes on this page:
 - [A drawn context menu](#controls-drawn-context-menu)
 - [A toolbar for any window](#controls-toolbar-for-any-window)
 - [A list with no room below](#controls-list-with-no-room-below)
+- [A canvas](#controls-canvas-recipe)
 - [A menu bar and a dropdown](#controls-menu-bar-and-dropdown)
 - [Menu bars on any side](#controls-menu-bars-on-sides)
 - [A settings panel on hover](#controls-settings-panel)
@@ -426,6 +427,38 @@ figure.Add(width, AnchorPlacement.BottomLeft(120, 30));
 
 Simulate.Move(figure.Input, new Pixel(300, 200));   // the first action lays the figure out: the box has its place
 width.IsDropDownOpen = true;
+```
+
+<a id="controls-canvas-recipe"></a>
+
+## A canvas
+
+Canvas puts each child at distances from its edges, as in Avalonia: Canvas.SetLeft and SetTop from the top left, SetRight and SetBottom from the other edges. A child held by its right edge stays there when the figure grows; one held by both edges of a direction and with no size of its own stretches between them (in Avalonia the left and top win). Here a title at the top left, a button at the top right, a note at the bottom right and a slider stretched along the bottom.
+
+<img src="../images/cookbook/controls-canvas-recipe.png" alt="A canvas">
+
+<sub>[PNG](../images/cookbook/controls-canvas-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.CanvasRecipe`</sub>
+
+```cs
+var canvas = new Canvas { Background = new Color(248, 250, 252) };
+var title = new TextBlock("Measurements") { FontSize = 18, FontWeight = FontWeight.Bold };
+Canvas.SetLeft(title, 16);
+Canvas.SetTop(title, 12);
+var run = new Button("Run");
+Canvas.SetRight(run, 16);
+Canvas.SetTop(run, 12);
+var note = new TextBlock("Held by the right and bottom edges");
+Canvas.SetRight(note, 16);
+Canvas.SetBottom(note, 56);
+var slider = new Slider();   // held by the left and right edges, no width: it stretches
+Canvas.SetLeft(slider, 16);
+Canvas.SetRight(slider, 16);
+Canvas.SetBottom(slider, 16);
+canvas.Children.Add(title);
+canvas.Children.Add(run);
+canvas.Children.Add(note);
+canvas.Children.Add(slider);
+figure.Content = canvas;
 ```
 
 <a id="controls-menu-bar-and-dropdown"></a>
