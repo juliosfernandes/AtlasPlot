@@ -42,6 +42,7 @@ Recipes on this page:
 - [A title bar](#controls-title-bar-recipe)
 - [Names for a screen reader](#controls-screen-reader)
 - [A control of your own](#controls-own-control)
+- [A control the designer understands](#controls-designer-attributes)
 - [Knobs and gauges](#controls-knobs-and-gauges)
 - [A search box](#controls-search-box-recipe)
 - [Chips](#controls-chips-recipe)
@@ -1332,6 +1333,23 @@ grid.HoverColor = new SkiaSharp.SKColor(22, 163, 74);   // shown at the next fra
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 ScottPlot.PixelRect r = grid.LastRect;
 Simulate.Move(figure.Input, new Pixel(r.Left + r.Width * 2.5f / 4, r.Top + r.Height * 1.5f / 3));
+```
+
+<a id="controls-designer-attributes"></a>
+
+## A control the designer understands
+
+AtlasPlot.Designer reads attributes on a control of yours, at no cost when the program runs. Those of System.ComponentModel, which Visual Studio knows too: [Browsable(false)] hides a property or an event, [Category] groups the inspector, [Description] is its tip, [DisplayName] the name shown, [DefaultValue] the value never written, [ToolboxItem(false)] keeps a class out of the toolbox. And those of AtlasPlot.Design: [ToolboxGroup] and [ToolboxIcon] (an embedded SVG) place it in the toolbox, [DesignerCaption] says which text takes the name of a control dropped (meter1), [DesignerEditor] asks for an editor of several lines, of a file path or of code. Here two Meter controls; the attributes are on the class Meter below the recipe.
+
+<img src="../images/cookbook/controls-designer-attributes.png" alt="A control the designer understands">
+
+<sub>[PNG](../images/cookbook/controls-designer-attributes.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DesignerAttributes`</sub>
+
+```cs
+var panel = new StackPanel { Spacing = 12, Margin = new Thickness(24) };
+panel.Children.Add(new Meter { Label = "Load", Level = 0.35 });
+panel.Children.Add(new Meter { Label = "Memory", Level = 0.8 });
+figure.Content = panel;
 ```
 
 <a id="controls-knobs-and-gauges"></a>
