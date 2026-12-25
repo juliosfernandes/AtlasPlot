@@ -39,6 +39,7 @@ The first version to be published. Compared with the code of earlier commits:
   keeping its mark or its absence, so accents survive a handler or a rename in a Windows-1252 file; a failed edit gives
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
+- The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

@@ -137,6 +137,12 @@ namespace AtlasPlot.Designer.SelfTest
             DesignerView view = form.View;
             Check(view.Open(file), "the window opens the view");
             Figure figure = form.FigureControl.Figure;
+            // AtlasPlot's title bar, in the colors of the designer, dark or light
+            bool wasDark = Fluent.Dark;
+            Check(form.Controls.Contains(form.TitleBarHost) && !form.TitleBarHost.UseNativeTitleBar && form.TitleBarHost.TitleBar.Style.FillColor.Equals(Fluent.Window), "the window has AtlasPlot's title bar, of the designer's colors");
+            form.View.SetDarkDesigner(!wasDark);
+            Check(form.TitleBarHost.TitleBar.Style.FillColor.Equals(Fluent.Window) && Fluent.Dark != wasDark, "and it follows the designer turned " + (wasDark ? "light" : "dark"));
+            form.View.SetDarkDesigner(wasDark);
             Action layout = () =>
             {
                 using (Bitmap b = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height)) { }

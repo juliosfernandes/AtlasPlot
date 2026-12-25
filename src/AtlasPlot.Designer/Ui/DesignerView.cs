@@ -273,6 +273,7 @@ namespace AtlasPlot.Designer.Ui
                     foreach (RibbonItem item in group.Items) item.Icon = Fluent.ForTheme(item.Icon);
             foreach (Button b in new[] { newViewButton, newFolderButton, refreshButton }) b.Icon = Fluent.ForTheme(b.Icon);
             darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
+            if (LookChanged != null) LookChanged(this, EventArgs.Empty);
             darkDesigner.IsChecked = Fluent.Dark;
             toolbox.Style = Fluent.List();
             projectTree.Style = Fluent.List();
@@ -458,6 +459,9 @@ namespace AtlasPlot.Designer.Ui
             }
             return null;
         }
+
+        /// <summary>Raised when the designer turns dark or light: a window of its own follows (its title bar).</summary>
+        public event EventHandler LookChanged;
 
         /// <summary>The menu of a control open on the page (its tasks, or its right-click menu), or null.</summary>
         public ContextMenu OpenMenu { get; private set; }

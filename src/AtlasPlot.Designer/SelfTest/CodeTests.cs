@@ -72,6 +72,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("how long the designer takes", Timing);
             Test("the encoding of the code-behind and of the project kept", () => Encodings(Path.Combine(root, "encodings")));
             Test("an undo of a rename that cannot write the code-behind is not lost", () => UndoLocked(Path.Combine(root, "undo-locked")));
             Test("an icon imported in an edit refused leaves nothing", () => IconRefused(Path.Combine(root, "icon-refused")));
@@ -169,6 +170,50 @@ namespace Demo.Views
 
         // the windows and dialogs of the designer are views made with it: each opens with every control made, nothing
         // wrong, and is written again as it is
+        // the time of what the user waits for: opening, an edit, a selection, an undo; and what an edit is made of
+        private void Timing()
+        {
+            string ui = null;
+            for (string dir = AppDomain.CurrentDomain.BaseDirectory; dir != null; dir = Path.GetDirectoryName(dir))
+            {
+                string candidate = Path.Combine(dir, "src", "AtlasPlot.Designer", "Ui");
+                if (File.Exists(Path.Combine(candidate, "DesignerView.Designer.cs"))) { ui = candidate; break; }
+            }
+            var views = new List<string>();
+            if (ui != null) views.Add(Path.Combine(ui, "DesignerView.Designer.cs"));
+            string small = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "timing");
+            views.Add(UndoFiles(small));
+            foreach (string file in views)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var s = new DesignSession();
+                s.Open(file);
+                double open = clock.Elapsed.TotalMilliseconds;
+                DesignNode target = s.Doc.Nodes.FirstOrDefault(n => n.Info != null && n.Info.Kind == "Element" && n != s.Doc.Root) ?? s.Doc.Root;
+                Func<Action, int, double[]> time = (what, times) =>
+                {
+                    var all = new List<double>();
+                    for (int i = 0; i < times; i++) { clock.Restart(); what(); all.Add(clock.Elapsed.TotalMilliseconds); }
+                    return new[] { all.Average(), all.Max() };
+                };
+                int k = 0;
+                double[] edit = time(() => s.SetValue(target, "Width", 100f + k++), 8);
+                double[] undo = time(() => s.Undo(), 8);
+                DesignNode[] some = s.Doc.Nodes.Take(8).ToArray();
+                int j = 0;
+                double[] select = time(() => s.Selected = some[j++ % some.Length], 8);
+                string text = DesignerFile.Write(s.Doc);
+                double[] write = time(() => DesignerFile.Write(s.Doc), 8);
+                double[] read = time(() => DesignerFile.Read(text), 8);
+                var request = new PreviewRequest { DesignerText = text, DesignerPath = s.FilePath, Width = s.Doc.DesignWidth, Height = s.Doc.DesignHeight, Scale = 1, Selected = target.Field };
+                double[] render = time(() => s.Host.Render(request), 8);
+                double[] describe = time(() => s.Host.Describe(target.Field, s.FilePath), 8);
+                lines.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "time  {0} ({1} controls, {2}x{3}): open {4:0} ms; edit {5:0} (max {6:0}); undo {7:0}; select {8:0}; of an edit: render {9:0} (max {10:0}), describe {11:0}, write {12:0.0}, read {13:0.0}",
+                    Path.GetFileName(file), s.Doc.Nodes.Count(), s.Doc.DesignWidth, s.Doc.DesignHeight, open, edit[0], edit[1], undo[0], select[0], render[0], render[1], describe[0], write[0], read[0]));
+            }
+        }
+
         private void OwnViews()
         {
             string ui = null;
