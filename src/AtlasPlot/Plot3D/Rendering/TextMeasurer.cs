@@ -5,7 +5,7 @@ using PixelSize = ScottPlot.PixelSize;
 namespace AtlasPlot.Plot3D.Rendering
 {
     /// <summary>Measures the box of a single-line text in pixels (width × line height).</summary>
-    public interface ITextMeasurer
+    internal interface ITextMeasurer
     {
         /// <summary>The size of <paramref name="text"/> at <paramref name="fontSizePx"/>, in pixels.</summary>
         PixelSize Measure(string text, float fontSizePx);
@@ -16,7 +16,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// The default, <see cref="BuiltInTextMeasurer"/>, needs no font installed and no System.Drawing, so it gives
     /// the same layout on every platform. Backends that rasterize text (Skia, OpenGL) measure with their own fonts.
     /// </summary>
-    public static class TextMeasurer
+    internal static class TextMeasurer
     {
         private static ITextMeasurer current = new BuiltInTextMeasurer();
 
@@ -38,7 +38,7 @@ namespace AtlasPlot.Plot3D.Rendering
     /// Measures with embedded advance widths of Liberation Sans (metric-compatible with Arial; see
     /// tools/gen_text_metrics.py). Matches what SVG viewers draw with the SVG backend's default font stack.
     /// </summary>
-    public sealed class BuiltInTextMeasurer : ITextMeasurer
+    internal sealed class BuiltInTextMeasurer : ITextMeasurer
     {
         private static readonly Dictionary<int, short> extra = BuildLookup();
 

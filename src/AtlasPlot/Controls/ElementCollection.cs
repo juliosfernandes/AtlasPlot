@@ -11,7 +11,20 @@ namespace AtlasPlot.Controls
     public sealed class ElementCollection : IReadOnlyList<FigureElement>
     {
         private readonly ContainerElement owner;
-        private readonly List<FigureElement> list = new List<FigureElement>();
+        // never changed in place, as the elements of a figure: a frame may be going over it on another thread
+        private volatile List<FigureElement> list = new List<FigureElement>();
+        private readonly object listLock = new object();
+
+        private T Change<T>(Func<List<FigureElement>, T> change)
+        {
+            lock (listLock)
+            {
+                var copy = new List<FigureElement>(list);
+                T result = change(copy);
+                list = copy;
+                return result;
+            }
+        }
 
         internal ElementCollection(ContainerElement owner) { this.owner = owner; }
 
@@ -32,8 +45,12 @@ namespace AtlasPlot.Controls
         {
             if (index < 0 || index > list.Count) throw new ArgumentOutOfRangeException(nameof(index));
             owner.Add(child);
-            list.Remove(child);
-            list.Insert(Math.Min(index, list.Count), child);
+            Change(l =>
+            {
+                l.Remove(child);
+                l.Insert(Math.Min(index, l.Count), child);
+                return true;
+            });
             owner.Invalidate();
         }
 
@@ -52,9 +69,9 @@ namespace AtlasPlot.Controls
         /// <summary>Where <paramref name="child"/> is (-1: not here).</summary>
         public int IndexOf(FigureElement child) { return list.IndexOf(child); }
 
-        internal void Append(FigureElement child) { if (!list.Contains(child)) list.Add(child); }
+        internal void Append(FigureElement child) { if (!list.Contains(child)) Change(l => { l.Add(child); return true; }); }
 
-        internal bool Drop(FigureElement child) { return list.Remove(child); }
+        internal bool Drop(FigureElement child) { return list.Contains(child) && Change(l => l.Remove(child)); }
 
         /// <inheritdoc/>
         public IEnumerator<FigureElement> GetEnumerator() { return list.GetEnumerator(); }

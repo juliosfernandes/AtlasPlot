@@ -256,10 +256,10 @@ namespace AtlasPlot.Plot3D.RenderActions
                     p.Axes.Scene = rp.Scene; // as ScottPlot assigns Axes.DataRect before Render
                     var t = p as ITransparent;
                     if (t != null && t.IsTransparent) transparent.Add(p);
-                    else p.Render(rp);
+                    else rp.Guard(p, () => p.Render(rp));
                 }
                 foreach (var p in transparent.OrderByDescending(p => DistanceToEye(rp, p)))
-                    p.Render(rp);
+                    rp.Guard(p, () => p.Render(rp));
             }
             rp.Graphics.ZOrder = 0;
         }
@@ -314,7 +314,7 @@ namespace AtlasPlot.Plot3D.RenderActions
             foreach (var p in rp.Plot.PlottableList.OrderBy(RenderPlottables.ZOrderOf))
             {
                 var last = p as IRenderLast;
-                if (p.IsVisible && last != null) last.RenderLast(rp);
+                if (p.IsVisible && last != null) rp.Guard(p, () => last.RenderLast(rp));
             }
         }
     }
@@ -330,6 +330,8 @@ namespace AtlasPlot.Plot3D.RenderActions
                 var plottable = overlay as IPlottable3D;
                 if (plottable == null || plottable.IsVisible) overlay.RenderLast(rp);
             }
+            if (rp.Failures != null)
+                new Plottables.Annotation(string.Join("\n", rp.Failures.Distinct()), ScottPlot.Alignment.LowerLeft).RenderLast(rp);
         }
     }
 }

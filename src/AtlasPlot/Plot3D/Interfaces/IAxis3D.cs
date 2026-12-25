@@ -33,16 +33,6 @@ namespace AtlasPlot.Plot3D
         None,
     }
 
-    /// <summary>How an axis spreads its values.</summary>
-    public enum AxisScaleType
-    {
-        /// <summary>Equal steps are equally long.</summary>
-        Linear,
-
-        /// <summary>Equal ratios are equally long: each power of ten takes the same room. Values of zero or less are not drawn.</summary>
-        Log10,
-    }
-
     /// <summary>
     /// One data axis: its range, title and ticks (like ScottPlot's IAxis). Axes are pure state plus their own
     /// drawing as panels; plottables refer to them through <see cref="IAxes3D"/>.

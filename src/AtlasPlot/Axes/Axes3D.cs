@@ -14,6 +14,13 @@ namespace AtlasPlot
         public Axes3D()
         {
             Plot = new Plot3D.Plot();
+            Plot.PlottableFailed = (p, e) =>
+            {
+                Figure figure = Figure;
+                if (figure == null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e).Throw();
+                figure.OnRenderFailed(this, p, e);
+            };
+            Plot.PlottableRendered = p => { Figure figure = Figure; if (figure != null) figure.OnRendered(p); };
             ApplyDefaultStyle();
         }
 

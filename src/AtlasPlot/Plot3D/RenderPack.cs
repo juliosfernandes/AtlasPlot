@@ -25,6 +25,29 @@ namespace AtlasPlot.Plot3D
             Stopwatch = Stopwatch.StartNew();
         }
 
+        /// <summary>
+        /// Draws <paramref name="plottable"/>; when it throws, the frame goes on without it, with a note
+        /// (<see cref="Figure.RenderFailed"/>).
+        /// </summary>
+        internal void Guard(IPlottable3D plottable, System.Action draw)
+        {
+            if (Plot.PlottableFailed == null) { draw(); return; }
+            try
+            {
+                draw();
+                Plot.PlottableRendered(plottable);
+            }
+            catch (System.Exception e)
+            {
+                Plot.PlottableFailed(plottable, e);
+                if (Failures == null) Failures = new System.Collections.Generic.List<string>();
+                Failures.Add(Skia.SkiaBackend.FailureNote(plottable, e));
+            }
+        }
+
+        /// <summary>The notes of what could not be drawn in this frame, or null.</summary>
+        internal System.Collections.Generic.List<string> Failures { get; private set; }
+
         /// <summary>The plot being rendered.</summary>
         public Plot Plot { get; private set; }
         /// <summary>The frame size, in pixels.</summary>

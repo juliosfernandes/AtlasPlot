@@ -16,7 +16,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void DragPoint(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
             points.LineWidth = 1;
             points.DragMode = DragMode.Item;
             points.Dragged += (sender, e) => axes.Plot.Title(string.Format("point {0}: y = {1:0.00}", points.DraggedIndex, points.Ys[points.DraggedIndex]));
@@ -32,8 +32,8 @@ namespace AtlasPlot.Cookbook.Pages
         public static void DragPlottable(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D fixedPoints = axes.AddScatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40));
-            Scatter2D moved = axes.AddScatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40));
+            Scatter2D fixedPoints = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40));
+            Scatter2D moved = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40));
             moved.MarkerColor = Colors.Red;
             moved.DragMode = DragMode.Plottable;
 
@@ -48,7 +48,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void VerticalOnly(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
             points.DragMode = DragMode.Item;
 
             var input = figure.Input;
@@ -66,7 +66,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void ConstrainWithKeys(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
+            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
             points.DragMode = DragMode.Selection;
 
             var input = figure.Input;

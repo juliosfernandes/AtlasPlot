@@ -20,7 +20,32 @@ namespace AtlasPlot
         /// <summary>The visible elements of the last <see cref="Layout"/>, back to front.</summary>
         internal IReadOnlyList<ElementLayout> LastLayout { get { return lastLayout; } }
 
-        private readonly List<FigureElement> elements = new List<FigureElement>();
+        // never changed in place: a change puts a new list here, so that a frame being drawn (or a loop over Elements)
+        // goes on with the one it started with while another thread adds and removes
+        private volatile List<FigureElement> elements = new List<FigureElement>();
+        private readonly object elementsLock = new object();
+
+        private bool Include(FigureElement element)
+        {
+            lock (elementsLock)
+            {
+                if (elements.Contains(element)) return false;
+                elements = new List<FigureElement>(elements) { element };
+                return true;
+            }
+        }
+
+        private bool Exclude(FigureElement element)
+        {
+            lock (elementsLock)
+            {
+                if (!elements.Contains(element)) return false;
+                var rest = new List<FigureElement>(elements);
+                rest.Remove(element);
+                elements = rest;
+                return true;
+            }
+        }
 
         private readonly object damageLock = new object();
         private bool damagedAll = true;
@@ -155,6 +180,50 @@ namespace AtlasPlot
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        // ---- what could not be drawn ----
+
+        /// <summary>
+        /// Raised when an element, or a plottable of an axes, throws while it is drawn. The rest of the figure is drawn, and a
+        /// note is shown in its place. Raised on the thread that draws, once for each error: again only when
+        /// the message changes, or after it was drawn well in between. Without a handler the error is written to
+        /// <see cref="System.Diagnostics.Trace"/>, and saving the figure (<c>SavePng</c>, <c>SaveSvg</c>, a video) throws it,
+        /// so that no file is saved with something missing unnoticed.
+        /// </summary>
+        public event EventHandler<RenderFailedEventArgs> RenderFailed;
+
+        /// <summary>More than 0 while the figure is drawn to be saved.</summary>
+        internal int Saving;
+
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, string> failures = new System.Runtime.CompilerServices.ConditionalWeakTable<object, string>();
+        private volatile bool anyFailure;
+
+        /// <summary>Tells that <paramref name="element"/> (or <paramref name="plottable"/> in it) threw as it was drawn; throws it again when it is not to be passed over.</summary>
+        internal void OnRenderFailed(FigureElement element, object plottable, Exception exception)
+        {
+            EventHandler<RenderFailedEventArgs> handler = RenderFailed;
+            if (handler == null && System.Threading.Volatile.Read(ref Saving) > 0) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception).Throw();
+            object what = plottable ?? element;
+            string text = exception.GetType().FullName + ": " + exception.Message, before;
+            lock (failures)
+            {
+                if (failures.TryGetValue(what, out before))
+                {
+                    if (before == text) return;
+                    failures.Remove(what);
+                }
+                failures.Add(what, text);
+                anyFailure = true;
+            }
+            if (handler != null) handler(this, new RenderFailedEventArgs(element, plottable, exception));
+            else System.Diagnostics.Trace.TraceError("AtlasPlot: " + what.GetType().Name + " could not be drawn: " + exception);
+        }
+
+        /// <summary>It was drawn: its next error is news.</summary>
+        internal void OnRendered(object what)
+        {
+            if (anyFailure) lock (failures) failures.Remove(what);
+        }
+
         /// <summary>Title drawn at the top of the figure, over all its axes. Empty: no title and no space for it.</summary>
         public string Title { get; set; } = "";
 
@@ -248,7 +317,10 @@ namespace AtlasPlot
         /// </summary>
         public Interactivity.IFigureWindow Window { get; set; }
 
-        /// <summary>Every element of the figure (axes, overlays, controls), in the order they were added.</summary>
+        /// <summary>
+        /// Every element of the figure (axes, overlays, controls), in the order they were added: the list as it is now,
+        /// which stays as it is when elements are added or removed. Any thread may add and remove elements.
+        /// </summary>
         public IReadOnlyList<FigureElement> Elements { get { return elements; } }
 
         /// <summary>The axes of this figure, in the order they were added.</summary>
@@ -274,7 +346,7 @@ namespace AtlasPlot
             if (inset != null && inset.Parent.Figure != this) throw new InvalidOperationException("an inset's parent must be in the same figure");
             element.Placement = placement;
             element.Figure = this;
-            if (!elements.Contains(element)) elements.Add(element);
+            Include(element);
             InvalidateAll();
             var container = element as ContainerElement;
             if (container != null) container.AttachChildren(this);
@@ -293,7 +365,7 @@ namespace AtlasPlot
         /// <summary>Removes an element, and the insets that sit in it.</summary>
         public bool Remove(FigureElement element)
         {
-            if (element == null || !elements.Remove(element)) return false;
+            if (element == null || !Exclude(element)) return false;
             element.Figure = null;
             InvalidateAll();
             // what it hosts leaves with it (insets, a view cube, a container's children) and comes back when it is added
@@ -309,8 +381,13 @@ namespace AtlasPlot
         /// <summary>Removes every element.</summary>
         public void Clear()
         {
-            foreach (FigureElement e in elements) e.Figure = null;
-            elements.Clear();
+            List<FigureElement> removed;
+            lock (elementsLock)
+            {
+                removed = elements;
+                elements = new List<FigureElement>();
+            }
+            foreach (FigureElement e in removed) e.Figure = null;
             InvalidateAll();
         }
 
@@ -514,9 +591,10 @@ namespace AtlasPlot
             };
 
             var result = new List<ElementLayout>();
-            for (int i = 0; i < elements.Count; i++)
+            List<FigureElement> all = elements;
+            for (int i = 0; i < all.Count; i++)
             {
-                FigureElement e = elements[i];
+                FigureElement e = all[i];
                 PixelRect rect = rectOf(e);
                 e.LastRect = rect;
                 if (shown(e)) result.Add(new ElementLayout(e, rect, i, clipOf(e)));
@@ -572,6 +650,24 @@ namespace AtlasPlot
             }
             return null;
         }
+    }
+
+    /// <summary>What could not be drawn, and why (<see cref="Figure.RenderFailed"/>).</summary>
+    public sealed class RenderFailedEventArgs : EventArgs
+    {
+        internal RenderFailedEventArgs(FigureElement element, object plottable, Exception exception)
+        {
+            Element = element; Plottable = plottable; Exception = exception;
+        }
+
+        /// <summary>The element that failed, or the axes of the plottable that did.</summary>
+        public FigureElement Element { get; private set; }
+
+        /// <summary>The plottable that threw (a ScottPlot one, a 3D one), or null when the element itself did.</summary>
+        public object Plottable { get; private set; }
+
+        /// <summary>What it threw.</summary>
+        public Exception Exception { get; private set; }
     }
 
     /// <summary>An element and the rectangle it occupies in a figure, as <see cref="Figure.Layout"/> returns them.</summary>

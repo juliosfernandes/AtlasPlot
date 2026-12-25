@@ -252,7 +252,7 @@ namespace AtlasPlot.Icons
     }
 
     /// <summary>An image as an icon.</summary>
-    public sealed class ImageIcon : IconSource
+    internal sealed class ImageIcon : IconSource
     {
         private SKImage disabled;       // the grays of a disabled control, made when first drawn
         private float disabledBlack;
@@ -301,7 +301,7 @@ namespace AtlasPlot.Icons
     }
 
     /// <summary>Code that draws, as an icon.</summary>
-    public sealed class DrawingIcon : IconSource
+    internal sealed class DrawingIcon : IconSource
     {
         private readonly Action<SKCanvas, SKRect, Color> draw;
         private readonly float aspect;

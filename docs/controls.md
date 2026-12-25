@@ -32,7 +32,13 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
   the user changes), dotted paths (`"Address.Street"`), `StringFormat`, `Converter` (`IValueConverter`,
   `FuncValueConverter`), `FallbackValue`, `TargetNullValue`, `Source`, `ElementName` (an element's `Name`),
   `RelativeSource`, `Delay` and `UpdateSourceTrigger`. `Bind` returns the `BindingExpression`: `UpdateTarget()`,
-  `UpdateSource()`, `Dispose()`. Every element raises `PropertyChanged`, so one can be the source of another.
+  `UpdateSource()`, `Dispose()`. Every element raises `PropertyChanged`, so one can be the source of another. A control taken
+  out of its figure stops listening to the source until it is back, and a source does not keep a figure in memory.
+- **A name for screen readers**: a reader (Narrator, NVDA, the browser's) is told what each control is, its text or label
+  and its value, and may press or set it; for an axes, its title, its limits and its data. Name a control that shows only an
+  icon with `AutomationProperties.SetName(button, "Zoom in")`; an element of your own describes itself with an
+  `AutomationPeer` ([recipe](cookbook/controls.md#controls-screen-reader)). In a browser the reader is told of the control that
+  has the keyboard, of messages, and of the axes as a description of the figure; elsewhere it can go through every element.
 - **The names of Avalonia**, for the controls that both have: the types, properties and events below are called as there, and
   the others follow the same pattern: `Minimum`, `Maximum`, `Value` and `ValueChanged` for values; `Items`,
   `SelectedIndex`, `SelectedItem` and `SelectionChanged` for a choice; `Content` for the text in a control, `Header` for a
@@ -1103,6 +1109,7 @@ to change:
 | `Button.Icon`, `Label` on sliders and fields, `NumericUpDown.Unit` | a panel with an image or a `TextBlock` in it |
 | `ListBox` with `Columns`, a check box per item (`ViewItem`) | a `DataGrid`, or an item template |
 | `DropDownButton.MenuItems` | `DropDownButton.Flyout`, a `MenuFlyout` |
+| `AutomationProperties.SetName(control, "…")` | the same (`Avalonia.Automation`) |
 | `GroupBox` | in Avalonia 12, or a `HeaderedContentControl` |
 | `GridSplitter.PreviewColor` | `PreviewContent`, a template |
 | `DragDrop.SetAllowDrop(element, true)`, `element.AddHandler(DragDrop.DropEvent, h)`, `DragDrop.DoDragDrop(e, data, effects)` | the same (`Avalonia.Input`); `DataObject`, `DataFormats` and `DragEventArgs` too |

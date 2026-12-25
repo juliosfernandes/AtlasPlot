@@ -350,7 +350,7 @@ namespace AtlasPlot.WinForms
             {
                 try
                 {
-                    var gl = new GlSurface();
+                    var gl = new GlSurface { Accessible = AccessibleOf };
                     gl.Paint += (s, e) => PaintOpenGL(gl);
                     gl.HandleDestroyed += (s, e) => ReleaseOpenGL(gl);
                     surface = gl;
@@ -363,7 +363,7 @@ namespace AtlasPlot.WinForms
             }
             if (!openGL)
             {
-                var skia = new SkiaSurface();
+                var skia = new SkiaSurface { Accessible = AccessibleOf };
                 skia.Paint += (s, e) => PaintSkia(e.Graphics, skia.ClientSize);
                 surface = skia;
                 RendererInfo = "Skia";
@@ -373,6 +373,12 @@ namespace AtlasPlot.WinForms
             HookInput(surface);
             HookDragDrop(surface);
             Controls.Add(surface);
+        }
+
+        // the elements of the figure, for a screen reader
+        private AccessibleObject AccessibleOf(Control of, Action<AccessibleEvents, int> notify)
+        {
+            return new FigureAccessibleObject(of, host, () => dpiScale, notify);
         }
 
         /// <summary>
@@ -814,6 +820,14 @@ namespace AtlasPlot.WinForms
             }
 
             protected override bool IsInputKey(Keys keyData) { return true; }
+
+            /// <summary>What a screen reader is given, made by the control the surface is in.</summary>
+            public Func<Control, Action<AccessibleEvents, int>, AccessibleObject> Accessible;
+
+            protected override AccessibleObject CreateAccessibilityInstance()
+            {
+                return Accessible == null ? base.CreateAccessibilityInstance() : Accessible(this, (e, child) => AccessibilityNotifyClients(e, child));
+            }
         }
 
         /// <summary>The OpenGL surface: a GLControl (OpenGL 3.3, no multisampling: the 3D axes have their own) that lets every key reach KeyDown.</summary>
@@ -831,6 +845,14 @@ namespace AtlasPlot.WinForms
             }
 
             protected override bool IsInputKey(Keys keyData) { return true; }
+
+            /// <summary>What a screen reader is given, made by the control the surface is in.</summary>
+            public Func<Control, Action<AccessibleEvents, int>, AccessibleObject> Accessible;
+
+            protected override AccessibleObject CreateAccessibilityInstance()
+            {
+                return Accessible == null ? base.CreateAccessibilityInstance() : Accessible(this, (e, child) => AccessibilityNotifyClients(e, child));
+            }
         }
 
         #endregion

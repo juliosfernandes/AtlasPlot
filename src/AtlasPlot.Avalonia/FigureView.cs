@@ -109,6 +109,9 @@ namespace AtlasPlot.Avalonia
             };
         }
 
+        /// <inheritdoc/>
+        protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() { return new FigureViewAutomationPeer(this, host); }
+
         private PointerPressedEventArgs lastPress;
 
         /// <summary>

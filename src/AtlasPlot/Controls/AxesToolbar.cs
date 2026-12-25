@@ -184,6 +184,12 @@ namespace AtlasPlot.Controls
             if (i >= 0) Act(items[i]);
         }
 
+        /// <summary>The buttons shown and their names, for a screen reader.</summary>
+        internal IEnumerable<KeyValuePair<AxesToolbarButtons, string>> AutomationButtons()
+        {
+            foreach (Item item in items) yield return new KeyValuePair<AxesToolbarButtons, string>(item.Button, item.Tip);
+        }
+
         private void Act(Item item)
         {
             if (item.Mode != null) Mode = Mode == item.Mode ? null : item.Mode;
