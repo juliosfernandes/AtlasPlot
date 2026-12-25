@@ -321,6 +321,7 @@ namespace AtlasPlot.Designer.SelfTest
             view.ShowLeft(0);
             layout();
             DesignNode go = s.Doc.Find("go");
+            view.Canvas.Snaps = false;   // where it is let go exactly; the guides are checked below
             PixelRect gr = view.Canvas.RectOf(go);
             var grab = new Pixel((gr.Left + gr.Right) / 2, (gr.Top + gr.Bottom) / 2);
             figure.Input.Process(new MouseMove(grab));
@@ -345,6 +346,36 @@ namespace AtlasPlot.Designer.SelfTest
             figure.Input.Process(new MouseMove(new Pixel(west.X - 30, west.Y)));
             figure.Input.Process(new LeftMouseUp(new Pixel(west.X - 30, west.Y)));
             Check(note.Get("Width") != null && note.GetAttached("Right") == "16d" && note.GetAttached("Left") == null, "its left handle widens it, held by the right edge as before: " + note.Get("Width") + " " + note.GetAttached("Right") + " / " + s.Status);
+            // the guides: let go a few pixels off the left edge of the note, the control snaps to it
+            view.Canvas.Snaps = true;
+            s.Selected = s.Doc.Find("go");
+            layout();
+            PixelRect goRect = view.Canvas.RectOf(s.Doc.Find("go")), noteRect = view.Canvas.RectOf(s.Doc.Find("note"));
+            var hold = new Pixel((goRect.Left + goRect.Right) / 2, (goRect.Top + goRect.Bottom) / 2);
+            var letGo = new Pixel(hold.X + (noteRect.Left - goRect.Left) + 3, hold.Y + 40);
+            figure.Input.Process(new MouseMove(hold));
+            figure.Input.Process(new LeftMouseDown(hold));
+            figure.Input.Process(new MouseMove(new Pixel(hold.X + 10, hold.Y + 10)));
+            figure.Input.Process(new MouseMove(letGo));
+            figure.Input.Process(new LeftMouseUp(letGo));
+            layout();
+            PixelRect snapped = view.Canvas.RectOf(s.Doc.Find("go"));
+            Check(Math.Abs(snapped.Left - noteRect.Left) < 1.5f, "let go 3 pixels off the left of another: it snaps to it: " + snapped.Left + " / " + noteRect.Left);
+            s.Undo();
+            layout();
+
+            // a tool of the toolbox chosen, then a click on the page: placed there
+            ToolboxEntry buttonTool = s.Host.Toolbox(DesignerFile.Write(s.Doc), s.FilePath).First(t => t.Name == "Button");
+            int before = s.Doc.Root.Children.Count;
+            view.Canvas.ArmedTool = buttonTool;
+            PixelRect pageRect = view.Canvas.Page;
+            var spot = new Pixel(pageRect.Left + pageRect.Width * 0.8f, pageRect.Top + pageRect.Height * 0.8f);
+            Click(figure, spot, false);
+            Check(s.Doc.Root.Children.Count == before + 1 && s.Selected != null && s.Selected.TypeName.EndsWith("Button") && view.Canvas.ArmedTool == null && s.Selected.GetAttached("Left") != null,
+                "a Button chosen in the toolbox, then a click on the page: placed where clicked, the tool let go: " + (s.Selected != null ? s.Selected.Field + " " + s.Selected.GetAttached("Left") : "none"));
+            s.Undo();
+            layout();
+
             // the arrows move a control of a canvas: one pixel, ten with Shift
             s.Selected = s.Doc.Find("go");
             layout();
@@ -506,9 +537,30 @@ namespace AtlasPlot.Designer.SelfTest
             Check(s.Doc.Find("body").Get("HorizontalAlignment") == "HorizontalAlignment.Center", "centered: " + s.Doc.Find("body").Get("HorizontalAlignment"));
             if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
             s.Undo();
-            // F2: the name, to type a new one
+            // F2: the text typed on the page; Esc gives it up; Shift+F2: the name
             s.Selected = s.Doc.Find("body");
-            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None) && view.IsTyping, "F2: the box of the name has the keyboard");
+            layout();
+            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None) && view.Canvas.TextEditNode == s.Doc.Find("body") && view.IsTyping, "F2: the text of the control typed on the page");
+            view.Canvas.TextEditor.Text = "Hello";
+            view.Canvas.FinishTextEdit(true);
+            Check(s.Doc.Find("body").Get("Text") == "\"Hello\"" && view.Canvas.TextEditNode == null, "Enter writes it: " + s.Doc.Find("body").Get("Text"));
+            view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None);
+            view.Canvas.TextEditor.Text = "Not this";
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Escape, AtlasPlot.Interactivity.KeyModifiers.None) && view.Canvas.TextEditNode == null && s.Doc.Find("body").Get("Text") == "\"Hello\"", "Esc gives it up");
+            s.Undo();
+            figure.Input.KeyboardFocus = null;
+            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.Shift) && view.IsTyping && view.Canvas.TextEditNode == null, "Shift+F2: the box of the name has the keyboard");
+            figure.Input.KeyboardFocus = null;
+            // a double click on a tab, which has no event: its text typed in place
+            s.Selected = s.Doc.Find("homeTab");
+            layout();
+            PixelRect tabRect = view.Canvas.RectOf(s.Doc.Find("homeTab"));
+            var tabAt = new Pixel((tabRect.Left + tabRect.Right) / 2, (tabRect.Top + tabRect.Bottom) / 2);
+            figure.Input.Process(new MouseMove(tabAt));
+            figure.Input.Process(new LeftMouseDown(tabAt)); figure.Input.Process(new LeftMouseUp(tabAt));
+            figure.Input.Process(new LeftMouseDown(tabAt)); figure.Input.Process(new LeftMouseUp(tabAt));
+            Check(view.Canvas.TextEditNode == s.Doc.Find("homeTab"), "a double click on a tab: its header typed in place");
+            view.Canvas.FinishTextEdit(false);
             figure.Input.KeyboardFocus = null;
             if (s.IsDirty) s.Save();
             view.Open(file);

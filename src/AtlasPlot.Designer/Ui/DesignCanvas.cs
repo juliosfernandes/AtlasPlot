@@ -56,6 +56,80 @@ namespace AtlasPlot.Designer.Ui
             Background = new Color(245, 245, 245);
             Children.Add(layer);
             DragDrop.SetAllowDrop(layer, true);
+            editor.ZIndex = 1000;
+            editor.IsVisible = false;
+            editor.Submitted += (s, e) => FinishTextEdit(true);
+            editor.LostFocus += (s, e) => FinishTextEdit(true);
+            Children.Add(editor);
+        }
+
+        /// <summary>
+        /// A control of the toolbox chosen to be placed: the next click on the page puts it where a drop would (with Ctrl
+        /// held, the tool stays chosen for more). Null: a click selects.
+        /// </summary>
+        public ToolboxEntry ArmedTool
+        {
+            get { return armed; }
+            set
+            {
+                if (armed == value) return;
+                armed = value;
+                layer.Invalidate();
+                if (ArmedToolChanged != null) ArmedToolChanged(this, EventArgs.Empty);
+            }
+        }
+        private ToolboxEntry armed;
+
+        /// <summary>True (the default) to snap a control moved in a canvas or sized to the edges and middles of the others, with guides; Alt held turns it off for a drag.</summary>
+        public bool Snaps { get; set; } = true;
+
+        /// <summary>Raised when <see cref="ArmedTool"/> changes (a control placed, Esc).</summary>
+        public event EventHandler ArmedToolChanged;
+
+        // the text of a control typed on the page
+        private readonly TextBox editor = new TextBox();
+        private DesignNode edited;
+        private string editedProperty, editedText;
+
+        /// <summary>The control whose text is typed on the page, or null.</summary>
+        public DesignNode TextEditNode { get { return edited; } }
+
+        /// <summary>The box the text is typed in, over the control.</summary>
+        public TextBox TextEditor { get { return editor; } }
+
+        /// <summary>
+        /// Starts typing the text of a control on the page, in a box over it (Enter or leaving it writes it, Esc gives it
+        /// up). False when the control shows no text (<see cref="DesignSession.CaptionOf"/>) or is not drawn.
+        /// </summary>
+        public bool BeginTextEdit(DesignNode n)
+        {
+            string property = session.CaptionOf(n);
+            if (property == null || RectOf(n).Width <= 0) return false;
+            PropertyDescription p = session.Describe(n, property);
+            FinishTextEdit(true);
+            edited = n;
+            editedProperty = property;
+            editedText = p != null && p.ValueText != null ? p.ValueText : "";
+            editor.Text = editedText;
+            editor.IsVisible = true;
+            editor.ToolTip = n.Field + "." + property + ": Enter writes it, Esc gives it up";
+            if (Figure != null) Figure.Invalidate();
+            editor.Focus();
+            editor.SelectAll();
+            return true;
+        }
+
+        /// <summary>Ends the typing of a text on the page: written when <paramref name="keep"/> and changed.</summary>
+        public void FinishTextEdit(bool keep)
+        {
+            if (edited == null) return;
+            DesignNode n = edited;
+            string property = editedProperty, text = editor.Text ?? "";
+            edited = null;
+            editor.IsVisible = false;
+            if (Figure != null) Figure.Invalidate();
+            if (Figure != null && Figure.Input.KeyboardFocus == editor) Figure.Input.KeyboardFocus = null;
+            if (keep && text != editedText) Run(() => session.SetValue(n, property, text));
         }
 
         /// <summary>The zoom: 0 to fit the page in the canvas (at most 100%), else pixels of the canvas per pixel of the view.</summary>
@@ -134,6 +208,13 @@ namespace AtlasPlot.Designer.Ui
             float left = rect.Left + Math.Max(Gap, (rect.Width - pw) / 2), top = rect.Top + Math.Max(Gap, (rect.Height - ph) / 2);
             page = Room((float)Math.Round(left), (float)Math.Round(top), pw, ph);
             place(layer, rect);
+            if (edited != null)
+            {
+                PixelRect r = RectOf(edited);
+                float ew = Math.Max(r.Width, 90), eh = Math.Max(r.Height, 26), cy = (r.Top + r.Bottom) / 2;
+                place(editor, new PixelRect(r.Left, r.Left + ew, Math.Max(cy + eh / 2, r.Top + 26), Math.Min(cy - eh / 2, r.Top)));
+            }
+            else place(editor, new PixelRect(rect.Left, rect.Left, rect.Top, rect.Top));
             // the picture is drawn again at the new scale, once this frame is done
             if (session.Doc != null && Math.Abs(session.Scale - Scale) > 0.005f) wantedScale = Scale;
         }
@@ -570,6 +651,9 @@ namespace AtlasPlot.Designer.Ui
             return c;
         }
 
+        // a message for the status bar
+        internal void Report(string message) { if (Problem != null) Problem(this, message); }
+
         // a change asked by the mouse: an error goes to Problem, not up through the figure
         private void Run(Action change)
         {
@@ -619,6 +703,11 @@ namespace AtlasPlot.Designer.Ui
             private DesignNode placing;
             private Pixel placeTo;
             private bool pressedWithShift, leftDown;
+            // the guides of alignment while a control is moved in a canvas or sized: lines where an edge or the middle meets
+            // another's (Alt held: none), and the offset of the move once snapped to them
+            private readonly List<SKRect> guides = new List<SKRect>();
+            private bool noSnap;
+            private float placeDX, placeDY;
             // a divider of a grid dragged: which, where the mouse is
             private GridDivider divider;
             private Pixel dividerTo;
@@ -666,6 +755,17 @@ namespace AtlasPlot.Designer.Ui
                 if (arrow.Width > 0 && p.X >= arrow.Left && p.X <= arrow.Right && p.Y >= arrow.Top && p.Y <= arrow.Bottom)
                 {
                     if (owner.TasksRequested != null) owner.TasksRequested(owner, new NodeMenuEventArgs(Session.Selected, new Pixel(arrow.Left, arrow.Bottom + 2)));
+                    return;
+                }
+                // a tool of the toolbox chosen: the click places it (Ctrl: and keeps it chosen)
+                ToolboxEntry tool = owner.ArmedTool;
+                if (tool != null)
+                {
+                    DropTarget where = owner.DropAt(p, null, tool.Kind);
+                    if (where == null) { owner.Report("A " + tool.Name + " cannot go there"); return; }
+                    drop = null;
+                    owner.Run(() => Session.Insert(tool, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop));
+                    if ((e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Control) == 0) owner.ArmedTool = null;
                     return;
                 }
                 GridRulerHit ruler = owner.RulerAt(p);
@@ -728,18 +828,35 @@ namespace AtlasPlot.Designer.Ui
                 if (resizing >= 0)
                 {
                     resizeTo = p;
+                    noSnap = !owner.Snaps || (e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Alt) != 0;
                     Invalidate();
                     return;
                 }
                 if (placing != null)
                 {
                     placeTo = p;
+                    noSnap = !owner.Snaps || (e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Alt) != 0;
+                    PixelRect r0 = owner.RectOf(placing);
+                    float mx = p.X - pressedAt.X, my = p.Y - pressedAt.Y;
+                    var moved = new PixelRect(r0.Left + mx, r0.Right + mx, r0.Bottom + my, r0.Top + my);
+                    float sx, sy;
+                    SnapMove(placing, moved, out sx, out sy);
+                    placeDX = mx + sx;
+                    placeDY = my + sy;
                     Invalidate();
                     return;
                 }
                 if (divider != null)
                 {
                     dividerTo = p;
+                    Invalidate();
+                    return;
+                }
+                if (owner.ArmedTool != null && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                {
+                    // where the tool chosen would go, marked as a drop is
+                    drop = owner.DropAt(p, null, owner.ArmedTool.Kind);
+                    if (Figure != null) Figure.Input.Cursor = drop != null ? AtlasPlot.Interactivity.FigureCursor.Cross : AtlasPlot.Interactivity.FigureCursor.No;
                     Invalidate();
                     return;
                 }
@@ -763,6 +880,8 @@ namespace AtlasPlot.Designer.Ui
                 {
                     placing = pressedNode;
                     placeTo = p;
+                    placeDX = p.X - pressedAt.X;
+                    placeDY = p.Y - pressedAt.Y;
                     Invalidate();
                     return;
                 }
@@ -802,7 +921,87 @@ namespace AtlasPlot.Designer.Ui
                 if (e) right = Math.Max(resizeTo.X, left + 4);
                 if (n) top = Math.Min(resizeTo.Y, bottom - 4);
                 if (s) bottom = Math.Max(resizeTo.Y, top + 4);
+                // the edges moved meet those of the others: they snap, and a guide shows it
+                guides.Clear();
+                if (resized != Session.Doc.View && !noSnap)
+                {
+                    List<PixelRect> others = Others(resized);
+                    float d;
+                    if (w && Near(left, others.SelectMany(o => new[] { o.Left, o.Right }), out d)) { left += d; Guide(true, left, top, bottom, others); }
+                    if (e && Near(right, others.SelectMany(o => new[] { o.Left, o.Right }), out d)) { right += d; Guide(true, right, top, bottom, others); }
+                    if (n && Near(top, others.SelectMany(o => new[] { o.Top, o.Bottom }), out d)) { top += d; Guide(false, top, left, right, others); }
+                    if (s && Near(bottom, others.SelectMany(o => new[] { o.Top, o.Bottom }), out d)) { bottom += d; Guide(false, bottom, left, right, others); }
+                }
                 return new PixelRect(left, right, bottom, top);
+            }
+
+            // the rectangles a control lines up with: the others of its panel, and the panel itself
+            private List<PixelRect> Others(DesignNode node)
+            {
+                var list = new List<PixelRect>();
+                if (node == null || node.Parent == null) return list;
+                foreach (DesignNode sibling in node.Parent.Children)
+                {
+                    if (sibling == node) continue;
+                    PixelRect r = owner.RectOf(sibling);
+                    if (r.Width > 0) list.Add(r);
+                }
+                PixelRect panel = owner.RectOf(node.Parent);
+                if (panel.Width > 0) list.Add(panel);
+                return list;
+            }
+
+            // the nearest of the values within 5 pixels: how far to move to meet it
+            private static bool Near(float at, IEnumerable<float> values, out float by)
+            {
+                by = 0;
+                float best = 5.01f;
+                foreach (float v in values)
+                    if (Math.Abs(v - at) < best) { best = Math.Abs(v - at); by = v - at; }
+                return best <= 5;
+            }
+
+            // a guide along x = at (vertical) or y = at, from the moved rectangle over the ones it meets
+            private void Guide(bool vertical, float at, float from, float to, List<PixelRect> others)
+            {
+                foreach (PixelRect o in others)
+                {
+                    bool meets = vertical ? Math.Abs(o.Left - at) < 0.6f || Math.Abs(o.Right - at) < 0.6f || Math.Abs((o.Left + o.Right) / 2 - at) < 0.6f
+                                          : Math.Abs(o.Top - at) < 0.6f || Math.Abs(o.Bottom - at) < 0.6f || Math.Abs((o.Top + o.Bottom) / 2 - at) < 0.6f;
+                    if (!meets) continue;
+                    from = Math.Min(from, vertical ? o.Top : o.Left);
+                    to = Math.Max(to, vertical ? o.Bottom : o.Right);
+                }
+                guides.Add(vertical ? new SKRect(at, from, at, to) : new SKRect(from, at, to, at));
+            }
+
+            // a control moved in its canvas: its edges and middle meet the others', the offset that makes them meet
+            private void SnapMove(DesignNode node, PixelRect moved, out float sx, out float sy)
+            {
+                sx = 0; sy = 0;
+                guides.Clear();
+                if (noSnap) return;
+                List<PixelRect> others = Others(node);
+                float bestX = 5.01f, bestY = 5.01f;
+                float[] xs = { moved.Left, (moved.Left + moved.Right) / 2, moved.Right }, ys = { moved.Top, (moved.Top + moved.Bottom) / 2, moved.Bottom };
+                foreach (PixelRect o in others)
+                {
+                    foreach (float x in xs)
+                        foreach (float v in new[] { o.Left, (o.Left + o.Right) / 2, o.Right })
+                            if (Math.Abs(v - x) < bestX) { bestX = Math.Abs(v - x); sx = v - x; }
+                    foreach (float y in ys)
+                        foreach (float v in new[] { o.Top, (o.Top + o.Bottom) / 2, o.Bottom })
+                            if (Math.Abs(v - y) < bestY) { bestY = Math.Abs(v - y); sy = v - y; }
+                }
+                if (bestX > 5) sx = 0;
+                if (bestY > 5) sy = 0;
+                var r = new PixelRect(moved.Left + sx, moved.Right + sx, moved.Bottom + sy, moved.Top + sy);
+                if (bestX <= 5)
+                    foreach (float x in new[] { r.Left, (r.Left + r.Right) / 2, r.Right })
+                        if (others.Any(o => Math.Abs(o.Left - x) < 0.6f || Math.Abs(o.Right - x) < 0.6f || Math.Abs((o.Left + o.Right) / 2 - x) < 0.6f)) Guide(true, x, r.Top, r.Bottom, others);
+                if (bestY <= 5)
+                    foreach (float y in new[] { r.Top, (r.Top + r.Bottom) / 2, r.Bottom })
+                        if (others.Any(o => Math.Abs(o.Top - y) < 0.6f || Math.Abs(o.Bottom - y) < 0.6f || Math.Abs((o.Top + o.Bottom) / 2 - y) < 0.6f)) Guide(false, y, r.Left, r.Right, others);
             }
 
             /// <summary>What the resize going on will do, in words ("120 x 32", "columns 1 to 2"), or null.</summary>
@@ -822,7 +1021,8 @@ namespace AtlasPlot.Designer.Ui
                 DesignNode node = placing;
                 placing = null;
                 Invalidate();
-                float dx = (placeTo.X - pressedAt.X) / owner.Scale, dy = (placeTo.Y - pressedAt.Y) / owner.Scale;
+                guides.Clear();
+                float dx = placeDX / owner.Scale, dy = placeDY / owner.Scale;
                 if (Math.Abs(dx) < 1 && Math.Abs(dy) < 1) return;
                 PixelRect from = owner.RectOf(node);
                 owner.Run(() =>
@@ -847,6 +1047,7 @@ namespace AtlasPlot.Designer.Ui
                 int handle = resizing;
                 DesignNode node = resized;
                 PixelRect to = ResizedRect();
+                guides.Clear();
                 resizing = -1;
                 resized = null;
                 Invalidate();
@@ -909,6 +1110,7 @@ namespace AtlasPlot.Designer.Ui
                     if (types.Count > 0)
                     {
                         foreach (ToolboxEntry t in types) Session.Insert(t, target.Parent, target.Index, target.Row, target.Column, target.CanvasLeft, target.CanvasTop);
+                        owner.ArmedTool = null;
                         e.DragEffects = DragDropEffects.Copy;
                         return;
                     }
@@ -956,7 +1158,7 @@ namespace AtlasPlot.Designer.Ui
                 if (placing != null)
                 {
                     PixelRect r0 = owner.RectOf(placing);
-                    float mx = placeTo.X - pressedAt.X, my = placeTo.Y - pressedAt.Y;
+                    float mx = placeDX, my = placeDY;
                     using (var dash = SKPathEffect.CreateDash(new[] { 4f, 3f }, 0))
                     using (var pen = new SKPaint { Color = accent, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f, PathEffect = dash, IsAntialias = true })
                         canvas.DrawRect(new SKRect(r0.Left + mx, r0.Top + my, r0.Right + mx, r0.Bottom + my), pen);
@@ -1042,6 +1244,9 @@ namespace AtlasPlot.Designer.Ui
                         canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
                     }
                 }
+                if ((placing != null || resizing >= 0) && guides.Count > 0)
+                    using (var pen = new SKPaint { Color = new SKColor(255, 0, 144, 220), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = false })
+                        foreach (SKRect g in guides) canvas.DrawLine(g.Left, g.Top, g.Right, g.Bottom, pen);
                 if (drop != null && drop.Mark.Width > 0)
                 {
                     PixelRect m = drop.Mark;
