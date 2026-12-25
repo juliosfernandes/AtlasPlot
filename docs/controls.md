@@ -16,7 +16,8 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
   `FloatingWindow`, `Dialog` or `HoverPanel` holds them; or a tree of panels (`Grid`, `DockPanel`, `StackPanel`) lays out the
   whole figure ([Layout](layout.md)). Every control knows the size it would like
   (`IDesiredSize`), used when the placement gives none.
-- **A look**: a style object (`ControlStyle`, `ToggleStyle`, `SliderStyle`, `MenuStyle`, `ListStyle`, `PanelStyle`...)
+- **A look**, by default that of Microsoft Office (the Fluent 2 design system): small corners, neutral grays, one blue, no shadow
+  but under what floats; a field has a darker line along its bottom, blue while it is edited. It is a style object (`ControlStyle`, `ToggleStyle`, `SliderStyle`, `MenuStyle`, `ListStyle`, `PanelStyle`...)
   with `Light()` and `Dark()` presets and design presets of its own, or color properties on the simpler controls.
   `figure.ApplyWidgetTheme(WidgetTheme.Dark)` gives every control of a figure its dark preset, whatever its style was.
 - **The keyboard**: Tab and Shift+Tab go from control to control (in the order they were added, or by `TabIndex`), a
@@ -61,7 +62,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
 | `Knob` | a rotary value | `Minimum`, `Maximum`, `Value`, `DefaultValue` | `ValueChanged` | knob, dial |
-| `NumericUpDown` | a number with − and + | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
+| `NumericUpDown` | a number with arrows up and down | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
 | `TextBox` | a line of text (edited by the system's text box) | `Text`, `PlaceholderText`, `MaxLength`, `SelectionStart`, `SelectionEnd` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
 | `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `TextWrapping`, `AppendLine`, `MaxLineCount`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
 | `AutoCompleteBox` | a text field with suggestions | `ItemsSource`, `SuggestionProvider` | `SelectionChanged` | AutoCompleteBox, `<datalist>` |

@@ -31,7 +31,7 @@ namespace AtlasPlot.Controls
         private bool Bold { get { return FontWeight >= FontWeight.Bold; } }
         /// <summary>Text color.</summary>
         public Color Foreground { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
-        private Color textColor = new Color(55, 65, 81);
+        private Color textColor = new Color(66, 66, 66);
         /// <summary>Where the text sits across its rectangle (left by default); it is in the middle down it.</summary>
         public TextAlignment TextAlignment { get { return alignment; } set { SetProperty(ref alignment, value); } }
         private TextAlignment alignment;

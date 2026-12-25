@@ -197,12 +197,12 @@ namespace AtlasPlot.Designer.Code
         {
             return new Border
             {
-                BorderBrush = new ScottPlot.Color(156, 163, 175),
+                BorderBrush = new ScottPlot.Color(189, 189, 189),
                 BorderThickness = 1,
-                Background = new ScottPlot.Color(243, 244, 246),
+                Background = new ScottPlot.Color(245, 245, 245),
                 Padding = new Thickness(6),
                 MinHeight = 28,
-                Child = new TextBlock(text) { Foreground = new ScottPlot.Color(107, 114, 128) },
+                Child = new TextBlock(text) { Foreground = new ScottPlot.Color(97, 97, 97) },
             };
         }
 

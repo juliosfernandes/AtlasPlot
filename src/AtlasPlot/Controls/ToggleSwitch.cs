@@ -74,9 +74,9 @@ namespace AtlasPlot.Controls
         /// <summary>Color of the text in the track when on.</summary>
         public Color OnTextColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Color of the text in the track when off.</summary>
-        public Color OffTextColor { get; set; } = new Color(107, 114, 128);
+        public Color OffTextColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Color of the label beside it.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Size of the label, in pixels.</summary>
@@ -91,16 +91,18 @@ namespace AtlasPlot.Controls
         /// <summary>A copy to change without touching this one.</summary>
         public ToggleStyle Clone() { return (ToggleStyle)MemberwiseClone(); }
 
-        /// <summary>The default look on a light background (<see cref="Ios"/>).</summary>
-        public static ToggleStyle Light() { return Ios(); }
+        /// <summary>The default look on a light background (<see cref="Fluent"/>).</summary>
+        public static ToggleStyle Light() { return Fluent(); }
 
         /// <summary>The default look on a dark background.</summary>
         public static ToggleStyle Dark()
         {
-            ToggleStyle s = Ios(new Color(48, 209, 88));
-            s.TrackOffColor = new Color(75, 85, 99);
-            s.LabelColor = new Color(243, 244, 246);
-            s.OffTextColor = new Color(209, 213, 219);
+            ToggleStyle s = Fluent(new Color(71, 158, 245));
+            s.TrackOffColor = new Color(41, 41, 41);
+            s.BorderOffColor = s.KnobOffColor = new Color(173, 173, 173);
+            s.KnobOnColor = new Color(31, 31, 31);
+            s.LabelColor = new Color(245, 245, 245);
+            s.OffTextColor = new Color(214, 214, 214);
             s.HoverOverlay = new Color(255, 255, 255, 18);
             return s;
         }
@@ -114,7 +116,7 @@ namespace AtlasPlot.Controls
         /// <summary>A thin track with a knob that overflows it, filled with <paramref name="color"/> when on (Material Design).</summary>
         public static ToggleStyle Material(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new ToggleStyle
             {
                 Width = 36, Height = 22, TrackHeight = 14, KnobSize = 20,
@@ -124,15 +126,15 @@ namespace AtlasPlot.Controls
             };
         }
 
-        /// <summary>An outlined track and a small knob that grows under the mouse; filled with <paramref name="color"/> when on (Fluent, Windows 11).</summary>
+        /// <summary>An outlined track and a small knob that grows under the mouse; filled with <paramref name="color"/> when on (Fluent: Microsoft Office, Windows 11).</summary>
         public static ToggleStyle Fluent(Color? color = null)
         {
             return new ToggleStyle
             {
                 Width = 40, Height = 20, TrackHeight = 20, KnobSize = 12, KnobHoverGrowth = 2,
-                TrackOnColor = color ?? new Color(0, 103, 192), TrackOffColor = new Color(255, 255, 255),
-                BorderOffColor = new Color(96, 96, 96), BorderOnColor = Colors.Transparent,
-                KnobOffColor = new Color(70, 70, 70), KnobOnColor = new Color(255, 255, 255),
+                TrackOnColor = color ?? new Color(15, 108, 189), TrackOffColor = new Color(255, 255, 255),
+                BorderOffColor = new Color(97, 97, 97), BorderOnColor = Colors.Transparent,
+                KnobOffColor = new Color(97, 97, 97), KnobOnColor = new Color(255, 255, 255),
                 KnobShadowColor = Colors.Transparent, HoverOverlay = new Color(0, 0, 0, 10),
             };
         }
@@ -143,7 +145,7 @@ namespace AtlasPlot.Controls
             return new ToggleStyle
             {
                 Width = 46, Height = 24, TrackHeight = 24, KnobSize = 18, CornerRadius = 4, KnobCornerRadius = 3,
-                TrackOnColor = color ?? new Color(37, 99, 235), TrackOffColor = new Color(209, 213, 219),
+                TrackOnColor = color ?? new Color(15, 108, 189), TrackOffColor = new Color(209, 209, 209),
             };
         }
 
@@ -152,19 +154,19 @@ namespace AtlasPlot.Controls
         {
             return new ToggleStyle
             {
-                Width = 62, Height = 26, TrackHeight = 26, KnobSize = 20, TrackOnColor = color ?? new Color(37, 99, 235),
-                TrackOffColor = new Color(229, 231, 235), OnText = "ON", OffText = "OFF",
+                Width = 62, Height = 26, TrackHeight = 26, KnobSize = 20, TrackOnColor = color ?? new Color(15, 108, 189),
+                TrackOffColor = new Color(224, 224, 224), OnText = "ON", OffText = "OFF",
             };
         }
 
-        /// <summary>A rounded check box, filled with <paramref name="color"/> and checked when on.</summary>
+        /// <summary>A check box, filled with <paramref name="color"/> and checked when on.</summary>
         public static ToggleStyle Checkbox(Color? color = null)
         {
             return new ToggleStyle
             {
-                Kind = ToggleKind.Checkbox, Width = 18, Height = 18, CornerRadius = 4,
-                TrackOnColor = color ?? new Color(37, 99, 235), TrackOffColor = new Color(255, 255, 255),
-                BorderOffColor = new Color(156, 163, 175), BorderOnColor = Colors.Transparent, BorderWidth = 1.5f,
+                Kind = ToggleKind.Checkbox, Width = 16, Height = 16, CornerRadius = 2,
+                TrackOnColor = color ?? new Color(15, 108, 189), TrackOffColor = new Color(255, 255, 255),
+                BorderOffColor = new Color(97, 97, 97), BorderOnColor = Colors.Transparent, BorderWidth = 1,
                 KnobOnColor = new Color(255, 255, 255), KnobShadowColor = Colors.Transparent,
             };
         }
@@ -173,7 +175,7 @@ namespace AtlasPlot.Controls
     /// <summary>
     /// An on/off control drawn in the figure: a switch or a check box with a label beside it. A click (or a tap) on
     /// it or its label flips <see cref="IsChecked"/> and raises <see cref="IsCheckedChanged"/>; the knob slides. Its look is a
-    /// <see cref="ToggleStyle"/> (<see cref="ToggleStyle.Ios"/> by default).
+    /// <see cref="ToggleStyle"/> (<see cref="ToggleStyle.Fluent"/> by default).
     /// </summary>
     public class ToggleSwitch : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
@@ -212,7 +214,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The look.</summary>
         public ToggleStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
-        private ToggleStyle style = ToggleStyle.Ios();
+        private ToggleStyle style = ToggleStyle.Light();
 
 
         /// <summary>True while the mouse is over it.</summary>

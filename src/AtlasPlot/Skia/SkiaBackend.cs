@@ -355,9 +355,9 @@ namespace AtlasPlot.Skia
         {
             PixelRect r = element.FocusRing(rect);
             if (r.Width < 1 || r.Height < 1) return;
-            Color c = element.Figure.Theme != null ? element.Figure.Theme.Accent : new Color(37, 99, 235);
+            Color c = element.Figure.Theme != null ? element.Figure.Theme.Text : new Color(36, 36, 36);
             var around = new SKRect(r.Left - 2, r.Top - 2, r.Right + 2, r.Bottom + 2);
-            float radius = Math.Min(8, around.Height / 2);
+            float radius = Math.Min(5, around.Height / 2);
             using (var ring = new SKPaint { IsAntialias = true, Color = new SKColor(c.R, c.G, c.B), Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
                 canvas.DrawRoundRect(around, radius, radius, ring);
         }

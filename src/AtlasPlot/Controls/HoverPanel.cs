@@ -54,11 +54,11 @@ namespace AtlasPlot.Controls
         /// <summary>Background of the panel.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Border of the panel (transparent: none).</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Border width.</summary>
         public float BorderWidth { get; set; } = 1;
         /// <summary>Corner radius, in pixels.</summary>
-        public float CornerRadius { get; set; } = 12;
+        public float CornerRadius { get; set; } = 6;
         /// <summary>Space between the panel's edge and its controls.</summary>
         public float Padding { get; set; } = 12;
         /// <summary>Space between two controls.</summary>
@@ -68,25 +68,25 @@ namespace AtlasPlot.Controls
         /// <summary>Width of the panel.</summary>
         public float Width { get; set; } = 260;
         /// <summary>Color of the title.</summary>
-        public Color TitleColor { get; set; } = new Color(17, 24, 39);
+        public Color TitleColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Size of the title.</summary>
         public float TitleFontSize { get; set; } = 14;
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text of the tabs.</summary>
-        public Color TabTextColor { get; set; } = new Color(107, 114, 128);
+        public Color TabTextColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Text and underline of the chosen tab.</summary>
-        public Color TabAccentColor { get; set; } = new Color(37, 99, 235);
+        public Color TabAccentColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Line under the tabs.</summary>
-        public Color TabLineColor { get; set; } = new Color(229, 231, 235);
+        public Color TabLineColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Height of the row of tabs.</summary>
         public float TabHeight { get; set; } = 30;
         /// <summary>Shadow under the panel (transparent: none).</summary>
-        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 45);
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 36);
         /// <summary>Blur of the shadow.</summary>
-        public float ShadowBlur { get; set; } = 20;
+        public float ShadowBlur { get; set; } = 14;
         /// <summary>How far down the shadow falls.</summary>
-        public float ShadowOffsetY { get; set; } = 6;
+        public float ShadowOffsetY { get; set; } = 4;
 
         /// <summary>
         /// Frosted glass: blur of what lies below the panel, in pixels (0: none). Use it with a translucent
@@ -105,9 +105,9 @@ namespace AtlasPlot.Controls
         {
             return new PanelStyle
             {
-                FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TitleColor = new Color(243, 244, 246),
-                ShadowColor = new Color(0, 0, 0, 90), TabTextColor = new Color(156, 163, 175), TabAccentColor = new Color(96, 165, 250),
-                TabLineColor = new Color(55, 65, 81),
+                FillColor = new Color(41, 41, 41), BorderColor = new Color(61, 61, 61), TitleColor = new Color(245, 245, 245),
+                ShadowColor = new Color(0, 0, 0, 90), TabTextColor = new Color(173, 173, 173), TabAccentColor = new Color(71, 158, 245),
+                TabLineColor = new Color(61, 61, 61),
             };
         }
 
@@ -121,7 +121,7 @@ namespace AtlasPlot.Controls
         public static PanelStyle FrostedDark()
         {
             PanelStyle s = Dark();
-            s.FillColor = new Color(17, 24, 39, 150);
+            s.FillColor = new Color(31, 31, 31, 150);
             s.BorderColor = new Color(255, 255, 255, 40);
             s.TabLineColor = new Color(255, 255, 255, 40);
             s.BackdropBlur = 16;
@@ -505,7 +505,7 @@ namespace AtlasPlot.Controls
             ControlState state = IsOpen ? ControlState.Pressed : ControlPainter.StateOf(true, pressed, IsPointerOver && !options.Vector);
             ControlPainter.Draw(canvas, rect, ButtonStyle, state, null);
             float size = Math.Min(rect.Width, rect.Height) * 0.56f;
-            var box = SKRect.Create((rect.Left + rect.Right - size) / 2, (rect.Top + rect.Bottom - size) / 2 + (state == ControlState.Pressed ? 0.5f : 0), size, size);
+            var box = SKRect.Create((rect.Left + rect.Right - size) / 2, (rect.Top + rect.Bottom - size) / 2, size, size);
             if (DrawIcon != null) DrawIcon(canvas, box, ButtonStyle.TextColor);
             else PaintIcon(canvas, box, Icon, ButtonStyle.TextColor);
         }

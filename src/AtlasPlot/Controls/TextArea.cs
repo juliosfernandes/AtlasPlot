@@ -86,13 +86,13 @@ namespace AtlasPlot.Controls
         public ControlStyle Style { get { return themedStyle; } set { SetProperty(ref themedStyle, value); SetByHand("Style"); } }
         private ControlStyle themedStyle = ControlStyle.Light();
 
-        /// <summary>The ring around the box while it has the keyboard, and the caret.</summary>
+        /// <summary>The line along the bottom of the box while it has the keyboard, and the caret.</summary>
         public Color FocusColor { get { return themedFocusColor; } set { SetProperty(ref themedFocusColor, value); SetByHand("FocusColor"); } }
-        private Color themedFocusColor = new Color(37, 99, 235);
+        private Color themedFocusColor = new Color(15, 108, 189);
 
         /// <summary>The selection highlight.</summary>
         public Color SelectionColor { get { return themedSelectionColor; } set { SetProperty(ref themedSelectionColor, value); SetByHand("SelectionColor"); } }
-        private Color themedSelectionColor = new Color(37, 99, 235, 60);
+        private Color themedSelectionColor = new Color(15, 108, 189, 60);
 
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
@@ -701,21 +701,8 @@ namespace AtlasPlot.Controls
             Clamp();
             ControlStyle s = Style;
             bool focused = IsFocused && !options.Vector;
-            ControlStyle look = s;
-            if (focused)
-            {
-                look = s.Clone();
-                look.BorderColor = look.HoverBorderColor = FocusColor;
-                look.BorderWidth = Math.Max(1.5f, s.BorderWidth);
-            }
             // the text is read, not pressed: no hover fill
-            ControlPainter.Draw(canvas, rect, look, IsEnabled ? ControlState.Normal : ControlState.Disabled, null);
-            if (focused)
-                using (SKPaint ring = ControlPainter.Stroke(FocusColor.WithAlpha(50), 3))
-                {
-                    var r = new SKRect(rect.Left - 1.5f, rect.Top - 1.5f, rect.Right + 1.5f, rect.Bottom + 1.5f);
-                    canvas.DrawRoundRect(r, s.CornerRadius + 1.5f, s.CornerRadius + 1.5f, ring);
-                }
+            ControlPainter.DrawField(canvas, rect, s, IsEnabled ? ControlState.Normal : ControlState.Disabled, focused ? FocusColor : (Color?)null);
 
             SKRect area = Area(rect);
             float height = RowHeight;

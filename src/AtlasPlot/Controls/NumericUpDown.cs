@@ -10,7 +10,7 @@ using PixelRect = ScottPlot.PixelRect;
 namespace AtlasPlot.Controls
 {
     /// <summary>
-    /// A number with − and + buttons, drawn in the figure. The buttons step it by <see cref="Increment"/>; the wheel and
+    /// A number with an arrow up and one down, drawn in the figure. The arrows step it by <see cref="Increment"/>; the wheel and
     /// the Up and Down keys too, while the mouse is over it; dragging the number sideways changes it continuously.
     /// <see cref="ValueChanged"/> tells when it changes. Its look is a <see cref="ControlStyle"/>.
     /// </summary>
@@ -57,7 +57,7 @@ namespace AtlasPlot.Controls
         /// <summary>The largest value.</summary>
         public double Maximum { get { return maximumValue; } set { SetProperty(ref maximumValue, value); } }
         private double maximumValue;
-        /// <summary>How much a click on − or + changes it.</summary>
+        /// <summary>How much a click on an arrow changes it.</summary>
         public double Increment { get { return stepValue; } set { SetProperty(ref stepValue, value); } }
         private double stepValue;
         /// <summary>How the value is shown (a .NET format).</summary>
@@ -73,7 +73,7 @@ namespace AtlasPlot.Controls
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style); } }
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
-        private Color labelColor = new Color(17, 24, 39);
+        private Color labelColor = new Color(36, 36, 36);
         /// <summary>Raised when the value changes (from the mouse or from code).</summary>
         public event EventHandler ValueChanged;
 
@@ -110,14 +110,15 @@ namespace AtlasPlot.Controls
             return new SKRect(left, rect.Top, rect.Right, rect.Bottom);
         }
 
-        private float ButtonWidth(SKRect box) { return Math.Min(box.Height, box.Width / 3); }
+        // the arrows, one over the other at the right end
+        private static float ButtonWidth(SKRect box) { return Math.Min(24, box.Width / 3); }
 
         private int PartAt(Pixel p)
         {
             SKRect box = Box(LastRect);
             if (!box.Contains(p.X, p.Y)) return -2;
-            float b = ButtonWidth(box);
-            return p.X < box.Left + b ? -1 : p.X > box.Right - b ? 1 : 0;
+            if (p.X <= box.Right - ButtonWidth(box)) return 0;
+            return p.Y < box.MidY ? 1 : -1;
         }
 
         InputResult IInputElement.Execute(UserInputProcessor input, IUserAction action)
@@ -180,31 +181,37 @@ namespace AtlasPlot.Controls
             if (!string.IsNullOrEmpty(Label))
                 using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, IsEnabled ? LabelColor : s.DisabledTextColor))
                     ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, box.MidY, text);
-            ControlPainter.Draw(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s, IsEnabled ? ControlState.Normal : ControlState.Disabled, null);
+            ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s, IsEnabled ? ControlState.Normal : ControlState.Disabled);
 
             float b = ButtonWidth(box);
             Color ink = IsEnabled ? s.TextColor : s.DisabledTextColor;
             for (int side = -1; side <= 1; side += 2)
             {
-                var part = side < 0 ? new SKRect(box.Left + 3, box.Top + 3, box.Left + b - 1, box.Bottom - 3) : new SKRect(box.Right - b + 1, box.Top + 3, box.Right - 3, box.Bottom - 3);
+                var part = side > 0 ? new SKRect(box.Right - b, box.Top + 2, box.Right - 2, box.MidY) : new SKRect(box.Right - b, box.MidY, box.Right - 2, box.Bottom - 2);
                 bool down = pressed == side, over = hover == side && !options.Vector;
                 if (IsEnabled && (down || over))
                     using (SKPaint fill = ControlPainter.Fill(down ? s.PressedFillColor : s.HoverFillColor))
-                        canvas.DrawRoundRect(part, Math.Max(2, s.CornerRadius - 3), Math.Max(2, s.CornerRadius - 3), fill);
+                        canvas.DrawRoundRect(part, 2, 2, fill);
                 bool limit = side < 0 ? value <= Minimum : value >= Maximum;
-                using (SKPaint stroke = ControlPainter.Stroke(limit ? s.DisabledTextColor : ink, 1.6f))
+                using (SKPaint stroke = ControlPainter.Stroke(limit ? s.DisabledTextColor : ink, 1.2f))
+                using (var arrow = new SKPath())
                 {
-                    canvas.DrawLine(part.MidX - 4.5f, part.MidY, part.MidX + 4.5f, part.MidY, stroke);
-                    if (side > 0) canvas.DrawLine(part.MidX, part.MidY - 4.5f, part.MidX, part.MidY + 4.5f, stroke);
+                    float y = part.MidY + side * 1.5f;
+                    arrow.MoveTo(part.MidX - 3, y);
+                    arrow.LineTo(part.MidX, y - side * 3);
+                    arrow.LineTo(part.MidX + 3, y);
+                    canvas.DrawPath(arrow, stroke);
                 }
             }
-            using (var line = new SKPaint { Color = ControlPainter.Sk(s.BorderColor), StrokeWidth = 1 })
+            string shown = value.ToString(FormatString) + (Unit ?? "");
+            float left = Math.Min(s.PaddingX, 10);
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, s.Bold, ink))
             {
-                canvas.DrawLine((float)Math.Round(box.Left + b) + 0.5f, box.Top + 6, (float)Math.Round(box.Left + b) + 0.5f, box.Bottom - 6, line);
-                canvas.DrawLine((float)Math.Round(box.Right - b) - 0.5f, box.Top + 6, (float)Math.Round(box.Right - b) - 0.5f, box.Bottom - 6, line);
+                canvas.Save();
+                canvas.ClipRect(new SKRect(box.Left + 1, box.Top, box.Right - b, box.Bottom));
+                ControlPainter.DrawTextMiddle(canvas, shown, box.Left + left, box.MidY, text);
+                canvas.Restore();
             }
-            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, true, ink, SKTextAlign.Center))
-                ControlPainter.DrawTextMiddle(canvas, value.ToString(FormatString) + (Unit ?? ""), box.MidX, box.MidY, text);
         }
     }
 }

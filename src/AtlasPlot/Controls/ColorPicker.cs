@@ -42,7 +42,7 @@ namespace AtlasPlot.Controls
         public ColorPicker(string label = null, Color? color = null)
         {
             Label = label;
-            SetColor(color ?? new Color(37, 99, 235), true);
+            SetColor(color ?? new Color(15, 108, 189), true);
         }
 
         /// <summary>The text before the box (null: none).</summary>
@@ -72,7 +72,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
-        private Color labelColor = new Color(17, 24, 39);
+        private Color labelColor = new Color(36, 36, 36);
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -291,7 +291,7 @@ namespace AtlasPlot.Controls
         /// <summary>A panel showing <paramref name="color"/>.</summary>
         public ColorView(Color? color = null)
         {
-            SetColor(color ?? new Color(37, 99, 235), true);
+            SetColor(color ?? new Color(15, 108, 189), true);
         }
 
         /// <summary>Shows the opacity bar.</summary>

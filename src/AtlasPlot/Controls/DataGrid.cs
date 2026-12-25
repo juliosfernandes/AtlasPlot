@@ -42,7 +42,7 @@ namespace AtlasPlot.Controls
         {
             Columns.AddRange(columns);
             Style = ListStyle.Light();
-            Style.GridLineColor = new Color(243, 244, 246);
+            Style.GridLineColor = new Color(240, 240, 240);
             LooksDefault();
         }
 

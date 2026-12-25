@@ -96,7 +96,7 @@ namespace AtlasPlot.Controls
         private string valueFormat = "0.##";
         /// <summary>The look.</summary>
         public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
-        private SliderStyle style = SliderStyle.Modern();
+        private SliderStyle style = SliderStyle.Light();
         /// <summary>True while the mouse is over it.</summary>
         public bool IsPointerOver { get; private set; }
         /// <summary>Raised when the range changes (from the mouse or from code).</summary>
@@ -261,6 +261,8 @@ namespace AtlasPlot.Controls
             }
             using (SKPaint paint = ControlPainter.Fill(s.ThumbColor, s.ShadowColor, s.ShadowBlur, s.ShadowBlur / 3))
                 canvas.DrawRoundRect(thumb, radius, radius, paint);
+            if (s.ThumbOutlineColor.A > 0)
+                using (SKPaint line = ControlPainter.Stroke(s.ThumbOutlineColor, 1)) canvas.DrawRoundRect(thumb, radius, radius, line);
             if (s.ThumbBorderColor.A > 0 && s.ThumbBorderWidth > 0)
             {
                 float i = s.ThumbBorderWidth / 2;

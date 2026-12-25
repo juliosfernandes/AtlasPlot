@@ -31,33 +31,35 @@ namespace AtlasPlot.Controls
         /// <summary>Thickness of the track, in pixels.</summary>
         public float TrackThickness { get; set; } = 4;
         /// <summary>The track beyond the value.</summary>
-        public Color TrackColor { get; set; } = new Color(229, 231, 235);
+        public Color TrackColor { get; set; } = new Color(224, 224, 224);
         /// <summary>The track up to the value.</summary>
-        public Color FillColor { get; set; } = new Color(37, 99, 235);
+        public Color FillColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Shape of the thumb.</summary>
         public ThumbShape ThumbShape { get; set; } = ThumbShape.Circle;
         /// <summary>Size of the thumb (its diameter; its height for a bar).</summary>
-        public float ThumbSize { get; set; } = 18;
+        public float ThumbSize { get; set; } = 20;
         /// <summary>Inside of the thumb.</summary>
-        public Color ThumbColor { get; set; } = new Color(255, 255, 255);
+        public Color ThumbColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Ring of the thumb (transparent: none).</summary>
-        public Color ThumbBorderColor { get; set; } = new Color(37, 99, 235);
+        public Color ThumbBorderColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Width of the ring.</summary>
-        public float ThumbBorderWidth { get; set; } = 2;
+        public float ThumbBorderWidth { get; set; } = 4;
+        /// <summary>A thin line around the thumb (transparent: none).</summary>
+        public Color ThumbOutlineColor { get; set; } = new Color(209, 209, 209);
         /// <summary>Shadow under the thumb (transparent: none).</summary>
-        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 50);
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 0);
         /// <summary>Blur of the shadow.</summary>
         public float ShadowBlur { get; set; } = 4;
         /// <summary>A halo around the thumb under the mouse and while dragged (transparent: none).</summary>
-        public Color HaloColor { get; set; } = new Color(37, 99, 235, 30);
+        public Color HaloColor { get; set; } = new Color(0, 0, 0, 0);
         /// <summary>How much the thumb grows under the mouse and while dragged.</summary>
-        public float HoverGrowth { get; set; } = 2;
+        public float HoverGrowth { get; set; } = 1;
         /// <summary>Tick marks (see <see cref="Slider.TickFrequency"/>).</summary>
-        public Color TickColor { get; set; } = new Color(156, 163, 175);
+        public Color TickColor { get; set; } = new Color(189, 189, 189);
         /// <summary>The label.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get; set; } = new Color(36, 36, 36);
         /// <summary>The value text.</summary>
-        public Color ValueColor { get; set; } = new Color(75, 85, 99);
+        public Color ValueColor { get; set; } = new Color(66, 66, 66);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -69,13 +71,24 @@ namespace AtlasPlot.Controls
         public SliderStyle Clone() { return (SliderStyle)MemberwiseClone(); }
 
         /// <summary>The default look on a light background (<see cref="Modern"/>).</summary>
-        public static SliderStyle Light() { return Modern(); }
+        public static SliderStyle Light() { return Fluent(); }
+
+        /// <summary>A dot of <paramref name="color"/> in a white circle, as in Microsoft Office (the default).</summary>
+        public static SliderStyle Fluent(Color? color = null)
+        {
+            Color c = color ?? new Color(15, 108, 189);
+            return new SliderStyle { FillColor = c, ThumbColor = c };
+        }
 
         /// <summary>A white thumb ringed in <paramref name="color"/> (default blue).</summary>
         public static SliderStyle Modern(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
-            return new SliderStyle { FillColor = c, ThumbBorderColor = c, HaloColor = c.WithAlpha(30) };
+            Color c = color ?? new Color(15, 108, 189);
+            return new SliderStyle
+            {
+                FillColor = c, ThumbSize = 18, ThumbColor = new Color(255, 255, 255), ThumbBorderColor = c, ThumbBorderWidth = 2, ThumbOutlineColor = Colors.Transparent,
+                ShadowColor = new Color(0, 0, 0, 50), HaloColor = c.WithAlpha(30), HoverGrowth = 2,
+            };
         }
 
         /// <summary>A thumb filled with <paramref name="color"/> and a halo while it is used (Material Design).</summary>
@@ -85,17 +98,17 @@ namespace AtlasPlot.Controls
             return new SliderStyle
             {
                 TrackThickness = 4, TrackColor = c.WithAlpha(60), FillColor = c, ThumbSize = 20, ThumbColor = c,
-                ThumbBorderColor = Colors.Transparent, ShadowColor = Colors.Transparent, HaloColor = c.WithAlpha(40), HoverGrowth = 0,
+                ThumbBorderColor = Colors.Transparent, ThumbOutlineColor = Colors.Transparent, ShadowColor = Colors.Transparent, HaloColor = c.WithAlpha(40), HoverGrowth = 0,
             };
         }
 
         /// <summary>A thin track and a small thumb.</summary>
         public static SliderStyle Minimal(Color? color = null)
         {
-            Color c = color ?? new Color(17, 24, 39);
+            Color c = color ?? new Color(36, 36, 36);
             return new SliderStyle
             {
-                TrackThickness = 2, FillColor = c, ThumbSize = 12, ThumbColor = c, ThumbBorderColor = Colors.Transparent,
+                TrackThickness = 2, FillColor = c, ThumbSize = 12, ThumbColor = c, ThumbBorderColor = Colors.Transparent, ThumbOutlineColor = Colors.Transparent,
                 ShadowColor = Colors.Transparent, HaloColor = Colors.Transparent, HoverGrowth = 3,
             };
         }
@@ -107,19 +120,19 @@ namespace AtlasPlot.Controls
             return new SliderStyle
             {
                 TrackThickness = 8, FillColor = c, ThumbShape = ThumbShape.Bar, ThumbSize = 24, ThumbColor = new Color(255, 255, 255),
-                ThumbBorderColor = new Color(209, 213, 219), ThumbBorderWidth = 1, HaloColor = Colors.Transparent, HoverGrowth = 0,
+                ThumbBorderColor = new Color(209, 209, 209), ThumbBorderWidth = 1, ThumbOutlineColor = Colors.Transparent, HaloColor = Colors.Transparent, HoverGrowth = 0,
             };
         }
 
         /// <summary>For dark backgrounds.</summary>
         public static SliderStyle Dark(Color? color = null)
         {
-            Color c = color ?? new Color(96, 165, 250);
+            Color c = color ?? new Color(71, 158, 245);
             return new SliderStyle
             {
-                TrackColor = new Color(55, 65, 81), FillColor = c, ThumbColor = new Color(17, 24, 39), ThumbBorderColor = c,
-                HaloColor = c.WithAlpha(40), LabelColor = new Color(243, 244, 246), ValueColor = new Color(156, 163, 175),
-                TickColor = new Color(107, 114, 128), ShadowColor = new Color(0, 0, 0, 90),
+                TrackColor = new Color(61, 61, 61), FillColor = c, ThumbColor = c, ThumbBorderColor = new Color(41, 41, 41),
+                ThumbOutlineColor = new Color(102, 102, 102), LabelColor = new Color(245, 245, 245), ValueColor = new Color(173, 173, 173),
+                TickColor = new Color(117, 117, 117),
             };
         }
     }
@@ -208,7 +221,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The look.</summary>
         public SliderStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
-        private SliderStyle style = SliderStyle.Modern();
+        private SliderStyle style = SliderStyle.Light();
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -405,6 +418,10 @@ namespace AtlasPlot.Controls
                 using (SKPaint ring = ControlPainter.Stroke(s.ThumbBorderColor, s.ThumbBorderWidth))
                     canvas.DrawRoundRect(new SKRect(thumb.Left + i, thumb.Top + i, thumb.Right - i, thumb.Bottom - i), radius - i, radius - i, ring);
             }
+
+            if (s.ThumbOutlineColor.A > 0)
+                using (SKPaint line = ControlPainter.Stroke(s.ThumbOutlineColor, 1))
+                    canvas.DrawRoundRect(new SKRect(thumb.Left + 0.5f, thumb.Top + 0.5f, thumb.Right - 0.5f, thumb.Bottom - 0.5f), radius - 0.5f, radius - 0.5f, line);
 
             // the label and the value
             using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.LabelColor))

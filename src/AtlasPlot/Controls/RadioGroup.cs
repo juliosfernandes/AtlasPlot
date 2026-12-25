@@ -14,17 +14,17 @@ namespace AtlasPlot.Controls
     public class RadioStyle
     {
         /// <summary>Diameter of a circle, in pixels.</summary>
-        public float Size { get; set; } = 18;
+        public float Size { get; set; } = 16;
         /// <summary>The ring and the dot of the chosen option.</summary>
-        public Color AccentColor { get; set; } = new Color(37, 99, 235);
+        public Color AccentColor { get; set; } = new Color(15, 108, 189);
         /// <summary>The ring of the other options.</summary>
-        public Color BorderColor { get; set; } = new Color(156, 163, 175);
+        public Color BorderColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Inside of the circles.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>A halo around the circle under the mouse.</summary>
-        public Color HoverColor { get; set; } = new Color(37, 99, 235, 28);
+        public Color HoverColor { get; set; } = new Color(15, 108, 189, 28);
         /// <summary>The labels.</summary>
-        public Color LabelColor { get; set; } = new Color(17, 24, 39);
+        public Color LabelColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -40,18 +40,18 @@ namespace AtlasPlot.Controls
         /// <summary>White circles, the chosen one with a dot of <paramref name="accent"/> (default blue).</summary>
         public static RadioStyle Light(Color? accent = null)
         {
-            Color c = accent ?? new Color(37, 99, 235);
+            Color c = accent ?? new Color(15, 108, 189);
             return new RadioStyle { AccentColor = c, HoverColor = c.WithAlpha(28) };
         }
 
         /// <summary>For dark backgrounds.</summary>
         public static RadioStyle Dark(Color? accent = null)
         {
-            Color c = accent ?? new Color(96, 165, 250);
+            Color c = accent ?? new Color(71, 158, 245);
             return new RadioStyle
             {
-                AccentColor = c, HoverColor = c.WithAlpha(40), BorderColor = new Color(107, 114, 128),
-                FillColor = new Color(31, 41, 55), LabelColor = new Color(243, 244, 246),
+                AccentColor = c, HoverColor = c.WithAlpha(40), BorderColor = new Color(92, 92, 92),
+                FillColor = new Color(41, 41, 41), LabelColor = new Color(245, 245, 245),
             };
         }
     }

@@ -114,11 +114,11 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - Both are drawn with a `ControlStyle`: corner radius, padding, font, colors for each state (normal, under the mouse,
   pressed, disabled), border and shadow. The presets `Light`, `Dark`, `Accent(color)` and `Outline(color)` are
   starting points; `ControlPainter` draws your own controls the same way.
-- `ToggleSwitch` is an on/off control (`IsChecked`, `IsCheckedChanged`), and `CheckBox` is one that looks like a check box. Its `ToggleStyle` presets are different designs: `Ios`,
-  `Material`, `Fluent`, `Square`, `Labeled` (ON / OFF in the track) and `Checkbox`; the knob slides while a control
+- `ToggleSwitch` is an on/off control (`IsChecked`, `IsCheckedChanged`), and `CheckBox` is one that looks like a check box. Its `ToggleStyle` presets are different designs: `Fluent`
+  (the default), `Ios`, `Material`, `Square`, `Labeled` (ON / OFF in the track) and `Checkbox`; the knob slides while a control
   shows the figure.
 - `Slider` sets a value between `Minimum` and `Maximum`, on the ticks with `IsSnapToTickEnabled` (`TickFrequency`), horizontal or vertical: drag the thumb,
-  click on the track, or use the wheel and the arrow keys over it (`ValueChanged`). `SliderStyle` presets: `Modern`,
+  click on the track, or use the wheel and the arrow keys over it (`ValueChanged`). `SliderStyle` presets: `Fluent` (the default), `Modern`,
   `Material`, `Minimal`, `Bar`, `Dark`.
 - Menus are drawn in the figure too: `ContextMenu.Show` opens one anywhere, `DropDownButton` drops one down below a
   button, `Menu` is a bar of menus. Their items are `MenuItem`s, with check marks (`MenuItem.Check`),
@@ -147,15 +147,15 @@ the hit test of their axes, so a 3D object behind another does not get the point
   the panel, and closes shortly after it leaves (`CloseDelay`; `ClosesOnLeave = false` keeps it until a click
   outside). On a touch screen a tap opens it and a tap outside closes it. `panel.Add(control)` stacks any element in
   it; `PanelStyle` (`Light`, `Dark`, `Glass`) is its look, and `Side` where it opens.
-- Choosing one option: `SegmentedControl` (a row of segments with a sliding thumb; `SegmentedStyle` presets `Ios`,
+- Choosing one option: `SegmentedControl` (a row of segments with a sliding thumb; `SegmentedStyle` presets `Light` (the default), `Ios`,
   `Accent`, `Outline`, `Dark`), `ComboBox` (the chosen option, with a menu of the others) and `RadioGroup` (radio
   buttons, in a column or a row; `RadioStyle`). Each raises `SelectionChanged`.
   `RadioButton` is one choice as a control of its own (`GroupName`).
 - `figure.Tooltips()` shows a short text where the mouse rests (after `Delay`): `Set(element, text)` gives an element
   one, and `Providers` give one anywhere else (such as the coordinates or the point under the mouse).
-  `TooltipStyle` presets: `Dark`, `Light`, `Frosted`.
+  `TooltipStyle` presets: `Light` (the default), `Dark`, `Frosted`.
 - `RangeSlider` sets a range with two thumbs (`LowerValue`, `UpperValue`, `MinimumRange`; drag between the thumbs to
-  move the range), in a `SliderStyle`. `NumericUpDown` steps a number with − and +, the wheel, the arrow keys or a
+  move the range), in a `SliderStyle`. `NumericUpDown` steps a number with its arrows, the wheel, the arrow keys or a
   sideways drag (`ValueChanged`).
 - `TextBox` is a one-line text field. In a control (WinForms, Avalonia, the browser) the system edits it: while it
   has the keyboard, a borderless native text box sits over its text in its font and colors, so selection, input

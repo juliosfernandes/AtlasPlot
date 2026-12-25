@@ -35,13 +35,13 @@ namespace AtlasPlot.Controls
         private Func<Pixel, string> pointerText;
         /// <summary>Background.</summary>
         public Color Background { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
-        private Color fillColor = new Color(249, 250, 251);
+        private Color fillColor = new Color(245, 245, 245);
         /// <summary>Text.</summary>
         public Color Foreground { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
-        private Color textColor = new Color(75, 85, 99);
+        private Color textColor = new Color(66, 66, 66);
         /// <summary>The line above the bar and between the items.</summary>
         public Color BorderBrush { get { return lineColor; } set { SetProperty(ref lineColor, value); SetByHand("LineColor"); } }
-        private Color lineColor = new Color(229, 231, 235);
+        private Color lineColor = new Color(224, 224, 224);
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
         private float fontSize = 12;

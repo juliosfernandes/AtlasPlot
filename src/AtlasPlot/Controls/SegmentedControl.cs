@@ -20,13 +20,13 @@ namespace AtlasPlot.Controls
     public class SegmentedStyle
     {
         /// <summary>Background of the whole control.</summary>
-        public Color TrackColor { get; set; } = new Color(229, 231, 235);
+        public Color TrackColor { get; set; } = new Color(240, 240, 240);
         /// <summary>The thumb behind the chosen segment.</summary>
         public Color ThumbColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Text of the segments.</summary>
-        public Color TextColor { get; set; } = new Color(55, 65, 81);
+        public Color TextColor { get; set; } = new Color(66, 66, 66);
         /// <summary>Text of the chosen segment.</summary>
-        public Color SelectedTextColor { get; set; } = new Color(17, 24, 39);
+        public Color SelectedTextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Highlight of the segment under the mouse.</summary>
         public Color HoverFillColor { get; set; } = new Color(0, 0, 0, 12);
         /// <summary>Border of the control (transparent: none).</summary>
@@ -34,9 +34,9 @@ namespace AtlasPlot.Controls
         /// <summary>Lines between segments (transparent: none).</summary>
         public Color DividerColor { get; set; } = Colors.Transparent;
         /// <summary>Corner radius (a negative value: fully round).</summary>
-        public float CornerRadius { get; set; } = 9;
+        public float CornerRadius { get; set; } = 4;
         /// <summary>Space between the track's edge and the thumb.</summary>
-        public float Padding { get; set; } = 3;
+        public float Padding { get; set; } = 2;
         /// <summary>Shadow of the thumb (transparent: none).</summary>
         public Color ThumbShadowColor { get; set; } = new Color(0, 0, 0, 40);
         /// <summary>Font family (null: the default font).</summary>
@@ -51,18 +51,18 @@ namespace AtlasPlot.Controls
         /// <summary>A copy to change without touching this one.</summary>
         public SegmentedStyle Clone() { return (SegmentedStyle)MemberwiseClone(); }
 
-        /// <summary>The default look on a light background (<see cref="Ios"/>).</summary>
-        public static SegmentedStyle Light() { return Ios(); }
+        /// <summary>The default look on a light background: a white thumb on light gray, with small corners.</summary>
+        public static SegmentedStyle Light() { return new SegmentedStyle(); }
 
         /// <summary>A white thumb on a gray track (as on iOS).</summary>
-        public static SegmentedStyle Ios() { return new SegmentedStyle(); }
+        public static SegmentedStyle Ios() { return new SegmentedStyle { TrackColor = new Color(229, 229, 234), CornerRadius = 9, Padding = 3 }; }
 
         /// <summary>A thumb of <paramref name="color"/> (default blue) with white text.</summary>
         public static SegmentedStyle Accent(Color? color = null)
         {
             return new SegmentedStyle
             {
-                TrackColor = new Color(243, 244, 246), ThumbColor = color ?? new Color(37, 99, 235), SelectedTextColor = new Color(255, 255, 255),
+                TrackColor = new Color(245, 245, 245), ThumbColor = color ?? new Color(15, 108, 189), SelectedTextColor = new Color(255, 255, 255),
                 CornerRadius = -1,
             };
         }
@@ -70,11 +70,11 @@ namespace AtlasPlot.Controls
         /// <summary>Outlined segments with dividers, the chosen one tinted with <paramref name="color"/> (Material).</summary>
         public static SegmentedStyle Outline(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new SegmentedStyle
             {
-                TrackColor = new Color(255, 255, 255), ThumbColor = c.WithAlpha(30), SelectedTextColor = c, BorderColor = new Color(209, 213, 219),
-                DividerColor = new Color(209, 213, 219), Padding = 0, ThumbShadowColor = Colors.Transparent, CornerRadius = 6,
+                TrackColor = new Color(255, 255, 255), ThumbColor = c.WithAlpha(30), SelectedTextColor = c, BorderColor = new Color(209, 209, 209),
+                DividerColor = new Color(209, 209, 209), Padding = 0, ThumbShadowColor = Colors.Transparent,
             };
         }
 
@@ -83,7 +83,7 @@ namespace AtlasPlot.Controls
         {
             return new SegmentedStyle
             {
-                TrackColor = new Color(31, 41, 55), ThumbColor = new Color(75, 85, 99), TextColor = new Color(156, 163, 175),
+                TrackColor = new Color(41, 41, 41), ThumbColor = new Color(102, 102, 102), TextColor = new Color(173, 173, 173),
                 SelectedTextColor = new Color(255, 255, 255), HoverFillColor = new Color(255, 255, 255, 18), ThumbShadowColor = new Color(0, 0, 0, 90),
             };
         }
@@ -127,7 +127,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The look.</summary>
         public SegmentedStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
-        private SegmentedStyle style = SegmentedStyle.Ios();
+        private SegmentedStyle style = SegmentedStyle.Light();
 
 
         /// <summary>Raised when the chosen segment changes (from a click or from code).</summary>

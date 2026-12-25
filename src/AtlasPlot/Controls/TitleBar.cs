@@ -38,10 +38,10 @@ namespace AtlasPlot.Controls
     public class TitleBarStyle
     {
         /// <summary>Background.</summary>
-        public Color FillColor { get; set; } = new Color(243, 244, 246);
+        public Color FillColor { get; set; } = new Color(245, 245, 245);
 
         /// <summary>The title and the button glyphs.</summary>
-        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
 
         /// <summary>The title and the button glyphs while another window is the active one (<see cref="TitleBar.IsActive"/>).</summary>
         public Color InactiveTextColor { get; set; } = new Color(140, 146, 156);
@@ -59,7 +59,7 @@ namespace AtlasPlot.Controls
         public Color CloseHoverTextColor { get; set; } = new Color(255, 255, 255);
 
         /// <summary>A line along the bottom (transparent for none).</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
 
         /// <summary>Font family, or null for the default.</summary>
         public string FontName { get; set; }
@@ -88,18 +88,18 @@ namespace AtlasPlot.Controls
             return new TitleBarStyle
             {
                 FillColor = new Color(32, 32, 32),
-                TextColor = new Color(243, 244, 246),
+                TextColor = new Color(245, 245, 245),
                 InactiveTextColor = new Color(140, 146, 156),
                 HoverColor = new Color(255, 255, 255, 25),
                 PressedColor = new Color(255, 255, 255, 45),
-                BorderColor = new Color(55, 65, 81),
+                BorderColor = new Color(61, 61, 61),
             };
         }
 
         /// <summary>A colored bar with white text.</summary>
         public static TitleBarStyle Accent(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new TitleBarStyle
             {
                 FillColor = c,

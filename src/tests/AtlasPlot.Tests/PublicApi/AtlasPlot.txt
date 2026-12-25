@@ -717,6 +717,7 @@ AtlasPlot.Controls.ControlStyle.CornerRadius : Single { get; set; }
 AtlasPlot.Controls.ControlStyle.Dark() : static AtlasPlot.Controls.ControlStyle
 AtlasPlot.Controls.ControlStyle.DisabledFillColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.ControlStyle.DisabledTextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.ControlStyle.FieldLineColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.ControlStyle.FillColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.ControlStyle.FontName : String { get; set; }
 AtlasPlot.Controls.ControlStyle.FontSize : Single { get; set; }
@@ -1584,6 +1585,7 @@ AtlasPlot.Controls.RibbonStyle.TabRowColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.TabTextColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.TextColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.Touch() : static AtlasPlot.Controls.RibbonStyle
+AtlasPlot.Controls.RibbonStyle.UnderlinesTab : Boolean { get; set; }
 AtlasPlot.Controls.RibbonStyle.new()
 AtlasPlot.Controls.RibbonTab : class
 AtlasPlot.Controls.RibbonTab.AddGroup(String header, AtlasPlot.Icons.IconSource icon = null) : AtlasPlot.Controls.RibbonGroup
@@ -1725,6 +1727,7 @@ AtlasPlot.Controls.SliderStyle.Clone() : AtlasPlot.Controls.SliderStyle
 AtlasPlot.Controls.SliderStyle.Dark(ScottPlot.Color? color = null) : static AtlasPlot.Controls.SliderStyle
 AtlasPlot.Controls.SliderStyle.DisabledOpacity : Single { get; set; }
 AtlasPlot.Controls.SliderStyle.FillColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.SliderStyle.Fluent(ScottPlot.Color? color = null) : static AtlasPlot.Controls.SliderStyle
 AtlasPlot.Controls.SliderStyle.FontName : String { get; set; }
 AtlasPlot.Controls.SliderStyle.FontSize : Single { get; set; }
 AtlasPlot.Controls.SliderStyle.HaloColor : ScottPlot.Color { get; set; }
@@ -1739,6 +1742,7 @@ AtlasPlot.Controls.SliderStyle.ShadowColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.SliderStyle.ThumbBorderColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.SliderStyle.ThumbBorderWidth : Single { get; set; }
 AtlasPlot.Controls.SliderStyle.ThumbColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.SliderStyle.ThumbOutlineColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.SliderStyle.ThumbShape : AtlasPlot.Controls.ThumbShape { get; set; }
 AtlasPlot.Controls.SliderStyle.ThumbSize : Single { get; set; }
 AtlasPlot.Controls.SliderStyle.TickColor : ScottPlot.Color { get; set; }

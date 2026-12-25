@@ -75,7 +75,7 @@ namespace AtlasPlot.Controls
         protected internal override float InkOverflow { get { return ControlPainter.ShadowRoom(Style.ShadowColor, Style.ShadowBlur, Style.ShadowOffsetY); } }
         /// <summary>The chosen day's fill.</summary>
         public Color AccentColor { get { return accentColor; } set { SetProperty(ref accentColor, value); SetByHand("AccentColor"); } }
-        private Color accentColor = new Color(37, 99, 235);
+        private Color accentColor = new Color(15, 108, 189);
 
         /// <summary>Raised when the date or time changes.</summary>
         public event EventHandler SelectedDatesChanged;

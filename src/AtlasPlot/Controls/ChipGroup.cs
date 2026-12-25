@@ -99,22 +99,22 @@ namespace AtlasPlot.Controls
         private float fontSize = 13;
         /// <summary>A chip.</summary>
         public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
-        private Color fillColor = new Color(243, 244, 246);
+        private Color fillColor = new Color(245, 245, 245);
         /// <summary>A selected chip.</summary>
         public Color SelectedFillColor { get { return selectedFillColor; } set { SetProperty(ref selectedFillColor, value); SetByHand("SelectedFillColor"); } }
-        private Color selectedFillColor = new Color(219, 234, 254);
+        private Color selectedFillColor = new Color(207, 228, 250);
         /// <summary>Text of a chip.</summary>
         public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
-        private Color textColor = new Color(55, 65, 81);
+        private Color textColor = new Color(66, 66, 66);
         /// <summary>Text of a selected chip.</summary>
         public Color SelectedTextColor { get { return selectedTextColor; } set { SetProperty(ref selectedTextColor, value); SetByHand("SelectedTextColor"); } }
-        private Color selectedTextColor = new Color(30, 64, 175);
+        private Color selectedTextColor = new Color(17, 94, 163);
         /// <summary>Border of a chip.</summary>
         public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); SetByHand("BorderColor"); } }
-        private Color borderColor = new Color(229, 231, 235);
+        private Color borderColor = new Color(224, 224, 224);
         /// <summary>Border of a selected chip.</summary>
         public Color SelectedBorderColor { get { return selectedBorderColor; } set { SetProperty(ref selectedBorderColor, value); SetByHand("SelectedBorderColor"); } }
-        private Color selectedBorderColor = new Color(147, 197, 253);
+        private Color selectedBorderColor = new Color(180, 214, 250);
 
         /// <summary>Raised when chips are selected or unselected.</summary>
         public event EventHandler SelectionChanged;
@@ -233,12 +233,12 @@ namespace AtlasPlot.Controls
                     Chip chip = Chips[i];
                     bool hot = i == hover && !options.Vector;
                     Color fill = chip.IsSelected ? SelectedFillColor : FillColor;
-                    using (SKPaint f = ControlPainter.Fill(hot ? Darker(fill) : fill)) canvas.DrawRoundRect(chip.Rect, ChipHeight / 2, ChipHeight / 2, f);
+                    using (SKPaint f = ControlPainter.Fill(hot ? Darker(fill) : fill)) canvas.DrawRoundRect(chip.Rect, 4, 4, f);
                     using (SKPaint b = ControlPainter.Stroke(chip.IsSelected ? SelectedBorderColor : BorderColor, 1))
                     {
                         SKRect r = chip.Rect;
                         r.Inflate(-0.5f, -0.5f);
-                        canvas.DrawRoundRect(r, ChipHeight / 2, ChipHeight / 2, b);
+                        canvas.DrawRoundRect(r, 3.5f, 3.5f, b);
                     }
                     float x = chip.Rect.Left + 12;
                     if (chip.Swatch.HasValue)

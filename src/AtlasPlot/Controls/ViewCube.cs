@@ -66,19 +66,19 @@ namespace AtlasPlot.Controls
 
         /// <summary>Color of the faces.</summary>
         public Color FaceColor { get { return faceColor; } set { SetProperty(ref faceColor, value); SetByHand("FaceColor"); } }
-        private Color faceColor = new Color(243, 244, 246);
+        private Color faceColor = new Color(245, 245, 245);
         /// <summary>Color of the part under the mouse.</summary>
         public Color HoverColor { get { return hoverColor; } set { SetProperty(ref hoverColor, value); } }
-        private Color hoverColor = new Color(96, 165, 250, 220);
+        private Color hoverColor = new Color(71, 158, 245, 220);
         /// <summary>Color of the edges and the names.</summary>
         public Color EdgeColor { get { return edgeColor; } set { SetProperty(ref edgeColor, value); SetByHand("EdgeColor"); } }
-        private Color edgeColor = new Color(75, 85, 99);
+        private Color edgeColor = new Color(66, 66, 66);
         /// <summary>Whether the lines between the parts of each face (its corners, edges and center) are drawn.</summary>
         public bool ShowInnerEdges { get { return showInnerEdges; } set { SetProperty(ref showInnerEdges, value); } }
         private bool showInnerEdges = true;
         /// <summary>Color of the lines between the parts of each face.</summary>
         public Color InnerEdgeColor { get { return innerEdgeColor; } set { SetProperty(ref innerEdgeColor, value); SetByHand("InnerEdgeColor"); } }
-        private Color innerEdgeColor = new Color(75, 85, 99, 110);
+        private Color innerEdgeColor = new Color(66, 66, 66, 110);
         /// <summary>Seconds the camera takes to turn (0: at once).</summary>
         public double AnimationSeconds { get { return animationSeconds; } set { SetProperty(ref animationSeconds, value); } }
         private double animationSeconds = 0.35;

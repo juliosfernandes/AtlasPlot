@@ -14,7 +14,7 @@ namespace AtlasPlot.Controls
     /// <see cref="UserInputProcessor.KeyboardFocus"/>), and a click elsewhere or Escape leaves it. It handles typing,
     /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, and a drag to select with the mouse;
     /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
-    /// <see cref="ControlStyle"/>, with a <see cref="FocusColor"/> ring while it is edited.
+    /// <see cref="ControlStyle"/>, with a line in <see cref="FocusColor"/> along its bottom while it is edited.
     /// </summary>
     public class TextBox : Control, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
     {
@@ -64,17 +64,17 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected internal override float InkOverflow { get { return Math.Max(ControlPainter.ShadowRoom(Style), 3); } }
 
-        /// <summary>The ring around the box while it is edited.</summary>
+        /// <summary>The line along the bottom of the box while it is edited, and the caret.</summary>
         public Color FocusColor { get { return focusColor; } set { SetProperty(ref focusColor, value); SetByHand("FocusColor"); } }
-        private Color focusColor = new Color(37, 99, 235);
+        private Color focusColor = new Color(15, 108, 189);
 
         /// <summary>The selection highlight.</summary>
         public Color SelectionColor { get { return selectionColor; } set { SetProperty(ref selectionColor, value); SetByHand("SelectionColor"); } }
-        private Color selectionColor = new Color(37, 99, 235, 60);
+        private Color selectionColor = new Color(15, 108, 189, 60);
 
         /// <summary>Color of the label.</summary>
         public Color LabelColor { get { return labelColor; } set { SetProperty(ref labelColor, value); SetByHand("LabelColor"); } }
-        private Color labelColor = new Color(17, 24, 39);
+        private Color labelColor = new Color(36, 36, 36);
 
 
         /// <summary>True while the mouse is over it.</summary>
@@ -360,23 +360,9 @@ namespace AtlasPlot.Controls
                 using (SKPaint paint = ControlPainter.Text(s.FontName, s.FontSize, false, IsEnabled ? LabelColor : s.DisabledTextColor))
                     ControlPainter.DrawTextMiddle(canvas, Label, rect.Left, box.MidY, paint);
 
-            ControlStyle look = s;
-            if (focused)
-            {
-                look = s.Clone();
-                look.BorderColor = look.HoverBorderColor = FocusColor;
-                look.BorderWidth = Math.Max(1.5f, s.BorderWidth);
-            }
-            ControlPainter.Draw(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), look,
-                !IsEnabled ? ControlState.Disabled : IsPointerOver && !focused && !options.Vector ? ControlState.Hover : ControlState.Normal, null);
-            if (focused)
-                using (SKPaint ring = ControlPainter.Stroke(FocusColor.WithAlpha(50), 3))
-                {
-                    SKRect r = box;
-                    r.Inflate(1.5f, 1.5f);
-                    float radius = Math.Min(s.CornerRadius + 1.5f, r.Height / 2);
-                    canvas.DrawRoundRect(r, radius, radius, ring);
-                }
+            // the text is typed, not pressed: no hover fill
+            ControlPainter.DrawField(canvas, new PixelRect(box.Left, box.Right, box.Bottom, box.Top), s,
+                IsEnabled ? ControlState.Normal : ControlState.Disabled, focused ? FocusColor : (Color?)null);
 
             DrawAdornments(canvas, box, options);
             // with a native box editing it, the text is drawn too: the box covers it, and where a frame painted over the

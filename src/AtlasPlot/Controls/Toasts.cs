@@ -48,11 +48,11 @@ namespace AtlasPlot.Controls
         /// <summary>Background.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>The message.</summary>
-        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Border (transparent: none).</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Corner radius.</summary>
-        public float CornerRadius { get; set; } = 10;
+        public float CornerRadius { get; set; } = 4;
         /// <summary>Width of a toast, in pixels.</summary>
         public float Width { get; set; } = 320;
         /// <summary>Font family (null: the default font).</summary>
@@ -64,13 +64,13 @@ namespace AtlasPlot.Controls
         /// <summary>Frosted glass: blur of what lies below (0: none).</summary>
         public float BackdropBlur { get; set; }
         /// <summary>Accent of <see cref="ToastKind.Info"/>.</summary>
-        public Color InfoColor { get; set; } = new Color(37, 99, 235);
+        public Color InfoColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Accent of <see cref="ToastKind.Success"/>.</summary>
-        public Color SuccessColor { get; set; } = new Color(22, 163, 74);
+        public Color SuccessColor { get; set; } = new Color(16, 124, 16);
         /// <summary>Accent of <see cref="ToastKind.Warning"/>.</summary>
-        public Color WarningColor { get; set; } = new Color(217, 119, 6);
+        public Color WarningColor { get; set; } = new Color(188, 75, 9);
         /// <summary>Accent of <see cref="ToastKind.Error"/>.</summary>
-        public Color ErrorColor { get; set; } = new Color(220, 38, 38);
+        public Color ErrorColor { get; set; } = new Color(196, 49, 75);
 
         /// <summary>A copy to change without touching this one.</summary>
         public ToastStyle Clone() { return (ToastStyle)MemberwiseClone(); }
@@ -83,8 +83,8 @@ namespace AtlasPlot.Controls
         {
             return new ToastStyle
             {
-                FillColor = new Color(31, 41, 55), TextColor = new Color(243, 244, 246), BorderColor = new Color(55, 65, 81),
-                ShadowColor = new Color(0, 0, 0, 90), InfoColor = new Color(96, 165, 250), SuccessColor = new Color(74, 222, 128),
+                FillColor = new Color(41, 41, 41), TextColor = new Color(245, 245, 245), BorderColor = new Color(61, 61, 61),
+                ShadowColor = new Color(0, 0, 0, 90), InfoColor = new Color(71, 158, 245), SuccessColor = new Color(74, 222, 128),
                 WarningColor = new Color(251, 191, 36), ErrorColor = new Color(248, 113, 113),
             };
         }

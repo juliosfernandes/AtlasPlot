@@ -99,8 +99,8 @@ namespace AtlasPlot.Controls
             noBox.ShadowColor = Colors.Transparent;
             ControlPainter.Draw(canvas, textRect, noBox, state, Content);
             Color color = IsEnabled ? Style.TextColor : Style.DisabledTextColor;
-            float cx = rect.Right - Style.PaddingX + 2, cy = (rect.Top + rect.Bottom) / 2 + (state == ControlState.Pressed ? 0.5f : 0);
-            using (SKPaint paint = ControlPainter.Stroke(color, 1.6f))
+            float cx = rect.Right - Style.PaddingX + 2, cy = (rect.Top + rect.Bottom) / 2;
+            using (SKPaint paint = ControlPainter.Stroke(color, 1.3f))
             using (var path = new SKPath())
             {
                 bool up = IsDropDownOpen;
