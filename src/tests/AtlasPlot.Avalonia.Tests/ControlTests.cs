@@ -1414,8 +1414,11 @@ namespace AtlasPlot.Avalonia.Tests
             root.FocusChanged += (s, e) => moved++;
             window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
             window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);
-            for (int i = 0; i < 20 && moved == 0; i++) { System.Threading.Thread.Sleep(20); Dispatcher.UIThread.RunJobs(); }
-            Check(moved > 0 && root.GetFocus() == children[0] && children[0].HasKeyboardFocus(), "a reader follows the keyboard");
+            Dispatcher.UIThread.RunJobs();
+            // the view's timer, which does not run here
+            typeof(FigureHost).GetMethod("Tick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(view.Host, null);
+            Check(moved == 1, "a reader is told that the keyboard moved (" + moved + ")");
+            Check(root.GetFocus().GetName() == "Grid" && children[0].HasKeyboardFocus(), "and to what: " + root.GetFocus().GetName());
             window.Close();
         }
 

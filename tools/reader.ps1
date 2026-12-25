@@ -50,8 +50,7 @@ public static class Reader
                     of.accLocation(out x, out y, out width, out height, child);
                     items.Add(new Item { Name = of.get_accName(child), Value = of.get_accValue(child), Description = of.get_accDescription(child), Role = of.get_accRole(child), X = x, Y = y, Width = width, Height = height });
                 }
-                catch (COMException) { }
-                catch (NotImplementedException) { }
+                catch (Exception e) { if (!(e is COMException || e is NotImplementedException || e is ArgumentException)) throw; }   // it went, or says nothing
             }
         }
         return items;
