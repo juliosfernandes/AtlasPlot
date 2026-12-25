@@ -72,6 +72,9 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("the encoding of the code-behind and of the project kept", () => Encodings(Path.Combine(root, "encodings")));
+            Test("an undo of a rename that cannot write the code-behind is not lost", () => UndoLocked(Path.Combine(root, "undo-locked")));
+            Test("an icon imported in an edit refused leaves nothing", () => IconRefused(Path.Combine(root, "icon-refused")));
             Test("new views made from templates", () => Templates(Path.Combine(root, "templates")));
             Test("a panel changed, controls put in a panel and taken out", () => ChangeAndWrap(Path.Combine(root, "change-wrap")));
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
@@ -308,6 +311,115 @@ namespace Demo
 </Project>
 ");
             return file;
+        }
+
+        // the code page of Windows for western languages, where "ç" and "ã" are one byte each
+        private static System.Text.Encoding Ansi1252()
+        {
+#if NETCORE
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+#endif
+            return System.Text.Encoding.GetEncoding(1252);
+        }
+
+        private void Encodings(string folder)
+        {
+            string file = ProjectFiles(folder), behind = Path.Combine(folder, "UndoView.cs"), csproj = Path.Combine(folder, "Demo.csproj");
+            System.Text.Encoding ansi = Ansi1252();
+            string code = File.ReadAllText(behind).Replace("this.ok.IsEnabled = true;", "this.ok.IsEnabled = true;   // ação: não mexer");
+            string originalProject = File.ReadAllText(csproj);   // UndoView.cs not in it: a handler adds it
+            var cases = new[]
+            {
+                new { Name = "Windows-1252", Encoding = ansi },
+                new { Name = "UTF-8 with BOM", Encoding = (System.Text.Encoding)new System.Text.UTF8Encoding(true) },
+                new { Name = "UTF-8 without BOM", Encoding = (System.Text.Encoding)new System.Text.UTF8Encoding(false) },
+            };
+            Func<System.Text.Encoding, string, byte[]> bytesOf = (e, t) => e.GetPreamble().Concat(e.GetBytes(t)).ToArray();
+            foreach (var c in cases)
+            {
+                File.WriteAllBytes(behind, bytesOf(c.Encoding, code));
+                var s = new DesignSession();
+                s.Open(file);
+                Func<string, bool> keeps = expected => File.ReadAllBytes(behind).SequenceEqual(bytesOf(c.Encoding, expected));
+                s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click");
+                string withHandler = c.Encoding.GetString(File.ReadAllBytes(behind).Skip(c.Encoding.GetPreamble().Length).ToArray());
+                Check(withHandler.Contains("ação: não mexer") && withHandler.Contains("void ok_Click(") && keeps(withHandler), c.Name + ": a handler added, the accents and the encoding kept");
+                s.Rename(s.Doc.Find("ok"), "okButton");
+                string renamed = withHandler.Replace("this.ok.", "this.okButton.");
+                Check(keeps(renamed), c.Name + ": renamed, the encoding kept");
+                s.Undo();
+                Check(keeps(withHandler), c.Name + ": the rename undone, the encoding kept");
+                s.Redo();
+                Check(keeps(renamed), c.Name + ": done again, the encoding kept");
+                // after the user wrote in it: the rename backwards alone, in its encoding
+                string written = renamed.Replace("private void ok_Click(", "private void Extra() { } // é\r\n        private void ok_Click(");
+                File.WriteAllBytes(behind, bytesOf(c.Encoding, written));
+                s.Undo();
+                Check(keeps(written.Replace("this.okButton.", "this.ok.")), c.Name + ": undone after the user wrote in it, the encoding kept");
+            }
+            // a failed edit gives back the project byte for byte, its encoding and BOM too
+            File.WriteAllBytes(behind, bytesOf(ansi, code));
+            string projectText = originalProject.Replace("<RootNamespace>", "<!-- versão -->\r\n    <RootNamespace>");
+            foreach (System.Text.Encoding e in new[] { ansi, new System.Text.UTF8Encoding(true) })
+            {
+                File.WriteAllBytes(csproj, bytesOf(e, projectText.Replace("utf-8", e is System.Text.UTF8Encoding ? "utf-8" : "windows-1252")));
+                byte[] projectBytes = File.ReadAllBytes(csproj), behindBytes = File.ReadAllBytes(behind);
+                var s = new DesignSession();
+                s.Open(file);
+                bool changedOnTheWay = false;
+                s.BeforeWrite += (o, a) =>
+                {
+                    a.Cancel = a.Path == Path.GetFullPath(behind);
+                    if (a.Cancel) changedOnTheWay = !File.ReadAllBytes(csproj).SequenceEqual(projectBytes);   // the project was written before
+                };
+                try { s.SetHandler(s.Doc.Find("cancel"), "Click", "cancel_Click"); } catch (OperationCanceledException) { }
+                Check(File.ReadAllBytes(csproj).SequenceEqual(projectBytes) && File.ReadAllBytes(behind).SequenceEqual(behindBytes) && changedOnTheWay, "a failed edit: the project (" + e.WebName + ") and the code-behind as they were, byte for byte");
+            }
+        }
+
+        private void UndoLocked(string folder)
+        {
+            string file = UndoFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            var s = new DesignSession();
+            s.Open(file);
+            s.Rename(s.Doc.Find("ok"), "okButton");
+            string docText = DesignerFile.Write(s.Doc), behindText = File.ReadAllText(behind);
+            Exception failed = null;
+            using (new FileStream(behind, FileMode.Open, FileAccess.Read, FileShare.Read))   // another program has it open
+            {
+                try { s.Undo(); } catch (Exception e) { failed = e; }
+            }
+            if (failed == null && Environment.OSVersion.Platform != PlatformID.Win32NT)
+            {
+                Check(true, "(the file cannot be locked here: checked on Windows)");
+                return;
+            }
+            Check(failed is IOException, "the undo fails while the code-behind is locked: " + (failed != null ? failed.GetType().Name : "no exception"));
+            Check(DesignerFile.Write(s.Doc) == docText && File.ReadAllText(behind) == behindText && s.CanUndo && !s.CanRedo && s.Doc.Find("okButton") != null,
+                "the document, undo, redo and the files as they were");
+            s.Undo();
+            Check(s.Doc.Find("ok") != null && !File.ReadAllText(behind).Contains("okButton") && s.CanRedo, "the file let go: the undo works");
+        }
+
+        private void IconRefused(string folder)
+        {
+            string file = ProjectFiles(folder), csproj = Path.Combine(folder, "Demo.csproj"), icons = Path.Combine(folder, "Icons");
+            byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16'/></svg>");
+            byte[] other = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8'/></svg>");
+            string projectText = File.ReadAllText(csproj);
+            var s = new DesignSession();
+            s.Open(file);
+            s.BeforeWrite += (o, a) => a.Cancel = true;
+            Exception failed = null;
+            try { s.ImportIcon(s.Doc.Find("ok"), "Icon", "star.svg", svg); } catch (Exception e) { failed = e; }
+            Check(failed is OperationCanceledException && !File.Exists(Path.Combine(icons, "star.svg")) && !Directory.Exists(icons) && File.ReadAllText(csproj) == projectText && !s.CanUndo,
+                "refused: no image copied, no folder made, the project as it was (" + (failed != null ? failed.GetType().Name : "no exception") + ")");
+            // an image that was there stays, the same one or another of that name
+            Directory.CreateDirectory(icons);
+            File.WriteAllBytes(Path.Combine(icons, "star.svg"), svg);
+            try { s.ImportIcon(s.Doc.Find("ok"), "Icon", "star.svg", svg); } catch (OperationCanceledException) { }
+            try { s.ImportIcon(s.Doc.Find("ok"), "Icon", "star.svg", other); } catch (OperationCanceledException) { }
+            Check(File.ReadAllBytes(Path.Combine(icons, "star.svg")).SequenceEqual(svg) && Directory.GetFiles(icons).Length == 1, "an image that was there is kept, and the other one (star2.svg) not left");
         }
 
         private void Templates(string folder)

@@ -99,6 +99,7 @@
     <Compile Include="Code\ProjectInfo.cs" />
     <Compile Include="Code\ProjectTree.cs" />
     <Compile Include="Code\Remote.cs" />
+    <Compile Include="Code\TextFile.cs" />
     <Compile Include="Code\TypeResolver.cs" />
     <Compile Include="Code\UserAssemblies.cs" />
     <Compile Include="Code\ViewTemplates.cs" />

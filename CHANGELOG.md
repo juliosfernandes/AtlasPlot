@@ -35,6 +35,10 @@ The first version to be published. Compared with the code of earlier commits:
   from the outline; and F2 goes to its name.
 - The designer's inspector searches the properties, shows only those set, and puts one back to its default; New view
   starts from a template (an empty grid or stack, a window with a ribbon, a dialog, a form).
+- The designer reads and writes the code-behind in its own encoding (a mark; else UTF-8; else the ANSI code page),
+  keeping its mark or its absence, so accents survive a handler or a rename in a Windows-1252 file; a failed edit gives
+  back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
+  be done again; an icon imported in an edit that is refused or fails leaves no file.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with
