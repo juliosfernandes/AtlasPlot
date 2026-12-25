@@ -16,16 +16,27 @@ namespace AtlasPlot.Designer.Code
         private static readonly Dictionary<Type, object> Defaults = new Dictionary<Type, object>();
         private readonly DesignDocument doc;
         private readonly ProjectInfo project;
+        private readonly List<string> outer;      // the views this one is drawn in (a view in itself is not drawn again)
+        private List<ProjectView> views;          // the views of the project, read once per preview
+        private readonly List<string> used;       // the designer files of the views drawn in this one
+
+        /// <summary>The designer files of the views of the project drawn in this one, nested ones too (to tell when one changed).</summary>
+        public IList<string> ViewFiles { get { return used; } }
 
         /// <summary>A builder for <paramref name="doc"/>, whose resources and paths are those of <paramref name="project"/> (may be null).</summary>
-        public LiveTree(DesignDocument doc, ProjectInfo project)
+        public LiveTree(DesignDocument doc, ProjectInfo project) : this(doc, project, new List<string>(), null, new List<string>()) { }
+
+        private LiveTree(DesignDocument doc, ProjectInfo project, List<string> outer, List<ProjectView> views, List<string> used)
         {
+            this.used = used;
             this.doc = doc;
             this.project = project;
+            this.outer = outer;
+            this.views = views;
             Resolver = doc.Resolver();
             Evaluator = new CodeEvaluator(Resolver)
             {
-                Field = name => { DesignNode n = doc.Find(name); return n != null ? n.Live : null; },
+                Field = name => { DesignNode n = doc.Find(name); return n != null ? n.Live : name == "this" ? doc.View.Live : null; },
                 ResolvePath = path => project != null ? project.ResolvePath(path) : path,
                 OpenResource = name => project != null ? project.OpenResource(name) : null,
                 ResxValue = name => ResxValue != null ? ResxValue(name) : null,
@@ -45,8 +56,12 @@ namespace AtlasPlot.Designer.Code
         public void Build()
         {
             foreach (DesignNode n in doc.Nodes) Make(n);
+            doc.View.Problems.Clear();
+            doc.View.Live = new UserControl();
             foreach (DesignNode n in doc.Nodes) Apply(n);
+            Apply(doc.View);
             foreach (DesignNode n in doc.Nodes) Place(n);
+            if (doc.Root != null && doc.Root.Live is FigureElement) ((UserControl)doc.View.Live).Content = (FigureElement)doc.Root.Live;
         }
 
         /// <summary>The type of a node, found from its name.</summary>
@@ -55,10 +70,64 @@ namespace AtlasPlot.Designer.Code
             return n.Type ?? (n.Type = Resolver.Resolve(n.TypeName));
         }
 
+        // the view of the project a node is: found among the designer files by its class name, never in the build
+        private ProjectView ViewOf(DesignNode n)
+        {
+            if (project == null || n.ConstructorArguments.Trim().Length > 0) return null;
+            if (views == null)
+            {
+                try { views = project.Views(); }
+                catch (Exception) { views = new List<ProjectView>(); }
+            }
+            string name = n.TypeName.Trim();
+            if (name.StartsWith("global::", StringComparison.Ordinal)) name = name.Substring(8);
+            int dot = name.LastIndexOf('.');
+            string bare = dot < 0 ? name : name.Substring(dot + 1);
+            List<ProjectView> same = views.Where(v => v.ClassName == bare && (dot < 0 || v.FullName == name || v.FullName.EndsWith("." + name, StringComparison.Ordinal))).ToList();
+            if (same.Count <= 1) return same.FirstOrDefault();
+            // two views of that name: the one the usings of the file see, else that of the same namespace
+            return same.FirstOrDefault(v => v.Namespace == doc.Namespace) ?? same.FirstOrDefault(v => doc.Namespaces.Contains(v.Namespace)) ?? same[0];
+        }
+
+        // a view of the project in this one: its own designer file is read and drawn, with what it sets on itself
+        // (this.Padding...); this file then sets on it what it sets on any control (Margin, Width, DockPanel.Dock)
+        private bool MakeView(DesignNode n)
+        {
+            ProjectView view = ViewOf(n);
+            if (view == null) return false;
+            n.ViewFile = view.DesignerPath;
+            if (!used.Contains(view.DesignerPath)) used.Add(view.DesignerPath);
+            n.Type = typeof(UserControl);
+            string key = view.DesignerPath.ToLowerInvariant();
+            if (outer.Contains(key) || outer.Count > 8)
+            {
+                n.Problems.Add(view.ClassName + " holds itself: not drawn again");
+                n.Live = new UserControl { Content = Placeholder(view.ClassName) };
+                return true;
+            }
+            try
+            {
+                DesignDocument inner = DesignerFile.Read(File.ReadAllText(view.DesignerPath));
+                var tree = new LiveTree(inner, project, new List<string>(outer) { key }, views, used);
+                tree.Build();
+                n.Live = inner.View.Live;
+                int problems = inner.Nodes.Sum(x => x.Problems.Count) + inner.View.Problems.Count;
+                if (problems > 0) n.Problems.Add(view.ClassName + ": " + problems + (problems == 1 ? " problem" : " problems") + " in " + Path.GetFileName(view.DesignerPath));
+            }
+            catch (Exception e)
+            {
+                n.Problems.Add(view.ClassName + " not drawn from " + Path.GetFileName(view.DesignerPath) + ": " + Message(e));
+                n.Live = new UserControl { Content = Placeholder(view.ClassName + " (not read)") };
+            }
+            return true;
+        }
+
         private void Make(DesignNode n)
         {
             n.Problems.Clear();
             n.Live = null;
+            n.ViewFile = null;
+            if (n != doc.View && MakeView(n)) return;
             Type t = TypeOf(n);
             if (t == null)
             {
@@ -151,7 +220,8 @@ namespace AtlasPlot.Designer.Code
             PropertyInfo info = n.Type.GetProperty(p.Name, BindingFlags.Public | BindingFlags.Instance);
             if (info == null || !info.CanWrite)
             {
-                n.Problems.Add(p.Name + ": no such property to set on " + n.Type.Name);
+                // a view drawn from its designer file is a UserControl: a property of its own code is set when the program runs
+                n.Problems.Add(p.Name + (n.ViewFile != null ? ": a property of the code of " + n.TypeName + ", not shown in the preview" : ": no such property to set on " + n.Type.Name));
                 return false;
             }
             object value;

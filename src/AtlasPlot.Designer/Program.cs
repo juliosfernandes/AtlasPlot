@@ -22,32 +22,13 @@ namespace AtlasPlot.Designer
             Application.SetCompatibleTextRenderingDefault(false);
             // the native Skia of the designer, before the code of a view makes any icon or measures any text
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(AtlasPlot.Icons.IconSource).TypeHandle);
-            LiveTree.ResxValue = ResxValue;
             if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.WindowTests.Run(args[1], args.Length > 2 ? args[2] : null);
-            if (args.Length >= 3 && args[0] == "--screenshots") return SelfTest.Screenshots.Run(args[1], args[2], args.Length > 3 ? args[3] : null);
+            if (args.Length >= 3 && args[0] == "--screenshots") return SelfTest.Screenshots.Run(args[1], args[2], args.Length > 3 ? args[3] : null, args.Length > 4 ? args[4] : null);
             var form = new DesignerForm();
             if (args.Length > 0 && File.Exists(args[0])) form.View.Open(args[0]);
             else if (args.Length > 0 && File.Exists(CodeBehind.DesignerPathOf(args[0]))) form.View.Open(CodeBehind.DesignerPathOf(args[0]));
             Application.Run(form);
             return 0;
-        }
-
-        /// <summary>The project of the view open, for Properties.Resources while the project is not built.</summary>
-        internal static Func<ProjectInfo> CurrentProject { get; set; }
-
-        // an image, an icon or a text of Properties\Resources.resx, read from its file
-        private static object ResxValue(string name)
-        {
-            ProjectInfo project = CurrentProject != null ? CurrentProject() : null;
-            string file;
-            if (project == null || !project.ResxFiles().TryGetValue(name, out file) || !File.Exists(file)) return null;
-            string ext = Path.GetExtension(file).ToLowerInvariant();
-            if (ext == ".ico") return new Icon(file);
-            if (ProjectInfo.IsImage(file))
-                using (var memory = new MemoryStream(File.ReadAllBytes(file)))
-                using (Image image = Image.FromStream(memory))
-                    return new Bitmap(image);   // not tied to the file or the stream
-            return File.ReadAllText(file);
         }
     }
 
@@ -65,8 +46,9 @@ namespace AtlasPlot.Designer
             StartPosition = FormStartPosition.CenterScreen;
             KeyPreview = true;
             View = new DesignerView(this, new DesignerSettings());
-            Program.CurrentProject = () => View.Session.Project;
             figure.Figure.Padding = 0;
+            figure.Figure.Theme = Fluent.Theme();
+            figure.Figure.Add(View.Ribbon, AtlasPlot.DockPlacement.Top);
             figure.Figure.Content = View;
             figure.Figure.Input.ContextMenuRequested += (s, e) => e.Handled = true;
             Controls.Add(figure);
@@ -114,6 +96,12 @@ namespace AtlasPlot.Designer
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
         }
 
+        public string AskFile(string title, string filter)
+        {
+            using (var d = new OpenFileDialog { Title = title, Filter = string.IsNullOrEmpty(filter) ? "All files|*.*" : filter + "|All files|*.*" })
+                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
+        }
+
         public string AskNewFile()
         {
             using (var d = new SaveFileDialog { Title = "A new view: the file of its code (MainView.cs)", Filter = "C# files (*.cs)|*.cs", FileName = "MainView.cs", OverwritePrompt = false })
@@ -130,6 +118,44 @@ namespace AtlasPlot.Designer
         {
             using (var d = new OpenFileDialog { Title = "An image for the icon", Filter = "Images (*.svg;*.png;*.jpg;*.ico)|*.svg;*.png;*.jpg;*.jpeg;*.ico;*.bmp;*.gif", Multiselect = false })
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileNames : null;
+        }
+
+        public string AskProject()
+        {
+            using (var d = new OpenFileDialog { Title = "Open a project", Filter = "C# projects (*.csproj)|*.csproj" })
+                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private struct SHFILEINFO
+        {
+            public IntPtr hIcon;
+            public int iIcon;
+            public uint dwAttributes;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 260)] public string szDisplayName;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 80)] public string szTypeName;
+        }
+
+        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr SHGetFileInfo(string path, uint attributes, ref SHFILEINFO info, uint size, uint flags);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr icon);
+
+        // the small icon Windows shows for this kind of file (by its extension: the file need not exist), or for a folder
+        public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder)
+        {
+            const uint GetIcon = 0x100, Small = 0x1, UseAttributes = 0x10, NormalFile = 0x80, FolderAttribute = 0x10;
+            var info = new SHFILEINFO();
+            IntPtr found = SHGetFileInfo(folder ? "folder" : Path.GetFileName(path), folder ? FolderAttribute : NormalFile, ref info, (uint)System.Runtime.InteropServices.Marshal.SizeOf(info), GetIcon | Small | UseAttributes);
+            if (found == IntPtr.Zero || info.hIcon == IntPtr.Zero) return null;
+            try
+            {
+                using (Icon icon = (Icon)System.Drawing.Icon.FromHandle(info.hIcon).Clone())
+                using (Bitmap bitmap = icon.ToBitmap())
+                    return bitmap.ToIconSource();
+            }
+            finally { DestroyIcon(info.hIcon); }
         }
 
         public string AskZip(string title)

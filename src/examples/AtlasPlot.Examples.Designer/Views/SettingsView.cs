@@ -11,6 +11,14 @@ namespace AtlasPlot.Examples.Designer.Views
             InitializeComponent();
         }
 
+        /// <summary>Shows the settings of a run (called by the view it is in).</summary>
+        public void ShowRun(string name, int steps)
+        {
+            nameBox.Text = name;
+            stepsBox.Value = steps;
+            saveButton.Content = "Save";
+        }
+
         private void saveButton_Click(object sender, ItemPointerEventArgs e)
         {
             saveButton.Content = "Saved " + (nameBox.Text.Length > 0 ? nameBox.Text : "the run");

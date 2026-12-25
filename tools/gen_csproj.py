@@ -25,6 +25,7 @@ GUIDS = {
     'AtlasPlot.Examples.Dpi': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E13}',
     'AtlasPlot.Designer': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E14}',
     'AtlasPlot.Examples.Designer': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E15}',
+    'AtlasPlot.Examples.Controls': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E16}',
 }
 
 def ref(name, version, path):
@@ -308,12 +309,20 @@ csproj('AtlasPlot.Designer', 'src/AtlasPlot.Designer', 'WinExe',
         ('AtlasPlot.WinForms', '..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/AtlasPlot.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# a library of controls the designer offers through the reference of the project that uses it
+csproj('AtlasPlot.Examples.Controls', 'src/examples/AtlasPlot.Examples.Controls', 'Library',
+       SKIA + '\n' + SCOTTPLOT, core_sys,
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj')], netstandard=True,
+       items='  <ItemGroup>\n    <EmbeddedResource Include="Icons\\badge.svg" />\n  </ItemGroup>')
+packages('src/examples/AtlasPlot.Examples.Controls', PK_SKIA)
+
 # a view made with the designer: SettingsView.cs and SettingsView.Designer.cs, shown in a window
 csproj('AtlasPlot.Examples.Designer', 'src/examples/AtlasPlot.Examples.Designer', 'WinExe',
        OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
        [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
-        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True,
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
+        ('AtlasPlot.Examples.Controls', '..\\AtlasPlot.Examples.Controls\\AtlasPlot.Examples.Controls.csproj')], netstandard=True,
        items='  <ItemGroup>\n    <EmbeddedResource Include="Icons\\save.svg" />\n  </ItemGroup>')
 packages('src/examples/AtlasPlot.Examples.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
@@ -334,6 +343,7 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Examples.Popups', 'examples\\AtlasPlot.Examples.Popups\\AtlasPlot.Examples.Popups.csproj'),
                 ('AtlasPlot.Examples.ControlHost', 'examples\\AtlasPlot.Examples.ControlHost\\AtlasPlot.Examples.ControlHost.csproj'),
                 ('AtlasPlot.Examples.Dpi', 'examples\\AtlasPlot.Examples.Dpi\\AtlasPlot.Examples.Dpi.csproj'),
+                ('AtlasPlot.Examples.Controls', 'examples\\AtlasPlot.Examples.Controls\\AtlasPlot.Examples.Controls.csproj'),
                 ('AtlasPlot.Examples.Designer', 'examples\\AtlasPlot.Examples.Designer\\AtlasPlot.Examples.Designer.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',

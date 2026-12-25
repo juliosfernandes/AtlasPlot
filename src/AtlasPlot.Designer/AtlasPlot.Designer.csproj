@@ -94,7 +94,11 @@
     <Compile Include="Code\DesignTypes.cs" />
     <Compile Include="Code\DesignerFile.cs" />
     <Compile Include="Code\LiveTree.cs" />
+    <Compile Include="Code\PreviewHost.cs" />
+    <Compile Include="Code\PreviewWorker.cs" />
     <Compile Include="Code\ProjectInfo.cs" />
+    <Compile Include="Code\ProjectTree.cs" />
+    <Compile Include="Code\Remote.cs" />
     <Compile Include="Code\TypeResolver.cs" />
     <Compile Include="Code\UserAssemblies.cs" />
     <Compile Include="Program.cs" />
@@ -104,6 +108,9 @@
     <Compile Include="Ui\DesignCanvas.cs" />
     <Compile Include="Ui\DesignerSettings.cs" />
     <Compile Include="Ui\DesignerView.cs" />
+    <Compile Include="Ui\FileIcons.cs" />
+    <Compile Include="Ui\Fluent.cs" />
+    <Compile Include="Ui\PropertyGrid.cs" />
     <Compile Include="Ui\ToolboxIcons.cs" />
   </ItemGroup>
   <ItemGroup>

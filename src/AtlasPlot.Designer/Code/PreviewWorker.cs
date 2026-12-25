@@ -1,0 +1,457 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using AtlasPlot.Controls;
+using AtlasPlot.Icons;
+using AtlasPlot.Skia;
+using SkiaSharp;
+
+namespace AtlasPlot.Designer.Code
+{
+    /// <summary>
+    /// The preview, in the AppDomain of the project: it loads the build of the project and the libraries it references, makes
+    /// the live controls of the designer file, draws the page and describes the node selected. Only copies of plain data go
+    /// back to the designer (<see cref="PreviewResult"/>); the domain is unloaded when the project is built again.
+    /// </summary>
+    public sealed class PreviewWorker : MarshalByRefObject
+    {
+        private DesignDocument doc;
+        private LiveTree tree;
+        private ProjectInfo project;
+        private string projectPath;
+        private string build, buildProblem;
+        private ReferenceStatus[] references = new ReferenceStatus[0];
+
+        /// <summary>The worker lives as long as its domain.</summary>
+        public override object InitializeLifetimeService() { return null; }
+
+        /// <summary>A worker; the native Skia of the designer is set up first in this domain, as in the designer's.</summary>
+        public PreviewWorker()
+        {
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(IconSource).TypeHandle);
+        }
+
+        // the project of a designer file, and its build loaded once in this domain
+        private void LoadProject(string designerPath)
+        {
+            ProjectInfo found = designerPath != null ? ProjectInfo.Find(designerPath) : null;
+            string path = found != null ? found.Path : null;
+            if (path != null && path == projectPath) { project.Reload(); return; }
+            project = found;
+            projectPath = path;
+            if (project == null || build != null) return;
+            LoadReferences();
+            string assembly = project.OutputAssembly();
+            if (assembly != null && UserAssemblies.LoadProject(assembly, out buildProblem)) build = assembly;
+            LiveTree.ResxValue = ResxValue;
+        }
+
+        // the libraries the project refers to: those that use AtlasPlot are loaded (their controls go in the toolbox), the
+        // others are found when the code needs them
+        private void LoadReferences()
+        {
+            var list = new List<ReferenceStatus>();
+            foreach (ProjectReference r in project.References())
+            {
+                var status = new ReferenceStatus { Name = r.Name, Path = r.Path };
+                if (r.Kind == ReferenceKind.Framework) status.Status = "of .NET";
+                else if (r.Problem != null) status.Status = r.Problem;
+                else status.Status = UserAssemblies.LoadLibrary(r.Path);
+                list.Add(status);
+            }
+            references = list.ToArray();
+        }
+
+        // the controls the toolbox offers from each library loaded
+        private void CountControls()
+        {
+            foreach (ReferenceStatus r in references)
+            {
+                if (r.Status != "loaded" || r.Path == null) continue;
+                string name = Path.GetFileNameWithoutExtension(r.Path);
+                Assembly a = UserAssemblies.Libraries.FirstOrDefault(x => string.Equals(x.GetName().Name, name, StringComparison.OrdinalIgnoreCase));
+                r.Controls = a == null ? 0 : DesignTypes.Toolbox(new[] { a }).Count;
+            }
+        }
+
+        // Properties.Resources.Name of the .resx, read from its file: an image (System.Drawing, found by name, so the code
+        // of the designer needs no reference to it), an icon or a text
+        private object ResxValue(string name)
+        {
+            string file;
+            if (project == null || !project.ResxFiles().TryGetValue(name, out file) || !File.Exists(file)) return null;
+            string ext = Path.GetExtension(file).ToLowerInvariant();
+            const string Drawing = "System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a";
+            try
+            {
+                if (ext == ".ico")
+                {
+                    Type icon = Type.GetType("System.Drawing.Icon, " + Drawing);
+                    if (icon != null) return Activator.CreateInstance(icon, file);
+                }
+                else if (ProjectInfo.IsImage(file))
+                {
+                    Type bitmap = Type.GetType("System.Drawing.Bitmap, " + Drawing);
+                    if (bitmap != null) return Activator.CreateInstance(bitmap, new MemoryStream(File.ReadAllBytes(file)));
+                }
+            }
+            catch (Exception) { return null; }
+            return File.ReadAllText(file);
+        }
+
+        /// <summary>Makes the live controls of the designer file, draws the page and describes the node selected.</summary>
+        public PreviewResult Render(PreviewRequest request)
+        {
+            var result = new PreviewResult { Scale = request.Scale };
+            try
+            {
+                LoadProject(request.DesignerPath);
+                result.Build = build;
+                result.BuildProblem = buildProblem;
+                CountControls();
+                result.References = references;
+                doc = DesignerFile.Read(request.DesignerText);
+                tree = new LiveTree(doc, project);
+                tree.Build();
+                result.ViewFiles = tree.ViewFiles.ToArray();
+                var figure = new Figure { Padding = 0, Theme = request.Dark ? Theme.Dark() : Theme.Light() };
+                figure.Content = doc.View.Live as FigureElement;
+                Draw(figure, request, result);
+                result.Nodes = new[] { doc.View }.Concat(doc.Nodes).Select(n => Info(n, figure)).ToArray();
+                Describe(request.Selected, request.DesignerPath, result);
+            }
+            catch (Exception e)
+            {
+                result.Error = LiveTree.Message(e);
+            }
+            return result;
+        }
+
+        /// <summary>Describes another node of the controls made last, with no new picture.</summary>
+        public PreviewResult Describe(string selected, string designerPath)
+        {
+            var result = new PreviewResult();
+            try { if (doc != null) Describe(selected, designerPath, result); }
+            catch (Exception e) { result.Error = LiveTree.Message(e); }
+            return result;
+        }
+
+        private static void Draw(Figure figure, PreviewRequest request, PreviewResult result)
+        {
+            int w = Math.Max(1, request.Width), h = Math.Max(1, request.Height);
+            float scale = request.Scale > 0 ? request.Scale : 1;
+            int pw = Math.Max(1, (int)Math.Ceiling(w * scale)), ph = Math.Max(1, (int)Math.Ceiling(h * scale));
+            var info = new SKImageInfo(pw, ph, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using (var bitmap = new SKBitmap(info))
+            using (var canvas = new SKCanvas(bitmap))
+            {
+                canvas.Clear(SKColors.White);
+                canvas.Scale(scale);
+                SkiaBackend.Render(figure, canvas, w, h);
+                canvas.Flush();
+                result.Pixels = bitmap.Bytes;
+                result.PixelWidth = pw;
+                result.PixelHeight = ph;
+            }
+        }
+
+        private NodeInfo Info(DesignNode n, Figure figure)
+        {
+            Type t = n == doc.View ? typeof(UserControl) : n.Type;
+            var info = new NodeInfo
+            {
+                Field = n.Field,
+                TypeFullName = n.ViewFile != null ? n.TypeName : t != null ? t.FullName : n.TypeName,
+                TypeName = n.ViewFile != null ? n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1) : t != null ? t.Name : n.TypeName,
+                TypeFound = t != null && t.IsInstanceOfType(n.Live),
+                IsProjectView = n.ViewFile != null || (t != null && typeof(UserControl).IsAssignableFrom(t) && t.Assembly != typeof(UserControl).Assembly),
+                // a view of the project holds its own controls, not the ones dropped on it here
+                Slot = n == doc.View || n.ViewFile != null ? null : DesignTypes.SlotOf(t),
+                Problems = n.Problems.ToArray(),
+            };
+            TypeResolver names = tree.Resolver;
+            if (t != null) info.ChildAttachedOwners = DesignTypes.AttachedOf(t).Select(a => names.NameOf(a.Owner)).Distinct().ToArray();
+            names.Added.Clear();
+            var e = n.Live as FigureElement;
+            bool shown = e != null && e.Figure == figure;
+            for (FigureElement up = e; shown && up != null; up = up.Parent) if (!up.IsVisible) shown = false;
+            if (shown)
+            {
+                ScottPlot.PixelRect r = e.LastRect;
+                info.Shown = r.Width > 0 || r.Height > 0;
+                info.Left = r.Left;
+                info.Top = r.Top;
+                info.Right = r.Right;
+                info.Bottom = r.Bottom;
+            }
+            var stack = e as StackPanel;
+            if (stack != null) info.StackOrientation = stack.Orientation == Orientation.Horizontal ? 1 : 0;
+            var grid = e as Grid;
+            if (grid != null && info.Shown)
+            {
+                ScottPlot.PixelRect g = grid.LastRect;
+                info.GridColumns = Bounds(g.Left, g.Width, grid.ColumnDefinitions.Select(c => (float)c.ActualWidth).ToArray(), grid.ColumnSpacing);
+                info.GridRows = Bounds(g.Top, g.Height, grid.RowDefinitions.Select(c => (float)c.ActualHeight).ToArray(), grid.RowSpacing);
+            }
+            return info;
+        }
+
+        // the start and end of each row or column: [start0, end0, start1, end1...]
+        private static float[] Bounds(float start, float size, float[] actual, float spacing)
+        {
+            if (actual.Length == 0 || actual.Sum() <= 0) return new[] { start, start + size };
+            var b = new float[actual.Length * 2];
+            float at = start;
+            for (int i = 0; i < actual.Length; i++)
+            {
+                b[2 * i] = at;
+                b[2 * i + 1] = at + actual[i];
+                at += actual[i] + spacing;
+            }
+            return b;
+        }
+
+        #region The node selected
+
+        private void Describe(string field, string designerPath, PreviewResult result)
+        {
+            DesignNode n = field == "this" ? doc.View : field != null ? doc.Find(field) : null;
+            if (n == null) return;
+            Type t = n == doc.View ? typeof(UserControl) : n.Type;
+            if (t == null || !t.IsInstanceOfType(n.Live)) return;
+            TypeResolver names = tree.Resolver;
+            var props = new List<PropertyDescription>();
+            foreach (PropertyInfo p in DesignTypes.Settable(t).OrderBy(p => p.Name, StringComparer.Ordinal))
+            {
+                if (props.Any(x => x.Name == p.Name)) continue;   // a property hidden by a new one
+                if (!DesignTypes.IsBrowsable(p)) continue;         // [Browsable(false)], [DesignerSerializationVisibility(Hidden)]
+                PropertyDescription d = Property(n, p, names);
+                if (d != null) props.Add(d);
+            }
+            result.Properties = props.ToArray();
+
+            TypeResolver behind = new CodeBehind(designerPath ?? "View.Designer.cs").Resolver(doc.Namespace);
+            result.Events = DesignTypes.Events(t).Where(DesignTypes.IsBrowsable).Select(ev =>
+            {
+                behind.Added.Clear();
+                string parameters = DesignTypes.HandlerParameters(ev, behind);
+                return new EventDescription { Name = ev.Name, HandlerParameters = parameters, Usings = behind.Added.ToArray(), Description = DesignTypes.DescriptionOf(ev) };
+            }).ToArray();
+
+            var element = n.Live as FigureElement;
+            Type panel = n.Parent != null ? n.Parent.Type : null;
+            if (element != null && panel != null)
+                result.Attached = DesignTypes.AttachedOf(panel).Select(a =>
+                {
+                    names.Added.Clear();
+                    object now = a.Get(element), fresh = a.Get(new Border());
+                    var d = new AttachedDescription
+                    {
+                        Owner = names.NameOf(a.Owner),
+                        Name = a.Name,
+                        Kind = a.ValueType.IsEnum ? PropertyKind.Enum : PropertyKind.Integer,
+                        ValueText = now != null ? Convert.ToString(now, CultureInfo.InvariantCulture) : "",
+                        DefaultCode = CodeValues.ToCode(fresh, a.ValueType, names),
+                    };
+                    if (a.ValueType.IsEnum)
+                    {
+                        d.EnumNames = Enum.GetNames(a.ValueType);
+                        d.EnumCodes = d.EnumNames.Select(x => CodeValues.ToCode(Enum.Parse(a.ValueType, x), a.ValueType, names)).ToArray();
+                    }
+                    return d;
+                }).ToArray();
+            names.Added.Clear();
+        }
+
+        private PropertyDescription Property(DesignNode n, PropertyInfo p, TypeResolver names)
+        {
+            Type type = p.PropertyType, bare = Nullable.GetUnderlyingType(type) ?? type;
+            object value;
+            try { value = p.GetValue(n.Live); }
+            catch (Exception) { return null; }
+            names.Added.Clear();
+            var d = new PropertyDescription
+            {
+                Name = p.Name,
+                TypeName = bare.Name + (bare != type ? "?" : ""),
+                FileCode = n.Get(p.Name),
+                Kind = KindOf(bare),
+            };
+            try { d.ValueCode = CodeValues.ToCode(value, type, names); } catch (Exception) { }
+            // [DefaultValue] says the default; else the value of a new control
+            var given = (System.ComponentModel.DefaultValueAttribute)Attribute.GetCustomAttribute(p, typeof(System.ComponentModel.DefaultValueAttribute), true);
+            try { d.DefaultCode = CodeValues.ToCode(given != null ? given.Value : LiveTree.DefaultOf(n.Live.GetType(), p), type, names); } catch (Exception) { }
+            d.Category = DesignTypes.CategoryOf(p);
+            d.Description = DesignTypes.DescriptionOf(p);
+            var display = (System.ComponentModel.DisplayNameAttribute)Attribute.GetCustomAttribute(p, typeof(System.ComponentModel.DisplayNameAttribute), true);
+            if (display != null && !string.IsNullOrEmpty(display.DisplayName)) d.DisplayName = display.DisplayName;
+            var editor = (AtlasPlot.Design.DesignerEditorAttribute)Attribute.GetCustomAttribute(p, typeof(AtlasPlot.Design.DesignerEditorAttribute), true);
+            if (editor != null && editor.Kind != AtlasPlot.Design.DesignerEditorKind.Default)
+            {
+                d.Editor = editor.Kind.ToString();
+                d.Filter = editor.Filter;
+            }
+            d.ValueText = Text(value, d.Kind);
+            // the code of the file means the value the designer would write (new Thickness(16f, 0f, 16f, 0f) and
+            // new Thickness(16f, 0f)): edited with the editor of its type; else kept as code
+            if (d.FileCode != null && d.FileCode != d.ValueCode)
+            {
+                object a, b;
+                string error;
+                bool failed = n.Problems.Any(x => x.StartsWith(p.Name + ":", StringComparison.Ordinal));
+                d.IsOwnCode = failed || d.ValueCode == null || (d.Kind != PropertyKind.Icon && RefersToCode(d.FileCode))
+                    || !(tree.Evaluator.TryEvaluate(d.FileCode, type, out a, out error) && tree.Evaluator.TryEvaluate(d.ValueCode, type, out b, out error) && CodeValues.Same(a, b));
+            }
+            if (d.Kind == PropertyKind.Enum)
+            {
+                d.EnumNames = Enum.GetNames(bare);
+                d.EnumCodes = d.EnumNames.Select(x => CodeValues.ToCode(Enum.Parse(bare, x), bare, names)).ToArray();
+            }
+            d.Usings = names.Added.ToArray();
+            names.Added.Clear();
+            return d;
+        }
+
+        // code that refers to something else (a member of the view, a call): kept as written, even when its value is one
+        // the designer could write, so editing it does not lose what it says
+        private static bool RefersToCode(string code)
+        {
+            string bare = System.Text.RegularExpressions.Regex.Replace(code, "\"(?:[^\"\\\\]|\\\\.)*\"", "\"\"");   // strings out
+            if (System.Text.RegularExpressions.Regex.IsMatch(bare, @"\bthis\.")) return true;
+            bare = System.Text.RegularExpressions.Regex.Replace(bare, @"\bnew\s+[\w.]+(\s*<[^>]*>)?\s*\(", "(");    // constructors out
+            return System.Text.RegularExpressions.Regex.IsMatch(bare, @"[A-Za-z_]\w*\s*\(");
+        }
+
+        private static PropertyKind KindOf(Type t)
+        {
+            if (t == typeof(bool)) return PropertyKind.Bool;
+            if (t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(byte)) return PropertyKind.Integer;
+            if (t == typeof(float)) return PropertyKind.Float;
+            if (t == typeof(double)) return PropertyKind.Double;
+            if (t == typeof(string)) return PropertyKind.Text;
+            if (t.IsEnum && !t.IsDefined(typeof(FlagsAttribute), false)) return PropertyKind.Enum;
+            if (t == typeof(ScottPlot.Color)) return PropertyKind.Color;
+            if (t == typeof(Thickness)) return PropertyKind.Thickness;
+            if (t == typeof(RowDefinitions)) return PropertyKind.Rows;
+            if (t == typeof(ColumnDefinitions)) return PropertyKind.Columns;
+            if (typeof(IconSource).IsAssignableFrom(t)) return PropertyKind.Icon;
+            return PropertyKind.Code;
+        }
+
+        // the value as the inspector shows it in its editor
+        private static string Text(object value, PropertyKind kind)
+        {
+            if (value == null) return "";
+            CultureInfo inv = CultureInfo.InvariantCulture;
+            switch (kind)
+            {
+                case PropertyKind.Float: return ((float)value).ToString("R", inv);
+                case PropertyKind.Double: return ((double)value).ToString("R", inv);
+                case PropertyKind.Color:
+                    SKColor c = ((ScottPlot.Color)value).ToSKColor();
+                    if (c.Alpha == 0) return "Transparent";
+                    return "#" + c.Red.ToString("X2") + c.Green.ToString("X2") + c.Blue.ToString("X2") + (c.Alpha == 255 ? "" : c.Alpha.ToString("X2"));
+                case PropertyKind.Thickness:
+                    var t = (Thickness)value;
+                    return string.Join(", ", new[] { t.Left, t.Top, t.Right, t.Bottom }.Select(v => v.ToString("R", inv)));
+                case PropertyKind.Rows: return string.Join(",", ((RowDefinitions)value).Select(r => CodeValues.GridText(r.Height)));
+                case PropertyKind.Columns: return string.Join(",", ((ColumnDefinitions)value).Select(r => CodeValues.GridText(r.Width)));
+                case PropertyKind.Icon: return "(icon)";
+                default: return Convert.ToString(value, inv);
+            }
+        }
+
+        #endregion
+
+        /// <summary>The controls the toolbox offers: those of AtlasPlot and those of the build of the project.</summary>
+        public ToolboxEntry[] Toolbox(string designerText, string designerPath)
+        {
+            try
+            {
+                LoadProject(designerPath);
+                DesignDocument d = designerText != null ? DesignerFile.Read(designerText) : DesignerFile.New("MyApp", "View");
+                TypeResolver names = d.Resolver();
+                var assemblies = new List<Assembly> { typeof(FigureElement).Assembly };
+                if (UserAssemblies.Project != null) assemblies.Add(UserAssemblies.Project);
+                assemblies.AddRange(UserAssemblies.Libraries);
+                string own = d.Namespace + "." + d.ClassName;
+                // the views of the project, from their designer files (built or not); then the controls of the builds
+                var entries = new List<ToolboxEntry>();
+                if (project != null)
+                    foreach (ProjectView v in project.Views())
+                    {
+                        if (v.FullName == own) continue;
+                        bool seen = v.Namespace.Length == 0 || v.Namespace == d.Namespace || d.Namespaces.Contains(v.Namespace);
+                        entries.Add(new ToolboxEntry
+                        {
+                            FullName = v.FullName,
+                            Name = v.ClassName,
+                            Group = project.AssemblyName,
+                            TypeCode = v.ClassName,
+                            Namespace = seen ? null : v.Namespace,
+                            IsProjectView = true,
+                        });
+                    }
+                foreach (Type t in DesignTypes.Toolbox(assemblies, t => t.FullName == own))
+                    if (!entries.Any(e => e.FullName == t.FullName)) entries.Add(Entry(t, names));
+                return entries.ToArray();
+            }
+            catch (Exception) { return new ToolboxEntry[0]; }
+        }
+
+        /// <summary>The entry of the toolbox of a type (of AtlasPlot, or of a build loaded), for the files of <paramref name="names"/>.</summary>
+        public static ToolboxEntry Entry(Type t, TypeResolver names)
+        {
+            names.Added.Clear();
+            var e = new ToolboxEntry
+            {
+                FullName = t.FullName,
+                Name = t.Name,
+                Group = DesignTypes.ToolboxGroupOf(t),
+                Description = DesignTypes.DescriptionOf(t),
+                TypeCode = names.NameOf(t),
+                Slot = DesignTypes.SlotOf(t),
+                IsProjectView = typeof(UserControl).IsAssignableFrom(t) && t.Assembly != typeof(UserControl).Assembly,
+            };
+            e.Namespace = names.Added.FirstOrDefault();
+            names.Added.Clear();
+            // its own icon, embedded in its assembly
+            var icon = (AtlasPlot.Design.ToolboxIconAttribute)Attribute.GetCustomAttribute(t, typeof(AtlasPlot.Design.ToolboxIconAttribute), false);
+            if (icon != null && !string.IsNullOrEmpty(icon.Resource))
+                try
+                {
+                    string[] resources = t.Assembly.GetManifestResourceNames();
+                    string resource = resources.FirstOrDefault(r => r == icon.Resource)
+                        ?? resources.FirstOrDefault(r => r.EndsWith("." + icon.Resource, StringComparison.OrdinalIgnoreCase) || r.EndsWith(icon.Resource, StringComparison.OrdinalIgnoreCase));
+                    if (resource != null)
+                        using (Stream st = t.Assembly.GetManifestResourceStream(resource))
+                        using (var memory = new MemoryStream())
+                        {
+                            st.CopyTo(memory);
+                            e.IconBytes = memory.ToArray();
+                            e.IconName = resource;
+                        }
+                }
+                catch (Exception) { }
+            // [DesignerCaption] says which text gets the control's name
+            PropertyInfo marked = t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.PropertyType == typeof(string) && p.CanWrite && Attribute.IsDefined(p, typeof(AtlasPlot.Design.DesignerCaptionAttribute), true));
+            if (marked != null) { e.Caption = marked.Name; return e; }
+            // a caption shows the control's name, as in Windows Forms, until it is set (not the text a user types)
+            bool caption = typeof(Button).IsAssignableFrom(t) || typeof(ToggleSwitch).IsAssignableFrom(t) || typeof(RadioButton).IsAssignableFrom(t)
+                || typeof(TextBlock).IsAssignableFrom(t) || typeof(GroupBox).IsAssignableFrom(t);
+            if (typeof(ComboBox).IsAssignableFrom(t)) caption = false;   // a ComboBox is a Button whose text is the choice
+            if (caption)
+                foreach (string text in new[] { "Content", "Text", "Header", "Label" })
+                {
+                    PropertyInfo p = t.GetProperty(text, BindingFlags.Public | BindingFlags.Instance);
+                    if (p == null || p.PropertyType != typeof(string) || !p.CanWrite) continue;
+                    if (string.IsNullOrEmpty(LiveTree.DefaultOf(t, p) as string)) e.Caption = text;
+                    break;
+                }
+            return e;
+        }
+    }
+}

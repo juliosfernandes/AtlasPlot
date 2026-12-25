@@ -55,7 +55,201 @@ namespace AtlasPlot.Designer.SelfTest
             Test("evaluation", Evaluation);
             Test("a file written by hand", HandWritten);
             Test("a new view in a project", () => NewView(Path.Combine(root, "project")));
+            Test("a view in another, drawn from its designer file", () => NestedView(Path.Combine(root, "project"), Path.Combine(root, "nested")));
+            Test("the tree of the project", () => Tree(Path.Combine(root, "project")));
+            Test("attributes that guide the designer", () => Attributes(Path.Combine(root, "attributes")));
+            Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
+        }
+
+        private void Tree(string folder)
+        {
+            ProjectInfo project = ProjectInfo.Load(Path.Combine(folder, "Demo.csproj"));
+            ProjectNode root = ProjectTree.Build(project);
+            Check(root.Kind == ProjectNodeKind.Project && root.Name == "Demo.csproj", "the project at the top");
+            ProjectNode views = root.Children.FirstOrDefault(c => c.Name == "Views");
+            Check(views != null && views.Kind == ProjectNodeKind.Folder && root.Children.First(c => c.Kind != ProjectNodeKind.References).Kind == ProjectNodeKind.Folder, "its folders first");
+            ProjectNode view = views != null ? views.Children.FirstOrDefault(c => c.Name == "MainView.cs") : null;
+            Check(view != null && view.Kind == ProjectNodeKind.View && view.Children.Count == 1 && view.Children[0].Kind == ProjectNodeKind.Designer, "a view, its designer file under it");
+            Check(root.SelfAndDescendants().Any(n => n.Kind == ProjectNodeKind.Image && n.Name == "open.svg"), "the images");
+            project.AddFolder("Dialogs");
+            Check(File.ReadAllText(project.Path).Contains(@"<Folder Include=""Dialogs\"" />") && Directory.Exists(Path.Combine(folder, "Dialogs")), "a new folder, listed in the project while it is empty");
+            project.Reload();
+            Check(ProjectTree.Build(project).Children.Any(c => c.Name == "Dialogs" && c.Kind == ProjectNodeKind.Folder), "and in the tree");
+        }
+
+        private void NestedView(string project, string folder)
+        {
+            // a copy of the project of the new view, never built, with a second view
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            foreach (string f in Directory.GetFiles(project, "*", SearchOption.AllDirectories))
+            {
+                string to = Path.Combine(folder, f.Substring(project.Length).TrimStart(Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                File.Copy(f, to);
+            }
+            File.WriteAllText(Path.Combine(folder, "Views", "PartView.cs"), "using AtlasPlot.Controls;\nnamespace Demo.Views { public partial class PartView : UserControl { public PartView() { InitializeComponent(); } public string Title { get; set; } } }");
+            File.WriteAllText(Path.Combine(folder, "Views", "PartView.Designer.cs"), @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo.Views
+{
+    partial class PartView
+    {
+        private StackPanel root;
+        private Button inner;
+
+        private void InitializeComponent()
+        {
+            this.root = new StackPanel();
+            this.inner = new Button();
+
+            // root
+            this.root.Children.Add(this.inner);
+
+            // inner
+            this.inner.Content = ""Inside"";
+
+            // PartView
+            this.Padding = new Thickness(10f);
+            this.Width = 200f;
+            this.Content = this.root;
+        }
+    }
+}");
+            ProjectInfo info = ProjectInfo.Load(Path.Combine(folder, "Demo.csproj"));
+            info.AddCompile(Path.Combine(folder, "Views", "PartView.cs"));
+            info.AddCompile(Path.Combine(folder, "Views", "PartView.Designer.cs"), "PartView.cs");
+            Check(info.Views().Any(v => v.FullName == "Demo.Views.PartView") && info.Views().Any(v => v.ClassName == "MainView"), "the views of the project, from their designer files");
+
+            var s = new DesignSession();
+            s.Open(Path.Combine(folder, "Views", "MainView.Designer.cs"));
+            ToolboxEntry entry = s.Host.Toolbox(DesignerFile.Write(s.Doc), s.FilePath).FirstOrDefault(e => e.Name == "PartView");
+            Check(entry != null && entry.IsProjectView && entry.Group == "Demo" && entry.Slot == null, "the toolbox offers the other view, not built");
+            Check(!s.Host.Toolbox(DesignerFile.Write(s.Doc), s.FilePath).Any(e => e.Name == "MainView"), "not the view itself");
+            if (entry == null) return;
+            DesignNode part = s.Insert(entry, s.Doc.Root);
+            NodeInfo found = s.Last.Node(part.Field);
+            Check(s.Last.Error == null && found != null && found.IsProjectView && found.TypeName == "PartView" && found.Slot == null, "drawn from its designer file, though the project is not built: " + s.Last.Error + " " + string.Join("; ", part.Problems));
+            Check(!DesignTypes.CanTake(part.Slot, 0), "nothing is dropped into it");
+            Check(s.Describe(part, "Padding").ValueText == "10, 10, 10, 10" && s.Describe(part, "Width").ValueText == "200", "what it sets on itself, from its own file");
+            s.SetValue(part, "Width", 260f);
+            s.SetValue(part, "Margin", new Thickness(4));
+            Check(s.Describe(part, "Width").ValueText == "260" && s.Describe(part, "Margin").ValueText == "4, 4, 4, 4" && s.Describe(part, "Padding").ValueText == "10, 10, 10, 10", "what this view sets on it, over what it sets on itself");
+            s.SetCode(part, "Title", "\"Part\"");
+            Check(part.Problems.Any(x => x.StartsWith("Title: a property of the code", StringComparison.Ordinal)) && s.Last.Error == null, "a property of its code: kept, not shown");
+            Check(s.Last.Node(part.Field).Shown, "on the page");
+            Check(s.Last.ViewFiles.Length == 1 && !s.ViewFilesChanged(), "the designer file of the view in it is watched");
+            string partFile = Path.Combine(folder, "Views", "PartView.Designer.cs");
+            File.WriteAllText(partFile, File.ReadAllText(partFile).Replace("new Thickness(10f)", "new Thickness(20f)"));
+            File.SetLastWriteTimeUtc(partFile, DateTime.UtcNow.AddSeconds(5));
+            Check(s.ViewFilesChanged(), "a change of it is seen");
+            s.Rebuild();
+            Check(!s.ViewFilesChanged() && s.Describe(part, "Padding").ValueText == "20, 20, 20, 20", "and drawn again");
+        }
+
+        private void Attributes(string folder)
+        {
+            ToolboxEntry entry = PreviewWorker.Entry(typeof(GuidedControl), new TypeResolver(new[] { "AtlasPlot.Controls" }, null));
+            Check(entry.Group == "Guided" && entry.Caption == "Word" && entry.Description == "A control with attributes", "[ToolboxGroup], [DesignerCaption], [Description] of the class");
+            Check(!DesignTypes.Toolbox(new[] { typeof(GuidedControl).Assembly }).Contains(typeof(HiddenControl)), "[ToolboxItem(false)]: not in the toolbox");
+            Check(DesignTypes.Toolbox(new[] { typeof(GuidedControl).Assembly }).Contains(typeof(GuidedControl)), "the other is");
+
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "GuidedView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot.Controls;
+using AtlasPlot.Designer.SelfTest;
+
+namespace Demo
+{
+    partial class GuidedView
+    {
+        private GuidedControl guided;
+
+        private void InitializeComponent()
+        {
+            this.guided = new GuidedControl();
+
+            // GuidedView
+            this.Content = this.guided;
+        }
+    }
+}");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode node = s.Doc.Find("guided");
+            s.Selected = node;
+            Func<string, PropertyDescription> p = name => s.Last.Properties.FirstOrDefault(x => x.Name == name);
+            Check(p("Secret") == null && p("Internal") == null, "[Browsable(false)] and [DesignerSerializationVisibility(Hidden)]: not in the inspector");
+            Check(p("Word") != null && p("Word").Category == "Words" && p("Word").Description == "What it says" && p("Word").DisplayName == "Shown word", "[Category], [Description], [DisplayName]");
+            Check(p("Level") != null && p("Level").DefaultCode == "3", "[DefaultValue]: the default without making one: " + (p("Level") != null ? p("Level").DefaultCode : ""));
+            Check(p("Notes") != null && p("Notes").Editor == "MultilineText" && p("DataFile") != null && p("DataFile").Editor == "FilePath" && p("DataFile").Filter == "CSV|*.csv", "[DesignerEditor]");
+            Check(p("Width") != null && p("Width").Category == "Layout" && p("Background").Category == "Appearance", "the groups of AtlasPlot's own properties");
+            Check(!s.Last.Events.Any(e => e.Name == "Hidden") && s.Last.Events.Any(e => e.Name == "Shown" && e.Description == "Raised when shown"), "events: [Browsable(false)] hidden, [Description] kept");
+            s.SetCode(node, "Margin", "new Thickness(16f, 0f, 16f, 0f)");
+            PropertyDescription margin = s.Describe(node, "Margin");
+            Check(margin.FileCode == "new Thickness(16f, 0f, 16f, 0f)" && margin.ValueCode == "new Thickness(16f, 0f)" && !margin.IsOwnCode, "code written otherwise but meaning the same value: edited as a margin");
+            s.SetCode(node, "Width", "this.guided.Height");
+            Check(s.Describe(node, "Width").IsOwnCode, "code of its own (a member): edited as code");
+            s.SetValue(node, "Level", 3);
+            Check(node.Get("Level") == null, "the [DefaultValue] is not written");
+            s.SetValue(node, "Level", 5);
+            Check(node.Get("Level") == "5", "another value is");
+        }
+
+        private void References(string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(Path.Combine(folder, "App", "libs"));
+            Directory.CreateDirectory(Path.Combine(folder, "Lib"));
+            File.WriteAllText(Path.Combine(folder, "Lib", "Lib.csproj"), @"<Project ToolsVersion=""15.0"" xmlns=""http://schemas.microsoft.com/developer/msbuild/2003"">
+  <PropertyGroup><AssemblyName>Lib</AssemblyName><OutputPath>bin\Debug\</OutputPath></PropertyGroup>
+</Project>");
+            File.WriteAllText(Path.Combine(folder, "App", "App.csproj"), @"<Project ToolsVersion=""15.0"" xmlns=""http://schemas.microsoft.com/developer/msbuild/2003"">
+  <PropertyGroup><AssemblyName>App</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Reference Include=""Fake, Version=1.0.0.0, Culture=neutral"">
+      <HintPath>libs\Fake.dll</HintPath>
+    </Reference>
+    <Reference Include=""Missing"">
+      <HintPath>libs\Missing.dll</HintPath>
+    </Reference>
+    <Reference Include=""System.Drawing"" />
+    <PackageReference Include=""Some.Package"" Version=""1.0.0"" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include=""..\Lib\Lib.csproj"">
+      <Name>Lib</Name>
+    </ProjectReference>
+  </ItemGroup>
+</Project>");
+            byte[] uses = System.Text.Encoding.ASCII.GetBytes("MZ\0mscorlib\0AtlasPlot\0System\0");
+            File.WriteAllBytes(Path.Combine(folder, "App", "libs", "Fake.dll"), uses);
+            ProjectInfo app = ProjectInfo.Load(Path.Combine(folder, "App", "App.csproj"));
+            List<ProjectReference> refs = app.References();
+            Func<string, ProjectReference> named = n => refs.FirstOrDefault(r => r.Name == n);
+            Check(refs.Count == 5, "five references read: " + string.Join(", ", refs.Select(r => r.Name)));
+            Check(named("Fake") != null && named("Fake").Kind == ReferenceKind.Assembly && named("Fake").Path == Path.Combine(folder, "App", "libs", "Fake.dll"), "a DLL by its HintPath, its version cut off the name");
+            Check(named("Missing") != null && named("Missing").Path == null && named("Missing").Problem.StartsWith("not found", StringComparison.Ordinal), "a DLL not there: " + (named("Missing") != null ? named("Missing").Problem : ""));
+            Check(named("System.Drawing") != null && named("System.Drawing").Kind == ReferenceKind.Framework && named("System.Drawing").Path == null, "a library of .NET, not loaded");
+            Check(named("Some.Package") != null && named("Some.Package").Kind == ReferenceKind.Package && named("Some.Package").Problem != null, "a package not in the build folder");
+            Check(named("Lib") != null && named("Lib").Kind == ReferenceKind.Project && named("Lib").Problem == "not built", "a project not built");
+            Directory.CreateDirectory(Path.Combine(folder, "Lib", "bin", "Debug"));
+            File.WriteAllBytes(Path.Combine(folder, "Lib", "bin", "Debug", "Lib.dll"), uses);
+            ProjectReference lib = app.References().First(r => r.Name == "Lib");
+            Check(lib.Path == Path.Combine(folder, "Lib", "bin", "Debug", "Lib.dll") && lib.Problem == null, "once built, its build: " + lib.Path);
+            List<string> files = app.BuildFiles();
+            Check(files.Count == 2 && files.Contains(lib.Path) && files.Contains(named("Fake").Path), "the files the preview loads, to tell when one changed");
+            Check(UserAssemblies.UsesAtlasPlot(uses) && !UserAssemblies.UsesAtlasPlot(System.Text.Encoding.ASCII.GetBytes("\0AtlasPlotX\0")), "a library that uses AtlasPlot, told without loading it");
+            ProjectNode tree = ProjectTree.Build(app);
+            ProjectNode node = tree.Children.FirstOrDefault();
+            Check(node != null && node.Kind == ProjectNodeKind.References && node.Children.Count == 5 && node.Children.Any(c => c.Name == "Missing" && c.Detail.StartsWith("not found", StringComparison.Ordinal)), "the references first in the tree, with what is wrong");
+            var host = new PreviewHost();
+            Check(!host.IsStale(files), "the files noted");
+            Check(!host.IsStale(files), "nothing changed");
+            File.SetLastWriteTimeUtc(lib.Path, DateTime.UtcNow.AddSeconds(5));
+            Check(host.IsStale(files), "a library written again: the preview is made again");
+            Check(!host.IsStale(files), "once");
         }
 
         private void ToolboxIcons(string folder, string project)
@@ -134,6 +328,8 @@ namespace AtlasPlot.Designer.SelfTest
             Check(CodeValues.ToCode(new Thickness(4), typeof(Thickness), names) == "new Thickness(4f)", "a margin written short");
             Check(CodeValues.ToCode(2.5, typeof(double), names) == "2.5" && CodeValues.ToCode(3.0, typeof(double), names) == "3d", "doubles");
             Check(CodeValues.ToCode(GridLength.Auto, typeof(GridLength), names) == "GridLength.Auto", "a size of a row");
+            var item = e.Evaluate("new ListBoxItem(\"Run 1\")") as ListBoxItem;
+            Check(item != null && item.Text == "Run 1", "a constructor with params left empty");
             var arr = e.Evaluate("new[] { \"a\", \"b\" }") as string[];
             Check(arr != null && arr.Length == 2, "an array of the type of its items");
 
@@ -178,6 +374,7 @@ namespace Demo.Views
             this.name.Items.AddRange(new[] { ""a"", ""b"" });
             this.name.SelectedIndex = 1;
             System.Diagnostics.Debug.WriteLine(""made"");
+            this.Padding = new Thickness(12f);
             this.Content = this.grid;
         }
 
@@ -198,6 +395,7 @@ namespace Demo.Views
             Check(name.Extra.Count == 2 && name.Extra[0].Contains("Bind"), "a binding kept as written");
             Check(doc.Extra.Count == 1 && doc.Extra[0].Contains("Debug.WriteLine"), "a statement about no control kept");
             Check(remember.Modifiers == "internal", "the modifiers of a field");
+            Check(doc.View.Get("Padding") == "new Thickness(12f)", "a property of the view itself (this.Padding)");
             Check(doc.OtherMembers.Any(m => m.Contains("counter = 3")) && doc.OtherMembers.Any(m => m.Contains("Helper")), "other members kept");
             string once = DesignerFile.Write(doc);
             string twice = DesignerFile.Write(DesignerFile.Read(once));
@@ -240,12 +438,18 @@ namespace Demo.Views
             DesignNode label = s.Insert(typeof(TextBlock), stack, 0);
             Check(stack.Children[0] == label && stack.Children[1] == button, "a control put first");
             Check(button.Field == "button1" && button.Get("Content") == "\"button1\"", "a new button shows its name");
-            Check(s.Doc.Root.Live is Grid && ((Grid)s.Doc.Root.Live).Children.Contains((FigureElement)stack.Live), "the live tree follows");
+            Check(s.Last.Error == null && s.Last.Node(stack.Field) != null && s.Last.Node(stack.Field).Slot == "Children", "the preview follows: " + s.Last.Error);
             Check(s.SetValue(button, "Width", 120f) && button.Get("Width") == "120f", "a number set from the inspector");
             Check(s.SetValue(button, "Margin", new Thickness(4, 8)) && button.Get("Margin") == "new Thickness(4f, 8f)", "a margin");
             Check(s.SetValue(button, "Width", float.NaN) && button.Get("Width") == null, "back to its default: not written");
-            s.SetAttached(stack, DesignTypes.AttachedOf(typeof(Grid)).First(a => a.Name == "Row"), 1);
-            Check(stack.GetAttached("Row") == "1" && Grid.GetRow((FigureElement)stack.Live) == 1, "a row of the grid");
+            Check(s.SetValue(s.Doc.View, "Padding", new Thickness(16)) && s.Doc.View.Get("Padding") == "new Thickness(16f)" && s.Describe(s.Doc.View, "Padding").ValueText == "16, 16, 16, 16", "the padding of the view itself, set from the inspector");
+            Check(s.Last.Node("this") != null && s.Last.Node(s.Doc.Root.Field) != null, "the view holds the root");
+            s.SetAttached(stack, s.Host.Describe(stack.Field, s.FilePath).Attached.First(a => a.Name == "Row"), "1");
+            Check(stack.GetAttached("Row") == "1" && s.Host.Describe(stack.Field, s.FilePath).Attached.First(a => a.Name == "Row").ValueText == "1", "a row of the grid");
+            int generation = s.Host.Generation;
+            s.Host.Recycle();
+            s.Rebuild();
+            Check(s.Host.Generation == generation + 1 && s.Last.Node(stack.Field) != null, "the preview made again in a new domain");
 
             ProjectImage svg = s.Project.Images().FirstOrDefault(i => i.RelativePath == @"Icons\open.svg");
             Check(svg != null && svg.ResourceName == null, "an image of the project not embedded yet");
@@ -254,9 +458,9 @@ namespace Demo.Views
             csproj = File.ReadAllText(Path.Combine(folder, "Demo.csproj"));
             Check(csproj.Contains(@"<EmbeddedResource Include=""Icons\open.svg"" />") && !csproj.Contains(@"<None Include=""Icons\open.svg"""), "the image is embedded in the project");
             Check(s.Doc.Usings.Contains("using AtlasPlot.Icons;"), "the using of IconSource is added");
-            if (native) Check(((Button)button.Live).Icon != null, "the icon is shown before the project is built: " + string.Join("; ", button.Problems));
+            if (native) Check(s.Describe(button, "Icon").ValueText == "(icon)", "the icon is shown before the project is built: " + string.Join("; ", button.Problems));
 
-            int line = s.SetHandler(button, typeof(Button).GetEvent("Click"), DesignSession.HandlerName(button, typeof(Button).GetEvent("Click")));
+            int line = s.SetHandler(button, "Click", DesignSession.HandlerName(button, "Click"));
             string behind = File.ReadAllText(Path.Combine(folder, "Views", "MainView.cs"));
             Check(line > 0 && behind.Contains("private void button1_Click(object sender, ItemPointerEventArgs e)"), "a handler is added to the code-behind");
             Check(behind.Split('\n')[line - 1].Contains("button1_Click"), "at the line said");
@@ -277,6 +481,7 @@ namespace Demo.Views
             DesignDocument again = DesignerFile.Read(text);
             Check(DesignerFile.Write(again) == text, "the saved file read and written again is the same");
             Check(text.Contains("this.openButton.Click += this.button1_Click;") && text.Contains("Grid.SetRow(this.stackPanel1, 1);"), "the saved file has the handler and the row");
+            Check(text.Contains("this.Padding = new Thickness(16f);"), "and the padding of the view");
             var reopened = new DesignSession();
             reopened.Open(Path.Combine(folder, "Views", "MainView.cs"));
             Check(reopened.FilePath == file && reopened.Doc.Find("openButton") != null, "the code-behind opens its designer file");
@@ -285,5 +490,52 @@ namespace Demo.Views
             Check(reopened.ChangedOnDisk(), "a change by another program is seen");
             if (native) Check(reopened.Doc.Nodes.All(n => n.Problems.Count == 0), "no problems: " + string.Join("; ", reopened.Doc.Nodes.SelectMany(n => n.Problems)));
         }
+    }
+
+    /// <summary>A control with the attributes the designer reads, for its self-test.</summary>
+    [AtlasPlot.Design.ToolboxGroup("Guided")]
+    [System.ComponentModel.Description("A control with attributes")]
+    public class GuidedControl : Border
+    {
+        /// <summary>A text.</summary>
+        [AtlasPlot.Design.DesignerCaption, System.ComponentModel.Category("Words"), System.ComponentModel.Description("What it says"), System.ComponentModel.DisplayName("Shown word")]
+        public string Word { get; set; }
+
+        /// <summary>A number whose default is said.</summary>
+        [System.ComponentModel.DefaultValue(3)]
+        public int Level { get; set; } = 3;
+
+        /// <summary>Lines.</summary>
+        [AtlasPlot.Design.DesignerEditor(AtlasPlot.Design.DesignerEditorKind.MultilineText)]
+        public string Notes { get; set; }
+
+        /// <summary>A file.</summary>
+        [AtlasPlot.Design.DesignerEditor(AtlasPlot.Design.DesignerEditorKind.FilePath, Filter = "CSV|*.csv")]
+        public string DataFile { get; set; }
+
+        /// <summary>Hidden.</summary>
+        [System.ComponentModel.Browsable(false)]
+        public string Secret { get; set; }
+
+        /// <summary>Never written.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public string Internal { get; set; }
+
+        /// <summary>Shown.</summary>
+        [System.ComponentModel.Description("Raised when shown")]
+        public event EventHandler Shown;
+
+        /// <summary>Hidden.</summary>
+        [System.ComponentModel.Browsable(false)]
+        public event EventHandler Hidden;
+
+        /// <summary>Raises both, so they are used.</summary>
+        public void Raise() { if (Shown != null) Shown(this, EventArgs.Empty); if (Hidden != null) Hidden(this, EventArgs.Empty); }
+    }
+
+    /// <summary>A control kept out of the toolbox.</summary>
+    [System.ComponentModel.ToolboxItem(false)]
+    public class HiddenControl : Border
+    {
     }
 }

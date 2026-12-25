@@ -54,6 +54,12 @@ namespace AtlasPlot.Designer.Code
             return null;
         }
 
+        /// <summary>True if a node holding children in <paramref name="slot"/> can take one more, having <paramref name="count"/>.</summary>
+        public static bool CanTake(string slot, int count)
+        {
+            return slot == "Children" || (slot != null && count == 0);
+        }
+
         /// <summary>True if a node of <paramref name="type"/> can take one more child, having <paramref name="count"/>.</summary>
         public static bool CanTake(Type type, int count)
         {
@@ -70,6 +76,8 @@ namespace AtlasPlot.Designer.Code
                 {
                     if (!t.IsPublic || t.IsAbstract || t.IsGenericTypeDefinition || !typeof(FigureElement).IsAssignableFrom(t)) continue;
                     if (!CodeEvaluator.CanCreate(t) || (exclude != null && exclude(t))) continue;
+                    var item = (System.ComponentModel.ToolboxItemAttribute)Attribute.GetCustomAttribute(t, typeof(System.ComponentModel.ToolboxItemAttribute), true);
+                    if (item != null && string.IsNullOrEmpty(item.ToolboxItemTypeName)) continue;   // [ToolboxItem(false)]
                     if (t.Assembly == typeof(FigureElement).Assembly && !IsOffered(t)) continue;
                     list.Add(t);
                 }
@@ -80,7 +88,7 @@ namespace AtlasPlot.Designer.Code
         private static readonly HashSet<string> NotOffered = new HashSet<string>
         {
             "UserControl", "FigureInspector", "ContextMenu", "Dialog", "FloatingWindow", "Toasts", "Tooltips", "HoverPanel",
-            "ViewCube", "LegendView", "OverviewNavigator", "NavigationPad",
+            "ViewCube", "LegendView", "OverviewNavigator", "NavigationPad", "Thumb",
         };
 
         // of AtlasPlot: the controls and panels, and the axes
@@ -100,6 +108,53 @@ namespace AtlasPlot.Designer.Code
             if (SlotOf(t) != null || t == typeof(GridSplitter)) return "Layout";
             if ((t.Namespace ?? "") == "AtlasPlot") return "Plots";
             return "Controls";
+        }
+
+        /// <summary>The group of a type in the toolbox: its [ToolboxGroup], else as <see cref="GroupOf"/>.</summary>
+        public static string ToolboxGroupOf(Type t)
+        {
+            var g = (AtlasPlot.Design.ToolboxGroupAttribute)Attribute.GetCustomAttribute(t, typeof(AtlasPlot.Design.ToolboxGroupAttribute), false);
+            return g != null && !string.IsNullOrEmpty(g.Group) ? g.Group : GroupOf(t);
+        }
+
+        /// <summary>False for a member marked [Browsable(false)] or, a property, [DesignerSerializationVisibility(Hidden)].</summary>
+        public static bool IsBrowsable(MemberInfo m)
+        {
+            var b = (System.ComponentModel.BrowsableAttribute)Attribute.GetCustomAttribute(m, typeof(System.ComponentModel.BrowsableAttribute), true);
+            if (b != null && !b.Browsable) return false;
+            var v = (System.ComponentModel.DesignerSerializationVisibilityAttribute)Attribute.GetCustomAttribute(m, typeof(System.ComponentModel.DesignerSerializationVisibilityAttribute), true);
+            return v == null || v.Visibility != System.ComponentModel.DesignerSerializationVisibility.Hidden;
+        }
+
+        /// <summary>The [Description] of a member or a type, or null.</summary>
+        public static string DescriptionOf(MemberInfo m)
+        {
+            var d = (System.ComponentModel.DescriptionAttribute)Attribute.GetCustomAttribute(m, typeof(System.ComponentModel.DescriptionAttribute), true);
+            return d != null && !string.IsNullOrEmpty(d.Description) ? d.Description : null;
+        }
+
+        // the groups of the inspector for the properties of AtlasPlot's controls, which carry no [Category]
+        private static readonly Dictionary<string, string> Categories = Group(
+            "Common", "Content Text Header Label Value Minimum Maximum Increment SelectedIndex PlaceholderText Items IsChecked Color Title Source Icon",
+            "Layout", "Width Height MinWidth MinHeight MaxWidth MaxHeight Margin Padding HorizontalAlignment VerticalAlignment HorizontalContentAlignment VerticalContentAlignment Orientation Spacing RowDefinitions ColumnDefinitions RowSpacing ColumnSpacing LastChildFill",
+            "Appearance", "Background Foreground BorderBrush BorderThickness CornerRadius Opacity Style IconSize IconPlacement FontSize FontWeight FontName FontFamily FontStyle TextAlignment TextWrapping Theme",
+            "Behavior", "IsEnabled IsVisible IsReadOnly ToolTip Cursor Command CommandParameter AcceptsReturn MaxLength SelectionMode IsExpanded");
+
+        private static Dictionary<string, string> Group(params string[] pairs)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < pairs.Length; i += 2)
+                foreach (string name in pairs[i + 1].Split(' ')) map[name] = pairs[i];
+            return map;
+        }
+
+        /// <summary>The group of a property in the inspector: its [Category], else the designer's group for its name, else "Misc".</summary>
+        public static string CategoryOf(PropertyInfo p)
+        {
+            var c = (System.ComponentModel.CategoryAttribute)Attribute.GetCustomAttribute(p, typeof(System.ComponentModel.CategoryAttribute), true);
+            if (c != null && !string.IsNullOrEmpty(c.Category) && c.Category != "Misc" && c.Category != "Default") return c.Category;
+            string group;
+            return Categories.TryGetValue(p.Name, out group) ? group : "Misc";
         }
 
         /// <summary>True when the designer's inspector shows this property (the element a panel holds is in the outline, not here).</summary>

@@ -32,6 +32,12 @@ namespace AtlasPlot.Designer.Ui
         /// </summary>
         public string IconFolder { get { return Get("IconFolder"); } set { Set("IconFolder", value); } }
 
+        /// <summary>True for the light colors of the designer (dark by default).</summary>
+        public bool LightDesigner { get { return Get("LightDesigner") == "true"; } set { Set("LightDesigner", value ? "true" : "false"); } }
+
+        /// <summary>True to hide the dashed lines of the panels on the page (shown by default).</summary>
+        public bool HideLayoutLines { get { return Get("HideLayoutLines") == "true"; } set { Set("HideLayoutLines", value ? "true" : "false"); } }
+
         /// <summary>True to preview the view in the dark theme.</summary>
         public bool DarkPreview { get { return Get("DarkPreview") == "true"; } set { Set("DarkPreview", value ? "true" : "false"); } }
 

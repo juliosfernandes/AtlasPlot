@@ -11,6 +11,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 - `AtlasPlot.Designer.exe`: lays out a view of controls with the mouse and writes its `.Designer.cs` file ([Designer](docs/designer.md)).
   Icons of the Visual Studio Image Library, from its zip, are copied to the project when chosen.
+  It shows the tree of the project, draws the page in an AppDomain of its own that loads the build of the project and the
+  libraries it refers to (their controls are in the toolbox), draws a view used in another from its own designer file, and
+  draws the page again when one of those files changes.
+- `AtlasPlot.Design`: attributes that tell the designer how to show a control (`ToolboxGroup`, `ToolboxIcon`,
+  `DesignerCaption`, `DesignerEditor`); it also reads `Browsable`, `Category`, `Description`, `DisplayName`, `DefaultValue`,
+  `DesignerSerializationVisibility` and `ToolboxItem` of `System.ComponentModel`.
 - `FigureInspector` as the property grid of one object: `IsTreeVisible`, a settable `SelectedObject`, `EditorRequested` and
   `ValueChanged`.
 - `TextArea.ScrollToLine`.

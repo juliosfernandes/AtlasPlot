@@ -98,7 +98,19 @@ namespace AtlasPlot.Designer.Code
         /// <summary>The node it is in (null for the root and for the components).</summary>
         public DesignNode Parent { get; set; }
 
-        /// <summary>The live object shown in the preview (null if it could not be made).</summary>
+        /// <summary>How it holds its children ("Children", "Child", "Content"; null: none), as the file or the preview says.</summary>
+        public string Slot { get; set; }
+
+        /// <summary>
+        /// The designer file of the view of the project this node is (in the preview): it is drawn from that file, not
+        /// from the build. Null for any other node.
+        /// </summary>
+        public string ViewFile { get; set; }
+
+        /// <summary>What the preview found of it last: its type, where it is drawn, its panel's rows and columns.</summary>
+        public NodeInfo Info { get; set; }
+
+        /// <summary>The live object (only in the AppDomain of the preview; null in the designer's).</summary>
         public object Live { get; set; }
 
         /// <summary>Why it could not be made, or a property not applied.</summary>
@@ -169,6 +181,12 @@ namespace AtlasPlot.Designer.Code
         /// <summary>The control the view holds (its Content).</summary>
         public DesignNode Root { get; set; }
 
+        /// <summary>
+        /// The view itself (<c>this</c>, a UserControl): its own properties (<c>this.Padding = ...</c>) and handlers. It is the
+        /// top of the tree, above <see cref="Root"/>; it has no field, so it is not one of <see cref="Nodes"/>.
+        /// </summary>
+        public DesignNode View { get; } = new DesignNode { Field = "this", TypeName = "UserControl", Type = typeof(AtlasPlot.Controls.UserControl) };
+
         /// <summary>Controls of the file in no panel: menus and other things set as properties of others.</summary>
         public List<DesignNode> Components { get; } = new List<DesignNode>();
 
@@ -192,8 +210,13 @@ namespace AtlasPlot.Designer.Code
         /// <summary>The node of a field, or null.</summary>
         public DesignNode Find(string field) { return Nodes.FirstOrDefault(n => n.Field == field); }
 
-        /// <summary>The node whose live object is <paramref name="live"/>, or null.</summary>
-        public DesignNode FindLive(object live) { return live == null ? null : Nodes.FirstOrDefault(n => ReferenceEquals(n.Live, live)); }
+        /// <summary>The node whose live object is <paramref name="live"/> (the view itself too), or null.</summary>
+        public DesignNode FindLive(object live)
+        {
+            if (live == null) return null;
+            if (ReferenceEquals(View.Live, live)) return View;
+            return Nodes.FirstOrDefault(n => ReferenceEquals(n.Live, live));
+        }
 
         /// <summary>The namespaces of the usings.</summary>
         public List<string> Namespaces

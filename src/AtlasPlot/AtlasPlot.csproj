@@ -166,6 +166,7 @@
     <Compile Include="Controls\ViewCube.cs" />
     <Compile Include="Controls\ViewItem.cs" />
     <Compile Include="Controls\WidgetTheme.cs" />
+    <Compile Include="Design\DesignerAttributes.cs" />
     <Compile Include="Expressions\AlgebraicParser.cs" />
     <Compile Include="Figure.cs" />
     <Compile Include="FigureElement.cs" />

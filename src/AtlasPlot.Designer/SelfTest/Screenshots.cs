@@ -15,7 +15,7 @@ namespace AtlasPlot.Designer.SelfTest
     /// </summary>
     internal static class Screenshots
     {
-        public static int Run(string file, string folder, string select)
+        public static int Run(string file, string folder, string select, string toolboxFilter = null)
         {
             Directory.CreateDirectory(folder);
             var form = new DesignerForm { Width = 1300, Height = 820 };
@@ -28,21 +28,60 @@ namespace AtlasPlot.Designer.SelfTest
             Action<string> shot = name =>
             {
                 using (Bitmap warm = figure.ToBitmap(1280, 760)) { }   // laid out once, drawn after
+                if (view.RedrawIfZoomed()) using (Bitmap again = figure.ToBitmap(1280, 760)) { }   // the page drawn at the scale shown
                 using (Bitmap b = figure.ToBitmap(1280, 760)) b.Save(Path.Combine(folder, name), ImageFormat.Png);
             };
             view.Session.Selected = node;
             view.ShowPage(false);
+            if (toolboxFilter != null) view.FilterToolbox(toolboxFilter);
             shot("designer-page.png");
+            view.Session.Selected = view.Session.Doc.View;
+            view.Outline.ScrollIntoView(view.Outline.Items[0]);
+            shot("designer-view.png");
+            view.Session.Selected = node;
             view.ShowPage(true);
             shot("designer-events.png");
             view.ShowPage(false);
             view.ShowCode(1);
             shot("designer-code.png");
             view.ShowCode(0);
+            view.SetLeftPanel(false);
+            view.SetRightPanel(false);
+            shot("designer-focus.png");
+            view.SetLeftPanel(true);
+            view.SetRightPanel(true);
+            view.ShowLeft(1);
+            shot("designer-project.png");
+            view.ShowLeft(0);
             view.ShowIconPicker(node, "Icon");
             shot("designer-icons.png");
+            if (view.IconPicker != null) view.IconPicker.Dialog.Close();
+            view.SetDarkDesigner(false);
+            view.Session.Selected = node;
+            shot("designer-light.png");
+            view.SetDarkDesigner(true);
+            // the build of the project is loaded in the AppDomain of the preview only, never in the designer's
+            string build = view.Session.Project != null ? view.Session.Project.OutputAssembly() : null;
+            int result = 0;
+            if (build != null)
+            {
+                string name = Path.GetFileNameWithoutExtension(build);
+                bool here = Array.Exists(AppDomain.CurrentDomain.GetAssemblies(), a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase));
+                File.WriteAllText(Path.Combine(folder, "preview.txt"), "Preview: " + (view.Session.Host.IsIsolated ? "AppDomain of its own" : "designer's domain") + ", build " + (view.Session.Last.Build ?? "(none)") + ", generation " + view.Session.Host.Generation + ", " + name + (here ? " LOADED in the designer's domain" : " not in the designer's domain"));
+                if (here && view.Session.Host.IsIsolated) result = 3;
+            }
+            // what the preview found: the libraries, the views of the project, a control not found
+            var report = new System.Text.StringBuilder();
+            foreach (ReferenceStatus r in view.Session.Last.References) report.AppendLine("Reference " + r.Name + ": " + r.Status + (r.Controls > 0 ? ", " + r.Controls + " controls" : ""));
+            foreach (NodeInfo i in view.Session.Last.Nodes)
+            {
+                if (i.IsProjectView) report.AppendLine("View " + i.Field + " (" + i.TypeName + "): drawn from its designer file: " + (view.Session.Doc.Find(i.Field) != null && view.Session.Doc.Find(i.Field).Info != null));
+                if (!i.TypeFound && !i.IsProjectView && i.Field != "this") { report.AppendLine("NOT FOUND " + i.Field + " " + i.TypeName); result = 4; }
+            }
+            if (view.Session.Last.Error != null) { report.AppendLine("ERROR " + view.Session.Last.Error); result = 5; }
+            File.AppendAllText(Path.Combine(folder, "preview.txt"), Environment.NewLine + report);
             form.Close();
-            return 0;
+            return result;
         }
     }
 }
