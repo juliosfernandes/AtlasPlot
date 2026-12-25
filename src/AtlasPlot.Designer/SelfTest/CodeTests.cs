@@ -71,6 +71,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of each edit, and the limit of undo", () => EditedEvents(Path.Combine(root, "edited")));
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
+            Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("a panel changed, controls put in a panel and taken out", () => ChangeAndWrap(Path.Combine(root, "change-wrap")));
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
         }
@@ -305,6 +307,63 @@ namespace Demo
 </Project>
 ");
             return file;
+        }
+
+        private void GridLengths(string folder)
+        {
+            string file = GridFile(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode grid = s.Doc.Root;
+            s.SetGridLengths(grid, true, new[] { "Auto", "Auto", "*", "Auto" }, insertedAt: 1);
+            Check(grid.Get("RowDefinitions") == "new RowDefinitions(\"Auto,Auto,*,Auto\")" && s.Doc.Find("note").GetAttached("Row") == "2" && s.Doc.Find("big").GetAttached("Row") == null,
+                "a row inserted: the controls below move down: " + grid.Get("RowDefinitions") + " note " + s.Doc.Find("note").GetAttached("Row"));
+            s.SetAttached(s.Doc.Find("big"), "Grid", "RowSpan", "3");
+            s.SetGridLengths(grid, true, new[] { "Auto", "*", "Auto" }, removedAt: 1);
+            Check(s.Doc.Find("note").GetAttached("Row") == "1" && s.Doc.Find("big").GetAttached("RowSpan") == "2", "a row removed: they move up, a span over it shrinks");
+            s.SetGridLengths(grid, false, new[] { "*", "120", "*" }, insertedAt: 1);
+            Check(grid.Get("ColumnDefinitions") == "new ColumnDefinitions(\"*,120,*\")", "a column inserted");
+            bool refused = false;
+            try { s.SetGridLengths(grid, false, new[] { "wide" }); } catch (Exception) { refused = true; }
+            Check(refused && grid.Get("ColumnDefinitions") == "new ColumnDefinitions(\"*,120,*\")", "a length that is not one refused");
+            s.Undo();
+            Check(grid.Get("ColumnDefinitions") == null || s.Doc.Root.Get("ColumnDefinitions") == "new ColumnDefinitions(\"*,*\")", "undone in one step");
+        }
+
+        private void ChangeAndWrap(string folder)
+        {
+            string file = UndoFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            Func<string> text = () => DesignerFile.Write(s.Doc);
+            Func<string, bool> roundTrip = t => DesignerFile.Write(DesignerFile.Read(t)) == t;
+            string start = text();
+
+            s.ChangeType(s.Doc.Root, typeof(Grid));
+            Check(s.Doc.Root.TypeName == "Grid" && s.Doc.Root.Children.Count == 2 && text().Contains("this.root = new Grid();") && text().Contains("this.root.Children.Add(this.ok);") && roundTrip(text()),
+                "the root changed to a Grid, its controls kept");
+            s.SetAttached(s.Doc.Find("cancel"), "Grid", "Row", "1");
+            s.ChangeType(s.Doc.Root, typeof(DockPanel));
+            Check(s.Doc.Root.TypeName == "DockPanel" && s.Doc.Find("cancel").GetAttached("Row") == null && !text().Contains("Grid.SetRow"), "to a DockPanel: what was for the grid goes");
+            bool refused = false;
+            try { s.ChangeType(s.Doc.Root, typeof(Border)); } catch (InvalidOperationException) { refused = true; }
+            Check(refused && s.Doc.Root.TypeName == "DockPanel", "not to a Border, which holds one control");
+
+            DesignNode border = s.Wrap(new[] { s.Doc.Find("ok") }, typeof(Border));
+            Check(border.Parent == s.Doc.Root && s.Doc.Root.Children.IndexOf(border) == 0 && s.Doc.Find("ok").Parent == border && text().Contains("this." + border.Field + ".Child = this.ok;") && s.Selected == border && roundTrip(text()),
+                "a control put in a Border, where it was: " + border.Field);
+            DesignNode stack = s.Wrap(new[] { border, s.Doc.Find("cancel") }, typeof(StackPanel));
+            Check(stack.Children.Count == 2 && stack.Parent == s.Doc.Root && s.Doc.Root.Children.Count == 1, "two controls put in a StackPanel");
+            DesignNode outer = s.Wrap(new[] { s.Doc.Root }, typeof(ScrollViewer));
+            Check(s.Doc.Root == outer && outer.Children[0].Field == "root" && text().Contains("this.Content = this." + outer.Field + ";") && roundTrip(text()), "the root put in a ScrollViewer: it is the root now");
+
+            s.Unwrap(outer);
+            Check(s.Doc.Root.Field == "root" && text().Contains("this.Content = this.root;"), "the ScrollViewer removed: the root again");
+            s.Unwrap(stack);
+            s.Unwrap(border);
+            Check(s.Doc.Root.Children.Select(c => c.Field).SequenceEqual(new[] { "ok", "cancel" }) && s.Doc.Find("ok").Parent == s.Doc.Root, "the panels removed, the controls where they were");
+            while (s.CanUndo) s.Undo();
+            Check(text() == DesignerFile.Write(DesignerFile.Read(start)), "all undone");
         }
 
         private void CreateWithoutOpening(string folder)

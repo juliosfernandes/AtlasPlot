@@ -28,6 +28,11 @@ The first version to be published. Compared with the code of earlier commits:
 - The designer shows an arrow of tasks beside the control selected (add tabs, groups, buttons of each size, items,
   controls, rows and columns; size to content; delete), the same menu with the clipboard on a right click, and a **+**
   after the tabs of a ribbon that adds one.
+- The designer changes a panel's type (Grid, StackPanel, DockPanel, Canvas, Border, ScrollViewer, GroupBox; the root
+  too), puts controls in a new panel and takes a panel out keeping its controls; shows a ruler over the columns and
+  beside the rows of a grid to make each Auto, a share or fixed, insert and remove them (the controls move with their
+  row); aligns a control from its tasks; moves the controls of a canvas with the arrows; opens the menu of a control
+  from the outline; and F2 goes to its name.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

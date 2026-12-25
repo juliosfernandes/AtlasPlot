@@ -80,6 +80,12 @@ namespace AtlasPlot.Designer.SelfTest
             Check(File.ReadAllText(Path.Combine(folder, "Demo.csproj")).Contains(@"Third.Designer.cs"), "and in the project");
         }
 
+        private static IEnumerable<ViewItem> Flatten(ViewItem item)
+        {
+            yield return item;
+            foreach (ViewItem c in item.Items) foreach (ViewItem d in Flatten(c)) yield return d;
+        }
+
         private static void Click(Figure figure, Pixel at, bool right)
         {
             figure.Input.Process(new MouseMove(at));
@@ -333,6 +339,17 @@ namespace AtlasPlot.Designer.SelfTest
             figure.Input.Process(new MouseMove(new Pixel(west.X - 30, west.Y)));
             figure.Input.Process(new LeftMouseUp(new Pixel(west.X - 30, west.Y)));
             Check(note.Get("Width") != null && note.GetAttached("Right") == "16d" && note.GetAttached("Left") == null, "its left handle widens it, held by the right edge as before: " + note.Get("Width") + " " + note.GetAttached("Right") + " / " + s.Status);
+            // the arrows move a control of a canvas: one pixel, ten with Shift
+            s.Selected = s.Doc.Find("go");
+            layout();
+            string leftBefore = s.Doc.Find("go").GetAttached("Left");
+            view.HandleShortcut(AtlasPlot.Interactivity.Key.Right, AtlasPlot.Interactivity.KeyModifiers.None);
+            view.HandleShortcut(AtlasPlot.Interactivity.Key.Down, AtlasPlot.Interactivity.KeyModifiers.Shift);
+            double l0, l1, t1;
+            double.TryParse((leftBefore ?? "0").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l0);
+            double.TryParse((s.Doc.Find("go").GetAttached("Left") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l1);
+            double.TryParse((s.Doc.Find("go").GetAttached("Top") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t1);
+            Check(Math.Abs(l1 - l0 - 1) < 0.6 && Math.Abs(t1 - gt - 10) < 0.6, "the arrows move it in its canvas: " + leftBefore + " → " + s.Doc.Find("go").GetAttached("Left") + ", top " + s.Doc.Find("go").GetAttached("Top"));
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);
@@ -373,6 +390,41 @@ namespace AtlasPlot.Designer.SelfTest
                 "dragged: the row gets a height, the others kept: " + written + " (about " + rowExpected + ") / " + s.Status + " / divider " + (view.Canvas.DividerAt(lineAt) != null));
             s.Undo();
             Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto\""), "and undone");
+            // the ruler of the grid: a row made a share, a column added
+            s.Selected = s.Doc.Find("big");
+            layout();
+            List<GridRulerHit> ruler = view.Canvas.RulerParts();
+            GridRulerHit firstRow = ruler.FirstOrDefault(h => h.Row && h.Index == 0), plusColumn = ruler.FirstOrDefault(h => !h.Row && h.Index < 0);
+            Check(firstRow != null && plusColumn != null && firstRow.Text == "Auto" && ruler.Count(h => !h.Row && h.Index >= 0) == 2, "the ruler of the grid: " + string.Join(" ", ruler.Select(h => (h.Row ? "r" : "c") + h.Index + "=" + h.Text)));
+            if (firstRow != null)
+            {
+                Click(figure, new Pixel((firstRow.Rect.Left + firstRow.Rect.Right) / 2, (firstRow.Rect.Top + firstRow.Rect.Bottom) / 2), false);
+                MenuItem share = view.OpenMenu != null ? view.OpenMenu.Items.FirstOrDefault(i => i.Header != null && i.Header.StartsWith("*", StringComparison.Ordinal)) : null;
+                Check(share != null && view.OpenMenu.Items.Any(i => i.Header == "Insert a row above") && view.OpenMenu.Items.Any(i => i.Header == "Remove this row"), "a row of the ruler: its lengths, insert, remove");
+                if (share != null) share.Invoke();
+                if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+                Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"*,*,Auto\""), "the first row made a share: " + s.Doc.Root.Get("RowDefinitions"));
+                s.Undo();
+            }
+            if (plusColumn != null)
+            {
+                s.Selected = s.Doc.Find("big");
+                layout();
+                plusColumn = view.Canvas.RulerParts().First(h => !h.Row && h.Index < 0);
+                Click(figure, new Pixel((plusColumn.Rect.Left + plusColumn.Rect.Right) / 2, (plusColumn.Rect.Top + plusColumn.Rect.Bottom) / 2), false);
+                MenuItem more = view.OpenMenu != null ? view.OpenMenu.Items.FirstOrDefault(i => i.Header == "One more column: *") : null;
+                if (more != null) more.Invoke();
+                if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+                Check((s.Doc.Root.Get("ColumnDefinitions") ?? "").Contains("\"*,*,*\""), "the + of the columns: one more: " + s.Doc.Root.Get("ColumnDefinitions"));
+                s.Undo();
+            }
+            if (screenshot != null)
+            {
+                s.Selected = s.Doc.Find("big");
+                layout();
+                using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
+                    shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-grid.png"), ImageFormat.Png);
+            }
             // the arrow of tasks of the grid: a row added
             s.Selected = s.Doc.Root;
             layout();
@@ -385,6 +437,12 @@ namespace AtlasPlot.Designer.SelfTest
             layout();
             DesignNode ribbonNode = s.Doc.Find("ribbon");
             int tabs = ribbonNode.Children.Count;
+            s.Selected = s.Doc.Find("body");
+            layout();
+            PixelRect hidden = view.Canvas.AddTabRect(ribbonNode);
+            Check(hidden.Width > 0 && view.Canvas.AddTabAt(new Pixel((hidden.Left + hidden.Right) / 2, (hidden.Top + hidden.Bottom) / 2)) == null, "the + of a ribbon only while the ribbon or a part of it is selected");
+            s.Selected = ribbonNode;
+            layout();
             PixelRect plus = view.Canvas.AddTabRect(ribbonNode);
             Click(figure, new Pixel((plus.Left + plus.Right) / 2, (plus.Top + plus.Bottom) / 2), false);
             layout();
@@ -414,6 +472,24 @@ namespace AtlasPlot.Designer.SelfTest
             s.Selected = s.Doc.Find("viewTab");
             layout();
             Check(s.Doc.Find("zoomGroup").Info.Shown && !s.Doc.Find("openButton").Info.Shown, "a tab selected in the outline or on the page: its groups shown");
+            // a right click in the outline: the same menu
+            view.ShowLeft(0);
+            layout();
+            ViewItem bodyItem = null;
+            foreach (ViewItem top in view.Outline.Items) foreach (ViewItem i in Flatten(top)) if (i.Tag == s.Doc.Find("body")) bodyItem = i;
+            PixelRect bodyLine = bodyItem != null ? view.Outline.ItemRect(bodyItem) : default(PixelRect);
+            if (bodyLine.Width > 0) Click(figure, new Pixel((bodyLine.Left + bodyLine.Right) / 2, (bodyLine.Top + bodyLine.Bottom) / 2), true);
+            Check(bodyLine.Width > 0 && s.Selected == s.Doc.Find("body") && view.OpenMenu != null && view.OpenMenu.Items.Any(i => i.Header == "Delete"), "a right click in the outline: selected, the menu with Delete: line " + bodyLine.Width + " at " + bodyLine.Left + "," + bodyLine.Top + ", selected " + (s.Selected != null ? s.Selected.Field : "none") + ", menu " + (view.OpenMenu != null) + ", node at " + (view.OutlineNodeAt(new Pixel((bodyLine.Left + bodyLine.Right) / 2, (bodyLine.Top + bodyLine.Bottom) / 2)) ?? s.Doc.View).Field + ", visible " + view.Outline.IsVisible);
+            Check(view.OpenMenu != null && view.OpenMenu.Items.Any(i => i.Header == "Horizontal alignment") && view.OpenMenu.Items.Any(i => i.Header == "Put in"), "and alignment, put in a panel");
+            MenuItem centerItem = view.OpenMenu != null ? view.OpenMenu.Items.First(i => i.Header == "Horizontal alignment").Items.FirstOrDefault(i => i.Header == "Center") : null;
+            if (centerItem != null) centerItem.Invoke();
+            Check(s.Doc.Find("body").Get("HorizontalAlignment") == "HorizontalAlignment.Center", "centered: " + s.Doc.Find("body").Get("HorizontalAlignment"));
+            if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            s.Undo();
+            // F2: the name, to type a new one
+            s.Selected = s.Doc.Find("body");
+            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None) && view.IsTyping, "F2: the box of the name has the keyboard");
+            figure.Input.KeyboardFocus = null;
             if (s.IsDirty) s.Save();
             view.Open(file);
             view.ShowLeft(0);
