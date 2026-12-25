@@ -20,7 +20,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.YLabel("amplitude");
         }
 
-        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: a gray almost black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
+        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: a gray almost black, petrol and raspberry first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
         public static void DefaultColors(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
