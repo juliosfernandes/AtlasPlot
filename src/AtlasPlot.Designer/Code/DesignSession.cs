@@ -1232,6 +1232,7 @@ namespace AtlasPlot.Designer.Code
                 }
                 for (int i = 0; i < Doc.Extra.Count; i++) Doc.Extra[i] = CSharpText.RenameIdentifier(Doc.Extra[i], old, name);
                 node.Field = name;
+                if (Doc.Locked.Remove(old)) Doc.Locked.Add(name);
                 Behind.Rename(old, name);
             }, old, name);
         }
@@ -1284,6 +1285,115 @@ namespace AtlasPlot.Designer.Code
             if (node == null || node.Parent == null) return;
             string canvas = CanvasName(node.Parent);
             Edit(node.Field + ": placed", () => SetCanvas(node, canvas, left, top, right, bottom));
+        }
+
+        /// <summary>
+        /// Lines up controls with the first of them (<see cref="Selected"/> when it is one of them): "Left", "Center",
+        /// "Right", "Top", "Middle" or "Bottom". In a canvas they move there; in another panel they take that alignment
+        /// (HorizontalAlignment, VerticalAlignment). One step of undo.
+        /// </summary>
+        public void Align(IList<DesignNode> nodes, string how)
+        {
+            List<DesignNode> list = Formatted(nodes);
+            if (list.Count < 2) throw new InvalidOperationException("select two controls or more to line them up");
+            DesignNode first = list[0];
+            bool across = how == "Left" || how == "Center" || how == "Right";
+            Func<NodeInfo, double> at = i => how == "Left" ? i.Left : how == "Right" ? i.Right : how == "Center" ? (i.Left + i.Right) / 2
+                : how == "Top" ? i.Top : how == "Bottom" ? i.Bottom : (i.Top + i.Bottom) / 2;
+            double target = at(first.Info);
+            Edit("Lined up " + list.Count + " controls: " + how.ToLowerInvariant(), () =>
+            {
+                foreach (DesignNode n in list.Skip(1))
+                {
+                    string canvas = CanvasName(n.Parent);
+                    if (canvas != null && n.Parent.Info != null)
+                    {
+                        NodeInfo i = n.Info, p = n.Parent.Info;
+                        double shift = target - at(i);
+                        if (across) SetCanvasEdges(n, canvas, true, i.Left + shift - p.Left, p.Right - (i.Right + shift));
+                        else SetCanvasEdges(n, canvas, false, i.Top + shift - p.Top, p.Bottom - (i.Bottom + shift));
+                    }
+                    else if (across) n.Set("HorizontalAlignment", how == "Left" ? "HorizontalAlignment.Left" : how == "Right" ? "HorizontalAlignment.Right" : "HorizontalAlignment.Center");
+                    else n.Set("VerticalAlignment", how == "Top" ? "VerticalAlignment.Top" : how == "Bottom" ? "VerticalAlignment.Bottom" : "VerticalAlignment.Center");
+                }
+            });
+        }
+
+        /// <summary>Gives controls the width, the height or both of the first of them (<see cref="Selected"/> when it is one of them), as drawn.</summary>
+        public void SameSize(IList<DesignNode> nodes, bool width, bool height)
+        {
+            List<DesignNode> list = Formatted(nodes);
+            if (list.Count < 2) throw new InvalidOperationException("select two controls or more to give them one size");
+            NodeInfo f = list[0].Info;
+            string w = CodeValues.ToCode((float)Math.Round(f.Right - f.Left), typeof(float), null), h = CodeValues.ToCode((float)Math.Round(f.Bottom - f.Top), typeof(float), null);
+            Edit("Gave " + list.Count + " controls the " + (width && height ? "size" : width ? "width" : "height") + " of " + list[0].Field, () =>
+            {
+                foreach (DesignNode n in list.Skip(1))
+                {
+                    if (width) n.Set("Width", w);
+                    if (height) n.Set("Height", h);
+                }
+            });
+        }
+
+        /// <summary>Spaces three controls or more of a canvas evenly, left to right (or top to bottom): the first and the last stay.</summary>
+        public void SpaceEvenly(IList<DesignNode> nodes, bool across)
+        {
+            List<DesignNode> list = Formatted(nodes);
+            if (list.Count < 3 || list.Any(n => CanvasName(n.Parent) == null || n.Parent != list[0].Parent)) throw new InvalidOperationException("select three controls or more of one canvas to space them");
+            string canvas = CanvasName(list[0].Parent);
+            NodeInfo p = list[0].Parent.Info;
+            List<DesignNode> order = list.OrderBy(n => across ? n.Info.Left : n.Info.Top).ToList();
+            Func<NodeInfo, double> size = i => across ? i.Right - i.Left : i.Bottom - i.Top;
+            double start = across ? order[0].Info.Left : order[0].Info.Top, end = across ? order[order.Count - 1].Info.Right : order[order.Count - 1].Info.Bottom;
+            double gap = (end - start - order.Sum(n => size(n.Info))) / (order.Count - 1);
+            Edit("Spaced " + order.Count + " controls " + (across ? "across" : "down"), () =>
+            {
+                double next = start + size(order[0].Info) + gap;
+                foreach (DesignNode n in order.Skip(1).Take(order.Count - 2))
+                {
+                    double s = size(n.Info);
+                    if (across) SetCanvasEdges(n, canvas, true, next - p.Left, p.Right - (next + s));
+                    else SetCanvasEdges(n, canvas, false, next - p.Top, p.Bottom - (next + s));
+                    next += s + gap;
+                }
+            });
+        }
+
+        // the controls to format: drawn, not the view, the one selected first
+        private List<DesignNode> Formatted(IList<DesignNode> nodes)
+        {
+            List<DesignNode> list = (nodes ?? new DesignNode[0]).Where(n => n != null && n != Doc.View && n.Info != null && n.Info.Shown).Distinct().ToList();
+            if (selected != null && list.Remove(selected)) list.Insert(0, selected);
+            return list;
+        }
+
+        // a control of a canvas at a new place in one direction: by the edge it is held by (the left or top when none)
+        private static void SetCanvasEdges(DesignNode n, string canvas, bool across, double fromStart, double fromEnd)
+        {
+            string start = across ? "Left" : "Top", end = across ? "Right" : "Bottom";
+            bool byStart = n.GetAttached(start) != null || n.GetAttached(end) == null;
+            bool byEnd = n.GetAttached(end) != null;
+            if (byStart) SetCanvas(n, canvas, across ? (double?)fromStart : null, across ? null : (double?)fromStart, null, null);
+            if (byEnd) SetCanvas(n, canvas, null, null, across ? (double?)fromEnd : null, across ? null : (double?)fromEnd);
+        }
+
+        /// <summary>True when a control is locked: the mouse selects it but does not move nor size it.</summary>
+        public bool IsLocked(DesignNode node) { return node != null && Doc != null && Doc.Locked.Contains(node.Field); }
+
+        /// <summary>Locks controls on the page (or unlocks them), in one step of undo.</summary>
+        public void SetLocked(IEnumerable<DesignNode> nodes, bool locked)
+        {
+            List<DesignNode> list = nodes.Where(n => n != null && n != Doc.View && IsLocked(n) != locked).ToList();
+            if (list.Count == 0) return;
+            Edit((locked ? "Locked " : "Unlocked ") + Names(list), () =>
+            {
+                foreach (DesignNode n in list)
+                {
+                    if (locked) Doc.Locked.Add(n.Field);
+                    else Doc.Locked.Remove(n.Field);
+                }
+            });
         }
 
         /// <summary>How the canvas a node is in is named in the file ("Canvas"), or null when its panel is not a canvas.</summary>

@@ -101,6 +101,14 @@ namespace AtlasPlot.Designer.Ui
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
             canvas.TasksRequested += (s, e) => ShowMenu(e.Node, e.At, false);
             canvas.RulerClicked += (s, e) => ShowItems(RulerMenu(e), e.At);
+            // the status bar: what was done, then what is under the mouse
+            canvas.PointerInfoChanged += (s, e) =>
+            {
+                status.Items.Clear();
+                status.Items.Add(said);
+                if (!string.IsNullOrEmpty(canvas.PointerInfo)) status.Items.Add(canvas.PointerInfo);
+                status.Invalidate();
+            };
             // a control chosen in the toolbox: the next click on the page places it
             toolbox.SelectionChanged += (s, e) =>
             {
@@ -145,6 +153,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The outline of the view.</summary>
         public TreeView Outline { get { return outline; } }
 
+        /// <summary>The status bar: what was done, then what is under the mouse.</summary>
+        public StatusBar Status { get { return status; } }
+
         /// <summary>The properties of the control selected.</summary>
         public PropertyGrid Inspector { get { return inspector; } }
 
@@ -171,7 +182,9 @@ namespace AtlasPlot.Designer.Ui
             projectTree.Style = Fluent.List();
             outline.Style = Fluent.List();
             cards.AddRange(new[] { leftCard, centerCard, outlineCard, selectionCard });
-            mutedLabels.AddRange(new[] { nameLabel, typeLabel });
+            mutedLabels.AddRange(new[] { nameLabel, typeLabel, propertyHelp });
+            // under the properties: what the one under the mouse, or edited, is
+            inspector.HelpChanged += (s, e) => { propertyHelp.Text = inspector.Help ?? ""; propertyHelp.ToolTip = inspector.Help; };
             inspector.Names = () => gridNames = session.Doc.Resolver();
             inspector.Commit = (p, value) =>
             {
@@ -198,7 +211,8 @@ namespace AtlasPlot.Designer.Ui
                 use(file);
             };
             ApplyColors();
-            status.Items.Add("Open a view or a project, or make a new view (Home > New view)");
+            said = "Open a view or a project, or make a new view (Home > New view)";
+            status.Items.Add(said);
         }
 
         // the colors of the theme of the designer on its cards, labels, status bar and page
@@ -419,6 +433,19 @@ namespace AtlasPlot.Designer.Ui
 
         private void fitItem_Click(object sender, EventArgs e) { zoom.SelectedIndex = 0; canvas.Zoom = 0; }
 
+        private void tabOrderItem_Click(object sender, EventArgs e) { SetTabOrder(tabOrderItem.IsChecked); }
+
+        /// <summary>
+        /// Shows the turn of each control when Tab moves through the view (true), where a click on each, in order, gives it
+        /// the next one (0, 1, 2...); false (or Esc) ends it.
+        /// </summary>
+        public void SetTabOrder(bool on)
+        {
+            canvas.ShowsTabOrder = on;
+            tabOrderItem.IsChecked = on;
+            Say(on ? "Tab order: click the controls in the order Tab takes them (Esc: done)" : "Tab order done");
+        }
+
         private void layoutLinesItem_Click(object sender, EventArgs e) { canvas.ShowsLayoutLines = layoutLinesItem.IsChecked; settings.HideLayoutLines = !layoutLinesItem.IsChecked; }
 
         private void lightPage_Click(object sender, EventArgs e) { SetDark(false); }
@@ -566,6 +593,22 @@ namespace AtlasPlot.Designer.Ui
             var items = new List<MenuItem>();
             if (n == null || session.Doc == null) return items;
             bool isView = n == session.Doc.View;
+            // several selected: line them up, one size, even spaces
+            List<DesignNode> several = session.Selection.Where(x => x != session.Doc.View).ToList();
+            if (withClipboard && several.Count > 1 && several.Contains(n))
+            {
+                Func<string, MenuItem> align = how => new MenuItem(how, () => Run(() => session.Align(several, how)));
+                items.Add(MenuItem.Submenu("Align", align("Left"), align("Center"), align("Right"), MenuItem.Separator(), align("Top"), align("Middle"), align("Bottom")));
+                items.Add(MenuItem.Submenu("Make same size",
+                    new MenuItem("Width", () => Run(() => session.SameSize(several, true, false))),
+                    new MenuItem("Height", () => Run(() => session.SameSize(several, false, true))),
+                    new MenuItem("Both", () => Run(() => session.SameSize(several, true, true)))));
+                if (several.Count > 2 && several.All(x => DesignSession.CanvasName(x.Parent) != null && x.Parent == several[0].Parent))
+                    items.Add(MenuItem.Submenu("Space evenly",
+                        new MenuItem("Across", () => Run(() => session.SpaceEvenly(several, true))),
+                        new MenuItem("Down", () => Run(() => session.SpaceEvenly(several, false)))));
+                items.Add(MenuItem.Separator());
+            }
             if (withClipboard && !isView)
             {
                 items.Add(new MenuItem("Cut", CutSelected) { InputGesture = "Ctrl+X" });
@@ -663,6 +706,12 @@ namespace AtlasPlot.Designer.Ui
             if (n.Parent != null && !isView) items.Add(new MenuItem("Select " + (n.Parent == session.Doc.View ? "the view" : n.Parent.Field), () => session.Selected = n.Parent) { InputGesture = "Esc" });
             if (!isView && (n.Get("Width") != null || n.Get("Height") != null))
                 items.Add(new MenuItem("Size to content", () => Run(() => session.Resize(n, float.NaN, float.NaN))));
+            if (!isView)
+            {
+                List<DesignNode> lockedOnes = session.Selection.Contains(n) ? session.Selection.ToList() : new List<DesignNode> { n };
+                bool isLocked = session.IsLocked(n);
+                items.Add(new MenuItem(isLocked ? "Unlock" : "Lock", () => Run(() => session.SetLocked(lockedOnes, !isLocked))) { IsChecked = isLocked });
+            }
             if (!isView && n != session.Doc.Root)
                 items.Add(new MenuItem("Delete", () => Run(() => session.Delete(session.Selection.Contains(n) ? session.Selection : new[] { n }))) { InputGesture = "Del" });
             while (items.Count > 0 && items[items.Count - 1].IsSeparator) items.RemoveAt(items.Count - 1);
@@ -867,6 +916,7 @@ namespace AtlasPlot.Designer.Ui
             // F2: the text of the control selected typed on the page (a control with no text, or Shift+F2: its name)
             if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping && canvas.BeginTextEdit(session.Selected)) return true;
             if (key.Equals(Key.Escape) && canvas.TextEditNode != null) { canvas.FinishTextEdit(false); return true; }
+            if (key.Equals(Key.Escape) && canvas.ShowsTabOrder) { SetTabOrder(false); return true; }
             if (key.Equals(Key.Escape) && canvas.ArmedTool != null) { canvas.ArmedTool = null; Say("No control to place"); return true; }
             if ((none || modifiers == KeyModifiers.Shift) && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping)
             {
@@ -887,7 +937,7 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && letter('D')) { DuplicateSelected(); return true; }
             // in a canvas the arrows move the control one pixel (with Shift ten)
             bool shift = modifiers == KeyModifiers.Shift;
-            if ((none || shift) && session.Selected != null && DesignSession.CanvasName(session.Selected.Parent) != null
+            if ((none || shift) && session.Selected != null && !session.IsLocked(session.Selected) && DesignSession.CanvasName(session.Selected.Parent) != null
                 && (key.Equals(Key.Left) || key.Equals(Key.Right) || key.Equals(Key.Up) || key.Equals(Key.Down)))
             {
                 float step = shift ? 10 : 1;
@@ -1239,11 +1289,15 @@ namespace AtlasPlot.Designer.Ui
 
         #region Updates
 
+        private string said = "";
+
         private void Say(string text)
         {
             if (text == null) return;
+            said = text;
             status.Items.Clear();
             status.Items.Add(text);
+            if (!string.IsNullOrEmpty(canvas.PointerInfo)) status.Items.Add(canvas.PointerInfo);
             status.Invalidate();
             UpdateTitle();
         }

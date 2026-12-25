@@ -228,6 +228,8 @@ namespace AtlasPlot.Designer.Code
             }
             var stack = e as StackPanel;
             if (stack != null) info.StackOrientation = stack.Orientation == Orientation.Horizontal ? 1 : 0;
+            info.TabStop = e.Focusable && e.IsTabStop && !(e is Panel) && !(e is UserControl);
+            info.TabIndex = e.TabIndex;
             var grid = e as Grid;
             if (grid != null && info.Shown)
             {

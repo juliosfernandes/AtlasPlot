@@ -62,6 +62,12 @@ namespace AtlasPlot.Designer.Code
         /// <summary>True when it is drawn on the page.</summary>
         public bool Shown;
 
+        /// <summary>True when Tab goes to it (focusable, a tab stop); its <see cref="TabIndex"/>.</summary>
+        public bool TabStop;
+
+        /// <summary>Its turn when Tab moves through the view.</summary>
+        public int TabIndex;
+
         /// <summary>Its rectangle in pixels of the view.</summary>
         public float Left, Top, Right, Bottom;
 

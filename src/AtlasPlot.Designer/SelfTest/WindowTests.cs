@@ -376,6 +376,45 @@ namespace AtlasPlot.Designer.SelfTest
             s.Undo();
             layout();
 
+            // what is under the mouse, in the status bar
+            layout();
+            PixelRect goNow = view.Canvas.RectOf(s.Doc.Find("go"));
+            figure.Input.Process(new MouseMove(new Pixel((goNow.Left + goNow.Right) / 2, (goNow.Top + goNow.Bottom) / 2)));
+            Check((view.Canvas.PointerInfo ?? "").StartsWith("go (Button)") && view.Status.Items.Contains(view.Canvas.PointerInfo), "the status bar tells what is under the mouse: " + view.Canvas.PointerInfo);
+
+            // the order of Tab: a click on each control in turn
+            string beforeTabs = DesignerFile.Write(s.Doc);
+            DesignNode second = s.Insert(buttonTool, s.Doc.Root, -1, -1, -1, 200, 200);
+            layout();
+            view.SetTabOrder(true);
+            layout();
+            PixelRect sr = view.Canvas.RectOf(s.Doc.Find(second.Field)), gr2 = view.Canvas.RectOf(s.Doc.Find("go"));
+            Click(figure, new Pixel((sr.Left + sr.Right) / 2, (sr.Top + sr.Bottom) / 2), false);
+            Click(figure, new Pixel((gr2.Left + gr2.Right) / 2, (gr2.Top + gr2.Bottom) / 2), false);
+            Check(s.Doc.Find("go").Get("TabIndex") == "1" && s.Doc.Find(second.Field).Get("TabIndex") == null && view.Canvas.NextTabIndex == 2 && s.Doc.Find("go").Info.TabIndex == 1,
+                "tab order: the controls clicked take turns 0, 1: " + s.Doc.Find("go").Get("TabIndex"));
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Escape, AtlasPlot.Interactivity.KeyModifiers.None) && !view.Canvas.ShowsTabOrder, "Esc ends it");
+            while (s.CanUndo && DesignerFile.Write(s.Doc) != beforeTabs) s.Undo();
+            layout();
+
+            // a control locked: no handles, a drag does not move it
+            s.Selected = s.Doc.Find("go");
+            s.SetLocked(new[] { s.Doc.Find("go") }, true);
+            layout();
+            PixelRect lockedRect = view.Canvas.RectOf(s.Doc.Find("go"));
+            string leftLocked = s.Doc.Find("go").GetAttached("Left");
+            Check(view.Canvas.HandleAt(DesignCanvas.HandlePoint(lockedRect, 4)) < 0, "locked: no handles");
+            var grabLocked = new Pixel((lockedRect.Left + lockedRect.Right) / 2, (lockedRect.Top + lockedRect.Bottom) / 2);
+            figure.Input.Process(new MouseMove(grabLocked));
+            figure.Input.Process(new LeftMouseDown(grabLocked));
+            figure.Input.Process(new MouseMove(new Pixel(grabLocked.X + 20, grabLocked.Y + 20)));
+            figure.Input.Process(new MouseMove(new Pixel(grabLocked.X + 40, grabLocked.Y + 40)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(grabLocked.X + 40, grabLocked.Y + 40)));
+            Check(s.Doc.Find("go").GetAttached("Left") == leftLocked && s.Selected == s.Doc.Find("go"), "locked: a drag does not move it, it is still selected");
+            Check(view.MenuOf(s.Doc.Find("go"), true).Any(i => i.Header == "Unlock"), "the menu unlocks it");
+            s.SetLocked(new[] { s.Doc.Find("go") }, false);
+            layout();
+
             // the arrows move a control of a canvas: one pixel, ten with Shift
             s.Selected = s.Doc.Find("go");
             layout();
@@ -401,6 +440,15 @@ namespace AtlasPlot.Designer.SelfTest
             Check(widthProperty != null && grid.Reset(widthProperty) && s.Doc.Find("note").Get("Width") == null, "Width put back to its default: " + s.Doc.Find("note").Get("Width"));
             s.Undo();
             grid.OnlySet = false;
+            grid.ByName = true;
+            string[] names = grid.Properties.Select(x => x.DisplayName ?? x.Name).ToArray();
+            Check(names.SequenceEqual(names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)), "A-Z: the properties by name");
+            grid.ByName = false;
+            PropertyDescription margin = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Thickness);
+            PropertyDescription color = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Color);
+            var marginEditor = margin != null ? grid.Editor(margin) as Grid : null;
+            Check(marginEditor != null && marginEditor.Children.OfType<AtlasPlot.Controls.TextBox>().Count() == 4, "a margin edited in four boxes");
+            Check(color != null && grid.Editor(color) is ColorPicker, "a color with a color picker: " + (color != null ? color.Name : "none"));
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);

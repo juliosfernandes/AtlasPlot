@@ -651,7 +651,7 @@ namespace AtlasPlot.WinForms
                 if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
-                else if (e.KeyCode == Keys.Escape) { if (!session.SendKey(Key.Escape)) session.End(); e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Escape) { session.End(); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Tab) { if (!LeaveOnTab(!e.Shift)) session.MoveFocus(!e.Shift); e.SuppressKeyPress = e.Handled = true; }
             };
             box.LostFocus += (s, e) => session.End();

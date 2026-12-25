@@ -16,6 +16,8 @@ namespace AtlasPlot.Designer.Ui
         private readonly Grid rows = new Grid { ColumnDefinitions = new ColumnDefinitions("136,*,18"), RowSpacing = 4, ColumnSpacing = 6 };
         private readonly TextBox search = new TextBox { PlaceholderText = "Search the properties", ToolTip = "Shows the properties whose name has this" };
         private readonly CheckBox onlySet = new CheckBox("Set only") { ToolTip = "Shows only the properties the designer file sets", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly CheckBox byName = new CheckBox("A-Z") { ToolTip = "By name, not by group", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        private string help;
         private bool filling;
         private PropertyDescription[] all = new PropertyDescription[0];
         private ItemsDescription shownItems;
@@ -26,7 +28,10 @@ namespace AtlasPlot.Designer.Ui
             rows.Margin = new Thickness(8, 4, 8, 8);
             var bar = new DockPanel { Margin = new Thickness(8, 4, 8, 0) };
             DockPanel.SetDock(onlySet, Dock.Right);
+            DockPanel.SetDock(byName, Dock.Right);
+            bar.Children.Add(byName);
             bar.Children.Add(onlySet);
+            byName.IsCheckedChanged += (s, e) => Refill();
             bar.Children.Add(search);
             search.TextChanged += (s, e) => Refill();
             onlySet.IsCheckedChanged += (s, e) => Refill();
@@ -38,6 +43,24 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>Only the properties whose name (or group) has this text are shown; empty: all.</summary>
         public string Filter { get { return search.Text ?? ""; } set { search.Text = value ?? ""; } }
+
+        /// <summary>True to list the properties by name, with no groups.</summary>
+        public bool ByName { get { return byName.IsChecked == true; } set { byName.IsChecked = value; } }
+
+        /// <summary>What the property under the mouse, or being edited, is: its description and type, for a line under the grid.</summary>
+        public string Help { get { return help; } }
+
+        /// <summary>Raised when <see cref="Help"/> changes.</summary>
+        public event EventHandler HelpChanged;
+
+        // the help of a property: its description, its name and type, its value in the file
+        private void ShowHelp(PropertyDescription p)
+        {
+            string text = p == null ? null : (p.DisplayName ?? p.Name) + " (" + p.TypeName + ")" + (p.Description != null ? ": " + p.Description : "") + (p.FileCode != null ? "   = " + p.FileCode : "   default");
+            if (text == help) return;
+            help = text;
+            if (HelpChanged != null) HelpChanged(this, EventArgs.Empty);
+        }
 
         /// <summary>True to show only the properties the designer file sets.</summary>
         public bool OnlySet { get { return onlySet.IsChecked == true; } set { onlySet.IsChecked = value; } }
@@ -93,8 +116,8 @@ namespace AtlasPlot.Designer.Ui
                     .Where(p => filter.Length == 0 || (p.DisplayName ?? p.Name).IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || p.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0
                         || (p.Category ?? "").IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
                     .Where(p => !OnlySet || p.FileCode != null)
-                    .OrderBy(p => CategoryOrder(p.Category)).ThenBy(p => p.Category ?? "", StringComparer.Ordinal)
-                    .ThenBy(p => p.DisplayName ?? p.Name, StringComparer.Ordinal).ToArray();
+                    .OrderBy(p => ByName ? 0 : CategoryOrder(p.Category)).ThenBy(p => ByName ? "" : p.Category ?? "", StringComparer.Ordinal)
+                    .ThenBy(p => p.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
                 rows.Children.Clear();
                 var lines = new RowDefinitions();
                 string category = null;
@@ -112,8 +135,8 @@ namespace AtlasPlot.Designer.Ui
                 }
                 foreach (PropertyDescription p in Properties)
                 {
-                    string group = p.Category ?? "Misc";
-                    if (group != category)
+                    string group = ByName ? "" : p.Category ?? "Misc";
+                    if (group != category && !ByName)
                     {
                         category = group;
                         int at = lines.Count;
@@ -133,6 +156,10 @@ namespace AtlasPlot.Designer.Ui
                         ToolTip = (p.Description != null ? p.Description + "\n" : "") + p.Name + ": " + p.TypeName + (p.FileCode != null ? " = " + p.FileCode : " (default)"),
                     };
                     FigureElement editor = Editor(p);
+                    PropertyDescription described = p;
+                    name.PointerMoved += (s, e) => ShowHelp(described);
+                    editor.PointerMoved += (s, e) => ShowHelp(described);
+                    editor.GotFocus += (s, e) => ShowHelp(described);
                     Grid.SetRow(name, row);
                     Grid.SetRow(editor, row);
                     Grid.SetColumn(editor, 1);
@@ -214,6 +241,7 @@ namespace AtlasPlot.Designer.Ui
                 case PropertyKind.Code:
                     return TextEditor(p, p.FileCode ?? p.ValueCode ?? "", "(C# code)", text => text.Length == 0 ? p.DefaultCode : text);
                 case PropertyKind.Text:
+                    if (p.Name == "FontName" || p.Name == "FontFamily") return FontEditor(p);
                     return TextEditor(p, p.ValueText ?? "", "", text => CSharpText.Quote(text));
                 case PropertyKind.Integer:
                     return TextEditor(p, p.ValueText, "0", text =>
@@ -231,9 +259,9 @@ namespace AtlasPlot.Designer.Ui
                         return p.Kind == PropertyKind.Float ? CodeValues.ToCode((float)v, typeof(float), null) : CodeValues.ToCode(v, typeof(double), null);
                     });
                 case PropertyKind.Color:
-                    return TextEditor(p, p.ValueText, "#RRGGBB", text => CodeValues.ToCode(string.Equals(text, "Transparent", StringComparison.OrdinalIgnoreCase) ? ScottPlot.Colors.Transparent : new ScottPlot.Color(text.StartsWith("#", StringComparison.Ordinal) ? text : "#" + text), typeof(ScottPlot.Color), Resolver()));
+                    return ColorEditor(p);
                 case PropertyKind.Thickness:
-                    return TextEditor(p, p.ValueText, "left, top, right, bottom", text => CodeValues.ToCode(Thickness.Parse(text), typeof(Thickness), Resolver()));
+                    return ThicknessEditor(p);
                 case PropertyKind.Rows:
                     return SizesEditor(p, "rows", text => CodeValues.ToCode(new RowDefinitions(text), typeof(RowDefinitions), Resolver()));
                 case PropertyKind.Columns:
@@ -267,6 +295,83 @@ namespace AtlasPlot.Designer.Ui
             };
             box.Submitted += commit;
             box.LostFocus += commit;
+            return box;
+        }
+
+        // a color: the box of a ColorPicker, its panel to choose it (written when the panel closes), or a code typed
+        private FigureElement ColorEditor(PropertyDescription p)
+        {
+            ScottPlot.Color now;
+            string shown = (p.ValueText ?? "").Trim();
+            try { now = string.Equals(shown, "Transparent", StringComparison.OrdinalIgnoreCase) ? ScottPlot.Colors.Transparent : new ScottPlot.Color(shown.StartsWith("#", StringComparison.Ordinal) ? shown : "#" + shown); }
+            catch (Exception) { now = ScottPlot.Colors.Black; }
+            var picker = new ColorPicker(null, now) { IsAlphaEnabled = true, ToolTip = p.Name + ": " + p.TypeName };
+            bool pending = false;
+            ScottPlot.Color written = now;
+            Action commit = () =>
+            {
+                if (filling || !pending || picker.IsDropDownOpen) return;
+                pending = false;
+                if (picker.Color.Equals(written)) return;
+                written = picker.Color;
+                Send(p, CodeValues.ToCode(picker.Color, typeof(ScottPlot.Color), Resolver()));
+            };
+            picker.ColorChanged += (s, e) => { if (!filling) { pending = true; commit(); } };
+            picker.GotFocus += (s, e) => commit();
+            picker.LostFocus += (s, e) => commit();
+            picker.PointerMoved += (s, e) => commit();
+            return picker;
+        }
+
+        // a margin or a padding: four boxes, left, top, right, bottom
+        private FigureElement ThicknessEditor(PropertyDescription p)
+        {
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), ColumnSpacing = 3 };
+            string[] parts = (p.ValueText ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
+            if (parts.Length == 1) parts = new[] { parts[0], parts[0], parts[0], parts[0] };
+            else if (parts.Length == 2) parts = new[] { parts[0], parts[1], parts[0], parts[1] };
+            else if (parts.Length != 4) parts = new[] { "0", "0", "0", "0" };
+            string[] names = { "Left", "Top", "Right", "Bottom" };
+            var boxes = new TextBox[4];
+            string shown = string.Join(", ", parts);
+            for (int i = 0; i < 4; i++)
+            {
+                boxes[i] = new TextBox { Text = parts[i], PlaceholderText = names[i].Substring(0, 1), ToolTip = p.Name + ": " + names[i] };
+                Grid.SetColumn(boxes[i], i);
+                grid.Children.Add(boxes[i]);
+            }
+            EventHandler commit = (s, e) =>
+            {
+                if (filling) return;
+                string typed = string.Join(", ", boxes.Select(b => string.IsNullOrWhiteSpace(b.Text) ? "0" : b.Text.Trim()));
+                if (typed == shown) return;
+                string made;
+                try { made = CodeValues.ToCode(Thickness.Parse(typed), typeof(Thickness), Resolver()); }
+                catch (Exception) { if (Problem != null) Problem(p.Name + " is not changed: " + typed + " are not four numbers"); return; }
+                shown = typed;
+                Send(p, made);
+            };
+            foreach (TextBox b in boxes) { b.Submitted += commit; b.LostFocus += commit; }
+            return grid;
+        }
+
+        // the name of a font: typed, or one of the fonts of the system
+        private FigureElement FontEditor(PropertyDescription p)
+        {
+            var box = new AutoCompleteBox("Font") { Text = p.ValueText ?? "", ToolTip = p.Name + ": the name of a font of the system", MaxSuggestions = 12 };
+            try { box.ItemsSource.AddRange(SkiaSharp.SKFontManager.Default.FontFamilies.Distinct().OrderBy(f => f, StringComparer.OrdinalIgnoreCase)); }
+            catch (Exception) { }
+            string shown = box.Text;
+            EventHandler commit = (s, e) =>
+            {
+                string typed = (box.Text ?? "").Trim();
+                if (filling || typed == shown) return;
+                shown = typed;
+                Send(p, typed.Length == 0 ? (p.DefaultCode ?? "null") : CSharpText.Quote(typed));
+            };
+            box.Submitted += commit;
+            box.LostFocus += commit;
+            box.SelectionChanged += (s, e) => commit(s, e);
             return box;
         }
 
