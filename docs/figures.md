@@ -1,4 +1,4 @@
-[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · **Figures** · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+[Home](README.md) · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · **Figures** · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Designer code](writing-designer-code.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
 
 # Figures
 

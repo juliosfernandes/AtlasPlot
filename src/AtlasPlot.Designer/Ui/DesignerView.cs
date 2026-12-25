@@ -26,6 +26,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Image files to choose, or null.</summary>
         string[] AskImages();
 
+        /// <summary>A zip file (of icons), or null.</summary>
+        string AskZip(string title);
+
         /// <summary>Yes (true), no (false) or cancel (null) to saving the changes.</summary>
         bool? AskSaveChanges(string file);
 
@@ -65,6 +68,9 @@ namespace AtlasPlot.Designer.Ui
         private readonly StatusBar status = new StatusBar();
         private readonly NumericUpDown widthBox = new NumericUpDown("W", 800, 100, 8000) { Increment = 10, FormatString = "0", Width = 110 };
         private readonly NumericUpDown heightBox = new NumericUpDown("H", 600, 100, 8000) { Increment = 10, FormatString = "0", Width = 110 };
+        private readonly SegmentedControl views = new SegmentedControl("Design", "Designer file", "Code-behind");
+        private readonly TextArea code = new TextArea { IsReadOnly = true, IsVisible = false, TextWrapping = TextWrapping.NoWrap };
+        private readonly StackPanel pageBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         private bool updating;
 
         /// <summary>A designer in <paramref name="window"/>, remembering what <paramref name="settings"/> keeps.</summary>
@@ -72,6 +78,9 @@ namespace AtlasPlot.Designer.Ui
         {
             this.window = window;
             this.settings = settings;
+            // the Visual Studio Image Library, if it was downloaded or extracted where it is usually found
+            string found = null;
+            if (settings.IconFolder == null && (found = ToolboxIcons.FindLibrary()) != null) settings.IconFolder = found;
             icons = new ToolboxIcons(settings.IconFolder);
             canvas = new DesignCanvas(session);
             canvas.SetTheme(settings.DarkPreview);
@@ -83,6 +92,7 @@ namespace AtlasPlot.Designer.Ui
             canvas.Problem += (s, e) => Say(e);
             FillToolbox();
             ShowNothing();
+            if (found != null) Say("Toolbox icons from " + found);
         }
 
         /// <summary>The session: the view open.</summary>
@@ -118,9 +128,9 @@ namespace AtlasPlot.Designer.Ui
             left.Children.Add(toolboxFilter);
             left.Children.Add(toolbox);
 
-            // the page, with its size above it
+            // the page, with its size above it; or the code of the view
             var center = new DockPanel();
-            var sizeBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(8, 8, 8, 0) };
+            var bar = new DockPanel { Margin = new Thickness(8, 8, 8, 0) };
             var zoom = new ComboBox("Fit", "50%", "75%", "100%", "150%", "200%") { SelectedIndex = 0, Width = 90 };
             zoom.SelectionChanged += (s, e) =>
             {
@@ -129,11 +139,21 @@ namespace AtlasPlot.Designer.Ui
             };
             widthBox.ValueChanged += (s, e) => SizeChanged();
             heightBox.ValueChanged += (s, e) => SizeChanged();
-            sizeBar.Children.AddRange(new FigureElement[] { new TextBlock("Page") { VerticalAlignment = VerticalAlignment.Center }, widthBox, heightBox, zoom });
-            DockPanel.SetDock(sizeBar, Dock.Top);
-            center.Children.Add(sizeBar);
-            center.Children.Add(canvas);
-            canvas.Margin = new Thickness(0, 8, 0, 0);
+            views.SelectedIndex = 0;
+            views.SelectionChanged += (s, e) => ShowView();
+            DockPanel.SetDock(views, Dock.Left);
+            pageBar.HorizontalAlignment = HorizontalAlignment.Right;
+            pageBar.Children.AddRange(new FigureElement[] { new TextBlock("Page") { VerticalAlignment = VerticalAlignment.Center }, widthBox, heightBox, zoom });
+            bar.Children.AddRange(new FigureElement[] { views, pageBar });
+            DockPanel.SetDock(bar, Dock.Top);
+            code.Style.FontName = "Consolas";
+            code.Style.FontSize = 12;
+            code.Margin = new Thickness(8);
+            var body = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+            body.Children.Add(canvas);
+            body.Children.Add(code);
+            center.Children.Add(bar);
+            center.Children.Add(body);
 
             // the outline, and the selected control below it
             var right = new Grid { RowDefinitions = new RowDefinitions("2*,Auto,3*"), Margin = new Thickness(0, 8, 8, 8) };
@@ -236,6 +256,7 @@ namespace AtlasPlot.Designer.Ui
             view.Items.Add(new MenuItem("Load the build of the project again", ReloadBuild) { InputGesture = "F5" });
 
             var tools = new MenuItem("Tools");
+            tools.Items.Add(new MenuItem("Zip of the Visual Studio Image Library...", ChooseIconZip));
             tools.Items.Add(new MenuItem("Folder of toolbox icons...", ChooseIconFolder));
             tools.Items.Add(new MenuItem("The designer's own toolbox icons", () => SetIconFolder(null)));
 
@@ -388,12 +409,19 @@ namespace AtlasPlot.Designer.Ui
             if (folder != null) SetIconFolder(folder);
         }
 
+        private void ChooseIconZip()
+        {
+            string zip = window.AskZip("The zip of the Visual Studio Image Library, as downloaded");
+            if (zip != null) SetIconFolder(zip);
+        }
+
         /// <summary>Uses the icons of <paramref name="folder"/> in the toolbox (null: the designer's own).</summary>
         public void SetIconFolder(string folder)
         {
             settings.IconFolder = folder;
             icons = new ToolboxIcons(folder);
             FillToolbox();
+            FillOutline();
             Say(folder == null ? "The toolbox shows the designer's own icons" : icons.Count + " icons found in " + folder);
         }
 
@@ -470,6 +498,46 @@ namespace AtlasPlot.Designer.Ui
 
         #endregion
 
+        /// <summary>Shows the page (0), the code of the designer file (1) or the code-behind (2).</summary>
+        public void ShowCode(int which)
+        {
+            views.SelectedIndex = which;
+            ShowView();
+        }
+
+        /// <summary>The code shown, when a code is shown.</summary>
+        public string CodeShown { get { return code.IsVisible ? code.Text : null; } }
+
+        private void ShowView()
+        {
+            int which = Math.Max(0, views.SelectedIndex);
+            canvas.IsVisible = which == 0;
+            pageBar.IsVisible = which == 0;
+            code.IsVisible = which > 0;
+            FillCode();
+        }
+
+        // the code of the view as it will be saved, or the code-behind as it is on disk; at the selected control
+        private void FillCode()
+        {
+            if (!code.IsVisible) return;
+            string text = "";
+            if (session.Doc != null)
+            {
+                if (views.SelectedIndex == 1) text = DesignerFile.Write(session.Doc);
+                else if (session.Behind != null) text = session.Behind.Exists ? File.ReadAllText(session.Behind.Path) : "// " + Path.GetFileName(session.Behind.Path) + " does not exist yet: it is made with the first handler";
+            }
+            text = text.Replace("\r\n", "\n");
+            if (code.Text != text) code.Text = text;
+            DesignNode n = session.Selected;
+            if (n == null) return;
+            string[] lines = text.Split('\n');
+            string mark = views.SelectedIndex == 1 ? "// " + n.Field : n.Field;
+            int at = Array.FindIndex(lines, l => views.SelectedIndex == 1 ? l.Trim() == mark : l.Contains(mark));
+            if (at < 0 && views.SelectedIndex == 1) at = Array.FindIndex(lines, l => l.Contains(" " + n.Field + ";"));
+            if (at >= 0) code.ScrollToLine(Math.Max(0, at - 2));
+        }
+
         /// <summary>Shows the properties (false) or the events (true) of the selected control.</summary>
         public void ShowPage(bool events)
         {
@@ -513,6 +581,7 @@ namespace AtlasPlot.Designer.Ui
             canvas.Refresh();
             FillOutline();
             OnSelection();
+            FillCode();
             UpdateTitle();
         }
 
@@ -535,6 +604,7 @@ namespace AtlasPlot.Designer.Ui
             }
             finally { updating = false; }
             canvas.Invalidate();
+            FillCode();
         }
 
         private static ViewItem Find(IEnumerable<ViewItem> items, DesignNode n)

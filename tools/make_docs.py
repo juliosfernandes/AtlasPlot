@@ -41,6 +41,7 @@ PAGES = [
     ('interaction.md', 'Interaction'),
     ('controls.md', 'Controls'),
     ('designer.md', 'Designer'),
+    ('writing-designer-code.md', 'Designer code'),
     ('colors-and-themes.md', 'Colors & themes'),
     ('rendering.md', 'Rendering & export'),
     ('architecture.md', 'Architecture'),
@@ -268,7 +269,7 @@ def update_includes():
 
         def replace(m):
             source = m.group(1)
-            code = open(os.path.join(ROOT, source), encoding='utf-8').read().rstrip()
+            code = open(os.path.join(ROOT, source), encoding='utf-8-sig').read().replace('\r\n', '\n').rstrip()   # a file of Visual Studio may start with a BOM
             lang = 'cs' if source.endswith('.cs') else ''
             return '<!-- include: %s -->\n```%s\n%s\n```\n<sub>source: [`%s`](%s)</sub>\n<!-- /include -->' % (
                 source, lang, code, source, os.path.relpath(os.path.join(ROOT, source), os.path.dirname(full)).replace('\\', '/'))

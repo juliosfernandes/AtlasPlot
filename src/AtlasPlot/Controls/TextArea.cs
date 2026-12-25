@@ -212,6 +212,15 @@ namespace AtlasPlot.Controls
             Invalidate();
         }
 
+        /// <summary>Scrolls so that line <paramref name="line"/> (from 0) is at the top, as Avalonia's ScrollToLine.</summary>
+        public void ScrollToLine(int line)
+        {
+            line = Math.Max(0, Math.Min(lines.Count - 1, line));
+            if (Figure != null) Rows();
+            offset = (line < firstRow.Count - 1 ? firstRow[line] : line) * RowHeight;
+            Invalidate();
+        }
+
         /// <summary>Selects all the text.</summary>
         public void SelectAll()
         {

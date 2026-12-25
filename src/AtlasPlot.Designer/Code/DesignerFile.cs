@@ -143,7 +143,7 @@ namespace AtlasPlot.Designer.Code
                 }
                 m = StartsWithField.Match(s);
                 DesignNode about = m.Success ? node(m.Groups[1].Value) : null;
-                if (about != null) about.Extra.Add(s);
+                if (about != null) about.AddExtra(s);
                 else doc.Extra.Add(s);
             }
 
@@ -175,7 +175,7 @@ namespace AtlasPlot.Designer.Code
                 int eq = part.IndexOf('=');
                 string name = eq > 0 ? part.Substring(0, eq).Trim() : null;
                 if (name != null && CSharpText.IsIdentifier(name) && (eq + 1 >= part.Length || part[eq + 1] != '=')) n.Set(name, part.Substring(eq + 1).Trim());
-                else n.Extra.Add("this." + n.Field + ".Add(" + part + ")");   // an item of a collection initializer
+                else n.AddExtra("this." + n.Field + ".Add(" + part + ")");   // an item of a collection initializer
             }
         }
 
@@ -251,13 +251,23 @@ namespace AtlasPlot.Designer.Code
             foreach (DesignNode n in nodes)
             {
                 var lines = new List<string>();
-                foreach (DesignProperty p in n.Properties) lines.Add("this." + n.Field + "." + p.Name + " = " + p.Code + ";");
+                // the properties and the statements kept, in the order of the file: Items.AddRange before SelectedIndex
+                var ordered = new List<KeyValuePair<int, string>>();
+                foreach (DesignProperty p in n.Properties) ordered.Add(new KeyValuePair<int, string>(p.Order, "this." + n.Field + "." + p.Name + " = " + p.Code + ";"));
+                var after = new List<string>();
+                foreach (string x in n.Extra)
+                {
+                    int o;
+                    if (n.ExtraOrder.TryGetValue(x, out o)) ordered.Add(new KeyValuePair<int, string>(o, x + ";"));
+                    else after.Add(x + ";");
+                }
+                lines.AddRange(ordered.Select((kv, i) => new { kv, i }).OrderBy(x => x.kv.Key).ThenBy(x => x.i).Select(x => x.kv.Value));
+                lines.AddRange(after);
                 foreach (DesignAttached a in n.Attached) lines.Add(a.Owner + ".Set" + a.Name + "(this." + n.Field + ", " + a.Code + ");");
                 string slot = DesignTypes.SlotOf(n.Type);
                 foreach (DesignNode c in n.Children)
                     lines.Add(slot == "Children" || slot == null ? "this." + n.Field + ".Children.Add(this." + c.Field + ");" : "this." + n.Field + "." + slot + " = this." + c.Field + ";");
                 foreach (DesignEvent e in n.Events) lines.Add("this." + n.Field + "." + e.Name + " += this." + e.Handler + ";");
-                foreach (string x in n.Extra) lines.Add(x + ";");
                 if (lines.Count == 0) continue;
                 b.AppendLine();
                 b.AppendLine("            // " + n.Field);

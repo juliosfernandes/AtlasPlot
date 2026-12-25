@@ -24,6 +24,7 @@ namespace AtlasPlot.Designer
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(AtlasPlot.Icons.IconSource).TypeHandle);
             LiveTree.ResxValue = ResxValue;
             if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.WindowTests.Run(args[1], args.Length > 2 ? args[2] : null);
+            if (args.Length >= 3 && args[0] == "--screenshots") return SelfTest.Screenshots.Run(args[1], args[2], args.Length > 3 ? args[3] : null);
             var form = new DesignerForm();
             if (args.Length > 0 && File.Exists(args[0])) form.View.Open(args[0]);
             else if (args.Length > 0 && File.Exists(CodeBehind.DesignerPathOf(args[0]))) form.View.Open(CodeBehind.DesignerPathOf(args[0]));
@@ -129,6 +130,12 @@ namespace AtlasPlot.Designer
         {
             using (var d = new OpenFileDialog { Title = "An image for the icon", Filter = "Images (*.svg;*.png;*.jpg;*.ico)|*.svg;*.png;*.jpg;*.jpeg;*.ico;*.bmp;*.gif", Multiselect = false })
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileNames : null;
+        }
+
+        public string AskZip(string title)
+        {
+            using (var d = new OpenFileDialog { Title = title, Filter = "Zip files (*.zip)|*.zip" })
+                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
         }
 
         public bool? AskSaveChanges(string file)

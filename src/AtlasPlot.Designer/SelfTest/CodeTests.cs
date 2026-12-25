@@ -28,9 +28,13 @@ namespace AtlasPlot.Designer.SelfTest
         /// <summary>False where Skia's native library is missing: icons are not made then.</summary>
         public bool WithNativeSkia { get { return native; } set { native = value; } }
 
+        /// <summary>Each line of the report as it is made (null: none).</summary>
+        public Action<string> Echo { get; set; }
+
         private void Check(bool ok, string what)
         {
             lines.Add((ok ? "ok    " : "FAIL  ") + what);
+            if (Echo != null) Echo(lines[lines.Count - 1]);
             if (!ok) failed++;
         }
 
@@ -68,6 +72,21 @@ namespace AtlasPlot.Designer.SelfTest
             Check(icons.FileFor("TextBlock") != null && icons.FileFor("TextBlock").EndsWith("Label.svg", StringComparison.Ordinal), "a control under another name in the library");
             Check(icons.FileFor("StackPanel") != null, "sizes in the name of the file");
             Check(icons.FileFor("Knob") == null, "none: the designer's own glyph");
+
+            // the zip as downloaded, with a zip inside it
+            string zip = Path.Combine(folder, "VS2026 Image Library.zip");
+            using (var file = File.Create(zip))
+            using (var outer = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                var inner = new MemoryStream();
+                using (var z = new System.IO.Compression.ZipArchive(inner, System.IO.Compression.ZipArchiveMode.Create, true))
+                    using (var w = new StreamWriter(z.CreateEntry("vector/ComboBox.svg").Open())) w.Write(svg);
+                using (Stream e = outer.CreateEntry("Images/Controls.zip").Open()) e.Write(inner.ToArray(), 0, (int)inner.Length);
+                using (var w = new StreamWriter(outer.CreateEntry("Images/Slider_16x.svg").Open())) w.Write(svg);
+            }
+            var fromZip = new Ui.ToolboxIcons(zip);
+            Check(fromZip.FileFor("Slider") != null && fromZip.FileFor("ComboBox") != null, "icons read from the zip of the library, and from a zip inside it");
+            if (native) Check(fromZip.For(typeof(Slider)) != null, "an icon made from the zip");
         }
 
         private void Literals()
@@ -100,6 +119,14 @@ namespace AtlasPlot.Designer.SelfTest
             Check(CodeValues.ToCode(new Thickness(4), typeof(Thickness), names) == "new Thickness(4f)", "a margin written short");
             Check(CodeValues.ToCode(2.5, typeof(double), names) == "2.5" && CodeValues.ToCode(3.0, typeof(double), names) == "3d", "doubles");
             Check(CodeValues.ToCode(GridLength.Auto, typeof(GridLength), names) == "GridLength.Auto", "a size of a row");
+            var arr = e.Evaluate("new[] { \"a\", \"b\" }") as string[];
+            Check(arr != null && arr.Length == 2, "an array of the type of its items");
+
+            // the statements kept run in the preview, in their order among the properties
+            DesignDocument d = DesignerFile.Read("using AtlasPlot.Controls;\nnamespace N { partial class V { private ComboBox box; private void InitializeComponent() { this.box = new ComboBox(); this.box.Items.AddRange(new[] { \"x\", \"y\" }); this.box.SelectedIndex = 1; this.Content = this.box; } } }");
+            new LiveTree(d, null).Build();
+            var box = (ComboBox)d.Root.Live;
+            Check(box.Items.Count == 2 && box.SelectedIndex == 1, "Items.AddRange runs before SelectedIndex in the preview");
         }
 
         private const string ByHand = @"// a file changed by hand
@@ -133,6 +160,8 @@ namespace Demo.Views
             this.ok.Click += new System.EventHandler(this.OnOk);
             this.name.Bind(TextBox.TextProperty, ""Name"");
             this.remember.IsChecked = true;
+            this.name.Items.AddRange(new[] { ""a"", ""b"" });
+            this.name.SelectedIndex = 1;
             System.Diagnostics.Debug.WriteLine(""made"");
             this.Content = this.grid;
         }
@@ -151,7 +180,7 @@ namespace Demo.Views
             Check(name.Get("PlaceholderText") == "\"Your name\"" && name.Get("Width") == "200", "an object initializer read as properties");
             Check(ok.Get("Text") == "\"OK; really\"" && ok.GetAttached("Column") == "1", "fields without this., and a ';' in a string");
             Check(ok.Events.Count == 1 && ok.Events[0].Handler == "OnOk", "a handler written with new EventHandler(...)");
-            Check(name.Extra.Count == 1 && name.Extra[0].Contains("Bind"), "a binding kept as written");
+            Check(name.Extra.Count == 2 && name.Extra[0].Contains("Bind"), "a binding kept as written");
             Check(doc.Extra.Count == 1 && doc.Extra[0].Contains("Debug.WriteLine"), "a statement about no control kept");
             Check(remember.Modifiers == "internal", "the modifiers of a field");
             Check(doc.OtherMembers.Any(m => m.Contains("counter = 3")) && doc.OtherMembers.Any(m => m.Contains("Helper")), "other members kept");
@@ -159,6 +188,7 @@ namespace Demo.Views
             string twice = DesignerFile.Write(DesignerFile.Read(once));
             Check(once == twice, "written, read and written again: the same text");
             Check(once.Contains("this.name.Bind(TextBox.TextProperty, \"Name\");") && once.Contains("private void Helper()"), "what the designer does not understand is still there");
+            Check(once.IndexOf("Items.AddRange", StringComparison.Ordinal) < once.IndexOf("this.name.SelectedIndex", StringComparison.Ordinal), "statements kept in their order among the properties (the items before the one selected)");
         }
 
         private void NewView(string folder)

@@ -244,8 +244,11 @@ namespace AtlasPlot.Designer.Code
             {
                 TypeResolver names = Names();
                 node = new DesignNode { Field = Doc.NewFieldName(type.Name), TypeName = names.NameOf(type), Type = type };
-                // a control shows its name, as in Windows Forms, until its text is set
-                foreach (string text in new[] { "Content", "Text", "Header", "Label" })
+                // a caption shows the control's name, as in Windows Forms, until it is set (not the text a user types)
+                bool caption = typeof(Button).IsAssignableFrom(type) || typeof(ToggleSwitch).IsAssignableFrom(type) || typeof(RadioButton).IsAssignableFrom(type)
+                    || typeof(TextBlock).IsAssignableFrom(type) || typeof(GroupBox).IsAssignableFrom(type) || typeof(DropDownButton).IsAssignableFrom(type);
+                if (typeof(ComboBox).IsAssignableFrom(type)) caption = false;   // a ComboBox is a Button whose text is the choice
+                foreach (string text in caption ? new[] { "Content", "Text", "Header", "Label" } : new string[0])
                 {
                     PropertyInfo p = type.GetProperty(text, BindingFlags.Public | BindingFlags.Instance);
                     if (p == null || p.PropertyType != typeof(string) || !p.CanWrite) continue;
@@ -417,7 +420,14 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode n in Doc.Nodes)
                 {
                     foreach (DesignProperty p in n.Properties) p.Code = CSharpText.RenameIdentifier(p.Code, old, name);
-                    for (int i = 0; i < n.Extra.Count; i++) n.Extra[i] = CSharpText.RenameIdentifier(n.Extra[i], old, name);
+                    for (int i = 0; i < n.Extra.Count; i++)
+                    {
+                        string was = n.Extra[i], now = CSharpText.RenameIdentifier(was, old, name);
+                        if (now == was) continue;
+                        n.Extra[i] = now;
+                        int order;
+                        if (n.ExtraOrder.TryGetValue(was, out order)) { n.ExtraOrder.Remove(was); n.ExtraOrder[now] = order; }
+                    }
                 }
                 for (int i = 0; i < Doc.Extra.Count; i++) Doc.Extra[i] = CSharpText.RenameIdentifier(Doc.Extra[i], old, name);
                 node.Field = name;

@@ -92,7 +92,7 @@ namespace AtlasPlot.Designer.Code
                 string include = (string)e.Attribute("Include");
                 if (string.IsNullOrEmpty(include) || include.Contains("*")) continue;
                 string logical = (string)e.Element(ns + "LogicalName") ?? (string)e.Attribute("LogicalName");
-                string full = System.IO.Path.Combine(Folder, include);
+                string full = System.IO.Path.Combine(Folder, include.Replace('\\', System.IO.Path.DirectorySeparatorChar));
                 if (include.EndsWith(".resx", StringComparison.OrdinalIgnoreCase)) continue;
                 Resources[logical ?? ManifestName(include)] = full;
             }
@@ -223,7 +223,7 @@ namespace AtlasPlot.Designer.Code
                 string type = (string)data.Attribute("type") ?? "";
                 string value = (string)data.Element("value") ?? "";
                 if (!type.StartsWith("System.Resources.ResXFileRef", StringComparison.Ordinal)) continue;
-                string file = value.Split(';')[0];
+                string file = value.Split(';')[0].Replace('\\', System.IO.Path.DirectorySeparatorChar);
                 map[(string)data.Attribute("name")] = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(resx), file));
             }
             return map;

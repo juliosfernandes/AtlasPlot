@@ -12,6 +12,9 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The code of its value, as written.</summary>
         public string Code { get; set; }
+
+        /// <summary>Its place among the properties and the statements kept of its node, as in the file.</summary>
+        public int Order { get; set; }
     }
 
     /// <summary>A value a panel keeps for a child: <c>Grid.SetRow(this.button1, 1);</c>.</summary>
@@ -70,6 +73,25 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Statements about it the designer keeps as written (bindings, calls).</summary>
         public List<string> Extra { get; } = new List<string>();
 
+        /// <summary>The place of a statement of <see cref="Extra"/> among the properties, as in the file (none: after them).</summary>
+        public Dictionary<string, int> ExtraOrder { get; } = new Dictionary<string, int>();
+
+        /// <summary>The next place, after every property and statement.</summary>
+        public int NextOrder()
+        {
+            int max = 0;
+            foreach (DesignProperty p in Properties) max = Math.Max(max, p.Order);
+            foreach (int o in ExtraOrder.Values) max = Math.Max(max, o);
+            return max + 1;
+        }
+
+        /// <summary>Keeps a statement as written, after what is there.</summary>
+        public void AddExtra(string statement)
+        {
+            ExtraOrder[statement] = NextOrder();
+            Extra.Add(statement);
+        }
+
         /// <summary>The controls in it, in order.</summary>
         public List<DesignNode> Children { get; } = new List<DesignNode>();
 
@@ -94,7 +116,7 @@ namespace AtlasPlot.Designer.Code
         {
             DesignProperty p = Properties.FirstOrDefault(x => x.Name == name);
             if (code == null) { if (p != null) Properties.Remove(p); return; }
-            if (p == null) Properties.Add(new DesignProperty { Name = name, Code = code });
+            if (p == null) Properties.Add(new DesignProperty { Name = name, Code = code, Order = NextOrder() });
             else p.Code = code;
         }
 
