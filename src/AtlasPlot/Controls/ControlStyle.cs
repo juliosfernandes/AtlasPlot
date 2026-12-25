@@ -15,13 +15,13 @@ namespace AtlasPlot.Controls
     public class ControlStyle
     {
         /// <summary>Radius of the corners, in pixels (half the height gives a pill).</summary>
-        public float CornerRadius { get; set; } = 8;
+        public float CornerRadius { get; set; } = 4;
 
         /// <summary>Space between the text and the left and right edges, in pixels (for controls sized by their text).</summary>
-        public float PaddingX { get; set; } = 14;
+        public float PaddingX { get; set; } = 12;
 
         /// <summary>Space between the text and the top and bottom edges, in pixels.</summary>
-        public float PaddingY { get; set; } = 7;
+        public float PaddingY { get; set; } = 8;
 
         /// <summary>Font family (null: the figure's default font).</summary>
         public string FontName { get; set; }
@@ -36,31 +36,37 @@ namespace AtlasPlot.Controls
         public Color FillColor { get; set; } = new Color(255, 255, 255);
 
         /// <summary>Background under the mouse.</summary>
-        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
+        public Color HoverFillColor { get; set; } = new Color(245, 245, 245);
 
         /// <summary>Background while pressed.</summary>
-        public Color PressedFillColor { get; set; } = new Color(229, 231, 235);
+        public Color PressedFillColor { get; set; } = new Color(224, 224, 224);
 
         /// <summary>Background when disabled.</summary>
-        public Color DisabledFillColor { get; set; } = new Color(249, 250, 251);
+        public Color DisabledFillColor { get; set; } = new Color(240, 240, 240);
 
         /// <summary>Text color.</summary>
-        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
 
         /// <summary>Text color when disabled.</summary>
-        public Color DisabledTextColor { get; set; } = new Color(156, 163, 175);
+        public Color DisabledTextColor { get; set; } = new Color(189, 189, 189);
 
         /// <summary>Border color (transparent: no border).</summary>
-        public Color BorderColor { get; set; } = new Color(209, 213, 219);
+        public Color BorderColor { get; set; } = new Color(209, 209, 209);
 
         /// <summary>Border color under the mouse.</summary>
-        public Color HoverBorderColor { get; set; } = new Color(156, 163, 175);
+        public Color HoverBorderColor { get; set; } = new Color(199, 199, 199);
 
         /// <summary>Border width, in pixels (0: no border).</summary>
         public float BorderWidth { get; set; } = 1;
 
+        /// <summary>
+        /// The line along the bottom of a field, where something is typed or chosen, darker than its border; under the text being
+        /// edited it is thicker and in the color of the focus. Transparent: no line, and a ring around the field with the focus.
+        /// </summary>
+        public Color FieldLineColor { get; set; } = new Color(97, 97, 97);
+
         /// <summary>Shadow color (transparent: no shadow).</summary>
-        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 38);
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 0);
 
         /// <summary>Blur of the shadow, in pixels.</summary>
         public float ShadowBlur { get; set; } = 4;
@@ -71,7 +77,7 @@ namespace AtlasPlot.Controls
         /// <summary>A copy, to change without changing the controls that share this one.</summary>
         public ControlStyle Clone() { return (ControlStyle)MemberwiseClone(); }
 
-        /// <summary>White with a light gray border and a soft shadow (the default).</summary>
+        /// <summary>White with a gray border, as a button of Microsoft Office (the default).</summary>
         public static ControlStyle Light() { return new ControlStyle(); }
 
         /// <summary>Dark gray with white text, for dark figures.</summary>
@@ -79,34 +85,33 @@ namespace AtlasPlot.Controls
         {
             return new ControlStyle
             {
-                FillColor = new Color(31, 41, 55), HoverFillColor = new Color(55, 65, 81), PressedFillColor = new Color(17, 24, 39),
-                DisabledFillColor = new Color(31, 41, 55), TextColor = new Color(249, 250, 251), DisabledTextColor = new Color(107, 114, 128),
-                BorderColor = new Color(75, 85, 99), HoverBorderColor = new Color(107, 114, 128), ShadowColor = new Color(0, 0, 0, 80),
+                FillColor = new Color(41, 41, 41), HoverFillColor = new Color(61, 61, 61), PressedFillColor = new Color(31, 31, 31),
+                DisabledFillColor = new Color(20, 20, 20), TextColor = new Color(245, 245, 245), DisabledTextColor = new Color(92, 92, 92),
+                BorderColor = new Color(102, 102, 102), HoverBorderColor = new Color(117, 117, 117), FieldLineColor = new Color(173, 173, 173),
             };
         }
 
-        /// <summary>Filled with <paramref name="color"/> (default a vivid blue), white bold text, no border: the main action.</summary>
+        /// <summary>Filled with <paramref name="color"/> (default: the blue of Microsoft Office), white bold text, no border: the main action.</summary>
         public static ControlStyle Accent(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new ControlStyle
             {
-                FillColor = c, HoverFillColor = Shade(c, 0.88f), PressedFillColor = Shade(c, 0.76f), DisabledFillColor = Mix(c, new Color(255, 255, 255), 0.55f),
+                FillColor = c, HoverFillColor = Shade(c, 0.87f), PressedFillColor = Shade(c, 0.6f), DisabledFillColor = Mix(c, new Color(255, 255, 255), 0.55f),
                 TextColor = new Color(255, 255, 255), DisabledTextColor = new Color(255, 255, 255, 200), Bold = true,
-                BorderColor = new Color(0, 0, 0, 0), HoverBorderColor = new Color(0, 0, 0, 0), BorderWidth = 0,
-                ShadowColor = new Color(c.R, c.G, c.B, 90), ShadowBlur = 6, ShadowOffsetY = 2,
+                BorderColor = new Color(0, 0, 0, 0), HoverBorderColor = new Color(0, 0, 0, 0), BorderWidth = 0, FieldLineColor = new Color(0, 0, 0, 0),
             };
         }
 
         /// <summary>Transparent with a border and text in <paramref name="color"/>; tinted under the mouse.</summary>
         public static ControlStyle Outline(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new ControlStyle
             {
                 FillColor = new Color(255, 255, 255, 0), HoverFillColor = new Color(c.R, c.G, c.B, 20), PressedFillColor = new Color(c.R, c.G, c.B, 45),
                 DisabledFillColor = new Color(255, 255, 255, 0), TextColor = c, DisabledTextColor = Mix(c, new Color(255, 255, 255), 0.55f),
-                BorderColor = c, HoverBorderColor = Shade(c, 0.85f), BorderWidth = 1.5f, ShadowColor = new Color(0, 0, 0, 0),
+                BorderColor = c, HoverBorderColor = Shade(c, 0.85f), BorderWidth = 1, FieldLineColor = new Color(0, 0, 0, 0),
             };
         }
 
@@ -196,9 +201,7 @@ namespace AtlasPlot.Controls
         {
             if (style == null) style = ControlStyle.Light();
             bool pressed = state == ControlState.Pressed;
-            // pressed: half a pixel down, without its shadow, as if pushed in
-            float dy = pressed ? 0.5f : 0;
-            var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f + dy, rect.Right - 0.5f, rect.Bottom - 0.5f + dy);
+            var r = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f);
             float radius = Math.Max(0, Math.Min(style.CornerRadius, Math.Min(r.Width, r.Height) / 2));
 
             Color fill = state == ControlState.Disabled ? style.DisabledFillColor
@@ -256,13 +259,64 @@ namespace AtlasPlot.Controls
             }
         }
 
+        /// <summary>
+        /// Draws the box of a field (a text box, a number, a list that opens) in <paramref name="rect"/>: as <see cref="Draw(SKCanvas, PixelRect, ControlStyle, ControlState, string)"/>,
+        /// with the line of <see cref="ControlStyle.FieldLineColor"/> along its bottom, in <paramref name="focus"/> while it is edited.
+        /// </summary>
+        internal static void DrawField(SKCanvas canvas, PixelRect rect, ControlStyle style, ControlState state, Color? focus = null)
+        {
+            if (style.FieldLineColor.A == 0)
+            {
+                if (!focus.HasValue) { Draw(canvas, rect, style, state, null); return; }
+                ControlStyle look = style.Clone();
+                look.BorderColor = look.HoverBorderColor = focus.Value;
+                look.BorderWidth = Math.Max(1.5f, style.BorderWidth);
+                Draw(canvas, rect, look, state, null);
+                using (SKPaint ring = Stroke(focus.Value.WithAlpha(50), 3))
+                {
+                    var around = new SKRect(rect.Left - 1.5f, rect.Top - 1.5f, rect.Right + 1.5f, rect.Bottom + 1.5f);
+                    float outer = Math.Min(style.CornerRadius + 1.5f, around.Height / 2);
+                    canvas.DrawRoundRect(around, outer, outer, ring);
+                }
+                return;
+            }
+            Draw(canvas, rect, style, state, null);
+            if (state == ControlState.Disabled) return;
+            var box = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            float radius = Math.Max(0, Math.Min(style.CornerRadius, Math.Min(box.Width, box.Height) / 2));
+            using (var shape = new SKRoundRect(box, radius))
+            using (SKPaint line = Fill(focus ?? style.FieldLineColor))
+            {
+                canvas.Save();
+                canvas.ClipRoundRect(shape, SKClipOperation.Intersect, true);
+                canvas.DrawRect(new SKRect(box.Left, box.Bottom - (focus.HasValue ? 2 : 1), box.Right, box.Bottom), line);
+                canvas.Restore();
+            }
+        }
+
+        // what is bold in a control is semibold, as in Office, where the font has that weight
+        private static readonly System.Collections.Generic.Dictionary<string, SKTypeface> semibold = new System.Collections.Generic.Dictionary<string, SKTypeface>();
+
+        private static SKTypeface Face(string family, bool bold)
+        {
+            if (!bold) return ScottPlot.Fonts.GetTypeface(family, false, false);
+            lock (semibold)
+            {
+                SKTypeface face;
+                if (semibold.TryGetValue(family, out face)) return face;
+                face = SKFontManager.Default.MatchFamily(family, new SKFontStyle(SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
+                if (face == null || face.FontWeight < 600 || !face.FamilyName.StartsWith(family, StringComparison.OrdinalIgnoreCase)) face = ScottPlot.Fonts.GetTypeface(family, true, false);
+                return semibold[family] = face;
+            }
+        }
+
         private static SKPaint TextPaint(ControlStyle style, Color color)
         {
             string family = string.IsNullOrEmpty(style.FontName) ? ScottPlot.Fonts.Default : style.FontName;
             return new SKPaint
             {
                 Color = Sk(color), TextSize = style.FontSize, IsAntialias = true, SubpixelText = true, TextAlign = SKTextAlign.Center,
-                Typeface = ScottPlot.Fonts.GetTypeface(family, style.Bold, false),
+                Typeface = Face(family, style.Bold),
             };
         }
 
@@ -287,7 +341,7 @@ namespace AtlasPlot.Controls
             return new SKPaint
             {
                 Color = Sk(color), TextSize = size, IsAntialias = true, SubpixelText = true, TextAlign = align,
-                Typeface = ScottPlot.Fonts.GetTypeface(family, bold, false),
+                Typeface = Face(family, bold),
             };
         }
 

@@ -111,8 +111,8 @@ namespace AtlasPlot.Controls
             float r = s.Size / 2, cx = left + r;
             if (hover) using (SKPaint halo = ControlPainter.Fill(s.HoverColor)) canvas.DrawCircle(cx, cy, r * 1.6f, halo);
             using (SKPaint fill = ControlPainter.Fill(s.FillColor)) canvas.DrawCircle(cx, cy, r, fill);
-            using (SKPaint ring = ControlPainter.Stroke(chosen ? s.AccentColor : s.BorderColor, chosen ? 2 : 1.5f)) canvas.DrawCircle(cx, cy, r - 1, ring);
-            if (chosen) using (SKPaint dot = ControlPainter.Fill(s.AccentColor)) canvas.DrawCircle(cx, cy, r * 0.45f, dot);
+            using (SKPaint ring = ControlPainter.Stroke(chosen ? s.AccentColor : s.BorderColor, 1)) canvas.DrawCircle(cx, cy, r - 0.5f, ring);
+            if (chosen) using (SKPaint dot = ControlPainter.Fill(s.AccentColor)) canvas.DrawCircle(cx, cy, r * 0.6f, dot);
             if (string.IsNullOrEmpty(text)) return;
             using (SKPaint ink = ControlPainter.Text(s.FontName, s.FontSize, false, s.LabelColor))
                 ControlPainter.DrawTextMiddle(canvas, text, left + s.Size + s.LabelGap, cy, ink);

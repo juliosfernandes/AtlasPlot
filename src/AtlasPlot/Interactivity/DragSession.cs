@@ -233,7 +233,7 @@ namespace AtlasPlot.Interactivity
                 if (badge.Length > 0)
                 {
                     var spot = SKRect.Create(box.Right - 22, box.Top + (h - 16) / 2, 16, 16);
-                    ScottPlot.Color color = Effect == DragDropEffects.None ? new ScottPlot.Color(220, 38, 38) : new ScottPlot.Color(37, 99, 235);
+                    ScottPlot.Color color = Effect == DragDropEffects.None ? new ScottPlot.Color(220, 38, 38) : new ScottPlot.Color(15, 108, 189);
                     using (SKPaint dot = Controls.ControlPainter.Fill(color)) canvas.DrawOval(spot, dot);
                     using (SKPaint mark = Controls.ControlPainter.Text(s.FontName, 11, true, ScottPlot.Colors.White))
                     {

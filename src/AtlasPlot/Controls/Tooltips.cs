@@ -16,13 +16,13 @@ namespace AtlasPlot.Controls
     public class TooltipStyle
     {
         /// <summary>Background.</summary>
-        public Color FillColor { get; set; } = new Color(17, 24, 39, 235);
+        public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Text.</summary>
-        public Color TextColor { get; set; } = new Color(255, 255, 255);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Border (transparent: none).</summary>
-        public Color BorderColor { get; set; } = ScottPlot.Colors.Transparent;
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Corner radius.</summary>
-        public float CornerRadius { get; set; } = 6;
+        public float CornerRadius { get; set; } = 4;
         /// <summary>Space around the text.</summary>
         public float Padding { get; set; } = 7;
         /// <summary>Font family (null: the default font).</summary>
@@ -40,12 +40,15 @@ namespace AtlasPlot.Controls
         public TooltipStyle Clone() { return (TooltipStyle)MemberwiseClone(); }
 
         /// <summary>Almost black, with white text.</summary>
-        public static TooltipStyle Dark() { return new TooltipStyle(); }
+        public static TooltipStyle Dark()
+        {
+            return new TooltipStyle { FillColor = new Color(41, 41, 41), TextColor = new Color(255, 255, 255), BorderColor = new Color(82, 82, 82) };
+        }
 
-        /// <summary>White, with dark text and a border.</summary>
+        /// <summary>White, with dark text and a border (the default).</summary>
         public static TooltipStyle Light()
         {
-            return new TooltipStyle { FillColor = new Color(255, 255, 255), TextColor = new Color(17, 24, 39), BorderColor = new Color(229, 231, 235) };
+            return new TooltipStyle();
         }
 
         /// <summary>Frosted glass.</summary>
@@ -53,7 +56,7 @@ namespace AtlasPlot.Controls
         {
             return new TooltipStyle
             {
-                FillColor = new Color(255, 255, 255, 150), TextColor = new Color(17, 24, 39), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 10,
+                FillColor = new Color(255, 255, 255, 150), TextColor = new Color(36, 36, 36), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 10,
             };
         }
     }
@@ -80,7 +83,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The look.</summary>
         public TooltipStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
-        private TooltipStyle style = TooltipStyle.Dark();
+        private TooltipStyle style = TooltipStyle.Light();
 
         /// <summary>Seconds the mouse rests before a tooltip shows (0: at once).</summary>
         public double Delay { get { return delayValue; } set { SetProperty(ref delayValue, value); } }

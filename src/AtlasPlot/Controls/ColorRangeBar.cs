@@ -61,7 +61,7 @@ namespace AtlasPlot.Controls
         private float thickness = 16;
         /// <summary>Text and handles.</summary>
         public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); SetByHand("InkColor"); } }
-        private Color inkColor = new Color(55, 65, 81);
+        private Color inkColor = new Color(66, 66, 66);
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get { return fontSize; } set { SetProperty(ref fontSize, value); } }
         private float fontSize = 12;
@@ -210,7 +210,7 @@ namespace AtlasPlot.Controls
                     double v = end == Grab.Low ? low : high;
                     float p = At(bar, v);
                     bool lit = (grab == end || hover == end || grab == Grab.Both || hover == Grab.Both) && !options.Vector;
-                    using (SKPaint handle = ControlPainter.Fill(lit ? new Color(37, 99, 235) : InkColor, new Color(0, 0, 0, 50), 3, 1))
+                    using (SKPaint handle = ControlPainter.Fill(lit ? new Color(15, 108, 189) : InkColor, new Color(0, 0, 0, 50), 3, 1))
                     using (var path = new SKPath())
                     {
                         // a triangle pointing at the bar, and a line across it

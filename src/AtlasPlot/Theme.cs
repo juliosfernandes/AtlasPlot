@@ -18,7 +18,7 @@ namespace AtlasPlot
         public Theme(bool isDark = false)
         {
             IsDark = isDark;
-            Background = isDark ? new Color(17, 24, 39) : new Color(255, 255, 255);
+            Background = isDark ? new Color(31, 31, 31) : new Color(255, 255, 255);
             Surface = DefaultSurface;
             Text = DefaultText;
             MutedText = DefaultMutedText;
@@ -70,11 +70,11 @@ namespace AtlasPlot
 
         #region From the presets to this theme's values
 
-        private Color DefaultSurface { get { return IsDark ? new Color(31, 41, 55) : new Color(255, 255, 255); } }
-        private Color DefaultText { get { return IsDark ? new Color(243, 244, 246) : new Color(17, 24, 39); } }
-        private Color DefaultMutedText { get { return IsDark ? new Color(209, 213, 219) : new Color(55, 65, 81); } }
-        private Color DefaultBorder { get { return IsDark ? new Color(55, 65, 81) : new Color(229, 231, 235); } }
-        private Color DefaultAccent { get { return IsDark ? new Color(96, 165, 250) : new Color(37, 99, 235); } }
+        private Color DefaultSurface { get { return IsDark ? new Color(41, 41, 41) : new Color(255, 255, 255); } }
+        private Color DefaultText { get { return IsDark ? new Color(245, 245, 245) : new Color(36, 36, 36); } }
+        private Color DefaultMutedText { get { return IsDark ? new Color(214, 214, 214) : new Color(66, 66, 66); } }
+        private Color DefaultBorder { get { return IsDark ? new Color(61, 61, 61) : new Color(224, 224, 224); } }
+        private Color DefaultAccent { get { return IsDark ? new Color(71, 158, 245) : new Color(15, 108, 189); } }
 
         /// <summary>A color of a preset, as this theme has it: the same until the value it stands for is changed. The opacity stays.</summary>
         internal Color Map(Color c)
@@ -84,16 +84,15 @@ namespace AtlasPlot
             // the grays and blues the presets use for each value
             switch (rgb)
             {
-                case 0x1F2937: return IsDark ? Swap(c, Surface, DefaultSurface) : Swap(c, Text, DefaultText);
                 case 0xFFFFFF: return IsDark ? c : Swap(c, Surface, DefaultSurface);
-                case 0x111827: return IsDark ? c : Swap(c, Text, DefaultText);
-                case 0xF3F4F6: case 0xF9FAFB: return IsDark ? Swap(c, Text, DefaultText) : c;
-                case 0x374151: return IsDark ? Swap(c, Border, DefaultBorder) : Swap(c, MutedText, DefaultMutedText);
-                case 0x4B5563: return IsDark ? Swap(c, Border, DefaultBorder) : Swap(c, MutedText, DefaultMutedText);
-                case 0xD1D5DB: return IsDark ? Swap(c, MutedText, DefaultMutedText) : Swap(c, Border, DefaultBorder);
-                case 0x9CA3AF: return IsDark ? Swap(c, MutedText, DefaultMutedText) : c;
-                case 0xE5E7EB: return IsDark ? c : Swap(c, Border, DefaultBorder);
-                case 0x2563EB: case 0x3B82F6: case 0x60A5FA: return Swap(c, Accent, DefaultAccent);
+                case 0x292929: return IsDark ? Swap(c, Surface, DefaultSurface) : c;
+                case 0x242424: return IsDark ? c : Swap(c, Text, DefaultText);
+                case 0xF5F5F5: return IsDark ? Swap(c, Text, DefaultText) : c;
+                case 0x424242: return IsDark ? c : Swap(c, MutedText, DefaultMutedText);
+                case 0xD6D6D6: case 0xADADAD: return IsDark ? Swap(c, MutedText, DefaultMutedText) : c;
+                case 0x3D3D3D: case 0x666666: return IsDark ? Swap(c, Border, DefaultBorder) : c;
+                case 0xD1D1D1: case 0xE0E0E0: return IsDark ? c : Swap(c, Border, DefaultBorder);
+                case 0x0F6CBD: case 0x115EA3: case 0x479EF5: return Swap(c, Accent, DefaultAccent);
             }
             return c;
         }
@@ -173,8 +172,8 @@ namespace AtlasPlot
             // the box of the theme: its accent when checked, the dark switch's colors when dark
             ToggleStyle box = Styled(ToggleStyle.Checkbox());
             if (!IsDark) return box;
-            box.TrackOffColor = new Color(31, 41, 55);
-            box.BorderOffColor = new Color(107, 114, 128);
+            box.TrackOffColor = new Color(41, 41, 41);
+            box.BorderOffColor = new Color(173, 173, 173);
             box.LabelColor = Styled(ToggleStyle.Dark()).LabelColor;
             return box;
         }
@@ -185,12 +184,13 @@ namespace AtlasPlot
         {
             s.ShadowBlur = 30;
             s.ShadowColor = new Color(0, 0, 0, 70);
+            s.CornerRadius = 8;
             return s;
         }
 
         private static ListStyle ForGrid(ListStyle s, bool dark)
         {
-            s.GridLineColor = dark ? new Color(55, 65, 81) : new Color(243, 244, 246);
+            s.GridLineColor = dark ? new Color(61, 61, 61) : new Color(240, 240, 240);
             return s;
         }
 
@@ -239,11 +239,11 @@ namespace AtlasPlot
 
         private static IEnumerable<Slot> Slots(FigureElement e)
         {
-            Color ink = new Color(17, 24, 39), darkInk = new Color(243, 244, 246);        // text
-            Color soft = new Color(55, 65, 81), darkSoft = new Color(209, 213, 219);      // muted text
-            Color line = new Color(229, 231, 235), darkLine = new Color(55, 65, 81);      // borders and tracks
-            Color accent = new Color(37, 99, 235), darkAccent = new Color(96, 165, 250);
-            Color face = new Color(31, 41, 55), white = new Color(255, 255, 255);
+            Color ink = new Color(36, 36, 36), darkInk = new Color(245, 245, 245);        // text
+            Color soft = new Color(66, 66, 66), darkSoft = new Color(214, 214, 214);      // muted text
+            Color line = new Color(224, 224, 224), darkLine = new Color(61, 61, 61);      // borders and tracks
+            Color accent = new Color(15, 108, 189), darkAccent = new Color(71, 158, 245);
+            Color face = new Color(41, 41, 41), white = new Color(255, 255, 255);
 
             var button = e as Button;
             if (button != null) yield return Of("Style", () => button.Style, v => button.Style = v, ControlStyle.Light, t => t.Control());
@@ -348,7 +348,7 @@ namespace AtlasPlot
             var toasts = e as Toasts;
             if (toasts != null) yield return Of("Style", () => toasts.Style, v => toasts.Style = v, ToastStyle.Light, t => t.Styled(t.IsDark ? ToastStyle.Dark() : ToastStyle.Light()));
             var tips = e as Tooltips;
-            if (tips != null) yield return Of("Style", () => tips.Style, v => tips.Style = v, TooltipStyle.Dark, t => t.IsDark ? TooltipStyle.Light() : TooltipStyle.Dark());
+            if (tips != null) yield return Of("Style", () => tips.Style, v => tips.Style = v, TooltipStyle.Light, t => t.Styled(t.IsDark ? TooltipStyle.Dark() : TooltipStyle.Light()));
 
             var label = e as TextBlock;
             if (label != null) yield return Ink("TextColor", () => label.Foreground, v => label.Foreground = v, soft, darkSoft);
@@ -358,30 +358,30 @@ namespace AtlasPlot
                 yield return Ink("TrackColor", () => knob.TrackColor, v => knob.TrackColor = v, line, darkLine);
                 yield return Ink("FillColor", () => knob.FillColor, v => knob.FillColor = v, accent, accent);
                 yield return Ink("KnobColor", () => knob.KnobColor, v => knob.KnobColor = v, white, face);
-                yield return Ink("TextColor", () => knob.TextColor, v => knob.TextColor = v, face, darkInk);
+                yield return Ink("TextColor", () => knob.TextColor, v => knob.TextColor = v, ink, darkInk);
             }
             var gauge = e as Gauge;
             if (gauge != null)
             {
                 yield return Ink("TrackColor", () => gauge.TrackColor, v => gauge.TrackColor = v, line, darkLine);
                 yield return Ink("TextColor", () => gauge.TextColor, v => gauge.TextColor = v, soft, darkSoft);
-                yield return Ink("NeedleColor", () => gauge.NeedleColor, v => gauge.NeedleColor = v, face, darkInk);
+                yield return Ink("NeedleColor", () => gauge.NeedleColor, v => gauge.NeedleColor = v, ink, darkInk);
             }
             var chips = e as ChipGroup;
             if (chips != null)
             {
-                yield return Ink("FillColor", () => chips.FillColor, v => chips.FillColor = v, new Color(243, 244, 246), darkLine);
+                yield return Ink("FillColor", () => chips.FillColor, v => chips.FillColor = v, new Color(245, 245, 245), darkLine);
                 yield return Ink("TextColor", () => chips.TextColor, v => chips.TextColor = v, soft, darkSoft);
                 yield return Ink("BorderColor", () => chips.BorderColor, v => chips.BorderColor = v, line, darkLine);
-                yield return Ink("SelectedFillColor", () => chips.SelectedFillColor, v => chips.SelectedFillColor = v, new Color(219, 234, 254), new Color(30, 58, 138));
-                yield return Ink("SelectedTextColor", () => chips.SelectedTextColor, v => chips.SelectedTextColor = v, new Color(30, 64, 175), white);
-                yield return Ink("SelectedBorderColor", () => chips.SelectedBorderColor, v => chips.SelectedBorderColor = v, new Color(147, 197, 253), new Color(59, 130, 246));
+                yield return Ink("SelectedFillColor", () => chips.SelectedFillColor, v => chips.SelectedFillColor = v, new Color(207, 228, 250), new Color(14, 71, 117));
+                yield return Ink("SelectedTextColor", () => chips.SelectedTextColor, v => chips.SelectedTextColor = v, new Color(17, 94, 163), white);
+                yield return Ink("SelectedBorderColor", () => chips.SelectedBorderColor, v => chips.SelectedBorderColor = v, new Color(180, 214, 250), new Color(17, 94, 163));
             }
             var status = e as StatusBar;
             if (status != null)
             {
-                yield return Ink("FillColor", () => status.Background, v => status.Background = v, new Color(249, 250, 251), ink);
-                yield return Ink("TextColor", () => status.Foreground, v => status.Foreground = v, new Color(75, 85, 99), darkSoft);
+                yield return Ink("FillColor", () => status.Background, v => status.Background = v, new Color(245, 245, 245), new Color(31, 31, 31));
+                yield return Ink("TextColor", () => status.Foreground, v => status.Foreground = v, new Color(66, 66, 66), darkSoft);
                 yield return Ink("LineColor", () => status.BorderBrush, v => status.BorderBrush = v, line, darkLine);
             }
             var pad = e as NavigationPad;
@@ -390,14 +390,14 @@ namespace AtlasPlot
                 yield return Ink("FillColor", () => pad.FillColor, v => pad.FillColor = v, white.WithAlpha((byte)220), face.WithAlpha((byte)220));
                 yield return Ink("InkColor", () => pad.InkColor, v => pad.InkColor = v, soft, darkSoft);
                 yield return Ink("KnobColor", () => pad.KnobColor, v => pad.KnobColor = v, accent, accent);
-                yield return Ink("BorderColor", () => pad.BorderColor, v => pad.BorderColor = v, new Color(209, 213, 219), darkLine);
+                yield return Ink("BorderColor", () => pad.BorderColor, v => pad.BorderColor = v, new Color(209, 209, 209), darkLine);
             }
             var cube = e as ViewCube;
             if (cube != null)
             {
-                yield return Ink("FaceColor", () => cube.FaceColor, v => cube.FaceColor = v, new Color(243, 244, 246), darkLine);
-                yield return Ink("EdgeColor", () => cube.EdgeColor, v => cube.EdgeColor = v, new Color(75, 85, 99), darkSoft);
-                yield return Ink("InnerEdgeColor", () => cube.InnerEdgeColor, v => cube.InnerEdgeColor = v, new Color(75, 85, 99, 110), darkSoft.WithAlpha((byte)110));
+                yield return Ink("FaceColor", () => cube.FaceColor, v => cube.FaceColor = v, new Color(245, 245, 245), darkLine);
+                yield return Ink("EdgeColor", () => cube.EdgeColor, v => cube.EdgeColor = v, new Color(66, 66, 66), darkSoft);
+                yield return Ink("InnerEdgeColor", () => cube.InnerEdgeColor, v => cube.InnerEdgeColor = v, new Color(66, 66, 66, 110), darkSoft.WithAlpha((byte)110));
             }
             var colors = e as ColorRangeBar;
             if (colors != null) yield return Ink("InkColor", () => colors.InkColor, v => colors.InkColor = v, soft, darkSoft);

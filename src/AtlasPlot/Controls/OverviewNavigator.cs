@@ -37,10 +37,10 @@ namespace AtlasPlot.Controls
         public Axes2D Overview { get; private set; }
         /// <summary>The shade over what is outside the range.</summary>
         public Color ShadeColor { get { return shadeColor; } set { SetProperty(ref shadeColor, value); } }
-        private Color shadeColor = new Color(17, 24, 39, 70);
+        private Color shadeColor = new Color(36, 36, 36, 70);
         /// <summary>The window's border and handles.</summary>
         public Color WindowColor { get { return windowColor; } set { SetProperty(ref windowColor, value); } }
-        private Color windowColor = new Color(37, 99, 235);
+        private Color windowColor = new Color(15, 108, 189);
         /// <summary>The narrowest range, as a fraction of the overview's X range.</summary>
         public double MinimumFraction { get { return minimumFraction; } set { SetProperty(ref minimumFraction, value); } }
         private double minimumFraction = 0.01;

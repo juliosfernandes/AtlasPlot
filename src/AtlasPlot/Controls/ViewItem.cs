@@ -227,13 +227,13 @@ namespace AtlasPlot.Controls
         /// <summary>Background.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Border (transparent: none).</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Border width.</summary>
         public float BorderWidth { get; set; } = 1;
         /// <summary>Corner radius of the box.</summary>
-        public float CornerRadius { get; set; } = 10;
+        public float CornerRadius { get; set; } = 4;
         /// <summary>Corner radius of the highlight of a row.</summary>
-        public float RowCornerRadius { get; set; } = 6;
+        public float RowCornerRadius { get; set; } = 4;
         /// <summary>Height of a row.</summary>
         public float RowHeight { get; set; } = 28;
         /// <summary>Space between the box's edge and the rows.</summary>
@@ -249,37 +249,37 @@ namespace AtlasPlot.Controls
         /// <summary>Text size, in pixels.</summary>
         public float FontSize { get; set; } = 13;
         /// <summary>Text of the first column.</summary>
-        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Text of the other columns.</summary>
-        public Color SecondaryTextColor { get; set; } = new Color(107, 114, 128);
+        public Color SecondaryTextColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Text of a disabled item.</summary>
-        public Color DisabledTextColor { get; set; } = new Color(176, 181, 189);
+        public Color DisabledTextColor { get; set; } = new Color(189, 189, 189);
         /// <summary>Highlight of the row under the mouse.</summary>
-        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
+        public Color HoverFillColor { get; set; } = new Color(245, 245, 245);
         /// <summary>Highlight of a selected row.</summary>
-        public Color SelectedFillColor { get; set; } = new Color(219, 234, 254);
+        public Color SelectedFillColor { get; set; } = new Color(207, 228, 250);
         /// <summary>Text of a selected row.</summary>
-        public Color SelectedTextColor { get; set; } = new Color(30, 64, 175);
+        public Color SelectedTextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Check boxes when checked.</summary>
-        public Color CheckColor { get; set; } = new Color(37, 99, 235);
+        public Color CheckColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Border of an empty check box.</summary>
-        public Color CheckBorderColor { get; set; } = new Color(156, 163, 175);
+        public Color CheckBorderColor { get; set; } = new Color(97, 97, 97);
         /// <summary>The tree's expand arrows, or its + and − boxes (<see cref="TreeView.ExpanderKind"/>).</summary>
-        public Color ExpanderColor { get; set; } = new Color(107, 114, 128);
+        public Color ExpanderColor { get; set; } = new Color(97, 97, 97);
         /// <summary>The lines that join the nodes of a tree (<see cref="TreeView.ShowLines"/>).</summary>
-        public Color TreeLineColor { get; set; } = new Color(176, 181, 189);
+        public Color TreeLineColor { get; set; } = new Color(189, 189, 189);
         /// <summary>Background of the column headers.</summary>
-        public Color HeaderFillColor { get; set; } = new Color(249, 250, 251);
+        public Color HeaderFillColor { get; set; } = new Color(250, 250, 250);
         /// <summary>Text of the column headers.</summary>
-        public Color HeaderTextColor { get; set; } = new Color(75, 85, 99);
+        public Color HeaderTextColor { get; set; } = new Color(66, 66, 66);
         /// <summary>The short lines between two column headers (transparent: none).</summary>
-        public Color HeaderSeparatorColor { get; set; } = new Color(209, 213, 219);
+        public Color HeaderSeparatorColor { get; set; } = new Color(209, 209, 209);
         /// <summary>Lines between rows (transparent: none).</summary>
         public Color GridLineColor { get; set; } = ScottPlot.Colors.Transparent;
         /// <summary>The scroll bar's thumb.</summary>
         public Color ScrollbarColor { get; set; } = new Color(0, 0, 0, 70);
         /// <summary>Shadow under the box (transparent: none).</summary>
-        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 25);
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 0);
         /// <summary>Blur of the shadow.</summary>
         public float ShadowBlur { get; set; } = 10;
         /// <summary>Frosted glass: blur of what lies below (0: none), with a translucent <see cref="FillColor"/>.</summary>
@@ -296,13 +296,13 @@ namespace AtlasPlot.Controls
         {
             return new ListStyle
             {
-                FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TextColor = new Color(243, 244, 246),
-                SecondaryTextColor = new Color(156, 163, 175), DisabledTextColor = new Color(107, 114, 128),
-                HoverFillColor = new Color(55, 65, 81), SelectedFillColor = new Color(30, 58, 138), SelectedTextColor = new Color(255, 255, 255),
-                CheckColor = new Color(96, 165, 250), CheckBorderColor = new Color(107, 114, 128), ExpanderColor = new Color(156, 163, 175),
-                TreeLineColor = new Color(107, 114, 128),
-                HeaderFillColor = new Color(17, 24, 39), HeaderTextColor = new Color(209, 213, 219), ScrollbarColor = new Color(255, 255, 255, 80),
-                HeaderSeparatorColor = new Color(75, 85, 99), ShadowColor = new Color(0, 0, 0, 80),
+                FillColor = new Color(41, 41, 41), BorderColor = new Color(61, 61, 61), TextColor = new Color(245, 245, 245),
+                SecondaryTextColor = new Color(173, 173, 173), DisabledTextColor = new Color(92, 92, 92),
+                HoverFillColor = new Color(61, 61, 61), SelectedFillColor = new Color(14, 71, 117), SelectedTextColor = new Color(255, 255, 255),
+                CheckColor = new Color(71, 158, 245), CheckBorderColor = new Color(92, 92, 92), ExpanderColor = new Color(173, 173, 173),
+                TreeLineColor = new Color(92, 92, 92),
+                HeaderFillColor = new Color(31, 31, 31), HeaderTextColor = new Color(214, 214, 214), ScrollbarColor = new Color(255, 255, 255, 80),
+                HeaderSeparatorColor = new Color(102, 102, 102), ShadowColor = new Color(0, 0, 0, 80),
             };
         }
 
@@ -312,7 +312,7 @@ namespace AtlasPlot.Controls
             return new ListStyle
             {
                 FillColor = new Color(255, 255, 255, 140), BorderColor = new Color(255, 255, 255, 200), BackdropBlur = 14,
-                HoverFillColor = new Color(0, 0, 0, 20), SelectedFillColor = new Color(37, 99, 235, 50), HeaderFillColor = new Color(255, 255, 255, 90),
+                HoverFillColor = new Color(0, 0, 0, 20), SelectedFillColor = new Color(15, 108, 189, 50), HeaderFillColor = new Color(255, 255, 255, 90),
                 HeaderSeparatorColor = new Color(0, 0, 0, 40), TreeLineColor = new Color(0, 0, 0, 90),
             };
         }
@@ -321,10 +321,10 @@ namespace AtlasPlot.Controls
         public static ListStyle FrostedDark()
         {
             ListStyle s = Dark();
-            s.FillColor = new Color(17, 24, 39, 150);
+            s.FillColor = new Color(31, 31, 31, 150);
             s.BorderColor = new Color(255, 255, 255, 40);
             s.HoverFillColor = new Color(255, 255, 255, 30);
-            s.SelectedFillColor = new Color(96, 165, 250, 70);
+            s.SelectedFillColor = new Color(71, 158, 245, 70);
             s.HeaderFillColor = new Color(0, 0, 0, 60);
             s.HeaderSeparatorColor = new Color(255, 255, 255, 50);
             s.TreeLineColor = new Color(255, 255, 255, 100);

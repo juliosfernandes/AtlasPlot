@@ -40,6 +40,7 @@ namespace AtlasPlot.Controls
             Style = PanelStyle.Light();
             Style.ShadowBlur = 30;
             Style.ShadowColor = new Color(0, 0, 0, 70);
+            Style.CornerRadius = 8;
             LooksDefault();
         }
 
@@ -55,7 +56,7 @@ namespace AtlasPlot.Controls
         public string Result { get; private set; }
         /// <summary>How dark the figure gets behind it.</summary>
         public Color BackdropColor { get { return backdropColor; } set { SetProperty(ref backdropColor, value); } }
-        private Color backdropColor = new Color(17, 24, 39, 110);
+        private Color backdropColor = new Color(0, 0, 0, 102);
         /// <summary>The look of the default button.</summary>
         public ControlStyle DefaultButtonStyle { get { return defaultButtonStyle; } set { SetProperty(ref defaultButtonStyle, value); SetByHand("DefaultButtonStyle"); } }
         private ControlStyle defaultButtonStyle = ControlStyle.Accent();

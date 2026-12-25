@@ -80,7 +80,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The color of the thumb.</summary>
         public virtual Color Background { get { return background; } set { SetProperty(ref background, value); } }
-        private Color background = new Color(209, 213, 219);
+        private Color background = new Color(209, 209, 209);
 
         /// <summary>True while the mouse drags it.</summary>
         public bool IsDragging { get; private set; }
@@ -228,7 +228,7 @@ namespace AtlasPlot.Controls
     public class SplitterStyle
     {
         /// <summary>The line.</summary>
-        public Color LineColor { get; set; } = new Color(209, 213, 219);
+        public Color LineColor { get; set; } = new Color(209, 209, 209);
 
         /// <summary>The line under the mouse; null: darker than <see cref="LineColor"/>.</summary>
         public Color? HoverLineColor { get; set; }
@@ -273,7 +273,7 @@ namespace AtlasPlot.Controls
         public int GripCount { get; set; } = 3;
 
         /// <summary>The line that shows where it goes, with <see cref="GridSplitter.ShowsPreview"/>.</summary>
-        public Color PreviewColor { get; set; } = new Color(37, 99, 235, 150);
+        public Color PreviewColor { get; set; } = new Color(15, 108, 189, 150);
 
         /// <summary>A copy, to change without touching this one.</summary>
         public SplitterStyle Clone() { return (SplitterStyle)MemberwiseClone(); }
@@ -286,21 +286,21 @@ namespace AtlasPlot.Controls
         {
             return new SplitterStyle
             {
-                LineColor = new Color(55, 65, 81),
-                HoverLineColor = new Color(75, 85, 99),
-                DragLineColor = new Color(107, 114, 128),
-                GripColor = new Color(156, 163, 175),
-                PreviewColor = new Color(96, 165, 250, 150),
+                LineColor = new Color(61, 61, 61),
+                HoverLineColor = new Color(102, 102, 102),
+                DragLineColor = new Color(92, 92, 92),
+                GripColor = new Color(173, 173, 173),
+                PreviewColor = new Color(71, 158, 245, 150),
             };
         }
 
         /// <summary>A line one pixel thick with no grip, that gets thicker and blue under the mouse.</summary>
         public static SplitterStyle Thin(Color? line = null, Color? hover = null)
         {
-            Color over = hover ?? new Color(37, 99, 235);
+            Color over = hover ?? new Color(15, 108, 189);
             return new SplitterStyle
             {
-                LineColor = line ?? new Color(209, 213, 219), HoverLineColor = over, DragLineColor = over,
+                LineColor = line ?? new Color(209, 209, 209), HoverLineColor = over, DragLineColor = over,
                 LineThickness = 1, HoverLineThickness = 3, Grip = SplitterGrip.None,
             };
         }

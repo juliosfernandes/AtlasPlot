@@ -25,6 +25,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- The controls look as those of Microsoft Office (Fluent 2) by default, light and dark: `Light()` and `Dark()` of every style and
+  `Theme` have its colors, corners and spacing. The switch is `ToggleStyle.Fluent`, the slider `SliderStyle.Fluent`, a tooltip
+  is light, the tabs of a ribbon are underlined (`RibbonStyle.UnderlinesTab`), and text fields have a line along their bottom
+  (`ControlStyle.FieldLineColor`). `ToggleStyle.Ios`, `SliderStyle.Modern`, `SegmentedStyle.Ios` and `RibbonStyle.Office` are still there.
+- `NumericUpDown` has its arrows one over the other at the right, in place of − and + at the sides.
+- A ribbon is 12 pixels taller: one placed in a rectangle of its own takes its height from `ribbon.DesiredSize.Height`.
 - Saving a figure with a size below 1 throws an `ArgumentOutOfRangeException`, and one too large for Skia an
   `ArgumentException`, which say so.
 - Elements and children of panels may be added and removed on another thread while the figure is drawn.

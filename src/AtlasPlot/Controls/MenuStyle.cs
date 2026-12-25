@@ -10,9 +10,9 @@ namespace AtlasPlot.Controls
     public class MenuStyle
     {
         /// <summary>Corner radius of the panel, in pixels.</summary>
-        public float CornerRadius { get; set; } = 10;
+        public float CornerRadius { get; set; } = 6;
         /// <summary>Corner radius of the highlight under the mouse.</summary>
-        public float ItemCornerRadius { get; set; } = 6;
+        public float ItemCornerRadius { get; set; } = 4;
         /// <summary>Height of an item.</summary>
         public float ItemHeight { get; set; } = 30;
         /// <summary>Height taken by a separator.</summary>
@@ -20,7 +20,7 @@ namespace AtlasPlot.Controls
         /// <summary>Space between an item's edge and its text.</summary>
         public float PaddingX { get; set; } = 12;
         /// <summary>Space between the panel's edge and its items.</summary>
-        public float Inset { get; set; } = 5;
+        public float Inset { get; set; } = 4;
         /// <summary>The narrowest panel.</summary>
         public float MinWidth { get; set; } = 180;
         /// <summary>Font family (null: the default font).</summary>
@@ -30,27 +30,27 @@ namespace AtlasPlot.Controls
         /// <summary>Background of the panel.</summary>
         public Color FillColor { get; set; } = new Color(255, 255, 255);
         /// <summary>Border of the panel.</summary>
-        public Color BorderColor { get; set; } = new Color(229, 231, 235);
+        public Color BorderColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Border width (0: none).</summary>
         public float BorderWidth { get; set; } = 1;
         /// <summary>Text of an item.</summary>
-        public Color TextColor { get; set; } = new Color(17, 24, 39);
+        public Color TextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Text of a disabled item.</summary>
-        public Color DisabledTextColor { get; set; } = new Color(156, 163, 175);
+        public Color DisabledTextColor { get; set; } = new Color(189, 189, 189);
         /// <summary>Text of the shortcuts and the submenu arrow.</summary>
-        public Color ShortcutColor { get; set; } = new Color(107, 114, 128);
+        public Color ShortcutColor { get; set; } = new Color(97, 97, 97);
         /// <summary>Highlight of the item under the mouse.</summary>
-        public Color HoverFillColor { get; set; } = new Color(243, 244, 246);
+        public Color HoverFillColor { get; set; } = new Color(245, 245, 245);
         /// <summary>Text of the item under the mouse.</summary>
-        public Color HoverTextColor { get; set; } = new Color(17, 24, 39);
+        public Color HoverTextColor { get; set; } = new Color(36, 36, 36);
         /// <summary>Separator lines.</summary>
-        public Color SeparatorColor { get; set; } = new Color(229, 231, 235);
+        public Color SeparatorColor { get; set; } = new Color(224, 224, 224);
         /// <summary>Check marks.</summary>
-        public Color CheckColor { get; set; } = new Color(37, 99, 235);
+        public Color CheckColor { get; set; } = new Color(15, 108, 189);
         /// <summary>Shadow under the panel (transparent: none).</summary>
-        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 45);
+        public Color ShadowColor { get; set; } = new Color(0, 0, 0, 40);
         /// <summary>Blur of the shadow, in pixels.</summary>
-        public float ShadowBlur { get; set; } = 18;
+        public float ShadowBlur { get; set; } = 16;
         /// <summary>How far down the shadow falls.</summary>
         public float ShadowOffsetY { get; set; } = 5;
 
@@ -71,10 +71,10 @@ namespace AtlasPlot.Controls
         {
             return new MenuStyle
             {
-                FillColor = new Color(31, 41, 55), BorderColor = new Color(55, 65, 81), TextColor = new Color(243, 244, 246),
-                DisabledTextColor = new Color(107, 114, 128), ShortcutColor = new Color(156, 163, 175),
-                HoverFillColor = new Color(55, 65, 81), HoverTextColor = new Color(255, 255, 255),
-                SeparatorColor = new Color(55, 65, 81), CheckColor = new Color(96, 165, 250), ShadowColor = new Color(0, 0, 0, 90),
+                FillColor = new Color(41, 41, 41), BorderColor = new Color(61, 61, 61), TextColor = new Color(245, 245, 245),
+                DisabledTextColor = new Color(92, 92, 92), ShortcutColor = new Color(173, 173, 173),
+                HoverFillColor = new Color(61, 61, 61), HoverTextColor = new Color(255, 255, 255),
+                SeparatorColor = new Color(61, 61, 61), CheckColor = new Color(71, 158, 245), ShadowColor = new Color(0, 0, 0, 90),
             };
         }
 
@@ -92,7 +92,7 @@ namespace AtlasPlot.Controls
         public static MenuStyle FrostedDark()
         {
             MenuStyle s = Dark();
-            s.FillColor = new Color(17, 24, 39, 160);
+            s.FillColor = new Color(31, 31, 31, 160);
             s.BorderColor = new Color(255, 255, 255, 40);
             s.HoverFillColor = new Color(255, 255, 255, 36);
             s.SeparatorColor = new Color(255, 255, 255, 40);
@@ -103,7 +103,7 @@ namespace AtlasPlot.Controls
         /// <summary>White panel whose highlight is filled with <paramref name="color"/> (default blue) and white text.</summary>
         public static MenuStyle Accent(Color? color = null)
         {
-            Color c = color ?? new Color(37, 99, 235);
+            Color c = color ?? new Color(15, 108, 189);
             return new MenuStyle { HoverFillColor = c, HoverTextColor = new Color(255, 255, 255), CheckColor = c };
         }
     }

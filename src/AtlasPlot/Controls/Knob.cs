@@ -64,16 +64,16 @@ namespace AtlasPlot.Controls
         private float dragDistance = 200;
         /// <summary>The arc's track.</summary>
         public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); SetByHand("TrackColor"); } }
-        private Color trackColor = new Color(229, 231, 235);
+        private Color trackColor = new Color(224, 224, 224);
         /// <summary>The arc up to the value.</summary>
         public Color FillColor { get { return fillColor; } set { SetProperty(ref fillColor, value); SetByHand("FillColor"); } }
-        private Color fillColor = new Color(37, 99, 235);
+        private Color fillColor = new Color(15, 108, 189);
         /// <summary>The knob's face.</summary>
         public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); SetByHand("KnobColor"); } }
         private Color knobColor = new Color(255, 255, 255);
         /// <summary>Text and the knob's mark.</summary>
         public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
-        private Color textColor = new Color(31, 41, 55);
+        private Color textColor = new Color(36, 36, 36);
         /// <summary>Thickness of the arc.</summary>
         public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
         private float thickness = 6;
@@ -245,13 +245,13 @@ namespace AtlasPlot.Controls
         private bool showNeedle = true;
         /// <summary>The dial's track.</summary>
         public Color TrackColor { get { return trackColor; } set { SetProperty(ref trackColor, value); SetByHand("TrackColor"); } }
-        private Color trackColor = new Color(229, 231, 235);
+        private Color trackColor = new Color(224, 224, 224);
         /// <summary>The needle, or the filled arc.</summary>
         public Color NeedleColor { get { return needleColor; } set { SetProperty(ref needleColor, value); SetByHand("NeedleColor"); } }
-        private Color needleColor = new Color(31, 41, 55);
+        private Color needleColor = new Color(36, 36, 36);
         /// <summary>Text and ticks.</summary>
         public Color TextColor { get { return textColor; } set { SetProperty(ref textColor, value); SetByHand("TextColor"); } }
-        private Color textColor = new Color(55, 65, 81);
+        private Color textColor = new Color(66, 66, 66);
         /// <summary>Thickness of the arc.</summary>
         public float Thickness { get { return thickness; } set { SetProperty(ref thickness, value); } }
         private float thickness = 12;

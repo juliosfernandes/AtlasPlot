@@ -1626,7 +1626,7 @@ namespace AtlasPlot.Controls
 
             if (popup != PopupKind.None && a.Popup.Width > 0)
             {
-                var shape = new SKRoundRect(a.Popup, 3);
+                var shape = new SKRoundRect(a.Popup, s.UnderlinesTab ? 6 : 3);
                 ControlPainter.DrawShadow(canvas, shape, s.ShadowColor, 10, 3);
                 using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRoundRect(shape, fill);
                 using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1)) canvas.DrawRoundRect(shape, line);
@@ -1681,9 +1681,17 @@ namespace AtlasPlot.Controls
             float edge = up ? tabTop : tabBottom;   // the edge between the tabs and the body
 
             using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(row, fill);
-            if (!isMinimized)
+            bool card = s.UnderlinesTab;
+            if (!isMinimized && card)
+            {
+                using (SKPaint fill = ControlPainter.Fill(s.TabRowColor)) canvas.DrawRect(a.Body, fill);
+                var sheet = new SKRoundRect(new SKRect(a.Body.Left + 3.5f, a.Body.Top + 0.5f, a.Body.Right - 3.5f, a.Body.Bottom - 3.5f), 6);
+                using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRoundRect(sheet, fill);
+                using (SKPaint line = ControlPainter.Stroke(s.SeparatorColor, 1)) canvas.DrawRoundRect(sheet, line);
+            }
+            else if (!isMinimized)
                 using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(a.Body, fill);
-            using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
+            if (!card) using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
             {
                 canvas.DrawLine(row.Left, up ? edge - 0.5f : edge + 0.5f, row.Right, up ? edge - 0.5f : edge + 0.5f, line);
                 if (!isMinimized)
@@ -1696,9 +1704,11 @@ namespace AtlasPlot.Controls
             if (ApplicationMenu.Count > 0)
             {
                 bool over = live && hover.Kind == HitKind.File;
-                using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
-                    canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
-                using (SKPaint text = TextPaint(s.AccentTextColor, 0, SKTextAlign.Center))
+                if (!card)
+                    using (SKPaint fill = ControlPainter.Fill(over ? Lighten(s.AccentColor) : s.AccentColor))
+                        canvas.DrawRoundRect(new SKRoundRect(a.File, s.CornerRadius), fill);
+                else if (over) Highlight(canvas, a.File, s.HoverColor);
+                using (SKPaint text = TextPaint(card ? s.TabTextColor : s.AccentTextColor, 0, SKTextAlign.Center))
                     ControlPainter.DrawTextMiddle(canvas, ApplicationMenuText, a.File.MidX, a.File.MidY, text);
             }
             RibbonTab selected = ShownSelectedTab();
@@ -1713,7 +1723,17 @@ namespace AtlasPlot.Controls
                 if (tab.Contextual != null)
                     using (SKPaint band = ControlPainter.Fill(tab.Contextual.Color.WithAlpha((byte)40)))
                         canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom + 2) : new SKRect(tr.Left, tr.Top - 2, tr.Right, edge), band);
-                if (isSelected)
+                bool overTab = live && hover.Kind == HitKind.Tab && hover.Target == tab;
+                if (card)
+                {
+                    // a line under the text: the chosen tab in the accent (or its own color), the one under the mouse in gray
+                    Color mark = tab.Contextual != null ? tab.Contextual.Color : s.AccentColor;
+                    float y = up ? tr.Top + 4 : tr.Bottom - 6, inset = Math.Min(9, tr.Width / 4);
+                    if (isSelected || overTab)
+                        using (SKPaint bar = ControlPainter.Fill(isSelected ? mark : s.TabTextColor.WithAlpha((byte)80)))
+                            canvas.DrawRoundRect(new SKRect(tr.Left + inset, y, tr.Right - inset, y + 2.5f), 1.25f, 1.25f, bar);
+                }
+                else if (isSelected)
                 {
                     using (SKPaint fill = ControlPainter.Fill(s.BodyColor)) canvas.DrawRect(joined, fill);
                     using (SKPaint line = ControlPainter.Stroke(s.BorderColor, 1))
@@ -1727,7 +1747,7 @@ namespace AtlasPlot.Controls
                         canvas.DrawPath(path, line);
                     }
                 }
-                else if (live && hover.Kind == HitKind.Tab && hover.Target == tab)
+                else if (overTab)
                     using (SKPaint fill = ControlPainter.Fill(s.HoverColor.WithAlpha((byte)110)))
                         canvas.DrawRect(up ? new SKRect(tr.Left, edge, tr.Right, tr.Bottom) : new SKRect(tr.Left, tr.Top, tr.Right, edge), fill);
                 if (tab.Contextual != null)
@@ -2039,7 +2059,7 @@ namespace AtlasPlot.Controls
                 if (down) Highlight(canvas, br, s.PressedColor);
                 else if (isChecked) Highlight(canvas, br, over ? s.PressedColor : s.CheckedColor);
                 else if (over) Highlight(canvas, br, s.HoverColor);
-                if (isChecked)
+                if (isChecked && !s.UnderlinesTab)
                     using (SKPaint line = ControlPainter.Stroke(s.AccentColor.WithAlpha((byte)150), 1))
                         canvas.DrawRoundRect(new SKRoundRect(Inset(br, 0.5f), s.CornerRadius), line);
                 if (over && button != null && button.Kind == RibbonButtonKind.Split)

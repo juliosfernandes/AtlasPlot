@@ -96,11 +96,11 @@ namespace AtlasPlot.Controls
 
         /// <summary>The icons.</summary>
         public Color IconColor { get { return iconColor; } set { SetProperty(ref iconColor, value); } }
-        private Color iconColor = new Color(55, 65, 81);
+        private Color iconColor = new Color(66, 66, 66);
 
         /// <summary>A mode that is on: its button's fill (its icon is <see cref="ActiveIconColor"/>).</summary>
         public Color ActiveColor { get { return activeColor; } set { SetProperty(ref activeColor, value); } }
-        private Color activeColor = new Color(37, 99, 235);
+        private Color activeColor = new Color(15, 108, 189);
 
         /// <summary>The icon of a mode that is on.</summary>
         public Color ActiveIconColor { get { return activeIconColor; } set { SetProperty(ref activeIconColor, value); } }

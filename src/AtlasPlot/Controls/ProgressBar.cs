@@ -22,15 +22,15 @@ namespace AtlasPlot.Controls
         /// <summary>Bar or ring.</summary>
         public ProgressKind Kind { get; set; } = ProgressKind.Bar;
         /// <summary>Thickness of the bar or the ring, in pixels.</summary>
-        public float Thickness { get; set; } = 6;
+        public float Thickness { get; set; } = 4;
         /// <summary>The part still to go.</summary>
-        public Color TrackColor { get; set; } = new Color(229, 231, 235);
+        public Color TrackColor { get; set; } = new Color(224, 224, 224);
         /// <summary>The part done.</summary>
-        public Color FillColor { get; set; } = new Color(37, 99, 235);
+        public Color FillColor { get; set; } = new Color(15, 108, 189);
         /// <summary>A second color the fill fades to along the bar (null: one color).</summary>
         public Color? FillEndColor { get; set; }
         /// <summary>The label and the percentage.</summary>
-        public Color TextColor { get; set; } = new Color(55, 65, 81);
+        public Color TextColor { get; set; } = new Color(66, 66, 66);
         /// <summary>Font family (null: the default font).</summary>
         public string FontName { get; set; }
         /// <summary>Text size, in pixels.</summary>
@@ -40,18 +40,18 @@ namespace AtlasPlot.Controls
         public ProgressStyle Clone() { return (ProgressStyle)MemberwiseClone(); }
 
         /// <summary>A gray track filled with <paramref name="color"/> (default blue).</summary>
-        public static ProgressStyle Light(Color? color = null) { return new ProgressStyle { FillColor = color ?? new Color(37, 99, 235) }; }
+        public static ProgressStyle Light(Color? color = null) { return new ProgressStyle { FillColor = color ?? new Color(15, 108, 189) }; }
 
         /// <summary>For dark backgrounds.</summary>
         public static ProgressStyle Dark(Color? color = null)
         {
-            return new ProgressStyle { TrackColor = new Color(55, 65, 81), FillColor = color ?? new Color(96, 165, 250), TextColor = new Color(209, 213, 219) };
+            return new ProgressStyle { TrackColor = new Color(61, 61, 61), FillColor = color ?? new Color(71, 158, 245), TextColor = new Color(214, 214, 214) };
         }
 
         /// <summary>A ring, <paramref name="thickness"/> pixels thick.</summary>
         public static ProgressStyle Ring(Color? color = null, float thickness = 5)
         {
-            return new ProgressStyle { Kind = ProgressKind.Ring, Thickness = thickness, FillColor = color ?? new Color(37, 99, 235) };
+            return new ProgressStyle { Kind = ProgressKind.Ring, Thickness = thickness, FillColor = color ?? new Color(15, 108, 189) };
         }
     }
 

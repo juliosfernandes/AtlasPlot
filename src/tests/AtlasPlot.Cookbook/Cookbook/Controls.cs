@@ -206,7 +206,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Content = root;
         }
 
-        [Recipe("Sliders", "A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Modern, Material, Minimal and Bar (with IsSnapToTickEnabled and ticks), and a vertical one. The frequency slider is being dragged.")]
+        [Recipe("Sliders", "A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Fluent (the default), Modern, Material, Minimal and Bar (with IsSnapToTickEnabled and ticks), and a vertical one. The frequency slider is being dragged.")]
         public static void Sliders(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.86, 0.56));
@@ -492,7 +492,7 @@ namespace AtlasPlot.Cookbook.Pages
             for (int i = 0; i < 10000; i++)
                 list.Add((i + 1).ToString(), "sample " + (i + 1), (random.NextDouble() * 1000).ToString("0.00"));   // Text, then the Values of the other columns
             figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.92));
-            figure.Background = new Color(17, 24, 39);
+            figure.Background = Theme.Dark().Background;
 
             var input = figure.Input;
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
@@ -846,7 +846,7 @@ namespace AtlasPlot.Cookbook.Pages
             Tooltips tips = figure.Tooltips();
             tips.Delay = 0;   // at once in the picture; half a second by default
             tips.Set(range, "The X limits: drag a thumb, or the part between them");
-            tips.Set(frequency, "Frequency of the wave: −/+, the wheel, the arrow keys, or drag sideways");
+            tips.Set(frequency, "Frequency of the wave: the arrows, the wheel, the arrow keys, or drag sideways");
             tips.Providers.Add(p =>
             {
                 if (!axes.LastRect.Contains(p)) return null;
@@ -960,7 +960,7 @@ namespace AtlasPlot.Cookbook.Pages
         [Recipe("A dark theme and tooltips", "figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.")]
         public static void DarkTheme(Figure figure)
         {
-            figure.Background = new Color(17, 24, 39);
+            figure.Background = Theme.Dark().Background;
             var table = new TableLayout(new[] { TableSize.Auto, TableSize.Pixels(240) }, Enumerable.Repeat(TableSize.Auto, 7).ToArray()) { Padding = 16, RowSpacing = 10 };
             string[] labels = { "Grid", "Width", "Mode", "Color", "Name", "Units", "Export" };
             FigureElement[] controls =

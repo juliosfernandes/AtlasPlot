@@ -94,10 +94,10 @@ namespace AtlasPlot.Controls
         public override void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
             ControlState state = ControlPainter.StateOf(IsEnabled, IsPressed || IsDropDownOpen, IsPointerOver && !options.Vector);
-            ControlPainter.Draw(canvas, rect, Style, state, null);
+            ControlPainter.DrawField(canvas, rect, Style, state);
             string text = SelectedItem ?? PlaceholderText;
             Color color = !IsEnabled || SelectedItem == null ? Style.DisabledTextColor : Style.TextColor;
-            float midY = (rect.Top + rect.Bottom) / 2 + (state == ControlState.Pressed ? 0.5f : 0);
+            float midY = (rect.Top + rect.Bottom) / 2;
             using (SKPaint paint = ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, color))
             {
                 canvas.Save();
@@ -106,7 +106,7 @@ namespace AtlasPlot.Controls
                 canvas.Restore();
             }
             float cx = rect.Right - Style.PaddingX + 2;
-            using (SKPaint paint = ControlPainter.Stroke(IsEnabled ? Style.TextColor : Style.DisabledTextColor, 1.6f))
+            using (SKPaint paint = ControlPainter.Stroke(IsEnabled ? Style.TextColor : Style.DisabledTextColor, 1.3f))
             using (var path = new SKPath())
             {
                 bool up = IsDropDownOpen;

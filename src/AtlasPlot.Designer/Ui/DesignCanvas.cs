@@ -51,7 +51,7 @@ namespace AtlasPlot.Designer.Ui
             Preview.Input.ContextMenuRequested += (s, e) => e.Handled = true;
             presenter = new FigurePresenter(Preview);
             layer = new Layer(this);
-            Background = new Color(229, 231, 235);
+            Background = new Color(224, 224, 224);
             Children.Add(presenter);
             Children.Add(layer);
             DragDrop.SetAllowDrop(layer, true);
@@ -396,13 +396,13 @@ namespace AtlasPlot.Designer.Ui
 
             public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
             {
-                var accent = new SKColor(37, 99, 235);
-                if (hover != null && hover != Session.Selected) Outline(canvas, owner.RectOf(hover), new SKColor(37, 99, 235, 110), 1, false);
+                var accent = new SKColor(15, 108, 189);
+                if (hover != null && hover != Session.Selected) Outline(canvas, owner.RectOf(hover), new SKColor(15, 108, 189, 110), 1, false);
                 if (Session.Selected != null) Outline(canvas, owner.RectOf(Session.Selected), accent, 2, true);
                 if (drop != null && drop.Mark.Width > 0)
                 {
                     PixelRect m = drop.Mark;
-                    using (var fill = new SKPaint { Color = new SKColor(37, 99, 235, 60), IsAntialias = true })
+                    using (var fill = new SKPaint { Color = new SKColor(15, 108, 189, 60), IsAntialias = true })
                         canvas.DrawRect(new SKRect(m.Left, m.Top, m.Right, m.Bottom), fill);
                     Outline(canvas, m, accent, 1.5f, false);
                 }

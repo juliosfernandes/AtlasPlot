@@ -52,16 +52,16 @@ namespace AtlasPlot.Controls
         private Color fillColor = new Color(255, 255, 255, 220);
         /// <summary>The joystick, the arrows and the icons.</summary>
         public Color InkColor { get { return inkColor; } set { SetProperty(ref inkColor, value); SetByHand("InkColor"); } }
-        private Color inkColor = new Color(55, 65, 81);
+        private Color inkColor = new Color(66, 66, 66);
         /// <summary>The joystick's knob.</summary>
         public Color KnobColor { get { return knobColor; } set { SetProperty(ref knobColor, value); SetByHand("KnobColor"); } }
-        private Color knobColor = new Color(37, 99, 235);
+        private Color knobColor = new Color(15, 108, 189);
         /// <summary>What is held or under the mouse.</summary>
         public Color HoverColor { get { return hoverColor; } set { SetProperty(ref hoverColor, value); } }
-        private Color hoverColor = new Color(37, 99, 235, 40);
+        private Color hoverColor = new Color(15, 108, 189, 40);
         /// <summary>Border of the ring and the buttons.</summary>
         public Color BorderColor { get { return borderColor; } set { SetProperty(ref borderColor, value); SetByHand("BorderColor"); } }
-        private Color borderColor = new Color(209, 213, 219);
+        private Color borderColor = new Color(209, 209, 209);
 
         /// <inheritdoc/>
         protected override int DefaultZIndex { get { return Axes.ZIndex + 50; } }
