@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Designer code](../writing-designer-code.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Applications
 
@@ -15,6 +15,7 @@ Recipes on this page:
 - [Bindings to the data context](#applications-data-context-binding)
 - [Text of many lines](#applications-text-area-recipe)
 - [A log](#applications-log)
+- [Going to a line](#applications-go-to-line)
 - [A window at another DPI](#applications-window-at-another-dpi)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -292,6 +293,25 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var log = figure.Add(new TextArea { IsReadOnly = true, MaxLineCount = 5000 }, new DockPlacement(Dock.Bottom, 130));
 log.Style.FontSize = 12;
 for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.01).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s  converged");
+```
+
+<a id="applications-go-to-line"></a>
+
+## Going to a line
+
+TextArea.ScrollToLine(n) puts line n (from 0) at the top, as Avalonia's: a viewer of code going to a method, of a log going to an error. Here a read-only file of code shown from its line 40, where the second method starts.
+
+<img src="../images/cookbook/applications-go-to-line.png" alt="Going to a line">
+
+<sub>[PNG](../images/cookbook/applications-go-to-line.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.GoToLine`</sub>
+
+```cs
+var lines = new System.Text.StringBuilder();
+for (int i = 0; i < 80; i++) lines.Append(i == 40 ? "    private void Second()   // line 40" : i == 0 ? "    private void First()" : "        Step(" + i + ");").Append('\n');
+var code = new TextArea(lines.ToString()) { IsReadOnly = true, Margin = new Thickness(12) };
+code.Style.FontName = "Consolas";
+figure.Content = code;
+code.ScrollToLine(40);
 ```
 
 <a id="applications-window-at-another-dpi"></a>
