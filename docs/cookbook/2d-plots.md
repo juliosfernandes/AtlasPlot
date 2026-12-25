@@ -12,7 +12,9 @@ Recipes on this page:
 - [Heatmap with a colorbar](#2d-plots-heatmap)
 - [Error bars](#2d-plots-error-bars)
 - [Dates on the X axis](#2d-plots-dates)
-- [Logarithmic axis](#2d-plots-logarithmic)
+- [Logarithmic axes](#2d-plots-logarithmic)
+- [A linear and a logarithmic Y axis](#2d-plots-linear-and-logarithmic)
+- [When a plottable fails](#2d-plots-render-failed)
 - [A scatter of many points](#2d-plots-many-points)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
@@ -148,27 +150,65 @@ axes.Plot.Axes.DateTimeTicksBottom();
 
 <a id="2d-plots-logarithmic"></a>
 
-## Logarithmic axis
+## Logarithmic axes
 
-ScottPlot plots the logarithms of the values: take Math.Log10 of the data, and label the ticks with the powers they stand for. LogMinorTickGenerator spaces the minor grid as a logarithmic scale.
+XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.
 
-<img src="../images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axis">
+<img src="../images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axes">
 
-<sub>[PNG](../images/cookbook/2d-plots-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
+<sub>[PNG](../images/cookbook/2d-plots-logarithmic.png) · [SVG](../images/cookbook/2d-plots-logarithmic.svg) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-double[] f = SampleData.Linspace(0, 100, 200);
-axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => Math.Log10(1000 / (1 + x * x))));
+double[] f = Array.ConvertAll(SampleData.Linspace(-1, 4, 200), e => Math.Pow(10, e));
+axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => 100 / Math.Sqrt(1 + x * x / 1600))).LineWidth = 2;
 
-axes.Plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic
-{
-    MinorTickGenerator = new ScottPlot.TickGenerators.LogMinorTickGenerator(),
-    IntegerTicksOnly = true,
-    LabelFormatter = y => Math.Pow(10, y).ToString("G4", System.Globalization.CultureInfo.InvariantCulture),
-};
+axes.XScale = AxisScaleType.Log10;
+axes.YScale = AxisScaleType.Log10;
 axes.Plot.XLabel("frequency [Hz]");
 axes.Plot.YLabel("gain");
+```
+
+<a id="2d-plots-linear-and-logarithmic"></a>
+
+## A linear and a logarithmic Y axis
+
+SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.
+
+<img src="../images/cookbook/2d-plots-linear-and-logarithmic.png" alt="A linear and a logarithmic Y axis">
+
+<sub>[PNG](../images/cookbook/2d-plots-linear-and-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.LinearAndLogarithmic`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+double[] t = SampleData.Linspace(0, 10, 100);
+ScottPlot.Plottables.Scatter temperature = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 80 - 60 * Math.Exp(-x / 3)));
+ScottPlot.Plottables.Scatter count = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 10 * Math.Exp(x)));
+
+count.Axes.YAxis = axes.Plot.Axes.Right;
+axes.SetScale(axes.Plot.Axes.Right, AxisScaleType.Log10);
+axes.Plot.XLabel("time [h]");
+axes.Plot.Axes.Left.Label.Text = "temperature [°C]";
+axes.Plot.Axes.Right.Label.Text = "cells per ml";
+```
+
+<a id="2d-plots-render-failed"></a>
+
+## When a plottable fails
+
+A plottable (or an element) that throws while it is drawn is left out, with a note in its place, and the rest of the figure is drawn. RenderFailed tells which one and why, once for each error. Without a handler, saving the figure throws the error instead, so no file is missing something unnoticed.
+
+<img src="../images/cookbook/2d-plots-render-failed.png" alt="When a plottable fails">
+
+<sub>[PNG](../images/cookbook/2d-plots-render-failed.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.RenderFailed`</sub>
+
+```cs
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(100, amplitude: 3));
+axes.Plot.Add.Function(x => { throw new InvalidOperationException("the sensor is off"); });
+axes.Plot.Axes.SetLimits(0, 100, -4, 4);
+
+figure.RenderFailed += (s, e) => Console.WriteLine(e.Plottable + " not drawn: " + e.Exception.Message);
 ```
 
 <a id="2d-plots-many-points"></a>
@@ -187,7 +227,7 @@ double[] xs = SampleData.RandomNormal(1, 300000), noise = SampleData.RandomNorma
 var ys = new double[xs.Length];
 for (int i = 0; i < ys.Length; i++) ys[i] = Math.Sin(2 * xs[i]) + 0.3 * noise[i];
 
-Scatter2D cloud = axes.AddScatter2D(xs, ys);
+Scatter2D cloud = axes.Plot.Add.Scatter2D(xs, ys);
 cloud.MarkerSize = 2;
 ```
 
