@@ -75,6 +75,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>A right click on a control (selected by it): the menu of what can be done with it.</summary>
         public event EventHandler<NodeMenuEventArgs> MenuRequested;
 
+        /// <summary>A click on the ruler of a grid: a row or a column (or the + that adds one) and where to open its menu.</summary>
+        public event EventHandler<GridRulerHit> RulerClicked;
+
         /// <summary>A click on the small arrow beside the control selected: the menu of its tasks.</summary>
         public event EventHandler<NodeMenuEventArgs> TasksRequested;
 
@@ -326,7 +329,56 @@ namespace AtlasPlot.Designer.Ui
             return new PixelRect(left, left + 15, r.Top + 15, r.Top);
         }
 
-        /// <summary>The discreet "+" after the last tab of a ribbon of the view, which adds a tab; empty when it is not drawn.</summary>
+        // the grid whose ruler is shown: the grid selected, or the grid the control selected is in
+        private DesignNode RulerGrid()
+        {
+            DesignNode n = session.Selected;
+            if (n == null || session.Selection.Count > 1 || session.Doc == null || n == session.Doc.View) return null;
+            foreach (DesignNode g in new[] { n, n.Parent })
+            {
+                NodeInfo i = g != null ? g.Info : null;
+                if (i != null && i.Shown && i.GridRows != null && i.GridColumns != null && i.GridRowLengths != null && i.GridColumnLengths != null) return g;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// The parts of the ruler of the grid shown (see <see cref="RulerGrid"/>): a box over each column and beside each row
+        /// with its length (Auto, *, 120), then a + for one more. Empty when no grid is shown.
+        /// </summary>
+        public List<GridRulerHit> RulerParts()
+        {
+            var parts = new List<GridRulerHit>();
+            DesignNode g = RulerGrid();
+            if (g == null) return parts;
+            NodeInfo i = g.Info;
+            PixelRect r = ToCanvas(new PixelRect(i.Left, i.Right, i.Bottom, i.Top));
+            const float band = 14, gap = 3;
+            float top = r.Top - gap - band >= 0 ? r.Top - gap - band : r.Top;
+            float left = r.Left - gap - band >= 0 ? r.Left - gap - band : r.Left;
+            string[] cols = i.GridColumnLengths.Length > 0 ? i.GridColumnLengths : new[] { "*" };
+            string[] rows = i.GridRowLengths.Length > 0 ? i.GridRowLengths : new[] { "*" };
+            for (int k = 0; k < cols.Length && k * 2 + 1 < i.GridColumns.Length; k++)
+                parts.Add(new GridRulerHit { Grid = g, Row = false, Index = k, Text = cols[k], Size = i.GridColumns[k * 2 + 1] - i.GridColumns[k * 2],
+                    Rect = new PixelRect(page.Left + i.GridColumns[k * 2] * Scale, page.Left + i.GridColumns[k * 2 + 1] * Scale, top + band, top) });
+            for (int k = 0; k < rows.Length && k * 2 + 1 < i.GridRows.Length; k++)
+                parts.Add(new GridRulerHit { Grid = g, Row = true, Index = k, Text = rows[k], Size = i.GridRows[k * 2 + 1] - i.GridRows[k * 2],
+                    Rect = new PixelRect(left, left + band, page.Top + i.GridRows[k * 2 + 1] * Scale, page.Top + i.GridRows[k * 2] * Scale) });
+            parts.Add(new GridRulerHit { Grid = g, Row = false, Index = -1, Text = "+", Rect = new PixelRect(r.Right + gap, r.Right + gap + band, top + band, top) });
+            parts.Add(new GridRulerHit { Grid = g, Row = true, Index = -1, Text = "+", Rect = new PixelRect(left, left + band, r.Bottom + gap + band, r.Bottom + gap) });
+            return parts;
+        }
+
+        /// <summary>The part of the ruler of the grid under a pixel of the canvas, or null.</summary>
+        public GridRulerHit RulerAt(Pixel p)
+        {
+            return RulerParts().FirstOrDefault(h => p.X >= h.Rect.Left && p.X <= h.Rect.Right && p.Y >= h.Rect.Top && p.Y <= h.Rect.Bottom);
+        }
+
+        /// <summary>
+        /// The discreet "+" after the last tab of a ribbon, which adds a tab: drawn while the ribbon or a part of it is
+        /// selected. Empty when the ribbon draws none.
+        /// </summary>
         public PixelRect AddTabRect(DesignNode ribbon)
         {
             if (ribbon == null || ribbon.Info == null || ribbon.Info.Accepts != "RibbonTab") return default(PixelRect);
@@ -342,11 +394,12 @@ namespace AtlasPlot.Designer.Ui
             return new PixelRect(last.Right + 4, last.Right + 26, last.Bottom, last.Top);
         }
 
-        // the ribbons of the view
+        // the ribbon selected, or the ribbon of the part selected: the one that shows its "+"
         private IEnumerable<DesignNode> Ribbons()
         {
-            if (session.Doc == null || session.Doc.Root == null) return new DesignNode[0];
-            return session.Doc.Root.SelfAndDescendants().Where(n => n.Info != null && n.Info.Accepts == "RibbonTab");
+            for (DesignNode n = session.Selected; n != null; n = n.Parent)
+                if (n.Info != null && n.Info.Accepts == "RibbonTab") return new[] { n };
+            return new DesignNode[0];
         }
 
         /// <summary>The ribbon whose "+" tab is under a pixel of the canvas, or null.</summary>
@@ -613,6 +666,13 @@ namespace AtlasPlot.Designer.Ui
                 if (arrow.Width > 0 && p.X >= arrow.Left && p.X <= arrow.Right && p.Y >= arrow.Top && p.Y <= arrow.Bottom)
                 {
                     if (owner.TasksRequested != null) owner.TasksRequested(owner, new NodeMenuEventArgs(Session.Selected, new Pixel(arrow.Left, arrow.Bottom + 2)));
+                    return;
+                }
+                GridRulerHit ruler = owner.RulerAt(p);
+                if (ruler != null)
+                {
+                    ruler.At = new Pixel(ruler.Rect.Left, ruler.Rect.Bottom + 2);
+                    if (owner.RulerClicked != null) owner.RulerClicked(owner, ruler);
                     return;
                 }
                 DesignNode ribbonOfPlus = owner.AddTabAt(p);
@@ -930,6 +990,27 @@ namespace AtlasPlot.Designer.Ui
                         canvas.DrawLine(cx, cy - 5, cx, cy + 5, pen);
                     }
                 }
+                // the ruler of the grid: the length of each column and row, a + for one more
+                List<GridRulerHit> rulerParts = owner.RulerParts();
+                if (rulerParts.Count > 0)
+                    using (var fill = new SKPaint { Color = new SKColor(40, 130, 220, 45), IsAntialias = true })
+                    using (var edge = new SKPaint { Color = new SKColor(60, 150, 235, 160), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = true })
+                    using (var font = new SKPaint { TextSize = 10, IsAntialias = true, Color = new SKColor(90, 170, 245), TextAlign = SKTextAlign.Center, FakeBoldText = true })
+                        foreach (GridRulerHit part in rulerParts)
+                        {
+                            var box = new SKRect(part.Rect.Left + 0.5f, part.Rect.Top + 0.5f, part.Rect.Right - 0.5f, part.Rect.Bottom - 0.5f);
+                            canvas.DrawRect(box, fill);
+                            canvas.DrawRect(box, edge);
+                            float cx = box.MidX, cy = box.MidY;
+                            if (part.Row && part.Index >= 0)
+                            {
+                                canvas.Save();
+                                canvas.RotateDegrees(-90, cx, cy);
+                                canvas.DrawText(part.Text, cx, cy + 3, font);
+                                canvas.Restore();
+                            }
+                            else canvas.DrawText(part.Text, cx, cy + 3, font);
+                        }
                 PixelRect tag = owner.TaskArrowRect();
                 if (tag.Width > 0 && resizing < 0 && placing == null)
                     using (var back = new SKPaint { Color = accent, IsAntialias = true })
@@ -1050,6 +1131,31 @@ namespace AtlasPlot.Designer.Ui
 
 namespace AtlasPlot.Designer.Ui
 {
+    /// <summary>A part of the ruler of a grid on the page: a row or a column, or the + that adds one.</summary>
+    public sealed class GridRulerHit : EventArgs
+    {
+        /// <summary>The grid.</summary>
+        public DesignNode Grid { get; set; }
+
+        /// <summary>True for a row, false for a column.</summary>
+        public bool Row { get; set; }
+
+        /// <summary>The row or column (-1: the + after the last).</summary>
+        public int Index { get; set; }
+
+        /// <summary>Its length as written (Auto, *, 120), or "+".</summary>
+        public string Text { get; set; }
+
+        /// <summary>Its size as drawn, in pixels of the view.</summary>
+        public float Size { get; set; }
+
+        /// <summary>The box of the ruler, in the canvas's pixels.</summary>
+        public PixelRect Rect { get; set; }
+
+        /// <summary>Where a menu for it opens.</summary>
+        public Pixel At { get; set; }
+    }
+
     /// <summary>A control of the page and where to open a menu for it.</summary>
     public sealed class NodeMenuEventArgs : EventArgs
     {

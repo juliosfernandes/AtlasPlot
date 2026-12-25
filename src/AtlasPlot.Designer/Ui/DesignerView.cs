@@ -100,6 +100,18 @@ namespace AtlasPlot.Designer.Ui
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
             canvas.TasksRequested += (s, e) => ShowMenu(e.Node, e.At, false);
+            canvas.RulerClicked += (s, e) => ShowItems(RulerMenu(e), e.At);
+            // a right click in the outline: the control there selected, the same menu as on the page
+            AddHandler(PointerPressedEvent, (s, e) =>
+            {
+                if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed || !outline.IsVisible) return;
+                ScottPlot.Pixel p = e.GetPosition(null);
+                DesignNode at = OutlineNodeAt(p);
+                if (at == null) return;
+                e.Handled = true;
+                if (!session.Selection.Contains(at)) session.Selected = at;
+                ShowMenu(at, p, at != session.Doc.View);
+            }, true);
             canvas.FilesDropped += (s, e) => SetIconFromFile(e.Node, e.Files[0]);
             canvas.Problem += (s, e) => Say(e);
             FillToolbox();
@@ -427,19 +439,97 @@ namespace AtlasPlot.Designer.Ui
             }
         }
 
+        /// <summary>The node of the line of the outline under a pixel, or null.</summary>
+        public DesignNode OutlineNodeAt(ScottPlot.Pixel p)
+        {
+            if (session.Doc == null) return null;
+            foreach (DesignNode n in new[] { session.Doc.View }.Concat(session.Doc.Nodes))
+            {
+                ViewItem item = Find(outline.Items, n);
+                if (item == null) continue;
+                ScottPlot.PixelRect r = outline.ItemRect(item);
+                if (r.Width > 0 && p.X >= r.Left && p.X <= r.Right && p.Y >= r.Top && p.Y <= r.Bottom) return n;
+            }
+            return null;
+        }
+
         /// <summary>The menu of a control open on the page (its tasks, or its right-click menu), or null.</summary>
         public ContextMenu OpenMenu { get; private set; }
 
         // a menu of a control at a pixel of the canvas: with the clipboard for a right click, its tasks alone for the arrow
         private void ShowMenu(DesignNode n, ScottPlot.Pixel at, bool withClipboard)
         {
+            if (n != null) ShowItems(MenuOf(n, withClipboard), at);
+        }
+
+        private void ShowItems(List<MenuItem> items, ScottPlot.Pixel at)
+        {
             Figure f = Figure;
-            if (n == null || f == null) return;
+            if (f == null || items.Count == 0) return;
             if (OpenMenu != null && OpenMenu.IsOpen) OpenMenu.Close();
-            List<MenuItem> items = MenuOf(n, withClipboard);
-            if (items.Count == 0) return;
             OpenMenu = ContextMenu.Show(f, items, at);
             OpenMenu.Closed += (s, e) => OpenMenu = null;
+        }
+
+        /// <summary>
+        /// The menu of a part of the ruler of a grid: for a row or column its length (Auto, a share, its size now in pixels),
+        /// one more before or after it, its removal; for the + the kinds of one more at the end.
+        /// </summary>
+        public List<MenuItem> RulerMenu(GridRulerHit hit)
+        {
+            var items = new List<MenuItem>();
+            DesignNode g = hit.Grid;
+            if (g == null || g.Info == null) return items;
+            bool row = hit.Row;
+            string[] now = row ? g.Info.GridRowLengths : g.Info.GridColumnLengths;
+            if (now.Length == 0) now = new[] { "*" };
+            string what = row ? "row" : "column";
+            Func<int, string, MenuItem> insert = (at, length) => new MenuItem(length, () => Run(() =>
+            {
+                var list = now.ToList();
+                list.Insert(at, length);
+                session.SetGridLengths(g, row, list, insertedAt: at);
+            }));
+            if (hit.Index < 0)
+            {
+                items.Add(insert(now.Length, "Auto"));
+                items.Add(insert(now.Length, "*"));
+                items.Add(insert(now.Length, row ? "40" : "120"));
+                foreach (MenuItem i in items) i.Header = "One more " + what + ": " + i.Header;
+                return items;
+            }
+            int index = hit.Index;
+            string size = Math.Max(0, Math.Round(hit.Size)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Func<string, string, MenuItem> set = (header, length) => new MenuItem(header, () => Run(() =>
+            {
+                string[] list = (string[])now.Clone();
+                list[index] = length;
+                session.SetGridLengths(g, row, list);
+            })) { IsChecked = string.Equals(now[index], length, StringComparison.OrdinalIgnoreCase) };
+            items.Add(set("Auto: as " + (row ? "tall" : "wide") + " as what is in it", "Auto"));
+            items.Add(set("*: a share of what is left", "*"));
+            items.Add(set("Fixed: " + size + " pixels", size));
+            items.Add(MenuItem.Separator());
+            items.Add(new MenuItem("Insert a " + what + (row ? " above" : " before"), () => Run(() =>
+            {
+                var list = now.ToList();
+                list.Insert(index, now[index].EndsWith("*", StringComparison.Ordinal) ? "*" : "Auto");
+                session.SetGridLengths(g, row, list, insertedAt: index);
+            })));
+            items.Add(new MenuItem("Insert a " + what + (row ? " below" : " after"), () => Run(() =>
+            {
+                var list = now.ToList();
+                list.Insert(index + 1, now[index].EndsWith("*", StringComparison.Ordinal) ? "*" : "Auto");
+                session.SetGridLengths(g, row, list, insertedAt: index + 1);
+            })));
+            if (now.Length > 1)
+                items.Add(new MenuItem("Remove this " + what, () => Run(() =>
+                {
+                    var list = now.ToList();
+                    list.RemoveAt(index);
+                    session.SetGridLengths(g, row, list, removedAt: index);
+                })));
+            return items;
         }
 
         /// <summary>
@@ -505,6 +595,44 @@ namespace AtlasPlot.Designer.Ui
             {
                 ItemsDescription list = session.Last.Items;
                 items.Add(new MenuItem("Edit items…", () => inspector.EditItems(list, !session.ItemsAreTexts(n), texts => Run(() => session.SetItems(n, list, texts)))));
+            }
+            // where it sits in its room: left, center, right or stretched; top, center, bottom or stretched
+            bool aligned = !isView && n != session.Doc.Root && n.Info != null && n.Info.Kind == "Element";
+            if (aligned)
+            {
+                Func<string, string[], MenuItem> align = (property, names) =>
+                {
+                    string now = n.Get(property);
+                    string shown = now != null ? now.Substring(now.LastIndexOf('.') + 1) : "Stretch";
+                    return MenuItem.Submenu(property == "HorizontalAlignment" ? "Horizontal alignment" : "Vertical alignment", names.Select(name => new MenuItem(name, () => Run(() =>
+                    {
+                        Type t = property == "HorizontalAlignment" ? typeof(HorizontalAlignment) : typeof(VerticalAlignment);
+                        session.SetValue(n, property, Enum.Parse(t, name));
+                    })) { IsChecked = name == shown }).ToArray());
+                };
+                items.Add(align("HorizontalAlignment", new[] { "Stretch", "Left", "Center", "Right" }));
+                items.Add(align("VerticalAlignment", new[] { "Stretch", "Top", "Center", "Bottom" }));
+            }
+            // another kind of panel, a panel around it, or none
+            bool element = !isView && (n == session.Doc.Root || n.Info == null || n.Info.Kind == null || n.Info.Kind == "Element");
+            if (element)
+            {
+                Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
+                string slot = n.Slot;
+                bool isPanel = slot == "Children" || slot == "Child" || slot == "Content";
+                if (isPanel)
+                {
+                    var change = panels.Where(t => t.Name != n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1))
+                        .Where(t => DesignTypes.IsCollection(DesignTypes.SlotOf(t)) || n.Children.Count <= 1)
+                        .Select(t => new MenuItem(t.Name, () => Run(() => session.ChangeType(n, t)))).ToArray();
+                    if (change.Length > 0) items.Add(MenuItem.Submenu("Change to", change));
+                }
+                List<DesignNode> wrapped = session.Selection.Contains(n) ? session.Selection.ToList() : new List<DesignNode> { n };
+                var wrap = panels.Where(t => DesignTypes.IsCollection(DesignTypes.SlotOf(t)) || wrapped.Count == 1)
+                    .Select(t => new MenuItem(t.Name, () => Run(() => session.Wrap(wrapped, t)))).ToArray();
+                items.Add(MenuItem.Submenu("Put in", wrap));
+                if (isPanel && n.Children.Count > 0 && (n != session.Doc.Root || n.Children.Count == 1))
+                    items.Add(new MenuItem("Remove, keep its controls", () => Run(() => session.Unwrap(n))));
             }
             if (items.Count > before) items.Add(MenuItem.Separator());
             if (n.Parent != null && !isView) items.Add(new MenuItem("Select " + (n.Parent == session.Doc.View ? "the view" : n.Parent.Field), () => session.Selected = n.Parent) { InputGesture = "Esc" });
@@ -701,6 +829,15 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && letter('O')) { OpenFile(); return true; }
             if (ctrl && letter('N')) { NewFile(); return true; }
             if (none && key.Name == "F5") { Poll(); return true; }
+            // F2: the name of the control selected, to type a new one
+            if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping)
+            {
+                if (!IsRightPanelVisible) SetRightPanel(true);
+                ShowPage(false);
+                nameBox.Focus();
+                nameBox.SelectAll();
+                return true;
+            }
             // the controls of the view: not while a field is typed in, whose keys are its own
             if (IsTyping) return false;
             if (ctrl && letter('Z')) { Undo(); return true; }
@@ -710,6 +847,21 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && letter('X')) { CutSelected(); return true; }
             if (ctrl && letter('V')) { PasteHere(); return true; }
             if (ctrl && letter('D')) { DuplicateSelected(); return true; }
+            // in a canvas the arrows move the control one pixel (with Shift ten)
+            bool shift = modifiers == KeyModifiers.Shift;
+            if ((none || shift) && session.Selected != null && DesignSession.CanvasName(session.Selected.Parent) != null
+                && (key.Equals(Key.Left) || key.Equals(Key.Right) || key.Equals(Key.Up) || key.Equals(Key.Down)))
+            {
+                float step = shift ? 10 : 1;
+                float dx = key.Equals(Key.Left) ? -step : key.Equals(Key.Right) ? step : 0, dy = key.Equals(Key.Up) ? -step : key.Equals(Key.Down) ? step : 0;
+                DesignNode moved = session.Selected;
+                Run(() =>
+                {
+                    CanvasEdges c = canvas.EdgesFor(moved, canvas.ToViewRect(canvas.RectOf(moved)), dx, dy, false, false);
+                    session.PlaceInCanvas(moved, c.Left, c.Top, c.Right, c.Bottom);
+                });
+                return true;
+            }
             if (alt && key.Equals(Key.Up)) { Run(() => session.Shift(session.Selected, -1)); return true; }
             if (alt && key.Equals(Key.Down)) { Run(() => session.Shift(session.Selected, 1)); return true; }
             if (none && key.Equals(Key.Escape) && session.Selected != null && session.Selected.Parent != null)

@@ -475,10 +475,48 @@ namespace AtlasPlot.Designer.Code
             if (lengths == null || index < 0 || index >= lengths.Length) throw new ArgumentException("the grid has no " + (row ? "row " : "column ") + index);
             string[] now = (string[])lengths.Clone();
             now[index] = Math.Max(0, Math.Round(pixels)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            string text = string.Join(",", now);
-            object value = row ? (object)new RowDefinitions(text) : new ColumnDefinitions(text);
-            if (!SetValue(grid, row ? "RowDefinitions" : "ColumnDefinitions", value)) throw new InvalidOperationException(Status);
-            Status = (row ? "Row " : "Column ") + index + " of " + grid.Field + ": " + now[index] + " (" + text + ")";
+            SetGridLengths(grid, row, now);
+            Status = (row ? "Row " : "Column ") + index + " of " + grid.Field + ": " + now[index] + " (" + string.Join(",", now) + ")";
+        }
+
+        /// <summary>
+        /// Writes the rows (or columns) of a grid, in one step of undo. With <paramref name="insertedAt"/> or
+        /// <paramref name="removedAt"/>, the controls below (or after) move with their row, and spans over a row removed shrink.
+        /// </summary>
+        public void SetGridLengths(DesignNode grid, bool row, IList<string> lengths, int insertedAt = -1, int removedAt = -1)
+        {
+            if (grid == null || lengths == null || lengths.Count == 0) throw new ArgumentException("a grid has a row and a column at least");
+            foreach (string l in lengths) GridLength.Parse(l);   // a length that is not one throws here
+            string text = string.Join(",", lengths);
+            string property = row ? "RowDefinitions" : "ColumnDefinitions";
+            TypeResolver names = Names();
+            string code = CodeValues.ToCode(row ? (object)new RowDefinitions(text) : new ColumnDefinitions(text), row ? typeof(RowDefinitions) : typeof(ColumnDefinitions), names);
+            string owner = grid.Info != null ? grid.Info.ChildAttachedOwners.FirstOrDefault(o => o == "Grid" || o.EndsWith(".Grid", StringComparison.Ordinal)) ?? "Grid" : "Grid";
+            string cell = row ? "Row" : "Column";
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            Edit((insertedAt >= 0 ? (row ? "Added a row to " : "Added a column to ") : removedAt >= 0 ? (row ? "Removed a row of " : "Removed a column of ") : (row ? "Rows of " : "Columns of ")) + grid.Field + ": " + text, () =>
+            {
+                grid.Set(property, code);
+                AddUsings(names);
+                foreach (DesignNode child in grid.Children)
+                {
+                    int at, span;
+                    if (!int.TryParse(child.GetAttached(cell) ?? "0", System.Globalization.NumberStyles.Integer, inv, out at)) continue;
+                    if (!int.TryParse(child.GetAttached(cell + "Span") ?? "1", System.Globalization.NumberStyles.Integer, inv, out span)) span = 1;
+                    if (insertedAt >= 0 && at >= insertedAt) at++;
+                    else if (insertedAt >= 0 && at < insertedAt && at + span > insertedAt) span++;
+                    if (removedAt >= 0)
+                    {
+                        if (at > removedAt) at--;
+                        else if (at <= removedAt && at + span > removedAt && span > 1) span--;
+                    }
+                    at = Math.Max(0, Math.Min(at, lengths.Count - 1));
+                    span = Math.Max(1, Math.Min(span, lengths.Count - at));
+                    child.Attached.RemoveAll(a => a.Owner == owner && (a.Name == cell || a.Name == cell + "Span"));
+                    if (at > 0) child.SetAttached(owner, cell, at.ToString(inv));
+                    if (span > 1) child.SetAttached(owner, cell + "Span", span.ToString(inv));
+                }
+            });
         }
 
         /// <summary>Goes back before the last change.</summary>
@@ -607,6 +645,126 @@ namespace AtlasPlot.Designer.Code
                 if (index < 0 || index > parent.Children.Count) parent.Children.Add(node);
                 else parent.Children.Insert(index, node);
             });
+        }
+
+        /// <summary>
+        /// Makes a control (the root too) a control of another type of AtlasPlot: its name, its controls and what the new
+        /// type also has are kept (properties, events); what its controls kept for the old panel (Grid.Row, DockPanel.Dock,
+        /// the edges of a canvas) goes. Grid ↔ StackPanel ↔ DockPanel ↔ Canvas, and Border, ScrollViewer, GroupBox for one.
+        /// </summary>
+        public void ChangeType(DesignNode node, Type type)
+        {
+            if (node == null || node == Doc.View) throw new InvalidOperationException("the view itself keeps its type");
+            if (type == null) throw new ArgumentNullException("type");
+            string slot = DesignTypes.SlotOf(type);
+            int count = node.Children.Count;
+            if (count > 0 && (slot == null || DesignTypes.AcceptsOf(type) != "Element" || (!DesignTypes.IsCollection(slot) && count > 1)))
+                throw new InvalidOperationException("a " + type.Name + " cannot hold the " + count + " controls of " + node.Field);
+            ToolboxEntry entry = PreviewWorker.Entry(type, Names());
+            string old = node.TypeName.Substring(node.TypeName.LastIndexOf('.') + 1);
+            Edit("Changed " + node.Field + " to a " + type.Name, () =>
+            {
+                node.TypeName = entry.TypeCode;
+                node.Type = type;
+                node.Slot = slot;
+                node.ConstructorArguments = "";
+                node.Properties.RemoveAll(p => type.GetProperty(p.Name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null);
+                node.Events.RemoveAll(e => type.GetEvent(e.Name) == null);
+                foreach (DesignNode child in node.Children)
+                    child.Attached.RemoveAll(a => a.Owner == old || a.Owner.EndsWith("." + old, StringComparison.Ordinal));
+                if (entry.Namespace != null) AddUsings(new[] { entry.Namespace });
+            });
+        }
+
+        /// <summary>
+        /// Puts controls of one panel (or the root) in a new control of <paramref name="type"/>, where the first of them was:
+        /// it takes what they had for that panel (Grid.Row, DockPanel.Dock...). Returns it, selected.
+        /// </summary>
+        public DesignNode Wrap(IEnumerable<DesignNode> nodes, Type type)
+        {
+            List<DesignNode> list = nodes.Where(n => n != null && n != Doc.View).Distinct().ToList();
+            bool root = list.Count == 1 && list[0] == Doc.Root;
+            List<DesignNode> tops = root ? list : TopsOf(list);
+            if (tops.Count == 0) throw new InvalidOperationException("nothing to put in a " + type.Name);
+            DesignNode parent = tops[0].Parent;
+            if (!root && tops.Any(t => t.Parent != parent || t.Parent == null)) throw new InvalidOperationException("the controls are not in one panel");
+            string slot = DesignTypes.SlotOf(type);
+            if (slot == null || DesignTypes.AcceptsOf(type) != "Element" || (!DesignTypes.IsCollection(slot) && tops.Count > 1))
+                throw new InvalidOperationException("a " + type.Name + " cannot hold " + Names(tops));
+            ToolboxEntry entry = PreviewWorker.Entry(type, Names());
+            DesignNode wrapper = null;
+            Edit("Put " + Names(tops) + " in a " + type.Name, () =>
+            {
+                wrapper = new DesignNode { Field = Doc.NewFieldName(entry.Name), TypeName = entry.TypeCode, Type = type, Slot = slot };
+                if (entry.Caption != null) wrapper.Set(entry.Caption, CSharpText.Quote(wrapper.Field));
+                if (entry.Namespace != null) AddUsings(new[] { entry.Namespace });
+                if (root)
+                {
+                    DesignNode was = Doc.Root;
+                    Doc.Root = wrapper;
+                    was.Parent = wrapper;
+                    wrapper.Children.Add(was);
+                }
+                else
+                {
+                    int index = tops.Min(t => parent.Children.IndexOf(t));
+                    foreach (DesignAttached a in tops[0].Attached) wrapper.Attached.Add(new DesignAttached { Owner = a.Owner, Name = a.Name, Code = a.Code });
+                    foreach (DesignNode t in tops)
+                    {
+                        parent.Children.Remove(t);
+                        t.Attached.Clear();
+                        t.Parent = wrapper;
+                        wrapper.Children.Add(t);
+                    }
+                    wrapper.Parent = parent;
+                    parent.Children.Insert(Math.Min(index, parent.Children.Count), wrapper);
+                }
+                selected = wrapper;
+                others.Clear();
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return wrapper;
+        }
+
+        /// <summary>
+        /// Removes a panel and keeps its controls, where it was in its panel (one control alone takes what the panel had there);
+        /// the root gives its place to its one control.
+        /// </summary>
+        public void Unwrap(DesignNode node)
+        {
+            if (node == null || node == Doc.View || node.Children.Count == 0) throw new InvalidOperationException("nothing to keep");
+            List<DesignNode> kids = node.Children.ToList();
+            if (node == Doc.Root && kids.Count != 1) throw new InvalidOperationException("the root holds " + kids.Count + " controls: the view takes one");
+            DesignNode parent = node.Parent;
+            if (node != Doc.Root && (parent == null || (kids.Count > 1 && !DesignTypes.IsCollection(parent.Slot)) || kids.Any(k => !DesignTypes.Accepts(parent, DesignTypes.KindOf(k), 0))))
+                throw new InvalidOperationException((parent != null ? parent.Field : "its panel") + " cannot hold the controls of " + node.Field);
+            Edit("Removed " + node.Field + ", its controls kept", () =>
+            {
+                if (node == Doc.Root)
+                {
+                    Doc.Root = kids[0];
+                    kids[0].Parent = null;
+                    kids[0].Attached.Clear();
+                }
+                else
+                {
+                    int index = parent.Children.IndexOf(node);
+                    parent.Children.RemoveAt(index);
+                    foreach (DesignNode k in kids)
+                    {
+                        k.Attached.Clear();
+                        if (kids.Count == 1) foreach (DesignAttached a in node.Attached) k.Attached.Add(a);
+                        k.Parent = parent;
+                        parent.Children.Insert(index++, k);
+                    }
+                }
+                node.Children.Clear();
+                selected = kids[0];
+                others.Clear();
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
         }
 
         /// <summary>Moves a node one place up (-1) or down (+1) among its siblings.</summary>

@@ -341,6 +341,16 @@ buttons, a gallery and a separator; in a menu **Add item**; in a panel **Add con
 **Size to content** and **Delete**. A right click on a control selects it and opens the same menu with **Cut**,
 **Copy**, **Paste** and **Duplicate** first.
 
+The tasks also change a panel to another kind (**Change to**: its controls are kept, what they had for the old panel
+goes), put the control, or the several selected, in a new panel (**Put in**; the root too), take a panel out keeping its
+controls (**Remove, keep its controls**), and align the control (**Horizontal alignment**, **Vertical alignment**).
+The same menu opens with a right click in the outline. F2 goes to the name of the control selected; in a canvas the
+arrows move it one pixel, ten with Shift. The **+** of a ribbon shows while the ribbon or a part of it is selected.
+
+A grid selected, or holding the control selected, has a ruler over its columns and beside its rows with the length of
+each (`Auto`, `*`, `120`): a click makes it Auto, a share or fixed at its size now, inserts one before or after it, or
+removes it, and the controls below or after move with their row. The **+** at the end of each ruler adds one.
+
 The lines between the rows or the columns of a grid (selected, or holding the control selected) drag to give that row or
 column a size in pixels. In an `Auto` row or column the handles size the control and the row follows it.
 
