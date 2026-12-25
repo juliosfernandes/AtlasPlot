@@ -72,6 +72,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("new views made from templates", () => Templates(Path.Combine(root, "templates")));
             Test("a panel changed, controls put in a panel and taken out", () => ChangeAndWrap(Path.Combine(root, "change-wrap")));
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
@@ -307,6 +308,25 @@ namespace Demo
 </Project>
 ");
             return file;
+        }
+
+        private void Templates(string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+            var s = new DesignSession();
+            foreach (string name in ViewTemplates.Names)
+            {
+                string cls = "T" + name.Replace(" ", "");
+                string made = s.CreateView(Path.Combine(folder, cls + ".cs"), name);
+                string text = File.ReadAllText(made);
+                s.Open(made);
+                Check(text == DesignerFile.Write(DesignerFile.Read(text)) && s.Doc.ClassName == cls && s.Doc.Root != null && !s.IsDirty && (WithNativeSkia ? s.Last.Error == null && s.Doc.Nodes.All(n => n.Problems.Count == 0) : true),
+                    "the template " + name + ": written as the designer writes it, drawn: " + s.Last.Error + " " + string.Join("; ", s.Doc.Nodes.SelectMany(n => n.Problems)));
+            }
+            Check(File.ReadAllText(Path.Combine(folder, "TWindowwitharibbon.Designer.cs")).Contains("this.ribbon.Tabs.Add(this.homeTab);")
+                && File.ReadAllText(Path.Combine(folder, "TDialog.Designer.cs")).Contains("this.okButton.Content = \"OK\";")
+                && File.ReadAllText(Path.Combine(folder, "TStack.Designer.cs")).Contains("this.root = new StackPanel();"), "each has what it says");
         }
 
         private void GridLengths(string folder)

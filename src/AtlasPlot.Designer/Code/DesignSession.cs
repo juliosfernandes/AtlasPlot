@@ -219,9 +219,10 @@ namespace AtlasPlot.Designer.Code
         /// <summary>
         /// Makes the files of a new view at <paramref name="path"/> (MainView.cs or MainView.Designer.cs), in the namespace
         /// of its folder in the project: the designer file, its code-behind, both added to an old-style project. The view
-        /// open in this session stays as it is. Returns the designer file.
+        /// open in this session stays as it is. Made from the template <paramref name="template"/> of
+        /// <see cref="ViewTemplates"/> (null: an empty grid). Returns the designer file.
         /// </summary>
-        public string CreateView(string path)
+        public string CreateView(string path, string template = null)
         {
             path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
             ProjectInfo project = ProjectInfo.Find(path);
@@ -231,7 +232,7 @@ namespace AtlasPlot.Designer.Code
             // asked first for every file it changes, so that nothing is made when one is refused
             if (!behind.Exists) AskBeforeWrite(behind.Path);
             if (project != null && !project.IsSdkStyle) AskBeforeWrite(project.Path);
-            DesignDocument doc = DesignerFile.New(NamespaceFor(path, project), className);
+            DesignDocument doc = DesignerFile.Read(ViewTemplates.Text(template, NamespaceFor(path, project), className));
             File.WriteAllText(path, DesignerFile.Write(doc), new UTF8Encoding(true));
             behind.CreateIfMissing(doc);
             if (project != null)

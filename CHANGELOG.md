@@ -33,6 +33,8 @@ The first version to be published. Compared with the code of earlier commits:
   beside the rows of a grid to make each Auto, a share or fixed, insert and remove them (the controls move with their
   row); aligns a control from its tasks; moves the controls of a canvas with the arrows; opens the menu of a control
   from the outline; and F2 goes to its name.
+- The designer's inspector searches the properties, shows only those set, and puts one back to its default; New view
+  starts from a template (an empty grid or stack, a window with a ribbon, a dialog, a form).
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

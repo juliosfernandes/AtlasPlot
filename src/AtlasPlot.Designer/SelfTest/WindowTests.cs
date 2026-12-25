@@ -350,6 +350,20 @@ namespace AtlasPlot.Designer.SelfTest
             double.TryParse((s.Doc.Find("go").GetAttached("Left") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out l1);
             double.TryParse((s.Doc.Find("go").GetAttached("Top") ?? "").TrimEnd('d'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t1);
             Check(Math.Abs(l1 - l0 - 1) < 0.6 && Math.Abs(t1 - gt - 10) < 0.6, "the arrows move it in its canvas: " + leftBefore + " → " + s.Doc.Find("go").GetAttached("Left") + ", top " + s.Doc.Find("go").GetAttached("Top"));
+            // the inspector: searched, the properties set only, one put back to its default
+            s.Selected = s.Doc.Find("note");
+            layout();
+            AtlasPlot.Designer.Ui.PropertyGrid grid = view.Inspector;
+            grid.Filter = "wid";
+            Check(grid.Properties.Length > 0 && grid.Properties.All(p => (p.DisplayName ?? p.Name).IndexOf("wid", StringComparison.OrdinalIgnoreCase) >= 0 || p.Name.IndexOf("wid", StringComparison.OrdinalIgnoreCase) >= 0 || (p.Category ?? "").IndexOf("wid", StringComparison.OrdinalIgnoreCase) >= 0),
+                "the inspector searched: " + string.Join(", ", grid.Properties.Select(p => p.Name)));
+            grid.Filter = "";
+            grid.OnlySet = true;
+            Check(grid.Properties.Length > 0 && grid.Properties.All(p => p.FileCode != null), "the properties set only: " + string.Join(", ", grid.Properties.Select(p => p.Name)));
+            PropertyDescription widthProperty = grid.Properties.FirstOrDefault(p => p.Name == "Width");
+            Check(widthProperty != null && grid.Reset(widthProperty) && s.Doc.Find("note").Get("Width") == null, "Width put back to its default: " + s.Doc.Find("note").Get("Width"));
+            s.Undo();
+            grid.OnlySet = false;
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);

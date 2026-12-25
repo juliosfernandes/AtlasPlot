@@ -101,6 +101,7 @@
     <Compile Include="Code\Remote.cs" />
     <Compile Include="Code\TypeResolver.cs" />
     <Compile Include="Code\UserAssemblies.cs" />
+    <Compile Include="Code\ViewTemplates.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="SelfTest\CodeTests.cs" />
     <Compile Include="SelfTest\Screenshots.cs" />
