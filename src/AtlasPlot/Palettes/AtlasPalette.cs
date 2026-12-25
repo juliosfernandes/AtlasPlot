@@ -7,15 +7,15 @@ using LinePattern = ScottPlot.LinePattern;
 namespace AtlasPlot
 {
     /// <summary>
-    /// The default colors of new series, in 2D and in 3D: black, petrol and vermilion, then seven more. The first three set
+    /// The default colors of new series, in 2D and in 3D: a gray almost black, petrol and vermilion, then seven more. The first three set
     /// the look of a figure, as most have one to three series, and stay apart for color-blind readers. On a dark background
-    /// each slot has a lighter version of itself, black becoming white; <see cref="Figure.Theme"/> switches between the two.
+    /// each slot has a lighter version of itself, the first becoming a gray almost white; <see cref="Figure.Theme"/> switches between the two.
     /// </summary>
     public sealed class AtlasPalette : IPalette
     {
         private static readonly string[] light =
         {
-            "#15191E", // black
+            "#2B3138", // almost black, apart from black outlines and axes
             "#007A8F", // petrol
             "#E8502A", // vermilion
             "#4E6DF3", // blue
@@ -23,13 +23,13 @@ namespace AtlasPlot
             "#6D23B6", // violet
             "#488E16", // green
             "#D049BB", // magenta
-            "#9B0733", // crimson
+            "#A02858", // raspberry
             "#8B939F", // gray
         };
 
         private static readonly string[] dark =
         {
-            "#F3F5F7", // white
+            "#D9DEE3", // almost white, apart from white text and axes
             "#25BCD3", // cyan
             "#FF7448", // coral
             "#2471F5", // blue
@@ -37,7 +37,7 @@ namespace AtlasPlot
             "#A13EC1", // violet
             "#5CA711", // green
             "#FF88E7", // magenta
-            "#CC2C3A", // crimson
+            "#CC2C3A", // red
             "#68747D", // gray
         };
 

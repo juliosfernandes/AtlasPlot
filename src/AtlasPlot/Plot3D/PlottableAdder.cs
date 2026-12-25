@@ -35,8 +35,8 @@ namespace AtlasPlot.Plot3D
         }
 
         /// <summary>
-        /// The next palette color for a lit solid (<c>SolidColor</c>). It passes over the black (or white) of
-        /// <see cref="AtlasPalette"/>, on which the light could not show the shape.
+        /// The next palette color for a lit solid (<c>SolidColor</c>). It passes over the first color of
+        /// <see cref="AtlasPalette"/>, too dark (or too light) for the light to show the shape.
         /// </summary>
         public Color GetNextSolidColor()
         {

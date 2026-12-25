@@ -20,7 +20,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.YLabel("amplitude");
         }
 
-        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
+        [Recipe("The default colors", "New series take the colors of AtlasPalette in turn: a gray almost black, petrol and vermilion first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.")]
         public static void DefaultColors(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -37,7 +37,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.ShowLegend(ScottPlot.Edge.Right);
         }
 
-        [Recipe("The default colors on a dark theme", "A dark theme gives AtlasPalette its dark version, with white in place of black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).")]
+        [Recipe("The default colors on a dark theme", "A dark theme gives AtlasPalette its dark version, with a gray almost white in place of the one almost black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).")]
         public static void DefaultColorsDark(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();

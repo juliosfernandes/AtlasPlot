@@ -15,9 +15,9 @@ namespace AtlasPlot.Tests
             var figure = new Figure();
             Axes2D flat = figure.AddAxes2D();
             Axes3D solid = figure.AddAxes3D();
-            Color black = Color.FromHex("#15191E");
-            Assert.Equal(black, flat.Plot.Add.Scatter(data, data).Color);
-            Assert.Equal(black, solid.Plot.Add.Scatter(data, data, data).Color);
+            Color first = Color.FromHex("#2B3138");
+            Assert.Equal(first, flat.Plot.Add.Scatter(data, data).Color);
+            Assert.Equal(first, solid.Plot.Add.Scatter(data, data, data).Color);
             Assert.Equal(Color.FromHex("#007A8F"), flat.Plot.Add.Scatter2D(data, data).MarkerColor);
         }
 
@@ -59,7 +59,7 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
-        public void Lit_solids_skip_black()
+        public void Lit_solids_skip_the_first_color()
         {
             var plot = new Figure().AddAxes3D().Plot;
             Color[] colors = plot.Add.Palette.Colors;
