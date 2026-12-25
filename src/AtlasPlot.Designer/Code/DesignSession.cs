@@ -390,14 +390,15 @@ namespace AtlasPlot.Designer.Code
         {
             string before = DesignerFile.Write(Doc);
             string[] selection = SelectionFields();
+            byte[] behindBytes = ReadBytes(Behind != null ? Behind.Path : null);
+            byte[] projectBytes = ReadBytes(Project != null ? Project.Path : null);
             string behindBefore = ReadBehind();
-            string projectBefore = ReadProject();
             try { change(); }
             catch
             {
                 Doc = DesignerFile.Read(before);
                 SelectFields(selection);
-                RestoreFiles(behindBefore, projectBefore);
+                RestoreFiles(behindBytes, projectBytes);
                 try { Rebuild(); } catch (Exception) { }
                 throw;
             }
@@ -418,36 +419,39 @@ namespace AtlasPlot.Designer.Code
             if (Edited != null) Edited(this, new SessionEditedEventArgs(what));
         }
 
-        // the files a failed edit changed, as they were: the code-behind it made is removed, the project read again
-        private void RestoreFiles(string behindBefore, string projectBefore)
+        // the files a failed edit changed, byte for byte as they were (their encoding and mark too): the code-behind it
+        // made is removed, the project read again
+        private void RestoreFiles(byte[] behindBefore, byte[] projectBefore)
         {
-            try
-            {
-                string behindNow = ReadBehind();
-                if (behindBefore != null && behindNow != behindBefore) File.WriteAllText(Behind.Path, behindBefore);
-                else if (behindBefore == null && behindNow != null) File.Delete(Behind.Path);
-            }
-            catch (Exception) { }
+            if (Behind != null)
+                try
+                {
+                    byte[] behindNow = ReadBytes(Behind.Path);
+                    if (behindBefore != null && (behindNow == null || !behindNow.SequenceEqual(behindBefore))) File.WriteAllBytes(Behind.Path, behindBefore);
+                    else if (behindBefore == null && behindNow != null) File.Delete(Behind.Path);
+                }
+                catch (Exception) { }
             if (Project == null) return;
             try
             {
-                if (projectBefore != null && ReadProject() != projectBefore) File.WriteAllText(Project.Path, projectBefore);
+                byte[] projectNow = ReadBytes(Project.Path);
+                if (projectBefore != null && (projectNow == null || !projectNow.SequenceEqual(projectBefore))) File.WriteAllBytes(Project.Path, projectBefore);
                 Project.Reload();
             }
             catch (Exception) { }
         }
 
-        // the .csproj as it is on disk, or null
-        private string ReadProject()
+        // the bytes of a file, or null when it is not there or cannot be read
+        private static byte[] ReadBytes(string path)
         {
-            try { return Project != null && File.Exists(Project.Path) ? File.ReadAllText(Project.Path) : null; }
+            try { return path != null && File.Exists(path) ? File.ReadAllBytes(path) : null; }
             catch (Exception) { return null; }
         }
 
-        // the code-behind as it is on disk, or null
+        // the code-behind as it is on disk, in its own encoding, or null
         private string ReadBehind()
         {
-            try { return Behind != null && Behind.Exists ? File.ReadAllText(Behind.Path) : null; }
+            try { return Behind != null && Behind.Exists ? TextFile.Read(Behind.Path) : null; }
             catch (Exception) { return null; }
         }
 
@@ -531,28 +535,27 @@ namespace AtlasPlot.Designer.Code
             if (from.Count == 0) return;
             UndoStep state = from[from.Count - 1];
             if (state.NameThere != null && Behind.Exists) AskBeforeWrite(Behind.Path);   // refused: nothing undone
-            from.RemoveAt(from.Count - 1);
             var back = new UndoStep { Text = DesignerFile.Write(Doc), Selection = SelectionFields() };
+            DesignDocument there = DesignerFile.Read(state.Text);
             if (state.NameThere != null)
             {
-                // the code-behind follows the rename: as it was when nobody wrote in it since, else renamed back alone
-                string now = ReadBehind();
+                // the code-behind follows the rename: as it was when nobody wrote in it since, else renamed back alone, in
+                // its own encoding. Written before anything else changes: when it cannot be, the step stays where it was
+                Encoding encoding = null;
+                string now = Behind.Exists ? TextFile.Read(Behind.Path, out encoding) : null;
                 if (now != null)
                 {
-                    if (now == state.BehindHere && state.BehindThere != null) File.WriteAllText(Behind.Path, state.BehindThere);
-                    else
-                    {
-                        string renamed = CSharpText.RenameIdentifier(now, state.NameHere, state.NameThere);
-                        if (renamed != now) File.WriteAllText(Behind.Path, renamed);
-                    }
+                    string next = now == state.BehindHere && state.BehindThere != null ? state.BehindThere : CSharpText.RenameIdentifier(now, state.NameHere, state.NameThere);
+                    if (next != now) TextFile.Write(Behind.Path, next, encoding);
                 }
                 back.NameThere = state.NameHere;
                 back.NameHere = state.NameThere;
                 back.BehindThere = now;
                 back.BehindHere = ReadBehind();
             }
+            from.RemoveAt(from.Count - 1);
             to.Add(back);
-            Doc = DesignerFile.Read(state.Text);
+            Doc = there;
             SelectFields(state.Selection);
             IsDirty = DesignerFile.Write(Doc) != cleanText;
             Status = what;
@@ -1291,19 +1294,41 @@ namespace AtlasPlot.Designer.Code
         {
             if (Project == null) throw new InvalidOperationException("no project above the file: the image cannot be embedded");
             string dir = Path.Combine(Project.Folder, "Icons");
-            Directory.CreateDirectory(dir);
             string stem = Path.GetFileNameWithoutExtension(fileName), ext = Path.GetExtension(fileName);
             string full = Path.Combine(dir, fileName);
             for (int i = 2; File.Exists(full) && !File.ReadAllBytes(full).SequenceEqual(bytes); i++) full = Path.Combine(dir, stem + i + ext);
-            if (!File.Exists(full)) File.WriteAllBytes(full, bytes);
-            return SetIcon(node, property, new ProjectImage { FullPath = full, RelativePath = Project.Relative(full) });
+            // copied only inside the edit, once the project may be changed; taken away again when the edit fails (an image
+            // that was there is never touched)
+            bool newFolder = !Directory.Exists(dir), newFile = !File.Exists(full);
+            try
+            {
+                return SetIcon(node, property, new ProjectImage { FullPath = full, RelativePath = Project.Relative(full) }, () =>
+                {
+                    if (!newFile) return;
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllBytes(full, bytes);
+                });
+            }
+            catch
+            {
+                try
+                {
+                    if (newFile && File.Exists(full)) File.Delete(full);
+                    if (newFolder && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+                }
+                catch (Exception) { }
+                throw;
+            }
         }
 
         /// <summary>
         /// Sets an icon property from an image of the project: an embedded resource (embedded now if it was not), an image
         /// of the .resx, or a file. Returns the code written.
         /// </summary>
-        public string SetIcon(DesignNode node, string property, ProjectImage image)
+        public string SetIcon(DesignNode node, string property, ProjectImage image) { return SetIcon(node, property, image, null); }
+
+        // with what to do once the project was changed (the image copied), inside the same edit
+        private string SetIcon(DesignNode node, string property, ProjectImage image, Action copy)
         {
             string code;
             TypeResolver names = Names();
@@ -1315,18 +1340,20 @@ namespace AtlasPlot.Designer.Code
                 if (!Doc.Usings.Contains("using AtlasPlot.WinForms;")) names.Added.Add("AtlasPlot.WinForms");
                 code = resources + ".ToIconSource()";
             }
-            else
-            {
-                string name = image.ResourceName;
-                if (name == null && Project != null) name = Project.Embed(image.FullPath);
-                code = name != null
-                    ? icons + ".FromResource(typeof(" + Doc.ClassName + ").Assembly, " + CSharpText.Quote(name) + ")"
-                    : image.FullPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)
-                        ? icons + ".FromSvgFile(" + CSharpText.Quote(image.RelativePath) + ")"
-                        : icons + ".FromImage(SkiaSharp.SKImage.FromEncodedData(" + CSharpText.Quote(image.RelativePath) + "))";
-            }
+            else code = "";   // made in the edit: embedding changes the project
             Edit(node.Field + "." + property + (code == null ? " has no icon" : " = " + image), () =>
             {
+                if (code == "")
+                {
+                    string name = image.ResourceName;
+                    if (name == null && Project != null) name = Project.Embed(image.FullPath);
+                    code = name != null
+                        ? icons + ".FromResource(typeof(" + Doc.ClassName + ").Assembly, " + CSharpText.Quote(name) + ")"
+                        : image.FullPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)
+                            ? icons + ".FromSvgFile(" + CSharpText.Quote(image.RelativePath) + ")"
+                            : icons + ".FromImage(SkiaSharp.SKImage.FromEncodedData(" + CSharpText.Quote(image.RelativePath) + "))";
+                }
+                if (copy != null) copy();
                 node.Set(property, code);
                 AddUsings(names);
             });

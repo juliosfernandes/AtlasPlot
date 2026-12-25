@@ -70,7 +70,7 @@ namespace AtlasPlot.Designer.Code
         public bool HasMethod(string name)
         {
             if (!Exists) return false;
-            return Regex.IsMatch(File.ReadAllText(Path), @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
+            return Regex.IsMatch(TextFile.Read(Path), @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
         }
 
         /// <summary>
@@ -82,7 +82,8 @@ namespace AtlasPlot.Designer.Code
             if (!Exists) return 0;
             Ask();
             if (HasMethod(name)) return 0;
-            string text = File.ReadAllText(Path);
+            Encoding encoding;
+            string text = TextFile.Read(Path, out encoding);
             string newline = text.Contains("\r\n") ? "\r\n" : "\n";
             Match cls = Regex.Match(text, @"\bclass\s+" + Regex.Escape(className) + @"\b[^{]*\{");
             if (!cls.Success) throw new InvalidOperationException("no class " + className + " in " + System.IO.Path.GetFileName(Path));
@@ -96,7 +97,7 @@ namespace AtlasPlot.Designer.Code
             bool empty = before.EndsWith("{", StringComparison.Ordinal);
             string method = (empty ? "" : newline) + inner + "private void " + name + "(" + parameters + ")" + newline + inner + "{" + newline + inner + "}" + newline;
             string result = before + newline + method + text.Substring(lineStart);
-            File.WriteAllText(Path, result);
+            TextFile.Write(Path, result, encoding);
             int line = 1;
             for (int i = 0; i < before.Length + newline.Length + (empty ? 0 : newline.Length); i++) if (result[i] == '\n') line++;
             return line;
@@ -106,7 +107,8 @@ namespace AtlasPlot.Designer.Code
         public int LineOf(string name)
         {
             if (!Exists || string.IsNullOrEmpty(name)) return 0;
-            string text = File.ReadAllText(Path);
+            Encoding encoding;
+            string text = TextFile.Read(Path, out encoding);
             Match m = Regex.Match(text, @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
             if (!m.Success) return 0;
             int line = 1;
@@ -121,7 +123,7 @@ namespace AtlasPlot.Designer.Code
             var namespaces = new System.Collections.Generic.List<string>();
             var aliases = new System.Collections.Generic.Dictionary<string, string>();
             if (Exists)
-                foreach (Match m in Regex.Matches(File.ReadAllText(Path), @"^\s*using\s+(?:(\w+)\s*=\s*)?([\w.]+)\s*;", RegexOptions.Multiline))
+                foreach (Match m in Regex.Matches(TextFile.Read(Path), @"^\s*using\s+(?:(\w+)\s*=\s*)?([\w.]+)\s*;", RegexOptions.Multiline))
                 {
                     if (m.Groups[1].Success) aliases[m.Groups[1].Value] = m.Groups[2].Value;
                     else namespaces.Add(m.Groups[2].Value);
@@ -134,7 +136,8 @@ namespace AtlasPlot.Designer.Code
         {
             if (!Exists) return 0;
             Ask();
-            string text = File.ReadAllText(Path);
+            Encoding encoding;
+            string text = TextFile.Read(Path, out encoding);
             string newline = text.Contains("\r\n") ? "\r\n" : "\n";
             MatchCollection usings = Regex.Matches(text, @"^\s*using\s+[\w.=\s]+;[^\n]*\n", RegexOptions.Multiline);
             int at = usings.Count > 0 ? usings[usings.Count - 1].Index + usings[usings.Count - 1].Length : 0;
@@ -146,7 +149,7 @@ namespace AtlasPlot.Designer.Code
                 b.Append("using ").Append(ns).Append(';').Append(newline);
                 added++;
             }
-            if (added > 0) File.WriteAllText(Path, text.Insert(at, b.ToString()));
+            if (added > 0) TextFile.Write(Path, text.Insert(at, b.ToString()), encoding);
             return added;
         }
 
@@ -155,9 +158,10 @@ namespace AtlasPlot.Designer.Code
         {
             if (!Exists) return;
             Ask();
-            string text = File.ReadAllText(Path);
+            Encoding encoding;
+            string text = TextFile.Read(Path, out encoding);
             string renamed = CSharpText.RenameIdentifier(text, from, to);
-            if (renamed != text) File.WriteAllText(Path, renamed);
+            if (renamed != text) TextFile.Write(Path, renamed, encoding);
         }
     }
 }
