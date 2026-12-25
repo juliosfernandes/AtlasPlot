@@ -13,14 +13,46 @@ namespace AtlasPlot.Designer.Ui
     /// </summary>
     public sealed class PropertyGrid : ScrollViewer
     {
-        private readonly Grid rows = new Grid { ColumnDefinitions = new ColumnDefinitions("136,*"), RowSpacing = 4, ColumnSpacing = 8 };
+        private readonly Grid rows = new Grid { ColumnDefinitions = new ColumnDefinitions("136,*,18"), RowSpacing = 4, ColumnSpacing = 6 };
+        private readonly TextBox search = new TextBox { PlaceholderText = "Search the properties", ToolTip = "Shows the properties whose name has this" };
+        private readonly CheckBox onlySet = new CheckBox("Set only") { ToolTip = "Shows only the properties the designer file sets", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         private bool filling;
+        private PropertyDescription[] all = new PropertyDescription[0];
+        private ItemsDescription shownItems;
 
         /// <summary>An empty grid.</summary>
         public PropertyGrid()
         {
             rows.Margin = new Thickness(8, 4, 8, 8);
-            Content = rows;
+            var bar = new DockPanel { Margin = new Thickness(8, 4, 8, 0) };
+            DockPanel.SetDock(onlySet, Dock.Right);
+            bar.Children.Add(onlySet);
+            bar.Children.Add(search);
+            search.TextChanged += (s, e) => Refill();
+            onlySet.IsCheckedChanged += (s, e) => Refill();
+            var stack = new StackPanel();
+            stack.Children.Add(bar);
+            stack.Children.Add(rows);
+            Content = stack;
+        }
+
+        /// <summary>Only the properties whose name (or group) has this text are shown; empty: all.</summary>
+        public string Filter { get { return search.Text ?? ""; } set { search.Text = value ?? ""; } }
+
+        /// <summary>True to show only the properties the designer file sets.</summary>
+        public bool OnlySet { get { return onlySet.IsChecked == true; } set { onlySet.IsChecked = value; } }
+
+        /// <summary>Puts a property back to its default (it is no longer written); false when it has no default to go back to.</summary>
+        public bool Reset(PropertyDescription p)
+        {
+            if (p == null || p.FileCode == null || p.DefaultCode == null || Commit == null) return false;
+            Commit(p, p.DefaultCode);
+            return true;
+        }
+
+        private void Refill()
+        {
+            if (!filling) Show(all, shownItems);
         }
 
         /// <summary>The properties shown.</summary>
@@ -53,8 +85,14 @@ namespace AtlasPlot.Designer.Ui
             filling = true;
             try
             {
-                // by group ([Category]), the usual groups first, then by name
-                Properties = (properties ?? new PropertyDescription[0])
+                all = (properties ?? new PropertyDescription[0]).ToArray();
+                shownItems = items;
+                string filter = Filter.Trim();
+                // by group ([Category]), the usual groups first, then by name; those searched for, or set
+                Properties = all
+                    .Where(p => filter.Length == 0 || (p.DisplayName ?? p.Name).IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 || p.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0
+                        || (p.Category ?? "").IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Where(p => !OnlySet || p.FileCode != null)
                     .OrderBy(p => CategoryOrder(p.Category)).ThenBy(p => p.Category ?? "", StringComparer.Ordinal)
                     .ThenBy(p => p.DisplayName ?? p.Name, StringComparer.Ordinal).ToArray();
                 rows.Children.Clear();
@@ -82,7 +120,7 @@ namespace AtlasPlot.Designer.Ui
                         lines.Add(new RowDefinition(GridLength.Auto));
                         var header = new TextBlock(group) { FontWeight = FontWeight.Bold, Foreground = Fluent.SelectedText, Margin = new Thickness(0, at == 0 ? 0 : 8, 0, 0) };
                         Grid.SetRow(header, at);
-                        Grid.SetColumnSpan(header, 2);
+                        Grid.SetColumnSpan(header, 3);
                         rows.Children.Add(header);
                     }
                     int row = lines.Count;
@@ -100,6 +138,24 @@ namespace AtlasPlot.Designer.Ui
                     Grid.SetColumn(editor, 1);
                     rows.Children.Add(name);
                     rows.Children.Add(editor);
+                    // set in the file, with a default: a small button puts it back
+                    if (p.FileCode != null && p.DefaultCode != null)
+                    {
+                        PropertyDescription reset = p;
+                        var back = new Button("") { Icon = Fluent.Undo, IconSize = 12, ToolTip = "Back to the default (" + p.DefaultCode + "): not written", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
+                        back.Click += (s, e) => Reset(reset);
+                        Grid.SetRow(back, row);
+                        Grid.SetColumn(back, 2);
+                        rows.Children.Add(back);
+                    }
+                }
+                if (Properties.Length == 0 && all.Length > 0)
+                {
+                    lines.Add(new RowDefinition(GridLength.Auto));
+                    var none = new TextBlock(OnlySet && Filter.Trim().Length == 0 ? "Nothing set in the file" : "No property has \"" + Filter.Trim() + "\"") { Foreground = Fluent.Muted };
+                    Grid.SetRow(none, lines.Count - 1);
+                    Grid.SetColumnSpan(none, 3);
+                    rows.Children.Add(none);
                 }
                 rows.RowDefinitions = lines;
             }

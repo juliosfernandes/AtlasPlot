@@ -309,6 +309,17 @@ there when the view grows, and one held by both edges of a direction stretches b
 
 ![A canvas: the note held by the right and bottom edges](images/designer/designer-canvas.png)
 
+## The inspector
+
+The box at the top of the properties shows those whose name has the text typed; **Set only** shows those the designer
+file sets. A property set, that has a default, has a small button that puts it back: it is no longer written.
+
+## New views from templates
+
+The arrow of **New view** lists what a view can start from: an empty grid (the default) or stack, a window with a
+ribbon, a line of status and a grid between, a dialog with OK and Cancel, a form of labels and fields. The template
+chosen last is used again by **New view** and by the tree of the project.
+
 ## Ribbons and menus
 
 A `Ribbon` and a `Menu` are dropped from the group **Ribbon and menus** of the toolbox, with their parts: `RibbonTab`,

@@ -340,6 +340,12 @@ namespace AtlasPlot.Designer.Ui
                 canvas.Zoom = zooms[Math.Max(0, zoom.SelectedIndex)];
             };
             zoomGroup.AddControl(zoom, 100, "Zoom");
+            // New view: its arrow lists the templates
+            foreach (string t in ViewTemplates.Names)
+            {
+                string template = t;
+                newViewItem.Items.Add(new MenuItem(template + ": " + ViewTemplates.Description(template), () => NewFile(template)));
+            }
             FillRecent();
             leftToggle.IsChecked = true;
             rightToggle.IsChecked = true;
@@ -651,7 +657,17 @@ namespace AtlasPlot.Designer.Ui
             if (path != null) window.OpenView(path);
         }
 
-        /// <summary>Asks where to make a new view, makes its files and has the window open it.</summary>
+        /// <summary>The template the next new view starts from (one of <see cref="ViewTemplates.Names"/>).</summary>
+        public string NewViewTemplate { get; set; } = ViewTemplates.Names[0];
+
+        /// <summary>Asks where to make a new view from <paramref name="template"/>, makes its files and has the window open it.</summary>
+        public void NewFile(string template)
+        {
+            NewViewTemplate = template ?? ViewTemplates.Names[0];
+            NewFile();
+        }
+
+        /// <summary>Asks where to make a new view (from <see cref="NewViewTemplate"/>), makes its files and has the window open it.</summary>
         public void NewFile()
         {
             string path = window.AskNewFile();
@@ -659,7 +675,7 @@ namespace AtlasPlot.Designer.Ui
             string file = CodeBehind.DesignerPathOf(path);
             if (!File.Exists(file))
             {
-                try { file = session.CreateView(path); }
+                try { file = session.CreateView(path, NewViewTemplate); }
                 catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return; }
                 Say("New view " + Path.GetFileNameWithoutExtension(CodeBehind.DesignerPathOf(path)).Replace(".Designer", ""));
             }
@@ -1089,7 +1105,7 @@ namespace AtlasPlot.Designer.Ui
             string path = Path.Combine(folder.FullPath, name + ".cs");
             if (File.Exists(path) || File.Exists(CodeBehind.DesignerPathOf(path))) { Say(name + ".cs is already in " + (folder.RelativePath.Length > 0 ? folder.RelativePath : "the project")); return false; }
             string file;
-            try { file = session.CreateView(path); }
+            try { file = session.CreateView(path, NewViewTemplate); }
             catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return false; }
             session.CurrentProjectReload();
             FillProject();

@@ -214,6 +214,7 @@ namespace AtlasPlot.Designer.Ui
             // newViewItem
             this.newViewItem.Text = "New view";
             this.newViewItem.Icon = Fluent.NewView;
+            this.newViewItem.Kind = RibbonButtonKind.Split;
             this.newViewItem.Click += this.newViewItem_Click;
 
             // openItem
