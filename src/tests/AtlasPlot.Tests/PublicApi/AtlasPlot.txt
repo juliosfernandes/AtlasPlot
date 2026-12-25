@@ -1852,6 +1852,7 @@ AtlasPlot.Controls.TextArea.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.TextArea.Redo() : Void
 AtlasPlot.Controls.TextArea.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.TextArea.ScrollToEnd() : Void
+AtlasPlot.Controls.TextArea.ScrollToLine(Int32 line) : Void
 AtlasPlot.Controls.TextArea.SelectAll() : Void
 AtlasPlot.Controls.TextArea.SelectedText : String { get; }
 AtlasPlot.Controls.TextArea.SelectionColor : ScottPlot.Color { get; set; }

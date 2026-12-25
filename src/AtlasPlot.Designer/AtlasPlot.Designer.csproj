@@ -82,6 +82,7 @@
     <Reference Include="System.Xml" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Code\CSharpText.cs" />
@@ -98,6 +99,7 @@
     <Compile Include="Code\UserAssemblies.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="SelfTest\CodeTests.cs" />
+    <Compile Include="SelfTest\Screenshots.cs" />
     <Compile Include="SelfTest\WindowTests.cs" />
     <Compile Include="Ui\DesignCanvas.cs" />
     <Compile Include="Ui\DesignerSettings.cs" />

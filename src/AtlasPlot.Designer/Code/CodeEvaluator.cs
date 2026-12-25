@@ -566,7 +566,17 @@ namespace AtlasPlot.Designer.Code
 
         private object New()
         {
-            if (IsPunct("[")) throw new EvaluationException("arrays of no type are not worked out");
+            if (Accept("["))
+            {
+                // new[] { "a", "b" }: an array of the type of its items
+                Expect("]");
+                Expect("{");
+                List<object> items = Arguments("}");
+                Type element = items.Where(i => i != null).Select(i => i.GetType()).Distinct().Count() == 1 ? items.First(i => i != null).GetType() : typeof(object);
+                Array array = Array.CreateInstance(element, items.Count);
+                for (int i = 0; i < items.Count; i++) array.SetValue(items[i], i);
+                return array;
+            }
             Type type = TypeName();
             object made;
             if (type.IsArray)
@@ -638,16 +648,21 @@ namespace AtlasPlot.Designer.Code
             if (type.IsValueType) return Activator.CreateInstance(type);
             ConstructorInfo ctor = type.GetConstructor(Type.EmptyTypes);
             if (ctor != null) return ctor.Invoke(null);
-            ctor = type.GetConstructors().Where(c => c.GetParameters().All(p => p.IsOptional)).OrderBy(c => c.GetParameters().Length).FirstOrDefault();
+            ctor = type.GetConstructors().Where(c => c.GetParameters().All(Omittable)).OrderBy(c => c.GetParameters().Length).FirstOrDefault();
             if (ctor == null) throw new EvaluationException(type.Name + " needs arguments to be made");
-            return ctor.Invoke(ctor.GetParameters().Select(p => p.DefaultValue is DBNull ? null : p.DefaultValue).ToArray());
+            return ctor.Invoke(ctor.GetParameters().Select(p => IsParams(p) ? Array.CreateInstance(p.ParameterType.GetElementType(), 0) : p.DefaultValue is DBNull ? null : p.DefaultValue).ToArray());
         }
+
+        // a parameter a call can leave out: optional, or params (new ComboBox() is ComboBox(params string[]) with none)
+        private static bool Omittable(ParameterInfo p) { return p.IsOptional || IsParams(p); }
+
+        private static bool IsParams(ParameterInfo p) { return p.ParameterType.IsArray && p.IsDefined(typeof(ParamArrayAttribute), false); }
 
         /// <summary>True if <see cref="Create"/> can make one.</summary>
         public static bool CanCreate(Type type)
         {
             if (type.IsAbstract || type.IsGenericTypeDefinition) return false;
-            return type.IsValueType || type.GetConstructors().Any(c => c.GetParameters().All(p => p.IsOptional));
+            return type.IsValueType || type.GetConstructors().Any(c => c.GetParameters().All(Omittable));
         }
 
         private object Call(Type type, object target, string name)

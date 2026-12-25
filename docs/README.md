@@ -1,4 +1,4 @@
-**Home** · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
+**Home** · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Designer code](writing-designer-code.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
 
 # AtlasPlot documentation
 
@@ -27,6 +27,7 @@ structure follows matplotlib: a **Figure** holds **Axes**, and each axes holds *
 - [Controls](controls.md): buttons, toggles, sliders, menus, lists, panels, dialogs and the other controls drawn in a
   figure, what they share, and their names in other libraries.
 - [Designer](designer.md): AtlasPlot.Designer.exe, to lay out a view of controls with the mouse; it writes the code.
+- [Writing code the designer can open](writing-designer-code.md): the rules for views written by hand or by an AI agent.
 - [Colors & themes](colors-and-themes.md): colormaps, palettes and themes shared by 2D and 3D.
 - [Rendering & export](rendering.md): controls, image files, the Skia and OpenGL backends.
 - [Architecture](architecture.md): projects, dependencies and how a frame is drawn.

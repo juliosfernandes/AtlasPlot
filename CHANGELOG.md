@@ -9,6 +9,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `AtlasPlot.Designer.exe`: lays out a view of controls with the mouse and writes its `.Designer.cs` file ([Designer](docs/designer.md)).
+- `FigureInspector` as the property grid of one object: `IsTreeVisible`, a settable `SelectedObject`, `EditorRequested` and
+  `ValueChanged`.
+- `TextArea.ScrollToLine`.
 - Logarithmic axes in 2D: `Axes2D.XScale`, `YScale` and `SetScale`, as `Scale` in 3D.
 - `Figure.RenderFailed`: a plottable or an element that throws while it is drawn is left out, and the rest is drawn.
 - Screen readers: every control and axes tells what it is, its name and its value, in Windows Forms, the native window, Avalonia
@@ -16,7 +20,6 @@ The first version to be published. Compared with the code of earlier commits:
 - `axes.Plot.Add.Scatter2D` and `Add.Button2D`: AtlasPlot's 2D plottables are added as ScottPlot's.
 - `AtlasPalette`, the colors new series take, which follow the theme: a gray almost black (almost white on a dark theme), petrol
   and vermilion first. `plot.Add.Palette = new ScottPlot.Palettes.Category10()` brings the former ones back.
-- `AtlasPlot.Designer`, a program to design views, which reads and writes their `.Designer.cs`.
 - Contours, isosurfaces, slices, bars and vector fields in 3D; date axes in 3D.
 
 ### Changed

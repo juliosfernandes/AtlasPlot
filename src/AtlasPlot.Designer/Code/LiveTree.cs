@@ -81,7 +81,20 @@ namespace AtlasPlot.Designer.Code
         public void Apply(DesignNode n)
         {
             if (n.Live == null || n.Type == null || !n.Type.IsInstanceOfType(n.Live)) return;
-            foreach (DesignProperty p in n.Properties) ApplyProperty(n, p);
+            // the properties and the statements kept, in the order of the file (Items.AddRange before SelectedIndex)
+            var steps = new List<KeyValuePair<int, object>>();
+            foreach (DesignProperty p in n.Properties) steps.Add(new KeyValuePair<int, object>(p.Order, p));
+            foreach (string x in n.Extra)
+            {
+                int o;
+                steps.Add(new KeyValuePair<int, object>(n.ExtraOrder.TryGetValue(x, out o) ? o : int.MaxValue / 2, x));
+            }
+            foreach (KeyValuePair<int, object> step in steps.Select((kv, i) => new { kv, i }).OrderBy(x => x.kv.Key).ThenBy(x => x.i).Select(x => x.kv))
+            {
+                var p = step.Value as DesignProperty;
+                if (p != null) ApplyProperty(n, p);
+                else Run(n, (string)step.Value);
+            }
             var element = n.Live as FigureElement;
             foreach (DesignAttached a in n.Attached)
             {
@@ -93,6 +106,42 @@ namespace AtlasPlot.Designer.Code
                 if (Evaluator.TryEvaluate(a.Code, info.ValueType, out value, out error)) info.Set(element, value);
                 else n.Problems.Add(a.Owner + "." + a.Name + ": " + error);
             }
+        }
+
+        // a statement kept as written, run for the preview when it can be: a call, or an assignment of a member
+        private void Run(DesignNode n, string statement)
+        {
+            try
+            {
+                int eq = TopLevelAssignment(statement);
+                if (eq < 0) { Evaluator.Evaluate(statement); return; }
+                string target = statement.Substring(0, eq).Trim(), value = statement.Substring(eq + 1).Trim();
+                int dot = target.LastIndexOf('.');
+                if (dot < 0) return;
+                object owner = Evaluator.Evaluate(target.Substring(0, dot));
+                if (owner != null) CodeEvaluator.Assign(owner, target.Substring(dot + 1), Evaluator.Evaluate(value));
+            }
+            catch (Exception) { }   // not shown in the preview; it is still in the file, and runs in the program
+        }
+
+        // the '=' of "a.B = c" outside parentheses and strings, not of ==, <=, >=, != or =>
+        private static int TopLevelAssignment(string s)
+        {
+            int depth = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '"' || c == '\'' || c == '@') { if (c != '@' || (i + 1 < s.Length && s[i + 1] == '"')) { i = CSharpText.SkipLiteral(s, i) - 1; continue; } }
+                if (c == '(' || c == '[' || c == '{') depth++;
+                else if (c == ')' || c == ']' || c == '}') depth--;
+                else if (c == '=' && depth == 0)
+                {
+                    char before = i > 0 ? s[i - 1] : ' ', after = i + 1 < s.Length ? s[i + 1] : ' ';
+                    if (after == '=' || after == '>' || before == '=' || before == '!' || before == '<' || before == '>' || before == '+' || before == '-') return -1;
+                    return i;
+                }
+            }
+            return -1;
         }
 
         /// <summary>Sets one property of a node from its code; false and a problem noted if it fails.</summary>

@@ -218,6 +218,17 @@ namespace AtlasPlot.Cookbook.Pages
             for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.01).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s  converged");
         }
 
+        [Recipe("Going to a line", "TextArea.ScrollToLine(n) puts line n (from 0) at the top, as Avalonia's: a viewer of code going to a method, of a log going to an error. Here a read-only file of code shown from its line 40, where the second method starts.")]
+        public static void GoToLine(Figure figure)
+        {
+            var lines = new System.Text.StringBuilder();
+            for (int i = 0; i < 80; i++) lines.Append(i == 40 ? "    private void Second()   // line 40" : i == 0 ? "    private void First()" : "        Step(" + i + ");").Append('\n');
+            var code = new TextArea(lines.ToString()) { IsReadOnly = true, Margin = new Thickness(12) };
+            code.Style.FontName = "Consolas";
+            figure.Content = code;
+            code.ScrollToLine(40);
+        }
+
         [Recipe("A window at another DPI", "On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, all of them working: a FigurePresenter shows a whole figure inside another, at the DpiScale you give it. The switch gives the scale back to the screen, here one at 125%. In a Windows Forms window, a FigureControl, a RibbonHost and a ControlHost follow the scale of the screen they are on (DpiScaleMode.Automatic) until you give one: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.")]
         public static void WindowAtAnotherDpi(Figure figure)
         {

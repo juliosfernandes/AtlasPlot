@@ -24,6 +24,7 @@ GUIDS = {
     'AtlasPlot.Examples.ControlHost': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E12}',
     'AtlasPlot.Examples.Dpi': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E13}',
     'AtlasPlot.Designer': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E14}',
+    'AtlasPlot.Examples.Designer': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E15}',
 }
 
 def ref(name, version, path):
@@ -99,7 +100,11 @@ def csproj(name, folder, output, refs, sysrefs, projrefs, imports='', items='', 
     files = sorted(os.path.relpath(p, folder).replace('/', '\\')
                    for p in glob.glob(folder + '/**/*.cs', recursive=True)
                    if not re.match(r'(bin|obj)(\.std)?[\\/]', os.path.relpath(p, folder)))
-    compile_items = '\n'.join(f'    <Compile Include="{f}" />' for f in files)
+    # a designer file goes under the file of its code, as Visual Studio shows a form
+    compile_items = '\n'.join(
+        f'    <Compile Include="{f}">\n      <DependentUpon>{f.split(chr(92))[-1][:-len(".Designer.cs")]}.cs</DependentUpon>\n    </Compile>'
+        if f.endswith('.Designer.cs') and f[:-len('.Designer.cs')] + '.cs' in files else f'    <Compile Include="{f}" />'
+        for f in files)
     sys_items = '\n'.join(f'    <Reference Include="{r}" />' for r in sysrefs)
     proj_items = '\n'.join(
         f'    <ProjectReference Include="{path}">\n      <Project>{GUIDS[n]}</Project>\n      <Name>{n}</Name>\n    </ProjectReference>'
@@ -297,11 +302,20 @@ packages('src/examples/AtlasPlot.Examples.Dpi', PK_OPENTK, PK_GLCONTROL, PK_SKIA
 
 # the designer of views: reads and writes MainView.Designer.cs, shows the view live (AtlasPlot.Designer.exe)
 csproj('AtlasPlot.Designer', 'src/AtlasPlot.Designer', 'WinExe',
-       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms', 'System.IO.Compression'],
        [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
         ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
         ('AtlasPlot.WinForms', '..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/AtlasPlot.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
+# a view made with the designer: SettingsView.cs and SettingsView.Designer.cs, shown in a window
+csproj('AtlasPlot.Examples.Designer', 'src/examples/AtlasPlot.Examples.Designer', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True,
+       items='  <ItemGroup>\n    <EmbeddedResource Include="Icons\\save.svg" />\n  </ItemGroup>')
+packages('src/examples/AtlasPlot.Examples.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
@@ -319,7 +333,8 @@ SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.Examples.Mdi', 'examples\\AtlasPlot.Examples.Mdi\\AtlasPlot.Examples.Mdi.csproj'),
                 ('AtlasPlot.Examples.Popups', 'examples\\AtlasPlot.Examples.Popups\\AtlasPlot.Examples.Popups.csproj'),
                 ('AtlasPlot.Examples.ControlHost', 'examples\\AtlasPlot.Examples.ControlHost\\AtlasPlot.Examples.ControlHost.csproj'),
-                ('AtlasPlot.Examples.Dpi', 'examples\\AtlasPlot.Examples.Dpi\\AtlasPlot.Examples.Dpi.csproj')]
+                ('AtlasPlot.Examples.Dpi', 'examples\\AtlasPlot.Examples.Dpi\\AtlasPlot.Examples.Dpi.csproj'),
+                ('AtlasPlot.Examples.Designer', 'examples\\AtlasPlot.Examples.Designer\\AtlasPlot.Examples.Designer.csproj')]
 CS = '{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}'
 sln = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio 15',
        'VisualStudioVersion = 15.0.28307.1321', 'MinimumVisualStudioVersion = 10.0.40219.1']

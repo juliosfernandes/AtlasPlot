@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AtlasPlot.Controls;
@@ -59,11 +60,51 @@ namespace AtlasPlot.Designer.Ui
         private readonly Dictionary<string, IconSource> cache = new Dictionary<string, IconSource>(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, List<string>> files;   // a normalized name → its files
 
-        /// <summary>The icons of <paramref name="folder"/> (null: only the designer's glyphs).</summary>
+        private readonly Dictionary<string, byte[]> zipped = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The icons of <paramref name="folder"/>: a folder, or the zip of the Visual Studio Image Library as downloaded (its
+        /// zips inside it are read too). Null: only the designer's glyphs.
+        /// </summary>
         public ToolboxIcons(string folder) { Folder = folder; }
 
-        /// <summary>The folder searched.</summary>
+        /// <summary>The folder or zip searched.</summary>
         public string Folder { get; private set; }
+
+        /// <summary>
+        /// A Visual Studio Image Library downloaded or extracted in the usual places (Downloads, Documents, Desktop): the
+        /// newest folder or zip whose name has "Image Library", or null.
+        /// </summary>
+        public static string FindLibrary()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var places = new List<string>
+            {
+                Path.Combine(home, "Downloads"),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Icons"),
+            };
+            var found = new List<string>();
+            foreach (string place in places.Where(p => !string.IsNullOrEmpty(p) && Directory.Exists(p)))
+            {
+                try
+                {
+                    found.AddRange(Directory.GetDirectories(place, "*Image Library*"));
+                    found.AddRange(Directory.GetFiles(place, "*Image Library*.zip"));
+                    if (place.EndsWith("Icons", StringComparison.Ordinal) && Directory.EnumerateFiles(place, "*.svg", SearchOption.AllDirectories).Any()) found.Add(place);
+                }
+                catch (Exception) { }
+            }
+            // the newest version first (2026 before 2022), then the one changed last
+            return found.OrderByDescending(f => Version(f)).ThenByDescending(f => File.GetLastWriteTimeUtc(f)).FirstOrDefault();
+        }
+
+        private static int Version(string path)
+        {
+            Match m = Regex.Match(Path.GetFileName(path) ?? "", @"(20\d\d)");
+            return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+        }
 
         /// <summary>How many icons the folder has.</summary>
         public int Count { get { Index(); return files.Count; } }
@@ -72,17 +113,57 @@ namespace AtlasPlot.Designer.Ui
         {
             if (files != null) return;
             files = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            if (string.IsNullOrEmpty(Folder) || !Directory.Exists(Folder)) return;
+            if (string.IsNullOrEmpty(Folder)) return;
             IEnumerable<string> all;
-            try { all = Directory.EnumerateFiles(Folder, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)).ToList(); }
-            catch (Exception) { return; }
+            if (File.Exists(Folder) && Folder.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using (FileStream file = File.OpenRead(Folder)) ReadZip(file, "");
+                }
+                catch (Exception) { }
+                all = zipped.Keys.ToList();
+            }
+            else
+            {
+                if (!Directory.Exists(Folder)) return;
+                try { all = Directory.EnumerateFiles(Folder, "*.*", SearchOption.AllDirectories).Where(IsIcon).ToList(); }
+                catch (Exception) { return; }
+            }
             foreach (string f in all)
             {
-                string key = Normalize(Path.GetFileNameWithoutExtension(f));
+                string key = Normalize(Path.GetFileNameWithoutExtension(f.Replace('/', Path.DirectorySeparatorChar)));
                 List<string> list;
                 if (!files.TryGetValue(key, out list)) files[key] = list = new List<string>();
                 list.Add(f);
             }
+        }
+
+        private static bool IsIcon(string f) { return f.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase); }
+
+        // the icons of a zip, and of the zips in it, kept in memory by their path in the zip
+        private void ReadZip(Stream stream, string prefix)
+        {
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, true))
+                foreach (ZipArchiveEntry e in zip.Entries)
+                {
+                    if (e.FullName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using (var inner = new MemoryStream())
+                        {
+                            using (Stream s = e.Open()) s.CopyTo(inner);
+                            inner.Position = 0;
+                            ReadZip(inner, prefix + e.FullName + "/");
+                        }
+                        continue;
+                    }
+                    if (!IsIcon(e.FullName) || e.Length > 512 * 1024) continue;
+                    using (var bytes = new MemoryStream())
+                    {
+                        using (Stream s = e.Open()) s.CopyTo(bytes);
+                        zipped[prefix + e.FullName] = bytes.ToArray();
+                    }
+                }
         }
 
         // Button_16x, Button.16.16, button-24, ButtonGrey → button
@@ -126,6 +207,8 @@ namespace AtlasPlot.Designer.Ui
             if (file == null) return null;
             try
             {
+                byte[] bytes;
+                if (zipped.TryGetValue(file, out bytes)) using (var m = new MemoryStream(bytes)) return IconSource.FromStream(m, file);
                 using (Stream s = File.OpenRead(file)) return IconSource.FromStream(s, file);
             }
             catch (Exception) { return null; }

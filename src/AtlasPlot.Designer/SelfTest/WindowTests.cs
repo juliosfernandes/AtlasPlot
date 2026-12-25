@@ -112,6 +112,11 @@ namespace AtlasPlot.Designer.SelfTest
 
             s.Selected = button;
             view.ShowPage(false);
+            view.ShowCode(1);
+            Check(view.CodeShown != null && view.CodeShown.Contains("this.openButton.Click += this.button1_Click;"), "the code of the designer file, as it will be saved");
+            view.ShowCode(2);
+            Check(view.CodeShown != null && view.CodeShown.Contains("private void button1_Click("), "the code-behind");
+            view.ShowCode(1);
             view.Save();
             Check(!s.IsDirty && File.ReadAllText(file).Contains("new Slider()"), "saved");
             layout();
