@@ -445,6 +445,23 @@ namespace AtlasPlot.Designer.Code
         }
 
         /// <summary>
+        /// Puts an image from outside the project (an icon of the Visual Studio Image Library, a file) in its Icons folder,
+        /// embeds it, and sets the icon property from it. A file of the same name and content is used again; one of the same
+        /// name and another content gets a number. Returns the code written.
+        /// </summary>
+        public string ImportIcon(DesignNode node, string property, string fileName, byte[] bytes)
+        {
+            if (Project == null) throw new InvalidOperationException("no project above the file: the image cannot be embedded");
+            string dir = Path.Combine(Project.Folder, "Icons");
+            Directory.CreateDirectory(dir);
+            string stem = Path.GetFileNameWithoutExtension(fileName), ext = Path.GetExtension(fileName);
+            string full = Path.Combine(dir, fileName);
+            for (int i = 2; File.Exists(full) && !File.ReadAllBytes(full).SequenceEqual(bytes); i++) full = Path.Combine(dir, stem + i + ext);
+            if (!File.Exists(full)) File.WriteAllBytes(full, bytes);
+            return SetIcon(node, property, new ProjectImage { FullPath = full, RelativePath = Project.Relative(full) });
+        }
+
+        /// <summary>
         /// Sets an icon property from an image of the project: an embedded resource (embedded now if it was not), an image
         /// of the .resx, or a file. Returns the code written.
         /// </summary>

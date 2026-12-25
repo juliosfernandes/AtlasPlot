@@ -243,6 +243,9 @@ The button of an `Icon` property in the inspector opens the images of the projec
 - image files of the project not embedded yet: the designer embeds them (Build Action = Embedded Resource) and writes
   the same;
 - images of `Properties\Resources.resx`: `MyApp.Properties.Resources.open.ToIconSource()` (with `AtlasPlot.WinForms`);
+- **Visual Studio library** (when the designer found the library, see below): search its icons by name; the one chosen
+  is copied to the `Icons` folder of the project, embedded, and written as above. Only the icons you use go in your
+  project, as the license of the library intends;
 - **From a file...**: an image from anywhere, copied to the `Icons` folder of the project and embedded.
 
 An image file dropped from Windows Explorer on a control sets its icon the same way. The icons are shown before the
@@ -261,4 +264,5 @@ first) in the **Visual Studio Image Library**: the images Microsoft gives for ap
 They cannot be shipped with the designer: download the library from Microsoft (the zip of Visual Studio 2026 or of an
 earlier version) and leave it in Downloads, Documents or the Desktop, zipped or extracted, where the designer finds it
 when it starts. **Tools > Zip of the Visual Studio Image Library** and **Tools > Folder of toolbox icons** choose another
-place. Without it, the toolbox draws simple glyphs of its own, as in the pictures above.
+place. Without it, the toolbox draws simple glyphs of its own, as in the pictures above. The same library is offered
+in the picker of icons, to give the controls of your views icons of Visual Studio.

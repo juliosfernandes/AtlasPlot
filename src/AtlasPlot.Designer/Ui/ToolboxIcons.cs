@@ -183,6 +183,44 @@ namespace AtlasPlot.Designer.Ui
             return icon;
         }
 
+        /// <summary>
+        /// The icons of the library whose name has <paramref name="filter"/> (all for ""), one per name: its SVG if it has
+        /// one, else its PNG closest to 16 pixels; by name, at most <paramref name="max"/>.
+        /// </summary>
+        public List<LibraryIcon> Search(string filter, int max = 300)
+        {
+            Index();
+            var found = new List<LibraryIcon>();
+            foreach (KeyValuePair<string, List<string>> kv in files.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                string best = kv.Value.OrderBy(f => f.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                    .ThenBy(f => Path.GetFileName(f).Contains("16") ? 0 : 1).ThenBy(f => f.Length).First();
+                string name = Path.GetFileName(best.Replace('/', Path.DirectorySeparatorChar));
+                if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                found.Add(new LibraryIcon { Key = best, FileName = name });
+                if (found.Count >= max) break;
+            }
+            return found;
+        }
+
+        /// <summary>The bytes of an icon of the library (a file, or an entry of the zip).</summary>
+        public byte[] Read(string key)
+        {
+            byte[] bytes;
+            if (zipped.TryGetValue(key, out bytes)) return bytes;
+            return File.ReadAllBytes(key);
+        }
+
+        /// <summary>The icon of a file of the library, for a preview; null if it cannot be read.</summary>
+        public IconSource Preview(LibraryIcon icon)
+        {
+            try
+            {
+                using (var m = new MemoryStream(Read(icon.Key))) return IconSource.FromStream(m, icon.FileName);
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>The file of the icon of a control type in the folder, or null.</summary>
         public string FileFor(string typeName)
         {
@@ -223,5 +261,18 @@ namespace AtlasPlot.Designer.Ui
             icon.Monochrome = true;
             return icon;
         }
+    }
+
+    /// <summary>An icon of the library: where it is, and the name of its file.</summary>
+    public sealed class LibraryIcon
+    {
+        /// <summary>Its path, or its path in the zip.</summary>
+        public string Key { get; set; }
+
+        /// <summary>The name of its file ("Save_16x.svg").</summary>
+        public string FileName { get; set; }
+
+        /// <inheritdoc/>
+        public override string ToString() { return FileName; }
     }
 }
