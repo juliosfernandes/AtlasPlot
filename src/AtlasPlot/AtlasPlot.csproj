@@ -198,6 +198,7 @@
     <Compile Include="Layout\Placement.cs" />
     <Compile Include="Layout\TableLayout.cs" />
     <Compile Include="Overlays\FigureOverlays.cs" />
+    <Compile Include="Palettes\AtlasPalette.cs" />
     <Compile Include="Plot3D\Axes\AxesLayout3D.cs" />
     <Compile Include="Plot3D\Axes\AxisManager3D.cs" />
     <Compile Include="Plot3D\Axes\FractionalAutoScaler3D.cs" />

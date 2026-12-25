@@ -23,6 +23,7 @@ GUIDS = {
     'AtlasPlot.Examples.Popups': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E11}',
     'AtlasPlot.Examples.ControlHost': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E12}',
     'AtlasPlot.Examples.Dpi': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E13}',
+    'AtlasPlot.Designer': '{4A7C1A50-0B1E-4C2D-9E3F-5A6B7C8D9E14}',
 }
 
 def ref(name, version, path):
@@ -294,11 +295,20 @@ csproj('AtlasPlot.Examples.Dpi', 'src/examples/AtlasPlot.Examples.Dpi', 'WinExe'
         ('AtlasPlot.WinForms', '..\\..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
 packages('src/examples/AtlasPlot.Examples.Dpi', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
 
+# the designer of views: reads and writes MainView.Designer.cs, shows the view live (AtlasPlot.Designer.exe)
+csproj('AtlasPlot.Designer', 'src/AtlasPlot.Designer', 'WinExe',
+       OPENTK + '\n' + GLCONTROL + '\n' + SKIA + '\n' + SCOTTPLOT, core_sys + ['System.Windows.Forms'],
+       [('AtlasPlot', '..\\AtlasPlot\\AtlasPlot.csproj'),
+        ('AtlasPlot.OpenGL', '..\\AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
+        ('AtlasPlot.WinForms', '..\\AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj')], netstandard=True)
+packages('src/AtlasPlot.Designer', PK_OPENTK, PK_GLCONTROL, PK_SKIA)
+
 # the solution (VS2017 format)
 SLN_PROJECTS = [('AtlasPlot', 'AtlasPlot\\AtlasPlot.csproj'),
                 ('AtlasPlot.OpenGL', 'AtlasPlot.OpenGL\\AtlasPlot.OpenGL.csproj'),
                 ('AtlasPlot.WinForms', 'AtlasPlot.WinForms\\AtlasPlot.WinForms.csproj'),
                 ('AtlasPlot.Native', 'AtlasPlot.Native\\AtlasPlot.Native.csproj'),
+                ('AtlasPlot.Designer', 'AtlasPlot.Designer\\AtlasPlot.Designer.csproj'),
                 ('AtlasPlot.Demo', 'tests\\AtlasPlot.Demo\\AtlasPlot.Demo.csproj'),
                 ('AtlasPlot.Cookbook', 'tests\\AtlasPlot.Cookbook\\AtlasPlot.Cookbook.csproj'),
                 ('AtlasPlot.RenderTests', 'tests\\AtlasPlot.RenderTests\\AtlasPlot.RenderTests.csproj'),

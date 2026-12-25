@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using AtlasPlot.Controls;
+using AtlasPlot.Designer.Code;
+
+namespace AtlasPlot.Designer.SelfTest
+{
+    /// <summary>
+    /// Tests of the designer's reading and writing of code, run by <c>AtlasPlot.Designer.exe --selftest</c>: a new view in a
+    /// project made for the test, controls added, set, renamed and undone, icons from files and resources, and files
+    /// written by hand read and written again without losing what the designer does not understand.
+    /// </summary>
+    public sealed class CodeTests
+    {
+        private readonly List<string> lines = new List<string>();
+        private int failed;
+        private bool native = true;
+
+        /// <summary>The report, a line per check.</summary>
+        public IReadOnlyList<string> Lines { get { return lines; } }
+
+        /// <summary>The number of checks failed.</summary>
+        public int Failed { get { return failed; } }
+
+        /// <summary>False where Skia's native library is missing: icons are not made then.</summary>
+        public bool WithNativeSkia { get { return native; } set { native = value; } }
+
+        private void Check(bool ok, string what)
+        {
+            lines.Add((ok ? "ok    " : "FAIL  ") + what);
+            if (!ok) failed++;
+        }
+
+        private void Test(string name, Action test)
+        {
+            try { test(); }
+            catch (Exception e)
+            {
+                lines.Add("FAIL  " + name + ": " + LiveTree.Message(e) + "\n" + e);
+                failed++;
+            }
+        }
+
+        /// <summary>Runs every test in a new folder under <paramref name="root"/>.</summary>
+        public void Run(string root)
+        {
+            Test("literals and names", Literals);
+            Test("evaluation", Evaluation);
+            Test("a file written by hand", HandWritten);
+            Test("a new view in a project", () => NewView(Path.Combine(root, "project")));
+            Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons")));
+        }
+
+        private void ToolboxIcons(string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(Path.Combine(folder, "Controls"));
+            const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16'/></svg>";
+            File.WriteAllText(Path.Combine(folder, "Controls", "Button_16x.svg"), svg);
+            File.WriteAllText(Path.Combine(folder, "Controls", "Button_32x.png"), "");
+            File.WriteAllText(Path.Combine(folder, "Label.svg"), svg);
+            File.WriteAllText(Path.Combine(folder, "StackPanel.16.16.svg"), svg);
+            var icons = new Ui.ToolboxIcons(folder);
+            Check(icons.FileFor("Button") != null && icons.FileFor("Button").EndsWith("Button_16x.svg", StringComparison.Ordinal), "an icon by the name of its control, SVG first: " + icons.FileFor("Button"));
+            Check(icons.FileFor("TextBlock") != null && icons.FileFor("TextBlock").EndsWith("Label.svg", StringComparison.Ordinal), "a control under another name in the library");
+            Check(icons.FileFor("StackPanel") != null, "sizes in the name of the file");
+            Check(icons.FileFor("Knob") == null, "none: the designer's own glyph");
+        }
+
+        private void Literals()
+        {
+            Check(CSharpText.Quote("a\"b\\c") == "@\"a\"\"b\\c\"", "a path is written verbatim");
+            Check(CSharpText.Unquote("\"a\\n\\\"b\"") == "a\n\"b", "a literal is read with its escapes");
+            Check(CSharpText.Unquote("@\"C:\\x\"\"y\"") == "C:\\x\"y", "a verbatim literal is read");
+            List<string> s = CSharpText.Statements("a = \"x;y\"; // c;\n b(1, (2; 3)); /* ; */ c = 'x';");
+            Check(s.Count == 3 && s[0] == "a = \"x;y\"" && s[2] == "c = 'x'", "statements are split outside strings, comments and parentheses: " + string.Join(" | ", s));
+            Check(CSharpText.RenameIdentifier("this.b1.X = b1x + \"b1\"; // b1", "b1", "ok") == "this.ok.X = b1x + \"b1\"; // b1", "a rename leaves strings, comments and longer names");
+        }
+
+        private void Evaluation()
+        {
+            var names = new TypeResolver(new[] { "AtlasPlot", "AtlasPlot.Controls" }, new Dictionary<string, string> { { "Color", "ScottPlot.Color" } });
+            var e = new CodeEvaluator(names);
+            Check(Equals(e.Evaluate("1.5f * 2", typeof(float)), 3f), "arithmetic and conversions");
+            Check(Equals(e.Evaluate("Orientation.Horizontal"), Orientation.Horizontal), "an enum value");
+            Check(Equals(e.Evaluate("new Thickness(1, 2)"), new Thickness(1, 2, 1, 2)), "a struct made with arguments");
+            var rows = (RowDefinitions)e.Evaluate("new RowDefinitions(\"Auto,*,120\")");
+            Check(rows.Count == 3 && rows[2].Height.Value == 120, "rows of a grid");
+            var c = (ScottPlot.Color)e.Evaluate("new Color(\"#2563EB\")");
+            Check(CodeValues.ToCode(c, typeof(ScottPlot.Color), names) == "new Color(\"#2563EB\")", "a color through its alias, both ways");
+            var b = (Button)e.Evaluate("new Button { Width = 80, IsEnabled = !true }");
+            Check(b.Width == 80 && !b.IsEnabled, "an object initializer");
+            Check(Equals(e.Evaluate("HorizontalAlignment.Left | HorizontalAlignment.Left"), HorizontalAlignment.Left), "| on enums");
+            string err;
+            object v;
+            Check(!e.TryEvaluate("(s, a) => s.ToString()", null, out v, out err) && err.Contains("lambda"), "a lambda is refused, not run");
+            Check(CodeValues.ToCode(new Thickness(4), typeof(Thickness), names) == "new Thickness(4f)", "a margin written short");
+            Check(CodeValues.ToCode(2.5, typeof(double), names) == "2.5" && CodeValues.ToCode(3.0, typeof(double), names) == "3d", "doubles");
+            Check(CodeValues.ToCode(GridLength.Auto, typeof(GridLength), names) == "GridLength.Auto", "a size of a row");
+        }
+
+        private const string ByHand = @"// a file changed by hand
+using AtlasPlot;
+using AtlasPlot.Controls;
+using Color = ScottPlot.Color;
+
+namespace Demo.Views
+{
+    partial class Settings
+    {
+        private Grid grid;
+        private TextBox name;
+        private Button ok;
+        internal CheckBox remember;
+        private int counter = 3;
+
+        private void InitializeComponent()
+        {
+            this.grid = new Grid();
+            this.name = new TextBox { PlaceholderText = ""Your name"", Width = 200 };
+            ok = new Button();
+            this.remember = new CheckBox();
+            // the grid
+            this.grid.ColumnDefinitions = new ColumnDefinitions(""Auto,*"");
+            this.grid.Children.Add(this.name);
+            this.grid.Children.Add(ok);
+            this.grid.Children.Add(this.remember);
+            Grid.SetColumn(this.ok, 1);
+            ok.Text = ""OK; really"";
+            this.ok.Click += new System.EventHandler(this.OnOk);
+            this.name.Bind(TextBox.TextProperty, ""Name"");
+            this.remember.IsChecked = true;
+            System.Diagnostics.Debug.WriteLine(""made"");
+            this.Content = this.grid;
+        }
+
+        private void Helper() { counter++; }
+    }
+}
+";
+
+        private void HandWritten()
+        {
+            DesignDocument doc = DesignerFile.Read(ByHand);
+            Check(doc.ClassName == "Settings" && doc.Namespace == "Demo.Views", "the class and its namespace");
+            Check(doc.Root != null && doc.Root.Field == "grid" && doc.Root.Children.Select(n => n.Field).SequenceEqual(new[] { "name", "ok", "remember" }), "the tree, from Children.Add in order");
+            DesignNode name = doc.Find("name"), ok = doc.Find("ok"), remember = doc.Find("remember");
+            Check(name.Get("PlaceholderText") == "\"Your name\"" && name.Get("Width") == "200", "an object initializer read as properties");
+            Check(ok.Get("Text") == "\"OK; really\"" && ok.GetAttached("Column") == "1", "fields without this., and a ';' in a string");
+            Check(ok.Events.Count == 1 && ok.Events[0].Handler == "OnOk", "a handler written with new EventHandler(...)");
+            Check(name.Extra.Count == 1 && name.Extra[0].Contains("Bind"), "a binding kept as written");
+            Check(doc.Extra.Count == 1 && doc.Extra[0].Contains("Debug.WriteLine"), "a statement about no control kept");
+            Check(remember.Modifiers == "internal", "the modifiers of a field");
+            Check(doc.OtherMembers.Any(m => m.Contains("counter = 3")) && doc.OtherMembers.Any(m => m.Contains("Helper")), "other members kept");
+            string once = DesignerFile.Write(doc);
+            string twice = DesignerFile.Write(DesignerFile.Read(once));
+            Check(once == twice, "written, read and written again: the same text");
+            Check(once.Contains("this.name.Bind(TextBox.TextProperty, \"Name\");") && once.Contains("private void Helper()"), "what the designer does not understand is still there");
+        }
+
+        private void NewView(string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(Path.Combine(folder, "Views"));
+            Directory.CreateDirectory(Path.Combine(folder, "Icons"));
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), @"<?xml version=""1.0"" encoding=""utf-8""?>
+<Project ToolsVersion=""15.0"" xmlns=""http://schemas.microsoft.com/developer/msbuild/2003"">
+  <PropertyGroup>
+    <RootNamespace>Demo</RootNamespace>
+    <AssemblyName>Demo</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include=""Program.cs"" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include=""Icons\open.svg"" />
+  </ItemGroup>
+</Project>
+");
+            File.WriteAllText(Path.Combine(folder, "Icons", "open.svg"), "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='12' height='12' fill='#2563EB'/></svg>");
+
+            var s = new DesignSession();
+            string file = Path.Combine(folder, "Views", "MainView.Designer.cs");
+            s.New(file);
+            Check(s.Doc.Namespace == "Demo.Views" && s.Doc.ClassName == "MainView", "a new view takes the namespace of its folder: " + s.Doc.Namespace);
+            Check(File.Exists(Path.Combine(folder, "Views", "MainView.cs")) && File.ReadAllText(Path.Combine(folder, "Views", "MainView.cs")).Contains("InitializeComponent();"), "its code-behind is made");
+            string csproj = File.ReadAllText(Path.Combine(folder, "Demo.csproj"));
+            Check(csproj.Contains(@"<Compile Include=""Views\MainView.cs"" />") && csproj.Contains("<DependentUpon>MainView.cs</DependentUpon>"), "both files are added to the project, the designer file under the other");
+
+            DesignNode stack = s.Insert(typeof(StackPanel), s.Doc.Root);
+            DesignNode button = s.Insert(typeof(Button), stack);
+            DesignNode label = s.Insert(typeof(TextBlock), stack, 0);
+            Check(stack.Children[0] == label && stack.Children[1] == button, "a control put first");
+            Check(button.Field == "button1" && button.Get("Content") == "\"button1\"", "a new button shows its name");
+            Check(s.Doc.Root.Live is Grid && ((Grid)s.Doc.Root.Live).Children.Contains((FigureElement)stack.Live), "the live tree follows");
+            Check(s.SetValue(button, "Width", 120f) && button.Get("Width") == "120f", "a number set from the inspector");
+            Check(s.SetValue(button, "Margin", new Thickness(4, 8)) && button.Get("Margin") == "new Thickness(4f, 8f)", "a margin");
+            Check(s.SetValue(button, "Width", float.NaN) && button.Get("Width") == null, "back to its default: not written");
+            s.SetAttached(stack, DesignTypes.AttachedOf(typeof(Grid)).First(a => a.Name == "Row"), 1);
+            Check(stack.GetAttached("Row") == "1" && Grid.GetRow((FigureElement)stack.Live) == 1, "a row of the grid");
+
+            ProjectImage svg = s.Project.Images().FirstOrDefault(i => i.RelativePath == @"Icons\open.svg");
+            Check(svg != null && svg.ResourceName == null, "an image of the project not embedded yet");
+            string code = s.SetIcon(button, "Icon", svg);
+            Check(code == "IconSource.FromResource(typeof(MainView).Assembly, \"Demo.Icons.open.svg\")", "an icon from a resource: " + code);
+            csproj = File.ReadAllText(Path.Combine(folder, "Demo.csproj"));
+            Check(csproj.Contains(@"<EmbeddedResource Include=""Icons\open.svg"" />") && !csproj.Contains(@"<None Include=""Icons\open.svg"""), "the image is embedded in the project");
+            Check(s.Doc.Usings.Contains("using AtlasPlot.Icons;"), "the using of IconSource is added");
+            if (native) Check(((Button)button.Live).Icon != null, "the icon is shown before the project is built: " + string.Join("; ", button.Problems));
+
+            int line = s.SetHandler(button, typeof(Button).GetEvent("Click"), DesignSession.HandlerName(button, typeof(Button).GetEvent("Click")));
+            string behind = File.ReadAllText(Path.Combine(folder, "Views", "MainView.cs"));
+            Check(line > 0 && behind.Contains("private void button1_Click(object sender, ItemPointerEventArgs e)"), "a handler is added to the code-behind");
+            Check(behind.Split('\n')[line - 1].Contains("button1_Click"), "at the line said");
+            s.Rename(button, "openButton");
+            behind = File.ReadAllText(Path.Combine(folder, "Views", "MainView.cs"));
+            Check(s.Doc.Find("openButton") == button && button.Events[0].Handler == "button1_Click" && behind.Contains("button1_Click"), "a rename keeps the name of the handler");
+
+            s.Delete(label);
+            Check(stack.Children.Count == 1, "a control deleted");
+            s.Undo();
+            Check(s.Doc.Find("textBlock1") != null && s.Doc.Find("stackPanel1").Children.Count == 2, "and undone");
+            s.Redo();
+            Check(s.Doc.Find("textBlock1") == null, "and done again");
+            s.Shift(s.Doc.Find("openButton"), -1);
+            s.Save();
+
+            string text = File.ReadAllText(file);
+            DesignDocument again = DesignerFile.Read(text);
+            Check(DesignerFile.Write(again) == text, "the saved file read and written again is the same");
+            Check(text.Contains("this.openButton.Click += this.button1_Click;") && text.Contains("Grid.SetRow(this.stackPanel1, 1);"), "the saved file has the handler and the row");
+            var reopened = new DesignSession();
+            reopened.Open(Path.Combine(folder, "Views", "MainView.cs"));
+            Check(reopened.FilePath == file && reopened.Doc.Find("openButton") != null, "the code-behind opens its designer file");
+            Check(!reopened.ChangedOnDisk(), "not changed on disk");
+            File.AppendAllText(file, "\r\n// changed\r\n");
+            Check(reopened.ChangedOnDisk(), "a change by another program is seen");
+            if (native) Check(reopened.Doc.Nodes.All(n => n.Problems.Count == 0), "no problems: " + string.Join("; ", reopened.Doc.Nodes.SelectMany(n => n.Problems)));
+        }
+    }
+}

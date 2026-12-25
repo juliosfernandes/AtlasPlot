@@ -9,10 +9,11 @@ namespace AtlasPlot
     /// </summary>
     public static class PlottableAdderExtensions
     {
-        /// <summary>Points (and a line) that can be selected, highlighted and dragged, which those of <c>Add.Scatter</c> cannot.</summary>
+        /// <summary>Points (and a line) that can be selected, highlighted and dragged, which those of <c>Add.Scatter</c> cannot, in the palette's next color.</summary>
         public static Plottables.Scatter2D Scatter2D(this ScottPlot.PlottableAdder add, double[] xs, double[] ys)
         {
-            return Add(add, new Plottables.Scatter2D(xs, ys));
+            if (add == null) throw new ArgumentNullException(nameof(add));
+            return Add(add, new Plottables.Scatter2D(xs, ys) { Color = add.GetNextColor() });
         }
 
         /// <summary>A button at a place of the data, showing <paramref name="text"/>.</summary>

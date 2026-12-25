@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Controls and clickable plottables
 
@@ -40,7 +40,6 @@ Recipes on this page:
 - [A color panel](#controls-color-panel-recipe)
 - [A dark theme and tooltips](#controls-dark-theme)
 - [A title bar](#controls-title-bar-recipe)
-- [Names for a screen reader](#controls-screen-reader)
 - [A control of your own](#controls-own-control)
 - [Knobs and gauges](#controls-knobs-and-gauges)
 - [A search box](#controls-search-box-recipe)
@@ -1288,27 +1287,6 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
-```
-
-<a id="controls-screen-reader"></a>
-
-## Names for a screen reader
-
-A screen reader (Narrator, NVDA, the browser's) is told of every control and axes: what it is, its text or label, its value, and for an axes its title, limits and data. AutomationProperties.SetName names what shows only a picture, and SetHelpText adds a sentence, as in Avalonia. An element of your own describes itself with an AutomationPeer (OnCreateAutomationPeer).
-
-<img src="../images/cookbook/controls-screen-reader.png" alt="Names for a screen reader">
-
-<sub>[PNG](../images/cookbook/controls-screen-reader.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ScreenReader`</sub>
-
-```cs
-var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
-var panel = new StackPanel { Spacing = 12, Margin = 40 };
-panel.Children.Add(play);
-panel.Children.Add(new Slider("Speed", 0, 10, 4));
-figure.Content = panel;
-
-AutomationProperties.SetName(play, "Play");   // it shows only an icon
-AutomationProperties.SetHelpText(play, "Runs the simulation from the start");
 ```
 
 <a id="controls-own-control"></a>

@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Selection and highlight
 
@@ -30,7 +30,7 @@ Ctrl + left drag from left to right selects the points inside the rectangle. Sca
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 points.SelectionChanged += (sender, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
 
 var input = figure.Input;
@@ -52,7 +52,7 @@ Ctrl + left drag from right to left deselects the points inside the rectangle (g
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
 var input = figure.Input;
 input.Process(new KeyDown(Key.Control));
@@ -77,7 +77,7 @@ A left click selects the point under the mouse; Ctrl + click adds another (or re
 ```cs
 Axes2D axes = figure.AddAxes2D();
 double[] xs = SampleData.Linspace(0, 10, 21);
-Scatter2D points = axes.Plot.Add.Scatter2D(xs, SampleData.Sin(21, amplitude: 2));
+Scatter2D points = axes.AddScatter2D(xs, SampleData.Sin(21, amplitude: 2));
 points.LineWidth = 1;
 
 var input = figure.Input;
@@ -103,7 +103,7 @@ Moving the mouse highlights the point under it (the Hover intent): Scatter2D dra
 ```cs
 Axes2D axes = figure.AddAxes2D();
 double[] xs = SampleData.Linspace(0, 10, 21);
-Scatter2D points = axes.Plot.Add.Scatter2D(xs, SampleData.Sin(21, amplitude: 2));
+Scatter2D points = axes.AddScatter2D(xs, SampleData.Sin(21, amplitude: 2));
 
 var input = figure.Input;
 input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
@@ -122,7 +122,7 @@ Any ScottPlot plottable can go in an Axes2D, but only plottables with the select
 ```cs
 Axes2D axes = figure.AddAxes2D();
 axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(3, 200), SampleData.RandomNormal(4, 200), ScottPlot.Colors.Gray);
-axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
+axes.AddScatter2D(SampleData.RandomNormal(1, 200), SampleData.RandomNormal(2, 200));
 
 var input = figure.Input;
 input.Process(new KeyDown(Key.Control));
@@ -184,7 +184,7 @@ The Delete key performs the Delete intent, whose default action does nothing: th
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 
 var input = figure.Input;
 input.ActionStarting += (sender, e) =>
@@ -208,7 +208,7 @@ While the selection rectangle is dragged, the points it would select already loo
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 axes.Plot.Title("dragging: " + points.SelectedIndices.Count + " selected so far");
 
 var input = figure.Input;

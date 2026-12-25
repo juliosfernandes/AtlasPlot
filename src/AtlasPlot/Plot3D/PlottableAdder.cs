@@ -23,8 +23,8 @@ namespace AtlasPlot.Plot3D
             this.plot = plot;
         }
 
-        /// <summary>Colors given to new plottables in turn (lines, markers, solid surfaces). Default: Category10.</summary>
-        public IPalette Palette { get; set; } = ScottPlot.Palette.Default;
+        /// <summary>Colors given to new plottables in turn (lines, markers, solid surfaces). Default: <see cref="AtlasPalette"/>.</summary>
+        public IPalette Palette { get; set; } = AtlasPalette.ForNewPlot();
 
         /// <summary>The next palette color (each call advances to the following one).</summary>
         public Color GetNextColor()
@@ -32,6 +32,16 @@ namespace AtlasPlot.Plot3D
             Color c = Palette.GetColor(nextColorIndex);
             nextColorIndex++;
             return c;
+        }
+
+        /// <summary>
+        /// The next palette color for a lit solid (<c>SolidColor</c>). It passes over the black (or white) of
+        /// <see cref="AtlasPalette"/>, on which the light could not show the shape.
+        /// </summary>
+        public Color GetNextSolidColor()
+        {
+            if (Palette is AtlasPalette && nextColorIndex % Palette.Colors.Length == 0) nextColorIndex++;
+            return GetNextColor();
         }
 
         /// <summary>Adds an existing plottable.</summary>
@@ -171,7 +181,7 @@ namespace AtlasPlot.Plot3D
         /// <summary>The surface where values[i, j, k], at (xs[i], ys[j], zs[k]), equals <paramref name="level"/>.</summary>
         public Isosurface3D Isosurface(double[] xs, double[] ys, double[] zs, double[,,] values, double level, Color? color = null)
         {
-            return Plottable(new Isosurface3D(xs, ys, zs, values, level) { SolidColor = color ?? GetNextColor() });
+            return Plottable(new Isosurface3D(xs, ys, zs, values, level) { SolidColor = color ?? GetNextSolidColor() });
         }
 
         /// <summary>
@@ -282,7 +292,7 @@ namespace AtlasPlot.Plot3D
             StlModel model = StlModel.Read(stream);
             var surface = new TriSurface3D(model.Xs, model.Ys, model.Zs, model.Triangles)
             {
-                SolidColor = color ?? GetNextColor(),
+                SolidColor = color ?? GetNextSolidColor(),
                 ShowEdges = false,
             };
             return Plottable(surface);

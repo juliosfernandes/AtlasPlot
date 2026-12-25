@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # Dragging
 
@@ -26,7 +26,7 @@ With DragMode.Item a left drag on a point moves that point (its values in Xs and
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), SampleData.Sin(11, amplitude: 2));
 points.LineWidth = 1;
 points.DragMode = DragMode.Item;
 points.Dragged += (sender, e) => axes.Plot.Title(string.Format("point {0}: y = {1:0.00}", points.DraggedIndex, points.Ys[points.DraggedIndex]));
@@ -50,8 +50,8 @@ With DragMode.Plottable a drag on any point moves all the points of the plottabl
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D fixedPoints = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40));
-Scatter2D moved = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40));
+Scatter2D fixedPoints = axes.AddScatter2D(SampleData.RandomNormal(1, 40), SampleData.RandomNormal(2, 40));
+Scatter2D moved = axes.AddScatter2D(SampleData.RandomNormal(3, 40), SampleData.RandomNormal(4, 40));
 moved.MarkerColor = Colors.Red;
 moved.DragMode = DragMode.Plottable;
 
@@ -74,7 +74,7 @@ DragItem is an intent like the others: ActionStarting can change its pixel. Here
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
 points.DragMode = DragMode.Item;
 
 var input = figure.Input;
@@ -100,7 +100,7 @@ DragMode.Selection moves the selected points together. By default Ctrl + drag se
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
+Scatter2D points = axes.AddScatter2D(SampleData.Linspace(0, 10, 11), new double[11]);
 points.DragMode = DragMode.Selection;
 
 var input = figure.Input;

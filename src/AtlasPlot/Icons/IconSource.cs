@@ -42,6 +42,9 @@ namespace AtlasPlot.Icons
     /// </summary>
     public abstract class IconSource
     {
+        // an icon may be made (an SVG parsed, an image decoded) before anything is drawn: the native Skia of .NET Framework first
+        static IconSource() { Skia.NativeSkia.EnsureLoaded(); }
+
         /// <summary>Width over height of the picture (1 for a square icon).</summary>
         public abstract float AspectRatio { get; }
 
