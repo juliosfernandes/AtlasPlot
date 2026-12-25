@@ -40,6 +40,17 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     after = int(page.text_content('#frames'))
     page.screenshot(path=shot)
+    # what a screen reader is told of the figure
+    told = page.evaluate('''() => {
+        const f = document.querySelector('canvas').closest('[role=application]');
+        if (!f) return ['', ''];
+        f.focus();
+        return [f.getAttribute('aria-label'), f.getAttribute('aria-describedby')];
+    }''')
+    page.wait_for_timeout(500)
+    described = page.text_content('#' + told[1]) if told[1] else ''
+    print('screen reader: "%s": %s' % (told[0], described[:200]))
+    unread = not told[0] or 'chart' not in described
     print('frames: %d, then %d after a wheel step; canvas ink: %.1f%%; error: %s' % (frames, after, 100 * ink, error or 'none'))
     failed = frames < 1 or after <= frames or ink < 0.05 or bool(error) or not renderer.startswith('WebGL2')
 
@@ -174,6 +185,6 @@ with sync_playwright() as p:
     phone_error = phone.text_content('#error')
     if phone_error:
         print('phone error:', phone_error)
-    failed = failed or not dragged or not edited or bool(phone_error)
+    failed = failed or unread or not dragged or not edited or bool(phone_error)
     browser.close()
 sys.exit(1 if failed else 0)

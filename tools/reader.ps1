@@ -1,26 +1,75 @@
-# Opens a program, finds in its window what a screen reader would (UI Automation, from this process) and checks the names expected.
-param([Parameter(Mandatory)][string]$Program, [string[]]$Arguments = @(), [Parameter(Mandatory)][string[]]$Expect)
+# Opens a program and asks its windows what a screen reader would, from this process, through Active Accessibility; then checks
+# the names expected. In Windows PowerShell: it needs .NET Framework's Accessibility.dll.
+param([Parameter(Mandatory = $true)][string]$Program, [string[]]$Arguments = @(), [Parameter(Mandatory = $true)][string[]]$Expect)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -ReferencedAssemblies Accessibility -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Accessibility;
+
+public static class Reader
+{
+    delegate bool Found(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Found found, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Found found, IntPtr data);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+    [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr window, int id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IAccessible found);
+
+    public class Item { public string Name, Value, Description; public object Role; public int X, Y, Width, Height; }
+
+    public static List<Item> Read(int process)
+    {
+        var windows = new List<IntPtr>();
+        EnumWindows((w, d) =>
+        {
+            int owner;
+            GetWindowThreadProcessId(w, out owner);
+            if (owner != process || !IsWindowVisible(w)) return true;
+            windows.Add(w);
+            EnumChildWindows(w, (c, e) => { windows.Add(c); return true; }, IntPtr.Zero);
+            return true;
+        }, IntPtr.Zero);
+        var items = new List<Item>();
+        foreach (IntPtr w in windows)
+        {
+            Guid iid = typeof(IAccessible).GUID;
+            IAccessible a;
+            if (AccessibleObjectFromWindow(w, -4, ref iid, out a) != 0 || a == null) continue;
+            int count = a.accChildCount;
+            for (int i = 0; i <= count; i++)
+            {
+                IAccessible of = a;
+                object child = i;
+                try
+                {
+                    var own = i == 0 ? null : a.get_accChild(i) as IAccessible;
+                    if (own != null) { of = own; child = 0; }
+                    int x, y, width, height;
+                    of.accLocation(out x, out y, out width, out height, child);
+                    items.Add(new Item { Name = of.get_accName(child), Value = of.get_accValue(child), Description = of.get_accDescription(child), Role = of.get_accRole(child), X = x, Y = y, Width = width, Height = height });
+                }
+                catch (COMException) { }
+                catch (NotImplementedException) { }
+            }
+        }
+        return items;
+    }
+}
+'@
 $start = @{ FilePath = $Program; PassThru = $true }
 if ($Arguments.Count) { $start.ArgumentList = $Arguments }
 $p = Start-Process @start
 try {
-  $own = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)
-  $names = @()
   foreach ($try in 1..30) {
     Start-Sleep -Milliseconds 1000
     if ($p.HasExited) { throw "$Program exited with $($p.ExitCode)" }
-    $names = @()
-    foreach ($window in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $own)) {
-      foreach ($e in $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
-        try { $names += [pscustomobject]@{ Kind = $e.Current.LocalizedControlType; Name = $e.Current.Name; Help = $e.Current.HelpText } } catch { }
-      }
-    }
-    $missing = $Expect | Where-Object { $names.Name -notcontains $_ }
+    $items = [Reader]::Read($p.Id)
+    $missing = $Expect | Where-Object { @($items | ForEach-Object { $_.Name }) -notcontains $_ }
     if (-not $missing) { break }
   }
-  $names | Format-Table -AutoSize | Out-String -Width 160 | Write-Host
+  $items | Where-Object Name | Format-Table Role, Name, Value, X, Y, Width, Height, Description -AutoSize | Out-String -Width 220 | Write-Host
   if ($missing) { throw "a screen reader does not find: $($missing -join ', ')" }
 }
 finally { if (-not $p.HasExited) { $p.Kill() } }

@@ -1,0 +1,44 @@
+AtlasPlot.Avalonia.FigureRendering : enum
+AtlasPlot.Avalonia.FigureRendering.Auto = 0
+AtlasPlot.Avalonia.FigureRendering.OpenGL = 1
+AtlasPlot.Avalonia.FigureRendering.Skia = 2
+AtlasPlot.Avalonia.FigureView : class Avalonia.Controls.UserControl
+AtlasPlot.Avalonia.FigureView.CancelExport() : Void
+AtlasPlot.Avalonia.FigureView.CopyImageAsync() : System.Threading.Tasks.Task
+AtlasPlot.Avalonia.FigureView.ExportAnimationAsync(AtlasPlot.Animations.PlayerOverlay overlay, String path) : System.Threading.Tasks.Task
+AtlasPlot.Avalonia.FigureView.ExportAnimationWithDialogAsync(AtlasPlot.Animations.PlayerOverlay overlay) : System.Threading.Tasks.Task
+AtlasPlot.Avalonia.FigureView.ExportFinished : event EventHandler
+AtlasPlot.Avalonia.FigureView.FallbackReason : String { get; }
+AtlasPlot.Avalonia.FigureView.Figure : AtlasPlot.Figure { get; set; }
+AtlasPlot.Avalonia.FigureView.FrameCount : Int64 { get; }
+AtlasPlot.Avalonia.FigureView.FrameDrawn : event EventHandler
+AtlasPlot.Avalonia.FigureView.Host : AtlasPlot.Interactivity.FigureHost { get; }
+AtlasPlot.Avalonia.FigureView.IsFullscreen : Boolean { get; }
+AtlasPlot.Avalonia.FigureView.IsOpenGL : Boolean { get; }
+AtlasPlot.Avalonia.FigureView.LastExport : String { get; }
+AtlasPlot.Avalonia.FigureView.LastRenderError : Exception { get; }
+AtlasPlot.Avalonia.FigureView.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnCreateAutomationPeer() : protected override Avalonia.Automation.Peers.AutomationPeer
+AtlasPlot.Avalonia.FigureView.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnKeyDown(Avalonia.Input.KeyEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnKeyUp(Avalonia.Input.KeyEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnLostFocus(Avalonia.Interactivity.RoutedEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerCaptureLost(Avalonia.Input.PointerCaptureLostEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerExited(Avalonia.Input.PointerEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerMoved(Avalonia.Input.PointerEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.OnTextInput(Avalonia.Input.TextInputEventArgs e) : protected override Void
+AtlasPlot.Avalonia.FigureView.Redraw() : Void
+AtlasPlot.Avalonia.FigureView.RendererInfo : String { get; }
+AtlasPlot.Avalonia.FigureView.Rendering : AtlasPlot.Avalonia.FigureRendering { get; }
+AtlasPlot.Avalonia.FigureView.ReplaceTitleBar(AtlasPlot.Controls.TitleBar bar = null) : AtlasPlot.Controls.TitleBar
+AtlasPlot.Avalonia.FigureView.SaveImage(String path) : Void
+AtlasPlot.Avalonia.FigureView.SaveImageWithDialogAsync() : System.Threading.Tasks.Task
+AtlasPlot.Avalonia.FigureView.ShowContextMenu : Boolean { get; set; }
+AtlasPlot.Avalonia.FigureView.ToggleFullscreen() : Void
+AtlasPlot.Avalonia.FigureView.TouchGestures : Boolean { get; set; }
+AtlasPlot.Avalonia.FigureView.new()
+AtlasPlot.Avalonia.FigureView.new(AtlasPlot.Avalonia.FigureRendering rendering)

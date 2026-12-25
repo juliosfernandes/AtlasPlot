@@ -133,9 +133,9 @@ jobs:
           $p = Start-Process src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -ArgumentList "--selftest", "$PWD\smoke-controlhost.txt" -Wait -PassThru
           Get-Content smoke-controlhost.txt
           if ($p.ExitCode -ne 0) { throw "the control host example failed" }
-      # what a screen reader finds in the windows, asked from another process through UI Automation
+      # what a screen reader finds in the windows, asked from another process through Active Accessibility
       - name: Screen readers
-        shell: powershell   # .NET Framework: its UI Automation reads Active Accessibility too
+        shell: powershell   # .NET Framework, for Accessibility.dll
         run: |
           tools/reader.ps1 -Program src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -Expect 'Order'
           tools/reader.ps1 -Program src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -Arguments '--native' -Expect 'Chart', '3D chart'
