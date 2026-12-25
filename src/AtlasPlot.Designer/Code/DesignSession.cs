@@ -14,8 +14,18 @@ namespace AtlasPlot.Designer.Code
     /// </summary>
     public sealed class DesignSession
     {
-        private readonly List<string[]> undo = new List<string[]>();   // the file and the selected field before each change
-        private readonly List<string[]> redo = new List<string[]>();
+        private readonly List<UndoStep> undo = new List<UndoStep>();   // what each change goes back to
+        private readonly List<UndoStep> redo = new List<UndoStep>();
+        private string cleanText;   // the designer file as the designer writes it, when it was opened or saved last
+
+        // a step of undo or redo: the designer file to go to, the controls selected there, and for a rename the code-behind
+        private sealed class UndoStep
+        {
+            public string Text;
+            public string[] Selection;
+            public string NameThere, NameHere;         // a rename: the name in Text, and the name now
+            public string BehindThere, BehindHere;     // the code-behind that goes with Text, and the one written now
+        }
         private DesignNode selected;
 
         /// <summary>The designer file.</summary>
@@ -59,6 +69,27 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>Raised after the selection changed.</summary>
         public event EventHandler SelectionChanged;
+
+        /// <summary>
+        /// Raised once for each new change done, after the preview was made again: not by undo, redo, the selection, the
+        /// zoom, opening or reading the file again, nor by a change that failed.
+        /// </summary>
+        public event EventHandler<SessionEditedEventArgs> Edited;
+
+        /// <summary>
+        /// Raised when a handler of an event was made in the code-behind, or when the user asks to go to one that is there:
+        /// where it is, for a window that shows the code.
+        /// </summary>
+        public event EventHandler<HandlerReadyEventArgs> HandlerReady;
+
+        /// <summary>
+        /// Raised before the code-behind or the project is read to be changed; <see cref="BeforeWriteEventArgs.Cancel"/>
+        /// stops the change, and the edit that asked for it fails as a whole (document, undo and files as they were).
+        /// </summary>
+        public event EventHandler<BeforeWriteEventArgs> BeforeWrite;
+
+        /// <summary>How many changes can be undone (200 by default; 0 or less: no limit).</summary>
+        public int UndoLimit { get; set; } = 200;
 
         /// <summary>The node selected (null: none); the preview describes it.</summary>
         public DesignNode Selected
@@ -144,10 +175,11 @@ namespace AtlasPlot.Designer.Code
             path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
             string text = File.ReadAllText(path);
             FilePath = path;
-            Project = ProjectInfo.Find(path);
-            Behind = new CodeBehind(path);
+            Project = Guarded(ProjectInfo.Find(path));
+            Behind = Guarded(new CodeBehind(path));
             Doc = DesignerFile.Read(text);
             SavedText = text;
+            cleanText = DesignerFile.Write(Doc);   // a file written by hand compares as the designer would write it
             undo.Clear();
             redo.Clear();
             IsDirty = false;
@@ -158,38 +190,63 @@ namespace AtlasPlot.Designer.Code
         }
 
         /// <summary>
-        /// Starts a new view at <paramref name="path"/> (MainView.Designer.cs), in the namespace of its folder in the
-        /// project; saves it, makes its code-behind, and adds both to an old-style project.
+        /// Starts a new view at <paramref name="path"/> (MainView.Designer.cs): makes its files (<see cref="CreateView"/>)
+        /// and opens it.
         /// </summary>
         public void New(string path)
         {
-            path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
-            FilePath = path;
-            Project = ProjectInfo.Find(path);
-            Behind = new CodeBehind(path);
-            string className = Path.GetFileName(Behind.Path);
-            className = className.Substring(0, className.Length - 3);
-            Doc = DesignerFile.New(NamespaceFor(path), className);
-            undo.Clear();
-            redo.Clear();
-            selected = null;
-            others.Clear();
-            Rebuild();
-            Save();
-            Behind.CreateIfMissing(Doc);
-            if (Project != null)
-            {
-                Project.AddCompile(Behind.Path);
-                Project.AddCompile(path, Behind.Path);
-            }
-            Status = "New view " + className + (Project != null ? " in " + Path.GetFileName(Project.Path) : "");
+            string file = CreateView(path);
+            Open(file);
+            Status = "New view " + Doc.ClassName + (Project != null ? " in " + Path.GetFileName(Project.Path) : "");
         }
 
-        private string NamespaceFor(string path)
+        /// <summary>
+        /// Makes the files of a new view at <paramref name="path"/> (MainView.cs or MainView.Designer.cs), in the namespace
+        /// of its folder in the project: the designer file, its code-behind, both added to an old-style project. The view
+        /// open in this session stays as it is. Returns the designer file.
+        /// </summary>
+        public string CreateView(string path)
         {
-            if (Project == null) return "MyApp";
-            string rel = Project.Relative(Path.GetDirectoryName(path) + Path.DirectorySeparatorChar);
-            var parts = new List<string> { Project.RootNamespace };
+            path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
+            ProjectInfo project = ProjectInfo.Find(path);
+            var behind = new CodeBehind(path);
+            string className = Path.GetFileName(behind.Path);
+            className = className.Substring(0, className.Length - 3);
+            // asked first for every file it changes, so that nothing is made when one is refused
+            if (!behind.Exists) AskBeforeWrite(behind.Path);
+            if (project != null && !project.IsSdkStyle) AskBeforeWrite(project.Path);
+            DesignDocument doc = DesignerFile.New(NamespaceFor(path, project), className);
+            File.WriteAllText(path, DesignerFile.Write(doc), new UTF8Encoding(true));
+            behind.CreateIfMissing(doc);
+            if (project != null)
+            {
+                project.AddCompile(behind.Path);
+                project.AddCompile(path, behind.Path);
+            }
+            return path;
+        }
+
+        // the code-behind and the project ask before they change a file
+        private CodeBehind Guarded(CodeBehind behind) { behind.BeforeWrite = AskBeforeWrite; return behind; }
+
+        private ProjectInfo Guarded(ProjectInfo project) { if (project != null) project.BeforeWrite = AskBeforeWrite; return project; }
+
+        // raises BeforeWrite; throws when it is refused
+        private void AskBeforeWrite(string path)
+        {
+            if (BeforeWrite == null) return;
+            var e = new BeforeWriteEventArgs(path);
+            BeforeWrite(this, e);
+            if (e.Cancel) throw new OperationCanceledException(Path.GetFileName(path) + " may not be changed now");
+        }
+
+        private string NamespaceFor(string path) { return NamespaceFor(path, Project); }
+
+        private static string NamespaceFor(string path, ProjectInfo project)
+        {
+            if (project == null) return "MyApp";
+            string rel = project.Relative(Path.GetDirectoryName(path) + Path.DirectorySeparatorChar);
+            var parts = new List<string> { project.RootNamespace };
             foreach (string folder in rel.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
                 if (CSharpText.IsIdentifier(folder)) parts.Add(folder);
             return string.Join(".", parts);
@@ -204,6 +261,7 @@ namespace AtlasPlot.Designer.Code
             string text = DesignerFile.Write(Doc);
             File.WriteAllText(FilePath, text, new UTF8Encoding(true));
             SavedText = text;
+            cleanText = text;
             IsDirty = false;
             Status = "Saved " + Path.GetFileName(FilePath);
         }
@@ -308,17 +366,86 @@ namespace AtlasPlot.Designer.Code
 
         #region Changes
 
-        // every change: what to undo to, the change, the preview made again
-        private void Edit(string what, Action change)
+        // every change: what to undo to, the change, the preview made again. A change that fails leaves the document,
+        // the selection, the code-behind, undo, redo and IsDirty as they were, and its exception goes on.
+        private void Edit(string what, Action change, string renamedFrom = null, string renamedTo = null)
         {
             string before = DesignerFile.Write(Doc);
-            undo.Add(new[] { before, Selected != null ? Selected.Field : null });
-            if (undo.Count > 200) undo.RemoveAt(0);
+            string[] selection = SelectionFields();
+            string behindBefore = ReadBehind();
+            string projectBefore = ReadProject();
+            try { change(); }
+            catch
+            {
+                Doc = DesignerFile.Read(before);
+                SelectFields(selection);
+                RestoreFiles(behindBefore, projectBefore);
+                try { Rebuild(); } catch (Exception) { }
+                throw;
+            }
+            var step = new UndoStep { Text = before, Selection = selection };
+            if (renamedFrom != null)
+            {
+                step.NameThere = renamedFrom;
+                step.NameHere = renamedTo;
+                step.BehindThere = behindBefore;
+                step.BehindHere = ReadBehind();
+            }
+            undo.Add(step);
+            if (UndoLimit > 0 && undo.Count > UndoLimit) undo.RemoveRange(0, undo.Count - UndoLimit);
             redo.Clear();
-            change();
-            IsDirty = true;
+            IsDirty = DesignerFile.Write(Doc) != cleanText;
             Status = what;
             Rebuild();
+            if (Edited != null) Edited(this, new SessionEditedEventArgs(what));
+        }
+
+        // the files a failed edit changed, as they were: the code-behind it made is removed, the project read again
+        private void RestoreFiles(string behindBefore, string projectBefore)
+        {
+            try
+            {
+                string behindNow = ReadBehind();
+                if (behindBefore != null && behindNow != behindBefore) File.WriteAllText(Behind.Path, behindBefore);
+                else if (behindBefore == null && behindNow != null) File.Delete(Behind.Path);
+            }
+            catch (Exception) { }
+            if (Project == null) return;
+            try
+            {
+                if (projectBefore != null && ReadProject() != projectBefore) File.WriteAllText(Project.Path, projectBefore);
+                Project.Reload();
+            }
+            catch (Exception) { }
+        }
+
+        // the .csproj as it is on disk, or null
+        private string ReadProject()
+        {
+            try { return Project != null && File.Exists(Project.Path) ? File.ReadAllText(Project.Path) : null; }
+            catch (Exception) { return null; }
+        }
+
+        // the code-behind as it is on disk, or null
+        private string ReadBehind()
+        {
+            try { return Behind != null && Behind.Exists ? File.ReadAllText(Behind.Path) : null; }
+            catch (Exception) { return null; }
+        }
+
+        // the fields of the nodes selected, the one the inspector shows first ("this" for the view)
+        private string[] SelectionFields()
+        {
+            return Selection.Select(n => n == Doc.View ? "this" : n.Field).ToArray();
+        }
+
+        // the nodes of these fields selected again, in the document as it is now (read again: new nodes)
+        private void SelectFields(string[] fields)
+        {
+            List<DesignNode> nodes = fields.Select(f => f == "this" ? Doc.View : Doc.Find(f)).Where(n => n != null).ToList();
+            selected = nodes.FirstOrDefault();
+            others.Clear();
+            others.AddRange(nodes.Skip(1));
         }
 
         /// <summary>Goes back before the last change.</summary>
@@ -327,16 +454,35 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Does again the change undone last.</summary>
         public void Redo() { Step(redo, undo, "Redone"); }
 
-        private void Step(List<string[]> from, List<string[]> to, string what)
+        private void Step(List<UndoStep> from, List<UndoStep> to, string what)
         {
             if (from.Count == 0) return;
-            string[] state = from[from.Count - 1];
+            UndoStep state = from[from.Count - 1];
+            if (state.NameThere != null && Behind.Exists) AskBeforeWrite(Behind.Path);   // refused: nothing undone
             from.RemoveAt(from.Count - 1);
-            to.Add(new[] { DesignerFile.Write(Doc), Selected != null ? Selected.Field : null });
-            Doc = DesignerFile.Read(state[0]);
-            IsDirty = true;
-            selected = state[1] == "this" ? Doc.View : state[1] != null ? Doc.Find(state[1]) : null;
-            others.Clear();
+            var back = new UndoStep { Text = DesignerFile.Write(Doc), Selection = SelectionFields() };
+            if (state.NameThere != null)
+            {
+                // the code-behind follows the rename: as it was when nobody wrote in it since, else renamed back alone
+                string now = ReadBehind();
+                if (now != null)
+                {
+                    if (now == state.BehindHere && state.BehindThere != null) File.WriteAllText(Behind.Path, state.BehindThere);
+                    else
+                    {
+                        string renamed = CSharpText.RenameIdentifier(now, state.NameHere, state.NameThere);
+                        if (renamed != now) File.WriteAllText(Behind.Path, renamed);
+                    }
+                }
+                back.NameThere = state.NameHere;
+                back.NameHere = state.NameThere;
+                back.BehindThere = now;
+                back.BehindHere = ReadBehind();
+            }
+            to.Add(back);
+            Doc = DesignerFile.Read(state.Text);
+            SelectFields(state.Selection);
+            IsDirty = DesignerFile.Write(Doc) != cleanText;
             Status = what;
             Rebuild();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
@@ -821,7 +967,27 @@ namespace AtlasPlot.Designer.Code
                 if (line > 0) line += Behind.AddUsings(e.Usings);
             });
             if (line > 0) Status = "Added " + handler + " to " + Path.GetFileName(Behind.Path) + " (line " + line + ")";
+            if (handler != null) RaiseHandlerReady(handler, line > 0 ? line : Behind.LineOf(handler));
             return line;
+        }
+
+        /// <summary>
+        /// Goes to the handler of an event of <paramref name="node"/> in the code-behind (raises <see cref="HandlerReady"/>);
+        /// false when the event has no handler.
+        /// </summary>
+        public bool GoToHandler(DesignNode node, string eventName)
+        {
+            DesignEvent had = node.Events.FirstOrDefault(x => x.Name == eventName);
+            if (had == null || Behind == null) return false;
+            int line = Behind.LineOf(had.Handler);
+            Status = node.Field + "." + eventName + " → " + had.Handler + " in " + Path.GetFileName(Behind.Path) + (line > 0 ? " (line " + line + ")" : "");
+            RaiseHandlerReady(had.Handler, line);
+            return true;
+        }
+
+        private void RaiseHandlerReady(string handler, int line)
+        {
+            if (HandlerReady != null) HandlerReady(this, new HandlerReadyEventArgs(Behind.Path, handler, line));
         }
 
         /// <summary>The name a new handler of an event gets: button1_Click.</summary>
@@ -853,7 +1019,7 @@ namespace AtlasPlot.Designer.Code
                 for (int i = 0; i < Doc.Extra.Count; i++) Doc.Extra[i] = CSharpText.RenameIdentifier(Doc.Extra[i], old, name);
                 node.Field = name;
                 Behind.Rename(old, name);
-            });
+            }, old, name);
         }
 
         /// <summary>Sets the size the view is shown at.</summary>
@@ -974,5 +1140,44 @@ namespace AtlasPlot.Designer.Code
         }
 
         #endregion
+    }
+
+    /// <summary>A change done in a <see cref="DesignSession"/>.</summary>
+    public sealed class SessionEditedEventArgs : EventArgs
+    {
+        /// <summary>The change described by <paramref name="what"/>.</summary>
+        public SessionEditedEventArgs(string what) { What = what; }
+
+        /// <summary>What was done, as the status bar shows it ("Renamed ok to okButton").</summary>
+        public string What { get; private set; }
+    }
+
+    /// <summary>Where a handler of an event is in the code-behind.</summary>
+    public sealed class HandlerReadyEventArgs : EventArgs
+    {
+        /// <summary>The handler <paramref name="handler"/> at <paramref name="line"/> of <paramref name="path"/>.</summary>
+        public HandlerReadyEventArgs(string path, string handler, int line) { Path = path; Handler = handler; Line = line; }
+
+        /// <summary>The code-behind.</summary>
+        public string Path { get; private set; }
+
+        /// <summary>The name of the method.</summary>
+        public string Handler { get; private set; }
+
+        /// <summary>The line the method starts at (1-based; 0 if it was not found).</summary>
+        public int Line { get; private set; }
+    }
+
+    /// <summary>A file the designer is about to read and change; <see cref="Cancel"/> stops it.</summary>
+    public sealed class BeforeWriteEventArgs : EventArgs
+    {
+        /// <summary>The file at <paramref name="path"/>.</summary>
+        public BeforeWriteEventArgs(string path) { Path = path; }
+
+        /// <summary>The file.</summary>
+        public string Path { get; private set; }
+
+        /// <summary>True to stop the change: the edit that asked for it fails as a whole.</summary>
+        public bool Cancel { get; set; }
     }
 }

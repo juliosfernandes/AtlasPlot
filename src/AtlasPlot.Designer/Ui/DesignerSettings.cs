@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 
 namespace AtlasPlot.Designer.Ui
 {
-    /// <summary>What the designer remembers between runs, in %APPDATA%\AtlasPlot\Designer\settings.txt (key=value lines).</summary>
+    /// <summary>
+    /// What the designer remembers between runs, in %APPDATA%\AtlasPlot\Designer\settings.txt (key=value lines). Several
+    /// designers can share the file: a change reads it again and writes only its own key, one process at a time.
+    /// </summary>
     public sealed class DesignerSettings
     {
         private readonly Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -13,17 +17,20 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The settings in <paramref name="file"/> (null: the user's).</summary>
         public DesignerSettings(string file = null)
         {
-            path = file ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AtlasPlot", "Designer", "settings.txt");
-            try
-            {
-                if (!File.Exists(path)) return;
-                foreach (string line in File.ReadAllLines(path))
-                {
-                    int eq = line.IndexOf('=');
-                    if (eq > 0) values[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
-                }
-            }
+            path = Path.GetFullPath(file ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AtlasPlot", "Designer", "settings.txt"));
+            try { ReadInto(values); }
             catch (Exception) { }   // unreadable: the defaults
+        }
+
+        // the lines of the file into the dictionary (nothing when there is no file)
+        private void ReadInto(Dictionary<string, string> into)
+        {
+            if (!File.Exists(path)) return;
+            foreach (string line in File.ReadAllLines(path))
+            {
+                int eq = line.IndexOf('=');
+                if (eq > 0) into[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
+            }
         }
 
         /// <summary>
@@ -56,11 +63,16 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Puts <paramref name="file"/> first among the recent files.</summary>
         public void AddRecent(string file)
         {
-            List<string> list = RecentFiles;
-            list.RemoveAll(f => string.Equals(f, file, StringComparison.OrdinalIgnoreCase));
-            list.Insert(0, file);
-            if (list.Count > 8) list.RemoveRange(8, list.Count - 8);
-            Set("Recent", string.Join("|", list));
+            Update("Recent", onDisk =>
+            {
+                // on the list as it is on disk: what another designer added stays
+                var list = new List<string>();
+                if (!string.IsNullOrEmpty(onDisk)) list.AddRange(onDisk.Split('|'));
+                list.RemoveAll(f => string.Equals(f, file, StringComparison.OrdinalIgnoreCase));
+                list.Insert(0, file);
+                if (list.Count > 8) list.RemoveRange(8, list.Count - 8);
+                return string.Join("|", list);
+            });
         }
 
         private string Get(string key)
@@ -69,17 +81,52 @@ namespace AtlasPlot.Designer.Ui
             return values.TryGetValue(key, out v) && v.Length > 0 ? v : null;
         }
 
-        private void Set(string key, string value)
+        private void Set(string key, string value) { Update(key, onDisk => value ?? ""); }
+
+        // the file read again, the key changed from its value there, the file written: one process at a time
+        private void Update(string key, Func<string, string> change)
         {
-            values[key] = value ?? "";
+            string old;
+            values.TryGetValue(key, out old);
+            string value = change(old);
+            values[key] = value;
+            Mutex mutex = null;
+            bool owned = false;
             try
             {
+                mutex = new Mutex(false, MutexName());
+                try { owned = mutex.WaitOne(TimeSpan.FromSeconds(5)); }
+                catch (AbandonedMutexException) { owned = true; }   // the other process ended while it had it: the file is ours
+                var onDisk = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                ReadInto(onDisk);
+                string there;
+                onDisk.TryGetValue(key, out there);
+                value = change(there);
+                onDisk[key] = value;
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var lines = new List<string>();
-                foreach (KeyValuePair<string, string> kv in values) lines.Add(kv.Key + "=" + kv.Value);
+                foreach (KeyValuePair<string, string> kv in onDisk) lines.Add(kv.Key + "=" + kv.Value);
                 File.WriteAllLines(path, lines);
+                values.Clear();
+                foreach (KeyValuePair<string, string> kv in onDisk) values[kv.Key] = kv.Value;   // what the others saved too
             }
             catch (Exception) { }   // not saved: remembered for this run only
+            finally
+            {
+                if (mutex != null)
+                {
+                    if (owned) mutex.ReleaseMutex();
+                    mutex.Dispose();
+                }
+            }
+        }
+
+        // a name of the mutex for this file, the same in every process (string.GetHashCode is not)
+        private string MutexName()
+        {
+            uint hash = 2166136261;
+            foreach (char c in path.ToLowerInvariant()) { hash ^= c; hash *= 16777619; }
+            return "AtlasPlot.Designer.Settings." + hash.ToString("x8");
         }
     }
 }

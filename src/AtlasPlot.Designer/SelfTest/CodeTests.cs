@@ -63,6 +63,14 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
             Test("a canvas", () => CanvasView(Path.Combine(root, "canvas")));
+            Test("undo of a rename keeps the code-behind", () => UndoRename(Path.Combine(root, "undo-rename")));
+            Test("a failing edit leaves nothing behind", () => FailingEdit(Path.Combine(root, "undo-failing")));
+            Test("undo back to the state saved is not unsaved", () => UndoToSaved(Path.Combine(root, "undo-saved")));
+            Test("a new view made without opening it", () => CreateWithoutOpening(Path.Combine(root, "create-view")));
+            Test("two designers on one file of settings", () => SharedSettings(Path.Combine(root, "settings")));
+            Test("the event of each edit, and the limit of undo", () => EditedEvents(Path.Combine(root, "edited")));
+            Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
+            Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
         }
@@ -228,6 +236,304 @@ namespace Demo
 }
 ");
             return file;
+        }
+
+        // a view with two buttons and a code-behind that names one of them
+        // the files of UndoFiles in an old-style project that lists none of them
+        internal static string ProjectFiles(string folder)
+        {
+            string file = UndoFiles(folder);
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), @"<?xml version=""1.0"" encoding=""utf-8""?>
+<Project ToolsVersion=""15.0"" xmlns=""http://schemas.microsoft.com/developer/msbuild/2003"">
+  <PropertyGroup>
+    <RootNamespace>Demo</RootNamespace>
+    <AssemblyName>Demo</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include=""Program.cs"" />
+  </ItemGroup>
+</Project>
+");
+            return file;
+        }
+
+        private void CreateWithoutOpening(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            int changed = 0, selection = 0;
+            s.Changed += (o, e) => changed++;
+            s.SelectionChanged += (o, e) => selection++;
+            string made = s.CreateView(Path.Combine(folder, "Second.cs"));
+            Check(made == Path.Combine(folder, "Second.Designer.cs") && File.Exists(made) && File.ReadAllText(Path.Combine(folder, "Second.cs")).Contains("class Second"), "the two files of the new view made");
+            string csproj = File.ReadAllText(Path.Combine(folder, "Demo.csproj"));
+            Check(csproj.Contains(@"<Compile Include=""Second.cs"" />") && csproj.Contains("<DependentUpon>Second.cs</DependentUpon>"), "and added to the project");
+            Check(s.FilePath == Path.GetFullPath(file) && s.Doc.ClassName == "UndoView" && s.IsDirty && s.CanUndo && s.Doc.Find("ok").Get("Width") == "120f" && changed == 0 && selection == 0,
+                "the view open stays open, unsaved, its undo kept");
+            var other = new DesignSession();
+            other.Open(made);
+            Check(other.Doc.ClassName == "Second" && other.Doc.Namespace == "Demo" && !other.IsDirty, "the new view opens, saved");
+        }
+
+        private void SharedSettings(string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            string file = Path.Combine(folder, "settings.txt");
+            var a = new AtlasPlot.Designer.Ui.DesignerSettings(file);
+            var b = new AtlasPlot.Designer.Ui.DesignerSettings(file);
+            a.LightDesigner = true;
+            b.HideLayoutLines = true;
+            var c = new AtlasPlot.Designer.Ui.DesignerSettings(file);
+            Check(c.LightDesigner && c.HideLayoutLines, "a change of one designer does not undo the other's");
+            Check(b.LightDesigner, "and the other sees it when it writes");
+            a.AddRecent(@"C:\one.Designer.cs");
+            b.AddRecent(@"C:\two.Designer.cs");
+            a.AddRecent(@"C:\three.Designer.cs");
+            List<string> recent = new AtlasPlot.Designer.Ui.DesignerSettings(file).RecentFiles;
+            Check(recent.SequenceEqual(new[] { @"C:\three.Designer.cs", @"C:\two.Designer.cs", @"C:\one.Designer.cs" }), "the recent files of both, newest first: " + string.Join(" ", recent));
+            // at the same time: each writes its own key many times, neither is lost
+            var t1 = new System.Threading.Thread(() => { for (int i = 0; i < 40; i++) a.IconFolder = @"C:\icons" + i; });
+            var t2 = new System.Threading.Thread(() => { for (int i = 0; i < 40; i++) b.DarkPreview = i % 2 == 1; });
+            t1.Start(); t2.Start(); t1.Join(); t2.Join();
+            var d = new AtlasPlot.Designer.Ui.DesignerSettings(file);
+            Check(d.IconFolder == @"C:\icons39" && d.DarkPreview && d.LightDesigner && d.HideLayoutLines && d.RecentFiles.Count == 3, "written at the same time, every key kept");
+        }
+
+        private void EditedEvents(string folder)
+        {
+            string file = UndoFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            var s = new DesignSession();
+            var edited = new List<string>();
+            bool rebuilt = false;
+            s.Changed += (o, e) => rebuilt = true;
+            s.Edited += (o, e) => { Check(rebuilt, "raised after the preview was made again"); edited.Add(e.What); };
+            s.Open(file);
+            Check(edited.Count == 0, "not raised by opening");
+            rebuilt = false;
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            Check(edited.Count == 1 && edited[0].Contains("Width"), "raised once by an edit, with its text: " + string.Join(" | ", edited));
+            s.Undo();
+            s.Redo();
+            s.Selected = s.Doc.Find("cancel");
+            s.SelectAll(new[] { s.Doc.Find("ok"), s.Doc.Find("cancel") });
+            s.Scale = 2;
+            s.Save();
+            s.Reload();
+            Check(edited.Count == 1, "not by undo, redo, the selection, the zoom, saving or reading again");
+            s.BeforeWrite += (o, e) => e.Cancel = true;
+            try { s.Rename(s.Doc.Find("ok"), "okButton"); } catch (OperationCanceledException) { }
+            Check(edited.Count == 1 && s.Doc.Find("ok") != null, "not by an edit that failed");
+            s.Open(file);
+            s.UndoLimit = 3;
+            for (int i = 0; i < 5; i++) s.SetValue(s.Doc.Find("ok"), "Width", 100f + i);
+            int undone = 0;
+            while (s.CanUndo) { s.Undo(); undone++; }
+            Check(edited.Count == 6 && undone == 3 && s.Doc.Find("ok").Get("Width") == "101f", "the undo kept as long as UndoLimit asks: " + undone);
+            s.UndoLimit = 0;
+            for (int i = 0; i < 5; i++) s.SetValue(s.Doc.Find("ok"), "Width", 200f + i);
+            undone = 0;
+            while (s.CanUndo) { s.Undo(); undone++; }
+            Check(undone == 5 && new DesignSession().UndoLimit == 200, "0: no limit; 200 by default");
+        }
+
+        private void HandlerEvents(string folder)
+        {
+            string file = UndoFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            var s = new DesignSession();
+            s.Open(file);
+            var ready = new List<HandlerReadyEventArgs>();
+            s.HandlerReady += (o, e) => ready.Add(e);
+            s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click");
+            string[] lines = File.ReadAllLines(behind);
+            Check(ready.Count == 1 && ready[0].Path == Path.GetFullPath(behind) && ready[0].Handler == "ok_Click" && ready[0].Line > 0 && lines[ready[0].Line - 1].Contains("void ok_Click("),
+                "raised when a handler is made, at the line of its method: " + (ready.Count > 0 ? ready[0].Line : -1));
+            Check(s.GoToHandler(s.Doc.Find("ok"), "Click") && ready.Count == 2 && ready[1].Line == ready[0].Line, "and when the user goes to it");
+            Check(!s.GoToHandler(s.Doc.Find("cancel"), "Click") && ready.Count == 2, "not for an event with no handler");
+            s.SetHandler(s.Doc.Find("cancel"), "Click", "ok_Click");
+            Check(ready.Count == 3 && ready[2].Line == ready[0].Line && File.ReadAllLines(behind).Count(l => l.Contains("void ok_Click(")) == 1, "a handler that is there: the line of the method, not made again");
+            s.Undo();
+            Check(ready.Count == 3 && File.ReadAllText(behind).Contains("void ok_Click("), "not by undo, which leaves the method");
+        }
+
+        private void BeforeWriteCancel(string folder)
+        {
+            string file = ProjectFiles(folder), behind = Path.Combine(folder, "UndoView.cs"), csproj = Path.Combine(folder, "Demo.csproj");
+            string behindText = File.ReadAllText(behind), projectText = File.ReadAllText(csproj);
+            var s = new DesignSession();
+            s.Open(file);
+            string docText = DesignerFile.Write(s.Doc);
+            var asked = new List<string>();
+            Func<string, bool> refuse = p => false;
+            s.BeforeWrite += (o, e) => { asked.Add(e.Path); e.Cancel = refuse(e.Path); };
+            int edited = 0;
+            s.Edited += (o, e) => edited++;
+            Func<bool> asBefore = () => DesignerFile.Write(s.Doc) == docText && !s.CanUndo && !s.CanRedo && !s.IsDirty && edited == 0
+                && File.ReadAllText(behind) == behindText && File.ReadAllText(csproj) == projectText;
+
+            // the code-behind refused, after the project was changed: the project as it was too
+            refuse = p => p == Path.GetFullPath(behind);
+            Exception failed = null;
+            try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); } catch (Exception e) { failed = e; }
+            Check(failed is OperationCanceledException, "a handler refused: the edit fails (" + (failed != null ? failed.GetType().Name : "no exception") + ")");
+            Check(asked.Contains(Path.GetFullPath(csproj)) && asked.Contains(Path.GetFullPath(behind)), "asked for the project and the code-behind");
+            Check(asBefore() && s.Doc.Find("ok").Events.Count == 0, "document, undo and files as they were");
+
+            // a code-behind to make, refused: not made
+            File.Delete(behind);
+            failed = null;
+            try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); } catch (Exception e) { failed = e; }
+            Check(failed is OperationCanceledException && !File.Exists(behind) && File.ReadAllText(csproj) == projectText && !s.CanUndo, "a code-behind to make, refused: not made");
+            File.WriteAllText(behind, behindText);
+
+            // allowed: done, as with no one asked
+            refuse = p => false;
+            asked.Clear();
+            s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click");
+            Check(File.ReadAllText(behind).Contains("void ok_Click(") && File.ReadAllText(csproj).Contains(@"<Compile Include=""UndoView.cs"" />") && s.CanUndo && edited == 1, "allowed: the handler made");
+
+            // a rename: refused, nothing; its undo refused, still renamed
+            refuse = p => true;
+            failed = null;
+            try { s.Rename(s.Doc.Find("ok"), "okButton"); } catch (Exception e) { failed = e; }
+            Check(failed is OperationCanceledException && s.Doc.Find("ok") != null && !File.ReadAllText(behind).Contains("okButton"), "a rename refused: nothing renamed");
+            refuse = p => false;
+            s.Rename(s.Doc.Find("ok"), "okButton");
+            refuse = p => true;
+            failed = null;
+            try { s.Undo(); } catch (Exception e) { failed = e; }
+            Check(failed is OperationCanceledException && s.Doc.Find("okButton") != null && File.ReadAllText(behind).Contains("okButton") && s.CanUndo && !s.CanRedo, "its undo refused: still renamed in both files");
+            refuse = p => false;
+            s.Undo();
+            Check(s.Doc.Find("ok") != null && !File.ReadAllText(behind).Contains("okButton"), "allowed: undone in both");
+
+            // nobody asked: as before
+            var plain = new DesignSession();
+            plain.Open(file);
+            plain.Rename(plain.Doc.Find("ok"), "okButton");
+            Check(File.ReadAllText(behind).Contains("okButton"), "with no one on BeforeWrite, the files are changed at once");
+        }
+
+        private static string UndoFiles(string folder)
+        {
+            if (Directory.Exists(folder))
+            {
+                foreach (string f in Directory.GetFiles(folder)) File.SetAttributes(f, FileAttributes.Normal);
+                Directory.Delete(folder, true);
+            }
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "UndoView.Designer.cs");
+            File.WriteAllText(file, @"// <auto-generated>
+// Written by AtlasPlot.Designer: changes made here are lost when the designer saves.
+// Write the code of UndoView in UndoView.cs.
+// DesignSize: 400 x 300
+// </auto-generated>
+using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class UndoView
+    {
+        private StackPanel root;
+        private Button ok;
+        private Button cancel;
+
+
+        private void InitializeComponent()
+        {
+            this.root = new StackPanel();
+            this.ok = new Button();
+            this.cancel = new Button();
+
+            // root
+            this.root.Children.Add(this.ok);
+            this.root.Children.Add(this.cancel);
+
+            // ok
+            this.ok.Content = ""OK"";
+
+            // cancel
+            this.cancel.Content = ""Cancel"";
+
+            // UndoView
+            this.Content = this.root;
+        }
+    }
+}
+");
+            File.WriteAllText(Path.Combine(folder, "UndoView.cs"), "using AtlasPlot.Controls;\n\nnamespace Demo\n{\n    public partial class UndoView : UserControl\n    {\n        public UndoView()\n        {\n            InitializeComponent();\n            this.ok.IsEnabled = true;\n        }\n    }\n}\n");
+            return file;
+        }
+
+        private void UndoRename(string folder)
+        {
+            string file = UndoFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            string original = File.ReadAllText(behind);
+            var s = new DesignSession();
+            s.Open(file);
+            s.Rename(s.Doc.Find("ok"), "okButton");
+            Check(File.ReadAllText(behind).Contains("this.okButton.IsEnabled"), "a rename renames in the code-behind");
+            s.Undo();
+            string after = File.ReadAllText(behind);
+            Check(s.Doc.Find("ok") != null && after == original, "undone: the code-behind as it was, the same name in both files: " + (after.Contains("okButton") ? "the code-behind still says okButton" : "ok"));
+            s.Redo();
+            Check(s.Doc.Find("okButton") != null && File.ReadAllText(behind).Contains("this.okButton.IsEnabled"), "done again: renamed in both files");
+            // the user writes in the code-behind after the rename: undo renames back without losing it
+            File.WriteAllText(behind, File.ReadAllText(behind).Replace("    }\n}", "\n        private void Extra() { this.okButton.Focus(); }\n    }\n}"));
+            s.Undo();
+            after = File.ReadAllText(behind);
+            Check(s.Doc.Find("ok") != null && after.Contains("this.ok.IsEnabled") && after.Contains("private void Extra() { this.ok.Focus(); }") && !after.Contains("okButton"), "undone after the code-behind changed: renamed back, what was written kept");
+            s.Redo();
+            after = File.ReadAllText(behind);
+            Check(after.Contains("this.okButton.IsEnabled") && after.Contains("this.okButton.Focus()"), "and done again");
+        }
+
+        private void FailingEdit(string folder)
+        {
+            string file = UndoFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            s.SelectAll(new[] { s.Doc.Find("ok"), s.Doc.Find("cancel") });
+            bool dirty = s.IsDirty;
+            string before = DesignerFile.Write(s.Doc);
+            // the code-behind cannot be written (a folder of its name): the edit fails half way, the handler in the document
+            string kept = File.ReadAllText(behind);
+            File.Delete(behind);
+            Directory.CreateDirectory(behind);
+            Exception failed = null;
+            try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); }
+            catch (Exception e) { failed = e; }
+            finally { Directory.Delete(behind); File.WriteAllText(behind, kept); }
+            Check(failed != null, "the edit failed: " + (failed != null ? failed.GetType().Name : "it did not"));
+            Check(DesignerFile.Write(s.Doc) == before && s.Doc.Find("ok").Events.Count == 0, "the document as before: " + (s.Doc.Find("ok").Events.Count > 0 ? "the handler is still in it" : "ok"));
+            Check(s.IsDirty == dirty, "unsaved as before");
+            IList<DesignNode> sel = s.Selection;
+            Check(sel.Count == 2 && sel[0].Field == "ok" && sel[1].Field == "cancel" && sel.All(n => s.Doc.Nodes.Contains(n)), "the selection as before, of the nodes of the document");
+            s.Undo();
+            Check(s.Doc.Find("ok").Get("Width") == null, "one undo goes back before the last edit that was done: " + (s.Doc.Find("ok").Get("Width") != null ? "an undo was spent on the failed edit" : "ok"));
+        }
+
+        private void UndoToSaved(string folder)
+        {
+            string file = UndoFiles(folder);   // written by hand: two blank lines the designer does not write
+            var s = new DesignSession();
+            s.Open(file);
+            Check(!s.IsDirty, "opened: saved");
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            Check(s.IsDirty, "an edit: unsaved");
+            s.Undo();
+            Check(!s.IsDirty, "undone back to the file opened: saved");
+            s.Redo();
+            Check(s.IsDirty, "done again: unsaved");
+            s.Save();
+            Check(!s.IsDirty, "saved");
+            s.Undo();
+            Check(s.IsDirty, "undone past the save: unsaved");
+            s.Redo();
+            Check(!s.IsDirty, "done again up to the save: saved");
         }
 
         private void CanvasView(string folder)

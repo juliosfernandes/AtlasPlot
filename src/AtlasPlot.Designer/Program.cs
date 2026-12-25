@@ -67,31 +67,47 @@ namespace AtlasPlot.Designer
         }
 
         // the shortcuts of the menu; Delete and Esc only when no text box has the keyboard
+        // the shortcuts are the view's: the key is only turned into AtlasPlot's
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            bool typing = View.IsTyping;
-            switch (keyData)
-            {
-                case Keys.Control | Keys.S: View.Save(); return true;
-                case Keys.Control | Keys.O: View.OpenFile(); return true;
-                case Keys.Control | Keys.N: View.NewFile(); return true;
-                case Keys.F5: View.Poll(); return true;
-                case Keys.Control | Keys.Z: if (typing) break; View.Undo(); return true;
-                case Keys.Control | Keys.Y: if (typing) break; View.Redo(); return true;
-                case Keys.Delete: if (typing) break; View.DeleteSelected(); return true;
-                case Keys.Control | Keys.C: if (typing) break; View.CopySelected(); return true;
-                case Keys.Control | Keys.X: if (typing) break; View.CutSelected(); return true;
-                case Keys.Control | Keys.V: if (typing) break; View.PasteHere(); return true;
-                case Keys.Control | Keys.D: if (typing) break; View.DuplicateSelected(); return true;
-                case Keys.Alt | Keys.Up: View.Session.Shift(View.Session.Selected, -1); return true;
-                case Keys.Alt | Keys.Down: View.Session.Shift(View.Session.Selected, 1); return true;
-                case Keys.Escape:
-                    if (typing || View.Session.Selected == null || View.Session.Selected.Parent == null) break;
-                    View.Session.Selected = View.Session.Selected.Parent;
-                    return true;
-            }
+            if (View.HandleShortcut(ToKey(keyData & Keys.KeyCode), ModifiersOf(keyData))) return true;
             return base.ProcessCmdKey(ref msg, keyData);
         }
+
+        /// <summary>The modifiers held with a key of Windows Forms.</summary>
+        internal static AtlasPlot.Interactivity.KeyModifiers ModifiersOf(Keys keyData)
+        {
+            var m = AtlasPlot.Interactivity.KeyModifiers.None;
+            if ((keyData & Keys.Control) != 0) m |= AtlasPlot.Interactivity.KeyModifiers.Control;
+            if ((keyData & Keys.Shift) != 0) m |= AtlasPlot.Interactivity.KeyModifiers.Shift;
+            if ((keyData & Keys.Alt) != 0) m |= AtlasPlot.Interactivity.KeyModifiers.Alt;
+            return m;
+        }
+
+        /// <summary>A key of Windows Forms as AtlasPlot names it: letters and digits as Key.Character, F5 as "F5".</summary>
+        internal static AtlasPlot.Interactivity.Key ToKey(Keys code)
+        {
+            switch (code)
+            {
+                case Keys.Escape: return AtlasPlot.Interactivity.Key.Escape;
+                case Keys.Enter: return AtlasPlot.Interactivity.Key.Enter;
+                case Keys.Space: return AtlasPlot.Interactivity.Key.Space;
+                case Keys.Home: return AtlasPlot.Interactivity.Key.Home;
+                case Keys.End: return AtlasPlot.Interactivity.Key.End;
+                case Keys.Delete: return AtlasPlot.Interactivity.Key.Delete;
+                case Keys.Back: return AtlasPlot.Interactivity.Key.Back;
+                case Keys.Left: return AtlasPlot.Interactivity.Key.Left;
+                case Keys.Right: return AtlasPlot.Interactivity.Key.Right;
+                case Keys.Up: return AtlasPlot.Interactivity.Key.Up;
+                case Keys.Down: return AtlasPlot.Interactivity.Key.Down;
+            }
+            if (code >= Keys.A && code <= Keys.Z) return AtlasPlot.Interactivity.Key.Character((char)('A' + (code - Keys.A)));
+            if (code >= Keys.D0 && code <= Keys.D9) return AtlasPlot.Interactivity.Key.Character((char)('0' + (code - Keys.D0)));
+            return new AtlasPlot.Interactivity.Key(code.ToString());
+        }
+
+        // the designer's own window: the view opens in place of the one shown
+        public bool OpenView(string path) { return View.Open(path); }
 
         public string AskOpenFile()
         {

@@ -14,6 +14,12 @@ namespace AtlasPlot.Designer.Ui
     /// <summary>What the designer asks of the window it is in: files, folders and questions.</summary>
     public interface IDesignerWindow
     {
+        /// <summary>
+        /// Opens a view (a designer file or its code-behind) where the window shows views: the designer's own window opens
+        /// it in place of the one shown, asking to save that first. False if it was not opened.
+        /// </summary>
+        bool OpenView(string path);
+
         /// <summary>A designer file or code-behind to open, or null.</summary>
         string AskOpenFile();
 
@@ -337,7 +343,7 @@ namespace AtlasPlot.Designer.Ui
             foreach (string f in settings.RecentFiles)
             {
                 string path = f;
-                recentItem.Items.Add(new MenuItem(Path.GetFileName(path) + "   " + Path.GetDirectoryName(path), () => Open(path)));
+                recentItem.Items.Add(new MenuItem(Path.GetFileName(path) + "   " + Path.GetDirectoryName(path), () => window.OpenView(path)));
             }
             recentItem.IsVisible = recentItem.Items.Count > 0;
         }
@@ -400,7 +406,7 @@ namespace AtlasPlot.Designer.Ui
 
         #region Files
 
-        /// <summary>Opens a view; false if it could not be read.</summary>
+        /// <summary>Opens a view in this designer, asking to save the one shown first; false if it was not opened.</summary>
         public bool Open(string path)
         {
             if (!AskToSave()) return false;
@@ -423,22 +429,22 @@ namespace AtlasPlot.Designer.Ui
         public void OpenFile()
         {
             string path = window.AskOpenFile();
-            if (path != null) Open(path);
+            if (path != null) window.OpenView(path);
         }
 
-        /// <summary>Asks where to make a new view and makes it.</summary>
+        /// <summary>Asks where to make a new view, makes its files and has the window open it.</summary>
         public void NewFile()
         {
-            if (!AskToSave()) return;
             string path = window.AskNewFile();
             if (path == null) return;
-            Run(() =>
+            string file = CodeBehind.DesignerPathOf(path);
+            if (!File.Exists(file))
             {
-                if (File.Exists(CodeBehind.DesignerPathOf(path))) { session.Open(path); return; }
-                session.New(path);
-                settings.AddRecent(session.FilePath);
-                FillRecent();
-            });
+                try { file = session.CreateView(path); }
+                catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return; }
+                Say("New view " + Path.GetFileNameWithoutExtension(CodeBehind.DesignerPathOf(path)).Replace(".Designer", ""));
+            }
+            window.OpenView(file);
         }
 
         /// <summary>Saves the view; false if there is none or it failed.</summary>
@@ -584,8 +590,43 @@ namespace AtlasPlot.Designer.Ui
             {
                 Figure f = Figure;
                 var focused = f != null ? f.Input.KeyboardFocus as FigureElement : null;
-                return focused is TextBox || focused is NumericUpDown || focused is AutoCompleteBox;
+                return focused is TextBox || focused is NumericUpDown || focused is AutoCompleteBox || focused is TextArea;
             }
+        }
+
+        /// <summary>
+        /// Does what a shortcut of the designer asks: Ctrl+S, Ctrl+O, Ctrl+N, F5 always; while no field has the keyboard
+        /// (<see cref="IsTyping"/>), Ctrl+Z, Ctrl+Y, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Alt+Up, Alt+Down and Esc. True
+        /// when the key was a shortcut and was taken: the window does nothing more with it. Any window (Windows Forms,
+        /// another toolkit) only turns its keys into <see cref="Key"/> and <see cref="KeyModifiers"/> and calls this.
+        /// </summary>
+        public bool HandleShortcut(Key key, KeyModifiers modifiers)
+        {
+            if (key == null) return false;
+            bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
+            Func<char, bool> letter = c => key.Equals(Key.Character(c));
+            // files and the build: whatever has the keyboard
+            if (ctrl && letter('S')) { Save(); return true; }
+            if (ctrl && letter('O')) { OpenFile(); return true; }
+            if (ctrl && letter('N')) { NewFile(); return true; }
+            if (none && key.Name == "F5") { Poll(); return true; }
+            // the controls of the view: not while a field is typed in, whose keys are its own
+            if (IsTyping) return false;
+            if (ctrl && letter('Z')) { Undo(); return true; }
+            if (ctrl && letter('Y')) { Redo(); return true; }
+            if (none && key.Equals(Key.Delete)) { DeleteSelected(); return true; }
+            if (ctrl && letter('C')) { CopySelected(); return true; }
+            if (ctrl && letter('X')) { CutSelected(); return true; }
+            if (ctrl && letter('V')) { PasteHere(); return true; }
+            if (ctrl && letter('D')) { DuplicateSelected(); return true; }
+            if (alt && key.Equals(Key.Up)) { Run(() => session.Shift(session.Selected, -1)); return true; }
+            if (alt && key.Equals(Key.Down)) { Run(() => session.Shift(session.Selected, 1)); return true; }
+            if (none && key.Equals(Key.Escape) && session.Selected != null && session.Selected.Parent != null)
+            {
+                session.Selected = session.Selected.Parent;
+                return true;
+            }
+            return false;
         }
 
         private void Run(Action action)
@@ -658,7 +699,7 @@ namespace AtlasPlot.Designer.Ui
             ShowPage(true);
             if (e == null) return;
             DesignEvent had = n.Events.FirstOrDefault(x => x.Name == e.Name);
-            if (had != null) { Say(n.Field + "." + e.Name + " → " + had.Handler + " in " + Path.GetFileName(session.Behind.Path)); return; }
+            if (had != null) { session.GoToHandler(n, e.Name); Say(session.Status); return; }
             Run(() => session.SetHandler(n, e.Name, DesignSession.HandlerName(n, e.Name)));
         }
 
@@ -780,7 +821,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 case ProjectNodeKind.View:
                 case ProjectNodeKind.Designer:
-                    Open(node.FullPath);
+                    window.OpenView(node.FullPath);
                     return;
                 case ProjectNodeKind.CSharp:
                     Say(node.Name + " is not a view (it has no .Designer.cs): open it in Visual Studio");
@@ -804,18 +845,14 @@ namespace AtlasPlot.Designer.Ui
             if (!CSharpText.IsIdentifier(name)) { Say(name + " is not a name for a class"); return false; }
             string path = Path.Combine(folder.FullPath, name + ".cs");
             if (File.Exists(path) || File.Exists(CodeBehind.DesignerPathOf(path))) { Say(name + ".cs is already in " + (folder.RelativePath.Length > 0 ? folder.RelativePath : "the project")); return false; }
-            if (!AskToSave()) return false;
-            try
-            {
-                session.New(path);
-                settings.AddRecent(session.FilePath);
-                FillRecent();
-                session.CurrentProjectReload();
-                FillProject();
-                Say(session.Status);
-                return true;
-            }
+            string file;
+            try { file = session.CreateView(path); }
             catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return false; }
+            session.CurrentProjectReload();
+            FillProject();
+            Say("New view " + name);
+            window.OpenView(file);
+            return true;
         }
 
         /// <summary>Makes a folder <paramref name="name"/> in <paramref name="parent"/> of the project; false if it could not.</summary>
