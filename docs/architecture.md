@@ -10,6 +10,7 @@
 | `AtlasPlot.OpenGL` | OpenGL rendering of 3D axes (`GlBackend3D`) and of whole figures (`GlFigureRenderer`) | |
 | `AtlasPlot.WinForms` | `FigureControl` | OpenTK.GLControl |
 | `AtlasPlot.Native` | `FigureForm`: a window made with the Win32 API alone, OpenGL through WGL or Skia (`NativeApplication`, `NativeForm`, `NativeDialogs`) | net461, and netstandard2.0 for .NET 8 (`AtlasPlot.Native.Standard.csproj`) |
+| `AtlasPlot.Designer` | `AtlasPlot.Designer.exe`: a designer of views made of the controls, which reads and writes their `.Designer.cs` file ([Designer](designer.md)) | Windows Forms |
 | `AtlasPlot.Avalonia` | `FigureView` (OpenGL or Skia) | Avalonia 11; SDK-style, netstandard2.0 |
 | `AtlasPlot.Blazor` | `FigureView` component (Skia in WebAssembly) | SkiaSharp.Views.Blazor; SDK-style, .NET 8 |
 | `tests/AtlasPlot.Cookbook` | the cookbook recipes: the code shown in the docs | |
