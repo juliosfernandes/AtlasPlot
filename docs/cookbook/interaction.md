@@ -328,7 +328,7 @@ An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar:
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.AddScatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
+Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
 points.SelectionChanged += (s, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
 AxesToolbar toolbar = AxesToolbar.AddTo(axes);
 toolbar.ButtonSize = 44;
