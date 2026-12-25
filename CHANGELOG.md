@@ -40,6 +40,10 @@ The first version to be published. Compared with the code of earlier commits:
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
 - The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
+- In the designer the text of a control (Text, Header, a text Content) is typed on the page: F2, or a double click on
+  one with no event (a text, a tab, a group); a control chosen in the toolbox is placed by a click on the page (Ctrl:
+  several; Esc: none); a control moved in a canvas or sized snaps to the edges and middles of the others, with guides
+  (Alt: no snapping).
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

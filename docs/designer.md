@@ -309,6 +309,18 @@ there when the view grows, and one held by both edges of a direction stretches b
 
 ![A canvas: the note held by the right and bottom edges](images/designer/designer-canvas.png)
 
+## Fast editing on the page
+
+- **Text in place.** F2 (or **Edit the text** in the tasks) opens a box over the control selected with its text
+  (`Text`, `Header`, or `Content` when it is a text): Enter or a click elsewhere writes it, Esc gives it up. A double
+  click on a control with no event (a text, a tab, a group) does the same; on the others it goes to the handler of their
+  main event. Shift+F2 goes to the name.
+- **Tools of the toolbox.** A double click adds the control to the panel selected. A click chooses it: the page marks
+  where it would go, and a click there places it (with Ctrl held the tool stays chosen for more; Esc lets it go). It can
+  be dragged to the page as well.
+- **Guides.** A control moved in a canvas or sized with its handles snaps to the edges and middles of the others of its
+  panel, and of the panel, within five pixels; a line shows what it meets. Alt held moves it freely.
+
 ## The inspector
 
 The box at the top of the properties shows those whose name has the text typed; **Set only** shows those the designer

@@ -101,6 +101,20 @@ namespace AtlasPlot.Designer.Ui
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
             canvas.TasksRequested += (s, e) => ShowMenu(e.Node, e.At, false);
             canvas.RulerClicked += (s, e) => ShowItems(RulerMenu(e), e.At);
+            // a control chosen in the toolbox: the next click on the page places it
+            toolbox.SelectionChanged += (s, e) =>
+            {
+                if (updating) return;
+                var entry = toolbox.SelectedItem != null ? toolbox.SelectedItem.Tag as ToolboxEntry : null;
+                canvas.ArmedTool = entry;
+                if (entry != null) Say("Click on the page to place a " + entry.Name + " (Ctrl+click: several; Esc: none)");
+            };
+            canvas.ArmedToolChanged += (s, e) =>
+            {
+                if (canvas.ArmedTool != null || toolbox.SelectedItem == null) return;
+                updating = true;
+                try { toolbox.SelectedItem = null; } finally { updating = false; }
+            };
             // a right click in the outline: the control there selected, the same menu as on the page
             AddHandler(PointerPressedEvent, (s, e) =>
             {
@@ -206,7 +220,7 @@ namespace AtlasPlot.Designer.Ui
 
         private void toolboxFilter_TextChanged(object sender, EventArgs e) { FillToolbox(); }
 
-        private void toolbox_ItemActivated(object sender, ViewItemEventArgs e) { InsertFromToolbox(e.Item.Tag as ToolboxEntry); }
+        private void toolbox_ItemActivated(object sender, ViewItemEventArgs e) { canvas.ArmedTool = null; InsertFromToolbox(e.Item.Tag as ToolboxEntry); }
 
         private void newViewButton_Click(object sender, ItemPointerEventArgs e) { AskNewView(); }
 
@@ -644,6 +658,7 @@ namespace AtlasPlot.Designer.Ui
                 if (isPanel && n.Children.Count > 0 && (n != session.Doc.Root || n.Children.Count == 1))
                     items.Add(new MenuItem("Remove, keep its controls", () => Run(() => session.Unwrap(n))));
             }
+            if (session.CaptionOf(n) != null) items.Add(new MenuItem("Edit the text", () => canvas.BeginTextEdit(n)) { InputGesture = "F2" });
             if (items.Count > before) items.Add(MenuItem.Separator());
             if (n.Parent != null && !isView) items.Add(new MenuItem("Select " + (n.Parent == session.Doc.View ? "the view" : n.Parent.Field), () => session.Selected = n.Parent) { InputGesture = "Esc" });
             if (!isView && (n.Get("Width") != null || n.Get("Height") != null))
@@ -849,8 +864,11 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && letter('O')) { OpenFile(); return true; }
             if (ctrl && letter('N')) { NewFile(); return true; }
             if (none && key.Name == "F5") { Poll(); return true; }
-            // F2: the name of the control selected, to type a new one
-            if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping)
+            // F2: the text of the control selected typed on the page (a control with no text, or Shift+F2: its name)
+            if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping && canvas.BeginTextEdit(session.Selected)) return true;
+            if (key.Equals(Key.Escape) && canvas.TextEditNode != null) { canvas.FinishTextEdit(false); return true; }
+            if (key.Equals(Key.Escape) && canvas.ArmedTool != null) { canvas.ArmedTool = null; Say("No control to place"); return true; }
+            if ((none || modifiers == KeyModifiers.Shift) && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping)
             {
                 if (!IsRightPanelVisible) SetRightPanel(true);
                 ShowPage(false);
@@ -960,7 +978,7 @@ namespace AtlasPlot.Designer.Ui
             EventDescription[] events = session.Selected == n ? session.Last.Events : session.Host.Describe(n.Field, session.FilePath).Events;
             EventDescription e = main.Select(m => events.FirstOrDefault(x => x.Name == m)).FirstOrDefault(x => x != null);
             ShowPage(true);
-            if (e == null) return;
+            if (e == null) { canvas.BeginTextEdit(n); return; }   // no event (a text, a tab, a group): its text typed in place
             DesignEvent had = n.Events.FirstOrDefault(x => x.Name == e.Name);
             if (had != null) { session.GoToHandler(n, e.Name); Say(session.Status); return; }
             Run(() => session.SetHandler(n, e.Name, DesignSession.HandlerName(n, e.Name)));

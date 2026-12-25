@@ -524,6 +524,23 @@ namespace AtlasPlot.Designer.Code
             });
         }
 
+        /// <summary>
+        /// The property that holds the text a control shows, edited on the page (Text, Header, or Content when it is text),
+        /// or null when it shows none.
+        /// </summary>
+        public string CaptionOf(DesignNode node)
+        {
+            if (node == null || Doc == null || node == Doc.View) return null;
+            foreach (string name in new[] { "Text", "Header", "Content" })
+            {
+                PropertyDescription p = Describe(node, name);
+                if (p == null || p.Kind != PropertyKind.Text) continue;
+                if (p.FileCode != null && !p.FileCode.TrimStart().StartsWith("\"", StringComparison.Ordinal) && !p.FileCode.TrimStart().StartsWith("@\"", StringComparison.Ordinal)) continue;   // code, not a text
+                return name;
+            }
+            return null;
+        }
+
         /// <summary>Goes back before the last change.</summary>
         public void Undo() { Step(undo, redo, "Undone"); }
 
