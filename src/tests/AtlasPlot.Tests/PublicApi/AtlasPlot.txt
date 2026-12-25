@@ -1585,7 +1585,6 @@ AtlasPlot.Controls.RibbonStyle.TabRowColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.TabTextColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.TextColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.RibbonStyle.Touch() : static AtlasPlot.Controls.RibbonStyle
-AtlasPlot.Controls.RibbonStyle.UnderlinesTab : Boolean { get; set; }
 AtlasPlot.Controls.RibbonStyle.new()
 AtlasPlot.Controls.RibbonTab : class
 AtlasPlot.Controls.RibbonTab.AddGroup(String header, AtlasPlot.Icons.IconSource icon = null) : AtlasPlot.Controls.RibbonGroup

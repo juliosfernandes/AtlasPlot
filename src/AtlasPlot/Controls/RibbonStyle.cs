@@ -39,9 +39,9 @@ namespace AtlasPlot.Controls
         public Color PressedColor { get; set; } = new Color(0, 0, 0, 34);
 
         /// <summary>Background of a toggle that is on, and of the selected gallery item.</summary>
-        public Color CheckedColor { get; set; } = new Color(0, 0, 0, 24);
+        public Color CheckedColor { get; set; } = new Color(207, 228, 250);
 
-        /// <summary>The application (File) button and the outline of checked items.</summary>
+        /// <summary>The application (File) button and the selected gallery item's outline.</summary>
         public Color AccentColor { get; set; } = new Color(15, 108, 189);
 
         /// <summary>Text of the application button.</summary>
@@ -63,10 +63,10 @@ namespace AtlasPlot.Controls
         public float FontSize { get; set; } = 12;
 
         /// <summary>Height of the row of tabs.</summary>
-        public float TabHeight { get; set; } = 32;
+        public float TabHeight { get; set; } = 26;
 
         /// <summary>Height of a row of medium and small items (three rows fit in a group).</summary>
-        public float RowHeight { get; set; } = 24;
+        public float RowHeight { get; set; } = 22;
 
         /// <summary>Size of the icons of large buttons.</summary>
         public float LargeIconSize { get; set; } = 32;
@@ -74,14 +74,8 @@ namespace AtlasPlot.Controls
         /// <summary>Size of the icons of medium and small buttons.</summary>
         public float SmallIconSize { get; set; } = 16;
 
-        /// <summary>Corner radius of the item highlights.</summary>
+        /// <summary>Corner radius of the tabs and of the item highlights.</summary>
         public float CornerRadius { get; set; } = 4;
-
-        /// <summary>
-        /// True (the default): the tabs are texts on the row, the chosen one with a line under it, and the groups lie on a card
-        /// with round corners, as in today's Office. False: the chosen tab is a box joined to the groups, as in Office 2013.
-        /// </summary>
-        public bool UnderlinesTab { get; set; } = true;
 
         /// <summary>A copy, to change without touching this one.</summary>
         public RibbonStyle Clone() { return (RibbonStyle)MemberwiseClone(); }
@@ -105,7 +99,7 @@ namespace AtlasPlot.Controls
                 SeparatorColor = new Color(61, 61, 61),
                 HoverColor = new Color(255, 255, 255, 24),
                 PressedColor = new Color(255, 255, 255, 50),
-                CheckedColor = new Color(255, 255, 255, 38),
+                CheckedColor = new Color(14, 71, 117),
                 AccentColor = new Color(71, 158, 245),
                 KeyTipColor = new Color(245, 245, 245, 235),
                 KeyTipTextColor = new Color(31, 31, 31),
@@ -128,14 +122,13 @@ namespace AtlasPlot.Controls
                 HoverColor = new Color(229, 238, 252),
                 PressedColor = new Color(191, 213, 248),
                 CheckedColor = new Color(210, 226, 251),
-                UnderlinesTab = false,
             };
         }
 
         /// <summary>Taller rows and larger text, for fingers (a phone or a tablet).</summary>
         public static RibbonStyle Touch()
         {
-            return new RibbonStyle { FontSize = 14, TabHeight = 38, RowHeight = 30, LargeIconSize = 36, SmallIconSize = 20 };
+            return new RibbonStyle { FontSize = 14, TabHeight = 34, RowHeight = 30, LargeIconSize = 36, SmallIconSize = 20 };
         }
     }
 }
