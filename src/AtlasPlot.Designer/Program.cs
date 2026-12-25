@@ -36,6 +36,7 @@ namespace AtlasPlot.Designer
     internal sealed class DesignerForm : Form, IDesignerWindow
     {
         private readonly FigureControl figure = new FigureControl { Dock = DockStyle.Fill };
+        private readonly TitleBarHost bar = new TitleBarHost();   // AtlasPlot's own title bar: Windows' is white in the dark
         private readonly Timer poll = new Timer { Interval = 1000 };
 
         public DesignerForm()
@@ -50,6 +51,9 @@ namespace AtlasPlot.Designer
             figure.Figure.Theme = Fluent.Theme();
             figure.Figure.Content = View;
             figure.Figure.Input.ContextMenuRequested += (s, e) => e.Handled = true;
+            bar.TitleBar.Style = Fluent.TitleBar();
+            View.LookChanged += (s, e) => { bar.TitleBar.Style = Fluent.TitleBar(); bar.Invalidate(); };
+            Controls.Add(bar);      // the first: above the ribbon
             Controls.Add(figure);
             poll.Tick += (s, e) => { if (ContainsFocus) View.Poll(); };
             poll.Start();
@@ -59,6 +63,9 @@ namespace AtlasPlot.Designer
         public DesignerView View { get; private set; }
 
         public FigureControl FigureControl { get { return figure; } }
+
+        /// <summary>The title bar of the window (AtlasPlot's, in the colors of the designer).</summary>
+        public TitleBarHost TitleBarHost { get { return bar; } }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {

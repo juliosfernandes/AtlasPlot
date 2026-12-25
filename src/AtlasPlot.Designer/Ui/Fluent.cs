@@ -2,6 +2,7 @@ using System;
 using AtlasPlot.Controls;
 using AtlasPlot.Icons;
 using Color = ScottPlot.Color;
+using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Designer.Ui
 {
@@ -67,6 +68,20 @@ namespace AtlasPlot.Designer.Ui
         }
 
         /// <summary>The ribbon: tabs on the window's gray, a white body, the brand blue for the selected tab.</summary>
+        /// <summary>The title bar of the designer's window, of one piece with the row of tabs of its ribbon.</summary>
+        public static TitleBarStyle TitleBar()
+        {
+            TitleBarStyle s = Dark ? TitleBarStyle.Dark() : TitleBarStyle.Light();
+            s.FillColor = Window;
+            s.TextColor = Text;
+            s.InactiveTextColor = Muted;
+            s.HoverColor = Hover;
+            s.PressedColor = Pressed;
+            s.BorderColor = Colors.Transparent;
+            return s;
+        }
+
+        /// <summary>The look of the designer's ribbon.</summary>
         public static RibbonStyle Ribbon()
         {
             RibbonStyle s = Dark ? RibbonStyle.Dark() : RibbonStyle.Light();
