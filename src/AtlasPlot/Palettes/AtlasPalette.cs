@@ -7,7 +7,7 @@ using LinePattern = ScottPlot.LinePattern;
 namespace AtlasPlot
 {
     /// <summary>
-    /// The default colors of new series, in 2D and in 3D: a gray almost black, petrol and vermilion, then seven more. The first three set
+    /// The default colors of new series, in 2D and in 3D: a gray almost black, petrol and raspberry, then seven more. The first three set
     /// the look of a figure, as most have one to three series, and stay apart for color-blind readers. On a dark background
     /// each slot has a lighter version of itself, the first becoming a gray almost white; <see cref="Figure.Theme"/> switches between the two.
     /// </summary>
@@ -17,13 +17,13 @@ namespace AtlasPlot
         {
             "#2B3138", // almost black, apart from black outlines and axes
             "#007A8F", // petrol
+            "#A02858", // raspberry
+            "#488E16", // green
             "#E8502A", // vermilion
             "#4E6DF3", // blue
             "#845702", // ochre
             "#6D23B6", // violet
-            "#488E16", // green
             "#D049BB", // magenta
-            "#A02858", // raspberry
             "#8B939F", // gray
         };
 
@@ -31,13 +31,13 @@ namespace AtlasPlot
         {
             "#D9DEE3", // almost white, apart from white text and axes
             "#25BCD3", // cyan
+            "#CC2C3A", // red
+            "#5CA711", // green
             "#FF7448", // coral
             "#2471F5", // blue
             "#E0B923", // ochre
             "#A13EC1", // violet
-            "#5CA711", // green
             "#FF88E7", // magenta
-            "#CC2C3A", // red
             "#68747D", // gray
         };
 
