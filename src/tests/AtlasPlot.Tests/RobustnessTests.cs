@@ -266,6 +266,30 @@ namespace AtlasPlot.Tests
             });
         }
 
+        // ---- partial frames ----
+
+        [Fact]
+        public void An_element_recorded_for_a_scaled_screen_has_the_pixels_of_one_drawn()
+        {
+            var dots = new SKBitmap(16, 16);
+            for (int i = 0; i < 256; i++) dots.SetPixel(i % 16, i / 16, i % 3 == 0 ? SKColors.Blue : SKColors.White);
+            var button = new Button(Icons.IconSource.FromImage(SKImage.FromBitmap(dots))) { IconSize = 40 };
+            button.Icon.Stretch = Icons.Stretch.None;
+            var figure = new Figure();
+            figure.Add(button, new FigureRect(0.123, 0.123, 0.5, 0.5));
+            using (var cache = new Skia.ElementPictureCache())
+            using (SKSurface drawn = SKSurface.Create(new SKImageInfo(300, 300)))
+            using (SKSurface played = SKSurface.Create(new SKImageInfo(300, 300)))
+            {
+                foreach (SKSurface s in new[] { drawn, played }) s.Canvas.Scale(1.5f);
+                Skia.SkiaBackend.Render(figure, drawn.Canvas, 200, 200);
+                Skia.SkiaBackend.RenderRecorded(figure, played.Canvas, 200, 200, new Skia.SkiaRenderOptions(), cache);
+                using (SKBitmap a = SKBitmap.FromImage(drawn.Snapshot()), b = SKBitmap.FromImage(played.Snapshot()))
+                    for (int x = 0; x < 300; x++)
+                        for (int y = 0; y < 300; y++) if (a.GetPixel(x, y) != b.GetPixel(x, y)) throw new Exception("differs at " + x + ", " + y);
+            }
+        }
+
         // ---- bindings ----
 
         [Fact]
