@@ -18,6 +18,11 @@ The first version to be published. Compared with the code of earlier commits:
   duplicates through the clipboard, edits the items of lists and the rows and columns of grids in a list, lays out
   ribbons and menus (tabs, groups, buttons, items), and places the controls of a canvas. Its own window and dialogs are
   views it opens.
+- The designer can run inside another program: it opens views through its window (`IDesignerWindow.OpenView`), makes the
+  files of a new view without opening it (`DesignSession.CreateView`), decides its shortcuts in
+  `DesignerView.HandleShortcut`, and tells of each edit (`Edited`), of a handler made or gone to (`HandlerReady`) and of a
+  file it is about to change (`BeforeWrite`, which can stop the edit). Undo restores the code-behind of a rename, a failed
+  edit leaves nothing behind, and undoing back to the file saved marks it saved. Several designers share the settings.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with
