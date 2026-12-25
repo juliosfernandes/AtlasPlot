@@ -34,6 +34,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Interactivity/` | `AtlasPlot.Interactivity` | mouse and keyboard: `UserInputProcessor` (one per figure), intents, gestures and their bindings (`InputBindings`), `Axes3DResponse` for 3D gestures, `FigureHost` (what every control does: input, context menu, players, export) |
 | `Capabilities/` | `AtlasPlot` | what an axes' view can do (pan, zoom, zoom to rectangle, rotate, autoscale), what a plottable can do with the mouse (hit test, select, highlight, drag), `HitTestResult` |
 | `Primitives/` | `AtlasPlot` | `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `ViewPreset`, and extension methods for ScottPlot's primitives |
+| `Palettes/` | `AtlasPlot` | `AtlasPalette`, the default colors of new series |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
 | `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |

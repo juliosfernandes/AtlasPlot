@@ -154,7 +154,7 @@ namespace AtlasPlot.Cookbook.Pages
             {
                 double[] ys = Array.ConvertAll(xs, x => (double)s);
                 Bars3D series = plot.Add.Bars(xs, ys, Array.ConvertAll(xs, x => 2 + s + Math.Sin(x + s) + x * 0.6));
-                series.SolidColor = plot.Add.GetNextColor();
+                series.SolidColor = plot.Add.GetNextSolidColor();
                 series.WidthY = 0.5;
                 series.LegendText = names[s];
             }

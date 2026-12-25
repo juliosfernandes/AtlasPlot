@@ -23,6 +23,7 @@ namespace AtlasPlot
         {
             NativeSkia.EnsureLoaded();   // ScottPlot touches SkiaSharp (fonts) as soon as a plot is created
             Plot = new ScottPlot.Plot();
+            Plot.Add.Palette = AtlasPalette.ForNewPlot();
             Plot.FigureBackground.Color = ScottPlot.Colors.Transparent;
             Plot.DataBackground.Color = ScottPlot.Colors.White;
             // ScottPlot clears the whole canvas before drawing when its background is transparent; in a figure that
@@ -63,6 +64,12 @@ namespace AtlasPlot
         internal override void ApplyTheme(Theme theme)
         {
             this.theme = theme;
+            ScottPlot.IPalette palette = AtlasPalette.For(Plot.Add.Palette, theme.Surface);
+            if (palette != Plot.Add.Palette)
+            {
+                new PaletteSwap(Plot.Add.Palette, palette).Apply(Plot.GetPlottables());
+                Plot.Add.Palette = palette;
+            }
             Tint("data", Plot.DataBackground.Color, ScottPlot.Colors.White, theme.Surface, c => Plot.DataBackground.Color = c);
             Tint("major", Plot.Grid.MajorLineColor, ScottPlot.Color.FromHex("#D4D4D4"), theme.MajorGrid, c => Plot.Grid.MajorLineColor = c);
             Tint("minor", Plot.Grid.XAxisStyle.MinorLineStyle.Color, ScottPlot.Color.FromHex("#EFEFEF"), theme.MinorGrid, c => Plot.Grid.MinorLineColor = c);
@@ -384,11 +391,11 @@ namespace AtlasPlot
 
         /// <summary>
         /// Adds AtlasPlot's <see cref="Plottables.Scatter2D"/>: points (and a line) that can be selected, highlighted
-        /// and dragged, which ScottPlot's own scatter cannot. Same as <c>Add(new Scatter2D(xs, ys))</c>.
+        /// and dragged, which ScottPlot's own scatter cannot. It takes the palette's next color.
         /// </summary>
         public Plottables.Scatter2D AddScatter2D(double[] xs, double[] ys)
         {
-            return Add(new Plottables.Scatter2D(xs, ys));
+            return Add(new Plottables.Scatter2D(xs, ys) { Color = Plot.Add.GetNextColor() });
         }
 
         /// <summary>The figure pixel where the data point (<paramref name="x"/>, <paramref name="y"/>) is drawn.</summary>
