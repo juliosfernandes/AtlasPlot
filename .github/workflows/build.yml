@@ -4,10 +4,11 @@ on:
   push:
   pull_request:
 
-# a newer push to the same branch cancels the run still going: only the last commit is built, tested and published
+# a newer push to a branch cancels the run still going. On main it waits for it instead, so that pushes one after another
+# do not keep the site from being published; of the runs that wait, only the newest is kept
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # the Avalonia demo in a window on Windows: OpenGL ES through ANGLE (Avalonia's default there), then Skia
@@ -224,7 +225,11 @@ jobs:
           git add docs README.md
           if git diff --cached --quiet; then echo "docs up to date"; exit 0; fi
           git commit -q -m "docs: regenerate from the cookbook recipes"
-          git push -q origin HEAD:main
+          if git push -q origin HEAD:main; then exit 0; fi
+          # main moved while this ran: the run of that push, which is waiting, writes the docs of the newer code
+          git fetch -q origin main
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "main moved: its next run commits the docs"; exit 0; fi
+          exit 1
       # the NuGet packages, used as a new program would (release.yml publishes them)
       - uses: actions/setup-dotnet@v4
         with:
