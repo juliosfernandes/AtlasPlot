@@ -478,21 +478,15 @@ namespace AtlasPlot.Designer.Ui
             if (session.Status != null) session.Rebuild();
         }
 
-        private void SetIconFromFile(DesignNode node, string file)
+        private void SetIconFromFile(DesignNode node, string file, string property = "Icon")
         {
             if (session.Project == null) { Say("No project found above the file: the image cannot be embedded"); return; }
             Run(() =>
             {
-                string full = file;
-                // an image from outside the project is copied into its Icons folder
-                if (!Path.GetFullPath(file).StartsWith(session.Project.Folder, StringComparison.OrdinalIgnoreCase))
-                {
-                    string dir = Path.Combine(session.Project.Folder, "Icons");
-                    Directory.CreateDirectory(dir);
-                    full = Path.Combine(dir, Path.GetFileName(file));
-                    if (!File.Exists(full)) File.Copy(file, full);
-                }
-                session.SetIcon(node, "Icon", new ProjectImage { FullPath = full, RelativePath = session.Project.Relative(full) });
+                // an image of the project is embedded where it is; one from outside is copied to its Icons folder first
+                if (Path.GetFullPath(file).StartsWith(session.Project.Folder, StringComparison.OrdinalIgnoreCase))
+                    session.SetIcon(node, property, new ProjectImage { FullPath = file, RelativePath = session.Project.Relative(file) });
+                else session.ImportIcon(node, property, Path.GetFileName(file), File.ReadAllBytes(file));
             });
         }
 
@@ -798,50 +792,90 @@ namespace AtlasPlot.Designer.Ui
             });
         }
 
-        /// <summary>The picker of icons: the images of the project (embedded, of the .resx, or files to embed), or a file.</summary>
+        /// <summary>
+        /// The picker of icons: the images of the project (embedded, of the .resx, or files to embed), the Visual Studio
+        /// Image Library (an icon chosen there is copied to the project and embedded), or a file.
+        /// </summary>
         public void ShowIconPicker(DesignNode n, string property)
         {
             if (Figure == null) return;
             List<ProjectImage> images = session.Project != null ? session.Project.Images() : new List<ProjectImage>();
+            bool library = icons.Count > 0;
+            var source = new SegmentedControl(library ? new[] { "Project", "Visual Studio library" } : new[] { "Project" }) { SelectedIndex = 0 };
             var list = new ListBox { Height = 340 };
-            var filter = new TextBox { PlaceholderText = "Search the images of the project" };
+            var filter = new TextBox { PlaceholderText = "Search" };
             Action fill = () =>
             {
                 list.Items.Clear();
-                foreach (ProjectImage image in images)
+                if (source.SelectedIndex == 1)
                 {
-                    string text = image.ResxName != null ? "Resources." + image.ResxName : image.RelativePath;
-                    if (filter.Text.Length > 0 && text.IndexOf(filter.Text, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    string kind = image.ResxName != null ? ".resx" : image.ResourceName != null ? "embedded" : "file: will be embedded";
-                    IconSource icon = null;
-                    try { using (Stream st = File.OpenRead(image.FullPath)) icon = IconSource.FromStream(st, image.FullPath); }
-                    catch (Exception) { }
-                    list.Items.Add(new ListBoxItem(text, kind) { Tag = image, Icon = icon });
+                    // the library: at most 300 at a time, found by name
+                    foreach (LibraryIcon icon in icons.Search(filter.Text ?? "", 300))
+                        list.Items.Add(new ListBoxItem(icon.FileName) { Tag = icon, Icon = icons.Preview(icon) });
                 }
+                else
+                    foreach (ProjectImage image in images)
+                    {
+                        string text = image.ResxName != null ? "Resources." + image.ResxName : image.RelativePath;
+                        if (filter.Text.Length > 0 && text.IndexOf(filter.Text, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        string kind = image.ResxName != null ? ".resx" : image.ResourceName != null ? "embedded" : "file: will be embedded";
+                        IconSource icon = null;
+                        try { using (Stream st = File.OpenRead(image.FullPath)) icon = IconSource.FromStream(st, image.FullPath); }
+                        catch (Exception) { }
+                        list.Items.Add(new ListBoxItem(text + "  (" + kind + ")") { Tag = image, Icon = icon });
+                    }
                 list.Invalidate();
             };
             filter.TextChanged += (s, e) => fill();
+            source.SelectionChanged += (s, e) => fill();
             fill();
             var content = new StackPanel { Spacing = 8 };
+            if (library) content.Children.Add(source);
             content.Children.AddRange(new FigureElement[] { filter, list });
-            var dialog = new Dialog("Icon of " + n.Field + "." + property, images.Count == 0 ? "No images in the project yet: choose a file." : null, "Use", "From a file...", "Cancel") { PreferredWidth = 560, Content = content };
+            string message = library ? null : "Icons of the Visual Studio Image Library: Tools > Zip of the Visual Studio Image Library.";
+            var dialog = new Dialog("Icon of " + n.Field + "." + property, message, "Use", "From a file...", "Cancel") { PreferredWidth = 560, Content = content };
             list.ItemActivated += (s, e) => dialog.Close("Use");
             dialog.Closed += (s, e) =>
             {
-                if (dialog.Result == "Use")
+                if (dialog.Result == "Use" && list.SelectedItem != null)
                 {
-                    var image = list.SelectedItem != null ? list.SelectedItem.Tag as ProjectImage : null;
+                    var image = list.SelectedItem.Tag as ProjectImage;
+                    var fromLibrary = list.SelectedItem.Tag as LibraryIcon;
                     if (image != null) Run(() => session.SetIcon(n, property, image));
+                    else if (fromLibrary != null) Run(() => session.ImportIcon(n, property, fromLibrary.FileName, icons.Read(fromLibrary.Key)));
                 }
                 else if (dialog.Result == "From a file...")
                 {
                     string[] files = window.AskImages();
-                    if (files != null && files.Length > 0) SetIconFromFile(n, files[0]);
+                    if (files != null && files.Length > 0) SetIconFromFile(n, files[0], property);
                 }
             };
             dialog.Show(Figure);
+            IconPicker = new IconPickerParts(dialog, source, filter, list);
         }
 
+        /// <summary>The picker of icons open last (for the self-test), or null.</summary>
+        public IconPickerParts IconPicker { get; private set; }
+
         #endregion
+    }
+
+    /// <summary>The parts of the picker of icons.</summary>
+    public sealed class IconPickerParts
+    {
+        /// <summary>The parts.</summary>
+        public IconPickerParts(Dialog dialog, SegmentedControl source, TextBox filter, ListBox list) { Dialog = dialog; Source = source; Filter = filter; List = list; }
+
+        /// <summary>The dialog.</summary>
+        public Dialog Dialog { get; private set; }
+
+        /// <summary>Project or Visual Studio library.</summary>
+        public SegmentedControl Source { get; private set; }
+
+        /// <summary>The search box.</summary>
+        public TextBox Filter { get; private set; }
+
+        /// <summary>The images.</summary>
+        public ListBox List { get; private set; }
     }
 }

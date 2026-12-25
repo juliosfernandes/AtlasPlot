@@ -55,10 +55,10 @@ namespace AtlasPlot.Designer.SelfTest
             Test("evaluation", Evaluation);
             Test("a file written by hand", HandWritten);
             Test("a new view in a project", () => NewView(Path.Combine(root, "project")));
-            Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons")));
+            Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
         }
 
-        private void ToolboxIcons(string folder)
+        private void ToolboxIcons(string folder, string project)
         {
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(Path.Combine(folder, "Controls"));
@@ -87,6 +87,21 @@ namespace AtlasPlot.Designer.SelfTest
             var fromZip = new Ui.ToolboxIcons(zip);
             Check(fromZip.FileFor("Slider") != null && fromZip.FileFor("ComboBox") != null, "icons read from the zip of the library, and from a zip inside it");
             if (native) Check(fromZip.For(typeof(Slider)) != null, "an icon made from the zip");
+
+            // an icon of the library put in the project: copied to its Icons folder, embedded, and set
+            List<Ui.LibraryIcon> found = fromZip.Search("slider");
+            Check(found.Count == 1 && found[0].FileName == "Slider_16x.svg", "the library searched by name");
+            Check(fromZip.Search("").Count == 2, "one icon per name");
+            var s = new DesignSession();
+            s.Open(Path.Combine(project, "Views", "MainView.Designer.cs"));
+            DesignNode button = s.Doc.Find("openButton");
+            string code = s.ImportIcon(button, "Icon", found[0].FileName, fromZip.Read(found[0].Key));
+            Check(code == "IconSource.FromResource(typeof(MainView).Assembly, \"Demo.Icons.Slider_16x.svg\")" && File.Exists(Path.Combine(project, "Icons", "Slider_16x.svg")), "an icon of the library copied into the project: " + code);
+            Check(File.ReadAllText(Path.Combine(project, "Demo.csproj")).Contains(@"<EmbeddedResource Include=""Icons\Slider_16x.svg"" />"), "and embedded");
+            s.ImportIcon(button, "Icon", "Slider_16x.svg", fromZip.Read(found[0].Key));
+            Check(!File.Exists(Path.Combine(project, "Icons", "Slider_16x2.svg")), "the same icon again: the same file");
+            code = s.ImportIcon(button, "Icon", "Slider_16x.svg", System.Text.Encoding.UTF8.GetBytes(svg.Replace("16", "24")));
+            Check(code.Contains("Slider_16x2.svg") && File.Exists(Path.Combine(project, "Icons", "Slider_16x2.svg")), "another icon of the same name: a new file");
         }
 
         private void Literals()

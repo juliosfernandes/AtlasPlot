@@ -10,6 +10,7 @@ The first version to be published. Compared with the code of earlier commits:
 ### Added
 
 - `AtlasPlot.Designer.exe`: lays out a view of controls with the mouse and writes its `.Designer.cs` file ([Designer](docs/designer.md)).
+  Icons of the Visual Studio Image Library, from its zip, are copied to the project when chosen.
 - `FigureInspector` as the property grid of one object: `IsTreeVisible`, a settable `SelectedObject`, `EditorRequested` and
   `ValueChanged`.
 - `TextArea.ScrollToLine`.

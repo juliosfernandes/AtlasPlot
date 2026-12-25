@@ -110,6 +110,20 @@ namespace AtlasPlot.Designer.SelfTest
             layout();
             Check(stack.Children[0] == slider, "moved");
 
+            // the picker of icons with the Visual Studio library (the zip of the code tests)
+            string had = new DesignerSettings().IconFolder;
+            view.SetIconFolder(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "icons", "VS2026 Image Library.zip"));
+            view.ShowIconPicker(button, "Icon");
+            IconPickerParts picker = view.IconPicker;
+            Check(picker.Source.Items.Count == 2, "the picker offers the Visual Studio library");
+            picker.Source.SelectedIndex = 1;
+            picker.Filter.Text = "combo";
+            Check(picker.List.Items.Count == 1 && picker.List.Items[0].Text == "ComboBox.svg", "the library searched in the picker");
+            picker.List.Select(picker.List.Items[0]);
+            picker.Dialog.Close("Use");
+            Check(button.Get("Icon") != null && button.Get("Icon").Contains("Icons.ComboBox.svg"), "an icon of the library chosen: copied, embedded and set");
+            view.SetIconFolder(had);
+
             s.Selected = button;
             view.ShowPage(false);
             view.ShowCode(1);
