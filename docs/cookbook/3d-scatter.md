@@ -1,4 +1,4 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # 3D: Points and lines
 
@@ -93,7 +93,7 @@ plot.Add.Colorbar(points, "temperature [°C]");
 
 ## Two clouds with a legend
 
-One color per series (Category10 palette), open and filled markers.
+One color per series, from the default palette, open and filled markers.
 
 <img src="../images/cookbook/3d-scatter-two-clusters.png" alt="Two clouds with a legend">
 

@@ -23,18 +23,18 @@
 				<rect x="48.337891" y="54.28125" width="568.66211" height="397.75781"/>
 			</clipPath>
 			<g clip-path="url(#cl_98)">
-				<path fill="none" stroke="#1F77B4" stroke-width="1" stroke-miterlimit="4" d="M74.1862 253.16L125.883 146.278L177.579 80.222L229.276 80.222L280.972 146.278L332.669 141.909L384.366 360.042L436.062 426.098L487.759 426.098L539.455 360.042L591.152 253.16"/>
-				<ellipse fill="#1F77B4" cx="74.186172" cy="253.16016" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="125.88272" cy="146.27847" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="177.57928" cy="80.221985" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="229.27583" cy="80.221985" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="280.97241" cy="146.27847" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="332.66895" cy="141.90936" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="384.36551" cy="360.04184" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="436.06204" cy="426.09833" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="487.75861" cy="426.09833" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="539.4552" cy="360.04184" rx="3" ry="3"/>
-				<ellipse fill="#1F77B4" cx="591.15173" cy="253.16016" rx="3" ry="3"/>
+				<path fill="none" stroke="#15191E" stroke-width="1" stroke-miterlimit="4" d="M74.1862 253.16L125.883 146.278L177.579 80.222L229.276 80.222L280.972 146.278L332.669 141.909L384.366 360.042L436.062 426.098L487.759 426.098L539.455 360.042L591.152 253.16"/>
+				<ellipse fill="#15191E" cx="74.186172" cy="253.16016" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="125.88272" cy="146.27847" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="177.57928" cy="80.221985" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="229.27583" cy="80.221985" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="280.97241" cy="146.27847" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="332.66895" cy="141.90936" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="384.36551" cy="360.04184" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="436.06204" cy="426.09833" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="487.75861" cy="426.09833" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="539.4552" cy="360.04184" rx="3" ry="3"/>
+				<ellipse fill="#15191E" cx="591.15173" cy="253.16016" rx="3" ry="3"/>
 			</g>
 			<path fill="none" stroke="black" stroke-width="1" stroke-miterlimit="4" d="M74.1862 452.039L74.1862 446.039"/>
 			<text transform="translate(74.1862 456.039)" font-size="12" font-family="Segoe UI" x="-3.234375, " y="11.027344, ">

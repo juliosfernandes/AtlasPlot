@@ -1,8 +1,8 @@
-[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
+[Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
 # 3D: Colormaps and palettes
 
-The 32 colormaps and 25 palettes of ScottPlot 5, reversed and custom colormaps, and choosing the colors new plottables get.
+The 32 colormaps and 25 palettes of ScottPlot 5, AtlasPlot's own palette, reversed and custom colormaps, and choosing the colors new plottables get.
 
 Recipes on this page:
 
@@ -116,7 +116,7 @@ plot.Add.Colorbar(surface, "z");
 
 ## Palettes
 
-All 25 palettes. A palette is a list of distinct colors for categorical data: one color per series.
+The two versions of AtlasPalette, which new plots use, and the 25 palettes of ScottPlot. A palette is a list of distinct colors for categorical data: one color per series.
 
 <img src="../images/cookbook/3d-colors-all-palettes.png" alt="Palettes">
 
@@ -124,7 +124,9 @@ All 25 palettes. A palette is a list of distinct colors for categorical data: on
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
-Swatches.Palettes(plot, Palette.GetPalettes());
+var palettes = new List<IPalette> { new AtlasPalette(), new AtlasPalette(isDark: true) };
+palettes.AddRange(Palette.GetPalettes());
+Swatches.Palettes(plot, palettes.ToArray());
 ```
 
 <a id="3d-colors-using-apalette"></a>
