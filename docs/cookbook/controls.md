@@ -35,6 +35,7 @@ Recipes on this page:
 - [Sort and reorder the columns](#controls-sort-and-reorder-columns)
 - [The menu of the columns](#controls-column-menu)
 - [Search and sort by several columns](#controls-search-and-sort-columns)
+- [A list of columns with no header](#controls-list-without-headers)
 - [Keep the columns as the user left them](#controls-keep-column-layout)
 - [Choices: segmented, combo box, radio](#controls-choices)
 - [Tooltips, a range and a number](#controls-tooltips-range-number)
@@ -1133,6 +1134,29 @@ list.FilterText = search.Text;
 list.SortBy(list.Columns[1], System.ComponentModel.ListSortDirection.Ascending);
 list.SortBy(list.Columns[2], System.ComponentModel.ListSortDirection.Descending, true);
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+```
+
+<a id="controls-list-without-headers"></a>
+
+## A list of columns with no header
+
+HeadersVisibility = DataGridHeadersVisibility.None hides the headers of the columns: a list of commands with their shortcuts aligned at the right, as a palette of commands shows them, or any table whose columns speak for themselves.
+
+<img src="../images/cookbook/controls-list-without-headers.png" alt="A list of columns with no header">
+
+<sub>[PNG](../images/cookbook/controls-list-without-headers.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithoutHeaders`</sub>
+
+```cs
+var list = new ListBox { HeadersVisibility = DataGridHeadersVisibility.None };
+list.Columns.Add(new DataGridColumn("Command", 0));
+list.Columns.Add(new DataGridColumn("Shortcut", 110, alignRight: true));
+list.Add("File: Save", "Ctrl+S");
+list.Add("File: Open", "Ctrl+O");
+list.Add("Edit: Undo", "Ctrl+Z");
+list.Add("Edit: Redo", "Ctrl+Y");
+list.Add("View: Find a control", "Ctrl+F");
+list.Select(list.Items[0]);
+figure.Add(list, new FigureRect(0.1, 0.1, 0.8, 0.5));
 ```
 
 <a id="controls-keep-column-layout"></a>
