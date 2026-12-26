@@ -666,7 +666,7 @@ namespace AtlasPlot.Designer.Ui
             // selectionCard
             this.selectionCard.BorderThickness = 1f;
             this.selectionCard.CornerRadius = 8f;
-            this.selectionCard.Padding = new Thickness(8f);
+            this.selectionCard.Padding = new Thickness(0f, 4f, 0f, 4f);
             Grid.SetRow(this.selectionCard, 2);
             this.selectionCard.Child = this.selection;
 
@@ -686,7 +686,7 @@ namespace AtlasPlot.Designer.Ui
             // problems
             this.problems.TextTrimming = TextTrimming.CharacterEllipsis;
             this.problems.IsVisible = false;
-            this.problems.Margin = new Thickness(0f, 6f, 0f, 0f);
+            this.problems.Margin = new Thickness(8f, 4f, 8f, 0f);
             DockPanel.SetDock(this.problems, Dock.Bottom);
 
             // pages
@@ -703,7 +703,7 @@ namespace AtlasPlot.Designer.Ui
             this.header.ColumnDefinitions = new ColumnDefinitions("*,Auto");
             this.header.RowSpacing = 4f;
             this.header.ColumnSpacing = 8f;
-            this.header.Margin = new Thickness(8f, 0f, 8f, 4f);
+            this.header.Margin = new Thickness(6f, 0f, 6f, 2f);
             DockPanel.SetDock(this.header, Dock.Top);
             this.header.Children.Add(this.nameLabel);
             this.header.Children.Add(this.nameBox);
@@ -740,13 +740,13 @@ namespace AtlasPlot.Designer.Ui
             Grid.SetColumnSpan(this.attached, 2);
 
             // helpPane
-            this.helpPane.Margin = new Thickness(0f, 6f, 0f, 0f);
+            this.helpPane.Margin = new Thickness(0f, 2f, 0f, 0f);
             DockPanel.SetDock(this.helpPane, Dock.Bottom);
             this.helpPane.Children.Add(this.propertyHelp);
             this.helpPane.Children.Add(this.helpText);
 
             // propertyHelp
-            this.propertyHelp.Margin = new Thickness(8f, 6f, 8f, 0f);
+            this.propertyHelp.Margin = new Thickness(8f, 3f, 8f, 0f);
             this.propertyHelp.FontSize = 12f;
             this.propertyHelp.FontWeight = FontWeight.Bold;
 
