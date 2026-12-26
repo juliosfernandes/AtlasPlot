@@ -2229,80 +2229,66 @@ namespace AtlasPlot.Designer.Ui
             return item;
         }
 
-        // Grid.Row, DockPanel.Dock...: the values the panel of the selected control keeps
+        // Grid.Row, DockPanel.Dock, the edges of a canvas: the values the panel of the selected control keeps, as rows of
+        // the table of the inspector in a band named after the panel, as Visual Studio shows attached properties
         private void FillAttached(DesignNode n)
         {
             attached.Children.Clear();
-            if (n == null || n.Parent == null || session.Selected != n) return;
-            AttachedDescription[] edges = session.Last.Attached.Where(x => x.Kind == PropertyKind.Double && DesignSession.CanvasName(n.Parent) == x.Owner).ToArray();
-            if (edges.Length > 0) attached.Children.Add(CanvasEditor(n, edges));
-            foreach (AttachedDescription info in session.Last.Attached)
+            var rows = new List<PropertyGrid.ExtraRow>();
+            if (n != null && n.Parent != null && session.Selected == n)
             {
-                AttachedDescription a = info;
-                if (edges.Contains(a)) continue;
-                string label = a.Owner + "." + a.Name;
-                if (a.Kind == PropertyKind.Integer)
+                string canvas = DesignSession.CanvasName(n.Parent);
+                foreach (AttachedDescription info in session.Last.Attached)
                 {
-                    int now;
-                    int.TryParse(a.ValueText, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out now);
-                    var box = new NumericUpDown(label, now, a.Name.EndsWith("Span", StringComparison.Ordinal) ? 1 : 0, 100) { FormatString = "0" };
-                    box.ValueChanged += (s, e) => { if (!updating) Run(() => session.SetAttached(n, a, ((int)box.Value).ToString(System.Globalization.CultureInfo.InvariantCulture))); };
-                    attached.Children.Add(box);
-                }
-                else if (a.Kind == PropertyKind.Enum)
-                {
-                    var row = new DockPanel();
-                    var text = new TextBlock(label) { Width = 110, VerticalAlignment = VerticalAlignment.Center };
-                    DockPanel.SetDock(text, Dock.Left);
-                    var box = new ComboBox(a.EnumNames) { SelectedIndex = Array.IndexOf(a.EnumNames, a.ValueText) };
-                    box.SelectionChanged += (s, e) => { if (!updating && box.SelectedIndex >= 0) Run(() => session.SetAttached(n, a, a.EnumCodes[box.SelectedIndex])); };
-                    row.Children.AddRange(new FigureElement[] { text, box });
-                    attached.Children.Add(row);
+                    AttachedDescription a = info;
+                    string group = a.Owner + " (" + n.Parent.Field + ")";
+                    string help = a.Owner + "." + a.Name + ": kept by " + n.Parent.Field + (a.ValueText.Length > 0 ? " = " + a.ValueText : "");
+                    if (a.Kind == PropertyKind.Double && a.Owner == canvas)
+                    {
+                        // an edge of a canvas: its distance in pixels; empty, not held by it
+                        string name = a.Name;
+                        var box = new TextBox { Text = a.ValueText, PlaceholderText = "not held", ToolTip = "Pixels from the " + name.ToLowerInvariant() + " edge of " + n.Parent.Field + "; empty: not held by it" };
+                        string shown = a.ValueText;
+                        EventHandler commit = (s, e) =>
+                        {
+                            double v;
+                            string text = (box.Text ?? "").Trim();
+                            if (updating || text == shown) return;
+                            shown = text;
+                            if (text.Length == 0) Run(() => PlaceEdge(n, name, double.NaN));
+                            else if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) Run(() => PlaceEdge(n, name, v));
+                            else Say(name + " is not changed: " + text + " is not a number");
+                        };
+                        box.Submitted += commit;
+                        box.LostFocus += commit;
+                        rows.Add(new PropertyGrid.ExtraRow { Group = group, Name = name, Editor = box, IsSet = a.ValueText.Length > 0, Help = "Held at this distance from the " + name.ToLowerInvariant() + " edge of " + n.Parent.Field + ", in pixels; empty: not held by it" });
+                    }
+                    else if (a.Kind == PropertyKind.Integer)
+                    {
+                        var box = new TextBox { Text = a.ValueText, PlaceholderText = a.Name.EndsWith("Span", StringComparison.Ordinal) ? "1" : "0" };
+                        string shown = a.ValueText;
+                        EventHandler commit = (s, e) =>
+                        {
+                            int v;
+                            string text = (box.Text ?? "").Trim();
+                            if (updating || text == shown) return;
+                            shown = text;
+                            if (int.TryParse(text.Length == 0 ? box.PlaceholderText : text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out v)) Run(() => session.SetAttached(n, a, v.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                            else Say(a.Name + " is not changed: " + text + " is not a whole number");
+                        };
+                        box.Submitted += commit;
+                        box.LostFocus += commit;
+                        rows.Add(new PropertyGrid.ExtraRow { Group = group, Name = a.Name, Editor = box, IsSet = a.ValueText.Length > 0 && a.ValueText != box.PlaceholderText, Help = help });
+                    }
+                    else if (a.Kind == PropertyKind.Enum)
+                    {
+                        var box = new ComboBox(a.EnumNames) { SelectedIndex = Array.IndexOf(a.EnumNames, a.ValueText) };
+                        box.SelectionChanged += (s, e) => { if (!updating && box.SelectedIndex >= 0) Run(() => session.SetAttached(n, a, a.EnumCodes[box.SelectedIndex])); };
+                        rows.Add(new PropertyGrid.ExtraRow { Group = group, Name = a.Name, Editor = box, IsSet = a.DefaultCode == null || a.ValueText != a.DefaultCode, Help = help });
+                    }
                 }
             }
-        }
-
-        // where a control of a canvas is: the edges it is held by (a check each), and its distance to each, in pixels
-        private FigureElement CanvasEditor(DesignNode n, AttachedDescription[] edges)
-        {
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 6, RowSpacing = 4 };
-            var title = new TextBlock("Held by the edges of " + n.Parent.Field) { Foreground = Fluent.Muted };
-            Grid.SetColumnSpan(title, 4);
-            grid.Children.Add(title);
-            string[] order = { "Left", "Top", "Right", "Bottom" };
-            for (int i = 0; i < order.Length; i++)
-            {
-                AttachedDescription edge = edges.FirstOrDefault(x => x.Name == order[i]);
-                if (edge == null) continue;
-                string name = edge.Name;
-                bool held = edge.ValueText.Length > 0;
-                var check = new CheckBox(name, held) { ToolTip = "Held at a distance from the " + name.ToLowerInvariant() + " edge of the canvas" };
-                var box = new TextBox { Text = edge.ValueText, PlaceholderText = "-", IsEnabled = held, ToolTip = "Pixels from the " + name.ToLowerInvariant() + " edge" };
-                int row = 1 + i / 2, col = (i % 2) * 2;
-                Grid.SetRow(check, row); Grid.SetColumn(check, col);
-                Grid.SetRow(box, row); Grid.SetColumn(box, col + 1);
-                check.IsCheckedChanged += (s, e) =>
-                {
-                    if (updating) return;
-                    // held now: at the distance it is at; let go: not held by it
-                    double value = check.IsChecked == true ? CurrentDistance(n, name) : double.NaN;
-                    Run(() => PlaceEdge(n, name, value));
-                };
-                EventHandler commit = (s, e) =>
-                {
-                    double v;
-                    string text = (box.Text ?? "").Trim();
-                    if (updating || text == edge.ValueText) return;
-                    if (text.Length == 0) Run(() => PlaceEdge(n, name, double.NaN));
-                    else if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) Run(() => PlaceEdge(n, name, v));
-                    else Say(name + " is not changed: " + text + " is not a number");
-                };
-                box.Submitted += commit;
-                box.LostFocus += commit;
-                grid.Children.Add(check);
-                grid.Children.Add(box);
-            }
-            return grid;
+            inspector.ShowExtras(rows);
         }
 
         // the distance of a control to an edge of its canvas, as the page shows it

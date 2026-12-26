@@ -520,6 +520,9 @@ namespace AtlasPlot.Designer.SelfTest
                     using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                         shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-properties.png"), ImageFormat.Png);
             }
+            // the values its panel keeps, in the table: a band of the canvas, a row per edge, empty when not held
+            Check(grid.Extras.Any(x => x.Name == "Right" && x.IsSet && x.Group.StartsWith("Canvas", StringComparison.Ordinal)) && grid.Extras.Any(x => x.Name == "Left" && !x.IsSet)
+                && grid.TableRows.Any(tr => tr.Group != null && tr.Group.StartsWith("Canvas", StringComparison.Ordinal)), "the edges of its canvas as rows of the table: " + string.Join(", ", grid.Extras.Select(x => x.Group + "." + x.Name + (x.IsSet ? "*" : ""))));
             // the events in the same table, by group, as Visual Studio's button with the lightning shows them
             view.ShowPage(true);
             layout();
