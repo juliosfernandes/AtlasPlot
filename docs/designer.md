@@ -371,6 +371,59 @@ The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedCh
 do. A list shows what was not taken as it was: a control with no equivalent (a text marks its place), a property, an
 event, the form's own events and title.
 
+## Plots
+
+`Axes2D` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
+curves, a surface), so the view looks as it will; nothing of it is written in the file. The tasks of axes give them a
+**Title**, an **X label** and a **Y label** typed on the page, **Log scale X** and **Log scale Y**, and a **Legend**,
+written as calls on their plot:
+
+```cs
+this.signal.Plot.Title("Signal");
+this.signal.Plot.XLabel("Time (s)");
+this.signal.YScale = AxisScaleType.Log10;
+this.signal.Plot.ShowLegend();
+```
+
+## A view made of controls
+
+**Make a view of…** in the right-click menu moves the controls selected (of one panel) into a new view beside the one
+open: one panel becomes its root, several go in a grid. An instance of the new view takes their place, its handlers are
+copied to its code-behind (the old methods stay where they were), and the status bar names what still uses them: the old
+code-behind, another control.
+
+## Problems
+
+The tab **Problems** beside the toolbox lists, after every change, what may be wrong: what the preview could not do,
+controls in the same cell of a grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button
+with no text nor icon, an image from outside the project, a control drawn outside the view or larger than it, a binding to
+a property the data does not have. A click on one selects its control.
+
+## Tabs and preview sizes
+
+Each view opened goes in a tab over the page; the others stay as they were, their changes and undo included, and copy and
+paste work between them. A view open already is shown (read again when it has no changes). The cross of a tab closes it,
+asking to save; closing the window asks for each view changed. **Preview at** (by the zoom) draws the page at another size
+than its design size (half, the usual screens, twice), to see how the view fits; the design size and the file stay.
+
+## Data and bindings
+
+**Data type** in the tasks of the view says the class of the project whose data it shows, in a line of the header of the
+file (`// DataType: MyApp.SettingsModel`). The tasks of a control then offer **Bind**: its main property (`Text`, `Value`,
+`IsChecked`, `SelectedIndex`...), `IsEnabled` and `IsVisible`, each with the properties of that class that fit:
+
+```cs
+this.nameBox.Bind("Text", new Binding("Name"));
+```
+
+## The toolbox of your own, the outline, the keyboard
+
+**Save in the toolbox…** keeps the controls selected, with their properties, in the group **Mine** of the toolbox: dragged,
+double clicked or placed by a click, they are pasted there. A right click on one takes it out. The box over the outline
+(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them. The arrows of **Undo** and
+**Redo** list what each step did: a pick undoes, or does again, up to there. With no field typed in, Tab and Shift+Tab
+select the next control of the panel and the one before, Enter the first one inside, Esc the panel above.
+
 ## Ribbons and menus
 
 A `Ribbon` and a `Menu` are dropped from the group **Ribbon and menus** of the toolbox, with their parts: `RibbonTab`,

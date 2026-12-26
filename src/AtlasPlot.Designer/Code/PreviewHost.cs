@@ -75,6 +75,20 @@ namespace AtlasPlot.Designer.Code
             return Call(() => Worker.Describe(selected, designerPath));
         }
 
+        /// <summary>The classes of the build of the project a view can show the data of.</summary>
+        public string[] DataTypes(string designerPath)
+        {
+            try { return Worker.DataTypes(designerPath); }
+            catch (Exception) { Recycle(); return Worker.DataTypes(designerPath); }
+        }
+
+        /// <summary>The public properties of a type, "Name|Type|writable"; null when the type is not found.</summary>
+        public string[] DataProperties(string typeName, string designerPath)
+        {
+            try { return Worker.DataProperties(typeName, designerPath); }
+            catch (Exception) { Recycle(); return Worker.DataProperties(typeName, designerPath); }
+        }
+
         /// <summary>The controls of the toolbox.</summary>
         public ToolboxEntry[] Toolbox(string designerText, string designerPath)
         {

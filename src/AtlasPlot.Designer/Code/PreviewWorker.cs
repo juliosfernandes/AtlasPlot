@@ -121,6 +121,7 @@ namespace AtlasPlot.Designer.Code
                 figure.Content = doc.View.Live as FigureElement;
                 // the groups with nothing in them yet are shown, to drop items in
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
+                foreach (DesignNode n in doc.Nodes) SampleData(n.Live);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
                 Draw(figure, request, result);
@@ -160,6 +161,33 @@ namespace AtlasPlot.Designer.Code
                 result.PixelWidth = pw;
                 result.PixelHeight = ph;
             }
+        }
+
+        // axes with nothing in them show data made up for the page (never written in the file): what the plot will look like
+        private static void SampleData(object live)
+        {
+            try
+            {
+                var axes2 = live as Axes2D;
+                if (axes2 != null && !axes2.Plot.GetPlottables().Any())
+                {
+                    double[] xs = Enumerable.Range(0, 101).Select(i => i / 10.0).ToArray();
+                    axes2.AddScatter2D(xs, xs.Select(x => Math.Sin(x)).ToArray()).LegendText = "sample: sin";
+                    axes2.AddScatter2D(xs, xs.Select(x => 0.6 * Math.Cos(x * 1.3)).ToArray()).LegendText = "sample: cos";
+                    axes2.AutoScale();
+                    return;
+                }
+                var axes3 = live as Axes3D;
+                if (axes3 != null && !axes3.Plot.GetPlottables().Any())
+                {
+                    double[] g = Enumerable.Range(0, 31).Select(i => -3 + i * 0.2).ToArray();
+                    var zs = new double[g.Length, g.Length];
+                    for (int i = 0; i < g.Length; i++) for (int j = 0; j < g.Length; j++) zs[i, j] = Math.Sin(g[i]) * Math.Cos(g[j]);
+                    axes3.Plot.Add.Surface(g, g, zs);
+                    axes3.AutoScale();
+                }
+            }
+            catch (Exception) { }   // no sample: the axes as they are
         }
 
         // a part of a tab selected (the tab, a group, an item): the ribbon shows that tab
@@ -446,6 +474,35 @@ namespace AtlasPlot.Designer.Code
         }
 
         #endregion
+
+        /// <summary>The classes of the build of the project that can be the data of a view: public, with public properties, not controls.</summary>
+        public string[] DataTypes(string designerPath)
+        {
+            try
+            {
+                LoadProject(designerPath);
+                if (UserAssemblies.Project == null) return new string[0];
+                return UserAssemblies.Project.GetExportedTypes()
+                    .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition && !typeof(FigureElement).IsAssignableFrom(t) && t.GetProperties().Any(p => p.CanRead))
+                    .Select(t => t.FullName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            }
+            catch (Exception) { return new string[0]; }
+        }
+
+        /// <summary>The public properties of a type, each "Name|Type|writable" (Type: the short name; writable: true or false).</summary>
+        public string[] DataProperties(string typeName, string designerPath)
+        {
+            try
+            {
+                LoadProject(designerPath);
+                Type t = (UserAssemblies.Project != null ? UserAssemblies.Project.GetType(typeName) : null)
+                    ?? AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic).Select(a => a.GetType(typeName)).FirstOrDefault(x => x != null);
+                if (t == null) return null;
+                return t.GetProperties().Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+                    .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false")).ToArray();
+            }
+            catch (Exception) { return null; }
+        }
 
         /// <summary>The controls the toolbox offers: those of AtlasPlot and those of the build of the project.</summary>
         public ToolboxEntry[] Toolbox(string designerText, string designerPath)

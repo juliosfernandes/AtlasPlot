@@ -187,6 +187,9 @@ namespace AtlasPlot.Designer.Code
         /// </summary>
         public DesignNode View { get; } = new DesignNode { Field = "this", TypeName = "UserControl", Type = typeof(AtlasPlot.Controls.UserControl) };
 
+        /// <summary>The type of the data the view shows (its view model), for the bindings the designer offers; null: none said.</summary>
+        public string DataType { get; set; }
+
         /// <summary>The fields of the controls locked on the page: not moved nor sized by the mouse (a line of the header of the file).</summary>
         public HashSet<string> Locked { get; } = new HashSet<string>();
 

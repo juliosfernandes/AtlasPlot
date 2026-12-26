@@ -145,6 +145,7 @@ namespace AtlasPlot.Designer.Ui
         private readonly TextBox editor = new TextBox();
         private DesignNode edited;
         private string editedProperty, editedText;
+        private Action<string> editedWrite;
 
         /// <summary>The control whose text is typed on the page, or null.</summary>
         public DesignNode TextEditNode { get { return edited; } }
@@ -161,13 +162,21 @@ namespace AtlasPlot.Designer.Ui
             string property = session.CaptionOf(n);
             if (property == null || RectOf(n).Width <= 0) return false;
             PropertyDescription p = session.Describe(n, property);
+            return BeginTextEdit(n, n.Field + "." + property, p != null && p.ValueText != null ? p.ValueText : "", text => session.SetValue(n, property, text));
+        }
+
+        /// <summary>Starts typing a text over a control, written by <paramref name="write"/> on Enter (the title of axes, say).</summary>
+        public bool BeginTextEdit(DesignNode n, string what, string text, Action<string> write)
+        {
+            if (n == null || RectOf(n).Width <= 0) return false;
             FinishTextEdit(true);
             edited = n;
-            editedProperty = property;
-            editedText = p != null && p.ValueText != null ? p.ValueText : "";
+            editedProperty = what;
+            editedWrite = write;
+            editedText = text ?? "";
             editor.Text = editedText;
             editor.IsVisible = true;
-            editor.ToolTip = n.Field + "." + property + ": Enter writes it, Esc gives it up";
+            editor.ToolTip = what + ": Enter writes it, Esc gives it up";
             if (Figure != null) Figure.Invalidate();
             editor.Focus();
             editor.SelectAll();
@@ -179,12 +188,13 @@ namespace AtlasPlot.Designer.Ui
         {
             if (edited == null) return;
             DesignNode n = edited;
-            string property = editedProperty, text = editor.Text ?? "";
+            string text = editor.Text ?? "";
+            Action<string> write = editedWrite;
             edited = null;
             editor.IsVisible = false;
             if (Figure != null) Figure.Invalidate();
             if (Figure != null && Figure.Input.KeyboardFocus == editor) Figure.Input.KeyboardFocus = null;
-            if (keep && text != editedText) Run(() => session.SetValue(n, property, text));
+            if (keep && text != editedText && write != null) Run(() => write(text));
         }
 
         /// <summary>The zoom: 0 to fit the page in the canvas (at most 100%), else pixels of the canvas per pixel of the view.</summary>
@@ -255,7 +265,7 @@ namespace AtlasPlot.Designer.Ui
         /// <inheritdoc/>
         protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
         {
-            float w = session.Doc != null ? session.Doc.DesignWidth : 800, h = session.Doc != null ? session.Doc.DesignHeight : 600;
+            float w = session.PageWidth, h = session.PageHeight;
             const float Gap = 24;
             float fit = Math.Min(1, Math.Min((rect.Width - 2 * Gap) / w, (rect.Height - 2 * Gap) / h));
             Scale = Zoom > 0 ? Zoom : Math.Max(0.1f, fit);
@@ -448,7 +458,7 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>True when the handles of a node resize it: a control of the view (not its root), or the page itself.</summary>
         public bool CanResize(DesignNode n)
         {
-            return n != null && session.Doc != null && n != session.Doc.Root && !session.IsLocked(n) && (n == session.Doc.View || RectOf(n).Width > 0);
+            return n != null && session.Doc != null && n != session.Doc.Root && !session.IsLocked(n) && (n == session.Doc.View ? session.PreviewSize == null : RectOf(n).Width > 0);
         }
 
         /// <summary>
@@ -706,6 +716,13 @@ namespace AtlasPlot.Designer.Ui
             return c;
         }
 
+        /// <summary>Puts an entry of the toolbox where a drop goes: a control made there, or a group of controls saved, pasted there.</summary>
+        public void Place(ToolboxEntry entry, DropTarget where)
+        {
+            if (entry.Snippet != null) session.Paste(entry.Snippet, where.Parent, where.Index);
+            else session.Insert(entry, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop);
+        }
+
         // a message for the status bar
         internal void Report(string message) { if (Problem != null) Problem(this, message); }
 
@@ -830,7 +847,7 @@ namespace AtlasPlot.Designer.Ui
                     DropTarget where = owner.DropAt(p, null, tool.Kind);
                     if (where == null) { owner.Report("A " + tool.Name + " cannot go there"); return; }
                     drop = null;
-                    owner.Run(() => Session.Insert(tool, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop));
+                    owner.Run(() => owner.Place(tool, where));
                     if ((e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Control) == 0) owner.ArmedTool = null;
                     return;
                 }
@@ -1180,7 +1197,7 @@ namespace AtlasPlot.Designer.Ui
                     List<ToolboxEntry> types = ToolTypes(e.Data);
                     if (types.Count > 0)
                     {
-                        foreach (ToolboxEntry t in types) Session.Insert(t, target.Parent, target.Index, target.Row, target.Column, target.CanvasLeft, target.CanvasTop);
+                        foreach (ToolboxEntry t in types) owner.Place(t, target);
                         owner.ArmedTool = null;
                         e.DragEffects = DragDropEffects.Copy;
                         return;

@@ -69,9 +69,12 @@ namespace AtlasPlot.Designer.Ui
         private Button newFolderButton;
         private Button refreshButton;
         private TreeView projectTree;
+        private DockPanel problemsPage;
+        private ListBox problemList;
         private GridSplitter leftSplit;
         private Border centerCard;
         private DockPanel center;
+        private StackPanel documentBar;
         private SegmentedControl views;
         private Grid body;
         private TextArea code;
@@ -80,6 +83,7 @@ namespace AtlasPlot.Designer.Ui
         private Border outlineCard;
         private DockPanel outlinePanel;
         private TextBlock outlineTitle;
+        private TextBox outlineFilter;
         private TreeView outline;
         private GridSplitter outlineSplit;
         private Border selectionCard;
@@ -159,9 +163,12 @@ namespace AtlasPlot.Designer.Ui
             this.newFolderButton = new Button();
             this.refreshButton = new Button();
             this.projectTree = new TreeView();
+            this.problemsPage = new DockPanel();
+            this.problemList = new ListBox();
             this.leftSplit = new GridSplitter();
             this.centerCard = new Border();
             this.center = new DockPanel();
+            this.documentBar = new StackPanel();
             this.views = new SegmentedControl();
             this.body = new Grid();
             this.code = new TextArea();
@@ -170,6 +177,7 @@ namespace AtlasPlot.Designer.Ui
             this.outlineCard = new Border();
             this.outlinePanel = new DockPanel();
             this.outlineTitle = new TextBlock();
+            this.outlineFilter = new TextBox();
             this.outline = new TreeView();
             this.outlineSplit = new GridSplitter();
             this.selectionCard = new Border();
@@ -285,12 +293,14 @@ namespace AtlasPlot.Designer.Ui
             // undoItem
             this.undoItem.Text = "Undo";
             this.undoItem.Icon = Fluent.Undo;
+            this.undoItem.Kind = RibbonButtonKind.Split;
             this.undoItem.Click += this.undoItem_Click;
 
             // redoItem
             this.redoItem.Text = "Redo";
             this.redoItem.Icon = Fluent.Redo;
             this.redoItem.Size = RibbonItemSize.Medium;
+            this.redoItem.Kind = RibbonButtonKind.Split;
             this.redoItem.Click += this.redoItem_Click;
 
             // deleteItem
@@ -465,7 +475,7 @@ namespace AtlasPlot.Designer.Ui
             this.left.Children.Add(this.leftPages);
 
             // leftTabs
-            this.leftTabs.Items.AddRange(new[] { "Toolbox", "Project" });
+            this.leftTabs.Items.AddRange(new[] { "Toolbox", "Project", "Problems" });
             this.leftTabs.SelectedIndex = 0;
             this.leftTabs.Margin = new Thickness(0f, 0f, 0f, 8f);
             DockPanel.SetDock(this.leftTabs, Dock.Top);
@@ -474,6 +484,7 @@ namespace AtlasPlot.Designer.Ui
             // leftPages
             this.leftPages.Children.Add(this.toolboxPage);
             this.leftPages.Children.Add(this.projectPage);
+            this.leftPages.Children.Add(this.problemsPage);
 
             // toolboxPage
             this.toolboxPage.Children.Add(this.toolboxFilter);
@@ -531,6 +542,13 @@ namespace AtlasPlot.Designer.Ui
             this.projectTree.ShowLines = true;
             this.projectTree.ItemActivated += this.projectTree_ItemActivated;
 
+            // problemsPage
+            this.problemsPage.IsVisible = false;
+            this.problemsPage.Children.Add(this.problemList);
+
+            // problemList
+            this.problemList.SelectionChanged += this.problemList_SelectionChanged;
+
             // leftSplit
             this.leftSplit.ResizeDirection = GridResizeDirection.Columns;
             Grid.SetColumn(this.leftSplit, 1);
@@ -544,8 +562,15 @@ namespace AtlasPlot.Designer.Ui
             this.centerCard.Child = this.center;
 
             // center
+            this.center.Children.Add(this.documentBar);
             this.center.Children.Add(this.views);
             this.center.Children.Add(this.body);
+
+            // documentBar
+            this.documentBar.Orientation = Orientation.Horizontal;
+            this.documentBar.Spacing = 2f;
+            this.documentBar.Margin = new Thickness(0f, 0f, 0f, 6f);
+            DockPanel.SetDock(this.documentBar, Dock.Top);
 
             // views
             this.views.Items.AddRange(new[] { "Design", "Designer file", "Code-behind" });
@@ -584,6 +609,7 @@ namespace AtlasPlot.Designer.Ui
 
             // outlinePanel
             this.outlinePanel.Children.Add(this.outlineTitle);
+            this.outlinePanel.Children.Add(this.outlineFilter);
             this.outlinePanel.Children.Add(this.outline);
 
             // outlineTitle
@@ -591,6 +617,12 @@ namespace AtlasPlot.Designer.Ui
             this.outlineTitle.FontWeight = FontWeight.Bold;
             this.outlineTitle.Margin = new Thickness(2f, 0f, 0f, 6f);
             DockPanel.SetDock(this.outlineTitle, Dock.Top);
+
+            // outlineFilter
+            this.outlineFilter.PlaceholderText = "Find a control (Ctrl+F)";
+            this.outlineFilter.Margin = new Thickness(0f, 0f, 0f, 6f);
+            DockPanel.SetDock(this.outlineFilter, Dock.Top);
+            this.outlineFilter.TextChanged += this.outlineFilter_TextChanged;
 
             // outline
             this.outline.CanDragItems = true;
