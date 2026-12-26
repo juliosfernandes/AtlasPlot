@@ -47,6 +47,9 @@ The first version to be published. Compared with the code of earlier commits:
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
 - The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
+- The inspector of the designer is a table as Visual Studio's grid of properties: groups in bands that fold, two
+  columns with lines and a line that moves, values edited in their cells, in bold when set, Categorized and Alphabetical,
+  a double click flipping a choice, Reset and Copy on a right click.
 - A `Dialog` with no title and no message has no band for them, and with no button (its `Buttons` cleared) no row
   of buttons.
 - The designer tries a view in a window (F5: from the build with its code-behind when it is newer, else from the

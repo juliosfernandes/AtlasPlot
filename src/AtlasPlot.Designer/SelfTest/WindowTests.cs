@@ -497,6 +497,44 @@ namespace AtlasPlot.Designer.SelfTest
             var marginEditor = margin != null ? grid.Editor(margin) as Grid : null;
             Check(marginEditor != null && marginEditor.Children.OfType<AtlasPlot.Controls.TextBox>().Count() == 4, "a margin edited in four boxes");
             Check(color != null && grid.Editor(color) is ColorPicker, "a color with a color picker: " + (color != null ? color.Name : "none"));
+            // the table as Visual Studio's: a group folds, a click on a name selects its row, a double click flips a choice
+            view.ShowPage(false);
+            layout();
+            PropertyDescription groupedProperty = grid.Properties.FirstOrDefault(x => x.Category != null && x.Category != "Misc");
+            if (groupedProperty != null)
+            {
+                Check(grid.RowRect(groupedProperty).Height == AtlasPlot.Designer.Ui.PropertyGrid.RowHeight, "a property in a row of 22");
+                grid.ToggleGroup(groupedProperty.Category);
+                layout();
+                Check(grid.RowRect(groupedProperty).Height == 0 && grid.Collapsed.Contains(groupedProperty.Category), "its group folded: its rows hidden");
+                grid.ToggleGroup(groupedProperty.Category);
+                layout();
+                Check(grid.RowRect(groupedProperty).Height > 0, "and open again");
+                PixelRect nameCell = grid.RowRect(groupedProperty);
+                var onName = new Pixel(nameCell.Left + AtlasPlot.Designer.Ui.PropertyGrid.Gutter + 10, (nameCell.Top + nameCell.Bottom) / 2);
+                figure.Input.Process(new MouseMove(onName));
+                figure.Input.Process(new LeftMouseDown(onName));
+                figure.Input.Process(new LeftMouseUp(onName));
+                Check(grid.SelectedProperty != null && grid.SelectedProperty.Name == groupedProperty.Name, "a click on its name selects the row: " + (grid.SelectedProperty == null ? "none" : grid.SelectedProperty.Name));
+                if (screenshot != null)
+                    using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
+                        shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-properties.png"), ImageFormat.Png);
+            }
+            // the events in the same table, by group, as Visual Studio's button with the lightning shows them
+            view.ShowPage(true);
+            layout();
+            Check(grid.ShowsEvents && grid.TableRows.Any(tr => tr.Group == "Focus") && grid.EventRowRect("GotFocus").Height == AtlasPlot.Designer.Ui.PropertyGrid.RowHeight, "the events in the table, by group: " + string.Join(", ", grid.TableRows.Where(tr => tr.Group != null).Select(tr => tr.Group)));
+            Check(AtlasPlot.Designer.Ui.PropertyGrid.EventGroup("PointerPressed") == "Mouse" && AtlasPlot.Designer.Ui.PropertyGrid.EventGroup("KeyDown") == "Keyboard" && AtlasPlot.Designer.Ui.PropertyGrid.EventGroup("TextChanged") == "Property changed", "the groups of the events");
+            view.ShowPage(false);
+            layout();
+            Check(!grid.ShowsEvents && grid.Properties.Length > 0, "and the properties again");
+            PropertyDescription flag = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Bool && x.Name == "IsEnabled") ?? grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Bool);
+            if (flag != null)
+            {
+                string flagBefore = flag.ValueText;
+                Check(grid.NextValue(flag) && (s.Doc.Find("note").Get(flag.Name) ?? "") == (flagBefore == "True" ? "false" : "true"), "a double click on the name of " + flag.Name + " flips it: " + s.Doc.Find("note").Get(flag.Name));
+                s.Undo();
+            }
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-board.png"), ImageFormat.Png);
