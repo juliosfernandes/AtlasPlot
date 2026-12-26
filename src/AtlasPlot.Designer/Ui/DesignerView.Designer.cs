@@ -35,6 +35,8 @@ namespace AtlasPlot.Designer.Ui
         private RibbonGroup panelsGroup;
         private RibbonButton leftToggle;
         private RibbonButton rightToggle;
+        private RibbonGroup tryGroup;
+        private RibbonButton tryItem;
         private RibbonTab pageTab;
         private RibbonGroup sizeGroup;
         private RibbonGroup zoomGroup;
@@ -130,6 +132,8 @@ namespace AtlasPlot.Designer.Ui
             this.panelsGroup = new RibbonGroup();
             this.leftToggle = new RibbonButton();
             this.rightToggle = new RibbonButton();
+            this.tryGroup = new RibbonGroup();
+            this.tryItem = new RibbonButton();
             this.pageTab = new RibbonTab();
             this.sizeGroup = new RibbonGroup();
             this.zoomGroup = new RibbonGroup();
@@ -216,6 +220,7 @@ namespace AtlasPlot.Designer.Ui
             this.homeTab.Groups.Add(this.clipboardGroup);
             this.homeTab.Groups.Add(this.editGroup);
             this.homeTab.Groups.Add(this.panelsGroup);
+            this.homeTab.Groups.Add(this.tryGroup);
 
             // fileGroup
             this.fileGroup.Header = "File";
@@ -347,6 +352,16 @@ namespace AtlasPlot.Designer.Ui
             this.rightToggle.ToolTip = "Show or hide the outline and the properties";
             this.rightToggle.Kind = RibbonButtonKind.Toggle;
             this.rightToggle.Click += this.rightToggle_Click;
+
+            // tryGroup
+            this.tryGroup.Header = "Test";
+            this.tryGroup.Items.Add(this.tryItem);
+
+            // tryItem
+            this.tryItem.Text = "Try";
+            this.tryItem.Icon = Fluent.Play;
+            this.tryItem.ToolTip = "The view in a window, to be tried (F5): from the build with its code-behind when the build is newer";
+            this.tryItem.Click += this.tryItem_Click;
 
             // pageTab
             this.pageTab.Header = "Page";

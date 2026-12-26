@@ -231,6 +231,9 @@ namespace AtlasPlot.Designer.Ui
         public static IconSource LayoutLines { get { return Icon("<rect x='2.5' y='2.5' width='15' height='15' rx='1' stroke-dasharray='2 2'/><path d='M10 2.5v15M2.5 10h15' stroke='" + Blue + "' stroke-dasharray='2 2'/>"); } }
 
         /// <summary>Zoom to fit.</summary>
+        public static IconSource Play { get { return Icon("<path d='M6.5 4.5v11l9-5.5z' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>The page fitted to the window.</summary>
         public static IconSource Fit { get { return Icon("<path d='M3 7.5V3h4.5M17 7.5V3h-4.5M3 12.5V17h4.5M17 12.5V17h-4.5'/><rect x='7' y='7' width='6' height='6' rx='1' stroke='" + Blue + "'/>"); } }
 
         // the glyphs of the controls in the toolbox, 16 × 16: s a stroke in the color of the text, A one in the brand blue,

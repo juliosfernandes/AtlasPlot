@@ -28,10 +28,18 @@ namespace AtlasPlot.Designer.SelfTest
         private static readonly List<string> Lines = new List<string>();
         private static int failed;
 
+        private static string progress;   // each check written at once too, to see where a test that hangs stopped
+
+        private static void Note(string what)
+        {
+            if (progress != null) try { File.AppendAllText(progress, "note  " + what + Environment.NewLine); } catch (IOException) { }
+        }
+
         private static void Check(bool ok, string what)
         {
             Lines.Add((ok ? "ok    " : "FAIL  ") + what);
             if (!ok) failed++;
+            if (progress != null) try { File.AppendAllText(progress, Lines[Lines.Count - 1] + Environment.NewLine); } catch (IOException) { }
         }
 
         // a window that only notes what the view asks of it: another program hosting the designer
@@ -124,10 +132,12 @@ namespace AtlasPlot.Designer.SelfTest
 
         public static int Run(string report, string screenshot)
         {
+            progress = report + ".progress";
+            try { File.Delete(progress); } catch (IOException) { }
             string root = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest");
             try
             {
-                var code = new CodeTests();
+                var code = new CodeTests { Echo = line => { if (progress != null) try { File.AppendAllText(progress, line + Environment.NewLine); } catch (IOException) { } } };
                 code.Run(root);
                 Lines.AddRange(code.Lines);
                 failed += code.Failed;
@@ -643,6 +653,40 @@ namespace AtlasPlot.Designer.SelfTest
             ia = view.OpenViews.IndexOf(Path.GetFullPath(tabA));
             ib = view.OpenViews.IndexOf(Path.GetFullPath(tabB));
             Check(strip.Tabs.Count(t => t.Title == "RowsView") < 2 || strip.Tabs.Where(t => t.Title == "RowsView").All(t => !string.IsNullOrEmpty(t.Description)), "two tabs of one name show their folders");
+            RunResult tried = view.TryView();
+            Check(tried != null && tried.Shown && !tried.FromBuild && view.Session.Host.RunWindows == 1, "F5: the view in a window, from the designer file (it has no build): " + (tried == null ? "nothing" : tried.Message));
+            view.HandleShortcut(new AtlasPlot.Interactivity.Key("F5"), AtlasPlot.Interactivity.KeyModifiers.Shift);
+            Check(view.Session.Host.RunWindows == 0, "Shift+F5 closes it");
+            // the palette of commands: Ctrl+Shift+P, letters typed, Up and Down, Enter runs, Escape closes
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('P'), AtlasPlot.Interactivity.KeyModifiers.Control | AtlasPlot.Interactivity.KeyModifiers.Shift) && view.Palette != null, "Ctrl+Shift+P opens the palette");
+            CommandPalette pal = view.Palette;
+            Check(pal.Found.Any(c => c.Category == "Home" && c.Name == "Save" && c.Shortcut == "Ctrl+S") && pal.Found.Any(c => c.Category == "View" && c.Name.StartsWith("Go to ", StringComparison.Ordinal)), "the buttons of the ribbon and the views open in it");
+            pal.Text = "layout lines";
+            Check(pal.Selected != null && pal.Selected.Name.IndexOf("Layout lines", StringComparison.OrdinalIgnoreCase) >= 0, "found by its name: " + (pal.Selected == null ? "none" : pal.Selected.Title));
+            pal.Text = "go to";
+            PaletteCommand firstGo = pal.Selected;
+            view.HandleShortcut(new AtlasPlot.Interactivity.Key("Down"), AtlasPlot.Interactivity.KeyModifiers.None);
+            Check(pal.Found.Count < 2 || pal.Selected != firstGo, "Down chooses the next");
+            string goingTo = pal.Selected.Name.Substring("Go to ".Length);
+            view.HandleShortcut(new AtlasPlot.Interactivity.Key("Return"), AtlasPlot.Interactivity.KeyModifiers.None);
+            Check(view.Palette == null && view.DocumentTabs.Tabs[view.ShownView].Title == goingTo, "Enter runs it and closes the palette: " + goingTo);
+            view.OpenPalette();
+            view.HandleShortcut(AtlasPlot.Interactivity.Key.Escape, AtlasPlot.Interactivity.KeyModifiers.None);
+            Check(view.Palette == null, "Escape closes it");
+            view.ShowView(view.OpenViews.IndexOf(Path.GetFullPath(tabB)));   // back to the view changed, which the steps after undo and close
+            // the breadcrumbs: the way to the control selected; the menu of a part goes to a control of its level
+            DesignNode deep = view.Session.Doc.Nodes.LastOrDefault(x => x.Parent != null && x.Parent != view.Session.Doc.View) ?? view.Session.Doc.Nodes.Last();
+            view.Session.Selected = deep;
+            var way = new List<string>();
+            for (DesignNode n = deep; n != null && n != view.Session.Doc.View; n = n.Parent) way.Insert(0, n.Field);
+            way.Insert(0, view.Session.Doc.ClassName);
+            Check(view.Breadcrumbs.Crumbs.Select(c => c.Text).SequenceEqual(way), "the breadcrumbs show the way: " + string.Join(" > ", view.Breadcrumbs.Crumbs.Select(c => c.Text)));
+            List<MenuItem> level = view.CrumbItems(view.Breadcrumbs.Crumbs.Count - 1);
+            Check(level.Any(m => m.IsChecked == true && m.Header == deep.Field), "the menu of the last part has its level, itself checked");
+            List<MenuItem> crumbLevel = view.CrumbItems(1);
+            MenuItem crumbChoice = crumbLevel.FirstOrDefault(m => !m.IsSeparator);
+            if (crumbChoice != null) crumbChoice.Invoke();
+            Check(crumbChoice == null || view.Session.Selected.Field == crumbChoice.Header, "a choice in it selects that control");
             int shownBefore = view.ShownView;
             Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageDown"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == (shownBefore + 1) % view.OpenViews.Count
                 && view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageUp"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == shownBefore, "Ctrl+PageDown and Ctrl+PageUp go through the tabs");
@@ -777,11 +821,17 @@ namespace AtlasPlot.Designer.SelfTest
             if (centerItem != null) centerItem.Invoke();
             Check(s.Doc.Find("body").Get("HorizontalAlignment") == "HorizontalAlignment.Center", "centered: " + s.Doc.Find("body").Get("HorizontalAlignment"));
             if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            Note("menu closed");
             s.Undo();
+            Note("undone");
             // F2: the text typed on the page; Esc gives it up; Shift+F2: the name
             s.Selected = s.Doc.Find("body");
+            Note("selected");
             layout();
-            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None) && view.Canvas.TextEditNode == s.Doc.Find("body") && view.IsTyping, "F2: the text of the control typed on the page");
+            Note("laid out");
+            bool f2 = view.HandleShortcut(new AtlasPlot.Interactivity.Key("F2"), AtlasPlot.Interactivity.KeyModifiers.None);
+            Note("F2 handled");
+            Check(f2 && view.Canvas.TextEditNode == s.Doc.Find("body") && view.IsTyping, "F2: the text of the control typed on the page");
             view.Canvas.TextEditor.Text = "Hello";
             view.Canvas.FinishTextEdit(true);
             Check(s.Doc.Find("body").Get("Text") == "\"Hello\"" && view.Canvas.TextEditNode == null, "Enter writes it: " + s.Doc.Find("body").Get("Text"));

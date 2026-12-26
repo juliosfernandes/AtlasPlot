@@ -875,6 +875,21 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
         }
 
+        [Recipe("A list of columns with no header", "HeadersVisibility = DataGridHeadersVisibility.None hides the headers of the columns: a list of commands with their shortcuts aligned at the right, as a palette of commands shows them, or any table whose columns speak for themselves.")]
+        public static void ListWithoutHeaders(Figure figure)
+        {
+            var list = new ListBox { HeadersVisibility = DataGridHeadersVisibility.None };
+            list.Columns.Add(new DataGridColumn("Command", 0));
+            list.Columns.Add(new DataGridColumn("Shortcut", 110, alignRight: true));
+            list.Add("File: Save", "Ctrl+S");
+            list.Add("File: Open", "Ctrl+O");
+            list.Add("Edit: Undo", "Ctrl+Z");
+            list.Add("Edit: Redo", "Ctrl+Y");
+            list.Add("View: Find a control", "Ctrl+F");
+            list.Select(list.Items[0]);
+            figure.Add(list, new FigureRect(0.1, 0.1, 0.8, 0.5));
+        }
+
         [Recipe("Keep the columns as the user left them", "SaveColumnLayout writes the widths, the order, the columns shown and the sort as one line of text, and RestoreColumnLayout puts them back, each column found by its header (columns added since keep what they have). ColumnLayoutChanged tells when the user changed any of them: the place to write the line into the settings of the application. Here the line saved from the list on the left (Value moved first after Name, Unit hidden, sorted by value) was restored in the list on the right, which has a column more.")]
         public static void KeepColumnLayout(Figure figure)
         {

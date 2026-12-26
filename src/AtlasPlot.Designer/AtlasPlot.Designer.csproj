@@ -109,6 +109,8 @@
     <Compile Include="SelfTest\CodeTests.cs" />
     <Compile Include="SelfTest\Screenshots.cs" />
     <Compile Include="SelfTest\WindowTests.cs" />
+    <Compile Include="Ui\Breadcrumbs.cs" />
+    <Compile Include="Ui\CommandPalette.cs" />
     <Compile Include="Ui\DesignCanvas.cs" />
     <Compile Include="Ui\DesignerSettings.cs" />
     <Compile Include="Ui\DesignerView.Designer.cs">

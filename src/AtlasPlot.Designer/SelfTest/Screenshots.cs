@@ -110,6 +110,20 @@ namespace AtlasPlot.Designer.SelfTest
                 if (!i.TypeFound && !i.IsProjectView && i.Field != "this") { report.AppendLine("NOT FOUND " + i.Field + " " + i.TypeName); result = 4; }
             }
             if (view.Session.Last.Error != null) { report.AppendLine("ERROR " + view.Session.Last.Error); result = 5; }
+            // the palette of commands, a few letters typed
+            CommandPalette palette = view.OpenPalette();
+            if (palette != null)
+            {
+                palette.Text = "al";
+                shot("designer-palette.png");
+                palette.Close();
+            }
+            // the view tried in a window (F5)
+            RunResult tried = view.TryView();
+            report.AppendLine("Tried: " + (tried == null ? "nothing" : (tried.Shown ? "shown" : "not shown") + (tried.FromBuild ? ", from the build" : ", from the designer file: " + tried.Message)));
+            Application.DoEvents();
+            view.Session.Host.SaveRunWindow(Path.Combine(folder, "designer-run.png"));
+            view.Session.Host.CloseRunWindows();
             File.AppendAllText(Path.Combine(folder, "preview.txt"), Environment.NewLine + report);
             form.Close();
             return result;

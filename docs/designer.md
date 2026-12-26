@@ -408,7 +408,19 @@ Studio Code: the one shown has a line of the accent on its top, a dot marks a vi
 on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab,
 Ctrl+PageDown and Ctrl+PageUp go through them; a drag puts one at another place; the wheel scrolls them when they do not
 fit; a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
-and the button at the right end Close All and Close Saved. Closing the window asks for each view changed. **Preview at** (by the zoom) draws the page at another size
+and the button at the right end Close All and Close Saved. Closing the window asks for each view changed.
+
+Under the tabs, the breadcrumbs show the way to the control selected (the view, the panels it is in, the control); a click
+on a part opens the controls of its level, and for the last part those inside it, to go to one.
+
+**Ctrl+Shift+P** (or F1) opens the palette of commands at the top of the window: every button of the ribbon, the tasks of
+the control selected, the views open; the letters typed find them in order ("lyl" finds "Layout lines"), those used
+last first, their keys at the right; Up and Down choose, Enter runs, Escape closes.
+
+**Try** (F5) shows the view in a window, to use it: the class of the build, its code-behind running, when the build is
+newer than the view and its code-behind and the view is saved; else the controls of the designer file, without the
+code-behind (the title of the window says so, and the status why). A TitleBar of the view replaces the window's.
+Shift+F5 closes the windows tried; building the project again closes them too. **Preview at** (by the zoom) draws the page at another size
 than its design size (half, the usual screens, twice), to see how the view fits; the design size and the file stay.
 
 ## Data and bindings

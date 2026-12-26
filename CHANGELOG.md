@@ -47,6 +47,11 @@ The first version to be published. Compared with the code of earlier commits:
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
 - The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
+- A `Dialog` with no title and no message has no band for them, and with no button (its `Buttons` cleared) no row
+  of buttons.
+- The designer tries a view in a window (F5: from the build with its code-behind when it is newer, else from the
+  designer file), has a palette of commands (Ctrl+Shift+P) and breadcrumbs under the tabs. Lists and trees hide the
+  headers of their columns with `HeadersVisibility`.
 - The tabs of the views open in the designer look and work as an editor of code's: flat, the one shown marked by a line of
   the accent, a dot when changed, a cross on hover, middle click to close, dragged to reorder, a menu (Close others...).
 - The designer edits the columns of a list, a tree or a grid (**Edit columns…**: header, widths, alignment, read-only,
