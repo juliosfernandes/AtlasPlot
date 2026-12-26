@@ -92,6 +92,11 @@ namespace AtlasPlot.Designer.Ui
             icons = new ToolboxIcons(settings.IconFolder);
             fileIcons = new FileIcons(icons, window.ShellIcon);
             InitializeComponent();
+            documentBar.Children.Add(documentTabs);
+            documentTabs.TabClicked += (s, i) => ShowView(i);
+            documentTabs.CloseRequested += (s, i) => CloseView(i);
+            documentTabs.TabMoved += (s, m) => MoveView(m.Item1, m.Item2);
+            documentTabs.MenuOf = TabMenu;
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
             Wire();
@@ -597,25 +602,64 @@ namespace AtlasPlot.Designer.Ui
             return true;
         }
 
-        // the bar of tabs over the page: one per view open, its name, a star when changed, a cross to close it
+        private readonly DocumentTabs documentTabs = new DocumentTabs();
+
+        /// <summary>The tabs of the views open, over the page.</summary>
+        public DocumentTabs DocumentTabs { get { return documentTabs; } }
+
+        // the name of a view in its tab: the file without .Designer.cs
+        private static string TabName(string path)
+        {
+            string name = Path.GetFileName(path);
+            return name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - ".Designer.cs".Length) : name;
+        }
+
+        // the tabs over the page: one per view open, its name, a dot when changed, a cross to close it
         private void FillDocumentBar()
         {
-            documentBar.Children.Clear();
+            documentTabs.Tabs.Clear();
             for (int i = 0; i < documents.Count; i++)
             {
-                int index = i;
                 bool shown = i == shownDocument, dirty = shown ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty;
-                string name = Path.GetFileName(documents[i].Path);
-                if (name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - ".Designer.cs".Length);
-                var tab = new Button(name + (dirty ? " *" : "")) { ToolTip = documents[i].Path };
-                if (shown) tab.Background = Fluent.Selected;
-                tab.Click += (s, e) => ShowView(index);
-                var close = new Button("×") { ToolTip = "Close " + name, MinWidth = 0, Margin = new Thickness(0, 0, 6, 0) };
-                close.Click += (s, e) => CloseView(index);
-                documentBar.Children.Add(tab);
-                documentBar.Children.Add(close);
+                documentTabs.Tabs.Add(new TabOfDocument { Title = TabName(documents[i].Path), ToolTip = documents[i].Path, IsDirty = dirty, Icon = Fluent.AtlasView });
             }
+            // two views of one name: each with its folder
+            for (int i = 0; i < documents.Count; i++)
+                if (documentTabs.Tabs.Where((t, k) => k != i && t.Title == documentTabs.Tabs[i].Title).Any())
+                    documentTabs.Tabs[i].Description = Path.GetFileName(Path.GetDirectoryName(documents[i].Path));
+            documentTabs.SelectedIndex = shownDocument;
+            documentTabs.Refresh();
             documentBar.IsVisible = documents.Count > 0;
+        }
+
+        /// <summary>Puts the tab of a view at another place among the tabs.</summary>
+        public void MoveView(int from, int to)
+        {
+            if (from < 0 || from >= documents.Count || to < 0 || to >= documents.Count || from == to) return;
+            DocumentTab moved = documents[from];
+            DocumentTab shown = shownDocument >= 0 ? documents[shownDocument] : null;
+            documents.RemoveAt(from);
+            documents.Insert(to, moved);
+            shownDocument = shown != null ? documents.IndexOf(shown) : -1;
+            FillDocumentBar();
+        }
+
+        // the menu of a tab: close it, the others, those at its right, all
+        private List<MenuItem> TabMenu(int index)
+        {
+            Func<Func<int, bool>, Action> closeWhere = which => () =>
+            {
+                for (int i = documents.Count - 1; i >= 0; i--)
+                    if (which(i) && !CloseView(i)) break;   // one kept open (its changes not to be lost): the rest stay
+            };
+            string path = index >= 0 && index < documents.Count ? documents[index].Path : null;
+            return new List<MenuItem>
+            {
+                new MenuItem("Close", () => CloseView(index)) { InputGesture = "Middle click" },
+                new MenuItem("Close others", closeWhere(i => documents[i].Path != path)) { IsEnabled = documents.Count > 1 },
+                new MenuItem("Close to the right", closeWhere(i => i > documents.FindIndex(d => d.Path == path))) { IsEnabled = index < documents.Count - 1 },
+                new MenuItem("Close all", closeWhere(i => true)),
+            };
         }
 
         /// <summary>The entries the toolbox shows, group by group.</summary>
@@ -1789,13 +1833,10 @@ namespace AtlasPlot.Designer.Ui
 
         private void UpdateTitle()
         {
-            if (documentBar.IsVisible && shownDocument >= 0 && documentBar.Children.Count > shownDocument * 2)
+            if (shownDocument >= 0 && shownDocument < documentTabs.Tabs.Count && documentTabs.Tabs[shownDocument].IsDirty != session.IsDirty)
             {
-                var tab = documentBar.Children[shownDocument * 2] as Button;
-                string name = Path.GetFileName(documents[shownDocument].Path);
-                if (name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - ".Designer.cs".Length);
-                string text = name + (session.IsDirty ? " *" : "");
-                if (tab != null && (tab.Content as string) != text) tab.Content = text;
+                documentTabs.Tabs[shownDocument].IsDirty = session.IsDirty;
+                documentTabs.Invalidate();
             }
             window.SetTitle(session.FilePath == null ? "AtlasPlot Designer" : Path.GetFileName(session.FilePath) + (session.IsDirty ? " *" : "") + " - AtlasPlot Designer");
         }

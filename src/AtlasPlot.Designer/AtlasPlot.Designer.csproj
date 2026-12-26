@@ -115,6 +115,7 @@
       <DependentUpon>DesignerView.cs</DependentUpon>
     </Compile>
     <Compile Include="Ui\DesignerView.cs" />
+    <Compile Include="Ui\DocumentTabs.cs" />
     <Compile Include="Ui\FileIcons.cs" />
     <Compile Include="Ui\Fluent.cs" />
     <Compile Include="Ui\IconPickerView.Designer.cs">

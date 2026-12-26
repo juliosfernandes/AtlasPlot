@@ -621,6 +621,33 @@ namespace AtlasPlot.Designer.SelfTest
             Check(view.Session.FilePath == Path.GetFullPath(tabA) && !view.Session.IsDirty && view.Session.Doc.Find("ok") != null, "the first shown, as it was");
             view.ShowView(ib);
             Check(view.Session.Doc.Find("bigButton") != null && view.Session.IsDirty && view.Session.CanUndo, "the second shown again with its change and undo");
+            // the tabs, as an editor of code has them: a dot on the one changed, a click shows one, a drag moves it
+            layout();
+            DocumentTabs strip = view.DocumentTabs;
+            Check(strip.Tabs.Count == view.OpenViews.Count && strip.Tabs[ib].IsDirty && !strip.Tabs[ia].IsDirty && strip.SelectedIndex == ib, "the tab of the view changed has a dot, the one shown is selected: " + strip.Tabs.Count + " tabs, " + string.Join(", ", strip.Tabs.Select(t => t.Title + (t.IsDirty ? "●" : ""))) + ", selected " + strip.SelectedIndex + ", ia " + ia + ", ib " + ib + ", dirty " + view.Session.IsDirty);
+            PixelRect firstTab = strip.TabRect(ia);
+            var firstMiddle = new Pixel((firstTab.Left + firstTab.Right) / 2, (firstTab.Top + firstTab.Bottom) / 2);
+            figure.Input.Process(new MouseMove(firstMiddle));
+            figure.Input.Process(new LeftMouseDown(firstMiddle));
+            figure.Input.Process(new LeftMouseUp(firstMiddle));
+            Check(view.ShownView == ia && strip.SelectedIndex == ia, "a click on a tab shows its view");
+            PixelRect other = strip.TabRect(ib);
+            var otherMiddle = new Pixel((other.Left + other.Right) / 2, (other.Top + other.Bottom) / 2);
+            figure.Input.Process(new MouseMove(otherMiddle));
+            figure.Input.Process(new LeftMouseDown(otherMiddle));
+            figure.Input.Process(new MouseMove(new Pixel(otherMiddle.X - 30, otherMiddle.Y)));
+            figure.Input.Process(new MouseMove(new Pixel(firstTab.Left + 4, otherMiddle.Y)));
+            figure.Input.Process(new LeftMouseUp(new Pixel(firstTab.Left + 4, otherMiddle.Y)));
+            int placeOfA = ia;
+            Check(view.OpenViews.IndexOf(Path.GetFullPath(tabB)) == placeOfA && view.OpenViews.IndexOf(Path.GetFullPath(tabA)) == placeOfA + 1 && view.Session.FilePath == Path.GetFullPath(tabB), "a tab dragged before the other: it is first, and shown: " + string.Join(", ", view.OpenViews.Select(Path.GetFileName)) + ", shown " + view.ShownView + ", strip " + strip.LastRect.Left + "-" + strip.LastRect.Right + " tab0 " + strip.TabRect(0).Left + "-" + strip.TabRect(0).Right + " tab1 " + strip.TabRect(1).Left + "-" + strip.TabRect(1).Right);
+            ia = view.OpenViews.IndexOf(Path.GetFullPath(tabA));
+            ib = view.OpenViews.IndexOf(Path.GetFullPath(tabB));
+            Check(strip.Tabs.Count(t => t.Title == "RowsView") < 2 || strip.Tabs.Where(t => t.Title == "RowsView").All(t => !string.IsNullOrEmpty(t.Description)), "two tabs of one name show their folders");
+            PixelRect hovered = strip.TabRect(ia);
+            figure.Input.Process(new MouseMove(new Pixel((hovered.Left + hovered.Right) / 2, (hovered.Top + hovered.Bottom) / 2)));
+            if (screenshot != null)
+                using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
+                    shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-tabs.png"), ImageFormat.Png);
             view.Session.Undo();
             Check(view.CloseView(view.ShownView) && !view.OpenViews.Contains(Path.GetFullPath(tabB)) && view.Session.Doc != null, "a tab closed (nothing to save), another shown");
             Check(view.CloseView(view.OpenViews.IndexOf(Path.GetFullPath(tabA))), "and the other");
