@@ -2055,6 +2055,9 @@ namespace AtlasPlot.Designer.Ui
             help.PaddingY = 2;
             help.TextColor = Fluent.Muted;
             helpText.Style = help;
+            // the table touches the edges of its card, as Visual Studio's: no frame, no padding
+            var flat = new PanelStyle { FillColor = clear, BorderColor = clear, BorderWidth = 0, CornerRadius = 0, Padding = 0, ShadowColor = clear };
+            inspector.Style = flat;
         }
 
         #region Updates

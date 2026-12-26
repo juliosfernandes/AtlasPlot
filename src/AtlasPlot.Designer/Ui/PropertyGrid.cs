@@ -52,7 +52,7 @@ namespace AtlasPlot.Designer.Ui
             setOnly.Click += (s, e) => OnlySet = !OnlySet;
             propertiesButton.Click += (s, e) => ShowsEvents = false;
             eventsButton.Click += (s, e) => ShowsEvents = true;
-            var bar = new DockPanel { Margin = new Thickness(6, 4, 6, 4) };
+            var bar = new DockPanel { Margin = new Thickness(4, 2, 4, 3) };
             DockPanel.SetDock(tools, Dock.Left);
             search.Margin = new Thickness(6, 0, 0, 0);
             bar.Children.Add(tools);
