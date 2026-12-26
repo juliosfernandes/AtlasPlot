@@ -59,6 +59,8 @@ namespace AtlasPlot.Controls
         private DateTime lastGripTime;
         private string builtSort = "";      // the sort the rows were made with
         private bool sortedByApplication;   // Sorting was handled: the arrow shows, Items is in the order wanted
+        private readonly List<DataGridColumn> sortOrder = new List<DataGridColumn>();   // the columns sorting, first first
+        private bool shiftAtPress;          // Shift was down when the header was pressed: one more column sorts
         private Dictionary<DataGridColumn, float> givenWidths;   // the widths before the user changed them, for Restore
         private Pixel pressPixel;
         private double pressOffset;
@@ -422,11 +424,90 @@ namespace AtlasPlot.Controls
         /// </summary>
         public void SortBy(DataGridColumn column, System.ComponentModel.ListSortDirection? direction)
         {
-            foreach (DataGridColumn c in Columns) if (c != column) c.SortDirection = null;
-            if (column != null) column.SortDirection = direction;
+            SortBy(column, direction, false);
+        }
+
+        /// <summary>
+        /// Sorts the rows by <paramref name="column"/>; with <paramref name="keepOthers"/>, after the columns that sort
+        /// already (rows equal by those are ordered by this one, as a Shift+click on a header does), and a null direction
+        /// takes only this column out of the sort.
+        /// </summary>
+        public void SortBy(DataGridColumn column, System.ComponentModel.ListSortDirection? direction, bool keepOthers)
+        {
+            List<DataGridColumn> order = SortColumns.ToList();
+            if (!keepOthers)
+            {
+                foreach (DataGridColumn c in Columns) if (c != column) c.SortDirection = null;
+                order.Clear();
+            }
+            order.Remove(column);
+            if (column != null)
+            {
+                column.SortDirection = direction;
+                if (direction.HasValue) order.Add(column);
+            }
+            sortOrder.Clear();
+            sortOrder.AddRange(order);
             sortedByApplication = false;
             rowsStale = true;
             Redraw();
+        }
+
+        /// <summary>
+        /// Which items show (null, the default: all). In a tree a node shows when it matches or one of the nodes under it
+        /// does: the nodes above a match open while the filter is on (their <see cref="ViewItem.IsExpanded"/> is kept), and
+        /// under a node that matches its children show as usual. <see cref="Items"/> is not changed. When what the filter
+        /// looks at changes, <see cref="RefreshFilter"/> applies it again.
+        /// </summary>
+        public Func<ViewItem, bool> Filter
+        {
+            get { return filter; }
+            set { filter = value; filterText = null; RefreshFilter(); }
+        }
+        private Func<ViewItem, bool> filter;
+
+        /// <summary>
+        /// Shows only the items with a cell (their text or a value) that contains this text, the case ignored (null or empty:
+        /// all): the usual search box of a list, <c>search.TextChanged += (s, e) =&gt; list.FilterText = search.Text;</c>.
+        /// It sets <see cref="Filter"/>.
+        /// </summary>
+        public string FilterText
+        {
+            get { return filterText; }
+            set
+            {
+                string text = string.IsNullOrEmpty(value) ? null : value;
+                filter = text == null ? null : (Func<ViewItem, bool>)(item =>
+                    (item.Text ?? "").IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0
+                    || item.Values.Any(v => (v ?? "").IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0));
+                filterText = text;
+                RefreshFilter();
+            }
+        }
+        private string filterText;
+
+        /// <summary>Applies <see cref="Filter"/> again, after what it looks at changed.</summary>
+        public void RefreshFilter()
+        {
+            FilterVersion++;
+            rowsStale = true;
+            Redraw();
+        }
+
+        private int FilterVersion;
+
+        /// <summary>
+        /// The columns the rows are sorted by, the first first (each with its <see cref="DataGridColumn.SortDirection"/>):
+        /// a click on a header makes it the only one, a Shift+click adds it after the others.
+        /// </summary>
+        public IReadOnlyList<DataGridColumn> SortColumns
+        {
+            get
+            {
+                var order = sortOrder.Where(c => Columns.Contains(c) && c.SortDirection.HasValue).ToList();
+                order.AddRange(Columns.Where(c => c.SortDirection.HasValue && !order.Contains(c)));
+                return order;
+            }
         }
 
         /// <summary>Makes a column as wide as its widest text in the rows and in its header.</summary>
@@ -452,6 +533,7 @@ namespace AtlasPlot.Controls
             Redraw();
             EventHandler resized = ColumnResized;
             if (resized != null) resized(this, EventArgs.Empty);
+            OnColumnLayoutChanged();
         }
 
         /// <summary>Puts the columns back as they were given: their widths, their order, all shown, not sorting.</summary>
@@ -463,12 +545,95 @@ namespace AtlasPlot.Controls
                 c.IsVisible = true;
                 c.SortDirection = null;
                 sortedByApplication = false;
+                sortOrder.Clear();
                 float w;
                 if (givenWidths != null && givenWidths.TryGetValue(c, out w)) c.Width = w;
             }
             givenWidths = null;
             rowsStale = true;
             Redraw();
+            OnColumnLayoutChanged();
+        }
+
+        /// <summary>
+        /// The user changed the columns: a width, the order, those shown, the sort, or put them back. Write
+        /// <see cref="SaveColumnLayout"/> into the settings of the application here.
+        /// </summary>
+        public event EventHandler ColumnLayoutChanged;
+
+        private void OnColumnLayoutChanged()
+        {
+            EventHandler changed = ColumnLayoutChanged;
+            if (changed != null) changed(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// The columns as the user left them, as one line of text to keep in the settings of the application: for each
+        /// column its header, width, place, whether it shows, and its sort. <see cref="RestoreColumnLayout"/> reads it.
+        /// </summary>
+        public string SaveColumnLayout()
+        {
+            var parts = new List<string> { "1" };
+            List<DataGridColumn> sorting = SortColumns.ToList();
+            foreach (DataGridColumn c in Columns)
+            {
+                int place = sorting.IndexOf(c);
+                string sort = place < 0 ? "" : (c.SortDirection == System.ComponentModel.ListSortDirection.Descending ? "D" : "A") + (place + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                parts.Add(Uri.EscapeDataString(c.Header ?? "") + ":" + c.Width.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":"
+                    + c.DisplayIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (c.IsVisible ? "1" : "0") + ":" + sort);
+            }
+            return string.Join(";", parts);
+        }
+
+        /// <summary>
+        /// Puts the columns as <see cref="SaveColumnLayout"/> wrote them: each found by its header (columns added since keep
+        /// what they have, those gone are passed over). False, and nothing changed, when the text is not such a line.
+        /// </summary>
+        public bool RestoreColumnLayout(string layout)
+        {
+            if (string.IsNullOrEmpty(layout)) return false;
+            string[] parts = layout.Split(';');
+            if (parts[0] != "1") return false;
+            var read = new List<KeyValuePair<DataGridColumn, string[]>>();
+            var used = new HashSet<DataGridColumn>();
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string[] f = parts[i].Split(':');
+                float width;
+                int display;
+                if (f.Length != 5 || !float.TryParse(f[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out width)
+                    || !int.TryParse(f[2], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out display)) return false;
+                string header;
+                try { header = Uri.UnescapeDataString(f[0]); }
+                catch (UriFormatException) { return false; }
+                DataGridColumn column = Columns.FirstOrDefault(c => (c.Header ?? "") == header && !used.Contains(c));
+                if (column == null) continue;
+                used.Add(column);
+                read.Add(new KeyValuePair<DataGridColumn, string[]>(column, f));
+            }
+            Remember();
+            var sorting = new SortedDictionary<int, DataGridColumn>();
+            foreach (DataGridColumn c in Columns) c.SortDirection = null;
+            foreach (KeyValuePair<DataGridColumn, string[]> r in read)
+            {
+                string[] f = r.Value;
+                DataGridColumn c = r.Key;
+                c.Width = float.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture);
+                c.DisplayIndex = int.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
+                c.IsVisible = f[3] != "0";
+                int place;
+                if (f[4].Length > 1 && int.TryParse(f[4].Substring(1), out place))
+                {
+                    c.SortDirection = f[4][0] == 'D' ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
+                    sorting[place] = c;
+                }
+            }
+            sortOrder.Clear();
+            sortOrder.AddRange(sorting.Values);
+            sortedByApplication = false;
+            rowsStale = true;
+            Redraw();
+            return true;
         }
 
         // the widths given, kept before the user changes one, for ResetColumns
@@ -498,6 +663,7 @@ namespace AtlasPlot.Controls
                     Redraw();
                     EventHandler changed = ColumnVisibilityChanged;
                     if (changed != null) changed(this, EventArgs.Empty);
+                    OnColumnLayoutChanged();
                 }) { IsChecked = column.IsVisible || first, IsEnabled = !first });
             }
             items.Add(MenuItem.Separator());
@@ -533,18 +699,18 @@ namespace AtlasPlot.Controls
             return column - 1 < item.Values.Length ? item.Values[column - 1] : null;
         }
 
-        // the column the rows are sorted by (of Columns), or -1
-        private int SortColumn { get { return sortedByApplication ? -1 : Columns.FindIndex(c => c.SortDirection.HasValue); } }
+        // the columns the rows are sorted by (of Columns), the first first; none when the application sorts
+        private int[] SortKeys { get { return sortedByApplication ? new int[0] : SortColumns.Select(c => Columns.IndexOf(c)).ToArray(); } }
 
-        // the rows are made one by one (a tree, or sorted), not read from Items as they are
-        private bool UsesRows { get { return IsTree || SortColumn >= 0; } }
+        // the rows are made one by one (a tree, sorted, filtered), not read from Items as they are
+        private bool UsesRows { get { return IsTree || SortKeys.Length > 0 || Filter != null; } }
 
         // items in the order the sort asks: numbers as numbers, texts as the culture compares them
         private IEnumerable<ViewItem> Sorted(IList<ViewItem> items)
         {
-            int k = SortColumn;
-            if (k < 0) return items;
-            bool down = Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending;
+            int[] keys = SortKeys;
+            if (keys.Length == 0) return items;
+            bool[] down = keys.Select(k => Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending).ToArray();
             Comparison<string> compare = (a, b) =>
             {
                 double x, y;
@@ -552,8 +718,16 @@ namespace AtlasPlot.Controls
                     && double.TryParse(b, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out y)) return x.CompareTo(y);
                 return string.Compare(a ?? "", b ?? "", StringComparison.CurrentCultureIgnoreCase);
             };
-            var keyed = items.Select((item, i) => new { item, i, key = ValueOf(item, k) }).ToList();
-            keyed.Sort((p, q) => { int c = compare(p.key, q.key); if (down) c = -c; return c != 0 ? c : p.i.CompareTo(q.i); });
+            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => ValueOf(item, k)).ToArray() }).ToList();
+            keyed.Sort((p, q) =>
+            {
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    int c = compare(p.key[k], q.key[k]);
+                    if (c != 0) return down[k] ? -c : c;
+                }
+                return p.i.CompareTo(q.i);
+            });
             return keyed.Select(p => p.item);
         }
 
@@ -708,8 +882,7 @@ namespace AtlasPlot.Controls
         private void EnsureRows()
         {
             int structure = ViewItem.Structure, content = ContentVersion;
-            int sortColumn = SortColumn;
-            string sort = sortColumn < 0 ? "" : sortColumn + ":" + Columns[sortColumn].SortDirection;
+            string sort = string.Join(",", SortKeys.Select(k => k + ":" + Columns[k].SortDirection)) + "|" + FilterVersion;
             if (UsesRows && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content || builtSort != sort))
             {
                 rowsStale = false;
@@ -719,23 +892,40 @@ namespace AtlasPlot.Controls
                 builtContent = content;
                 widestStale = true;
                 rows.Clear();
-                List<ViewItem> top = Sorted(Items).ToList();
-                for (int i = 0; i < top.Count; i++) AddRows(top[i], 0, -1, i == top.Count - 1);
+                shows = Filter == null ? null : new Dictionary<ViewItem, bool>();
+                List<ViewItem> top = Sorted(Items.Where(Shows).ToList()).ToList();
+                for (int i = 0; i < top.Count; i++) AddRows(top[i], 0, -1, i == top.Count - 1, false);
+                shows = null;
             }
             if (hover >= RowCount) hover = -1;
             if (focus >= RowCount) focus = RowCount - 1;
             Clamp();
         }
 
-        private void AddRows(ViewItem item, int depth, int parent, bool isLast)
+        // a row for the item, then for its children when it is open; filtered, a node above a match opens, and under a
+        // node that matches (inMatch) the children show as usual
+        private void AddRows(ViewItem item, int depth, int parent, bool isLast, bool inMatch)
         {
             int row = rows.Count;
             rows.Add(new Row { Item = item, Depth = depth, Parent = parent, IsLast = isLast });
-            if (IsTree && item.IsExpanded)
-            {
-                List<ViewItem> children = Sorted(item.Items).ToList();
-                for (int i = 0; i < children.Count; i++) AddRows(children[i], depth + 1, row, i == children.Count - 1);
-            }
+            if (!IsTree) return;
+            bool matched = inMatch || Filter == null || Filter(item);
+            if (!item.IsExpanded && matched) return;
+            List<ViewItem> children = Sorted(matched ? item.Items : item.Items.Where(Shows).ToList()).ToList();
+            for (int i = 0; i < children.Count; i++) AddRows(children[i], depth + 1, row, i == children.Count - 1, matched);
+        }
+
+        private Dictionary<ViewItem, bool> shows;   // while the rows are made with a filter: whether each node shows
+
+        // the item matches the filter, or (in a tree) one under it does
+        private bool Shows(ViewItem item)
+        {
+            if (Filter == null) return true;
+            bool known;
+            if (shows != null && shows.TryGetValue(item, out known)) return known;
+            bool result = Filter(item) || (IsTree && item.Items.Any(Shows));
+            if (shows != null) shows[item] = result;
+            return result;
         }
 
         private int IndexOf(ViewItem item)
@@ -1135,7 +1325,7 @@ namespace AtlasPlot.Controls
             return p.X >= box.Left && p.X <= box.Right && p.Y >= box.Top && p.Y < Measure(LastRect).Content.Top;
         }
 
-        private InputResult HeaderInput(IUserAction action, IMouseAction mouse, IMouseButtonAction button)
+        private InputResult HeaderInput(UserInputProcessor input, IUserAction action, IMouseAction mouse, IMouseButtonAction button)
         {
             if (headerPress >= 0)
             {
@@ -1162,7 +1352,7 @@ namespace AtlasPlot.Controls
                         MoveColumn(pressedColumn, reorderTo);
                         reorderTo = -1;
                     }
-                    else ClickHeader(pressedColumn);
+                    else ClickHeader(pressedColumn, shiftAtPress);
                     return InputResult.Done;
                 }
                 return InputResult.Primary;
@@ -1177,29 +1367,30 @@ namespace AtlasPlot.Controls
             if (button.Button != MouseButton.Left) return InputResult.None;
             headerPress = ColumnAt(button.Pixel.X);
             headerPressX = button.Pixel.X;
+            shiftAtPress = (input.Keys.Modifiers & Modifiers.Shift) != 0;
             return InputResult.Primary;
         }
 
-        // a click on a header (as shown): the rows sorted by its column, ascending, descending, then not
-        private void ClickHeader(int shown)
+        // a click on a header (as shown): the rows sorted by its column, ascending, descending, then not; with Shift, the
+        // column added to those sorting (or its direction changed, or taken out)
+        private void ClickHeader(int shown, bool add)
         {
             DataGridColumn column = ShownColumns()[shown];
             if (!CanUserSortColumns || !column.CanUserSort) return;
-            System.ComponentModel.ListSortDirection? next = column.SortDirection == null ? System.ComponentModel.ListSortDirection.Ascending
+            // a click alone on one of several sorting starts again from this one, ascending
+            bool alone = !add && SortColumns.Count > 1;
+            System.ComponentModel.ListSortDirection? next = column.SortDirection == null || alone ? System.ComponentModel.ListSortDirection.Ascending
                 : column.SortDirection == System.ComponentModel.ListSortDirection.Ascending ? System.ComponentModel.ListSortDirection.Descending : (System.ComponentModel.ListSortDirection?)null;
-            var e = new ColumnSortingEventArgs(column, next);
+            var e = new ColumnSortingEventArgs(column, next) { KeepsOthers = add };
             EventHandler<ColumnSortingEventArgs> sorting = Sorting;
             if (sorting != null) sorting(this, e);
+            SortBy(column, next, add);
             if (e.Handled)
             {
-                foreach (DataGridColumn c in Columns) if (c != column) c.SortDirection = null;
-                column.SortDirection = next;   // the arrow shows; the application sorted Items itself
-                sortedByApplication = true;
+                sortedByApplication = true;   // the arrows show; the application sorted Items itself
                 rowsStale = true;
-                Redraw();
-                return;
             }
-            SortBy(column, next);
+            OnColumnLayoutChanged();
         }
 
         // a column (as shown) put at another place among those shown: the first stays first
@@ -1216,6 +1407,7 @@ namespace AtlasPlot.Controls
             Redraw();
             EventHandler reordered = ColumnReordered;
             if (reordered != null) reordered(this, EventArgs.Empty);
+            OnColumnLayoutChanged();
         }
 
         private InputResult ExecuteCore(UserInputProcessor input, IUserAction action)
@@ -1233,6 +1425,7 @@ namespace AtlasPlot.Controls
                     resizing = -1;
                     EventHandler resized = ColumnResized;
                     if (resized != null) resized(this, EventArgs.Empty);
+                    OnColumnLayoutChanged();
                     return InputResult.Done;
                 }
                 return InputResult.Primary;
@@ -1259,7 +1452,7 @@ namespace AtlasPlot.Controls
 
             // the header: a press on a header sorts by its column or drags it to another place; the small button and a
             // right click open the menu of the columns
-            InputResult header = HeaderInput(action, mouse, button);
+            InputResult header = HeaderInput(input, action, mouse, button);
             if (header.Handled) return header;
 
             bool turnedLeft = action is MouseWheelLeft, turnedRight = action is MouseWheelRight;
@@ -1619,17 +1812,30 @@ namespace AtlasPlot.Controls
         {
             ListStyle s = Style;
             DataGridColumn[] shownColumns = ShownColumns();
+            List<DataGridColumn> sortColumns = SortColumns.ToList();
+            SKRect menuButton = ColumnMenuButton();
+            float menuLeft = menuButton.IsEmpty ? float.MaxValue : menuButton.Left;
             float middle = Middle(text), y = (band.Top + s.Inset + bottom) / 2, inset = Math.Max(4, (bottom - band.Top) * 0.25f);
             using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1, IsAntialias = false })
                 for (int c = from; c < to && columns.Left(c) < end; c++)
                 {
                     DataGridColumn column = shownColumns[c];
-                    float right = columns.Right(c) - s.PaddingX;
+                    // the text and the arrow stop before the button of the menu, where it is over the header
+                    float right = Math.Min(columns.Right(c), menuLeft) - s.PaddingX;
                     if (column.SortDirection.HasValue)
                     {
-                        // the arrow of the sort, at the right of the header
+                        // the arrow of the sort, at the right of the header; with several columns sorting, its place among them
+                        float ax = right - 4, ay = y;
                         right -= 10;
-                        float ax = columns.Right(c) - s.PaddingX - 4, ay = y;
+                        int place = sortColumns.Count > 1 ? sortColumns.IndexOf(column) + 1 : 0;
+                        if (place > 0)
+                            using (SKPaint small = ControlPainter.Text(s.FontName, Math.Max(7, s.FontSize - 4), true, s.HeaderTextColor))
+                            {
+                                string number = place.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                float w = small.MeasureText(number);
+                                canvas.DrawText(number, right - w + 1, ay + 4, small);
+                                right -= w + 2;
+                            }
                         bool up = column.SortDirection == System.ComponentModel.ListSortDirection.Ascending;
                         using (var arrow = new SKPath())
                         using (SKPaint fill = ControlPainter.Fill(s.HeaderTextColor))

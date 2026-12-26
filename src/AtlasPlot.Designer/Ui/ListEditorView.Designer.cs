@@ -16,6 +16,7 @@ namespace AtlasPlot.Designer.Ui
         private Button removeButton;
         private Button upButton;
         private Button downButton;
+        private StackPanel cellsPanel;
         private StackPanel columnPanel;
         private StackPanel columnSizes;
         private NumericUpDown columnWidth;
@@ -39,6 +40,7 @@ namespace AtlasPlot.Designer.Ui
             this.removeButton = new Button();
             this.upButton = new Button();
             this.downButton = new Button();
+            this.cellsPanel = new StackPanel();
             this.columnPanel = new StackPanel();
             this.columnSizes = new StackPanel();
             this.columnWidth = new NumericUpDown();
@@ -56,6 +58,7 @@ namespace AtlasPlot.Designer.Ui
 
             // root
             this.root.Children.Add(this.buttons);
+            this.root.Children.Add(this.cellsPanel);
             this.root.Children.Add(this.columnPanel);
             this.root.Children.Add(this.textBox);
             this.root.Children.Add(this.sizeRow);
@@ -89,6 +92,11 @@ namespace AtlasPlot.Designer.Ui
             this.downButton.Content = "Down";
             this.downButton.Icon = Fluent.MoveDown;
             this.downButton.IconSize = 16f;
+
+            // cellsPanel
+            this.cellsPanel.Spacing = 6f;
+            this.cellsPanel.Margin = new Thickness(0f, 8f, 0f, 0f);
+            DockPanel.SetDock(this.cellsPanel, Dock.Bottom);
 
             // columnPanel
             this.columnPanel.Spacing = 8f;

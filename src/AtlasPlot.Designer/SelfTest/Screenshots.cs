@@ -62,7 +62,7 @@ namespace AtlasPlot.Designer.SelfTest
             {
                 view.Session.Selected = list;
                 if (view.Session.Last.Items == null || view.Session.Last.Items.Texts.Length == 0) continue;
-                ListEditor items = view.Inspector.EditItems(view.Session.Last.Items, false, l => { });
+                ListEditor items = view.EditItems(list, view.Session.Last.Items);
                 if (items == null) break;
                 items.SelectAt(0);
                 shot("designer-items.png");
@@ -81,6 +81,10 @@ namespace AtlasPlot.Designer.SelfTest
                 columns.Dialog.Close("Cancel");
                 break;
             }
+            view.SetBothThemes(true);
+            view.Session.Selected = node;
+            shot("designer-both.png");
+            view.SetBothThemes(false);
             view.SetDarkDesigner(false);
             view.Session.Selected = node;
             shot("designer-light.png");

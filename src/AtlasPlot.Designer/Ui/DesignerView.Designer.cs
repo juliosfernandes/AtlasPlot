@@ -45,6 +45,7 @@ namespace AtlasPlot.Designer.Ui
         private RibbonGroup themeGroup;
         private RibbonButton lightPage;
         private RibbonButton darkPage;
+        private RibbonButton bothPages;
         private RibbonTab toolsTab;
         private RibbonGroup iconsGroup;
         private RibbonButton libraryItem;
@@ -139,6 +140,7 @@ namespace AtlasPlot.Designer.Ui
             this.themeGroup = new RibbonGroup();
             this.lightPage = new RibbonButton();
             this.darkPage = new RibbonButton();
+            this.bothPages = new RibbonButton();
             this.toolsTab = new RibbonTab();
             this.iconsGroup = new RibbonGroup();
             this.libraryItem = new RibbonButton();
@@ -388,6 +390,7 @@ namespace AtlasPlot.Designer.Ui
             this.themeGroup.Header = "Theme";
             this.themeGroup.Items.Add(this.lightPage);
             this.themeGroup.Items.Add(this.darkPage);
+            this.themeGroup.Items.Add(this.bothPages);
 
             // lightPage
             this.lightPage.Text = "Light";
@@ -400,6 +403,13 @@ namespace AtlasPlot.Designer.Ui
             this.darkPage.Icon = Fluent.Moon;
             this.darkPage.Kind = RibbonButtonKind.Toggle;
             this.darkPage.Click += this.darkPage_Click;
+
+            // bothPages
+            this.bothPages.Text = "Both";
+            this.bothPages.Icon = Fluent.Light;
+            this.bothPages.Kind = RibbonButtonKind.Toggle;
+            this.bothPages.ToolTip = "The page in the other theme too, beside it";
+            this.bothPages.Click += this.bothPages_Click;
 
             // toolsTab
             this.toolsTab.Header = "Tools";

@@ -267,7 +267,7 @@ The tree is read again when the `.csproj` changes on disk.
 
 | Part | What it does |
 |---|---|
-| Ribbon (top) | Home: files, undo, delete, order, and the panels shown or hidden (**Toolbox**, **Properties**, to give the page all the room); Page: its design size, zoom and theme; Tools: the icons and the build |
+| Ribbon (top) | Home: files, undo, delete, order, and the panels shown or hidden (**Toolbox**, **Properties**, to give the page all the room); Page: its design size, zoom and theme (**Both** draws the page in the other theme too, beside it, to be seen and not edited); Tools: the icons and the build |
 | Toolbox (left) | the panels, controls and axes of AtlasPlot, and the controls of your project once it is built. Drag one to the page or to the outline, or double click it to add it to the selected panel |
 | Page (middle) | the view live, at its design size and zoom (tab Page of the ribbon). A click selects, a drag moves a control to another place or panel, a double click adds the handler of its main event (Click, ValueChanged, TextChanged...). The handles of the control selected resize it (its `Width` and `Height`; in a grid, an edge dragged into another cell changes its cell and `ColumnSpan` or `RowSpan` instead); a double click on a handle gives it back the size of its content. With the view selected, the handles of the page change its design size. Ctrl or Shift and a click select several controls (on the page or in the outline): they are deleted, copied or dragged together |
 | Designer file, Code-behind | the code of the view: the designer file as it will be saved, and your file as it is on disk, at the selected control |
@@ -347,7 +347,8 @@ controls locked in a line of its header, `// Locked: a, b`.
 ## New views from templates
 
 The arrow of **New view** lists what a view can start from: an empty grid (the default) or stack, a window with a
-ribbon, a line of status and a grid between, a dialog with OK and Cancel, a form of labels and fields. The template
+ribbon, a line of status and a grid between, the same window with AtlasPlot's title bar above its ribbon, a dialog
+with OK and Cancel, the same dialog with a title bar that has only its close button, a form of labels and fields. The template
 chosen last is used again by **New view** and by the tree of the project.
 
 ## From Windows Forms
@@ -462,6 +463,13 @@ width (0: it fills what is left), its minimum, and switches for **Align right**,
 **Visible**. OK writes a `Columns.Add(new DataGridColumn(...))` each, where they were or before the items. On the page,
 the line at the right of a header of the list selected can be dragged: the column gets the width up to it, snapping to
 the lines of the columns of other lists, of grids and to the edges of controls (Alt: no snapping).
+
+In a list of columns, **Edit items…** edits rows: the text of the first column and a box for the value of each other
+column, written as `Items.Add(new ListBoxItem("Run 1", "1200"))`.
+
+**Events** in the tasks lists the control's usual events (Click, ValueChanged, TextChanged, SelectionChanged, Sorting...),
+those already handled checked first: one writes its handler in the code-behind, or goes to it; **All events…** opens the
+tab Events of the inspector.
 
 **Add title bar** puts a `TitleBar` showing the view's name at the top: first in the root when it is a DockPanel
 (docked at the top), else in a new DockPanel that takes the root below it, in one step of undo. In a window, the bar

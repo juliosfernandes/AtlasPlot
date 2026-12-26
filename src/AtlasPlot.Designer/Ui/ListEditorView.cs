@@ -41,6 +41,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The pixels or the share.</summary>
         public NumericUpDown SizeValue { get { return sizeValue; } }
 
+        /// <summary>The boxes of the values of a row, one per column after the first (filled by the editor).</summary>
+        public StackPanel CellsPanel { get { return cellsPanel; } }
+
         /// <summary>The editor of a column: its widths and its switches.</summary>
         public StackPanel ColumnPanel { get { return columnPanel; } }
 

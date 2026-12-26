@@ -13,6 +13,9 @@ The first version to be published. Compared with the code of earlier commits:
   arrow; numbers as numbers; a tree by level; `Items` keeps its order), move by dragging a header (`DisplayIndex`), hide
   and show from the menu of the columns (the button at the header's right end, or a right click), and fit their content
   by a double click on the line between two headers (`SortBy`, `Sorting`, `ColumnReordered`, `FitColumn`, `ResetColumns`).
+- Lists and trees sort by several columns (Shift+click on a header, `SortColumns`), filter their rows (`FilterText`,
+  `Filter`; a tree opens the path to a match) and save and restore the layout of their columns (`SaveColumnLayout`,
+  `RestoreColumnLayout`, `ColumnLayoutChanged`). The header of the last column stops before the button of the menu.
 - `AtlasPlot.Designer.exe`: lays out a view of controls with the mouse and writes its `.Designer.cs` file ([Designer](docs/designer.md)).
   Icons of the Visual Studio Image Library, from its zip, are copied to the project when chosen.
   It shows the tree of the project, draws the page in an AppDomain of its own that loads the build of the project and the
@@ -47,6 +50,8 @@ The first version to be published. Compared with the code of earlier commits:
 - The designer edits the columns of a list, a tree or a grid (**Edit columns…**: header, widths, alignment, read-only,
   resizable, visible, order), sets a column's width by dragging the line of its header on the page, with snapping, and
   adds a title bar to a view (**Add title bar**).
+- The designer edits the rows of a list of columns with a value per column, offers the events of a control in its tasks,
+  has templates of a window and a dialog with a title bar, and draws the page in both themes side by side (**Both**).
 - In the designer the text of a control (Text, Header, a text Content) is typed on the page: F2, or a double click on
   one with no event (a text, a tab, a group); a control chosen in the toolbox is placed by a click on the page (Ctrl:
   several; Esc: none); a control moved in a canvas or sized snaps to the edges and middles of the others, with guides

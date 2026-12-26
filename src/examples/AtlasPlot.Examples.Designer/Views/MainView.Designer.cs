@@ -85,9 +85,9 @@ namespace AtlasPlot.Examples.Designer.Views
             this.runs.Margin = new Thickness(16f, 8f, 0f, 16f);
             this.runs.Columns.Add(new DataGridColumn("Run"));
             this.runs.Columns.Add(new DataGridColumn("Steps", 70f, true));
-            this.runs.Items.Add(new ListBoxItem("Run 1"));
-            this.runs.Items.Add(new ListBoxItem("Run 2"));
-            this.runs.Items.Add(new ListBoxItem("Run 3"));
+            this.runs.Items.Add(new ListBoxItem("Run 1", "1200"));
+            this.runs.Items.Add(new ListBoxItem("Run 2", "800"));
+            this.runs.Items.Add(new ListBoxItem("Run 3", "2500"));
             this.runs.SelectionChanged += this.runs_SelectionChanged;
 
             // MainView

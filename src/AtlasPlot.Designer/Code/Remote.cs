@@ -280,6 +280,12 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The class of a row, as written in the file (ListBoxItem).</summary>
         public string ItemTypeCode;
+
+        /// <summary>For rows: the values of each, in the columns after the first (<see cref="ViewItem.Values"/>).</summary>
+        public string[][] Values = new string[0][];
+
+        /// <summary>For a list of two columns or more: the header of each; else null.</summary>
+        public string[] Headers;
     }
 
     [Serializable]
