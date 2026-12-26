@@ -39,9 +39,12 @@ namespace AtlasPlot.Designer.Ui
     /// </summary>
     public sealed class DocumentTabs : Control, ISkiaRenderable, IInputElement, IHoverable, IDesiredSize
     {
-        private const float TabHeight = 35, PaddingX = 10, IconSize = 16, CloseSize = 20, MinTabWidth = 90, MaxTabWidth = 240;
+        // as Visual Studio Code draws them: a tab 35 high and at least 120 wide, 10 of padding, an icon of 16 and 6 after
+        // it, a label of 13, a box of 28 for the cross (20 when the pointer is on it), lines of 1
+        private const float TabHeight = 35, PaddingX = 10, IconSize = 16, IconGap = 6, ActionsWidth = 28, CloseBox = 20, MinTabWidth = 120;
+        private const float MoreWidth = 22, ToolbarPadding = 8, ScrollbarHeight = 3;
         private int hover = -1, hoverClose = -1, pressed = -1, pressedClose = -1, dropAt = -1;
-        private bool dragging;
+        private bool dragging, inStrip, hoverMore;
         private float pressX, scroll;
 
         /// <summary>The tabs, left to right.</summary>
@@ -63,6 +66,12 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The menu of a tab (right click): Close, Close others... Null: no menu.</summary>
         public Func<int, List<MenuItem>> MenuOf { get; set; }
 
+        /// <summary>The menu of the button "More actions" at the right end of the strip (null: no button).</summary>
+        public Func<List<MenuItem>> MoreActions { get; set; }
+
+        /// <summary>The radius of the top corners of the strip, to fit in a card with round corners (0: square).</summary>
+        public float CornerRadius { get; set; }
+
         /// <summary>Lays the tabs out again and draws them: after <see cref="Tabs"/> changed.</summary>
         public void Refresh()
         {
@@ -77,14 +86,19 @@ namespace AtlasPlot.Designer.Ui
 
         #region Look
 
+        // the colors of Visual Studio Code's themes Dark Modern and Light Modern; the tab shown has the color of the page
         private static bool Dark { get { return Fluent.Dark; } }
-        private static Color StripColor { get { return Dark ? new Color(37, 37, 38) : new Color(236, 236, 236); } }
-        private static Color TabColor { get { return Dark ? new Color(45, 45, 45) : new Color(243, 243, 243); } }
+        private static Color StripColor { get { return Dark ? new Color(0x18, 0x18, 0x18) : new Color(0xF8, 0xF8, 0xF8); } }
+        private static Color TabColor { get { return StripColor; } }
         private static Color ActiveColor { get { return Fluent.Card; } }
-        private static Color HoverTabColor { get { return Dark ? new Color(50, 50, 51) : new Color(232, 232, 232); } }
-        private static Color LineColor { get { return Dark ? new Color(30, 30, 30) : new Color(222, 222, 222); } }
-        private static Color ActiveText { get { return Dark ? new Color(255, 255, 255) : new Color(51, 51, 51); } }
-        private static Color InactiveText { get { return Dark ? new Color(150, 150, 150) : new Color(112, 112, 112); } }
+        private static Color HoverTabColor { get { return Dark ? new Color(0x1F, 0x1F, 0x1F) : new Color(0xFF, 0xFF, 0xFF); } }
+        private static Color LineColor { get { return Dark ? new Color(0x2B, 0x2B, 0x2B) : new Color(0xE5, 0xE5, 0xE5); } }
+        private static Color AccentColor { get { return Dark ? new Color(0x00, 0x78, 0xD4) : new Color(0x00, 0x5F, 0xB8); } }
+        private static Color ActiveText { get { return Dark ? new Color(0xFF, 0xFF, 0xFF) : new Color(0x3B, 0x3B, 0x3B); } }
+        private static Color InactiveText { get { return Dark ? new Color(0x9D, 0x9D, 0x9D) : new Color(0x86, 0x86, 0x86); } }
+        private static Color ActionHover { get { return Dark ? new Color(0x5A, 0x5D, 0x5E, 0x50) : new Color(0xB8, 0xB8, 0xB8, 0x50); } }
+        private static Color SliderColor { get { return Dark ? new Color(0x79, 0x79, 0x79, 0x66) : new Color(0x64, 0x64, 0x64, 0x66); } }
+        private static Color IconInk { get { return Dark ? new Color(0xCC, 0xCC, 0xCC) : new Color(0x3B, 0x3B, 0x3B); } }
 
         private static SKColor Sk(Color c) { return new SKColor(c.R, c.G, c.B, c.A); }
 
@@ -96,6 +110,8 @@ namespace AtlasPlot.Designer.Ui
                 Color = Sk(color),
                 TextSize = 13,
                 Typeface = SKTypeface.FromFamilyName("Segoe UI", italic ? SKFontStyle.Italic : SKFontStyle.Normal),
+                SubpixelText = true,
+                LcdRenderText = true,
             };
         }
 
@@ -110,18 +126,22 @@ namespace AtlasPlot.Designer.Ui
             using (SKPaint text = TextPaint(ActiveText))
                 for (int i = 0; i < Tabs.Count; i++)
                 {
-                    float w = PaddingX + (Tabs[i].Icon != null ? IconSize + 6 : 0) + text.MeasureText(Tabs[i].Title ?? "") + 6 + CloseSize + 6;
-                    if (!string.IsNullOrEmpty(Tabs[i].Description)) w += 6 + text.MeasureText(Tabs[i].Description) * 0.9f;
-                    widths[i] = Math.Max(MinTabWidth, Math.Min(MaxTabWidth + 80, (float)Math.Ceiling(w)));
+                    float w = PaddingX + (Tabs[i].Icon != null ? IconSize + IconGap : 0) + text.MeasureText(Tabs[i].Title ?? "") + ActionsWidth;
+                    if (!string.IsNullOrEmpty(Tabs[i].Description))
+                        using (SKPaint small = TextPaint(InactiveText)) { small.TextSize = 12; w += 5 + small.MeasureText(Tabs[i].Description); }
+                    widths[i] = Math.Max(MinTabWidth, (float)Math.Ceiling(w));
                 }
             return widths;
         }
 
         private float TotalWidth() { float t = 0; foreach (float w in Widths()) t += w; return t; }
 
+        // the width the tabs have: the strip without the toolbar at its right
+        private float Room { get { return Math.Max(0, LastRect.Width - (MoreActions != null ? MoreWidth + 2 * ToolbarPadding : 0)); } }
+
         private void ClampScroll()
         {
-            float room = LastRect.Width, total = TotalWidth();
+            float room = Room, total = TotalWidth();
             scroll = Math.Max(0, Math.Min(scroll, Math.Max(0, total - room)));
         }
 
@@ -139,13 +159,21 @@ namespace AtlasPlot.Designer.Ui
         public PixelRect CloseRect(int index)
         {
             PixelRect t = TabRect(index);
-            float cx = t.Right - 6 - CloseSize / 2, cy = (t.Top + t.Bottom) / 2;
-            return new PixelRect(cx - CloseSize / 2, cx + CloseSize / 2, cy + CloseSize / 2, cy - CloseSize / 2);
+            float cx = t.Right - ActionsWidth / 2, cy = (t.Top + t.Bottom) / 2;
+            return new PixelRect(cx - CloseBox / 2, cx + CloseBox / 2, cy + CloseBox / 2, cy - CloseBox / 2);
+        }
+
+        /// <summary>Where the button "More actions" is, in figure pixels (empty without <see cref="MoreActions"/>).</summary>
+        public PixelRect MoreRect()
+        {
+            if (MoreActions == null) return default(PixelRect);
+            float cx = LastRect.Right - ToolbarPadding - MoreWidth / 2, cy = LastRect.Top + TabHeight / 2;
+            return new PixelRect(cx - MoreWidth / 2, cx + MoreWidth / 2, cy + MoreWidth / 2, cy - MoreWidth / 2);
         }
 
         private int TabAt(Pixel p)
         {
-            if (p.Y < LastRect.Top || p.Y > LastRect.Top + TabHeight || p.X < LastRect.Left || p.X > LastRect.Right) return -1;
+            if (p.Y < LastRect.Top || p.Y > LastRect.Top + TabHeight || p.X < LastRect.Left || p.X > LastRect.Left + Room) return -1;
             for (int i = 0; i < Tabs.Count; i++)
             {
                 PixelRect r = TabRect(i);
@@ -162,7 +190,7 @@ namespace AtlasPlot.Designer.Ui
             if (selectedIndex < 0 || selectedIndex >= Tabs.Count || LastRect.Width <= 0) return;
             PixelRect r = TabRect(selectedIndex);
             if (r.Left < LastRect.Left) scroll -= LastRect.Left - r.Left;
-            else if (r.Right > LastRect.Right) scroll += r.Right - LastRect.Right;
+            else if (r.Right > LastRect.Left + Room) scroll += r.Right - (LastRect.Left + Room);
             ClampScroll();
         }
 
@@ -207,11 +235,15 @@ namespace AtlasPlot.Designer.Ui
                     return InputResult.Primary;
                 }
                 int h = TabAt(p), hc = h >= 0 && In(CloseRect(h), p) ? h : -1;
-                if (h != hover || hc != hoverClose)
+                bool strip = p.Y >= LastRect.Top && p.Y <= LastRect.Top + TabHeight && p.X >= LastRect.Left && p.X <= LastRect.Right;
+                bool more = MoreActions != null && In(MoreRect(), p);
+                if (h != hover || hc != hoverClose || strip != inStrip || more != hoverMore)
                 {
                     hover = h;
                     hoverClose = hc;
-                    ToolTip = h >= 0 ? (hc >= 0 ? "Close" : Tabs[h].ToolTip) : null;
+                    inStrip = strip;
+                    hoverMore = more;
+                    ToolTip = more ? "More Actions..." : h >= 0 ? (hc >= 0 ? "Close (Ctrl+F4)" : Tabs[h].ToolTip) : null;
                     Invalidate();
                 }
                 return pressed >= 0 ? InputResult.Primary : InputResult.None;
@@ -222,6 +254,13 @@ namespace AtlasPlot.Designer.Ui
             {
                 List<MenuItem> items = MenuOf(at);
                 if (items != null && items.Count > 0) ContextMenu.Show(Figure, items, new Pixel(button.Pixel.X, LastRect.Top + TabHeight));
+                return InputResult.Done;
+            }
+            if (MoreActions != null && button.Button == MouseButton.Left && button.IsPressed && In(MoreRect(), button.Pixel) && Figure != null)
+            {
+                List<MenuItem> items = MoreActions();
+                PixelRect m = MoreRect();
+                if (items != null && items.Count > 0) ContextMenu.Show(Figure, items, new Pixel(m.Left, m.Bottom + 4));
                 return InputResult.Done;
             }
             if (button.Button == MouseButton.Middle)
@@ -265,8 +304,9 @@ namespace AtlasPlot.Designer.Ui
 
         void IHoverable.OnPointerExited(ItemPointerEventArgs e)
         {
-            if (hover < 0 && hoverClose < 0) return;
+            if (hover < 0 && hoverClose < 0 && !inStrip && !hoverMore) return;
             hover = hoverClose = -1;
+            inStrip = hoverMore = false;
             Invalidate();
         }
 
@@ -279,28 +319,45 @@ namespace AtlasPlot.Designer.Ui
         {
             ClampScroll();
             var strip = new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + TabHeight);
-            using (var fill = new SKPaint { Color = Sk(StripColor) }) canvas.DrawRect(strip, fill);
             canvas.Save();
-            canvas.ClipRect(strip);
-            float[] widths = Widths();
-            for (int i = 0; i < Tabs.Count; i++) DrawTab(canvas, i, TabRect(i));
-            // the line under the strip, but under the tab shown
-            using (var line = new SKPaint { Color = Sk(LineColor), StrokeWidth = 1 })
-            {
-                float y = strip.Bottom - 0.5f;
-                if (selectedIndex >= 0 && selectedIndex < Tabs.Count)
+            if (CornerRadius > 0)
+                using (var round = new SKPath())
                 {
-                    PixelRect s = TabRect(selectedIndex);
-                    canvas.DrawLine(strip.Left, y, s.Left, y, line);
-                    canvas.DrawLine(s.Right, y, strip.Right, y, line);
+                    // the top corners round as the card's, the bottom ones square
+                    round.AddRoundRect(new SKRoundRect(new SKRect(strip.Left, strip.Top, strip.Right, strip.Bottom + CornerRadius + 1), CornerRadius, CornerRadius));
+                    canvas.ClipPath(round, SKClipOperation.Intersect, true);
                 }
-                else canvas.DrawLine(strip.Left, y, strip.Right, y, line);
-            }
+            canvas.ClipRect(strip);
+            using (var fill = new SKPaint { Color = Sk(StripColor) }) canvas.DrawRect(strip, fill);
+            // the line under the strip, which the tab shown covers
+            using (var line = new SKPaint { Color = Sk(LineColor) }) canvas.DrawRect(new SKRect(strip.Left, strip.Bottom - 1, strip.Right, strip.Bottom), line);
+
+            canvas.Save();
+            canvas.ClipRect(new SKRect(strip.Left, strip.Top, strip.Left + Room, strip.Bottom));
+            for (int i = 0; i < Tabs.Count; i++) DrawTab(canvas, i, TabRect(i));
             // a tab dragged: where it would go
             if (dragging && dropAt >= 0)
             {
                 float x = dropAt < Tabs.Count ? TabRect(dropAt).Left : TabRect(Tabs.Count - 1).Right;
-                using (var mark = new SKPaint { Color = Sk(Fluent.Brand), StrokeWidth = 2 }) canvas.DrawLine(x, strip.Top + 4, x, strip.Bottom - 4, mark);
+                using (var mark = new SKPaint { Color = Sk(AccentColor) }) canvas.DrawRect(new SKRect(x - 1, strip.Top, x + 1, strip.Bottom), mark);
+            }
+            // the bar that scrolls the tabs: thin, while the pointer is on the strip and the tabs do not fit
+            float total = TotalWidth(), room = Room;
+            if (inStrip && total > room && room > 0)
+            {
+                float w = Math.Max(20, room * room / total), x = strip.Left + (room - w) * (scroll / (total - room));
+                using (var slider = new SKPaint { Color = Sk(SliderColor) }) canvas.DrawRect(new SKRect(x, strip.Bottom - ScrollbarHeight, x + w, strip.Bottom), slider);
+            }
+            canvas.Restore();
+
+            // the button "More actions": three dots
+            if (MoreActions != null)
+            {
+                PixelRect m = MoreRect();
+                var box = new SKRect(m.Left, m.Top, m.Right, m.Bottom);
+                if (hoverMore) using (var back = new SKPaint { Color = Sk(ActionHover), IsAntialias = true }) canvas.DrawRoundRect(box, 5, 5, back);
+                using (var dot = new SKPaint { Color = Sk(IconInk), IsAntialias = true })
+                    for (int k = -1; k <= 1; k++) canvas.DrawCircle(box.MidX + k * 4.5f, box.MidY, 1.25f, dot);
             }
             canvas.Restore();
         }
@@ -310,56 +367,63 @@ namespace AtlasPlot.Designer.Ui
             TabOfDocument tab = Tabs[i];
             bool active = i == selectedIndex, over = i == hover;
             var box = new SKRect(r.Left, r.Top, r.Right, r.Bottom);
-            using (var fill = new SKPaint { Color = Sk(active ? ActiveColor : over ? HoverTabColor : TabColor) }) canvas.DrawRect(box, fill);
+            // the tab shown covers the line under the strip; the others stop over it
+            using (var fill = new SKPaint { Color = Sk(active ? ActiveColor : over ? HoverTabColor : TabColor) })
+                canvas.DrawRect(active ? box : new SKRect(box.Left, box.Top, box.Right, box.Bottom - 1), fill);
+            using (var line = new SKPaint { Color = Sk(LineColor) })
+                canvas.DrawRect(new SKRect(box.Right - 1, box.Top, box.Right, active ? box.Bottom : box.Bottom - 1), line);
             if (active)
-                using (var accent = new SKPaint { Color = Sk(Fluent.Brand) }) canvas.DrawRect(new SKRect(box.Left, box.Top, box.Right, box.Top + 2), accent);
-            using (var line = new SKPaint { Color = Sk(LineColor), StrokeWidth = 1 })
-                canvas.DrawLine(box.Right - 0.5f, box.Top, box.Right - 0.5f, box.Bottom, line);
+                using (var accent = new SKPaint { Color = Sk(AccentColor) }) canvas.DrawRect(new SKRect(box.Left, box.Top, box.Right - 1, box.Top + 1), accent);
 
             Color ink = active ? ActiveText : InactiveText;
             float x = box.Left + PaddingX;
             if (tab.Icon != null)
             {
                 tab.Icon.Draw(canvas, new SKRect(x, box.MidY - IconSize / 2, x + IconSize, box.MidY + IconSize / 2), ink);
-                x += IconSize + 6;
+                x += IconSize + IconGap;
             }
-            PixelRect close = CloseRect(i);
+            float labelEnd = box.Right - ActionsWidth;
             using (SKPaint text = TextPaint(ink))
             {
-                string title = tab.Title ?? "";
-                float room = close.Left - 4 - x;
-                while (title.Length > 1 && text.MeasureText(title) > room) title = title.Substring(0, title.Length - 2) + "…";
-                SKRect bounds = new SKRect();
-                text.MeasureText("Ag", ref bounds);
-                canvas.DrawText(title, x, box.MidY - bounds.MidY, text);
-                // the folder, dimmer, where there is room
-                float after = x + text.MeasureText(title) + 6;
-                if (!string.IsNullOrEmpty(tab.Description) && after < close.Left - 20)
-                    using (SKPaint dim = TextPaint(InactiveText))
+                SKFontMetrics metrics;
+                text.GetFontMetrics(out metrics);
+                float baseline = box.MidY - (metrics.Ascent + metrics.Descent) / 2;
+                string title = Fit(tab.Title ?? "", text, labelEnd - x);
+                canvas.DrawText(title, x, baseline, text);
+                // the folder, smaller and dimmer, when two tabs have one name
+                float after = x + text.MeasureText(title) + 5;
+                if (!string.IsNullOrEmpty(tab.Description) && after < labelEnd - 12)
+                    using (SKPaint small = TextPaint(ink))
                     {
-                        dim.TextSize = 12;
-                        dim.Color = dim.Color.WithAlpha(190);
-                        string d = tab.Description;
-                        while (d.Length > 1 && dim.MeasureText(d) > close.Left - 4 - after) d = d.Substring(0, d.Length - 2) + "…";
-                        canvas.DrawText(d, after, box.MidY - bounds.MidY, dim);
+                        small.TextSize = 12;
+                        small.Color = small.Color.WithAlpha(178);
+                        canvas.DrawText(Fit(tab.Description, small, labelEnd - after), after, baseline, small);
                     }
             }
 
-            // the cross: on the tab shown and under the pointer; a dot when changed, until the pointer is over it
-            bool showCross = active || over, overCross = hoverClose == i;
+            // the cross: on the tab shown and under the pointer; a dot when changed, until the pointer is on it
+            PixelRect close = CloseRect(i);
             var c = new SKRect(close.Left, close.Top, close.Right, close.Bottom);
-            if (overCross)
-                using (var back = new SKPaint { Color = Sk(Dark ? new Color(255, 255, 255, 30) : new Color(0, 0, 0, 25)), IsAntialias = true })
-                    canvas.DrawRoundRect(c, 4, 4, back);
+            bool overCross = hoverClose == i;
+            if (overCross) using (var back = new SKPaint { Color = Sk(ActionHover), IsAntialias = true }) canvas.DrawRoundRect(c, 5, 5, back);
+            Color mark = active ? IconInk : InactiveText;
             if (tab.IsDirty && !overCross)
-                using (var dot = new SKPaint { Color = Sk(ink), IsAntialias = true }) canvas.DrawCircle(c.MidX, c.MidY, 4, dot);
-            else if (showCross)
-                using (var pen = new SKPaint { Color = Sk(ink), IsAntialias = true, StrokeWidth = 1.3f, Style = SKPaintStyle.Stroke })
+                using (var dot = new SKPaint { Color = Sk(mark), IsAntialias = true }) canvas.DrawCircle(c.MidX, c.MidY, 4, dot);
+            else if (active || over)
+                using (var pen = new SKPaint { Color = Sk(mark), IsAntialias = true, StrokeWidth = 1.2f, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round })
                 {
                     const float h = 4;
                     canvas.DrawLine(c.MidX - h, c.MidY - h, c.MidX + h, c.MidY + h, pen);
                     canvas.DrawLine(c.MidX - h, c.MidY + h, c.MidX + h, c.MidY - h, pen);
                 }
+        }
+
+        // the text cut with "…" to fit in a width
+        private static string Fit(string text, SKPaint paint, float width)
+        {
+            if (paint.MeasureText(text) <= width) return text;
+            while (text.Length > 0 && paint.MeasureText(text + "…") > width) text = text.Substring(0, text.Length - 1);
+            return text.Length == 0 ? "" : text + "…";
         }
 
         #endregion
