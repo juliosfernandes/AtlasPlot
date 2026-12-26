@@ -134,6 +134,9 @@ namespace AtlasPlot.Controls
 
         /// <summary>True: the application sorted <see cref="ItemsControl.Items"/> itself; the control only shows the arrow.</summary>
         public bool Handled { get; set; }
+
+        /// <summary>True for a Shift+click: the column sorts after those that sort already (see <see cref="ItemsControl.SortColumns"/>).</summary>
+        public bool KeepsOthers { get; set; }
     }
 
     /// <summary>A column of a <see cref="ListBox"/> or a <see cref="TreeView"/>.</summary>
@@ -170,8 +173,8 @@ namespace AtlasPlot.Controls
         public bool CanUserSort { get; set; } = true;
 
         /// <summary>
-        /// How the rows are sorted by this column (null: not by this one). Only one column sorts at a time: setting it on
-        /// one through a click takes it off the others. The rows are sorted as shown; <see cref="ItemsControl.Items"/> keeps
+        /// How the rows are sorted by this column (null: not by this one). A click on a header makes its column the only
+        /// one sorting; a Shift+click adds it after the others (<see cref="ItemsControl.SortColumns"/>). The rows are sorted as shown; <see cref="ItemsControl.Items"/> keeps
         /// its order.
         /// </summary>
         public System.ComponentModel.ListSortDirection? SortDirection { get; set; }

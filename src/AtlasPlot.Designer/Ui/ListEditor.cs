@@ -16,6 +16,8 @@ namespace AtlasPlot.Designer.Ui
         GridLengths,
         /// <summary>The columns of a list, a tree or a grid: header, widths and switches.</summary>
         Columns,
+        /// <summary>The rows of a list of columns: the text and a value per column.</summary>
+        Rows,
     }
 
     /// <summary>
@@ -32,6 +34,7 @@ namespace AtlasPlot.Designer.Ui
         private readonly ComboBox sizeKind;
         private readonly NumericUpDown sizeValue;
         private bool updating;
+        private readonly List<TextBox> cells = new List<TextBox>();   // Rows: a box per column after the first
 
         private ListEditor(ListEditorKind kind, IEnumerable<string> items)
         {
@@ -75,6 +78,46 @@ namespace AtlasPlot.Designer.Ui
             return editor;
         }
 
+        /// <summary>The rows as they are now (<see cref="ListEditorKind.Rows"/>): each its text, then its values.</summary>
+        public List<string[]> Rows { get { return list.Items.Select(i => new[] { i.Text ?? "" }.Concat((string[])i.Tag).ToArray()).ToList(); } }
+
+        /// <summary>
+        /// Shows the editor of the rows of a list of columns (<paramref name="headers"/>: one per column); each row of
+        /// <paramref name="rows"/> is its text then its values. <paramref name="done"/> gets them when it is closed with OK.
+        /// </summary>
+        public static ListEditor ShowRows(Figure figure, string message, string[] headers, IEnumerable<string[]> rows, Action<List<string[]>> done)
+        {
+            var editor = new ListEditor(ListEditorKind.Rows, new string[0]);
+            int extra = Math.Max(0, headers.Length - 1);
+            foreach (string[] r in rows)
+                editor.list.Items.Add(new ListBoxItem(r.Length > 0 ? r[0] : "", r.Skip(1).Take(extra).ToArray()) { Tag = Enumerable.Range(1, extra).Select(k => k < r.Length ? r[k] ?? "" : "").ToArray() });
+            editor.list.Columns.AddRange(headers.Select((h, k) => new DataGridColumn(h, k == 0 ? 0 : 90)));
+            for (int k = 1; k < headers.Length; k++)
+            {
+                int column = k - 1;
+                var box = new TextBox { Label = headers[k], PlaceholderText = headers[k] };
+                box.TextChanged += (s, e) => editor.CellChanged(column, box.Text);
+                editor.cells.Add(box);
+                editor.view.CellsPanel.Children.Add(box);
+            }
+            editor.Build("Items", message, l => done(editor.Rows));
+            editor.text.PlaceholderText = headers.Length > 0 ? headers[0] : "Text of the item";
+            editor.text.Label = headers.Length > 0 ? headers[0] : null;
+            editor.Dialog.Show(figure);
+            if (editor.list.Items.Count > 0) editor.list.Select(editor.list.Items[0]);
+            return editor;
+        }
+
+        // a value of the selected row typed
+        private void CellChanged(int column, string value)
+        {
+            if (updating || Selected == null) return;
+            var values = (string[])Selected.Tag;
+            values[column] = value ?? "";
+            Selected.Values = values.ToArray();
+            list.Invalidate();
+        }
+
         /// <summary>The items as they are now.</summary>
         public List<string> Items { get { return list.Items.Select(i => i.Text ?? "").ToList(); } }
 
@@ -103,6 +146,7 @@ namespace AtlasPlot.Designer.Ui
             text.IsVisible = kind != ListEditorKind.GridLengths;
             view.SizeRow.IsVisible = kind == ListEditorKind.GridLengths;
             view.ColumnPanel.IsVisible = kind == ListEditorKind.Columns;
+            view.CellsPanel.IsVisible = kind == ListEditorKind.Rows;
             Dialog = new Dialog(title, message, "OK", "Cancel") { PreferredWidth = 480, Content = view };
             Dialog.Closed += (s, e) => { if (Dialog.Result == "OK") done(Items); };
             ShowSelected();
@@ -113,6 +157,11 @@ namespace AtlasPlot.Designer.Ui
             int n = list.Items.Count + 1;
             var item = new ListBoxItem(kind == ListEditorKind.Texts ? "Item " + n : kind == ListEditorKind.Columns ? "Column " + n : "*");
             if (kind == ListEditorKind.Columns) item.Tag = new ColumnSpec { Header = item.Text, Width = 100 };
+            if (kind == ListEditorKind.Rows)
+            {
+                item.Text = "Item " + n;
+                item.Tag = new string[cells.Count].Select(x => "").ToArray();
+            }
             int at = Selected != null ? list.Items.IndexOf(Selected) + 1 : list.Items.Count;
             list.Items.Insert(at, item);
             list.Select(item);
@@ -154,8 +203,16 @@ namespace AtlasPlot.Designer.Ui
                 sizeKind.IsEnabled = item != null;
                 sizeValue.IsEnabled = item != null;
                 foreach (Control c in new Control[] { view.ColumnWidth, view.ColumnMinWidth, view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible }) c.IsEnabled = item != null;
+                foreach (TextBox c in cells) c.IsEnabled = item != null;
                 if (item == null) { text.Text = ""; return; }
                 if (kind == ListEditorKind.Texts) { text.Text = item.Text ?? ""; return; }
+                if (kind == ListEditorKind.Rows)
+                {
+                    text.Text = item.Text ?? "";
+                    var values = (string[])item.Tag;
+                    for (int k = 0; k < cells.Count; k++) cells[k].Text = k < values.Length ? values[k] : "";
+                    return;
+                }
                 if (kind == ListEditorKind.Columns)
                 {
                     var c = (ColumnSpec)item.Tag;
@@ -218,6 +275,9 @@ namespace AtlasPlot.Designer.Ui
             view.Resizable.IsChecked = resizable;
             view.ColumnVisible.IsChecked = visible;
         }
+
+        /// <summary>For the self-test: a value of the selected row typed (0: the column after the first).</summary>
+        public void TypeCell(int column, string value) { cells[column].Text = value; }
 
         /// <summary>For the self-test: the item at <paramref name="index"/> selected, as a click does.</summary>
         public void SelectAt(int index) { if (index >= 0 && index < list.Items.Count) list.Select(list.Items[index]); }

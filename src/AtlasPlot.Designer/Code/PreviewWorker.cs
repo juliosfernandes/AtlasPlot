@@ -373,6 +373,9 @@ namespace AtlasPlot.Designer.Code
                 if (row != typeof(ListBoxItem) && row != typeof(ViewItem)) row = typeof(ListBoxItem);
                 names.Added.Clear();
                 var d = new ItemsDescription { Kind = "ViewItems", Texts = rows.Select(r => r.Text ?? "").ToArray(), ItemTypeCode = names.NameOf(row) };
+                d.Values = rows.Select(r => r.Values.Select(v => v ?? "").ToArray()).ToArray();
+                List<DataGridColumn> columns = ((ItemsControl)live).Columns;
+                if (columns.Count >= 2) d.Headers = columns.Select(c => c.Header ?? "").ToArray();
                 names.Added.Clear();
                 return d;
             }

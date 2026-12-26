@@ -179,5 +179,135 @@ namespace AtlasPlot.Tests
             Assert.Equal(150, list.Columns[0].Width);
             Assert.True(list.Columns.All(c => c.IsVisible && c.DisplayIndex == -1 && c.SortDirection == null));
         }
+
+        private static ListBox People(Figure figure)
+        {
+            var list = new ListBox();
+            list.Columns.Add(new DataGridColumn("Name", 150));
+            list.Columns.Add(new DataGridColumn("Team", 90));
+            list.Columns.Add(new DataGridColumn("Age", 80, alignRight: true));
+            list.Add("Ana", "B", "31");
+            list.Add("Bia", "A", "40");
+            list.Add("Caio", "B", "25");
+            list.Add("Davi", "A", "22");
+            figure.Add(list, new PixelPlacement(new ScottPlot.PixelRect(0, 480, 280, 0)));
+            Draw(figure);
+            return list;
+        }
+
+        private static void ShiftClick(Figure figure, Pixel at)
+        {
+            figure.Input.Process(new KeyDown(AtlasPlot.Interactivity.Key.Shift));
+            Click(figure, at);
+            figure.Input.Process(new KeyUp(AtlasPlot.Interactivity.Key.Shift));
+        }
+
+        [Fact]
+        public void ShiftClickSortsByASecondColumn()
+        {
+            var figure = new Figure();
+            ListBox list = People(figure);
+            ViewItem first = list.Items[0];
+            var team = new Pixel(list.CellRect(first, 1).Left + 20, HeaderY(list));
+            var age = new Pixel(list.CellRect(first, 2).Left + 20, HeaderY(list));
+            Click(figure, team);
+            System.Threading.Thread.Sleep(500);
+            ShiftClick(figure, age);
+            Assert.Equal(new[] { list.Columns[1], list.Columns[2] }, list.SortColumns);
+            Assert.Equal(new[] { "Davi", "Bia", "Caio", "Ana" }, Shown(list));   // by team, then by age
+
+            System.Threading.Thread.Sleep(500);
+            ShiftClick(figure, new Pixel(list.CellRect(first, 2).Left + 20, HeaderY(list)));   // the second one turns descending
+            Assert.Equal(new[] { "Bia", "Davi", "Ana", "Caio" }, Shown(list));
+
+            System.Threading.Thread.Sleep(500);
+            Click(figure, new Pixel(list.CellRect(first, 2).Left + 20, HeaderY(list)));         // a click alone: only that one
+            Assert.Equal(new[] { list.Columns[2] }, list.SortColumns);
+            Assert.Null(list.Columns[1].SortDirection);
+            Assert.Equal(new[] { "Davi", "Caio", "Ana", "Bia" }, Shown(list));
+        }
+
+        [Fact]
+        public void FilterTextShowsTheMatchingRowsAndKeepsItems()
+        {
+            var figure = new Figure();
+            ListBox list = People(figure);
+            list.FilterText = "a";
+            Draw(figure);
+            Assert.Equal(new[] { "Ana", "Bia", "Caio", "Davi" }, Shown(list));   // every name has an a
+            list.FilterText = "B";
+            Draw(figure);
+            Assert.Equal(new[] { "Ana", "Bia", "Caio" }, Shown(list));           // Bia, and the team B
+            list.Filter = item => item.Values[1] == "22";
+            Draw(figure);
+            Assert.Equal(new[] { "Davi" }, Shown(list));
+            Assert.Null(list.FilterText);
+            list.FilterText = "";
+            Draw(figure);
+            Assert.Equal(4, Shown(list).Length);
+            Assert.Equal(4, list.Items.Count);
+        }
+
+        [Fact]
+        public void FilteredTreeOpensThePathToAMatch()
+        {
+            var figure = new Figure();
+            var tree = new TreeView();
+            tree.Columns.Add(new DataGridColumn("Name", 200));
+            ViewItem src = tree.Add("src"), docs = tree.Add("docs");
+            ViewItem controls = src.Add("Controls");
+            controls.Add("ListBox.cs");
+            controls.Add("Button.cs");
+            docs.Add("list.md");
+            figure.Add(tree, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 280, 0)));
+            Draw(figure);
+            Assert.Equal(new[] { "src", "docs" }, Shown(tree));
+
+            tree.FilterText = "button";
+            Draw(figure);
+            Assert.Equal(new[] { "src", "Controls", "Button.cs" }, Shown(tree));
+            Assert.False(src.IsExpanded);   // opened only while filtered
+
+            tree.FilterText = "controls";   // a node that matches: its children as usual (closed)
+            Draw(figure);
+            Assert.Equal(new[] { "src", "Controls" }, Shown(tree));
+            tree.FilterText = null;
+            Draw(figure);
+            Assert.Equal(new[] { "src", "docs" }, Shown(tree));
+        }
+
+        [Fact]
+        public void LayoutIsSavedAndRestoredByHeader()
+        {
+            var figure = new Figure();
+            ListBox list = People(figure);
+            int changed = 0;
+            list.ColumnLayoutChanged += (s, e) => changed++;
+            list.Columns[0].Width = 120;
+            list.Columns[2].DisplayIndex = 1;
+            list.Columns[1].IsVisible = false;
+            list.SortBy(list.Columns[2], ListSortDirection.Descending);
+            list.SortBy(list.Columns[0], ListSortDirection.Ascending, true);
+            string saved = list.SaveColumnLayout();
+
+            var figure2 = new Figure();
+            ListBox other = People(figure2);
+            other.Columns.Insert(1, new DataGridColumn("New", 50));   // a column added since: kept as it is
+            Assert.True(other.RestoreColumnLayout(saved));
+            Draw(figure2);
+            Assert.Equal(120, other.Columns[0].Width);
+            Assert.False(other.Columns[2].IsVisible);
+            Assert.Equal(1, other.Columns[3].DisplayIndex);
+            Assert.True(other.Columns[1].IsVisible);
+            Assert.Equal(new[] { other.Columns[3], other.Columns[0] }, other.SortColumns);
+            Assert.Equal(ListSortDirection.Descending, other.Columns[3].SortDirection);
+            Assert.Equal(saved.Replace(";", ""), other.SaveColumnLayout().Replace("New:50:-1:1:;", "").Replace(";", ""));
+
+            Assert.False(other.RestoreColumnLayout("nonsense"));
+            Assert.Equal(120, other.Columns[0].Width);
+
+            Click(figure, new Pixel(list.CellRect(list.Items[0], 0).Left + 20, HeaderY(list)));
+            Assert.Equal(1, changed);   // a click on a header changed the sort
+        }
     }
 }

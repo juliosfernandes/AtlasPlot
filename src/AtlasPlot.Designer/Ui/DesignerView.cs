@@ -206,7 +206,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 DesignNode n = session.Selected;
                 if (n == null) return;
-                inspector.EditItems(items, !session.ItemsAreTexts(n), list => Run(() => session.SetItems(n, items, list)));
+                EditItems(n, items);
             };
             inspector.IconRequested = p => { if (session.Selected != null) ShowIconPicker(session.Selected, p.Name); };
             inspector.Problem = Say;
@@ -483,6 +483,17 @@ namespace AtlasPlot.Designer.Ui
 
         private void darkPage_Click(object sender, EventArgs e) { SetDark(true); }
 
+        private void bothPages_Click(object sender, EventArgs e) { SetBothThemes(!session.BothThemes); }
+
+        /// <summary>The page in the other theme too, beside the one edited (read only), or not.</summary>
+        public void SetBothThemes(bool both)
+        {
+            session.BothThemes = both;
+            if (bothPages != null) { bothPages.IsChecked = both; Ribbon.Invalidate(); }
+            if (session.Doc != null) session.Rebuild();
+            canvas.InvalidateLayout();
+        }
+
         private void libraryItem_Click(object sender, EventArgs e) { ChooseIconZip(); }
 
         private void iconFolderItem_Click(object sender, EventArgs e) { ChooseIconFolder(); }
@@ -635,6 +646,20 @@ namespace AtlasPlot.Designer.Ui
                 if (r.Width > 0 && p.X >= r.Left && p.X <= r.Right && p.Y >= r.Top && p.Y <= r.Bottom) return n;
             }
             return null;
+        }
+
+        /// <summary>
+        /// The editor of the items of a list: their texts, or for a list of columns a row each with a value per column;
+        /// OK writes them.
+        /// </summary>
+        public ListEditor EditItems(DesignNode node, ItemsDescription items)
+        {
+            if (Figure == null || node == null || items == null) return null;
+            if (items.Kind != "ViewItems" || items.Headers == null)
+                return inspector.EditItems(items, !session.ItemsAreTexts(node), list => Run(() => session.SetItems(session.Doc.Find(node.Field) ?? node, items, list)));
+            string message = session.ItemsAreTexts(node) ? null : "These items are written with more than their texts: on OK they are written again as texts alone.";
+            var rows = items.Texts.Select((t, i) => new[] { t }.Concat(i < items.Values.Length ? items.Values[i] : new string[0]).ToArray());
+            return ListEditor.ShowRows(Figure, message, items.Headers, rows, list => Run(() => session.SetRows(session.Doc.Find(node.Field) ?? node, items, list)));
         }
 
         /// <summary>
@@ -954,9 +979,17 @@ namespace AtlasPlot.Designer.Ui
             if (n == session.Selected && session.Last.Items != null)
             {
                 ItemsDescription list = session.Last.Items;
-                items.Add(new MenuItem("Edit items…", () => inspector.EditItems(list, !session.ItemsAreTexts(n), texts => Run(() => session.SetItems(n, list, texts)))));
+                items.Add(new MenuItem("Edit items…", () => EditItems(n, list)));
             }
             if (DesignSession.HasColumns(n)) items.Add(new MenuItem("Edit columns…", () => EditColumns(n)));
+            // its events: the usual ones first, those handled checked; a click writes the handler or goes to it
+            if (n == session.Selected && session.Last.Events.Length > 0)
+            {
+                List<MenuItem> events = EventsOf(n).Select(e => new MenuItem(e, () => GoToEvent(n, e)) { IsChecked = n.Events.Any(x => x.Name == e) }).ToList();
+                events.Add(MenuItem.Separator());
+                events.Add(new MenuItem("All events…", () => ShowPage(true)));
+                items.Add(MenuItem.Submenu("Events", events.ToArray()));
+            }
             if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
             // the data of the view: its type, and the bindings of the controls to its properties
             if (isView)
@@ -1447,6 +1480,29 @@ namespace AtlasPlot.Designer.Ui
             if (updating || n == null || nameBox.Text == n.Field) return;
             try { session.Rename(n, nameBox.Text); Say(session.Status); }
             catch (Exception e) { Say(LiveTree.Message(e)); nameBox.Text = n.Field; }
+        }
+
+        // the events offered in the tasks: those handled, then the usual ones the control has, at most eight
+        private static readonly string[] UsualEvents =
+        {
+            "Click", "ValueChanged", "TextChanged", "SelectionChanged", "IsCheckedChanged", "ItemActivated", "ItemChecked",
+            "Sorting", "ColumnLayoutChanged", "CellEditEnded", "ColorChanged", "ButtonClicked", "SelectedTabChanged", "ExpandedChanged",
+            "GotFocus", "LostFocus", "KeyDown", "PointerPressed",
+        };
+
+        private IEnumerable<string> EventsOf(DesignNode n)
+        {
+            string[] has = session.Last.Events.Select(e => e.Name).ToArray();
+            return n.Events.Select(e => e.Name).Where(has.Contains).Concat(UsualEvents.Where(has.Contains)).Distinct().Take(8);
+        }
+
+        /// <summary>The handler of an event of a node: written in the code-behind if it has none, then shown there.</summary>
+        public void GoToEvent(DesignNode n, string eventName)
+        {
+            if (n == null) return;
+            ShowPage(true);
+            if (n.Events.Any(x => x.Name == eventName)) { session.GoToHandler(n, eventName); Say(session.Status); return; }
+            Run(() => session.SetHandler(n, eventName, DesignSession.HandlerName(n, eventName)));
         }
 
         private void GoToMainEvent(DesignNode n)

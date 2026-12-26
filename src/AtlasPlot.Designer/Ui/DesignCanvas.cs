@@ -46,6 +46,9 @@ namespace AtlasPlot.Designer.Ui
         private readonly Layer layer;
         private SKImage picture;           // the page the preview drew
         private PreviewResult pictureOf;   // the result it comes from
+        private SKImage otherPicture;      // the page in the other theme, beside it (BothThemes)
+        private PreviewResult otherOf;
+        private PixelRect otherPage;       // where it is drawn (empty: not shown)
         private PixelRect page;            // where the page is, in the canvas's pixels
 
         /// <summary>A canvas of the views of <paramref name="session"/>.</summary>
@@ -226,9 +229,37 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Something that went wrong, for the status bar.</summary>
         public event EventHandler<string> Problem;
 
+        // the pixels of a preview as an image
+        private static SKImage ImageOf(PreviewResult r)
+        {
+            if (r == null || r.Pixels == null || r.PixelWidth <= 0) return null;
+            var info = new SKImageInfo(r.PixelWidth, r.PixelHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+            System.Runtime.InteropServices.GCHandle pin = System.Runtime.InteropServices.GCHandle.Alloc(r.Pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try { return SKImage.FromPixelCopy(info, pin.AddrOfPinnedObject(), info.RowBytes); }
+            finally { pin.Free(); }
+        }
+
+        /// <summary>Lays the canvas out again (the pages moved: one more beside, or one less).</summary>
+        public void InvalidateLayout()
+        {
+            Figure figure = Figure;
+            if (figure != null) figure.Invalidate();   // a frame that draws everything lays it out again
+        }
+
+        /// <summary>Where the page in the other theme is drawn, beside the page edited (empty when it is not shown).</summary>
+        public PixelRect OtherPage { get { return otherPage; } }
+
         /// <summary>Shows the page the preview drew last.</summary>
         public void Refresh()
         {
+            if (!ReferenceEquals(session.OtherTheme, otherOf))
+            {
+                otherOf = session.OtherTheme;
+                SKImage was = otherPicture;
+                otherPicture = ImageOf(otherOf);
+                if (was != null) was.Dispose();
+                InvalidateLayout();
+            }
             PreviewResult last = session.Last;
             if (!ReferenceEquals(last, pictureOf))
             {
@@ -267,11 +298,14 @@ namespace AtlasPlot.Designer.Ui
         {
             float w = session.PageWidth, h = session.PageHeight;
             const float Gap = 24;
-            float fit = Math.Min(1, Math.Min((rect.Width - 2 * Gap) / w, (rect.Height - 2 * Gap) / h));
+            bool both = session.BothThemes && session.OtherTheme != null;
+            float across = both ? 2 * w + Gap : w;   // the two pages side by side
+            float fit = Math.Min(1, Math.Min((rect.Width - 2 * Gap) / across, (rect.Height - 2 * Gap) / h));
             Scale = Zoom > 0 ? Zoom : Math.Max(0.1f, fit);
             float pw = w * Scale, ph = h * Scale;
-            float left = rect.Left + Math.Max(Gap, (rect.Width - pw) / 2), top = rect.Top + Math.Max(Gap, (rect.Height - ph) / 2);
+            float left = rect.Left + Math.Max(Gap, (rect.Width - (both ? 2 * pw + Gap * Scale : pw)) / 2), top = rect.Top + Math.Max(Gap, (rect.Height - ph) / 2);
             page = Room((float)Math.Round(left), (float)Math.Round(top), pw, ph);
+            otherPage = both ? new PixelRect(page.Right + Gap * Scale, page.Right + Gap * Scale + pw, page.Bottom, page.Top) : default(PixelRect);
             place(layer, rect);
             if (edited != null)
             {
@@ -791,6 +825,19 @@ namespace AtlasPlot.Designer.Ui
             // the page's shadow, and the page the preview drew (scaled until it is drawn again at this scale)
             using (var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 40), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6), IsAntialias = true })
                 canvas.DrawRect(new SKRect(page.Left, page.Top + 2, page.Right, page.Bottom + 3), shadow);
+            if (otherPicture != null && otherPage.Width > 0)
+            {
+                // the page in the other theme: to be seen, not edited
+                var o = new SKRect(otherPage.Left, otherPage.Top, otherPage.Right, otherPage.Bottom);
+                using (var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 40), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6), IsAntialias = true })
+                    canvas.DrawRect(new SKRect(o.Left, o.Top + 2, o.Right, o.Bottom + 3), shadow);
+                using (var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium }) canvas.DrawImage(otherPicture, o, paint);
+                using (var font = new SKPaint { TextSize = 11, IsAntialias = true, Color = new SKColor(150, 150, 150) })
+                {
+                    canvas.DrawText(session.DarkPage ? "Light" : "Dark", o.Left, o.Top - 6, font);
+                    canvas.DrawText(session.DarkPage ? "Dark" : "Light", page.Left, page.Top - 6, font);
+                }
+            }
             var dest = new SKRect(page.Left, page.Top, page.Right, page.Bottom);
             if (picture != null)
                 using (var paint = new SKPaint { FilterQuality = Math.Abs(pictureOf.Scale - Scale) < 0.005f ? SKFilterQuality.None : SKFilterQuality.Medium })

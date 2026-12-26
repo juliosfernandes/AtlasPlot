@@ -331,6 +331,15 @@ namespace AtlasPlot.Designer.Code
 
         #region Preview
 
+        /// <summary>
+        /// True: each preview also draws the page in the other theme (<see cref="OtherTheme"/>), to be seen beside the
+        /// page edited; it takes about twice the time.
+        /// </summary>
+        public bool BothThemes { get; set; }
+
+        /// <summary>The page drawn in the theme that is not <see cref="DarkPage"/>, while <see cref="BothThemes"/>; else null.</summary>
+        public PreviewResult OtherTheme { get; private set; }
+
         /// <summary>Makes the live controls again and tells the views.</summary>
         public void Rebuild()
         {
@@ -352,6 +361,17 @@ namespace AtlasPlot.Designer.Code
                 Scale = Scale,
                 Dark = DarkPage,
                 Selected = selected != null ? selected.Field : null,
+                ShownTabs = shownTabs.Where(f => Doc.Find(f) != null).ToArray(),
+            });
+            // the other theme too, to be seen beside it
+            OtherTheme = !BothThemes ? null : Host.Render(new PreviewRequest
+            {
+                DesignerText = DesignerFile.Write(Doc),
+                DesignerPath = FilePath,
+                Width = PageWidth,
+                Height = PageHeight,
+                Scale = Scale,
+                Dark = !DarkPage,
                 ShownTabs = shownTabs.Where(f => Doc.Find(f) != null).ToArray(),
             });
             viewStamps = Stamps(Last.ViewFiles);
@@ -1073,7 +1093,7 @@ namespace AtlasPlot.Designer.Code
             var simple = new[]
             {
                 new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*" + text + @"\s*\)$"),
-                new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*new\s+[\w.]*ListBoxItem\(\s*" + text + @"\s*\)\s*\)$"),
+                new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*new\s+[\w.]*ListBoxItem\(\s*" + text + @"(\s*,\s*" + text + @")*\s*\)\s*\)$"),
                 new System.Text.RegularExpressions.Regex(@"\.Items\.AddRange\(\s*new\s*(string)?\[\]\s*\{\s*(" + text + @"\s*,?\s*)*\}\s*\)$"),
                 new System.Text.RegularExpressions.Regex(@"\.Items\.Clear\(\s*\)$"),
             };
@@ -1087,7 +1107,17 @@ namespace AtlasPlot.Designer.Code
         /// </summary>
         public void SetItems(DesignNode node, ItemsDescription items, IList<string> texts)
         {
+            SetRows(node, items, texts.Select(t => new[] { t }).ToList());
+        }
+
+        /// <summary>
+        /// Writes the rows of a list of columns: each its text and its values in the columns after the first
+        /// (<c>Items.Add(new ListBoxItem("a", "1", "m"))</c>, empty values at the end left out), as <see cref="SetItems"/> does.
+        /// </summary>
+        public void SetRows(DesignNode node, ItemsDescription items, IList<string[]> rows)
+        {
             if (node == null || items == null) return;
+            List<string> texts = rows.Select(r => r.Length > 0 ? r[0] ?? "" : "").ToList();
             var statement = ItemsStatement(node.Field);
             Edit(node.Field + ": " + texts.Count + (texts.Count == 1 ? " item" : " items"), () =>
             {
@@ -1106,7 +1136,13 @@ namespace AtlasPlot.Designer.Code
                 if (items.Kind == "Strings" && texts.Count > 0)
                     made.Add("this." + node.Field + ".Items.AddRange(new[] { " + string.Join(", ", texts.Select(CSharpText.Quote)) + " })");
                 else if (items.Kind == "ViewItems")
-                    foreach (string t in texts) made.Add("this." + node.Field + ".Items.Add(new " + (items.ItemTypeCode ?? "ListBoxItem") + "(" + CSharpText.Quote(t) + "))");
+                    foreach (string[] r in rows)
+                    {
+                        List<string> cells = r.Select(c => c ?? "").ToList();
+                        if (cells.Count == 0) cells.Add("");
+                        while (cells.Count > 1 && cells[cells.Count - 1].Length == 0) cells.RemoveAt(cells.Count - 1);
+                        made.Add("this." + node.Field + ".Items.Add(new " + (items.ItemTypeCode ?? "ListBoxItem") + "(" + string.Join(", ", cells.Select(CSharpText.Quote)) + "))");
+                    }
                 if (made.Count == 0) return;
                 // where they were; else before what picks an item (SelectedIndex), else at the end
                 if (at == int.MaxValue)

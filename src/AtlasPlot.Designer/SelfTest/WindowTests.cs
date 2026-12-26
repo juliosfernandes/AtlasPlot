@@ -242,6 +242,15 @@ namespace AtlasPlot.Designer.SelfTest
             columnsEditor.Dialog.Close("OK");
             Check(edited != null && edited.Count == 2 && edited[0].Header == "Size" && edited[0].Width == 80 && edited[0].MinWidth == 40 && edited[0].AlignRight && edited[0].IsReadOnly && !edited[0].CanUserResize && !edited[0].IsVisible
                 && edited[1].Header == "Name" && edited[1].Width == 150, "the editor of columns: one added, set, moved up");
+            List<string[]> rowsEdited = null;
+            ListEditor rowsEditor = ListEditor.ShowRows(figure, null, new[] { "Name", "Value", "Unit" }, new[] { new[] { "Speed", "4" } }, l => rowsEdited = l);
+            rowsEditor.TypeCell(1, "m/s");
+            rowsEditor.Press("Add");
+            rowsEditor.Type("Height");
+            rowsEditor.TypeCell(0, "12");
+            rowsEditor.Dialog.Close("OK");
+            Check(rowsEdited != null && rowsEdited.Count == 2 && rowsEdited[0].SequenceEqual(new[] { "Speed", "4", "m/s" }) && rowsEdited[1].SequenceEqual(new[] { "Height", "12", "" }),
+                "the editor of rows: a value typed, a row added: " + (rowsEdited == null ? "not closed" : string.Join(" | ", rowsEdited.Select(row => string.Join(",", row)))));
 
             // copied through the clipboard of Windows, pasted after it in its stack, then undone
             s.Selected = button;
@@ -438,6 +447,9 @@ namespace AtlasPlot.Designer.SelfTest
             figure.Input.Process(new LeftMouseUp(new Pixel(grabLocked.X + 40, grabLocked.Y + 40)));
             Check(s.Doc.Find("go").GetAttached("Left") == leftLocked && s.Selected == s.Doc.Find("go"), "locked: a drag does not move it, it is still selected");
             Check(view.MenuOf(s.Doc.Find("go"), true).Any(i => i.Header == "Unlock"), "the menu unlocks it");
+            s.Selected = s.Doc.Find("go");
+            MenuItem eventsTask = view.MenuOf(s.Doc.Find("go"), false).FirstOrDefault(i => i.Header == "Events");
+            Check(eventsTask != null && eventsTask.Items.Count > 2 && eventsTask.Items[0].Header == "Click", "the tasks list the events, Click first: " + (eventsTask == null ? "none" : string.Join(", ", eventsTask.Items.Select(i => i.Header))));
             s.SetLocked(new[] { s.Doc.Find("go") }, false);
             layout();
 

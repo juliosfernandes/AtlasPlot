@@ -942,6 +942,11 @@ namespace Demo
             Check(File.ReadAllText(Path.Combine(folder, "TWindowwitharibbon.Designer.cs")).Contains("this.ribbon.Tabs.Add(this.homeTab);")
                 && File.ReadAllText(Path.Combine(folder, "TDialog.Designer.cs")).Contains("this.okButton.Content = \"OK\";")
                 && File.ReadAllText(Path.Combine(folder, "TStack.Designer.cs")).Contains("this.root = new StackPanel();"), "each has what it says");
+            string window = File.ReadAllText(Path.Combine(folder, "TWindowwithatitlebar.Designer.cs")), dialog = File.ReadAllText(Path.Combine(folder, "TDialogwithatitlebar.Designer.cs"));
+            Check(window.Contains("DockPanel.SetDock(this.titleBar, Dock.Top);") && window.Contains("this.titleBar.Title = \"TWindowwithatitlebar\";") && window.IndexOf("this.root.Children.Add(this.titleBar);", StringComparison.Ordinal) < window.IndexOf("this.root.Children.Add(this.ribbon);", StringComparison.Ordinal)
+                && dialog.Contains("this.titleBar.ShowMaximize = false;") && dialog.Contains("this.body.Children.Add(this.buttons);"), "the templates with a title bar: the bar first, the dialog with only its close button");
+            s.Open(Path.Combine(folder, "TDialogwithatitlebar.Designer.cs"));
+            Check(s.HasTitleBar, "a view of that template has its title bar");
         }
 
         private void GridLengths(string folder)
@@ -1491,6 +1496,14 @@ namespace Demo
             Check(refused, "one title bar is enough");
             s.Undo();
             Check(!s.HasTitleBar && s.Doc.Root.Field == "root", "one undo takes both away");
+            Check(s.OtherTheme == null, "one theme drawn by default");
+            s.BothThemes = true;
+            s.Rebuild();
+            Check(s.OtherTheme != null, "both themes: the other one drawn too");
+            if (WithNativeSkia) Check(s.OtherTheme.Pixels != null && s.Last.Pixels != null && !s.OtherTheme.Pixels.SequenceEqual(s.Last.Pixels), "and it looks different");
+            s.BothThemes = false;
+            s.Rebuild();
+            Check(s.OtherTheme == null, "and not any more");
         }
 
         private void Columns(string folder)
@@ -1560,6 +1573,19 @@ namespace Demo
             s.SetColumns(s.Doc.Find("tree"), new[] { new ColumnSpec { Header = "Node", Width = 120 }, new ColumnSpec { Header = "Size" } });
             written = DesignerFile.Write(s.Doc);
             Check(written.Contains("this.tree.Columns.Add(new DataGridColumn(\"Size\"))"), "columns added to a tree that had none: " + written.Substring(Math.Max(0, written.IndexOf("// tree", StringComparison.Ordinal))));
+            // the rows of a list of columns: a text and a value per column
+            var description = new ItemsDescription { Kind = "ViewItems", ItemTypeCode = "ListBoxItem", Texts = new[] { "one" }, Headers = new[] { "Unit", "Value", "Name" } };
+            s.SetRows(s.Doc.Find("list"), description, new[] { new[] { "two", "m", "2" }, new[] { "three", "", "" }, new[] { "four", "", "4" } });
+            written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this.list.Items.Add(new ListBoxItem(\"two\", \"m\", \"2\"));") && written.Contains("this.list.Items.Add(new ListBoxItem(\"three\"));")
+                && written.Contains("this.list.Items.Add(new ListBoxItem(\"four\", \"\", \"4\"));") && !written.Contains("\"one\""), "rows written with their values, empty ones at the end left out");
+            Check(s.ItemsAreTexts(s.Doc.Find("list")), "rows of texts and values are still texts");
+            if (WithNativeSkia)
+            {
+                s.Selected = s.Doc.Find("list");
+                ItemsDescription seen = s.Last.Items;
+                Check(seen != null && seen.Headers != null && seen.Headers.Length == 3 && seen.Values.Length == 3 && seen.Values[0].SequenceEqual(new[] { "m", "2" }), "the preview gives the headers and the values of the rows");
+            }
             if (WithNativeSkia)
             {
                 s.Selected = s.Doc.Find("list");
