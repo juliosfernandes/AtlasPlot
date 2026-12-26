@@ -350,6 +350,27 @@ The arrow of **New view** lists what a view can start from: an empty grid (the d
 ribbon, a line of status and a grid between, a dialog with OK and Cancel, a form of labels and fields. The template
 chosen last is used again by **New view** and by the tree of the project.
 
+## From Windows Forms
+
+**New view > From Windows Forms** asks for the `.Designer.cs` of a form or a user control of Windows Forms and where the
+new view goes, and makes it:
+
+| Windows Forms | The view |
+|---|---|
+| `Dock` | a `DockPanel`, in the order Windows Forms docks them, the control that fills last |
+| `Location`, `Size`, `Anchor` | a `Canvas`: `Left`, `Top`, `Right`, `Bottom` by the edges it is anchored to; anchored to both, it stretches |
+| `TableLayoutPanel` | a `Grid` of its column and row styles (Percent: `*`, Absolute: pixels, AutoSize: `Auto`), each control in its cell |
+| `SplitContainer` | a `Grid` of its two panels with a `GridSplitter`, its distance kept |
+| `FlowLayoutPanel` | a `StackPanel` |
+| `MenuStrip`, `ToolStripMenuItem` | a `Menu` and its `MenuItem`s |
+| `ToolStrip`, `StatusStrip` | a `StackPanel` of buttons and texts, docked |
+| `Label`, `Button`, `TextBox`, `CheckBox`, `RadioButton`, `ComboBox`, `ListBox`, `NumericUpDown`, `TrackBar`, `ProgressBar`, `DateTimePicker`, `TreeView`, `DataGridView`, `GroupBox`, `Panel` | their equivalents, with their texts (the `&` left out), values, items and tab order |
+
+The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedChanged` → `IsCheckedChanged`,
+`SelectedIndexChanged` → `SelectionChanged`...) get empty methods in the new code-behind, to fill with what the old ones
+do. A list shows what was not taken as it was: a control with no equivalent (a text marks its place), a property, an
+event, the form's own events and title.
+
 ## Ribbons and menus
 
 A `Ribbon` and a `Menu` are dropped from the group **Ribbon and menus** of the toolbox, with their parts: `RibbonTab`,

@@ -105,6 +105,23 @@ namespace AtlasPlot.Designer.SelfTest
             return true;
         }
 
+        // a form of Windows Forms imported: a view made and opened, its handlers in the new code-behind, drawn
+        private static void ImportedForm(DesignerView view, Action layout, string folder)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+            string source = Path.Combine(folder, "Form1.Designer.cs");
+            File.WriteAllText(source, CodeTests.WinFormsSample());
+            Check(view.ImportWinForms(source, Path.Combine(folder, "LegacyView.cs")), "a form of Windows Forms imported");
+            DesignSession s = view.Session;
+            layout();
+            string behind = File.ReadAllText(Path.Combine(folder, "LegacyView.cs"));
+            Check(s.Doc.ClassName == "LegacyView" && !s.IsDirty && behind.Contains("void runButton_Click(") && behind.Contains("void methodBox_SelectedIndexChanged(") && File.ReadAllText(s.FilePath).Contains("this.runButton.Click += this.runButton_Click;"),
+                "opened, its handlers written in the new code-behind, saved");
+            Check(s.Last.Error == null && s.Doc.Nodes.All(n => n.Problems.Count == 0), "drawn with nothing wrong: " + s.Last.Error + " " + string.Join("; ", s.Doc.Nodes.SelectMany(n => n.Problems)));
+            Check(view.LastImportReport.Any(x => x.Contains("WebBrowser")), "the report lists what has no equivalent");
+        }
+
         public static int Run(string report, string screenshot)
         {
             string root = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest");
@@ -529,6 +546,10 @@ namespace AtlasPlot.Designer.SelfTest
             layout();
             Check(Invoke(view, figure, view.Canvas.TaskArrowRect(), "Add row") && (s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto,Auto\""), "the tasks of a grid: Add row: " + s.Doc.Root.Get("RowDefinitions"));
             s.Save();
+
+            ImportedForm(view, layout, Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "winforms"));
+            if (view.OpenMenu != null && view.OpenMenu.IsOpen) view.OpenMenu.Close();
+            foreach (Dialog popup in figure.Elements.OfType<Dialog>().ToList()) popup.Close();   // the report of the import
 
             // a ribbon: the "+" adds a tab, the arrow of a group adds buttons, a right click deletes
             string shell = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "ribbons", "ShellView.Designer.cs");
