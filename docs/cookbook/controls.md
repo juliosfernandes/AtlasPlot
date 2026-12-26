@@ -34,6 +34,8 @@ Recipes on this page:
 - [Resize the columns](#controls-resize-columns)
 - [Sort and reorder the columns](#controls-sort-and-reorder-columns)
 - [The menu of the columns](#controls-column-menu)
+- [Search and sort by several columns](#controls-search-and-sort-columns)
+- [Keep the columns as the user left them](#controls-keep-column-layout)
 - [Choices: segmented, combo box, radio](#controls-choices)
 - [Tooltips, a range and a number](#controls-tooltips-range-number)
 - [Tabs in a panel](#controls-panel-tabs)
@@ -1099,6 +1101,74 @@ figure.Add(list, new FigureRect(0.05, 0.05, 0.9, 0.45));
 var input = figure.Input;
 Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 Simulate.Click(input, new Pixel(list.LastRect.Right - 12, list.LastRect.Top + 12));
+```
+
+<a id="controls-search-and-sort-columns"></a>
+
+## Search and sort by several columns
+
+FilterText shows only the rows with a cell that contains the text typed (the case ignored): a search box is one line, search.TextChanged += (s, e) => list.FilterText = search.Text. Filter takes a test of your own (RefreshFilter applies it again after what it looks at changed); in a tree the nodes above a match open while filtered, their IsExpanded kept. A Shift+click on a header sorts by its column after those that sort already, and a small number beside each arrow says in what order (SortColumns; SortBy(column, direction, keepOthers) from code). Items is never changed. Here the search is \"e\", the rows are sorted by team, then by age, descending.
+
+<img src="../images/cookbook/controls-search-and-sort-columns.png" alt="Search and sort by several columns">
+
+<sub>[PNG](../images/cookbook/controls-search-and-sort-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SearchAndSortColumns`</sub>
+
+```cs
+var search = new TextBox { PlaceholderText = "Search", Text = "e" };
+figure.Add(search, new FigureRect(0.05, 0.04, 0.4, 0.08));
+var list = new ListBox();
+list.Columns.Add(new DataGridColumn("Name", 170));
+list.Columns.Add(new DataGridColumn("Team", 120));
+list.Columns.Add(new DataGridColumn("Age", 80, alignRight: true));
+list.Add("Helena", "Solvers", "41");
+list.Add("Rafael", "Meshes", "29");
+list.Add("Bruno", "Solvers", "35");
+list.Add("Camila", "Meshes", "33");
+list.Add("Otávio", "Plots", "52");
+list.Add("Teresa", "Solvers", "27");
+list.Add("Luís", "Plots", "38");
+figure.Add(list, new FigureRect(0.05, 0.15, 0.9, 0.55));
+search.TextChanged += (sender, e) => list.FilterText = search.Text;
+list.FilterText = search.Text;
+list.SortBy(list.Columns[1], System.ComponentModel.ListSortDirection.Ascending);
+list.SortBy(list.Columns[2], System.ComponentModel.ListSortDirection.Descending, true);
+Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+```
+
+<a id="controls-keep-column-layout"></a>
+
+## Keep the columns as the user left them
+
+SaveColumnLayout writes the widths, the order, the columns shown and the sort as one line of text, and RestoreColumnLayout puts them back, each column found by its header (columns added since keep what they have). ColumnLayoutChanged tells when the user changed any of them: the place to write the line into the settings of the application. Here the line saved from the list on the left (Value moved first after Name, Unit hidden, sorted by value) was restored in the list on the right, which has a column more.
+
+<img src="../images/cookbook/controls-keep-column-layout.png" alt="Keep the columns as the user left them">
+
+<sub>[PNG](../images/cookbook/controls-keep-column-layout.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.KeepColumnLayout`</sub>
+
+```cs
+Func<ListBox> make = () =>
+{
+    var l = new ListBox();
+    l.Columns.Add(new DataGridColumn("Quantity", 140));
+    l.Columns.Add(new DataGridColumn("Unit", 60));
+    l.Columns.Add(new DataGridColumn("Value", 70, alignRight: true));
+    l.Add("Temperature", "°C", "21.4");
+    l.Add("Humidity", "%", "63");
+    l.Add("Pressure", "hPa", "1013");
+    return l;
+};
+ListBox left = make();
+left.Columns[2].DisplayIndex = 1;
+left.Columns[1].IsVisible = false;
+left.SortBy(left.Columns[2], System.ComponentModel.ListSortDirection.Descending);
+string saved = left.SaveColumnLayout();   // e.g. kept in Properties.Settings.Default.Columns
+figure.Add(left, new FigureRect(0.03, 0.05, 0.45, 0.45));
+
+ListBox right = make();
+right.Columns.Add(new DataGridColumn("Source", 0));
+right.RestoreColumnLayout(saved);
+figure.Add(right, new FigureRect(0.52, 0.05, 0.45, 0.45));
+figure.Add(new TextBlock(saved) { FontSize = 11 }, new FigureRect(0.03, 0.55, 0.94, 0.08));
 ```
 
 <a id="controls-choices"></a>
