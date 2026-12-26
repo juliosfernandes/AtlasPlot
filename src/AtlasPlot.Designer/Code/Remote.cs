@@ -80,6 +80,15 @@ namespace AtlasPlot.Designer.Code
         /// <summary>For a grid, the length each column and row asks for, as written: "Auto", "*", "2*", "120".</summary>
         public string[] GridColumnLengths, GridRowLengths;
 
+        /// <summary>
+        /// For a list, a tree or a grid with columns: the left and right of each column's header, in the order of Columns
+        /// ([left0, right0, left1, right1...]; NaN for a hidden one), in pixels of the view; null for other nodes.
+        /// </summary>
+        public float[] ColumnHeaders;
+
+        /// <summary>The top and bottom of the header of <see cref="ColumnHeaders"/>.</summary>
+        public float HeaderTop, HeaderBottom;
+
         /// <summary>What went wrong making it.</summary>
         public string[] Problems = new string[0];
     }

@@ -16,6 +16,15 @@ namespace AtlasPlot.Designer.Ui
         private Button removeButton;
         private Button upButton;
         private Button downButton;
+        private StackPanel columnPanel;
+        private StackPanel columnSizes;
+        private NumericUpDown columnWidth;
+        private NumericUpDown columnMinWidth;
+        private StackPanel columnFlags;
+        private CheckBox alignRight;
+        private CheckBox readOnly;
+        private CheckBox resizable;
+        private CheckBox columnVisible;
         private TextBox textBox;
         private StackPanel sizeRow;
         private ComboBox sizeKind;
@@ -30,6 +39,15 @@ namespace AtlasPlot.Designer.Ui
             this.removeButton = new Button();
             this.upButton = new Button();
             this.downButton = new Button();
+            this.columnPanel = new StackPanel();
+            this.columnSizes = new StackPanel();
+            this.columnWidth = new NumericUpDown();
+            this.columnMinWidth = new NumericUpDown();
+            this.columnFlags = new StackPanel();
+            this.alignRight = new CheckBox();
+            this.readOnly = new CheckBox();
+            this.resizable = new CheckBox();
+            this.columnVisible = new CheckBox();
             this.textBox = new TextBox();
             this.sizeRow = new StackPanel();
             this.sizeKind = new ComboBox();
@@ -38,6 +56,7 @@ namespace AtlasPlot.Designer.Ui
 
             // root
             this.root.Children.Add(this.buttons);
+            this.root.Children.Add(this.columnPanel);
             this.root.Children.Add(this.textBox);
             this.root.Children.Add(this.sizeRow);
             this.root.Children.Add(this.list);
@@ -70,6 +89,54 @@ namespace AtlasPlot.Designer.Ui
             this.downButton.Content = "Down";
             this.downButton.Icon = Fluent.MoveDown;
             this.downButton.IconSize = 16f;
+
+            // columnPanel
+            this.columnPanel.Spacing = 8f;
+            this.columnPanel.Margin = new Thickness(0f, 8f, 0f, 0f);
+            DockPanel.SetDock(this.columnPanel, Dock.Bottom);
+            this.columnPanel.Children.Add(this.columnSizes);
+            this.columnPanel.Children.Add(this.columnFlags);
+
+            // columnSizes
+            this.columnSizes.Orientation = Orientation.Horizontal;
+            this.columnSizes.Spacing = 8f;
+            this.columnSizes.Children.Add(this.columnWidth);
+            this.columnSizes.Children.Add(this.columnMinWidth);
+
+            // columnWidth
+            this.columnWidth.Label = "Width (0: fill)";
+            this.columnWidth.Minimum = 0d;
+            this.columnWidth.Maximum = 10000d;
+            this.columnWidth.FormatString = "0";
+            this.columnWidth.Width = 200f;
+
+            // columnMinWidth
+            this.columnMinWidth.Label = "Min";
+            this.columnMinWidth.Minimum = 0d;
+            this.columnMinWidth.Maximum = 10000d;
+            this.columnMinWidth.Value = 30d;
+            this.columnMinWidth.FormatString = "0";
+            this.columnMinWidth.Width = 140f;
+
+            // columnFlags
+            this.columnFlags.Orientation = Orientation.Horizontal;
+            this.columnFlags.Spacing = 14f;
+            this.columnFlags.Children.Add(this.alignRight);
+            this.columnFlags.Children.Add(this.readOnly);
+            this.columnFlags.Children.Add(this.resizable);
+            this.columnFlags.Children.Add(this.columnVisible);
+
+            // alignRight
+            this.alignRight.Content = "Align right";
+
+            // readOnly
+            this.readOnly.Content = "Read-only";
+
+            // resizable
+            this.resizable.Content = "Resizable";
+
+            // columnVisible
+            this.columnVisible.Content = "Visible";
 
             // textBox
             this.textBox.PlaceholderText = "Text of the item";

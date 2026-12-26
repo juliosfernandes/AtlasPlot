@@ -40,5 +40,26 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>The pixels or the share.</summary>
         public NumericUpDown SizeValue { get { return sizeValue; } }
+
+        /// <summary>The editor of a column: its widths and its switches.</summary>
+        public StackPanel ColumnPanel { get { return columnPanel; } }
+
+        /// <summary>The width of the column selected (0: what is left).</summary>
+        public NumericUpDown ColumnWidth { get { return columnWidth; } }
+
+        /// <summary>The narrowest the column selected gets.</summary>
+        public NumericUpDown ColumnMinWidth { get { return columnMinWidth; } }
+
+        /// <summary>The texts at the right of the cells.</summary>
+        public CheckBox AlignRight { get { return alignRight; } }
+
+        /// <summary>Not edited in a DataGrid.</summary>
+        public CheckBox ReadOnly { get { return readOnly; } }
+
+        /// <summary>The user drags its line.</summary>
+        public CheckBox Resizable { get { return resizable; } }
+
+        /// <summary>Shown.</summary>
+        public CheckBox ColumnVisible { get { return columnVisible; } }
     }
 }

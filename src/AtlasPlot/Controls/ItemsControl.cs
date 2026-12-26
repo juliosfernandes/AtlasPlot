@@ -51,6 +51,15 @@ namespace AtlasPlot.Controls
         private float resizeFrom;           // where the drag began
         private float[] resizeWidths;       // the widths the columns had then
         private bool overGrip;              // the resize cursor is ours to take back
+        private int headerPress = -1;       // the column whose header was pressed (as shown), or -1
+        private float headerPressX;
+        private bool reordering;            // a header dragged to another place
+        private int reorderTo = -1;         // where it would go (as shown)
+        private int lastGrip = -1;          // the line pressed last, and when: a second press soon fits the column
+        private DateTime lastGripTime;
+        private string builtSort = "";      // the sort the rows were made with
+        private bool sortedByApplication;   // Sorting was handled: the arrow shows, Items is in the order wanted
+        private Dictionary<DataGridColumn, float> givenWidths;   // the widths before the user changed them, for Restore
         private Pixel pressPixel;
         private double pressOffset;
         private ViewItem lastClicked;
@@ -374,6 +383,181 @@ namespace AtlasPlot.Controls
         public event EventHandler ColumnResized;
 
         /// <summary>
+        /// True (default): the user drags a header to put its column at another place (each
+        /// <see cref="DataGridColumn.CanUserReorder"/> may still say no); the first column stays first.
+        /// </summary>
+        public bool CanUserReorderColumns { get { return canReorderColumns; } set { SetProperty(ref canReorderColumns, value); } }
+        private bool canReorderColumns = true;
+
+        /// <summary>
+        /// True (default): a click on a header sorts the rows by its column, ascending, then descending, then not (each
+        /// <see cref="DataGridColumn.CanUserSort"/> may still say no). <see cref="Sorting"/> tells it first.
+        /// </summary>
+        public bool CanUserSortColumns { get { return canSortColumns; } set { SetProperty(ref canSortColumns, value); } }
+        private bool canSortColumns = true;
+
+        /// <summary>
+        /// True (default): with two columns or more, a small button at the right end of the header (and a right click on
+        /// the header) opens the menu of the columns: each shown or hidden, the columns fitted to their content, the
+        /// columns as they were given.
+        /// </summary>
+        public bool ShowsColumnMenu { get { return showsColumnMenu; } set { SetProperty(ref showsColumnMenu, value); } }
+        private bool showsColumnMenu = true;
+
+        /// <summary>The user dragged a header to another place: <see cref="DataGridColumn.DisplayIndex"/> changed.</summary>
+        public event EventHandler ColumnReordered;
+
+        /// <summary>
+        /// The user clicked a header to sort the rows (before they are sorted): <see cref="ColumnSortingEventArgs.Handled"/>
+        /// set to true sorts them by the application (its own order of <see cref="Items"/>), the arrow still showing.
+        /// </summary>
+        public event EventHandler<ColumnSortingEventArgs> Sorting;
+
+        /// <summary>A column was shown or hidden from the menu of the columns.</summary>
+        public event EventHandler ColumnVisibilityChanged;
+
+        /// <summary>
+        /// Sorts the rows by <paramref name="column"/> (null direction: by none), as shown: <see cref="Items"/> keeps its
+        /// order, and so do the children of each node of a tree, sorted under their parent. The other columns stop sorting.
+        /// </summary>
+        public void SortBy(DataGridColumn column, System.ComponentModel.ListSortDirection? direction)
+        {
+            foreach (DataGridColumn c in Columns) if (c != column) c.SortDirection = null;
+            if (column != null) column.SortDirection = direction;
+            sortedByApplication = false;
+            rowsStale = true;
+            Redraw();
+        }
+
+        /// <summary>Makes a column as wide as its widest text in the rows and in its header.</summary>
+        public void FitColumn(DataGridColumn column)
+        {
+            int k = Columns.IndexOf(column);
+            if (k < 0) return;
+            Remember();
+            EnsureRows();
+            ListStyle s = Style;
+            float widest = 0;
+            using (SKPaint header = ControlPainter.Text(s.FontName, s.FontSize - 1, true, s.HeaderTextColor))
+            using (SKPaint text = ControlPainter.Text(s.FontName, s.FontSize, false, s.TextColor))
+            {
+                widest = header.MeasureText(column.Header ?? "") + 2 * s.PaddingX + (column.SortDirection.HasValue ? 12 : 0);
+                for (int i = 0; i < RowCount; i++)
+                {
+                    float w = k == 0 ? RowWidth(i, text) : text.MeasureText(ValueOf(RowOf(i).Item, k) ?? "") + 2 * s.PaddingX;
+                    widest = Math.Max(widest, w);
+                }
+            }
+            column.Width = (float)Math.Ceiling(Math.Max(column.MinWidth, widest + 2));
+            Redraw();
+            EventHandler resized = ColumnResized;
+            if (resized != null) resized(this, EventArgs.Empty);
+        }
+
+        /// <summary>Puts the columns back as they were given: their widths, their order, all shown, not sorting.</summary>
+        public void ResetColumns()
+        {
+            foreach (DataGridColumn c in Columns)
+            {
+                c.DisplayIndex = -1;
+                c.IsVisible = true;
+                c.SortDirection = null;
+                sortedByApplication = false;
+                float w;
+                if (givenWidths != null && givenWidths.TryGetValue(c, out w)) c.Width = w;
+            }
+            givenWidths = null;
+            rowsStale = true;
+            Redraw();
+        }
+
+        // the widths given, kept before the user changes one, for ResetColumns
+        private void Remember()
+        {
+            if (givenWidths != null) return;
+            givenWidths = new Dictionary<DataGridColumn, float>();
+            foreach (DataGridColumn c in Columns) givenWidths[c] = c.Width;
+        }
+
+        /// <summary>
+        /// The menu of the columns, opened at <paramref name="at"/> (figure pixels): each column shown or hidden (the first
+        /// always shows), the columns fitted to their content, the columns as they were given.
+        /// </summary>
+        public void OpenColumnMenu(Pixel at)
+        {
+            Figure figure = Figure;
+            if (figure == null || Columns.Count == 0) return;
+            var items = new List<MenuItem>();
+            for (int k = 0; k < Columns.Count; k++)
+            {
+                DataGridColumn column = Columns[k];
+                bool first = k == 0;
+                items.Add(new MenuItem(string.IsNullOrEmpty(column.Header) ? "Column " + (k + 1) : column.Header, () =>
+                {
+                    column.IsVisible = !column.IsVisible;
+                    Redraw();
+                    EventHandler changed = ColumnVisibilityChanged;
+                    if (changed != null) changed(this, EventArgs.Empty);
+                }) { IsChecked = column.IsVisible || first, IsEnabled = !first });
+            }
+            items.Add(MenuItem.Separator());
+            items.Add(new MenuItem("Fit the columns to their content", () => { foreach (int k in Shown()) FitColumn(Columns[k]); }));
+            items.Add(new MenuItem("Restore the columns", ResetColumns));
+            ContextMenu.Show(figure, items, at);
+        }
+
+        // the columns as shown: the first first (it holds the tree, the icon, the check box), the others by DisplayIndex,
+        // those hidden left out
+        private int[] Shown()
+        {
+            if (Columns.Count == 0) return new int[0];
+            return new[] { 0 }.Concat(Enumerable.Range(1, Columns.Count - 1).Where(i => Columns[i].IsVisible)
+                .OrderBy(i => Columns[i].DisplayIndex < 0 ? i : Columns[i].DisplayIndex).ThenBy(i => i)).ToArray();
+        }
+
+        private DataGridColumn[] ShownColumns() { return Shown().Select(i => Columns[i]).ToArray(); }
+
+        // a column of Columns as shown (-1: hidden), and back
+        private int DisplayOf(int column) { return Columns.Count == 0 ? column : Array.IndexOf(Shown(), column); }
+
+        private int ColumnOf(int shown)
+        {
+            int[] order = Shown();
+            return order.Length == 0 ? shown : order[Math.Max(0, Math.Min(order.Length - 1, shown))];
+        }
+
+        // the text of an item in a column of Columns (0: its own text)
+        private static string ValueOf(ViewItem item, int column)
+        {
+            if (column == 0) return item.Text;
+            return column - 1 < item.Values.Length ? item.Values[column - 1] : null;
+        }
+
+        // the column the rows are sorted by (of Columns), or -1
+        private int SortColumn { get { return sortedByApplication ? -1 : Columns.FindIndex(c => c.SortDirection.HasValue); } }
+
+        // the rows are made one by one (a tree, or sorted), not read from Items as they are
+        private bool UsesRows { get { return IsTree || SortColumn >= 0; } }
+
+        // items in the order the sort asks: numbers as numbers, texts as the culture compares them
+        private IEnumerable<ViewItem> Sorted(IList<ViewItem> items)
+        {
+            int k = SortColumn;
+            if (k < 0) return items;
+            bool down = Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending;
+            Comparison<string> compare = (a, b) =>
+            {
+                double x, y;
+                if (double.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out x)
+                    && double.TryParse(b, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out y)) return x.CompareTo(y);
+                return string.Compare(a ?? "", b ?? "", StringComparison.CurrentCultureIgnoreCase);
+            };
+            var keyed = items.Select((item, i) => new { item, i, key = ValueOf(item, k) }).ToList();
+            keyed.Sort((p, q) => { int c = compare(p.key, q.key); if (down) c = -c; return c != 0 ? c : p.i.CompareTo(q.i); });
+            return keyed.Select(p => p.item);
+        }
+
+        /// <summary>
         /// The first selected item, or null; setting it selects only that item (null: none) and shows it, as
         /// <see cref="ScrollIntoView(ViewItem)"/> does.
         /// </summary>
@@ -438,7 +622,7 @@ namespace AtlasPlot.Controls
         public void ScrollIntoView(ViewItem item, DataGridColumn column)
         {
             ScrollIntoView(item);
-            int c = Columns.IndexOf(column);
+            int c = DisplayOf(Columns.IndexOf(column));
             if (c < 0) return;
             double before = offsetX;
             if (Measure(LastRect).Content.Width <= 0) toShowColumn = column;
@@ -504,11 +688,11 @@ namespace AtlasPlot.Controls
         // changes when the application says that anything in the figure may have changed
         private int ContentVersion { get { Figure figure = Figure; return figure == null ? -1 : figure.ContentVersion; } }
 
-        private int RowCount { get { return IsTree ? rows.Count : Items.Count; } }
+        private int RowCount { get { return UsesRows ? rows.Count : Items.Count; } }
 
         private Row RowOf(int i)
         {
-            return IsTree ? rows[i] : new Row { Item = Items[i], Parent = -1, IsLast = i == Items.Count - 1 };
+            return UsesRows ? rows[i] : new Row { Item = Items[i], Parent = -1, IsLast = i == Items.Count - 1 };
         }
 
         /// <summary>An item was added at the end of <see cref="Items"/>, and nothing else changed.</summary>
@@ -524,15 +708,19 @@ namespace AtlasPlot.Controls
         private void EnsureRows()
         {
             int structure = ViewItem.Structure, content = ContentVersion;
-            if (IsTree && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content))
+            int sortColumn = SortColumn;
+            string sort = sortColumn < 0 ? "" : sortColumn + ":" + Columns[sortColumn].SortDirection;
+            if (UsesRows && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content || builtSort != sort))
             {
                 rowsStale = false;
+                builtSort = sort;
                 builtCount = Items.Count;
                 builtStructure = structure;
                 builtContent = content;
                 widestStale = true;
                 rows.Clear();
-                for (int i = 0; i < Items.Count; i++) AddRows(Items[i], 0, -1, i == Items.Count - 1);
+                List<ViewItem> top = Sorted(Items).ToList();
+                for (int i = 0; i < top.Count; i++) AddRows(top[i], 0, -1, i == top.Count - 1);
             }
             if (hover >= RowCount) hover = -1;
             if (focus >= RowCount) focus = RowCount - 1;
@@ -544,13 +732,16 @@ namespace AtlasPlot.Controls
             int row = rows.Count;
             rows.Add(new Row { Item = item, Depth = depth, Parent = parent, IsLast = isLast });
             if (IsTree && item.IsExpanded)
-                for (int i = 0; i < item.Items.Count; i++) AddRows(item.Items[i], depth + 1, row, i == item.Items.Count - 1);
+            {
+                List<ViewItem> children = Sorted(item.Items).ToList();
+                for (int i = 0; i < children.Count; i++) AddRows(children[i], depth + 1, row, i == children.Count - 1);
+            }
         }
 
         private int IndexOf(ViewItem item)
         {
             if (item == null) return -1;
-            if (!IsTree) return Items.IndexOf(item);
+            if (!UsesRows) return Items.IndexOf(item);
             for (int i = 0; i < rows.Count; i++) if (rows[i].Item == item) return i;
             return -1;
         }
@@ -560,7 +751,7 @@ namespace AtlasPlot.Controls
         {
             EnsureRows();
             int row = IndexOf(item);
-            if (row >= 0 || item == null || !IsTree) return row;
+            if (row >= 0 || item == null || !UsesRows) return row;
             rowsStale = true;
             EnsureRows();
             return IndexOf(item);
@@ -653,7 +844,8 @@ namespace AtlasPlot.Controls
         // the widths of the columns in a view, and their sum
         private float[] ColumnWidths(float width, out float total)
         {
-            int count = Columns.Count;
+            DataGridColumn[] shown = ShownColumns();
+            int count = shown.Length;
             if (count == 0)
             {
                 total = HasHorizontalScroll ? Math.Max(width, widest) : width;
@@ -664,7 +856,7 @@ namespace AtlasPlot.Controls
             float fixedSum = 0, fillMin = 0, slack = 0;
             for (int c = 0; c < count; c++)
             {
-                DataGridColumn column = Columns[c];
+                DataGridColumn column = shown[c];
                 if (column.Width > 0)
                 {
                     widths[c] = column.Width;
@@ -681,9 +873,9 @@ namespace AtlasPlot.Controls
                 float share = Math.Min(1, excess / slack);
                 fixedSum = 0;
                 for (int c = 0; c < count; c++)
-                    if (Columns[c].Width > 0)
+                    if (shown[c].Width > 0)
                     {
-                        widths[c] -= Math.Max(0, Columns[c].Width - Columns[c].MinWidth) * share;
+                        widths[c] -= Math.Max(0, shown[c].Width - shown[c].MinWidth) * share;
                         fixedSum += widths[c];
                     }
             }
@@ -691,7 +883,7 @@ namespace AtlasPlot.Controls
             total = 0;
             for (int c = 0; c < count; c++)
             {
-                if (Columns[c].Width <= 0) widths[c] = Math.Max(Math.Max(30, Columns[c].MinWidth), fill);
+                if (shown[c].Width <= 0) widths[c] = Math.Max(Math.Max(30, shown[c].MinWidth), fill);
                 total += widths[c];
             }
             return widths;
@@ -731,7 +923,7 @@ namespace AtlasPlot.Controls
             for (int c = 0; c < view.Widths.Length; c++) edges[c + 1] = edges[c] + view.Widths[c];
             var columns = new ColumnLayout { Edges = edges, FrozenRight = view.Content.Left, ViewRight = view.Content.Right };
             if (view.MaxX <= 0) return columns;
-            columns.Frozen = Math.Min(frozenColumns, Columns.Count);
+            columns.Frozen = Math.Min(frozenColumns, edges.Length - 1);
             while (columns.Frozen > 0 && edges[columns.Frozen] > view.Content.Right - 60) columns.Frozen--;
             columns.FrozenRight = edges[columns.Frozen];
             columns.Shift = (float)Math.Min(view.MaxX, offsetX);
@@ -828,6 +1020,8 @@ namespace AtlasPlot.Controls
         {
             int i = FindRow(item);
             if (i < 0) return default(PixelRect);
+            column = DisplayOf(column);
+            if (column < 0) return default(PixelRect);   // a column hidden
             Viewport view = Measure(LastRect);
             ColumnLayout columns = Arrange(view);
             SKRect row = RowRect(view.Content, i);
@@ -842,19 +1036,33 @@ namespace AtlasPlot.Controls
             return new PixelRect(left, columns.Right(column), row.Bottom, row.Top);
         }
 
+        /// <summary>
+        /// Where the header of <paramref name="column"/> is, in figure pixels, scrolled as shown (empty when the column is
+        /// hidden or not one of <see cref="Columns"/>). Its right edge is the line a drag resizes.
+        /// </summary>
+        public PixelRect ColumnHeaderRect(DataGridColumn column)
+        {
+            int c = DisplayOf(Columns.IndexOf(column));
+            if (c < 0) return default(PixelRect);
+            Viewport view = Measure(LastRect);
+            ColumnLayout columns = Arrange(view);
+            if (c >= columns.Count) return default(PixelRect);
+            return new PixelRect(columns.Left(c), columns.Right(c), view.Content.Top, Box(LastRect).Top);
+        }
+
         /// <summary>The part of a cell that is in sight sideways.</summary>
         private protected PixelRect VisibleCell(ViewItem item, int column)
         {
             PixelRect cell = CellRect(item, column);
             ColumnLayout columns = Arrange(Measure(LastRect));
-            float left = Math.Max(cell.Left, column < columns.Frozen ? columns.Edges[0] : columns.FrozenRight);
+            float left = Math.Max(cell.Left, DisplayOf(column) < columns.Frozen ? columns.Edges[0] : columns.FrozenRight);
             return new PixelRect(left, Math.Max(left, Math.Min(cell.Right, columns.ViewRight)), cell.Bottom, cell.Top);
         }
 
         // the column whose right end (in the header) is under the pixel and can be dragged, or -1
         private int GripAt(Pixel pixel)
         {
-            if (!CanUserResizeColumns || Columns.Count < 2) return -1;
+            if (!CanUserResizeColumns || Shown().Length < 2) return -1;
             SKRect box = Box(LastRect);
             Viewport view = Measure(LastRect);
             if (pixel.Y < box.Top || pixel.Y > view.Content.Top) return -1;
@@ -867,15 +1075,16 @@ namespace AtlasPlot.Controls
 
         private bool OnGrip(ColumnLayout columns, int c, float x)
         {
-            return c + 1 < Columns.Count && Math.Abs(x - columns.Right(c)) <= 4 && Resizable(c);
+            return c + 1 < columns.Count && Math.Abs(x - columns.Right(c)) <= 4 && Resizable(c);
         }
 
         // a fixed column changes its own width (a filling one gives or takes the room); a filling one changes by the
         // next one taking or giving the room
         private bool Resizable(int c)
         {
-            if (!Columns[c].CanUserResize) return false;
-            return Columns[c].Width > 0 || (c + 1 < Columns.Count && Columns[c + 1].Width > 0 && Columns[c + 1].CanUserResize);
+            DataGridColumn[] shown = ShownColumns();
+            if (!shown[c].CanUserResize) return false;
+            return shown[c].Width > 0 || (c + 1 < shown.Length && shown[c + 1].Width > 0 && shown[c + 1].CanUserResize);
         }
 
         // the dragged line follows the pointer: the column on its left grows by what the one on its right gives (a
@@ -884,8 +1093,9 @@ namespace AtlasPlot.Controls
         {
             int c = resizing;
             float[] w = resizeWidths;
-            DataGridColumn left = Columns[c], right = Columns[c + 1];
-            bool anyFill = Columns.Any(k => k.Width <= 0);
+            DataGridColumn[] shown = ShownColumns();
+            DataGridColumn left = shown[c], right = shown[c + 1];
+            bool anyFill = shown.Any(k => k.Width <= 0);
             bool rightGives = right.Width <= 0 || right.CanUserResize;
             if (left.Width <= 0)
             {
@@ -895,8 +1105,8 @@ namespace AtlasPlot.Controls
             else if (!anyFill || !rightGives)
             {
                 // no room to take on the right: this column alone changes (a filling one, if any, gives the room)
-                int fill = Columns.FindIndex(k => k.Width <= 0);
-                if (fill >= 0) dx = Math.Min(dx, w[fill] - Math.Max(30, Columns[fill].MinWidth));
+                int fill = Array.FindIndex(shown, k => k.Width <= 0);
+                if (fill >= 0) dx = Math.Min(dx, w[fill] - Math.Max(30, shown[fill].MinWidth));
                 left.Width = Math.Max(left.MinWidth, w[c] + dx);
             }
             else
@@ -905,6 +1115,107 @@ namespace AtlasPlot.Controls
                 left.Width = w[c] + dx;
                 if (right.Width > 0) right.Width = w[c + 1] - dx;
             }
+        }
+
+        // the small button at the right end of the header that opens the menu of the columns (empty: none)
+        private SKRect ColumnMenuButton()
+        {
+            if (!ShowsColumnMenu || Columns.Count < 2) return SKRect.Empty;
+            SKRect box = Box(LastRect);
+            float bottom = Measure(LastRect).Content.Top;
+            if (bottom - box.Top < 8) return SKRect.Empty;
+            float h = bottom - box.Top;
+            return new SKRect(box.Right - Style.Inset - h, box.Top, box.Right - Style.Inset, bottom);
+        }
+
+        private bool InHeader(Pixel p)
+        {
+            if (Columns.Count == 0) return false;
+            SKRect box = Box(LastRect);
+            return p.X >= box.Left && p.X <= box.Right && p.Y >= box.Top && p.Y < Measure(LastRect).Content.Top;
+        }
+
+        private InputResult HeaderInput(IUserAction action, IMouseAction mouse, IMouseButtonAction button)
+        {
+            if (headerPress >= 0)
+            {
+                if (mouse is MouseMove)
+                {
+                    DataGridColumn column = ShownColumns()[headerPress];
+                    if (!reordering && Math.Abs(mouse.Pixel.X - headerPressX) > 6 && headerPress > 0 && CanUserReorderColumns && column.CanUserReorder) reordering = true;
+                    if (reordering)
+                    {
+                        ColumnLayout columns = Arrange(Measure(LastRect));
+                        int to = 1;
+                        for (int c = 1; c < columns.Count; c++) if (mouse.Pixel.X > (columns.Left(c) + columns.Right(c)) / 2) to = c + 1;
+                        if (to != reorderTo) { reorderTo = to; Redraw(); }
+                    }
+                    return InputResult.Primary;
+                }
+                if (button != null && button.Button == MouseButton.Left && !button.IsPressed)
+                {
+                    int pressedColumn = headerPress;
+                    headerPress = -1;
+                    if (reordering)
+                    {
+                        reordering = false;
+                        MoveColumn(pressedColumn, reorderTo);
+                        reorderTo = -1;
+                    }
+                    else ClickHeader(pressedColumn);
+                    return InputResult.Done;
+                }
+                return InputResult.Primary;
+            }
+            if (button == null || !button.IsPressed || !InHeader(button.Pixel)) return InputResult.None;
+            SKRect menu = ColumnMenuButton();
+            if (ShowsColumnMenu && (button.Button == MouseButton.Right || (button.Button == MouseButton.Left && menu.Contains(button.Pixel.X, button.Pixel.Y))))
+            {
+                OpenColumnMenu(new Pixel(button.Pixel.X, Measure(LastRect).Content.Top));
+                return InputResult.Done;
+            }
+            if (button.Button != MouseButton.Left) return InputResult.None;
+            headerPress = ColumnAt(button.Pixel.X);
+            headerPressX = button.Pixel.X;
+            return InputResult.Primary;
+        }
+
+        // a click on a header (as shown): the rows sorted by its column, ascending, descending, then not
+        private void ClickHeader(int shown)
+        {
+            DataGridColumn column = ShownColumns()[shown];
+            if (!CanUserSortColumns || !column.CanUserSort) return;
+            System.ComponentModel.ListSortDirection? next = column.SortDirection == null ? System.ComponentModel.ListSortDirection.Ascending
+                : column.SortDirection == System.ComponentModel.ListSortDirection.Ascending ? System.ComponentModel.ListSortDirection.Descending : (System.ComponentModel.ListSortDirection?)null;
+            var e = new ColumnSortingEventArgs(column, next);
+            EventHandler<ColumnSortingEventArgs> sorting = Sorting;
+            if (sorting != null) sorting(this, e);
+            if (e.Handled)
+            {
+                foreach (DataGridColumn c in Columns) if (c != column) c.SortDirection = null;
+                column.SortDirection = next;   // the arrow shows; the application sorted Items itself
+                sortedByApplication = true;
+                rowsStale = true;
+                Redraw();
+                return;
+            }
+            SortBy(column, next);
+        }
+
+        // a column (as shown) put at another place among those shown: the first stays first
+        private void MoveColumn(int from, int to)
+        {
+            List<int> order = Shown().ToList();
+            if (from <= 0 || from >= order.Count || to < 1) return;
+            int moved = order[from];
+            order.RemoveAt(from);
+            if (to > from) to--;
+            to = Math.Max(1, Math.Min(order.Count, to));
+            order.Insert(to, moved);
+            for (int k = 0; k < order.Count; k++) Columns[order[k]].DisplayIndex = k;
+            Redraw();
+            EventHandler reordered = ColumnReordered;
+            if (reordered != null) reordered(this, EventArgs.Empty);
         }
 
         private InputResult ExecuteCore(UserInputProcessor input, IUserAction action)
@@ -931,6 +1242,12 @@ namespace AtlasPlot.Controls
                 int grip = GripAt(mouse.Pixel);
                 if (grip >= 0 && button != null && button.Button == MouseButton.Left && button.IsPressed)
                 {
+                    // a second press soon on the same line: the column fits its content
+                    bool twiceOnGrip = grip == lastGrip && (action.DateTime - lastGripTime).TotalMilliseconds < 450;
+                    lastGrip = twiceOnGrip ? -1 : grip;
+                    lastGripTime = action.DateTime;
+                    if (twiceOnGrip) { FitColumn(ShownColumns()[grip]); return InputResult.Done; }
+                    Remember();
                     resizing = grip;
                     resizeFrom = mouse.Pixel.X;
                     resizeWidths = Measure(LastRect).Widths;
@@ -939,6 +1256,11 @@ namespace AtlasPlot.Controls
                 if (grip >= 0 && mouse is MouseMove) { input.Cursor = FigureCursor.SizeWE; overGrip = true; }
                 else if (overGrip) { input.Cursor = FigureCursor.Default; overGrip = false; }
             }
+
+            // the header: a press on a header sorts by its column or drags it to another place; the small button and a
+            // right click open the menu of the columns
+            InputResult header = HeaderInput(action, mouse, button);
+            if (header.Handled) return header;
 
             bool turnedLeft = action is MouseWheelLeft, turnedRight = action is MouseWheelRight;
             if ((action is MouseWheelUp || action is MouseWheelDown) && (input.Keys.Modifiers & Modifiers.Shift) != 0)
@@ -1076,7 +1398,7 @@ namespace AtlasPlot.Controls
             bool twice = item == lastClicked && (time - lastClickTime).TotalMilliseconds < 450;
             lastClicked = twice ? null : item;
             lastClickTime = time;
-            if (twice) OnItemActivated(item, ColumnAt(pixel.X));
+            if (twice) OnItemActivated(item, ColumnOf(ColumnAt(pixel.X)));
         }
 
         private void Toggle(ViewItem item)
@@ -1194,7 +1516,7 @@ namespace AtlasPlot.Controls
         {
             EnsureRows();
             if (toShow != null) { int row = IndexOf(toShow); toShow = null; if (row >= 0) ScrollToRow(row); }
-            if (toShowColumn != null) ScrollToColumn(Math.Max(0, Columns.IndexOf(toShowColumn)));
+            if (toShowColumn != null) ScrollToColumn(Math.Max(0, DisplayOf(Columns.IndexOf(toShowColumn))));
             ListStyle s = Style;
             SKRect box = Box(rect);
             using (var shape = new SKRoundRect(box, s.CornerRadius))
@@ -1277,18 +1599,51 @@ namespace AtlasPlot.Controls
                 canvas.Restore();
                 if (columns.Frozen > 0) DrawHeaders(canvas, band, content.Top, columns, 0, columns.Frozen, box.Right, text);
             }
+            // the small button of the menu of the columns
+            SKRect menu = ColumnMenuButton();
+            if (!menu.IsEmpty)
+            {
+                using (SKPaint fill = ControlPainter.Fill(s.HeaderFillColor)) canvas.DrawRect(new SKRect(menu.Left, menu.Top + 1, menu.Right - 1, menu.Bottom - 1), fill);
+                using (SKPaint dot = ControlPainter.Fill(s.HeaderTextColor))
+                    for (int k = -1; k <= 1; k++) canvas.DrawCircle(menu.MidX + k * 4, menu.MidY, 1.4f, dot);
+            }
+            // a header dragged: where it would go
+            if (reordering && reorderTo >= 1)
+            {
+                float x = reorderTo < columns.Count ? columns.Left(reorderTo) : columns.Right(columns.Count - 1);
+                using (SKPaint line = ControlPainter.Stroke(s.CheckColor, 2)) canvas.DrawLine(x, box.Top, x, box.Bottom, line);
+            }
         }
 
         private void DrawHeaders(SKCanvas canvas, SKRect band, float bottom, ColumnLayout columns, int from, int to, float end, SKPaint text)
         {
             ListStyle s = Style;
+            DataGridColumn[] shownColumns = ShownColumns();
             float middle = Middle(text), y = (band.Top + s.Inset + bottom) / 2, inset = Math.Max(4, (bottom - band.Top) * 0.25f);
             using (var line = new SKPaint { Color = ControlPainter.Sk(s.HeaderSeparatorColor), StrokeWidth = 1, IsAntialias = false })
                 for (int c = from; c < to && columns.Left(c) < end; c++)
                 {
-                    DrawCell(canvas, Columns[c].Header, columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, y + middle, Columns[c].AlignRight, text);
+                    DataGridColumn column = shownColumns[c];
+                    float right = columns.Right(c) - s.PaddingX;
+                    if (column.SortDirection.HasValue)
+                    {
+                        // the arrow of the sort, at the right of the header
+                        right -= 10;
+                        float ax = columns.Right(c) - s.PaddingX - 4, ay = y;
+                        bool up = column.SortDirection == System.ComponentModel.ListSortDirection.Ascending;
+                        using (var arrow = new SKPath())
+                        using (SKPaint fill = ControlPainter.Fill(s.HeaderTextColor))
+                        {
+                            arrow.MoveTo(ax - 4, up ? ay + 2 : ay - 2);
+                            arrow.LineTo(ax + 4, up ? ay + 2 : ay - 2);
+                            arrow.LineTo(ax, up ? ay - 3 : ay + 3);
+                            arrow.Close();
+                            canvas.DrawPath(arrow, fill);
+                        }
+                    }
+                    DrawCell(canvas, column.Header, columns.Left(c) + s.PaddingX, right, y + middle, column.AlignRight, text);
                     // a short line between two headers, where a drag resizes them (the rows have none)
-                    if (s.HeaderSeparatorColor.A == 0 || c + 1 == Columns.Count) continue;
+                    if (s.HeaderSeparatorColor.A == 0 || c + 1 == shownColumns.Length) continue;
                     float x = (float)Math.Round(columns.Right(c)) - 0.5f;
                     canvas.DrawLine(x, band.Top + inset, x, bottom - inset, line);
                 }
@@ -1381,8 +1736,9 @@ namespace AtlasPlot.Controls
             bool selected = item.IsSelected && ShowsSelection;
             if (from == 0 && to > 0) DrawFirstCell(canvas, FirstCell(columns, row), i, selected, text, middle);
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
-            for (int c = Math.Max(1, from); c < to && c <= item.Values.Length && columns.Left(c) < end; c++)
-                DrawCell(canvas, item.Values[c - 1], columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, Columns[c].AlignRight, text);
+            int[] order = Shown();
+            for (int c = Math.Max(1, from); c < to && c < order.Length && columns.Left(c) < end; c++)
+                DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, Columns[order[c]].AlignRight, text);
         }
 
         private void DrawFirstCell(SKCanvas canvas, SKRect row, int i, bool selected, SKPaint text, float middle)

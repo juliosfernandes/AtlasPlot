@@ -452,9 +452,20 @@ shows that tab at once.
 The control selected has a small arrow at its top right, as in Visual Studio, that opens its tasks: in a ribbon
 **Add tab**; in a tab **Add group**; in a group buttons of each size (large, medium, small), toggle, drop-down and split
 buttons, a gallery and a separator; in a menu **Add item**; in a panel **Add control**; in a grid **Add row**,
-**Add column** and the removal of the last ones; **Edit items…** for a list; then **Select** the panel above,
+**Add column** and the removal of the last ones; **Edit items…** for a list; **Edit columns…** for a list, a tree or a
+grid; **Add title bar** for the view; then **Select** the panel above,
 **Size to content** and **Delete**. A right click on a control selects it and opens the same menu with **Cut**,
 **Copy**, **Paste** and **Duplicate** first.
+
+**Edit columns…** lists the columns with **Add**, **Remove**, **Up** and **Down**; the one selected has its header, its
+width (0: it fills what is left), its minimum, and switches for **Align right**, **Read-only**, **Resizable** and
+**Visible**. OK writes a `Columns.Add(new DataGridColumn(...))` each, where they were or before the items. On the page,
+the line at the right of a header of the list selected can be dragged: the column gets the width up to it, snapping to
+the lines of the columns of other lists, of grids and to the edges of controls (Alt: no snapping).
+
+**Add title bar** puts a `TitleBar` showing the view's name at the top: first in the root when it is a DockPanel
+(docked at the top), else in a new DockPanel that takes the root below it, in one step of undo. In a window, the bar
+moves it, maximizes it with a double click and has its buttons.
 
 The tasks also change a panel to another kind (**Change to**: its controls are kept, what they had for the old panel
 goes), put the control, or the several selected, in a new panel (**Put in**; the root too), take a panel out keeping its

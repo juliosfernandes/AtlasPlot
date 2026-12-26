@@ -69,6 +69,18 @@ namespace AtlasPlot.Designer.SelfTest
                 items.Dialog.Close("Cancel");
                 break;
             }
+            // the editor of the columns of the first list that has some
+            foreach (DesignNode list in view.Session.Doc.Nodes.ToList())
+            {
+                if (!DesignSession.HasColumns(list) || view.Session.ColumnsOf(list).Count == 0) continue;
+                view.Session.Selected = list;
+                ListEditor columns = view.EditColumns(list);
+                if (columns == null) break;
+                columns.SelectAt(1);
+                shot("designer-columns.png");
+                columns.Dialog.Close("Cancel");
+                break;
+            }
             view.SetDarkDesigner(false);
             view.Session.Selected = node;
             shot("designer-light.png");
