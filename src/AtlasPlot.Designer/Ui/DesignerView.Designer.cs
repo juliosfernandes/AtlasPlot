@@ -577,9 +577,7 @@ namespace AtlasPlot.Designer.Ui
             this.center.Children.Add(this.body);
 
             // documentBar
-            this.documentBar.Orientation = Orientation.Horizontal;
-            this.documentBar.Spacing = 2f;
-            this.documentBar.Margin = new Thickness(0f, 0f, 0f, 6f);
+            this.documentBar.Margin = new Thickness(0f, 0f, 0f, 8f);
             DockPanel.SetDock(this.documentBar, Dock.Top);
 
             // views
