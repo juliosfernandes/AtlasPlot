@@ -403,8 +403,12 @@ a property the data does not have. A click on one selects its control.
 ## Tabs and preview sizes
 
 Each view opened goes in a tab over the page; the others stay as they were, their changes and undo included, and copy and
-paste work between them. A view open already is shown (read again when it has no changes). The cross of a tab closes it,
-asking to save; closing the window asks for each view changed. **Preview at** (by the zoom) draws the page at another size
+paste work between them. A view open already is shown (read again when it has no changes). The tabs work as in Visual
+Studio Code: the one shown has a line of the accent on its top, a dot marks a view changed and not saved, the cross shows
+on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab,
+Ctrl+PageDown and Ctrl+PageUp go through them; a drag puts one at another place; the wheel scrolls them when they do not
+fit; a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
+and the button at the right end Close All and Close Saved. Closing the window asks for each view changed. **Preview at** (by the zoom) draws the page at another size
 than its design size (half, the usual screens, twice), to see how the view fits; the design size and the file stay.
 
 ## Data and bindings
