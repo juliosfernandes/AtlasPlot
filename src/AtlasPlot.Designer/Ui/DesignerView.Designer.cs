@@ -566,7 +566,7 @@ namespace AtlasPlot.Designer.Ui
             // centerCard
             this.centerCard.BorderThickness = 1f;
             this.centerCard.CornerRadius = 8f;
-            this.centerCard.Padding = new Thickness(8f);
+            this.centerCard.Padding = new Thickness(0f);
             this.centerCard.Margin = new Thickness(0f, 8f, 0f, 8f);
             Grid.SetColumn(this.centerCard, 2);
             this.centerCard.Child = this.center;
@@ -577,7 +577,6 @@ namespace AtlasPlot.Designer.Ui
             this.center.Children.Add(this.body);
 
             // documentBar
-            this.documentBar.Margin = new Thickness(0f, 0f, 0f, 8f);
             DockPanel.SetDock(this.documentBar, Dock.Top);
 
             // views
@@ -585,11 +584,12 @@ namespace AtlasPlot.Designer.Ui
             this.views.SelectedIndex = 0;
             this.views.Width = 360f;
             this.views.HorizontalAlignment = HorizontalAlignment.Left;
-            this.views.Margin = new Thickness(0f, 0f, 0f, 8f);
+            this.views.Margin = new Thickness(8f, 8f, 8f, 8f);
             DockPanel.SetDock(this.views, Dock.Top);
             this.views.SelectionChanged += this.views_SelectionChanged;
 
             // body
+            this.body.Margin = new Thickness(8f, 0f, 8f, 8f);
             this.body.Children.Add(this.code);
 
             // code

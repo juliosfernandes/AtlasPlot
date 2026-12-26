@@ -97,6 +97,8 @@ namespace AtlasPlot.Designer.Ui
             documentTabs.CloseRequested += (s, i) => CloseView(i);
             documentTabs.TabMoved += (s, m) => MoveView(m.Item1, m.Item2);
             documentTabs.MenuOf = TabMenu;
+            documentTabs.MoreActions = MoreTabActions;
+            documentTabs.CornerRadius = 7;   // in the card, whose corners are round
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
             Wire();
@@ -644,22 +646,53 @@ namespace AtlasPlot.Designer.Ui
             FillDocumentBar();
         }
 
-        // the menu of a tab: close it, the others, those at its right, all
-        private List<MenuItem> TabMenu(int index)
+        // the views open closed from the last, those chosen; one kept open (its changes not to be lost) keeps the rest
+        private Action CloseWhere(Func<int, bool> which)
         {
-            Func<Func<int, bool>, Action> closeWhere = which => () =>
+            return () =>
             {
                 for (int i = documents.Count - 1; i >= 0; i--)
-                    if (which(i) && !CloseView(i)) break;   // one kept open (its changes not to be lost): the rest stay
+                    if (which(i) && !CloseView(i)) break;
             };
+        }
+
+        private bool IsDirtyAt(int i) { return i == shownDocument ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty; }
+
+        // the menu of a tab, as an editor of code has it
+        private List<MenuItem> TabMenu(int index)
+        {
             string path = index >= 0 && index < documents.Count ? documents[index].Path : null;
+            Func<int> place = () => documents.FindIndex(d => d.Path == path);
             return new List<MenuItem>
             {
-                new MenuItem("Close", () => CloseView(index)) { InputGesture = "Middle click" },
-                new MenuItem("Close others", closeWhere(i => documents[i].Path != path)) { IsEnabled = documents.Count > 1 },
-                new MenuItem("Close to the right", closeWhere(i => i > documents.FindIndex(d => d.Path == path))) { IsEnabled = index < documents.Count - 1 },
-                new MenuItem("Close all", closeWhere(i => true)),
+                new MenuItem("Close", () => { int i = place(); if (i >= 0) CloseView(i); }) { InputGesture = "Ctrl+F4" },
+                new MenuItem("Close Others", CloseWhere(i => documents[i].Path != path)) { IsEnabled = documents.Count > 1 },
+                new MenuItem("Close to the Right", CloseWhere(i => i > place())) { IsEnabled = index < documents.Count - 1 },
+                new MenuItem("Close Saved", CloseWhere(i => !IsDirtyAt(i))),
+                new MenuItem("Close All", CloseWhere(i => true)),
+                MenuItem.Separator(),
+                new MenuItem("Copy Path", () => { if (window != null && path != null) window.ClipboardText = path; }) { IsEnabled = window != null },
+                new MenuItem("Copy Relative Path", () => { if (window != null && path != null) window.ClipboardText = RelativePath(path); }) { IsEnabled = window != null },
             };
+        }
+
+        // the menu of the button at the right end of the tabs
+        private List<MenuItem> MoreTabActions()
+        {
+            return new List<MenuItem>
+            {
+                new MenuItem("Close All", CloseWhere(i => true)) { IsEnabled = documents.Count > 0 },
+                new MenuItem("Close Saved", CloseWhere(i => !IsDirtyAt(i))) { IsEnabled = documents.Count > 0 },
+            };
+        }
+
+        // a path from the folder of the project open (else the path itself)
+        private string RelativePath(string path)
+        {
+            string root = CurrentProject != null ? CurrentProject.Folder : null;
+            if (string.IsNullOrEmpty(root)) return path;
+            string full = Path.GetFullPath(path), folder = Path.GetFullPath(root).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            return full.StartsWith(folder, StringComparison.OrdinalIgnoreCase) ? full.Substring(folder.Length) : path;
         }
 
         /// <summary>The entries the toolbox shows, group by group.</summary>
@@ -1401,6 +1434,17 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && letter('O')) { OpenFile(); return true; }
             if (ctrl && letter('N')) { NewFile(); return true; }
             if (none && key.Name == "F5") { Poll(); return true; }
+            // the tabs of the views, as an editor of code has them: Ctrl+F4 or Ctrl+W closes the one shown, Ctrl+Tab and
+            // Ctrl+PageDown show the next, Ctrl+Shift+Tab and Ctrl+PageUp the one before
+            if (ctrl && (key.Name == "F4" || letter('W')) && shownDocument >= 0) { CloseView(shownDocument); return true; }
+            bool ctrlShift = modifiers == (KeyModifiers.Control | KeyModifiers.Shift);
+            bool pageDown = key.Name == "PageDown" || key.Name == "Next", pageUp = key.Name == "PageUp" || key.Name == "Prior";   // WinForms names them Next and Prior
+            if (documents.Count > 1 && shownDocument >= 0 && ((ctrl && (key.Name == "Tab" || pageDown || pageUp)) || (ctrlShift && key.Name == "Tab")))
+            {
+                int step = (ctrl && pageUp) || ctrlShift ? -1 : 1;
+                ShowView((shownDocument + step + documents.Count) % documents.Count);
+                return true;
+            }
             // F2: the text of the control selected typed on the page (a control with no text, or Shift+F2: its name)
             if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping && canvas.BeginTextEdit(session.Selected)) return true;
             if (key.Equals(Key.Escape) && canvas.TextEditNode != null) { canvas.FinishTextEdit(false); return true; }

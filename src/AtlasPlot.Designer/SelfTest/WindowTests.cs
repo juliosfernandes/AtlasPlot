@@ -643,6 +643,10 @@ namespace AtlasPlot.Designer.SelfTest
             ia = view.OpenViews.IndexOf(Path.GetFullPath(tabA));
             ib = view.OpenViews.IndexOf(Path.GetFullPath(tabB));
             Check(strip.Tabs.Count(t => t.Title == "RowsView") < 2 || strip.Tabs.Where(t => t.Title == "RowsView").All(t => !string.IsNullOrEmpty(t.Description)), "two tabs of one name show their folders");
+            int shownBefore = view.ShownView;
+            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageDown"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == (shownBefore + 1) % view.OpenViews.Count
+                && view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageUp"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == shownBefore, "Ctrl+PageDown and Ctrl+PageUp go through the tabs");
+            Check(strip.MoreRect().Width > 0 && strip.TabRect(strip.Tabs.Count - 1).Right <= strip.LastRect.Right, "the button More actions at the right end of the strip");
             PixelRect hovered = strip.TabRect(ia);
             figure.Input.Process(new MouseMove(new Pixel((hovered.Left + hovered.Right) / 2, (hovered.Top + hovered.Bottom) / 2)));
             if (screenshot != null)
