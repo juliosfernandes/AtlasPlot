@@ -72,6 +72,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the event of a handler ready", () => HandlerEvents(Path.Combine(root, "handler-ready")));
             Test("asked before the code-behind and the project are changed", () => BeforeWriteCancel(Path.Combine(root, "before-write")));
             Test("rows and columns added and removed, the controls moved with them", () => GridLengths(Path.Combine(root, "grid-lengths")));
+            Test("a form of Windows Forms made a view", WinForms);
             Test("controls locked, in the header of the file", () => Locks(Path.Combine(root, "locks")));
             Test("several controls lined up, of one size, spaced", () => Format(Path.Combine(root, "format")));
             Test("how long the designer takes", Timing);
@@ -172,6 +173,180 @@ namespace Demo.Views
 
         // the windows and dialogs of the designer are views made with it: each opens with every control made, nothing
         // wrong, and is written again as it is
+        /// <summary>A designer file of Windows Forms: a menu, a status strip, a split container, a table, anchored controls.</summary>
+        internal static string WinFormsSample()
+        {
+            return @"namespace LegacyApp
+{
+    partial class Form1
+    {
+        private System.ComponentModel.IContainer components = null;
+
+        private void InitializeComponent()
+        {
+            this.menuStrip1 = new System.Windows.Forms.MenuStrip();
+            this.fileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.statusStrip1 = new System.Windows.Forms.StatusStrip();
+            this.statusLabel = new System.Windows.Forms.ToolStripStatusLabel();
+            this.split = new System.Windows.Forms.SplitContainer();
+            this.table = new System.Windows.Forms.TableLayoutPanel();
+            this.nameLabel = new System.Windows.Forms.Label();
+            this.nameBox = new System.Windows.Forms.TextBox();
+            this.methodBox = new System.Windows.Forms.ComboBox();
+            this.steps = new System.Windows.Forms.NumericUpDown();
+            this.runButton = new System.Windows.Forms.Button();
+            this.browser = new System.Windows.Forms.WebBrowser();
+            this.menuStrip1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.split)).BeginInit();
+            this.split.Panel1.SuspendLayout();
+            this.SuspendLayout();
+            // 
+            // menuStrip1
+            // 
+            this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.fileToolStripMenuItem});
+            this.menuStrip1.Location = new System.Drawing.Point(0, 0);
+            this.menuStrip1.Name = ""menuStrip1"";
+            this.menuStrip1.Size = new System.Drawing.Size(800, 24);
+            // 
+            // fileToolStripMenuItem
+            // 
+            this.fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.exitToolStripMenuItem});
+            this.fileToolStripMenuItem.Name = ""fileToolStripMenuItem"";
+            this.fileToolStripMenuItem.Text = ""&File"";
+            // 
+            // exitToolStripMenuItem
+            // 
+            this.exitToolStripMenuItem.Name = ""exitToolStripMenuItem"";
+            this.exitToolStripMenuItem.Text = ""E&xit"";
+            this.exitToolStripMenuItem.Click += new System.EventHandler(this.exitToolStripMenuItem_Click);
+            // 
+            // statusStrip1
+            // 
+            this.statusStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.statusLabel});
+            this.statusStrip1.Location = new System.Drawing.Point(0, 428);
+            this.statusStrip1.Size = new System.Drawing.Size(800, 22);
+            // 
+            // statusLabel
+            // 
+            this.statusLabel.Text = ""Ready"";
+            // 
+            // split
+            // 
+            this.split.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.split.Location = new System.Drawing.Point(0, 24);
+            this.split.Size = new System.Drawing.Size(800, 404);
+            this.split.SplitterDistance = 300;
+            this.split.Panel1.Controls.Add(this.table);
+            this.split.Panel2.Controls.Add(this.runButton);
+            this.split.Panel2.Controls.Add(this.browser);
+            // 
+            // table
+            // 
+            this.table.ColumnCount = 2;
+            this.table.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 90F));
+            this.table.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.table.Controls.Add(this.nameLabel, 0, 0);
+            this.table.Controls.Add(this.nameBox, 1, 0);
+            this.table.Controls.Add(this.methodBox, 1, 1);
+            this.table.Controls.Add(this.steps, 1, 2);
+            this.table.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.table.RowCount = 3;
+            this.table.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.table.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+            this.table.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.table.Size = new System.Drawing.Size(300, 404);
+            // 
+            // nameLabel
+            // 
+            this.nameLabel.AutoSize = true;
+            this.nameLabel.Text = ""Name"";
+            // 
+            // nameBox
+            // 
+            this.nameBox.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.nameBox.TabIndex = 1;
+            this.nameBox.TextChanged += new System.EventHandler(this.nameBox_TextChanged);
+            // 
+            // methodBox
+            // 
+            this.methodBox.FormattingEnabled = true;
+            this.methodBox.Items.AddRange(new object[] {
+            ""Euler"",
+            ""Runge-Kutta 4""});
+            this.methodBox.SelectedIndex = 1;
+            this.methodBox.SelectedIndexChanged += new System.EventHandler(this.methodBox_SelectedIndexChanged);
+            // 
+            // steps
+            // 
+            this.steps.DecimalPlaces = 2;
+            this.steps.Maximum = new decimal(new int[] { 1000, 0, 0, 0 });
+            this.steps.Value = new decimal(new int[] { 125, 0, 0, 131072 });
+            // 
+            // runButton
+            // 
+            this.runButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.runButton.Location = new System.Drawing.Point(400, 370);
+            this.runButton.Size = new System.Drawing.Size(75, 23);
+            this.runButton.Text = ""&Run"";
+            this.runButton.UseVisualStyleBackColor = true;
+            this.runButton.Click += new System.EventHandler(this.runButton_Click);
+            this.runButton.MouseHover += new System.EventHandler(this.runButton_MouseHover);
+            // 
+            // browser
+            // 
+            this.browser.Location = new System.Drawing.Point(10, 10);
+            this.browser.Size = new System.Drawing.Size(300, 200);
+            // 
+            // Form1
+            // 
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.split);
+            this.Controls.Add(this.statusStrip1);
+            this.Controls.Add(this.menuStrip1);
+            this.MainMenuStrip = this.menuStrip1;
+            this.Text = ""Legacy"";
+            this.Load += new System.EventHandler(this.Form1_Load);
+            this.menuStrip1.ResumeLayout(false);
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private System.Windows.Forms.MenuStrip menuStrip1;
+    }
+}
+";
+        }
+
+        private void WinForms()
+        {
+            WinFormsImportResult r = WinFormsImport.Convert(WinFormsSample(), "Demo", "LegacyView");
+            DesignDocument d = r.Document;
+            string text = DesignerFile.Write(d);
+            Check(text == DesignerFile.Write(DesignerFile.Read(text)) && d.DesignWidth == 800 && d.DesignHeight == 450 && r.Title == "Legacy", "a designer file as the designer writes it, the size of the form; its title kept aside");
+            Check(d.Root.TypeName == "DockPanel" && d.Root.Children.Select(c => c.Field).SequenceEqual(new[] { "menuStrip1", "statusStrip1", "split" })
+                && d.Find("menuStrip1").GetAttached("Dock") == "Dock.Top" && d.Find("statusStrip1").GetAttached("Dock") == "Dock.Bottom",
+                "docked controls in a DockPanel, in the order Windows Forms docks them, the one that fills last");
+            Check(d.Find("fileToolStripMenuItem").TypeName == "MenuItem" && d.Find("fileToolStripMenuItem").Get("Header") == "\"File\"" && d.Find("exitToolStripMenuItem").Parent == d.Find("fileToolStripMenuItem"),
+                "the menu: items and submenus, the & left out");
+            Check(d.Find("split").Get("ColumnDefinitions") == "new ColumnDefinitions(\"300,Auto,*\")" && d.Find("splitSplitter").TypeName == "GridSplitter", "a SplitContainer: a grid with a splitter, its distance kept");
+            Check(d.Find("table").Get("ColumnDefinitions") == "new ColumnDefinitions(\"90,100*\")" && d.Find("table").Get("RowDefinitions") == "new RowDefinitions(\"Auto,Auto,100*\")"
+                && d.Find("steps").GetAttached("Row") == "2" && d.Find("steps").GetAttached("Column") == "1", "a TableLayoutPanel: a grid of its styles, each control in its cell");
+            Check(d.Find("runButton").GetAttached("Right") == "21d" && d.Find("runButton").GetAttached("Bottom") == "11d" && d.Find("runButton").GetAttached("Left") == null && d.Find("runButton").Get("Content") == "\"Run\"",
+                "anchored at the bottom right: held by those edges of a canvas");
+            Check(d.Find("steps").Get("Value") == "1.25d" && d.Find("steps").Get("FormatString") == "\"0.00\"" && d.Find("methodBox").Extra.Any(x => x.Contains("\"Runge-Kutta 4\"")) && d.Find("methodBox").Get("SelectedIndex") == "1",
+                "values, decimals and items kept");
+            Check(r.Events.Any(e => e[0] == "runButton" && e[1] == "Click" && e[2] == "runButton_Click") && r.Events.Any(e => e[0] == "methodBox" && e[1] == "SelectionChanged"),
+                "the handlers of the events AtlasPlot has: " + string.Join(", ", r.Events.Select(e => e[0] + "." + e[1])));
+            Check(r.Report.Any(x => x.Contains("WebBrowser")) && r.Report.Any(x => x.Contains("MouseHover")) && r.Report.Any(x => x.Contains("Form1_Load")) && d.Find("browser").Get("Text") == "\"[browser: WebBrowser]\"",
+                "what has no equivalent is reported, a text marks its place: " + r.Report.Count + " lines");
+        }
+
         private void Locks(string folder)
         {
             string file = UndoFiles(folder);

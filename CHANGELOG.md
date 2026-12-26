@@ -48,6 +48,9 @@ The first version to be published. Compared with the code of earlier commits:
   and spaces those of a canvas evenly; its inspector has a color picker, four boxes for a margin, the fonts of the
   system, an A-Z order and a line of help; a mode shows and sets the order of Tab by clicks; the status bar tells what is
   under the mouse and where a drag would go; controls can be locked (a line of the header of the designer file).
+- The designer makes a view of a form or user control of Windows Forms (New view > From Windows Forms): its controls,
+  docking, anchors, tables, split containers, menus and tool bars become AtlasPlot's, its handlers get methods in the
+  new code-behind, and a list shows what has no equivalent.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

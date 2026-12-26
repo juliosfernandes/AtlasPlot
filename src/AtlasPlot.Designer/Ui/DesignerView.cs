@@ -375,6 +375,8 @@ namespace AtlasPlot.Designer.Ui
                 string template = t;
                 newViewItem.Items.Add(new MenuItem(template + ": " + ViewTemplates.Description(template), () => NewFile(template)));
             }
+            newViewItem.Items.Add(MenuItem.Separator());
+            newViewItem.Items.Add(new MenuItem("From Windows Forms: a form or user control of Windows Forms made a view", () => ImportWinForms(null, null)));
             FillRecent();
             leftToggle.IsChecked = true;
             rightToggle.IsChecked = true;
@@ -723,6 +725,52 @@ namespace AtlasPlot.Designer.Ui
         {
             string path = window.AskOpenFile();
             if (path != null) window.OpenView(path);
+        }
+
+        /// <summary>What the last import from Windows Forms could not take as it was (empty: all of it).</summary>
+        public List<string> LastImportReport { get; private set; } = new List<string>();
+
+        /// <summary>
+        /// Makes a view of a form or user control of Windows Forms: <paramref name="source"/> its .Designer.cs (null: asked),
+        /// <paramref name="target"/> where the view goes (null: asked). Its controls become AtlasPlot's, its handlers get
+        /// methods in the new code-behind, and what has no equivalent is shown in a list. False if nothing was made.
+        /// </summary>
+        public bool ImportWinForms(string source, string target)
+        {
+            source = source ?? window.AskFile("A designer file of Windows Forms", "Designer files (*.Designer.cs)|*.Designer.cs|C# files (*.cs)|*.cs");
+            if (source == null) return false;
+            target = target ?? window.AskNewFile();
+            if (target == null) return false;
+            WinFormsImportResult made;
+            string file = Path.GetFullPath(CodeBehind.DesignerPathOf(target));
+            try
+            {
+                if (File.Exists(file)) { Say(Path.GetFileName(file) + " is already there: choose another name"); return false; }
+                file = session.CreateView(target);
+                DesignDocument empty = DesignerFile.Read(File.ReadAllText(file));
+                made = WinFormsImport.Convert(TextFile.Read(CodeBehind.DesignerPathOf(source)), empty.Namespace, empty.ClassName);
+                File.WriteAllText(file, DesignerFile.Write(made.Document), new System.Text.UTF8Encoding(true));
+            }
+            catch (Exception e) { Say("Not imported: " + LiveTree.Message(e)); return false; }
+            LastImportReport = made.Report;
+            if (!window.OpenView(file)) return true;
+            if (session.FilePath == Path.GetFullPath(file))
+            {
+                foreach (string[] ev in made.Events)
+                {
+                    DesignNode n = ev[0] == "this" ? session.Doc.View : session.Doc.Find(ev[0]);
+                    if (n == null) continue;
+                    try { session.SetHandler(n, ev[1], ev[2]); }
+                    catch (Exception e) { made.Report.Add(ev[0] + "." + ev[1] + " → " + ev[2] + ": not added (" + LiveTree.Message(e) + ")"); }
+                }
+                if (session.IsDirty) session.Save();
+            }
+            string summary = "Imported " + Path.GetFileName(CodeBehind.DesignerPathOf(source)) + ": " + made.Events.Count + " handlers" + (made.Title != null ? ", title \"" + made.Title + "\" (set it on the window)" : "")
+                + (made.Report.Count == 0 ? "; all of it taken" : "; " + made.Report.Count + " things to look at");
+            Say(summary);
+            if (made.Report.Count > 0 && Figure != null)
+                Dialog.Show(Figure, "Imported from Windows Forms", "What was not taken as it was:\n\n• " + string.Join("\n• ", made.Report.Take(40)) + (made.Report.Count > 40 ? "\n..." : ""), "OK");
+            return true;
         }
 
         /// <summary>The template the next new view starts from (one of <see cref="ViewTemplates.Names"/>).</summary>
