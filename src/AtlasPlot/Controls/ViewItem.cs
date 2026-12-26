@@ -116,6 +116,20 @@ namespace AtlasPlot.Controls
         public string Header { get { return Text; } set { Text = value; } }
     }
 
+    /// <summary>Which headers a list, a tree or a grid shows (<see cref="ItemsControl.HeadersVisibility"/>).</summary>
+    [System.Flags]
+    public enum DataGridHeadersVisibility
+    {
+        /// <summary>No header.</summary>
+        None = 0,
+        /// <summary>The headers of the columns.</summary>
+        Column = 1,
+        /// <summary>The headers of the rows (there are none: as None).</summary>
+        Row = 2,
+        /// <summary>Both (the headers of the columns).</summary>
+        All = 3,
+    }
+
     /// <summary>A header clicked to sort the rows (<see cref="ItemsControl.Sorting"/>).</summary>
     public sealed class ColumnSortingEventArgs : EventArgs
     {

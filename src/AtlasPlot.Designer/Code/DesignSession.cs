@@ -332,6 +332,29 @@ namespace AtlasPlot.Designer.Code
         #region Preview
 
         /// <summary>
+        /// Shows the view in a window, to be tried: the class of the build with its code-behind when the build is newer
+        /// and the view is saved, else the controls of the designer file. <see cref="Status"/> says which.
+        /// </summary>
+        public RunResult RunView()
+        {
+            if (Doc == null) throw new InvalidOperationException("no view is open");
+            RunResult r = Host.Run(new PreviewRequest
+            {
+                DesignerText = DesignerFile.Write(Doc),
+                DesignerPath = FilePath,
+                Width = PageWidth,
+                Height = PageHeight,
+                Scale = 1,
+                Dark = DarkPage,
+                Unsaved = IsDirty,
+            });
+            Status = !r.Shown ? "Not shown: " + r.Message
+                : r.FromBuild ? Doc.ClassName + " runs from the build, its code-behind with it"
+                : Doc.ClassName + " shown from the designer file, no code-behind: " + r.Message;
+            return r;
+        }
+
+        /// <summary>
         /// True: each preview also draws the page in the other theme (<see cref="OtherTheme"/>), to be seen beside the
         /// page edited; it takes about twice the time.
         /// </summary>

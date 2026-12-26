@@ -406,6 +406,14 @@ namespace AtlasPlot.Controls
         public bool ShowsColumnMenu { get { return showsColumnMenu; } set { SetProperty(ref showsColumnMenu, value); } }
         private bool showsColumnMenu = true;
 
+        /// <summary>
+        /// Whether the headers of the columns show (<see cref="DataGridHeadersVisibility.Column"/> or All, the default) or
+        /// not (None): a list of several columns with no header, as a list of commands with their shortcuts at the right.
+        /// There are no headers of rows.
+        /// </summary>
+        public DataGridHeadersVisibility HeadersVisibility { get { return headersVisibility; } set { SetProperty(ref headersVisibility, value); } }
+        private DataGridHeadersVisibility headersVisibility = DataGridHeadersVisibility.All;
+
         /// <summary>The user dragged a header to another place: <see cref="DataGridColumn.DisplayIndex"/> changed.</summary>
         public event EventHandler ColumnReordered;
 
@@ -963,7 +971,7 @@ namespace AtlasPlot.Controls
             return path;
         }
 
-        private float HeaderHeight { get { return Columns.Count > 0 ? Style.RowHeight : 0; } }
+        private float HeaderHeight { get { return Columns.Count > 0 && (HeadersVisibility & DataGridHeadersVisibility.Column) != 0 ? Style.RowHeight : 0; } }
 
         private SKRect Box(PixelRect rect) { return new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f); }
 
@@ -1228,12 +1236,12 @@ namespace AtlasPlot.Controls
 
         /// <summary>
         /// Where the header of <paramref name="column"/> is, in figure pixels, scrolled as shown (empty when the column is
-        /// hidden or not one of <see cref="Columns"/>). Its right edge is the line a drag resizes.
+        /// hidden or not one of <see cref="Columns"/>, or the headers are hidden). Its right edge is the line a drag resizes.
         /// </summary>
         public PixelRect ColumnHeaderRect(DataGridColumn column)
         {
             int c = DisplayOf(Columns.IndexOf(column));
-            if (c < 0) return default(PixelRect);
+            if (c < 0 || HeaderHeight <= 0) return default(PixelRect);
             Viewport view = Measure(LastRect);
             ColumnLayout columns = Arrange(view);
             if (c >= columns.Count) return default(PixelRect);
@@ -1320,7 +1328,7 @@ namespace AtlasPlot.Controls
 
         private bool InHeader(Pixel p)
         {
-            if (Columns.Count == 0) return false;
+            if (HeaderHeight <= 0) return false;
             SKRect box = Box(LastRect);
             return p.X >= box.Left && p.X <= box.Right && p.Y >= box.Top && p.Y < Measure(LastRect).Content.Top;
         }
@@ -1724,7 +1732,7 @@ namespace AtlasPlot.Controls
                 Viewport view = Measure(rect);
                 SKRect content = view.Content;
                 ColumnLayout columns = Arrange(view);
-                if (Columns.Count > 0) DrawHeader(canvas, box, content, columns);
+                if (HeaderHeight > 0) DrawHeader(canvas, box, content, columns);
 
                 canvas.Save();
                 canvas.ClipRect(new SKRect(box.Left, content.Top, box.Right, content.Bottom));

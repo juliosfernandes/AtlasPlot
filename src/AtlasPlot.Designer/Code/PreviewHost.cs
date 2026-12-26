@@ -127,9 +127,47 @@ namespace AtlasPlot.Designer.Code
             return true;
         }
 
+        /// <summary>The view shown in a window, to be tried (see <see cref="PreviewWorker.Run"/>).</summary>
+        public RunResult Run(PreviewRequest request)
+        {
+            try { return Worker.Run(request); }
+            catch (Exception e) when (e is AppDomainUnloadedException || e.GetType().Name == "RemotingException")
+            {
+                Recycle();
+                try { return Worker.Run(request); }
+                catch (Exception again) { return new RunResult { Message = "the preview failed: " + LiveTree.Message(again) }; }
+            }
+        }
+
+        /// <summary>How many windows of <see cref="Run"/> are open.</summary>
+        public int RunWindows
+        {
+            get
+            {
+                try { return worker == null ? 0 : worker.RunWindows; }
+                catch (Exception) { return 0; }
+            }
+        }
+
+        /// <summary>Closes the windows of <see cref="Run"/>.</summary>
+        public void CloseRunWindows()
+        {
+            try { if (worker != null) worker.CloseRunWindows(); }
+            catch (Exception) { }
+        }
+
+        /// <summary>For the self-test: the last window of <see cref="Run"/> drawn into a PNG file.</summary>
+        public bool SaveRunWindow(string path)
+        {
+            try { return worker != null && worker.SaveRunWindow(path); }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>Unloads the domain and all it loaded; the next call makes a new one, which loads the newest build.</summary>
         public void Recycle()
         {
+            // the windows of the views tried go first: they belong to the domain
+            try { if (worker != null) worker.CloseRunWindows(); } catch (Exception) { }
             worker = null;
             Build = null;
             signature = null;   // the new domain notes the files it loads

@@ -135,6 +135,145 @@ namespace AtlasPlot.Designer.Code
             return result;
         }
 
+#if !NETCORE
+        private readonly List<System.Windows.Forms.Form> windows = new List<System.Windows.Forms.Form>();
+#endif
+
+        /// <summary>
+        /// Shows the view in a window, to be tried: the class of the build, its code-behind running, when the build is
+        /// newer than the view and its code-behind and the view is saved; else the controls made from the designer file
+        /// (no code-behind). A TitleBar of the view replaces the window's. Windows only.
+        /// </summary>
+        public RunResult Run(PreviewRequest request)
+        {
+            var result = new RunResult();
+            try
+            {
+                LoadProject(request.DesignerPath);
+                DesignDocument runDoc = DesignerFile.Read(request.DesignerText);
+                string why;
+                Type compiled = CompiledView(runDoc, request, out why);
+                FigureElement view;
+                if (compiled != null)
+                {
+                    view = (FigureElement)Activator.CreateInstance(compiled);
+                    result.FromBuild = true;
+                }
+                else
+                {
+                    var runTree = new LiveTree(runDoc, project);
+                    runTree.Build();
+                    view = runDoc.View.Live as FigureElement;
+                    result.Message = why;
+                }
+                if (view == null) { result.Message = "The view makes no control to show"; return result; }
+#if NETCORE
+                result.Message = "A view is tried in a window on Windows";
+#else
+                var form = new System.Windows.Forms.Form
+                {
+                    Text = runDoc.ClassName + (result.FromBuild ? "" : " (the designer file: no code-behind)"),
+                    ClientSize = new System.Drawing.Size(Math.Max(200, (int)request.Width), Math.Max(120, (int)request.Height)),
+                    StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen,
+                    ShowInTaskbar = true,
+                };
+                var control = new AtlasPlot.WinForms.FigureControl { Dock = System.Windows.Forms.DockStyle.Fill };
+                control.Figure.Padding = 0;
+                control.Figure.Theme = request.Dark ? Theme.Dark() : Theme.Light();
+                control.Figure.Content = view;
+                form.Controls.Add(control);
+                // a title bar of the view replaces the window's: it moves it, maximizes it, closes it
+                TitleBar bar = FirstTitleBar(view, runDoc, result.FromBuild);
+                if (bar != null) control.ReplaceTitleBar(bar);
+                form.FormClosed += (s, e) => windows.Remove(form);
+                windows.Add(form);
+                form.Show();
+                form.Activate();
+                result.Shown = true;
+#endif
+            }
+            catch (Exception e)
+            {
+                result.Message = LiveTree.Message(e);
+            }
+            return result;
+        }
+
+        /// <summary>How many windows of <see cref="Run"/> are open.</summary>
+        public int RunWindows
+        {
+#if NETCORE
+            get { return 0; }
+#else
+            get { return windows.Count; }
+#endif
+        }
+
+        /// <summary>Closes the windows of <see cref="Run"/> (before the domain is unloaded, or on Shift+F5).</summary>
+        public void CloseRunWindows()
+        {
+#if !NETCORE
+            foreach (System.Windows.Forms.Form f in windows.ToArray()) f.Close();
+            windows.Clear();
+#endif
+        }
+
+        /// <summary>For the self-test: the last window of <see cref="Run"/> drawn into a PNG file; false when there is none.</summary>
+        public bool SaveRunWindow(string path)
+        {
+#if NETCORE
+            return false;
+#else
+            if (windows.Count == 0) return false;
+            System.Windows.Forms.Form f = windows[windows.Count - 1];
+            using (var bitmap = new System.Drawing.Bitmap(f.Width, f.Height))
+            {
+                f.DrawToBitmap(bitmap, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            return true;
+#endif
+        }
+
+        // the title bar of the view: a field of the class of the build, or a node made from the file
+        private static TitleBar FirstTitleBar(FigureElement view, DesignDocument d, bool fromBuild)
+        {
+            if (!fromBuild) return d.Nodes.Select(n => n.Live).OfType<TitleBar>().FirstOrDefault();
+            foreach (FieldInfo f in view.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+                if (typeof(TitleBar).IsAssignableFrom(f.FieldType)) { var bar = f.GetValue(view) as TitleBar; if (bar != null) return bar; }
+            return null;
+        }
+
+        // the class of the view in the build loaded, when it is newer than the view and its code-behind; else why not
+        private Type CompiledView(DesignDocument d, PreviewRequest request, out string why)
+        {
+            why = null;
+            if (build == null) { why = "The project has no build"; return null; }
+            if (request.Unsaved) { why = "The view has changes not saved"; return null; }
+            string full = string.IsNullOrEmpty(d.Namespace) ? d.ClassName : d.Namespace + "." + d.ClassName;
+            Type type = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (a.IsDynamic) continue;
+                try { type = a.GetType(full, false); } catch (Exception) { type = null; }
+                if (type != null) break;
+            }
+            if (type == null || !typeof(FigureElement).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) == null)
+            {
+                why = "The build has no view " + full;
+                return null;
+            }
+            DateTime built = File.GetLastWriteTimeUtc(build);
+            string behind = request.DesignerPath == null ? null : request.DesignerPath.Replace(".Designer.cs", ".cs");
+            if ((request.DesignerPath != null && File.Exists(request.DesignerPath) && File.GetLastWriteTimeUtc(request.DesignerPath) > built)
+                || (behind != null && File.Exists(behind) && File.GetLastWriteTimeUtc(behind) > built))
+            {
+                why = "The build is older than the view: build the project to run its code-behind";
+                return null;
+            }
+            return type;
+        }
+
         /// <summary>Describes another node of the controls made last, with no new picture.</summary>
         public PreviewResult Describe(string selected, string designerPath)
         {

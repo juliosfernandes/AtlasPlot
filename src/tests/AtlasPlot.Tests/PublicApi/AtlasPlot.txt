@@ -775,6 +775,11 @@ AtlasPlot.Controls.DataGridColumn.MinWidth : Single { get; set; }
 AtlasPlot.Controls.DataGridColumn.SortDirection : System.ComponentModel.ListSortDirection? { get; set; }
 AtlasPlot.Controls.DataGridColumn.Width : Single { get; set; }
 AtlasPlot.Controls.DataGridColumn.new(String header, Single width = 0, Boolean alignRight = False)
+AtlasPlot.Controls.DataGridHeadersVisibility : enum
+AtlasPlot.Controls.DataGridHeadersVisibility.All = 3
+AtlasPlot.Controls.DataGridHeadersVisibility.Column = 1
+AtlasPlot.Controls.DataGridHeadersVisibility.None = 0
+AtlasPlot.Controls.DataGridHeadersVisibility.Row = 2
 AtlasPlot.Controls.Dialog : class AtlasPlot.Controls.StackContainer
 AtlasPlot.Controls.Dialog.BackdropColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.Dialog.ButtonStyle : AtlasPlot.Controls.ControlStyle { get; set; }
@@ -1081,6 +1086,7 @@ AtlasPlot.Controls.ItemsControl.FitColumn(AtlasPlot.Controls.DataGridColumn colu
 AtlasPlot.Controls.ItemsControl.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.ItemsControl.FrozenColumnCount : Int32 { get; set; }
 AtlasPlot.Controls.ItemsControl.GetDropLocation(AtlasPlot.Interactivity.DragEventArgs e) : AtlasPlot.Controls.ItemDropLocation
+AtlasPlot.Controls.ItemsControl.HeadersVisibility : AtlasPlot.Controls.DataGridHeadersVisibility { get; set; }
 AtlasPlot.Controls.ItemsControl.HideSelection : Boolean { get; set; }
 AtlasPlot.Controls.ItemsControl.HorizontalScrollBarVisibility : AtlasPlot.Controls.ScrollBarVisibility { get; set; }
 AtlasPlot.Controls.ItemsControl.HorizontalScrollOffset : Single { get; set; }

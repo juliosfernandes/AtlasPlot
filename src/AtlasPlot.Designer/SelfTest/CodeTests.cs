@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using AtlasPlot.Controls;
 using AtlasPlot.Designer.Code;
+using AtlasPlot.Designer.Ui;
 
 namespace AtlasPlot.Designer.SelfTest
 {
@@ -40,6 +41,7 @@ namespace AtlasPlot.Designer.SelfTest
 
         private void Test(string name, Action test)
         {
+            if (Echo != null) Echo("test  " + name);
             try { test(); }
             catch (Exception e)
             {
@@ -61,6 +63,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("copy, paste, duplicate, several selected", () => CopyPaste(Path.Combine(root, "clipboard")));
             Test("the items of lists", () => Items(Path.Combine(root, "items")));
             Test("the columns of lists", () => Columns(Path.Combine(root, "columns")));
+            Test("the palette of commands finds by letters in order", PaletteSearch);
             Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
@@ -1504,6 +1507,15 @@ namespace Demo
             s.BothThemes = false;
             s.Rebuild();
             Check(s.OtherTheme == null, "and not any more");
+        }
+
+        private void PaletteSearch()
+        {
+            Check(CommandPalette.Score("Home: Save", "sav") > 0 && CommandPalette.Score("Home: Save", "xyz") < 0, "letters in it, or not");
+            Check(CommandPalette.Score("Selection: Edit columns…", "ec") > 0 && CommandPalette.Score("Selection: Edit columns…", "ce") > 0 && CommandPalette.Score("Home: Save", "evas") < 0, "in order only");
+            Check(CommandPalette.Score("Home: Save", "save") > CommandPalette.Score("Page: Preview size", "save"), "a word typed whole first");
+            Check(CommandPalette.Score("Selection: Add title bar", "atb") > CommandPalette.Score("Page: Fit the table", "atb"), "the starts of words count more");
+            Check(CommandPalette.Score("anything", "") == 0, "nothing typed: everything");
         }
 
         private void Columns(string folder)

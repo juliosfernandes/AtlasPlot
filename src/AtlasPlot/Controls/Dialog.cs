@@ -169,10 +169,14 @@ namespace AtlasPlot.Controls
         }
 
         /// <inheritdoc/>
-        protected override float HeaderHeight { get { return Style.Padding + Style.TitleFontSize + 14 + MessageHeight; } }
+        protected override float HeaderHeight
+        {
+            // no title and no message: no band for them (a box of its own, as a palette of commands)
+            get { return string.IsNullOrEmpty(Title) && MessageHeight == 0 ? Style.Padding : Style.Padding + Style.TitleFontSize + 14 + MessageHeight; }
+        }
 
         /// <inheritdoc/>
-        protected override float FooterHeight { get { return ButtonHeight + 2 * Style.Padding; } }
+        protected override float FooterHeight { get { return Buttons.Count == 0 ? Style.Padding : ButtonHeight + 2 * Style.Padding; } }
 
         /// <inheritdoc/>
         public override ScottPlot.PixelSize DesiredSize
@@ -231,7 +235,7 @@ namespace AtlasPlot.Controls
         {
             // the button Tab is at, otherwise the default one
             bool onButton = IsFocused && focusPart >= 0 && focusPart < Buttons.Count;
-            if (key.Equals(Key.Enter) || (onButton && key.Equals(Key.Space))) { Close(Buttons[onButton ? focusPart : 0]); return InputResult.Done; }
+            if ((key.Equals(Key.Enter) || (onButton && key.Equals(Key.Space))) && Buttons.Count > 0) { Close(Buttons[onButton ? focusPart : 0]); return InputResult.Done; }
             if (key.Equals(Key.Escape)) { Close(null); return InputResult.Done; }
             return InputResult.Consumed;
         }

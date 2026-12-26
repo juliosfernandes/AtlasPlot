@@ -93,6 +93,8 @@ namespace AtlasPlot.Designer.Ui
             fileIcons = new FileIcons(icons, window.ShellIcon);
             InitializeComponent();
             documentBar.Children.Add(documentTabs);
+            documentBar.Children.Add(breadcrumbs);
+            breadcrumbs.Clicked += (s, c) => CrumbMenu(c.Item1, c.Item2);
             documentTabs.TabClicked += (s, i) => ShowView(i);
             documentTabs.CloseRequested += (s, i) => CloseView(i);
             documentTabs.TabMoved += (s, m) => MoveView(m.Item1, m.Item2);
@@ -102,8 +104,8 @@ namespace AtlasPlot.Designer.Ui
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
             Wire();
-            session.Changed += (s, e) => OnChanged();
-            session.SelectionChanged += (s, e) => OnSelection();
+            session.Changed += (s, e) => { OnChanged(); FillBreadcrumbs(); };
+            session.SelectionChanged += (s, e) => { OnSelection(); FillBreadcrumbs(); };
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
             canvas.TasksRequested += (s, e) => ShowMenu(e.Node, e.At, false);
@@ -492,6 +494,89 @@ namespace AtlasPlot.Designer.Ui
 
         private void bothPages_Click(object sender, EventArgs e) { SetBothThemes(!session.BothThemes); }
 
+        private void tryItem_Click(object sender, EventArgs e) { TryView(); }
+
+        private CommandPalette palette;
+
+        /// <summary>The palette of commands open (Ctrl+Shift+P), or null.</summary>
+        public CommandPalette Palette { get { return palette != null && palette.IsOpen ? palette : null; } }
+
+        /// <summary>Opens the palette of commands: every button of the ribbon, the tasks of the control selected, the views open.</summary>
+        public CommandPalette OpenPalette()
+        {
+            if (Figure == null) return null;
+            if (palette != null && palette.IsOpen) palette.Close();
+            palette = CommandPalette.Show(Figure, Commands());
+            return palette;
+        }
+
+        // the keys of the buttons of the ribbon, by their text
+        private static readonly Dictionary<string, string> KeysOf = new Dictionary<string, string>
+        {
+            { "New view", "Ctrl+N" }, { "Open", "Ctrl+O" }, { "Save", "Ctrl+S" }, { "Undo", "Ctrl+Z" }, { "Redo", "Ctrl+Y" },
+            { "Copy", "Ctrl+C" }, { "Cut", "Ctrl+X" }, { "Paste", "Ctrl+V" }, { "Duplicate", "Ctrl+D" }, { "Delete", "Delete" },
+            { "Try", "F5" },
+        };
+
+        /// <summary>The commands the palette offers.</summary>
+        public List<PaletteCommand> Commands()
+        {
+            var commands = new List<PaletteCommand>();
+            foreach (RibbonTab tab in Ribbon.Tabs)
+                foreach (RibbonGroup group in tab.Groups)
+                    foreach (RibbonItem item in group.Items)
+                    {
+                        var button = item as RibbonButton;
+                        if (button == null || !button.IsEnabled || string.IsNullOrEmpty(button.Text)) continue;
+                        string keys;
+                        KeysOf.TryGetValue(button.Text, out keys);
+                        RibbonButton b = button;
+                        if (button.Kind != RibbonButtonKind.DropDown || button.Items.Count == 0)
+                            commands.Add(new PaletteCommand { Category = tab.Header, Name = button.Text, Shortcut = keys, Run = b.PerformClick });
+                        foreach (MenuItem m in Flatten(button.Items))
+                            commands.Add(new PaletteCommand { Category = tab.Header, Name = button.Text + ": " + m.Header, Shortcut = m.InputGesture, Run = m.Invoke });
+                    }
+            // what the control selected can do: its tasks
+            DesignNode selected = session.Selected;
+            if (selected != null && session.Doc != null)
+                foreach (MenuItem m in Flatten(MenuOf(selected, false)))
+                    commands.Add(new PaletteCommand { Category = "Selection", Name = m.Header, Shortcut = m.InputGesture, Run = m.Invoke });
+            // the views open, and a few of the window
+            for (int i = 0; i < documents.Count; i++)
+            {
+                int index = i;
+                commands.Add(new PaletteCommand { Category = "View", Name = "Go to " + TabName(documents[i].Path), Run = () => ShowView(index) });
+            }
+            if (shownDocument >= 0) commands.Add(new PaletteCommand { Category = "View", Name = "Close", Shortcut = "Ctrl+F4", Run = () => CloseView(shownDocument) });
+            commands.Add(new PaletteCommand { Category = "View", Name = "Close the windows tried", Shortcut = "Shift+F5", Run = () => session.Host.CloseRunWindows() });
+            commands.Add(new PaletteCommand { Category = "View", Name = "Find a control", Shortcut = "Ctrl+F", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); outlineFilter.Focus(); } });
+            return commands;
+        }
+
+        // the items of a menu with those of its submenus, each named with the way to it; no separator, none disabled
+        private static IEnumerable<MenuItem> Flatten(IEnumerable<MenuItem> items, string path = null)
+        {
+            foreach (MenuItem m in items)
+            {
+                if (m == null || m.IsSeparator || !m.IsEnabled) continue;
+                string name = path == null ? m.Header : path + ": " + m.Header;
+                if (m.Items.Count > 0) { foreach (MenuItem sub in Flatten(m.Items, name)) yield return sub; continue; }
+                yield return new MenuItem(name, m.Invoke) { InputGesture = m.InputGesture };
+            }
+        }
+
+        /// <summary>
+        /// The view shown in a window, to be tried: from the build with its code-behind when the build is newer than the
+        /// view and it is saved, else from the designer file; the status says which, and why.
+        /// </summary>
+        public RunResult TryView()
+        {
+            if (session.Doc == null) { Say("Open a view to try it"); return null; }
+            RunResult r = null;
+            Run(() => r = session.RunView());
+            return r;
+        }
+
         /// <summary>The page in the other theme too, beside the one edited (read only), or not.</summary>
         public void SetBothThemes(bool both)
         {
@@ -605,6 +690,66 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private readonly DocumentTabs documentTabs = new DocumentTabs();
+        private readonly Breadcrumbs breadcrumbs = new Breadcrumbs { Margin = new Thickness(0, 4, 0, 0) };
+
+        /// <summary>The way to the control selected, under the tabs.</summary>
+        public Breadcrumbs Breadcrumbs { get { return breadcrumbs; } }
+
+        // the name and icon of a node in the breadcrumbs and their menus
+        private Crumb CrumbOf(DesignNode n)
+        {
+            if (session.Doc != null && n == session.Doc.View) return new Crumb { Text = session.Doc.ClassName, Icon = Fluent.AtlasView, Tag = n };
+            string type = n.TypeName ?? "";
+            type = type.Substring(type.LastIndexOf('.') + 1);
+            return new Crumb { Text = n.Field, Icon = Fluent.ControlIcon(type), Tag = n };
+        }
+
+        // the view, the panels the control selected is in, and the control
+        private void FillBreadcrumbs()
+        {
+            breadcrumbs.Crumbs.Clear();
+            if (session.Doc != null)
+            {
+                var way = new List<DesignNode>();
+                for (DesignNode n = session.Selected; n != null; n = n.Parent) way.Insert(0, n);
+                if (way.Count == 0 || way[0] != session.Doc.View) way.Insert(0, session.Doc.View);
+                foreach (DesignNode n in way) breadcrumbs.Crumbs.Add(CrumbOf(n));
+            }
+            breadcrumbs.IsVisible = breadcrumbs.Crumbs.Count > 0;
+            breadcrumbs.Invalidate();
+        }
+
+        /// <summary>
+        /// The menu of a part of the breadcrumbs: the controls of its level (the one there checked), and for the last part
+        /// the controls inside it; a choice selects it.
+        /// </summary>
+        public List<MenuItem> CrumbItems(int index)
+        {
+            var items = new List<MenuItem>();
+            if (index < 0 || index >= breadcrumbs.Crumbs.Count) return items;
+            var node = breadcrumbs.Crumbs[index].Tag as DesignNode;
+            if (node == null) return items;
+            Func<DesignNode, MenuItem> item = n => { DesignNode target = n; Crumb c = CrumbOf(n); IconSource icon = c.Icon; return new MenuItem(c.Text, () => Select(target)) { Icon = icon == null ? null : (Action<SkiaSharp.SKCanvas, SkiaSharp.SKRect>)((canvas, r) => icon.Draw(canvas, r, Fluent.Text)), IsChecked = n == node }; };
+            IEnumerable<DesignNode> level = node.Parent != null ? (IEnumerable<DesignNode>)node.Parent.Children : node == session.Doc.View ? new[] { node } : (IEnumerable<DesignNode>)session.Doc.View.Children;
+            items.AddRange(level.Select(item));
+            if (index == breadcrumbs.Crumbs.Count - 1 && node.Children.Count > 0)
+            {
+                items.Add(MenuItem.Separator());
+                items.AddRange(node.Children.Select(item));
+            }
+            return items;
+        }
+
+        private void CrumbMenu(int index, ScottPlot.Pixel at)
+        {
+            List<MenuItem> items = CrumbItems(index);
+            if (items.Count > 0 && Figure != null) ContextMenu.Show(Figure, items, at);
+        }
+
+        private void Select(DesignNode n)
+        {
+            session.Selected = session.Doc.Find(n.Field) ?? n;
+        }
 
         /// <summary>The tabs of the views open, over the page.</summary>
         public DocumentTabs DocumentTabs { get { return documentTabs; } }
@@ -1430,10 +1575,24 @@ namespace AtlasPlot.Designer.Ui
             bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
             Func<char, bool> letter = c => key.Equals(Key.Character(c));
             // files and the build: whatever has the keyboard
+            // the palette of commands: Ctrl+Shift+P or F1 opens it; while it is open, Up, Down, Enter and Escape are its
+            if (palette != null && palette.IsOpen)
+            {
+                if (key.Name == "Up") { palette.Move(-1); return true; }
+                if (key.Name == "Down") { palette.Move(1); return true; }
+                if (key.Name == "PageUp" || key.Name == "Prior") { palette.Move(-10); return true; }
+                if (key.Name == "PageDown" || key.Name == "Next") { palette.Move(10); return true; }
+                if (key.Name == "Enter" || key.Name == "Return") { palette.RunSelected(); return true; }
+                if (key.Equals(Key.Escape)) { palette.Close(); return true; }
+                return false;
+            }
+            if ((modifiers == (KeyModifiers.Control | KeyModifiers.Shift) && letter('P')) || (none && key.Name == "F1")) { OpenPalette(); return true; }
             if (ctrl && letter('S')) { Save(); return true; }
             if (ctrl && letter('O')) { OpenFile(); return true; }
             if (ctrl && letter('N')) { NewFile(); return true; }
-            if (none && key.Name == "F5") { Poll(); return true; }
+            // F5: the view in a window, to be tried; Shift+F5 closes those windows
+            if (none && key.Name == "F5") { TryView(); return true; }
+            if (modifiers == KeyModifiers.Shift && key.Name == "F5") { session.Host.CloseRunWindows(); Say("The windows of the views tried are closed"); return true; }
             // the tabs of the views, as an editor of code has them: Ctrl+F4 or Ctrl+W closes the one shown, Ctrl+Tab and
             // Ctrl+PageDown show the next, Ctrl+Shift+Tab and Ctrl+PageUp the one before
             if (ctrl && (key.Name == "F4" || letter('W')) && shownDocument >= 0) { CloseView(shownDocument); return true; }

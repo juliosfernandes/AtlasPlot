@@ -29,6 +29,23 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>The fields of the tabs each ribbon shows (the one of <see cref="Selected"/> first; else its first tab).</summary>
         public string[] ShownTabs;
+
+        /// <summary>For <see cref="PreviewWorker.Run"/>: the view has changes not saved (the build cannot have them).</summary>
+        public bool Unsaved;
+    }
+
+    /// <summary>What <see cref="PreviewWorker.Run"/> did: a window with the view, made from the build or from the file.</summary>
+    [Serializable]
+    public sealed class RunResult
+    {
+        /// <summary>True when a window shows the view.</summary>
+        public bool Shown;
+
+        /// <summary>True when it is the class of the build, its code-behind running; false: made from the designer file.</summary>
+        public bool FromBuild;
+
+        /// <summary>Why the view was made from the designer file, or why no window shows it.</summary>
+        public string Message;
     }
 
     /// <summary>Where a node of the view is and what it is, as the preview made it.</summary>

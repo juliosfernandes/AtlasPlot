@@ -144,6 +144,21 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
+        public void WithoutHeadersTheRowsStartAtTheTop()
+        {
+            var figure = new Figure();
+            ListBox list = List(figure);
+            float withHeader = list.CellRect(list.Items[0], 0).Top;
+            list.HeadersVisibility = DataGridHeadersVisibility.None;
+            Draw(figure);
+            Assert.True(list.CellRect(list.Items[0], 0).Top < withHeader - 10);
+            Assert.Equal(0, list.ColumnHeaderRect(list.Columns[0]).Height);
+            Click(figure, new Pixel(list.CellRect(list.Items[1], 1).Left + 20, list.CellRect(list.Items[0], 0).Top + 5));
+            Assert.Null(list.Columns[1].SortDirection);   // a click on the first row selects it, no header to sort
+            Assert.True(list.Items[0].IsSelected);
+        }
+
+        [Fact]
         public void HiddenColumnHasNoCellAndTheOthersCloseUp()
         {
             var figure = new Figure();
