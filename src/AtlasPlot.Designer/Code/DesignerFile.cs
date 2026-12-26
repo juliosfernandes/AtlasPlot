@@ -19,6 +19,7 @@ namespace AtlasPlot.Designer.Code
         private static readonly Regex UsingLine = new Regex(@"^\s*using\s+[^;(]+;", RegexOptions.Multiline);
         private static readonly Regex SizeLine = new Regex(@"DesignSize:\s*(\d+)\s*[x×]\s*(\d+)");
         private static readonly Regex LockedLine = new Regex(@"^//\s*Locked:\s*(.*)$", RegexOptions.Multiline);
+        private static readonly Regex DataTypeLine = new Regex(@"^//\s*DataType:\s*([\w.+`]+)\s*$", RegexOptions.Multiline);
         private static readonly Regex NamespaceStart = new Regex(@"\bnamespace\s+([\w.]+)\s*\{");
         private static readonly Regex ClassStart = new Regex(@"\b(?:(?:public|internal|private|protected|sealed|abstract|static)\s+)*partial\s+class\s+(\w+)[^{]*\{");
         private static readonly Regex InitStart = new Regex(@"(?:(?:private|public|internal|protected)\s+)?void\s+InitializeComponent\s*\(\s*\)\s*\{");
@@ -58,6 +59,8 @@ namespace AtlasPlot.Designer.Code
                 doc.DesignWidth = int.Parse(size.Groups[1].Value, CultureInfo.InvariantCulture);
                 doc.DesignHeight = int.Parse(size.Groups[2].Value, CultureInfo.InvariantCulture);
             }
+            Match dataType = DataTypeLine.Match(text.Substring(0, ns));
+            if (dataType.Success) doc.DataType = dataType.Groups[1].Value;
             Match locked = LockedLine.Match(text.Substring(0, ns));
             if (locked.Success)
                 foreach (string f in locked.Groups[1].Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0)) doc.Locked.Add(f);
@@ -254,6 +257,7 @@ namespace AtlasPlot.Designer.Code
             b.AppendLine("// DesignSize: " + doc.DesignWidth.ToString(CultureInfo.InvariantCulture) + " x " + doc.DesignHeight.ToString(CultureInfo.InvariantCulture));
             List<string> locked = doc.Nodes.Where(n => doc.Locked.Contains(n.Field)).Select(n => n.Field).ToList();
             if (locked.Count > 0) b.AppendLine("// Locked: " + string.Join(", ", locked));
+            if (!string.IsNullOrEmpty(doc.DataType)) b.AppendLine("// DataType: " + doc.DataType);
             b.AppendLine("// </auto-generated>");
             foreach (string u in doc.Usings.Distinct()) b.AppendLine(u);
             b.AppendLine();

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using AtlasPlot.Controls;
 
 namespace AtlasPlot.Designer.Code
@@ -19,9 +20,10 @@ namespace AtlasPlot.Designer.Code
         private string cleanText;   // the designer file as the designer writes it, when it was opened or saved last
 
         // a step of undo or redo: the designer file to go to, the controls selected there, and for a rename the code-behind
-        private sealed class UndoStep
+        internal sealed class UndoStep
         {
             public string Text;
+            public string What;
             public string[] Selection;
             public string NameThere, NameHere;         // a rename: the name in Text, and the name now
             public string BehindThere, BehindHere;     // the code-behind that goes with Text, and the one written now
@@ -48,6 +50,18 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>Pixels of the picture for each pixel of the view (the zoom of the page).</summary>
         public float Scale { get; set; } = 1;
+
+        /// <summary>
+        /// A size to preview the view at, other than its design size (null: the design size): what it looks like in a
+        /// smaller or larger window. Not written in the file.
+        /// </summary>
+        public PixelSizeOverride PreviewSize { get; set; }
+
+        /// <summary>The width the page is drawn at: <see cref="PreviewSize"/>, else the design size.</summary>
+        public int PageWidth { get { return PreviewSize != null ? PreviewSize.Width : Doc != null ? Doc.DesignWidth : 800; } }
+
+        /// <summary>The height the page is drawn at: <see cref="PreviewSize"/>, else the design size.</summary>
+        public int PageHeight { get { return PreviewSize != null ? PreviewSize.Height : Doc != null ? Doc.DesignHeight : 600; } }
 
         /// <summary>The page in the dark theme.</summary>
         public bool DarkPage { get; set; }
@@ -333,8 +347,8 @@ namespace AtlasPlot.Designer.Code
             {
                 DesignerText = DesignerFile.Write(Doc),
                 DesignerPath = FilePath,
-                Width = Doc.DesignWidth,
-                Height = Doc.DesignHeight,
+                Width = PageWidth,
+                Height = PageHeight,
                 Scale = Scale,
                 Dark = DarkPage,
                 Selected = selected != null ? selected.Field : null,
@@ -402,7 +416,7 @@ namespace AtlasPlot.Designer.Code
                 try { Rebuild(); } catch (Exception) { }
                 throw;
             }
-            var step = new UndoStep { Text = before, Selection = selection };
+            var step = new UndoStep { Text = before, Selection = selection, What = what };
             if (renamedFrom != null)
             {
                 step.NameThere = renamedFrom;
@@ -541,6 +555,124 @@ namespace AtlasPlot.Designer.Code
             return null;
         }
 
+        /// <summary>
+        /// The text given to a call on the plot of axes kept in the file, such as <c>this.axes1.Plot.Title("Signal")</c>
+        /// for <paramref name="method"/> "Title"; null when the file makes no such call.
+        /// </summary>
+        public string PlotText(DesignNode node, string method)
+        {
+            string call = PlotCallOf(node, method);
+            if (call == null) return null;
+            int open = call.IndexOf('(');
+            List<string> args = CSharpText.SplitTopLevel(call.Substring(open + 1, call.Length - open - 2), ',');
+            return args.Count > 0 ? CSharpText.Unquote(args[0].Trim()) : "";
+        }
+
+        /// <summary>True when the file calls <paramref name="method"/> on the plot of the axes (ShowLegend).</summary>
+        public bool HasPlotCall(DesignNode node, string method) { return PlotCallOf(node, method) != null; }
+
+        /// <summary>
+        /// Writes (or with null removes) a call on the plot of axes: <c>this.axes1.Plot.Title("text")</c>, or with
+        /// <paramref name="text"/> "" and <paramref name="noArguments"/> a call with none (<c>Plot.ShowLegend()</c>). One step of undo.
+        /// </summary>
+        public void SetPlotCall(DesignNode node, string method, string text, bool noArguments = false)
+        {
+            if (node == null || node == Doc.View) throw new ArgumentException("not axes");
+            string old = PlotCallOf(node, method);
+            string made = text == null ? null : "this." + node.Field + ".Plot." + method + "(" + (noArguments ? "" : CSharpText.Quote(text)) + ")";
+            if (old == made) return;
+            Edit(node.Field + ": " + method + (text == null ? " taken away" : noArguments ? "" : " \"" + text + "\""), () =>
+            {
+                int order = 0;
+                if (old != null) { node.ExtraOrder.TryGetValue(old, out order); node.Extra.Remove(old); node.ExtraOrder.Remove(old); }
+                if (made == null) return;
+                node.Extra.Add(made);
+                node.ExtraOrder[made] = old != null ? order : node.NextOrder();
+            });
+        }
+
+        private static string PlotCallOf(DesignNode node, string method)
+        {
+            if (node == null) return null;
+            string start = "this." + node.Field + ".Plot." + method + "(";
+            return node.Extra.FirstOrDefault(x => x.StartsWith(start, StringComparison.Ordinal) && x.EndsWith(")", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// What a view open in this session is: its file, document, undo and redo, selection, what is saved. Kept while
+        /// another view is shown in the session (a tab of the designer), given back by <see cref="RestoreState"/>.
+        /// </summary>
+        public sealed class DocumentState
+        {
+            internal string FilePath, SavedText, CleanText, ViewStamps, Status;
+            internal DesignDocument Doc;
+            internal ProjectInfo Project;
+            internal CodeBehind Behind;
+            internal bool IsDirty;
+            internal List<UndoStep> Undo, Redo;
+            internal string[] Selection;
+            internal List<string> ShownTabs;
+
+            /// <summary>The designer file.</summary>
+            public string Path { get { return FilePath; } }
+
+            /// <summary>True when it has changes not saved.</summary>
+            public bool Dirty { get { return IsDirty; } }
+        }
+
+        /// <summary>The view shown, kept to show it again later (<see cref="RestoreState"/>); null when none is open.</summary>
+        public DocumentState SaveState()
+        {
+            if (Doc == null) return null;
+            return new DocumentState
+            {
+                FilePath = FilePath, SavedText = SavedText, CleanText = cleanText, ViewStamps = viewStamps, Status = Status,
+                Doc = Doc, Project = Project, Behind = Behind, IsDirty = IsDirty,
+                Undo = undo.ToList(), Redo = redo.ToList(), Selection = SelectionFields(), ShownTabs = shownTabs.ToList(),
+            };
+        }
+
+        /// <summary>Shows again a view kept by <see cref="SaveState"/>, as it was: its changes, undo and redo, selection.</summary>
+        public void RestoreState(DocumentState state)
+        {
+            if (state == null) { CloseDocument(); return; }
+            FilePath = state.FilePath; SavedText = state.SavedText; cleanText = state.CleanText; viewStamps = state.ViewStamps;
+            Doc = state.Doc; Project = state.Project; Behind = state.Behind; IsDirty = state.IsDirty;
+            undo.Clear(); undo.AddRange(state.Undo);
+            redo.Clear(); redo.AddRange(state.Redo);
+            shownTabs.Clear(); shownTabs.AddRange(state.ShownTabs);
+            SelectFields(state.Selection);
+            Status = state.Status;
+            Rebuild();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
+        /// <summary>Shows no view: the session is as when it was made.</summary>
+        public void CloseDocument()
+        {
+            Doc = null; FilePath = null; Project = null; Behind = null; SavedText = null; cleanText = null; viewStamps = null;
+            undo.Clear(); redo.Clear(); shownTabs.Clear();
+            IsDirty = false;
+            selected = null;
+            others.Clear();
+            Last = new PreviewResult();
+            Status = "No view open";
+            if (Changed != null) Changed(this, EventArgs.Empty);
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
+        /// <summary>What each change that can be undone did, the last first ("Renamed ok to okButton").</summary>
+        public IList<string> UndoNames { get { return undo.Select(u => u.What ?? "a change").Reverse().ToList(); } }
+
+        /// <summary>What each change undone that can be done again did, the next first.</summary>
+        public IList<string> RedoNames { get { return redo.Select(u => u.What ?? "a change").Reverse().ToList(); } }
+
+        /// <summary>Undoes the last <paramref name="count"/> changes (a pick in the list of the Undo button).</summary>
+        public void UndoTimes(int count) { for (int i = 0; i < count && CanUndo; i++) Undo(); }
+
+        /// <summary>Does again the next <paramref name="count"/> changes undone.</summary>
+        public void RedoTimes(int count) { for (int i = 0; i < count && CanRedo; i++) Redo(); }
+
         /// <summary>Goes back before the last change.</summary>
         public void Undo() { Step(undo, redo, "Undone"); }
 
@@ -552,7 +684,7 @@ namespace AtlasPlot.Designer.Code
             if (from.Count == 0) return;
             UndoStep state = from[from.Count - 1];
             if (state.NameThere != null && Behind.Exists) AskBeforeWrite(Behind.Path);   // refused: nothing undone
-            var back = new UndoStep { Text = DesignerFile.Write(Doc), Selection = SelectionFields() };
+            var back = new UndoStep { Text = DesignerFile.Write(Doc), Selection = SelectionFields(), What = state.What };
             DesignDocument there = DesignerFile.Read(state.Text);
             if (state.NameThere != null)
             {
@@ -1396,6 +1528,227 @@ namespace AtlasPlot.Designer.Code
             });
         }
 
+        /// <summary>
+        /// Makes a view of controls of one panel: a new view at <paramref name="path"/> holds them (one panel alone becomes
+        /// its root, several go in a grid), their handlers are copied to its code-behind (the old methods stay where they
+        /// are: the code of the user is never taken away), and an instance of it takes their place. Returns what to look at
+        /// by hand: names the old code-behind or other controls still use.
+        /// </summary>
+        public List<string> ExtractView(IList<DesignNode> nodes, string path)
+        {
+            List<DesignNode> tops = TopsOf(nodes);
+            if (tops.Count == 0) throw new InvalidOperationException("select the controls to make a view of");
+            DesignNode parent = tops[0].Parent;
+            if (parent == null || tops.Any(t => t.Parent != parent)) throw new InvalidOperationException("the controls are not in one panel");
+            path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
+            if (File.Exists(path)) throw new InvalidOperationException(Path.GetFileName(path) + " is already there");
+            var report = new List<string>();
+            var moved = new HashSet<string>(tops.SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
+            // what stays and still names them
+            foreach (DesignNode n in Doc.Nodes.Where(n => !moved.Contains(n.Field)))
+                foreach (string f in moved)
+                    if (n.Properties.Any(p => Mentions(p.Code, f)) || n.Extra.Any(x => Mentions(x, f))) report.Add(n.Field + " names " + f + ", which moved: change it by hand");
+            string behindText = ReadBehind();
+            if (behindText != null)
+                foreach (string f in moved.Where(f => Mentions(behindText, f)).OrderBy(f => f, StringComparer.Ordinal))
+                    report.Add(Path.GetFileName(Behind.Path) + " uses " + f + ", which moved to the new view");
+
+            string made = CreateView(path);
+            var created = new List<string> { made, new CodeBehind(made).Path };
+            try
+            {
+                DesignDocument view = DesignerFile.Read(File.ReadAllText(made));
+                foreach (string u in Doc.Usings) if (!view.Usings.Contains(u)) view.Usings.Add(u);
+                DesignNode root;
+                DesignDocument source = DesignerFile.Read(DesignerFile.Write(Doc));
+                List<DesignNode> parts = tops.Select(t => source.Find(t.Field)).ToList();
+                bool panel = parts.Count == 1 && DesignTypes.IsCollection(parts[0].Slot);
+                if (panel) root = parts[0];
+                else
+                {
+                    root = view.Root;
+                    root.Children.Clear();
+                    foreach (DesignNode p in parts) { p.Parent = root; root.Children.Add(p); }
+                }
+                foreach (DesignNode p in parts) { p.Attached.Clear(); if (p.Parent != root) p.Parent = null; }
+                root.Parent = null;
+                view.Root = root;
+                // the size of the view: of the controls as drawn
+                var shown = tops.Where(t => t.Info != null && t.Info.Shown).Select(t => t.Info).ToList();
+                if (shown.Count > 0)
+                {
+                    view.DesignWidth = Math.Max(40, (int)Math.Ceiling(shown.Max(i => i.Right) - shown.Min(i => i.Left)));
+                    view.DesignHeight = Math.Max(20, (int)Math.Ceiling(shown.Max(i => i.Bottom) - shown.Min(i => i.Top)));
+                }
+                foreach (string f in moved.Where(f => Doc.Locked.Contains(f))) view.Locked.Add(f);
+                File.WriteAllText(made, DesignerFile.Write(view), new UTF8Encoding(true));
+                // the handlers: copied to the new code-behind
+                var methods = new List<string>();
+                foreach (string handler in view.Nodes.SelectMany(n => n.Events).Select(e => e.Handler).Distinct())
+                {
+                    string m = Behind != null ? Behind.MethodText(handler) : null;
+                    if (m != null) methods.Add(m);
+                    else report.Add(handler + " is not in " + (Behind != null ? Path.GetFileName(Behind.Path) : "the code-behind") + ": write it in the new view");
+                }
+                if (methods.Count > 0)
+                {
+                    var newBehind = Guarded(new CodeBehind(made));
+                    newBehind.AddMembers(view.ClassName, methods);
+                    report.Add(methods.Count + " handlers copied to " + Path.GetFileName(newBehind.Path) + "; the old ones are still in " + Path.GetFileName(Behind.Path));
+                }
+                // an instance where they were
+                string typeName = view.Namespace == Doc.Namespace ? view.ClassName : view.Namespace + "." + view.ClassName;
+                Edit("Made " + view.ClassName + " of " + Names(tops), () =>
+                {
+                    int index = tops.Min(t => parent.Children.IndexOf(t));
+                    var instance = new DesignNode { Field = Doc.NewFieldName(view.ClassName), TypeName = typeName };
+                    foreach (DesignAttached a in tops[0].Attached) instance.Attached.Add(new DesignAttached { Owner = a.Owner, Name = a.Name, Code = a.Code });
+                    foreach (DesignNode t in tops) parent.Children.Remove(t);
+                    foreach (string f in moved) Doc.Locked.Remove(f);
+                    instance.Parent = parent;
+                    parent.Children.Insert(Math.Min(index, parent.Children.Count), instance);
+                    selected = instance;
+                    others.Clear();
+                });
+                DescribeSelected();
+                if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            }
+            catch
+            {
+                foreach (string f in created) try { if (File.Exists(f)) File.Delete(f); } catch (Exception) { }
+                throw;
+            }
+            return report;
+        }
+
+        private HashSet<string> dataProperties;   // the properties of the type of data, for the bindings
+        private string dataPropertiesOf;
+
+        /// <summary>
+        /// What may be wrong in the view, control by control: what the preview could not do, controls in the same cell of a
+        /// grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button with no text, an image
+        /// from outside the project, a control drawn outside the view or larger than it.
+        /// </summary>
+        public List<DesignProblem> FindProblems()
+        {
+            var list = new List<DesignProblem>();
+            if (Doc == null) return list;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))
+            {
+                foreach (string p in n.Problems) list.Add(new DesignProblem(n.Field, p));
+                // a handler named that the code-behind does not have
+                foreach (DesignEvent e in n.Events)
+                    if (Behind != null && Behind.Exists && !Behind.HasMethod(e.Handler))
+                        list.Add(new DesignProblem(n.Field, n.Field + "." + e.Name + " → " + e.Handler + ": no such method in " + Path.GetFileName(Behind.Path)));
+                string kind = n.Info != null ? n.Info.Kind : null, type = n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1);
+                if (kind == "RibbonGroup" && n.Children.Count == 0) list.Add(new DesignProblem(n.Field, "the group " + n.Field + " has nothing in it: Office leaves it out"));
+                if ((type == "Button" || type == "ToggleButton") && n.Get("Content") == null && n.Get("Icon") == null)
+                    list.Add(new DesignProblem(n.Field, n.Field + " has no text nor icon: nothing tells what it does, nor a screen reader"));
+                foreach (DesignProperty p in n.Properties)
+                {
+                    Match path = Regex.Match(p.Code ?? "", @"From(?:Svg|Image)?File\(\s*@?""([^""]+)""");
+                    if (path.Success && (Path.IsPathRooted(path.Groups[1].Value) || Regex.IsMatch(path.Groups[1].Value, @"^[A-Za-z]:[\\/]"))
+                        && (Project == null || !path.Groups[1].Value.StartsWith(Project.Folder, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(new DesignProblem(n.Field, n.Field + "." + p.Name + " is an image outside the project (" + path.Groups[1].Value + "): it is not there on another computer"));
+                }
+                // drawn outside the view, or larger than it
+                if (n != Doc.View && n.Info != null && n.Info.Shown && Doc.View.Info != null && Doc.View.Info.Shown)
+                {
+                    NodeInfo i = n.Info, v = Doc.View.Info;
+                    if (i.Right - i.Left > Doc.DesignWidth + 0.5 || i.Bottom - i.Top > Doc.DesignHeight + 0.5)
+                        list.Add(new DesignProblem(n.Field, string.Format(inv, "{0} is larger than the view ({1:0} × {2:0} in {3} × {4})", n.Field, i.Right - i.Left, i.Bottom - i.Top, Doc.DesignWidth, Doc.DesignHeight)));
+                    else if (i.Left >= v.Right - 0.5 || i.Top >= v.Bottom - 0.5 || i.Right <= v.Left + 0.5 || i.Bottom <= v.Top + 0.5)
+                        list.Add(new DesignProblem(n.Field, n.Field + " is drawn outside the view: it cannot be seen"));
+                }
+                // a binding to a property the type of data of the view does not have
+                if (Doc.DataType != null)
+                {
+                    if (dataProperties == null || dataPropertiesOf != Doc.DataType) { dataProperties = new HashSet<string>(DataProperties().Select(x => x.Split('|')[0])); dataPropertiesOf = Doc.DataType; }
+                    foreach (KeyValuePair<string, string> b in BindingsOf(n))
+                        if (dataProperties.Count > 0 && !dataProperties.Contains(b.Value.Split('.')[0]))
+                            list.Add(new DesignProblem(n.Field, n.Field + "." + b.Key + " is bound to " + b.Value + ", which " + Doc.DataType + " does not have"));
+                }
+                // controls in the same cell of a grid
+                if (n.Info != null && n.Info.GridRows != null)
+                {
+                    var cells = new Dictionary<string, DesignNode>();
+                    foreach (DesignNode c in n.Children)
+                    {
+                        if (c.Get("IsVisible") == "false") continue;
+                        string cell = (c.GetAttached("Row") ?? "0") + "," + (c.GetAttached("Column") ?? "0");
+                        DesignNode other;
+                        if (cells.TryGetValue(cell, out other))
+                            list.Add(new DesignProblem(c.Field, c.Field + " and " + other.Field + " are in the same cell of " + n.Field + " (row " + cell.Replace(",", ", column ") + "): one covers the other"));
+                        else cells[cell] = c;
+                    }
+                }
+            }
+            return list;
+        }
+
+        /// <summary>Says what type of data the view shows (null: none), for the bindings; a line of the header of the file.</summary>
+        public void SetDataType(string typeName)
+        {
+            typeName = string.IsNullOrWhiteSpace(typeName) ? null : typeName.Trim();
+            if (typeName == Doc.DataType) return;
+            Edit(typeName == null ? "No type of data" : "The view shows a " + typeName, () => Doc.DataType = typeName);
+        }
+
+        /// <summary>The public properties of the type of data of the view ("Name|Type|writable"), or an empty list.</summary>
+        public string[] DataProperties()
+        {
+            if (Doc == null || Doc.DataType == null) return new string[0];
+            return Host.DataProperties(Doc.DataType, FilePath) ?? new string[0];
+        }
+
+        /// <summary>The path a property of a control is bound to (<c>this.box.Bind("Text", new Binding("Name"))</c>), or null.</summary>
+        public string BindingOf(DesignNode node, string property)
+        {
+            string call = BindCallOf(node, property);
+            if (call == null) return null;
+            Match m = Regex.Match(call, @"new\s+Binding\s*\(\s*(@?""(?:[^""\\]|\\.)*"")");
+            return m.Success ? CSharpText.Unquote(m.Groups[1].Value) : "";
+        }
+
+        /// <summary>Binds a property of a control to a path of the data of the view (null: no binding), in one step of undo.</summary>
+        public void Bind(DesignNode node, string property, string path)
+        {
+            if (node == null || node == Doc.View) throw new ArgumentException("not a control");
+            string old = BindCallOf(node, property);
+            string made = string.IsNullOrEmpty(path) ? null : "this." + node.Field + ".Bind(" + CSharpText.Quote(property) + ", new Binding(" + CSharpText.Quote(path) + "))";
+            if (old == made) return;
+            Edit(made == null ? node.Field + "." + property + " not bound" : node.Field + "." + property + " bound to " + path, () =>
+            {
+                int order = 0;
+                if (old != null) { node.ExtraOrder.TryGetValue(old, out order); node.Extra.Remove(old); node.ExtraOrder.Remove(old); }
+                if (made == null) return;
+                node.Extra.Add(made);
+                node.ExtraOrder[made] = old != null ? order : node.NextOrder();
+                if (!Doc.Usings.Contains("using AtlasPlot.Controls;")) Doc.Usings.Add("using AtlasPlot.Controls;");
+            });
+        }
+
+        /// <summary>The properties of a control bound, and their paths.</summary>
+        public List<KeyValuePair<string, string>> BindingsOf(DesignNode node)
+        {
+            var list = new List<KeyValuePair<string, string>>();
+            if (node == null) return list;
+            foreach (string x in node.Extra)
+            {
+                Match m = Regex.Match(x, @"^this\." + Regex.Escape(node.Field) + @"\.Bind\(\s*""(\w+)""\s*,\s*new\s+Binding\s*\(\s*(@?""(?:[^""\\]|\\.)*"")");
+                if (m.Success) list.Add(new KeyValuePair<string, string>(m.Groups[1].Value, CSharpText.Unquote(m.Groups[2].Value)));
+            }
+            return list;
+        }
+
+        private static string BindCallOf(DesignNode node, string property)
+        {
+            if (node == null) return null;
+            string start = "this." + node.Field + ".Bind(" + CSharpText.Quote(property) + ",";
+            return node.Extra.FirstOrDefault(x => x.Replace(", ", ",").StartsWith(start, StringComparison.Ordinal) || x.StartsWith(start, StringComparison.Ordinal));
+        }
+
         /// <summary>How the canvas a node is in is named in the file ("Canvas"), or null when its panel is not a canvas.</summary>
         public static string CanvasName(DesignNode panel)
         {
@@ -1527,5 +1880,34 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>True to stop the change: the edit that asked for it fails as a whole.</summary>
         public bool Cancel { get; set; }
+    }
+
+    /// <summary>Something that may be wrong in a view: the control it is about and what.</summary>
+    public sealed class DesignProblem
+    {
+        /// <summary>A problem of <paramref name="field"/> ("this" for the view).</summary>
+        public DesignProblem(string field, string text) { Field = field; Text = text; }
+
+        /// <summary>The field of the control.</summary>
+        public string Field { get; private set; }
+
+        /// <summary>What may be wrong, in words.</summary>
+        public string Text { get; private set; }
+
+        /// <inheritdoc/>
+        public override string ToString() { return Text; }
+    }
+
+    /// <summary>A size to preview a view at (<see cref="DesignSession.PreviewSize"/>).</summary>
+    public sealed class PixelSizeOverride
+    {
+        /// <summary><paramref name="width"/> × <paramref name="height"/> pixels of the view.</summary>
+        public PixelSizeOverride(int width, int height) { Width = Math.Max(1, width); Height = Math.Max(1, height); }
+
+        /// <summary>The width.</summary>
+        public int Width { get; private set; }
+
+        /// <summary>The height.</summary>
+        public int Height { get; private set; }
     }
 }

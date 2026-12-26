@@ -48,6 +48,47 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>True to preview the view in the dark theme.</summary>
         public bool DarkPreview { get { return Get("DarkPreview") == "true"; } set { Set("DarkPreview", value ? "true" : "false"); } }
 
+        /// <summary>The folder of the groups of controls saved in the toolbox (Snippets beside the file of settings).</summary>
+        public string SnippetFolder { get { return Path.Combine(Path.GetDirectoryName(path), "Snippets"); } }
+
+        /// <summary>The groups of controls saved in the toolbox: their name, the kind of node they are, the designer code copied.</summary>
+        public List<string[]> Snippets()
+        {
+            var list = new List<string[]>();
+            try
+            {
+                if (!Directory.Exists(SnippetFolder)) return list;
+                foreach (string f in Directory.GetFiles(SnippetFolder, "*.txt"))
+                {
+                    string text = File.ReadAllText(f);
+                    string kind = "Element";
+                    if (text.StartsWith("kind: ", StringComparison.Ordinal))
+                    {
+                        int end = text.IndexOf('\n');
+                        kind = text.Substring(6, (end < 0 ? text.Length : end) - 6).Trim();
+                        text = end < 0 ? "" : text.Substring(end + 1);
+                    }
+                    list.Add(new[] { Path.GetFileNameWithoutExtension(f), kind, text });
+                }
+            }
+            catch (Exception) { }
+            return list;
+        }
+
+        /// <summary>Saves a group of controls in the toolbox under <paramref name="name"/> (replacing one of that name).</summary>
+        public void SaveSnippet(string name, string kind, string code)
+        {
+            Directory.CreateDirectory(SnippetFolder);
+            File.WriteAllText(Path.Combine(SnippetFolder, name + ".txt"), "kind: " + (kind ?? "Element") + "\n" + code);
+        }
+
+        /// <summary>Takes a group of controls out of the toolbox.</summary>
+        public void DeleteSnippet(string name)
+        {
+            string file = Path.Combine(SnippetFolder, name + ".txt");
+            if (File.Exists(file)) File.Delete(file);
+        }
+
         /// <summary>The files opened last, newest first.</summary>
         public List<string> RecentFiles
         {

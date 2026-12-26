@@ -117,6 +117,51 @@ namespace AtlasPlot.Designer.Code
             return line;
         }
 
+        /// <summary>The whole text of the method <paramref name="name"/> (from the start of its line to its closing brace), or null.</summary>
+        public string MethodText(string name)
+        {
+            if (!Exists) return null;
+            string text = TextFile.Read(Path);
+            Match m = Regex.Match(text, @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
+            if (!m.Success) return null;
+            int start = text.LastIndexOf('\n', m.Index) + 1;
+            int open = text.IndexOf('{', m.Index + m.Length);
+            if (open < 0) return null;
+            int close = CSharpText.Matching(text, open);
+            if (close < 0) return null;
+            return text.Substring(start, close - start + 1);
+        }
+
+        /// <summary>
+        /// Adds members written elsewhere (methods copied from another code-behind) at the end of the class
+        /// <paramref name="className"/>, each after an empty line. Returns how many were added.
+        /// </summary>
+        public int AddMembers(string className, System.Collections.Generic.IEnumerable<string> members)
+        {
+            if (!Exists) return 0;
+            Ask();
+            Encoding encoding;
+            string text = TextFile.Read(Path, out encoding);
+            string newline = text.Contains("\r\n") ? "\r\n" : "\n";
+            Match cls = Regex.Match(text, @"\bclass\s+" + Regex.Escape(className) + @"\b[^{]*\{");
+            if (!cls.Success) throw new InvalidOperationException("no class " + className + " in " + System.IO.Path.GetFileName(Path));
+            int close = CSharpText.Matching(text, cls.Index + cls.Length - 1);
+            if (close < 0) throw new InvalidOperationException("the class " + className + " is not closed");
+            int lineStart = text.LastIndexOf('\n', close) + 1;
+            string before = text.Substring(0, lineStart).TrimEnd(' ', '\t', '\r', '\n');
+            var b = new StringBuilder();
+            int added = 0;
+            foreach (string member in members)
+            {
+                if (string.IsNullOrWhiteSpace(member)) continue;
+                b.Append(newline).Append(newline).Append(member.Replace("\r\n", "\n").Replace("\n", newline).TrimEnd());
+                added++;
+            }
+            if (added == 0) return 0;
+            TextFile.Write(Path, before + b + newline + text.Substring(lineStart), encoding);
+            return added;
+        }
+
         /// <summary>The names the file can use: its usings, in the namespace of the view.</summary>
         public TypeResolver Resolver(string ns)
         {

@@ -231,6 +231,12 @@ namespace AtlasPlot.Designer.Code
         /// <summary>What it is ([Description] of the class), shown as a tip.</summary>
         public string Description;
 
+        /// <summary>
+        /// For a group of controls saved in the toolbox by the user: the designer code copied (as Ctrl+C makes it), pasted
+        /// where the entry is put. Null for a control.
+        /// </summary>
+        public string Snippet;
+
         /// <inheritdoc/>
         public override string ToString() { return Name; }
     }

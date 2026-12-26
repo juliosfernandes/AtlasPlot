@@ -506,6 +506,17 @@ namespace AtlasPlot.Designer.SelfTest
                 "dragged: the row gets a height, the others kept: " + written + " (about " + rowExpected + ") / " + s.Status + " / divider " + (view.Canvas.DividerAt(lineAt) != null));
             s.Undo();
             Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto\""), "and undone");
+            // the page previewed at another size: the design size and the file stay
+            string rowsText = File.ReadAllText(s.FilePath);
+            view.SetPreviewSize(2);
+            layout();
+            Check(s.PageWidth == 800 && s.PageHeight == 600 && s.Doc.DesignWidth == 400 && Math.Abs(s.Doc.Root.Info.Right - s.Doc.Root.Info.Left - 800) < 1,
+                "previewed at 800 × 600: the view laid out there, its design size kept: " + (s.Doc.Root.Info.Right - s.Doc.Root.Info.Left));
+            Check(view.Canvas.HandleAt(DesignCanvas.HandlePoint(view.Canvas.Page, 4)) < 0 || s.Selected != s.Doc.View, "no handles on the page while previewing");
+            view.SetPreviewSize(0);
+            layout();
+            Check(s.PageWidth == 400 && File.ReadAllText(s.FilePath) == rowsText, "back to the design size, the file as it was");
+
             // the ruler of the grid: a row made a share, a column added
             s.Selected = s.Doc.Find("big");
             layout();
@@ -545,6 +556,84 @@ namespace AtlasPlot.Designer.SelfTest
             s.Selected = s.Doc.Root;
             layout();
             Check(Invoke(view, figure, view.Canvas.TaskArrowRect(), "Add row") && (s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto,Auto\""), "the tasks of a grid: Add row: " + s.Doc.Root.Get("RowDefinitions"));
+            s.Save();
+
+            // tabs: two views open at once, each with its changes
+            string tabA = CodeTests.UndoFiles(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "tabs-a"));
+            string tabB = CodeTests.GridFile(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "tabs-b"));
+            Check(view.Open(tabA) && view.Open(tabB), "two views opened");
+            int ia = view.OpenViews.IndexOf(Path.GetFullPath(tabA)), ib = view.OpenViews.IndexOf(Path.GetFullPath(tabB));
+            Check(ia >= 0 && ib >= 0 && view.ShownView == ib && view.Session.FilePath == Path.GetFullPath(tabB), "each in a tab, the last shown");
+            view.Session.Rename(view.Session.Doc.Find("big"), "bigButton");
+            view.ShowView(ia);
+            Check(view.Session.FilePath == Path.GetFullPath(tabA) && !view.Session.IsDirty && view.Session.Doc.Find("ok") != null, "the first shown, as it was");
+            view.ShowView(ib);
+            Check(view.Session.Doc.Find("bigButton") != null && view.Session.IsDirty && view.Session.CanUndo, "the second shown again with its change and undo");
+            view.Session.Undo();
+            Check(view.CloseView(view.ShownView) && !view.OpenViews.Contains(Path.GetFullPath(tabB)) && view.Session.Doc != null, "a tab closed (nothing to save), another shown");
+            Check(view.CloseView(view.OpenViews.IndexOf(Path.GetFullPath(tabA))), "and the other");
+            s = view.Session;
+
+            // a group of controls saved in the toolbox, put in another place, taken out
+            view.Open(CodeTests.UndoFiles(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "snippets")));
+            s = view.Session;
+            layout();
+            Check(view.SaveInToolbox(new[] { s.Doc.Find("ok"), s.Doc.Find("cancel") }, "SelfTest buttons"), "saved in the toolbox");
+            ToolboxEntry mine = view.ToolboxShown.FirstOrDefault(t => t.Name == "SelfTest buttons");
+            Check(mine != null && mine.Group == "Mine" && mine.Snippet != null, "in the group Mine");
+            int count = s.Doc.Root.Children.Count;
+            view.Canvas.ArmedTool = mine;
+            PixelRect pageNow = view.Canvas.Page;
+            Click(figure, new Pixel(pageNow.Left + pageNow.Width / 2, pageNow.Bottom - 5), false);
+            Check(s.Doc.Root.Children.Count == count + 2 && view.Canvas.ArmedTool == null, "placed by a click: both controls pasted: " + s.Doc.Root.Children.Count);
+            view.RemoveFromToolbox("SelfTest buttons");
+            Check(!view.ToolboxShown.Any(t => t.Name == "SelfTest buttons"), "taken out of the toolbox");
+            // the history of Undo, the outline found, Tab and Enter
+            Check(s.UndoNames.Count > 0 && s.UndoNames[0].StartsWith("Pasted"), "the list of Undo: " + string.Join(" | ", s.UndoNames.Take(3)));
+            s.Undo();
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Character('F'), AtlasPlot.Interactivity.KeyModifiers.Control) && view.IsTyping, "Ctrl+F: the box that finds a control");
+            view.OutlineFilter.Text = "canc";
+            layout();
+            Check(view.Outline.Items.Count == 1 && view.Outline.Items[0].Tag == s.Doc.Find("cancel"), "the outline shows the controls found: " + string.Join(", ", view.Outline.Items.Select(i => i.Text)));
+            view.OutlineFilter.Text = "";
+            figure.Input.KeyboardFocus = null;
+            s.Selected = s.Doc.Find("ok");
+            Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("Tab"), AtlasPlot.Interactivity.KeyModifiers.None) && s.Selected == s.Doc.Find("cancel"), "Tab: the next control of the panel");
+            view.HandleShortcut(new AtlasPlot.Interactivity.Key("Tab"), AtlasPlot.Interactivity.KeyModifiers.Shift);
+            Check(s.Selected == s.Doc.Find("ok"), "Shift+Tab: the one before");
+            s.Selected = s.Doc.Root;
+            Check(view.HandleShortcut(AtlasPlot.Interactivity.Key.Enter, AtlasPlot.Interactivity.KeyModifiers.None) && s.Selected == s.Doc.Root.Children[0], "Enter: the first control inside");
+            if (s.IsDirty) s.Save();
+
+            // the tab Problems: what may be wrong, a click selects the control
+            Check(view.Open(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "problems", "FaultyView.Designer.cs")), "a view with problems opens");
+            s = view.Session;
+            layout();
+            view.ShowLeft(2);
+            layout();
+            ViewItem sameCell = view.ProblemList.Items.FirstOrDefault(i => i.Tag is DesignProblem && ((DesignProblem)i.Tag).Text.Contains("same cell"));
+            Check(view.Problems.Count >= 4 && sameCell != null, "the tab Problems lists them: " + string.Join(" | ", view.Problems.Select(p => p.Text)));
+            if (sameCell != null) view.ProblemList.SelectedItem = sameCell;
+            Check(s.Selected != null && s.Selected.Field == "second", "a click on one selects its control");
+            view.ShowLeft(0);
+
+            // axes: sample data on the page, the title typed in place from the tasks
+            Check(view.Open(CodeTests.PlotFile(Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "plotview"))), "a view with axes opens");
+            s = view.Session;
+            s.Selected = s.Doc.Find("signal");
+            layout();
+            MenuItem titleTask = view.MenuOf(s.Doc.Find("signal"), false).FirstOrDefault(i => i.Header == "Title…");
+            Check(titleTask != null && view.MenuOf(s.Doc.Find("signal"), false).Any(i => i.Header == "Log scale X") && view.MenuOf(s.Doc.Find("field"), false).Any(i => i.Header == "Title…"), "the tasks of axes: title, labels, scales");
+            if (titleTask != null) titleTask.Invoke();
+            Check(view.Canvas.TextEditNode == s.Doc.Find("signal"), "the title typed on the page");
+            view.Canvas.TextEditor.Text = "Signal";
+            view.Canvas.FinishTextEdit(true);
+            s.SetPlotCall(s.Doc.Find("signal"), "ShowLegend", "", true);
+            layout();
+            Check(s.PlotText(s.Doc.Find("signal"), "Title") == "Signal" && s.Last.Error == null, "written: " + s.PlotText(s.Doc.Find("signal"), "Title"));
+            if (screenshot != null)
+                using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
+                    shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-plot.png"), ImageFormat.Png);
             s.Save();
 
             ImportedForm(view, layout, Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "winforms"));

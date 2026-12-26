@@ -51,6 +51,11 @@ The first version to be published. Compared with the code of earlier commits:
 - The designer makes a view of a form or user control of Windows Forms (New view > From Windows Forms): its controls,
   docking, anchors, tables, split containers, menus and tool bars become AtlasPlot's, its handlers get methods in the
   new code-behind, and a list shows what has no equivalent.
+- In the designer axes show sample data on the page (never written) and take a title, labels, log scales and a legend from
+  their tasks; controls become a view of their own (Make a view); a tab Problems lists what may be wrong; views open in
+  tabs; the page is previewed at other sizes; a view says the type of its data and its controls bind to its properties;
+  groups of controls are saved in the toolbox; the outline finds controls (Ctrl+F); Undo and Redo list what each step
+  did; Tab, Shift+Tab and Enter move the selection.
 - `Canvas`, as in Avalonia: `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom`; a child held by both edges of a direction,
   with no size, stretches.
 - `Ribbon.PartRect`, `Ribbon.PartAt`, `Ribbon.ShowsEmptyGroups`, `Menu.ItemRect`, and `RibbonTab()` and `RibbonGroup()` with

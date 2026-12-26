@@ -126,8 +126,17 @@ namespace AtlasPlot.Designer.Ui
             // a right click in the outline: the control there selected, the same menu as on the page
             AddHandler(PointerPressedEvent, (s, e) =>
             {
-                if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed || !outline.IsVisible) return;
+                if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed) return;
                 ScottPlot.Pixel p = e.GetPosition(null);
+                // a group of the toolbox the user saved: a menu to take it out
+                ToolboxEntry mine = ToolboxEntryAt(p);
+                if (mine != null && mine.Snippet != null)
+                {
+                    e.Handled = true;
+                    ShowItems(new List<MenuItem> { new MenuItem("Remove " + mine.Name + " from the toolbox", () => RemoveFromToolbox(mine.Name)) }, p);
+                    return;
+                }
+                if (!outline.IsVisible) return;
                 DesignNode at = OutlineNodeAt(p);
                 if (at == null) return;
                 e.Handled = true;
@@ -355,6 +364,23 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private readonly ComboBox zoom = new ComboBox("Fit", "50%", "75%", "100%", "150%", "200%") { SelectedIndex = 0 };
+        private readonly ComboBox previewSize = new ComboBox("Design size", "Half", "800 × 600", "1024 × 768", "1280 × 720", "1366 × 768", "1920 × 1080", "Double") { SelectedIndex = 0, ToolTip = "The page at another size than the design size (nothing written)" };
+
+        /// <summary>
+        /// Previews the page at a size of the list "Preview at": 0 the design size, 1 half of it, 2 to 6 the usual screens,
+        /// 7 twice the design size. The design size, and the file, stay as they are.
+        /// </summary>
+        public void SetPreviewSize(int choice)
+        {
+            if (session.Doc == null) return;
+            int w = session.Doc.DesignWidth, h = session.Doc.DesignHeight;
+            int[][] screens = { null, new[] { w / 2, h / 2 }, new[] { 800, 600 }, new[] { 1024, 768 }, new[] { 1280, 720 }, new[] { 1366, 768 }, new[] { 1920, 1080 }, new[] { w * 2, h * 2 } };
+            choice = Math.Max(0, Math.Min(screens.Length - 1, choice));
+            if (previewSize.SelectedIndex != choice) previewSize.SelectedIndex = choice;
+            session.PreviewSize = screens[choice] == null ? null : new PixelSizeOverride(screens[choice][0], screens[choice][1]);
+            Run(() => session.Rebuild());
+            Say(session.PreviewSize == null ? "The page at its design size" : "The page previewed at " + session.PageWidth + " × " + session.PageHeight + " (the design size stays " + w + " × " + h + ")");
+        }
 
         // what the designer file does not say of the ribbon: its style, the controls in it, the recent files, the
         // states of its toggles
@@ -369,6 +395,9 @@ namespace AtlasPlot.Designer.Ui
                 canvas.Zoom = zooms[Math.Max(0, zoom.SelectedIndex)];
             };
             zoomGroup.AddControl(zoom, 100, "Zoom");
+            // the page at another size than its design size, to see how it fits a smaller or larger window
+            previewSize.SelectionChanged += (s, e) => SetPreviewSize(previewSize.SelectedIndex);
+            zoomGroup.AddControl(previewSize, 150, "Preview at");
             // New view: its arrow lists the templates
             foreach (string t in ViewTemplates.Names)
             {
@@ -470,15 +499,51 @@ namespace AtlasPlot.Designer.Ui
 
         #region Files
 
-        /// <summary>Opens a view in this designer, asking to save the one shown first; false if it was not opened.</summary>
+        // the views open, one tab each: the one shown lives in the session, the others are kept as they were
+        private sealed class DocumentTab
+        {
+            public string Path;
+            public DesignSession.DocumentState State;
+        }
+        private readonly List<DocumentTab> documents = new List<DocumentTab>();
+        private int shownDocument = -1;
+
+        /// <summary>The designer files open, one tab each, in the order of their tabs.</summary>
+        public IList<string> OpenViews { get { return documents.Select(d => d.Path).ToList(); } }
+
+        /// <summary>The tab shown (-1: none).</summary>
+        public int ShownView { get { return shownDocument; } }
+
+        /// <summary>
+        /// Opens a view in a tab of its own (the views open stay as they are, changes and undo included); a view open
+        /// already is shown, read again when it has no changes. False if it was not opened.
+        /// </summary>
         public bool Open(string path)
         {
-            if (!AskToSave()) return false;
+            string full;
+            try { full = Path.GetFullPath(CodeBehind.DesignerPathOf(path)); }
+            catch (Exception e) { Say("Not opened: " + LiveTree.Message(e)); return false; }
+            int at = documents.FindIndex(d => string.Equals(d.Path, full, StringComparison.OrdinalIgnoreCase));
             try
             {
-                session.Open(path);
+                if (at >= 0)
+                {
+                    if (at != shownDocument) ShowView(at);
+                    if (!session.IsDirty) session.Open(full);
+                }
+                else
+                {
+                    if (!File.Exists(full)) throw new FileNotFoundException("no such file", full);
+                    DesignSession.DocumentState kept = shownDocument >= 0 ? session.SaveState() : null;
+                    try { session.Open(full); }
+                    catch { if (kept != null) session.RestoreState(kept); throw; }
+                    if (shownDocument >= 0) documents[shownDocument].State = kept;
+                    documents.Add(new DocumentTab { Path = full });
+                    shownDocument = documents.Count - 1;
+                }
                 settings.AddRecent(session.FilePath);
                 FillRecent();
+                FillDocumentBar();
                 Say(session.Status);
                 return true;
             }
@@ -487,6 +552,75 @@ namespace AtlasPlot.Designer.Ui
                 Say("Not opened: " + LiveTree.Message(e));
                 return false;
             }
+        }
+
+        /// <summary>Shows the view of tab <paramref name="index"/>, the one shown kept as it is.</summary>
+        public void ShowView(int index)
+        {
+            if (index < 0 || index >= documents.Count || index == shownDocument) return;
+            canvas.FinishTextEdit(true);
+            if (shownDocument >= 0) documents[shownDocument].State = session.SaveState();
+            session.RestoreState(documents[index].State);
+            documents[index].State = null;
+            shownDocument = index;
+            FillDocumentBar();
+            Say(Path.GetFileName(session.FilePath));
+        }
+
+        /// <summary>Closes the tab of a view, asking to save its changes; false if it stays open.</summary>
+        public bool CloseView(int index)
+        {
+            if (index < 0 || index >= documents.Count) return false;
+            if (index != shownDocument) ShowView(index);
+            if (!AskToSaveShown()) return false;
+            documents.RemoveAt(index);
+            if (documents.Count == 0) { shownDocument = -1; session.CloseDocument(); }
+            else
+            {
+                shownDocument = Math.Min(index, documents.Count - 1);
+                session.RestoreState(documents[shownDocument].State);
+                documents[shownDocument].State = null;
+            }
+            FillDocumentBar();
+            UpdateTitle();
+            return true;
+        }
+
+        // the bar of tabs over the page: one per view open, its name, a star when changed, a cross to close it
+        private void FillDocumentBar()
+        {
+            documentBar.Children.Clear();
+            for (int i = 0; i < documents.Count; i++)
+            {
+                int index = i;
+                bool shown = i == shownDocument, dirty = shown ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty;
+                string name = Path.GetFileName(documents[i].Path);
+                if (name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - ".Designer.cs".Length);
+                var tab = new Button(name + (dirty ? " *" : "")) { ToolTip = documents[i].Path };
+                if (shown) tab.Background = Fluent.Selected;
+                tab.Click += (s, e) => ShowView(index);
+                var close = new Button("×") { ToolTip = "Close " + name, MinWidth = 0, Margin = new Thickness(0, 0, 6, 0) };
+                close.Click += (s, e) => CloseView(index);
+                documentBar.Children.Add(tab);
+                documentBar.Children.Add(close);
+            }
+            documentBar.IsVisible = documents.Count > 0;
+        }
+
+        /// <summary>The entries the toolbox shows, group by group.</summary>
+        public IEnumerable<ToolboxEntry> ToolboxShown { get { return toolbox.Items.SelectMany(g => g.Items).Select(i => i.Tag as ToolboxEntry).Where(t => t != null); } }
+
+        /// <summary>The entry of the toolbox under a pixel, or null.</summary>
+        public ToolboxEntry ToolboxEntryAt(ScottPlot.Pixel p)
+        {
+            if (!toolbox.IsVisible) return null;
+            foreach (ViewItem group in toolbox.Items)
+                foreach (ViewItem item in group.Items)
+                {
+                    ScottPlot.PixelRect r = toolbox.ItemRect(item);
+                    if (r.Width > 0 && p.X >= r.Left && p.X <= r.Right && p.Y >= r.Top && p.Y <= r.Bottom) return item.Tag as ToolboxEntry;
+                }
+            return null;
         }
 
         /// <summary>The node of the line of the outline under a pixel, or null.</summary>
@@ -505,6 +639,151 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>Raised when the designer turns dark or light: a window of its own follows (its title bar).</summary>
         public event EventHandler LookChanged;
+
+        // the properties of a control worth binding, with the kind of value each takes
+        private static IEnumerable<string[]> BindableOf(DesignNode n)
+        {
+            string type = n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1);
+            switch (type)
+            {
+                case "TextBox": case "TextArea": case "AutoCompleteBox": yield return new[] { "Text", "text" }; break;
+                case "TextBlock": yield return new[] { "Text", "text" }; break;
+                case "Slider": case "NumericUpDown": case "ProgressBar": case "Knob": case "Gauge": yield return new[] { "Value", "number" }; break;
+                case "CheckBox": case "ToggleSwitch": case "RadioButton": yield return new[] { "IsChecked", "bool" }; break;
+                case "ComboBox": case "ListBox": case "SegmentedControl": yield return new[] { "SelectedIndex", "integer" }; break;
+                case "Button": yield return new[] { "Content", "text" }; break;
+            }
+            yield return new[] { "IsEnabled", "bool" };
+            yield return new[] { "IsVisible", "bool" };
+        }
+
+        // a property of the data of that type can feed a value of that kind
+        private static bool Fits(string kind, string type)
+        {
+            switch (kind)
+            {
+                case "text": return true;
+                case "number": return type == "Double" || type == "Single" || type == "Int32" || type == "Int64" || type == "Decimal" || type == "Int16" || type == "Byte";
+                case "integer": return type == "Int32" || type == "Int64" || type == "Int16";
+                case "bool": return type == "Boolean";
+                default: return false;
+            }
+        }
+
+        /// <summary>Saves controls in the group Mine of the toolbox under <paramref name="name"/>; false if it was not saved.</summary>
+        public bool SaveInToolbox(IList<DesignNode> nodes, string name)
+        {
+            name = (name ?? "").Trim();
+            if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) { Say("Not a name for the toolbox: " + name); return false; }
+            try
+            {
+                string kind = nodes.Count > 0 && nodes[0].Info != null && nodes[0].Info.Kind != null ? nodes[0].Info.Kind : "Element";
+                settings.SaveSnippet(name, kind, session.Copy(nodes));
+                FillToolbox();
+                Say(name + " is in the toolbox, group Mine: drag it, or double click it, to put it in a view");
+                return true;
+            }
+            catch (Exception e) { Say("Not saved: " + LiveTree.Message(e)); return false; }
+        }
+
+        /// <summary>Takes a group of controls out of the group Mine of the toolbox.</summary>
+        public void RemoveFromToolbox(string name)
+        {
+            try { settings.DeleteSnippet(name); FillToolbox(); Say(name + " is no longer in the toolbox"); }
+            catch (Exception e) { Say("Not removed: " + LiveTree.Message(e)); }
+        }
+
+        // a name for a new view beside the one open: PartView, PartView2...
+        private string NextViewName()
+        {
+            string folder = Path.GetDirectoryName(session.FilePath);
+            for (int i = 1; ; i++)
+            {
+                string name = i == 1 ? "PartView" : "PartView" + i;
+                if (!File.Exists(Path.Combine(folder, name + ".cs")) && !File.Exists(Path.Combine(folder, name + ".Designer.cs"))) return name;
+            }
+        }
+
+        /// <summary>The list of what to look at by hand after the last view made of controls (empty: nothing).</summary>
+        public List<string> LastExtractReport { get; private set; } = new List<string>();
+
+        /// <summary>
+        /// Makes a view <paramref name="name"/> (a class name) of controls, beside the view open: they move into it, their
+        /// handlers are copied to its code-behind, and an instance of it takes their place. False if it was not made.
+        /// </summary>
+        public bool MakeView(IList<DesignNode> nodes, string name)
+        {
+            name = (name ?? "").Trim();
+            if (name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 3);
+            if (!CSharpText.IsIdentifier(name)) { Say(name + " is not a name for a class"); return false; }
+            try
+            {
+                LastExtractReport = session.ExtractView(nodes, Path.Combine(Path.GetDirectoryName(session.FilePath), name + ".cs"));
+                session.CurrentProjectReload();
+                FillProject();
+                Say("Made " + name + (LastExtractReport.Count > 0 ? ": " + string.Join("; ", LastExtractReport) : ""));
+                return true;
+            }
+            catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return false; }
+        }
+
+        /// <summary>What may be wrong in the view open, as the tab Problems lists it.</summary>
+        public List<DesignProblem> Problems { get; private set; } = new List<DesignProblem>();
+
+        /// <summary>The list of the tab Problems.</summary>
+        public ListBox ProblemList { get { return problemList; } }
+
+        // the problems found again after each change: the list, and their number on the tab
+        private void FillProblems()
+        {
+            List<DesignProblem> found;
+            try { found = session.FindProblems(); }
+            catch (Exception) { found = new List<DesignProblem>(); }
+            if (found.Select(p => p.Field + p.Text).SequenceEqual(Problems.Select(p => p.Field + p.Text))) return;
+            Problems = found;
+            updating = true;
+            try
+            {
+                problemList.Items.Clear();
+                foreach (DesignProblem p in found) problemList.Items.Add(new ViewItem(p.Text) { Tag = p });
+                if (found.Count == 0) problemList.Items.Add(new ViewItem("Nothing found"));
+                leftTabs.Items[2] = found.Count == 0 ? "Problems" : "Problems (" + found.Count + ")";
+                leftTabs.Invalidate();
+            }
+            finally { updating = false; }
+        }
+
+        private void problemList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (updating) return;
+            var p = problemList.SelectedItem != null ? problemList.SelectedItem.Tag as DesignProblem : null;
+            if (p == null || session.Doc == null) return;
+            DesignNode n = p.Field == "this" ? session.Doc.View : session.Doc.Find(p.Field);
+            if (n != null) session.Selected = n;
+        }
+
+        // the lists of the Undo and Redo buttons: what each change did, the last first; a pick goes back to there
+        private void FillHistory()
+        {
+            undoItem.Items.Clear();
+            IList<string> undone = session.UndoNames;
+            for (int i = 0; i < Math.Min(15, undone.Count); i++)
+            {
+                int count = i + 1;
+                undoItem.Items.Add(new MenuItem(undone[i], () => Run(() => session.UndoTimes(count))));
+            }
+            if (undone.Count > 15) undoItem.Items.Add(new MenuItem("… " + (undone.Count - 15) + " more", () => { }) { IsEnabled = false });
+            redoItem.Items.Clear();
+            IList<string> redone = session.RedoNames;
+            for (int i = 0; i < Math.Min(15, redone.Count); i++)
+            {
+                int count = i + 1;
+                redoItem.Items.Add(new MenuItem(redone[i], () => Run(() => session.RedoTimes(count))));
+            }
+        }
+
+        /// <summary>The box that finds a control in the outline.</summary>
+        public TextBox OutlineFilter { get { return outlineFilter; } }
 
         /// <summary>The menu of a control open on the page (its tasks, or its right-click menu), or null.</summary>
         public ContextMenu OpenMenu { get; private set; }
@@ -665,6 +944,52 @@ namespace AtlasPlot.Designer.Ui
                 ItemsDescription list = session.Last.Items;
                 items.Add(new MenuItem("Edit items…", () => inspector.EditItems(list, !session.ItemsAreTexts(n), texts => Run(() => session.SetItems(n, list, texts)))));
             }
+            // the data of the view: its type, and the bindings of the controls to its properties
+            if (isView)
+            {
+                string[] types = session.Host.DataTypes(session.FilePath);
+                string current = session.Doc.DataType;
+                var choices = new List<MenuItem> { new MenuItem("None", () => Run(() => session.SetDataType(null))) { IsChecked = current == null } };
+                choices.AddRange(types.Select(t => new MenuItem(t, () => Run(() => session.SetDataType(t))) { IsChecked = t == current }));
+                if (current != null && !types.Contains(current)) choices.Add(new MenuItem(current, () => { }) { IsChecked = true });
+                items.Add(MenuItem.Submenu("Data type" + (current != null ? ": " + current.Substring(current.LastIndexOf('.') + 1) : ""), choices.ToArray()));
+            }
+            else if (session.Doc.DataType != null && n.Info != null && n.Info.Kind == "Element")
+            {
+                string[] props = session.DataProperties();
+                var bindable = new List<MenuItem>();
+                foreach (string[] target in BindableOf(n))
+                {
+                    string property = target[0], kind = target[1];
+                    string bound = session.BindingOf(n, property);
+                    var paths = props.Select(x => x.Split('|')).Where(x => Fits(kind, x[1])).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.Bind(n, property, x[0]))) { IsChecked = bound == x[0] }).ToList();
+                    if (bound != null) { paths.Add(MenuItem.Separator()); paths.Add(new MenuItem("Not bound", () => Run(() => session.Bind(n, property, null)))); }
+                    if (paths.Count > 0) bindable.Add(MenuItem.Submenu(property + (bound != null ? " → " + bound : ""), paths.ToArray()));
+                }
+                if (bindable.Count > 0) items.Add(MenuItem.Submenu("Bind", bindable.ToArray()));
+            }
+            // axes: their title and labels typed on the page, log scales, the legend
+            string typeName = n.Info != null ? n.Info.TypeName : null;
+            if (typeName == "Axes2D" || typeName == "Axes3D")
+            {
+                Func<string, string, MenuItem> text = (header, method) => new MenuItem(header + "…", () =>
+                    canvas.BeginTextEdit(n, n.Field + "." + method, session.PlotText(n, method) ?? "", t => session.SetPlotCall(n, method, t.Length == 0 ? null : t)));
+                items.Add(text("Title", "Title"));
+                if (typeName == "Axes2D")
+                {
+                    items.Add(text("X label", "XLabel"));
+                    items.Add(text("Y label", "YLabel"));
+                    foreach (string axis in new[] { "X", "Y" })
+                    {
+                        string property = axis + "Scale";
+                        bool log = (n.Get(property) ?? "").EndsWith("Log10", StringComparison.Ordinal);
+                        items.Add(new MenuItem("Log scale " + axis, () => Run(() => session.SetValue(n, property, log ? AxisScaleType.Linear : AxisScaleType.Log10))) { IsChecked = log });
+                    }
+                    bool legend = session.HasPlotCall(n, "ShowLegend");
+                    items.Add(new MenuItem("Legend", () => Run(() => session.SetPlotCall(n, "ShowLegend", legend ? null : "", true))) { IsChecked = legend });
+                }
+                items.Add(MenuItem.Separator());
+            }
             // where it sits in its room: left, center, right or stretched; top, center, bottom or stretched
             bool aligned = !isView && n != session.Doc.Root && n.Info != null && n.Info.Kind == "Element";
             if (aligned)
@@ -708,6 +1033,16 @@ namespace AtlasPlot.Designer.Ui
             if (n.Parent != null && !isView) items.Add(new MenuItem("Select " + (n.Parent == session.Doc.View ? "the view" : n.Parent.Field), () => session.Selected = n.Parent) { InputGesture = "Esc" });
             if (!isView && (n.Get("Width") != null || n.Get("Height") != null))
                 items.Add(new MenuItem("Size to content", () => Run(() => session.Resize(n, float.NaN, float.NaN))));
+            if (withClipboard && !isView && n != session.Doc.Root)
+            {
+                List<DesignNode> saved = session.Selection.Contains(n) ? session.Selection.ToList() : new List<DesignNode> { n };
+                items.Add(new MenuItem("Save in the toolbox…", () => AskName("Save in the toolbox", "The name it has in the group Mine", n.Field, name => SaveInToolbox(saved, name))));
+            }
+            if (withClipboard && !isView && n != session.Doc.Root && n.Parent != null && session.FilePath != null)
+            {
+                List<DesignNode> parts = session.Selection.Contains(n) ? session.Selection.ToList() : new List<DesignNode> { n };
+                items.Add(new MenuItem("Make a view of " + (parts.Count == 1 ? n.Field : parts.Count + " controls") + "…", () => AskName("Make a view", "The name of its class", NextViewName(), name => MakeView(parts, name))));
+            }
             if (!isView)
             {
                 List<DesignNode> lockedOnes = session.Selection.Contains(n) ? session.Selection.ToList() : new List<DesignNode> { n };
@@ -818,6 +1153,20 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>Asks to save the changes, if any; false if the user cancelled.</summary>
         public bool AskToSave()
+        {
+            // every view open with changes, one after the other
+            for (int i = 0; i < documents.Count; i++)
+            {
+                bool dirty = i == shownDocument ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty;
+                if (!dirty) continue;
+                ShowView(i);
+                if (!AskToSaveShown()) return false;
+            }
+            return AskToSaveShown();
+        }
+
+        // the view shown: its changes saved, or not, or the question cancelled (false)
+        private bool AskToSaveShown()
         {
             if (session.Doc == null || !session.IsDirty) return true;
             bool? answer = window.AskSaveChanges(Path.GetFileName(session.FilePath));
@@ -974,8 +1323,25 @@ namespace AtlasPlot.Designer.Ui
                 nameBox.SelectAll();
                 return true;
             }
+            // Ctrl+F: the box that finds a control in the outline
+            if (ctrl && letter('F')) { if (!IsRightPanelVisible) SetRightPanel(true); outlineFilter.Focus(); outlineFilter.SelectAll(); return true; }
             // the controls of the view: not while a field is typed in, whose keys are its own
             if (IsTyping) return false;
+            // Tab and Shift+Tab: the next control of the panel (or the one before); Enter: the first inside the one selected
+            bool onPage = Figure == null || Figure.Input.KeyboardFocus == null || Figure.Input.KeyboardFocus == outline;
+            if (onPage && session.Selected != null && session.Selected != session.Doc.View && key.Name == "Tab" && (none || modifiers == KeyModifiers.Shift))
+            {
+                DesignNode n = session.Selected, parent = n.Parent;
+                if (parent == null || parent.Children.Count < 2) return true;
+                int i = parent.Children.IndexOf(n), step = modifiers == KeyModifiers.Shift ? -1 : 1;
+                session.Selected = parent.Children[(i + step + parent.Children.Count) % parent.Children.Count];
+                return true;
+            }
+            if (onPage && none && key.Equals(Key.Enter) && session.Selected != null && session.Selected.Children.Count > 0)
+            {
+                session.Selected = session.Selected.Children[0];
+                return true;
+            }
             if (ctrl && letter('Z')) { Undo(); return true; }
             if (ctrl && letter('Y')) { Redo(); return true; }
             if (none && key.Equals(Key.Delete)) { DeleteSelected(); return true; }
@@ -1058,7 +1424,7 @@ namespace AtlasPlot.Designer.Ui
             DesignNode target = session.Selected ?? session.Doc.Root;
             while (target != null && !DesignTypes.Accepts(target, type.Kind, target.Children.Count)) target = target.Parent;
             if (target == null) { Say("Select a panel that can hold one more control"); return; }
-            Run(() => session.Insert(type, target));
+            Run(() => { if (type.Snippet != null) session.Paste(type.Snippet, target); else session.Insert(type, target); });
         }
 
         private void RenameSelected()
@@ -1130,6 +1496,7 @@ namespace AtlasPlot.Designer.Ui
             leftTabs.SelectedIndex = which;
             toolboxPage.IsVisible = which == 0;
             projectPage.IsVisible = which == 1;
+            problemsPage.IsVisible = which == 2;
         }
 
         /// <summary>Shows the tree of a project with no view open yet, to make one or open one.</summary>
@@ -1352,6 +1719,14 @@ namespace AtlasPlot.Designer.Ui
 
         private void UpdateTitle()
         {
+            if (documentBar.IsVisible && shownDocument >= 0 && documentBar.Children.Count > shownDocument * 2)
+            {
+                var tab = documentBar.Children[shownDocument * 2] as Button;
+                string name = Path.GetFileName(documents[shownDocument].Path);
+                if (name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - ".Designer.cs".Length);
+                string text = name + (session.IsDirty ? " *" : "");
+                if (tab != null && (tab.Content as string) != text) tab.Content = text;
+            }
             window.SetTitle(session.FilePath == null ? "AtlasPlot Designer" : Path.GetFileName(session.FilePath) + (session.IsDirty ? " *" : "") + " - AtlasPlot Designer");
         }
 
@@ -1364,6 +1739,7 @@ namespace AtlasPlot.Designer.Ui
 
         private void OnChanged()
         {
+            FillProblems();
             if (session.Project != null && (openedProject == null || openedProject.Path != session.Project.Path || projectTree.Items.Count == 0))
             {
                 openedProject = null;
@@ -1432,7 +1808,11 @@ namespace AtlasPlot.Designer.Ui
                 toolboxEntries = session.Doc != null ? session.Host.Toolbox(DesignerFile.Write(session.Doc), session.FilePath) : session.Host.Toolbox(null, null);
                 toolboxKey = key;
             }
-            ToolboxEntry[] entries = toolboxEntries;
+            // the groups of controls the user saved: the group Mine
+            ToolboxEntry[] entries = toolboxEntries.Concat(settings.Snippets().Select(x => new ToolboxEntry
+            {
+                Name = x[0], FullName = x[0], Group = "Mine", Kind = x[1], Snippet = x[2], Description = "A group of controls saved in the toolbox",
+            })).ToArray();
             foreach (IGrouping<string, ToolboxEntry> group in entries.GroupBy(t => t.Group).OrderBy(g => GroupOrder(g.Key)))
             {
                 var header = new TreeViewItem(group.Key) { IsExpanded = true };
@@ -1448,13 +1828,33 @@ namespace AtlasPlot.Designer.Ui
 
         private static int GroupOrder(string group)
         {
-            return group == "Layout" ? 0 : group == "Controls" ? 1 : group == "Plots" ? 2 : 3;
+            return group == "Mine" ? -1 : group == "Layout" ? 0 : group == "Controls" ? 1 : group == "Plots" ? 2 : 3;
         }
+
+        private void outlineFilter_TextChanged(object sender, EventArgs e) { FillOutline(); }
 
         private void FillOutline()
         {
             outline.Items.Clear();
+            FillHistory();
             if (session.Doc == null) return;
+            string find = (outlineFilter.Text ?? "").Trim();
+            if (find.Length > 0)
+            {
+                // the controls whose name or type has the text, each with the panels above it
+                foreach (DesignNode n in session.Doc.Nodes.Where(x => x.Field.IndexOf(find, StringComparison.OrdinalIgnoreCase) >= 0 || x.TypeName.IndexOf(find, StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    var item = new TreeViewItem(n.Field, n.TypeName) { Tag = n };
+                    if (n.Info != null) item.Icon = icons.For(n.Info.TypeFullName ?? n.TypeName, n.Info.TypeName ?? n.TypeName, n.Info.Slot != null ? "Layout" : "Controls", n.Info.IsProjectView);
+                    var path = new List<string>();
+                    for (DesignNode up = n.Parent; up != null; up = up.Parent) path.Insert(0, up.Field);
+                    item.Text = n.Field + (path.Count > 0 ? "   in " + string.Join(" › ", path) : "");
+                    outline.Items.Add(item);
+                }
+                if (outline.Items.Count == 0) outline.Items.Add(new TreeViewItem("No control has \"" + find + "\""));
+                outline.Invalidate();
+                return;
+            }
             // the view at the top, holding its root
             var view = new TreeViewItem(session.Doc.ClassName, "the view") { Tag = session.Doc.View, IsExpanded = true, Icon = Fluent.AtlasView };
             if (session.Doc.Root != null) view.Items.Add(OutlineItem(session.Doc.Root));
