@@ -101,7 +101,9 @@ namespace AtlasPlot.Designer.Ui
         private TextBlock typeLabel;
         private TextBlock typeText;
         private StackPanel attached;
+        private StackPanel helpPane;
         private TextBlock propertyHelp;
+        private TextArea helpText;
         private PropertyGrid inspector;
         private ScrollViewer eventsPage;
         private Grid eventRows;
@@ -198,7 +200,9 @@ namespace AtlasPlot.Designer.Ui
             this.typeLabel = new TextBlock();
             this.typeText = new TextBlock();
             this.attached = new StackPanel();
+            this.helpPane = new StackPanel();
             this.propertyHelp = new TextBlock();
+            this.helpText = new TextArea();
             this.inspector = new PropertyGrid();
             this.eventsPage = new ScrollViewer();
             this.eventRows = new Grid();
@@ -674,6 +678,7 @@ namespace AtlasPlot.Designer.Ui
             // tabs
             this.tabs.Items.AddRange(new[] { "Properties", "Events" });
             this.tabs.SelectedIndex = 0;
+            this.tabs.IsVisible = false;
             this.tabs.Margin = new Thickness(0f, 0f, 0f, 8f);
             DockPanel.SetDock(this.tabs, Dock.Top);
             this.tabs.SelectionChanged += this.tabs_SelectionChanged;
@@ -690,12 +695,12 @@ namespace AtlasPlot.Designer.Ui
 
             // propertiesPage
             this.propertiesPage.Children.Add(this.header);
-            this.propertiesPage.Children.Add(this.propertyHelp);
+            this.propertiesPage.Children.Add(this.helpPane);
             this.propertiesPage.Children.Add(this.inspector);
 
             // header
             this.header.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
-            this.header.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            this.header.ColumnDefinitions = new ColumnDefinitions("*,Auto");
             this.header.RowSpacing = 4f;
             this.header.ColumnSpacing = 8f;
             this.header.Margin = new Thickness(8f, 0f, 8f, 4f);
@@ -708,22 +713,25 @@ namespace AtlasPlot.Designer.Ui
 
             // nameLabel
             this.nameLabel.Text = "Name";
+            this.nameLabel.IsVisible = false;
             this.nameLabel.VerticalAlignment = VerticalAlignment.Center;
 
             // nameBox
             this.nameBox.PlaceholderText = "Name of the field";
-            Grid.SetColumn(this.nameBox, 1);
+            this.nameBox.ToolTip = "The name of the control: its field";
             this.nameBox.Submitted += this.nameBox_Submitted;
             this.nameBox.LostFocus += this.nameBox_LostFocus;
 
             // typeLabel
             this.typeLabel.Text = "Type";
+            this.typeLabel.IsVisible = false;
             this.typeLabel.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetRow(this.typeLabel, 1);
 
             // typeText
             this.typeText.TextTrimming = TextTrimming.CharacterEllipsis;
-            Grid.SetRow(this.typeText, 1);
+            this.typeText.VerticalAlignment = VerticalAlignment.Center;
+            this.typeText.Margin = new Thickness(8f, 0f, 2f, 0f);
             Grid.SetColumn(this.typeText, 1);
 
             // attached
@@ -731,10 +739,21 @@ namespace AtlasPlot.Designer.Ui
             Grid.SetRow(this.attached, 2);
             Grid.SetColumnSpan(this.attached, 2);
 
+            // helpPane
+            this.helpPane.Margin = new Thickness(0f, 6f, 0f, 0f);
+            DockPanel.SetDock(this.helpPane, Dock.Bottom);
+            this.helpPane.Children.Add(this.propertyHelp);
+            this.helpPane.Children.Add(this.helpText);
+
             // propertyHelp
-            this.propertyHelp.Margin = new Thickness(10f, 6f, 10f, 6f);
+            this.propertyHelp.Margin = new Thickness(8f, 6f, 8f, 0f);
             this.propertyHelp.FontSize = 12f;
-            DockPanel.SetDock(this.propertyHelp, Dock.Bottom);
+            this.propertyHelp.FontWeight = FontWeight.Bold;
+
+            // helpText
+            this.helpText.IsReadOnly = true;
+            this.helpText.TextWrapping = TextWrapping.Wrap;
+            this.helpText.Height = 54f;
 
             // eventsPage
             this.eventsPage.IsVisible = false;

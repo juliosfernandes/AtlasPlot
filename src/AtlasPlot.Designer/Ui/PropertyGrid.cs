@@ -13,39 +13,127 @@ namespace AtlasPlot.Designer.Ui
     /// </summary>
     public sealed class PropertyGrid : ScrollViewer
     {
-        private readonly Grid rows = new Grid { ColumnDefinitions = new ColumnDefinitions("136,*,18"), RowSpacing = 4, ColumnSpacing = 6 };
+        // as Visual Studio's grid of properties: rows of 22, a strip at the left, the groups in bands that fold, the names
+        // and the values in two columns with lines between them and a line that moves between the columns
+        internal const float RowHeight = 22, Gutter = 14, SplitterWidth = 5;
+        private readonly Grid rows = new Grid { RowSpacing = 0, ColumnSpacing = 0 };
+        private readonly TableBackdrop backdrop;
         private readonly TextBox search = new TextBox { PlaceholderText = "Search the properties", ToolTip = "Shows the properties whose name has this" };
-        private readonly CheckBox onlySet = new CheckBox("Set only") { ToolTip = "Shows only the properties the designer file sets", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        private readonly CheckBox byName = new CheckBox("A-Z") { ToolTip = "By name, not by group", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button categorized = new Button("") { ToolTip = "Categorized: the properties by group", MinWidth = 0 };
+        private readonly Button alphabetical = new Button("") { ToolTip = "Alphabetical: the properties by name", MinWidth = 0 };
+        private readonly Button setOnly = new Button("") { ToolTip = "Only the properties the designer file sets", MinWidth = 0 };
+        private readonly Button propertiesButton = new Button("") { ToolTip = "Properties", MinWidth = 0 };
+        private readonly Button eventsButton = new Button("") { ToolTip = "Events", MinWidth = 0 };
+        private bool showsEvents;
+        private EventDescription[] events = new EventDescription[0];
+        private Dictionary<string, string> handlers = new Dictionary<string, string>();
+        private string selectedKey;
+        private readonly HashSet<string> collapsed = new HashSet<string>();
         private string help;
-        private bool filling;
+        private bool filling, byName, onlySetValue;
+        private float nameWidth = 130;
         private PropertyDescription[] all = new PropertyDescription[0];
         private ItemsDescription shownItems;
+        private GridSplitter splitter;
 
         /// <summary>An empty grid.</summary>
         public PropertyGrid()
         {
-            rows.Margin = new Thickness(8, 4, 8, 8);
-            var bar = new DockPanel { Margin = new Thickness(8, 4, 8, 0) };
-            DockPanel.SetDock(onlySet, Dock.Right);
-            DockPanel.SetDock(byName, Dock.Right);
-            bar.Children.Add(byName);
-            bar.Children.Add(onlySet);
-            byName.IsCheckedChanged += (s, e) => Refill();
+            backdrop = new TableBackdrop(this);
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+            foreach (Button b in new[] { categorized, alphabetical, propertiesButton, eventsButton, setOnly })
+            {
+                b.IconSize = 16; b.Width = 28; b.Height = 26;
+                if (b == propertiesButton || b == setOnly) tools.Children.Add(new TextBlock("") { Width = 7 });   // a gap between the kinds of buttons
+                tools.Children.Add(b);
+            }
+            categorized.Click += (s, e) => ByName = false;
+            alphabetical.Click += (s, e) => ByName = true;
+            setOnly.Click += (s, e) => OnlySet = !OnlySet;
+            propertiesButton.Click += (s, e) => ShowsEvents = false;
+            eventsButton.Click += (s, e) => ShowsEvents = true;
+            var bar = new DockPanel { Margin = new Thickness(6, 4, 6, 4) };
+            DockPanel.SetDock(tools, Dock.Left);
+            search.Margin = new Thickness(6, 0, 0, 0);
+            bar.Children.Add(tools);
             bar.Children.Add(search);
             search.TextChanged += (s, e) => Refill();
-            onlySet.IsCheckedChanged += (s, e) => Refill();
             var stack = new StackPanel();
             stack.Children.Add(bar);
             stack.Children.Add(rows);
             Content = stack;
+            LookTools();
         }
 
         /// <summary>Only the properties whose name (or group) has this text are shown; empty: all.</summary>
         public string Filter { get { return search.Text ?? ""; } set { search.Text = value ?? ""; } }
 
-        /// <summary>True to list the properties by name, with no groups.</summary>
-        public bool ByName { get { return byName.IsChecked == true; } set { byName.IsChecked = value; } }
+        /// <summary>True to list the properties by name, with no groups (Alphabetical); false: by group (Categorized).</summary>
+        public bool ByName { get { return byName; } set { if (byName == value) return; byName = value; LookTools(); Refill(); } }
+
+        /// <summary>True to show only the properties the designer file sets.</summary>
+        public bool OnlySet { get { return onlySetValue; } set { if (onlySetValue == value) return; onlySetValue = value; LookTools(); Refill(); } }
+
+        /// <summary>True: the events of the control (their handlers), as Visual Studio's button with the lightning; false: its properties.</summary>
+        public bool ShowsEvents
+        {
+            get { return showsEvents; }
+            set
+            {
+                if (showsEvents == value) return;
+                showsEvents = value;
+                LookTools();
+                Refill();
+                if (ShowsEventsChanged != null) ShowsEventsChanged(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>Raised when <see cref="ShowsEvents"/> changes.</summary>
+        public event EventHandler ShowsEventsChanged;
+
+        /// <summary>The events of the control selected, and the handlers the file gives them (by the name of the event).</summary>
+        public void ShowEvents(IEnumerable<EventDescription> list, IDictionary<string, string> given)
+        {
+            events = (list ?? new EventDescription[0]).ToArray();
+            handlers = given != null ? new Dictionary<string, string>(given) : new Dictionary<string, string>();
+            if (showsEvents) Refill();
+        }
+
+        /// <summary>Called with an event and the name of its handler typed (empty: none).</summary>
+        public Action<string, string> EventCommit { get; set; }
+
+        /// <summary>Called with an event whose name was double-clicked: its handler written if it has none, and shown.</summary>
+        public Action<string> EventGoTo { get; set; }
+
+        /// <summary>The event of the row selected, or null.</summary>
+        public string SelectedEvent { get { return selectedKey != null && selectedKey.StartsWith("event:", StringComparison.Ordinal) ? selectedKey.Substring(6) : null; } }
+
+        // the group Visual Studio would give an event, by its name
+        internal static string EventGroup(string name)
+        {
+            if (name.StartsWith("Pointer", StringComparison.Ordinal) || name.StartsWith("Mouse", StringComparison.Ordinal) || name.Contains("Click") || name.StartsWith("Tapped", StringComparison.Ordinal) || name.StartsWith("DoubleTapped", StringComparison.Ordinal) || name.Contains("Wheel")) return "Mouse";
+            if (name.StartsWith("Key", StringComparison.Ordinal) || name.StartsWith("Text", StringComparison.Ordinal) && name.Contains("Input")) return "Keyboard";
+            if (name.Contains("Focus")) return "Focus";
+            if (name.StartsWith("Drag", StringComparison.Ordinal) || name.StartsWith("Drop", StringComparison.Ordinal)) return "Drag and drop";
+            if (name.EndsWith("Changed", StringComparison.Ordinal)) return "Property changed";
+            return "Action";
+        }
+
+        /// <summary>The width of the column of the names (the line between the columns moves it).</summary>
+        public float NameWidth { get { return nameWidth; } set { nameWidth = Math.Max(40, value); Refill(); } }
+
+        /// <summary>The groups folded: their properties hidden under their band.</summary>
+        public ICollection<string> Collapsed { get { return collapsed; } }
+
+        /// <summary>Folds a group, or unfolds it.</summary>
+        public void ToggleGroup(string group)
+        {
+            if (!collapsed.Remove(group)) collapsed.Add(group);
+            Refill();
+        }
+
+        /// <summary>The property of the row selected (a click on its name, or its value edited), or null.</summary>
+        public PropertyDescription SelectedProperty { get; private set; }
 
         /// <summary>What the property under the mouse, or being edited, is: its description and type, for a line under the grid.</summary>
         public string Help { get { return help; } }
@@ -53,17 +141,79 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Raised when <see cref="Help"/> changes.</summary>
         public event EventHandler HelpChanged;
 
+        // the buttons of the bar: the one of the order shown pressed, as Visual Studio's
+        private void LookTools()
+        {
+            categorized.Icon = Fluent.Categorized;
+            alphabetical.Icon = Fluent.Alphabetical;
+            setOnly.Icon = Fluent.SetOnly;
+            propertiesButton.Icon = Fluent.Wrench;
+            eventsButton.Icon = Fluent.Lightning;
+            setOnly.IsVisible = !showsEvents;
+            search.PlaceholderText = showsEvents ? "Search the events" : "Search the properties";
+            foreach (var b in new[] { Tuple.Create(categorized, !byName), Tuple.Create(alphabetical, byName), Tuple.Create(setOnly, onlySetValue), Tuple.Create(propertiesButton, !showsEvents), Tuple.Create(eventsButton, showsEvents) })
+                b.Item1.Style = ToolStyle(b.Item2);
+        }
+
+        private static ControlStyle ToolStyle(bool on)
+        {
+            var st = Fluent.Dark ? ControlStyle.Dark() : ControlStyle.Light();
+            ScottPlot.Color clear = new ScottPlot.Color(0, 0, 0, 0);
+            st.FillColor = on ? Fluent.Selected : clear;
+            st.HoverFillColor = on ? Fluent.Selected : Fluent.Dark ? new ScottPlot.Color(255, 255, 255, 25) : new ScottPlot.Color(0, 0, 0, 18);
+            st.PressedFillColor = Fluent.Selected;
+            st.BorderColor = on ? Fluent.Brand : clear;
+            st.HoverBorderColor = st.BorderColor;
+            st.CornerRadius = 3;
+            st.ShadowColor = clear;
+            return st;
+        }
+
+        /// <summary>The name of the property or event the help is about, for the bold line of the description under the grid.</summary>
+        public string HelpTitle { get; private set; }
+
+        /// <summary>What it is: its description, its type, its value in the file (the text under <see cref="HelpTitle"/>).</summary>
+        public string HelpText { get; private set; }
+
         // the help of a property: its description, its name and type, its value in the file
         private void ShowHelp(PropertyDescription p)
         {
-            string text = p == null ? null : (p.DisplayName ?? p.Name) + " (" + p.TypeName + ")" + (p.Description != null ? ": " + p.Description : "") + (p.FileCode != null ? "   = " + p.FileCode : "   default");
-            if (text == help) return;
-            help = text;
+            if (p == null) { SetHelp(null, null); return; }
+            SetHelp(p.DisplayName ?? p.Name, (p.Description != null ? p.Description + "\n" : "") + p.TypeName + (p.FileCode != null ? " = " + p.FileCode : " (default)"));
+        }
+
+        private void ShowHelp(EventDescription e)
+        {
+            string handler;
+            handlers.TryGetValue(e.Name, out handler);
+            SetHelp(e.Name, (e.Description != null ? e.Description + "\n" : "") + "(" + (e.HandlerParameters ?? "") + ")" + (string.IsNullOrEmpty(handler) ? "   no handler: a double click writes one" : "   handled by " + handler));
+        }
+
+        private void SetHelp(string title, string text)
+        {
+            string all = title == null ? null : title + ": " + text;
+            if (all == help) return;
+            help = all;
+            HelpTitle = title;
+            HelpText = text;
             if (HelpChanged != null) HelpChanged(this, EventArgs.Empty);
         }
 
-        /// <summary>True to show only the properties the designer file sets.</summary>
-        public bool OnlySet { get { return onlySet.IsChecked == true; } set { onlySet.IsChecked = value; } }
+        private void SelectRow(PropertyDescription p)
+        {
+            SelectedProperty = p;
+            selectedKey = p == null ? null : p.Name;
+            ShowHelp(p);
+            backdrop.Invalidate();
+        }
+
+        private void SelectEvent(EventDescription e)
+        {
+            SelectedProperty = null;
+            selectedKey = "event:" + e.Name;
+            ShowHelp(e);
+            backdrop.Invalidate();
+        }
 
         /// <summary>Puts a property back to its default (it is no longer written); false when it has no default to go back to.</summary>
         public bool Reset(PropertyDescription p)
@@ -78,7 +228,7 @@ namespace AtlasPlot.Designer.Ui
             if (!filling) Show(all, shownItems);
         }
 
-        /// <summary>The properties shown.</summary>
+        /// <summary>The properties shown (those of folded groups too).</summary>
         public PropertyDescription[] Properties { get; private set; } = new PropertyDescription[0];
 
         /// <summary>Called with a property and the code its editor made (the default code puts it back to its default).</summary>
@@ -102,14 +252,31 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The names of the types, to write the code of colors and margins.</summary>
         public Func<TypeResolver> Names { get; set; }
 
+        // a row of the table: a band of a group, or a property (or the items of a list)
+        internal sealed class TableRow
+        {
+            public float Height;
+            public string Group;               // a band
+            public bool Folded;
+            public PropertyDescription Property;
+            public EventDescription Event;
+            public bool IsSet;
+            public string Key { get { return Property != null ? Property.Name : Event != null ? "event:" + Event.Name : null; } }
+        }
+
+        internal readonly List<TableRow> TableRows = new List<TableRow>();
+
         /// <summary>Shows <paramref name="properties"/> (none: empty).</summary>
         public void Show(IEnumerable<PropertyDescription> properties, ItemsDescription items = null)
         {
             filling = true;
             try
             {
+                if (rows.ColumnDefinitions.Count > 1 && rows.ColumnDefinitions[1].ActualWidth > 0 && splitter != null && splitter.IsDragging == false)
+                    nameWidth = Math.Max(40, (float)rows.ColumnDefinitions[1].ActualWidth);
                 all = (properties ?? new PropertyDescription[0]).ToArray();
                 shownItems = items;
+                if (SelectedProperty != null) SelectedProperty = all.FirstOrDefault(x => x.Name == SelectedProperty.Name);
                 string filter = Filter.Trim();
                 // by group ([Category]), the usual groups first, then by name; those searched for, or set
                 Properties = all
@@ -119,75 +286,255 @@ namespace AtlasPlot.Designer.Ui
                     .OrderBy(p => ByName ? 0 : CategoryOrder(p.Category)).ThenBy(p => ByName ? "" : p.Category ?? "", StringComparer.Ordinal)
                     .ThenBy(p => p.DisplayName ?? p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
                 rows.Children.Clear();
-                var lines = new RowDefinitions();
-                string category = null;
+                TableRows.Clear();
+                rows.ColumnDefinitions = new ColumnDefinitions(Gutter.ToString(CultureInfo.InvariantCulture) + "," + Math.Round(nameWidth).ToString(CultureInfo.InvariantCulture) + "," + SplitterWidth.ToString(CultureInfo.InvariantCulture) + ",*");
+                rows.Children.Add(backdrop);
+                var cells = new List<Tuple<FigureElement, int, int, int>>();   // element, row, column, span
+                if (showsEvents) { FillEvents(cells, filter); items = null; }   // Properties stay as they are, to be read
                 // the items of a list first: they are what one edits most in it
                 if (items != null)
                 {
-                    lines.Add(new RowDefinition(GridLength.Auto));
-                    var name = new TextBlock("Items") { VerticalAlignment = VerticalAlignment.Center, FontWeight = items.Texts.Length > 0 ? FontWeight.Bold : FontWeight.Normal, Foreground = Fluent.Text };
                     string shown = items.Texts.Length == 0 ? "Add items..." : items.Texts.Length + (items.Texts.Length == 1 ? " item..." : " items...");
                     var edit = new Button(shown) { ToolTip = items.Texts.Length == 0 ? "Add, remove, order and rename the items" : string.Join(", ", items.Texts.Take(8)) + (items.Texts.Length > 8 ? "..." : ""), HorizontalAlignment = HorizontalAlignment.Stretch };
                     edit.Click += (s, e) => { if (ItemsRequested != null) ItemsRequested(items); };
-                    Grid.SetColumn(edit, 1);
-                    rows.Children.Add(name);
-                    rows.Children.Add(edit);
+                    AddPropertyRow(cells, "Items", null, edit, items.Texts.Length > 0);
                 }
-                foreach (PropertyDescription p in Properties)
+                string category = null;
+                foreach (PropertyDescription p in showsEvents ? new PropertyDescription[0] : Properties)
                 {
                     string group = ByName ? "" : p.Category ?? "Misc";
                     if (group != category && !ByName)
                     {
                         category = group;
-                        int at = lines.Count;
-                        lines.Add(new RowDefinition(GridLength.Auto));
-                        var header = new TextBlock(group) { FontWeight = FontWeight.Bold, Foreground = Fluent.SelectedText, Margin = new Thickness(0, at == 0 ? 0 : 8, 0, 0) };
-                        Grid.SetRow(header, at);
-                        Grid.SetColumnSpan(header, 3);
-                        rows.Children.Add(header);
+                        bool folded = collapsed.Contains(group);
+                        TableRows.Add(new TableRow { Height = RowHeight, Group = group, Folded = folded });
+                        var header = new TextBlock(group) { FontWeight = FontWeight.Bold, FontSize = 12, Foreground = Fluent.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) };
+                        string g = group;
+                        header.PointerPressed += (s, e) => { e.Handled = true; ToggleGroup(g); };
+                        cells.Add(Tuple.Create((FigureElement)header, TableRows.Count - 1, 1, 3));
+                        var fold = new TextBlock("") { Height = RowHeight };   // the strip at its left folds it too
+                        fold.PointerPressed += (s, e) => { e.Handled = true; ToggleGroup(g); };
+                        cells.Add(Tuple.Create((FigureElement)fold, TableRows.Count - 1, 0, 1));
                     }
-                    int row = lines.Count;
-                    lines.Add(new RowDefinition(GridLength.Auto));
-                    var name = new TextBlock(p.DisplayName ?? p.Name)
-                    {
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Foreground = p.FileCode != null ? Fluent.Text : Fluent.Muted,
-                        FontWeight = p.FileCode != null ? FontWeight.Bold : FontWeight.Normal,
-                        ToolTip = (p.Description != null ? p.Description + "\n" : "") + p.Name + ": " + p.TypeName + (p.FileCode != null ? " = " + p.FileCode : " (default)"),
-                    };
-                    FigureElement editor = Editor(p);
-                    PropertyDescription described = p;
-                    name.PointerMoved += (s, e) => ShowHelp(described);
-                    editor.PointerMoved += (s, e) => ShowHelp(described);
-                    editor.GotFocus += (s, e) => ShowHelp(described);
-                    Grid.SetRow(name, row);
-                    Grid.SetRow(editor, row);
-                    Grid.SetColumn(editor, 1);
-                    rows.Children.Add(name);
-                    rows.Children.Add(editor);
-                    // set in the file, with a default: a small button puts it back
-                    if (p.FileCode != null && p.DefaultCode != null)
-                    {
-                        PropertyDescription reset = p;
-                        var back = new Button("") { Icon = Fluent.Undo, IconSize = 12, ToolTip = "Back to the default (" + p.DefaultCode + "): not written", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
-                        back.Click += (s, e) => Reset(reset);
-                        Grid.SetRow(back, row);
-                        Grid.SetColumn(back, 2);
-                        rows.Children.Add(back);
-                    }
+                    if (!ByName && collapsed.Contains(group)) continue;
+                    AddPropertyRow(cells, p.DisplayName ?? p.Name, p, Editor(p), p.FileCode != null);
                 }
-                if (Properties.Length == 0 && all.Length > 0)
+                if (!showsEvents && Properties.Length == 0 && all.Length > 0)
                 {
-                    lines.Add(new RowDefinition(GridLength.Auto));
-                    var none = new TextBlock(OnlySet && Filter.Trim().Length == 0 ? "Nothing set in the file" : "No property has \"" + Filter.Trim() + "\"") { Foreground = Fluent.Muted };
-                    Grid.SetRow(none, lines.Count - 1);
-                    Grid.SetColumnSpan(none, 3);
-                    rows.Children.Add(none);
+                    TableRows.Add(new TableRow { Height = RowHeight });
+                    var none = new TextBlock(OnlySet && Filter.Trim().Length == 0 ? "Nothing set in the file" : "No property has \"" + Filter.Trim() + "\"") { Foreground = Fluent.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+                    cells.Add(Tuple.Create((FigureElement)none, TableRows.Count - 1, 1, 3));
                 }
+                var lines = new RowDefinitions();
+                foreach (TableRow r in TableRows) lines.Add(new RowDefinition(new GridLength(r.Height, GridUnitType.Pixel)));
+                if (lines.Count == 0) lines.Add(new RowDefinition(new GridLength(1, GridUnitType.Pixel)));
                 rows.RowDefinitions = lines;
+                Grid.SetRowSpan(backdrop, Math.Max(1, lines.Count));
+                Grid.SetColumnSpan(backdrop, 4);
+                foreach (var c in cells)
+                {
+                    Grid.SetRow(c.Item1, c.Item2);
+                    Grid.SetColumn(c.Item1, c.Item3);
+                    Grid.SetColumnSpan(c.Item1, c.Item4);
+                    rows.Children.Add(c.Item1);
+                }
+                // the line between the names and the values: it moves
+                splitter = new GridSplitter
+                {
+                    ResizeDirection = GridResizeDirection.Columns,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    ToolTip = "Drag: the width of the names",
+                    // the line is drawn under it, broken by the bands of the groups; the splitter only shows when the mouse is on it
+                    Style = new SplitterStyle { LineColor = new ScottPlot.Color(0, 0, 0, 0), HoverLineColor = Fluent.Brand, DragLineColor = Fluent.Brand, LineThickness = 1, HoverLineThickness = 2, Thickness = SplitterWidth, Grip = SplitterGrip.None },
+                };
+                Grid.SetColumn(splitter, 2);
+                Grid.SetRowSpan(splitter, Math.Max(1, lines.Count));
+                splitter.DragCompleted += (s, e) => { if (rows.ColumnDefinitions.Count > 1 && rows.ColumnDefinitions[1].ActualWidth > 0) nameWidth = (float)rows.ColumnDefinitions[1].ActualWidth; };
+                if (lines.Count > 0 && TableRows.Count > 0) rows.Children.Add(splitter);
             }
             finally { filling = false; }
             Invalidate();
+        }
+
+        // the events: by group (Mouse, Keyboard, Focus...) or by name, the handler of each typed in its cell
+        private void FillEvents(List<Tuple<FigureElement, int, int, int>> cells, string filter)
+        {
+            EventDescription[] shown = events
+                .Where(e => filter.Length == 0 || e.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                .OrderBy(e => ByName ? "" : EventGroup(e.Name), StringComparer.Ordinal)
+                .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+            string category = null;
+            foreach (EventDescription e in shown)
+            {
+                string group = ByName ? "" : EventGroup(e.Name);
+                if (group != category && !ByName)
+                {
+                    category = group;
+                    TableRows.Add(new TableRow { Height = RowHeight, Group = group, Folded = collapsed.Contains(group) });
+                    cells.Add(Tuple.Create((FigureElement)new TextBlock(group) { FontWeight = FontWeight.Bold, FontSize = 12, Foreground = Fluent.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) }, TableRows.Count - 1, 1, 3));
+                }
+                if (!ByName && collapsed.Contains(group)) continue;
+                string handler;
+                handlers.TryGetValue(e.Name, out handler);
+                bool set = !string.IsNullOrEmpty(handler);
+                TableRows.Add(new TableRow { Height = RowHeight, Event = e, IsSet = set });
+                int row = TableRows.Count - 1;
+                var name = new TextBlock(e.Name) { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Fluent.Text, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 4, 0) };
+                var box = new TextBox { Text = handler ?? "", Height = RowHeight - 1, VerticalAlignment = VerticalAlignment.Top, ToolTip = e.Name + "(" + (e.HandlerParameters ?? "") + ")" };
+                Flat(box, set);
+                EventDescription ev = e;
+                string shownText = box.Text;
+                EventHandler commit = (s, a) =>
+                {
+                    string typed = (box.Text ?? "").Trim();
+                    if (filling || typed == shownText) return;
+                    shownText = typed;
+                    if (EventCommit != null) EventCommit(ev.Name, typed);
+                };
+                box.Submitted += commit;
+                box.LostFocus += commit;
+                box.GotFocus += (s, a) => SelectEvent(ev);
+                box.PointerMoved += (s, a) => ShowHelp(ev);
+                name.PointerMoved += (s, a) => ShowHelp(ev);
+                cells.Add(Tuple.Create((FigureElement)name, row, 1, 1));
+                cells.Add(Tuple.Create((FigureElement)box, row, 3, 1));
+            }
+            if (shown.Length == 0 && events.Length > 0)
+            {
+                TableRows.Add(new TableRow { Height = RowHeight });
+                cells.Add(Tuple.Create((FigureElement)new TextBlock("No event has \"" + filter + "\"") { Foreground = Fluent.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) }, TableRows.Count - 1, 1, 3));
+            }
+        }
+
+        /// <summary>The handler of an event written if it has none, and shown, as a double click on its name does.</summary>
+        public void GoToEvent(string eventName)
+        {
+            if (EventGoTo != null) EventGoTo(eventName);
+        }
+
+        // a row of a property: its name at the left, its value at the right (in bold when the file sets it)
+        private void AddPropertyRow(List<Tuple<FigureElement, int, int, int>> cells, string title, PropertyDescription p, FigureElement editor, bool isSet)
+        {
+            float height = editor is TextArea ? 72 : RowHeight;
+            TableRows.Add(new TableRow { Height = height, Property = p, IsSet = isSet });
+            int row = TableRows.Count - 1;
+            var name = new TextBlock(title)
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 12,
+                Foreground = Fluent.Text,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(4, 0, 4, 0),
+                ToolTip = p == null ? null : (p.Description != null ? p.Description + "\n" : "") + p.Name + ": " + p.TypeName + (p.FileCode != null ? " = " + p.FileCode : " (default)"),
+            };
+            Flat(editor, isSet);
+            if (!(editor is TextArea)) editor.Height = height - 1;
+            editor.VerticalAlignment = VerticalAlignment.Top;
+            if (p != null)
+            {
+                PropertyDescription described = p;
+                name.PointerMoved += (s, e) => ShowHelp(described);
+                editor.PointerMoved += (s, e) => ShowHelp(described);
+                editor.GotFocus += (s, e) => SelectRow(described);
+                name.PointerPressed += (s, e) =>
+                {
+                    SelectRow(described);
+                    if (e.GetCurrentPoint(name).Properties.IsRightButtonPressed) { e.Handled = true; RowMenu(described, e.GetPosition(null)); return; }
+                    // a double click on the name: the next value of a choice, as Visual Studio does
+                    if (e.ClickCount == 2) { e.Handled = true; NextValue(described); }
+                };
+            }
+            cells.Add(Tuple.Create((FigureElement)name, row, 1, 1));
+            cells.Add(Tuple.Create(editor, row, 3, 1));
+        }
+
+        // the menu of a row: back to the default, its value copied
+        private void RowMenu(PropertyDescription p, ScottPlot.Pixel at)
+        {
+            if (Figure == null) return;
+            var items = new List<MenuItem>
+            {
+                new MenuItem("Reset", () => Reset(p)) { IsEnabled = p.FileCode != null && p.DefaultCode != null },
+                MenuItem.Separator(),
+                new MenuItem("Copy the value", () => Copy(p.FileCode ?? p.ValueCode ?? p.ValueText ?? "")),
+                new MenuItem("Copy the name", () => Copy(p.Name)),
+            };
+            ContextMenu.Show(Figure, items, at);
+        }
+
+        /// <summary>Called to put a text on the clipboard (Copy the value, Copy the name).</summary>
+        public Action<string> CopyText { get; set; }
+
+        private void Copy(string text) { if (CopyText != null) CopyText(text); }
+
+        /// <summary>The next value of a choice (true and false, the names of an enum), as a double click on its name gives.</summary>
+        public bool NextValue(PropertyDescription p)
+        {
+            if (p == null) return false;
+            if (p.Kind == PropertyKind.Bool) { Send(p, p.ValueText == "True" ? "false" : "true"); return true; }
+            if (p.Kind == PropertyKind.Enum && p.EnumNames != null && p.EnumNames.Length > 0)
+            {
+                int at = Array.IndexOf(p.EnumNames, p.ValueText);
+                Send(p, p.EnumCodes[(at + 1) % p.EnumNames.Length]);
+                return true;
+            }
+            return false;
+        }
+
+        // an editor as a cell: no border, no corner, the cell's color, the value in bold when the file sets it
+        private static void Flat(FigureElement e, bool bold)
+        {
+            if (e == null) return;
+            System.Reflection.PropertyInfo style = e.GetType().GetProperty("Style", typeof(ControlStyle));
+            if (style != null && style.CanWrite) style.SetValue(e, CellStyle(bold), null);
+            System.Reflection.PropertyInfo children = e.GetType().GetProperty("Children");
+            var list = children != null ? children.GetValue(e, null) as System.Collections.IEnumerable : null;
+            if (list != null) foreach (object child in list) Flat(child as FigureElement, bold);
+        }
+
+        private static ControlStyle CellStyle(bool bold)
+        {
+            var st = Fluent.Dark ? ControlStyle.Dark() : ControlStyle.Light();
+            var clear = new ScottPlot.Color(0, 0, 0, 0);
+            st.FillColor = clear;
+            st.HoverFillColor = Fluent.Dark ? new ScottPlot.Color(255, 255, 255, 14) : new ScottPlot.Color(0, 0, 0, 10);
+            st.PressedFillColor = st.HoverFillColor;
+            st.BorderColor = clear;
+            st.HoverBorderColor = clear;
+            st.BorderWidth = 0;
+            st.CornerRadius = 0;
+            st.FieldLineColor = clear;
+            st.ShadowColor = clear;
+            st.TextColor = Fluent.Text;
+            st.PaddingX = 5;
+            st.PaddingY = 2;
+            st.FontSize = 12;
+            st.Bold = bold;
+            return st;
+        }
+
+        /// <summary>The row of an event, in figure pixels (empty when it is not shown), for the self-test.</summary>
+        public ScottPlot.PixelRect EventRowRect(string eventName)
+        {
+            float y = backdrop.LastRect.Top;
+            foreach (TableRow r in TableRows)
+            {
+                if (r.Event != null && r.Event.Name == eventName) return new ScottPlot.PixelRect(backdrop.LastRect.Left, backdrop.LastRect.Right, y + r.Height, y);
+                y += r.Height;
+            }
+            return default(ScottPlot.PixelRect);
+        }
+
+        /// <summary>The row a property is in, in figure pixels (empty when it is not shown), for the self-test.</summary>
+        public ScottPlot.PixelRect RowRect(PropertyDescription p)
+        {
+            float y = backdrop.LastRect.Top;
+            foreach (TableRow r in TableRows)
+            {
+                if (r.Property != null && p != null && r.Property.Name == p.Name) return new ScottPlot.PixelRect(backdrop.LastRect.Left, backdrop.LastRect.Right, y + r.Height, y);
+                y += r.Height;
+            }
+            return default(ScottPlot.PixelRect);
         }
 
         private static int CategoryOrder(string category)
@@ -204,6 +551,112 @@ namespace AtlasPlot.Designer.Ui
             }
         }
 
+        // what is drawn under the cells: the strip, the bands of the groups with their arrows, the lines, the row selected
+        private sealed class TableBackdrop : FigureElement, AtlasPlot.Skia.ISkiaRenderable, AtlasPlot.Interactivity.IInputElement
+        {
+            private readonly PropertyGrid grid;
+            private PropertyDescription lastPressed;
+            private string lastEvent;
+            private DateTime lastPress;
+
+            public TableBackdrop(PropertyGrid grid) { this.grid = grid; }
+
+            // the row under a point, and whether it is on the names (left of the line between the columns)
+            private TableRow RowAt(ScottPlot.Pixel p, out bool onName)
+            {
+                onName = p.X < LastRect.Left + Gutter + (grid.rows.ColumnDefinitions.Count > 1 ? (float)grid.rows.ColumnDefinitions[1].ActualWidth : grid.nameWidth);
+                float y = LastRect.Top;
+                foreach (TableRow r in grid.TableRows)
+                {
+                    if (p.Y >= y && p.Y < y + r.Height) return r;
+                    y += r.Height;
+                }
+                return null;
+            }
+
+            // a press on a band folds its group; on a name selects its row, twice gives the next value of a choice; a
+            // right click opens the menu of the row
+            public AtlasPlot.Interactivity.InputResult Execute(AtlasPlot.Interactivity.UserInputProcessor input, AtlasPlot.Interactivity.IUserAction action)
+            {
+                var button = action as AtlasPlot.Interactivity.IMouseButtonAction;
+                if (button == null || !button.IsPressed) return AtlasPlot.Interactivity.InputResult.None;
+                bool onName;
+                TableRow row = RowAt(button.Pixel, out onName);
+                if (row == null) return AtlasPlot.Interactivity.InputResult.None;
+                if (row.Group != null)
+                {
+                    if (button.Button == AtlasPlot.Interactivity.MouseButton.Left) grid.ToggleGroup(row.Group);
+                    return AtlasPlot.Interactivity.InputResult.Done;
+                }
+                if (row.Event != null)
+                {
+                    grid.SelectEvent(row.Event);
+                    if (button.Button != AtlasPlot.Interactivity.MouseButton.Left || !onName) return AtlasPlot.Interactivity.InputResult.Done;
+                    bool again = lastEvent == row.Event.Name && (action.DateTime - lastPress).TotalMilliseconds < 450;
+                    lastEvent = again ? null : row.Event.Name;
+                    lastPress = action.DateTime;
+                    if (again) grid.GoToEvent(row.Event.Name);
+                    return AtlasPlot.Interactivity.InputResult.Done;
+                }
+                if (row.Property == null) return AtlasPlot.Interactivity.InputResult.None;
+                grid.SelectRow(row.Property);
+                if (button.Button == AtlasPlot.Interactivity.MouseButton.Right) { grid.RowMenu(row.Property, button.Pixel); return AtlasPlot.Interactivity.InputResult.Done; }
+                if (button.Button != AtlasPlot.Interactivity.MouseButton.Left || !onName) return AtlasPlot.Interactivity.InputResult.Done;
+                bool twice = lastPressed != null && lastPressed.Name == row.Property.Name && (action.DateTime - lastPress).TotalMilliseconds < 450;
+                lastPressed = twice ? null : row.Property;
+                lastPress = action.DateTime;
+                if (twice) grid.NextValue(row.Property);
+                return AtlasPlot.Interactivity.InputResult.Done;
+            }
+
+            internal static ScottPlot.Color LineColor { get { return Fluent.Dark ? new ScottPlot.Color(63, 63, 70) : new ScottPlot.Color(228, 228, 228); } }
+            private static ScottPlot.Color BandColor { get { return Fluent.Dark ? new ScottPlot.Color(51, 51, 55) : new ScottPlot.Color(240, 240, 240); } }
+            private static ScottPlot.Color SelectedColor { get { return Fluent.Dark ? new ScottPlot.Color(0, 122, 204) : new ScottPlot.Color(0, 120, 215); } }
+
+            private static SkiaSharp.SKColor Sk(ScottPlot.Color c) { return new SkiaSharp.SKColor(c.R, c.G, c.B, c.A); }
+
+            public void Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options)
+            {
+                float y = rect.Top, gutterRight = rect.Left + Gutter, nameRight = gutterRight + (grid.rows.ColumnDefinitions.Count > 1 && grid.rows.ColumnDefinitions[1].ActualWidth > 0 ? (float)grid.rows.ColumnDefinitions[1].ActualWidth : grid.nameWidth);
+                float splitMiddle = nameRight + SplitterWidth / 2;
+                using (var band = new SkiaSharp.SKPaint { Color = Sk(BandColor) })
+                using (var line = new SkiaSharp.SKPaint { Color = Sk(LineColor) })
+                using (var selected = new SkiaSharp.SKPaint { Color = Sk(SelectedColor) })
+                using (var ink = new SkiaSharp.SKPaint { Color = Sk(Fluent.Text), IsAntialias = true })
+                {
+                    float total = 0;
+                    foreach (TableRow r in grid.TableRows) total += r.Height;
+                    // the strip at the left, all down
+                    canvas.DrawRect(new SkiaSharp.SKRect(rect.Left, rect.Top, gutterRight, rect.Top + total), band);
+                    foreach (TableRow r in grid.TableRows)
+                    {
+                        var row = new SkiaSharp.SKRect(rect.Left, y, rect.Right, y + r.Height);
+                        if (r.Group != null)
+                        {
+                            canvas.DrawRect(row, band);
+                            // the arrow: down when open, right when folded
+                            float cx = rect.Left + Gutter / 2 + 1, cy = row.MidY;
+                            using (var arrow = new SkiaSharp.SKPath())
+                            {
+                                if (r.Folded) { arrow.MoveTo(cx - 2, cy - 4); arrow.LineTo(cx + 2.5f, cy); arrow.LineTo(cx - 2, cy + 4); }
+                                else { arrow.MoveTo(cx - 4, cy - 2); arrow.LineTo(cx, cy + 2.5f); arrow.LineTo(cx + 4, cy - 2); }
+                                arrow.Close();
+                                canvas.DrawPath(arrow, ink);
+                            }
+                        }
+                        else
+                        {
+                            if (r.Key != null && r.Key == grid.selectedKey)
+                                canvas.DrawRect(new SkiaSharp.SKRect(gutterRight, row.Top, splitMiddle, row.Bottom), selected);
+                            canvas.DrawRect(new SkiaSharp.SKRect(splitMiddle - 0.5f, row.Top, splitMiddle + 0.5f, row.Bottom), line);
+                        }
+                        canvas.DrawRect(new SkiaSharp.SKRect(r.Group != null ? rect.Left : gutterRight, row.Bottom - 1, rect.Right, row.Bottom), line);
+                        y += r.Height;
+                    }
+                }
+            }
+        }
+
         /// <summary>The editor of a property, by its kind.</summary>
         public FigureElement Editor(PropertyDescription p)
         {
@@ -217,8 +670,9 @@ namespace AtlasPlot.Designer.Ui
             {
                 case PropertyKind.Bool:
                     {
-                        var box = new CheckBox(null, p.ValueText == "True");
-                        box.IsCheckedChanged += (s, e) => Send(p, box.IsChecked == true ? "true" : "false");
+                        // False and True to choose, as Visual Studio has it (a double click on the name flips it)
+                        var box = new ComboBox(new[] { "False", "True" }) { SelectedIndex = p.ValueText == "True" ? 1 : 0 };
+                        box.SelectionChanged += (s, e) => { if (box.SelectedIndex >= 0) Send(p, box.SelectedIndex == 1 ? "true" : "false"); };
                         return box;
                     }
                 case PropertyKind.Enum:

@@ -225,12 +225,28 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Load the build again.</summary>
         public static IconSource Reload { get { return Icon("<path d='M16 10a6 6 0 1 1-1.8-4.3'/><path d='M16 3.5v3.5h-3.5' stroke='" + Blue + "'/>"); } }
 
-        /// <summary>The lines of the layout: a grid in dashes.</summary>
+        /// <summary>The order of the keyboard (Tab).</summary>
         public static IconSource TabOrder { get { return Icon("<path d='M2.5 5.5h7M2.5 10h11M2.5 14.5h7'/><path d='M14 12l3 2.5-3 2.5' stroke='" + Blue + "'/>"); } }
 
+        /// <summary>The lines of the layout: a grid in dashes.</summary>
         public static IconSource LayoutLines { get { return Icon("<rect x='2.5' y='2.5' width='15' height='15' rx='1' stroke-dasharray='2 2'/><path d='M10 2.5v15M2.5 10h15' stroke='" + Blue + "' stroke-dasharray='2 2'/>"); } }
 
-        /// <summary>Zoom to fit.</summary>
+        /// <summary>By group, as Visual Studio's grid of properties.</summary>
+        public static IconSource Categorized { get { return Icon("<rect x='3' y='3' width='14' height='3' rx='0.5' stroke='" + Blue + "'/><path d='M6 9.5h10M6 13h10M6 16.5h10'/><path d='M3.5 9.5h0.5M3.5 13h0.5M3.5 16.5h0.5'/>"); } }
+
+        /// <summary>By name, from A to Z.</summary>
+        public static IconSource Alphabetical { get { return Icon("<path d='M3 9l2.5-6 2.5 6M3.8 7h3.4' stroke='" + Blue + "'/><path d='M3 11.5h5l-5 5.5h5'/><path d='M14 3v14M11.5 14.5L14 17l2.5-2.5'/>"); } }
+
+        /// <summary>The properties, as Visual Studio's wrench.</summary>
+        public static IconSource Wrench { get { return Icon("<path d='M12.5 3a4 4 0 0 0-3.8 5.3L3.5 13.5a1.4 1.4 0 0 0 2 2l5.2-5.2A4 4 0 0 0 16 6.6l-2.3 2.3-2.2-.4-.4-2.2L13.4 4A4 4 0 0 0 12.5 3z' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>The events, as Visual Studio's lightning.</summary>
+        public static IconSource Lightning { get { return Icon("<path d='M11.5 2.5L5 11h4.5l-1 6.5L15 9h-4.5z' stroke='" + (Dark ? "#FFD966" : "#C58B00") + "'/>"); } }
+
+        /// <summary>Only what is set.</summary>
+        public static IconSource SetOnly { get { return Icon("<path d='M3 4h14l-5.5 6.5v5l-3 1.5v-6.5z' stroke='" + Blue + "'/>"); } }
+
+        /// <summary>Try: the view in a window.</summary>
         public static IconSource Play { get { return Icon("<path d='M6.5 4.5v11l9-5.5z' stroke='" + Blue + "'/>"); } }
 
         /// <summary>The page fitted to the window.</summary>

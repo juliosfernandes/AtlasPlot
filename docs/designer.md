@@ -323,9 +323,17 @@ there when the view grows, and one held by both edges of a direction stretches b
 
 ## The inspector
 
-The box at the top of the properties shows those whose name has the text typed; **Set only** shows those the designer
-file sets; **A-Z** lists them by name, with no groups. A property set, that has a default, has a small button that puts
-it back: it is no longer written. A color is chosen in a color picker (written when its panel closes), a margin or a
+The properties are a table as Visual Studio's grid of properties: rows of 22 pixels, the names at the left and the
+values at the right with lines between them, the groups in bands that fold with a click (their arrow in the strip at the
+left). The line between the names and the values moves. A value the designer file sets is in bold. A click on a name
+selects its row; a double click on the name of a choice (true or false, an enum) gives its next value; a right click
+offers **Reset** (back to the default: no longer written), Copy the value and Copy the name. The buttons at the top show
+the properties by group (Categorized) or by name (Alphabetical), the properties (the wrench) or the events (the
+lightning), or only the properties the file sets; the box beside them shows those whose name has the text typed. The
+events are in the same table, by group (Mouse, Keyboard, Focus, Property changed, Action): the name of a handler is typed
+in its cell, a double click on the name of an event writes its handler or goes to it. Above the table, the name of the
+control (typed there to rename it) and its type; under it, the description of the row under the mouse or selected: its
+name in bold, then what it is. Each value is edited in its cell. A color is chosen in a color picker (written when its panel closes), a margin or a
 padding in four boxes (left, top, right, bottom), a font among those of the system. The line under the properties tells
 what the one under the mouse is: its type, its description, its value in the file.
 

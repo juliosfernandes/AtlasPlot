@@ -92,6 +92,7 @@ namespace AtlasPlot.Designer.Ui
             icons = new ToolboxIcons(settings.IconFolder);
             fileIcons = new FileIcons(icons, window.ShellIcon);
             InitializeComponent();
+            LookInspector();
             documentBar.Children.Add(documentTabs);
             documentBar.Children.Add(breadcrumbs);
             breadcrumbs.Clicked += (s, c) => CrumbMenu(c.Item1, c.Item2);
@@ -202,7 +203,11 @@ namespace AtlasPlot.Designer.Ui
             cards.AddRange(new[] { leftCard, centerCard, outlineCard, selectionCard });
             mutedLabels.AddRange(new[] { nameLabel, typeLabel, propertyHelp });
             // under the properties: what the one under the mouse, or edited, is
-            inspector.HelpChanged += (s, e) => { propertyHelp.Text = inspector.Help ?? ""; propertyHelp.ToolTip = inspector.Help; };
+            // the description under the table, as Visual Studio's: the name in bold, then what it is
+            inspector.HelpChanged += (s, e) => { propertyHelp.Text = inspector.HelpTitle ?? ""; helpText.Text = inspector.HelpText ?? ""; propertyHelp.ToolTip = inspector.Help; };
+            inspector.ShowsEventsChanged += (s, e) => tabs.SelectedIndex = inspector.ShowsEvents ? 1 : 0;
+            inspector.EventCommit = (ev, handler) => { DesignNode n = session.Selected; if (n != null && !updating) Run(() => session.SetHandler(n, ev, handler)); };
+            inspector.EventGoTo = ev => GoToEvent(session.Selected, ev);
             inspector.Names = () => gridNames = session.Doc.Resolver();
             inspector.Commit = (p, value) =>
             {
@@ -219,6 +224,7 @@ namespace AtlasPlot.Designer.Ui
             };
             inspector.IconRequested = p => { if (session.Selected != null) ShowIconPicker(session.Selected, p.Name); };
             inspector.Problem = Say;
+            inspector.CopyText = text => { if (window != null) window.ClipboardText = text; };
             inspector.FileRequested = (p, use) =>
             {
                 string file = window.AskFile(p.Name, p.Filter);
@@ -319,6 +325,7 @@ namespace AtlasPlot.Designer.Ui
                     foreach (RibbonItem item in group.Items) item.Icon = Fluent.ForTheme(item.Icon);
             foreach (Button b in new[] { newViewButton, newFolderButton, refreshButton }) b.Icon = Fluent.ForTheme(b.Icon);
             darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
+            LookInspector();
             if (LookChanged != null) LookChanged(this, EventArgs.Empty);
             darkDesigner.IsChecked = Fluent.Dark;
             toolbox.Style = Fluent.List();
@@ -2011,12 +2018,43 @@ namespace AtlasPlot.Designer.Ui
             if (at >= 0) code.ScrollToLine(Math.Max(0, at - 2));
         }
 
-        /// <summary>Shows the properties (false) or the events (true) of the selected control.</summary>
+        /// <summary>Shows the properties (false) or the events (true) of the selected control, in the same table.</summary>
         public void ShowPage(bool events)
         {
             tabs.SelectedIndex = events ? 1 : 0;
-            propertiesPage.IsVisible = !events;
-            eventsPage.IsVisible = events;
+            propertiesPage.IsVisible = true;
+            eventsPage.IsVisible = false;
+            inspector.ShowsEvents = events;
+        }
+
+        // the header of the inspector and its description in the look of Visual Studio's: the name in bold with no border,
+        // the type dimmer; the description flat
+        private void LookInspector()
+        {
+            var clear = new Color(0, 0, 0, 0);
+            ControlStyle name = Fluent.Dark ? ControlStyle.Dark() : ControlStyle.Light();
+            name.FillColor = clear;
+            name.HoverFillColor = Fluent.Dark ? new Color(255, 255, 255, 14) : new Color(0, 0, 0, 10);
+            name.BorderColor = clear;
+            name.HoverBorderColor = clear;
+            name.FieldLineColor = clear;
+            name.ShadowColor = clear;
+            name.Bold = true;
+            name.FontSize = 13;
+            name.PaddingX = 4;
+            nameBox.Style = name;
+            typeText.Foreground = Fluent.Muted;
+            ControlStyle help = Fluent.Dark ? ControlStyle.Dark() : ControlStyle.Light();
+            help.FillColor = clear;
+            help.BorderColor = clear;
+            help.HoverBorderColor = clear;
+            help.FieldLineColor = clear;
+            help.ShadowColor = clear;
+            help.FontSize = 12;
+            help.PaddingX = 8;
+            help.PaddingY = 2;
+            help.TextColor = Fluent.Muted;
+            helpText.Style = help;
         }
 
         #region Updates
@@ -2047,6 +2085,7 @@ namespace AtlasPlot.Designer.Ui
         private void ShowNothing()
         {
             inspector.Show(null);
+            inspector.ShowEvents(null, null);
             eventRows.Children.Clear();
             attached.Children.Clear();
         }
@@ -2284,6 +2323,9 @@ namespace AtlasPlot.Designer.Ui
 
         private void FillEvents(DesignNode n)
         {
+            // the events in the table of the inspector, with the handlers the file gives them
+            inspector.ShowEvents(n != null && session.Selected == n ? session.Last.Events : new EventDescription[0],
+                n == null ? null : n.Events.GroupBy(x => x.Name).ToDictionary(g => g.Key, g => g.First().Handler));
             eventRows.Children.Clear();
             var lines = new RowDefinitions();
             if (n != null && session.Selected == n)
