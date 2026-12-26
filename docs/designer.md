@@ -331,7 +331,9 @@ offers **Reset** (back to the default: no longer written), Copy the value and Co
 the properties by group (Categorized) or by name (Alphabetical), the properties (the wrench) or the events (the
 lightning), or only the properties the file sets; the box beside them shows those whose name has the text typed. The
 events are in the same table, by group (Mouse, Keyboard, Focus, Property changed, Action): the name of a handler is typed
-in its cell, a double click on the name of an event writes its handler or goes to it. Above the table, the name of the
+in its cell, a double click on the name of an event writes its handler or goes to it. The values the panel of the control keeps
+(Grid.Row, DockPanel.Dock, the edges of a canvas: the distance in pixels, empty when it is not held by that edge) are the
+first rows of the table, in a band named after the panel. Above the table, the name of the
 control (typed there to rename it) and its type; under it, the description of the row under the mouse or selected: its
 name in bold, then what it is. Each value is edited in its cell. A color is chosen in a color picker (written when its panel closes), a margin or a
 padding in four boxes (left, top, right, bottom), a font among those of the system. The line under the properties tells

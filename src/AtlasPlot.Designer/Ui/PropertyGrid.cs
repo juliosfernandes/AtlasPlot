@@ -74,6 +74,37 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>True to show only the properties the designer file sets.</summary>
         public bool OnlySet { get { return onlySetValue; } set { if (onlySetValue == value) return; onlySetValue = value; LookTools(); Refill(); } }
 
+        /// <summary>A row the view gives the table (the values the panel of the control keeps: Grid.Row, the edges of a canvas...).</summary>
+        public sealed class ExtraRow
+        {
+            /// <summary>The band it goes under.</summary>
+            public string Group { get; set; }
+
+            /// <summary>Its name, at the left.</summary>
+            public string Name { get; set; }
+
+            /// <summary>Its value, edited in the cell at the right.</summary>
+            public FigureElement Editor { get; set; }
+
+            /// <summary>The file sets it: its value in bold.</summary>
+            public bool IsSet { get; set; }
+
+            /// <summary>What it is, for the description under the table.</summary>
+            public string Help { get; set; }
+        }
+
+        private List<ExtraRow> extras = new List<ExtraRow>();
+
+        /// <summary>Rows of the view, first in the table, in their bands (empty: none).</summary>
+        public void ShowExtras(IEnumerable<ExtraRow> list)
+        {
+            extras = (list ?? new ExtraRow[0]).ToList();
+            if (!showsEvents) Refill();
+        }
+
+        /// <summary>The rows of the view shown.</summary>
+        public IReadOnlyList<ExtraRow> Extras { get { return extras; } }
+
         /// <summary>True: the events of the control (their handlers), as Visual Studio's button with the lightning; false: its properties.</summary>
         public bool ShowsEvents
         {
@@ -260,8 +291,9 @@ namespace AtlasPlot.Designer.Ui
             public bool Folded;
             public PropertyDescription Property;
             public EventDescription Event;
+            public ExtraRow Extra;
             public bool IsSet;
-            public string Key { get { return Property != null ? Property.Name : Event != null ? "event:" + Event.Name : null; } }
+            public string Key { get { return Property != null ? Property.Name : Event != null ? "event:" + Event.Name : Extra != null ? "extra:" + Extra.Group + "." + Extra.Name : null; } }
         }
 
         internal readonly List<TableRow> TableRows = new List<TableRow>();
@@ -299,6 +331,16 @@ namespace AtlasPlot.Designer.Ui
                     edit.Click += (s, e) => { if (ItemsRequested != null) ItemsRequested(items); };
                     AddPropertyRow(cells, "Items", null, edit, items.Texts.Length > 0);
                 }
+                // the rows of the view (the values the panel keeps), first, in their bands
+                if (!showsEvents)
+                    foreach (IGrouping<string, ExtraRow> g in extras.Where(x => (filter.Length == 0 || x.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) && (!OnlySet || x.IsSet)).GroupBy(x => x.Group))
+                    {
+                        string gname = g.Key;
+                        TableRows.Add(new TableRow { Height = RowHeight, Group = gname, Folded = collapsed.Contains(gname) });
+                        cells.Add(Tuple.Create((FigureElement)new TextBlock(gname) { FontWeight = FontWeight.Bold, FontSize = 12, Foreground = Fluent.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) }, TableRows.Count - 1, 1, 3));
+                        if (collapsed.Contains(gname)) continue;
+                        foreach (ExtraRow x in g) AddExtraRow(cells, x);
+                    }
                 string category = null;
                 foreach (PropertyDescription p in showsEvents ? new PropertyDescription[0] : Properties)
                 {
@@ -410,6 +452,31 @@ namespace AtlasPlot.Designer.Ui
         public void GoToEvent(string eventName)
         {
             if (EventGoTo != null) EventGoTo(eventName);
+        }
+
+        // a row of the view: its name at the left, its editor at the right
+        private void AddExtraRow(List<Tuple<FigureElement, int, int, int>> cells, ExtraRow x)
+        {
+            TableRows.Add(new TableRow { Height = RowHeight, Extra = x, IsSet = x.IsSet });
+            int row = TableRows.Count - 1;
+            var name = new TextBlock(x.Name) { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Fluent.Text, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 4, 0) };
+            Flat(x.Editor, x.IsSet);
+            x.Editor.Height = RowHeight - 1;
+            x.Editor.VerticalAlignment = VerticalAlignment.Top;
+            ExtraRow extra = x;
+            name.PointerMoved += (s, e) => SetHelp(extra.Name, extra.Help);
+            x.Editor.PointerMoved += (s, e) => SetHelp(extra.Name, extra.Help);
+            x.Editor.GotFocus += (s, e) => SelectExtra(extra);
+            cells.Add(Tuple.Create((FigureElement)name, row, 1, 1));
+            cells.Add(Tuple.Create(x.Editor, row, 3, 1));
+        }
+
+        private void SelectExtra(ExtraRow x)
+        {
+            SelectedProperty = null;
+            selectedKey = "extra:" + x.Group + "." + x.Name;
+            SetHelp(x.Name, x.Help);
+            backdrop.Invalidate();
         }
 
         // a row of a property: its name at the left, its value at the right (in bold when the file sets it)
@@ -598,6 +665,7 @@ namespace AtlasPlot.Designer.Ui
                     if (again) grid.GoToEvent(row.Event.Name);
                     return AtlasPlot.Interactivity.InputResult.Done;
                 }
+                if (row.Extra != null) { grid.SelectExtra(row.Extra); return AtlasPlot.Interactivity.InputResult.Done; }
                 if (row.Property == null) return AtlasPlot.Interactivity.InputResult.None;
                 grid.SelectRow(row.Property);
                 if (button.Button == AtlasPlot.Interactivity.MouseButton.Right) { grid.RowMenu(row.Property, button.Pixel); return AtlasPlot.Interactivity.InputResult.Done; }
