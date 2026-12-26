@@ -637,6 +637,18 @@ namespace AtlasPlot.Designer.Ui
             return null;
         }
 
+        /// <summary>
+        /// The editor of the columns of a list, a tree or a grid: header, width, minimum, alignment, read-only, resizable,
+        /// shown, and their order; OK writes them.
+        /// </summary>
+        public ListEditor EditColumns(DesignNode node)
+        {
+            if (Figure == null || node == null) return null;
+            string message = session.ColumnsAreSimple(node) ? null : "These columns are written with more than the editor shows: on OK they are written again.";
+            ListEditor editor = ListEditor.ShowColumns(Figure, message, session.ColumnsOf(node), columns => Run(() => session.SetColumns(session.Doc.Find(node.Field) ?? node, columns)));
+            return editor;
+        }
+
         /// <summary>Raised when the designer turns dark or light: a window of its own follows (its title bar).</summary>
         public event EventHandler LookChanged;
 
@@ -944,6 +956,8 @@ namespace AtlasPlot.Designer.Ui
                 ItemsDescription list = session.Last.Items;
                 items.Add(new MenuItem("Edit items…", () => inspector.EditItems(list, !session.ItemsAreTexts(n), texts => Run(() => session.SetItems(n, list, texts)))));
             }
+            if (DesignSession.HasColumns(n)) items.Add(new MenuItem("Edit columns…", () => EditColumns(n)));
+            if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
             // the data of the view: its type, and the bindings of the controls to its properties
             if (isView)
             {

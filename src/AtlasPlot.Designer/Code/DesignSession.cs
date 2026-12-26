@@ -779,6 +779,51 @@ namespace AtlasPlot.Designer.Code
             return node;
         }
 
+        /// <summary>True when a control of the view is a TitleBar.</summary>
+        public bool HasTitleBar
+        {
+            get { return Doc != null && Doc.Nodes.Any(n => n != Doc.View && (n.Type == typeof(TitleBar) || (n.TypeName ?? "").EndsWith("TitleBar", StringComparison.Ordinal))); }
+        }
+
+        /// <summary>
+        /// Puts a <see cref="TitleBar"/> at the top of the view, showing the view's name: first in the root when it is a
+        /// DockPanel (docked at the top), else in a new DockPanel that takes the root below it. One step of undo. When the
+        /// view is shown in a window, the bar moves it, maximizes it and closes it.
+        /// </summary>
+        public DesignNode AddTitleBar()
+        {
+            if (Doc == null) throw new InvalidOperationException("no view is open");
+            if (HasTitleBar) throw new InvalidOperationException("the view has a title bar");
+            ToolboxEntry bar = PreviewWorker.Entry(typeof(TitleBar), Names()), dock = PreviewWorker.Entry(typeof(DockPanel), Names());
+            DesignNode made = null;
+            Edit("Added a title bar", () =>
+            {
+                DesignNode panel = Doc.Root;
+                if (panel == null || (panel.Type != typeof(DockPanel) && panel.TypeName != "DockPanel" && !(panel.TypeName ?? "").EndsWith(".DockPanel", StringComparison.Ordinal)))
+                {
+                    panel = new DesignNode { Field = Doc.NewFieldName(dock.Name), TypeName = dock.TypeCode, Type = typeof(DockPanel), Slot = DesignTypes.SlotOf(typeof(DockPanel)) };
+                    if (Doc.Root != null)
+                    {
+                        Doc.Root.Parent = panel;
+                        panel.Children.Add(Doc.Root);
+                    }
+                    Doc.Root = panel;
+                    if (dock.Namespace != null) AddUsings(new[] { dock.Namespace });
+                }
+                made = new DesignNode { Field = Doc.NewFieldName(bar.Name), TypeName = bar.TypeCode, Type = typeof(TitleBar), Slot = bar.Slot };
+                made.Set("Title", CSharpText.Quote(Doc.ClassName ?? made.Field));
+                made.SetAttached("DockPanel", "Dock", "Dock.Top");
+                if (bar.Namespace != null) AddUsings(new[] { bar.Namespace });
+                made.Parent = panel;
+                panel.Children.Insert(0, made);
+                selected = made;
+                others.Clear();
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return made;
+        }
+
         /// <summary>Moves <paramref name="node"/> into <paramref name="parent"/> at <paramref name="index"/> (-1: at the end).</summary>
         public void Move(DesignNode node, DesignNode parent, int index = -1)
         {
@@ -1077,6 +1122,83 @@ namespace AtlasPlot.Designer.Code
                     node.ExtraOrder[m] = at++;
                 }
             });
+        }
+
+        #endregion
+
+        #region Columns
+
+        /// <summary>True for a list, a tree or a grid: a node whose columns <see cref="SetColumns"/> writes.</summary>
+        public static bool HasColumns(DesignNode node)
+        {
+            string t = node == null ? null : node.Info != null ? node.Info.TypeName : node.TypeName;
+            if (t == null) return false;
+            t = t.Substring(t.LastIndexOf('.') + 1);
+            return t == "ListBox" || t == "TreeView" || t == "DataGrid";
+        }
+
+        /// <summary>The columns written for <paramref name="node"/>, in order; those written otherwise are left out (see <see cref="ColumnsAreSimple"/>).</summary>
+        public List<ColumnSpec> ColumnsOf(DesignNode node)
+        {
+            var statement = ColumnSpec.Statement(node.Field);
+            return node.Extra.Where(x => statement.IsMatch(x)).OrderBy(x => { int o; return node.ExtraOrder.TryGetValue(x, out o) ? o : int.MaxValue; })
+                .Select(ColumnSpec.Read).Where(c => c != null).ToList();
+        }
+
+        /// <summary>False when the columns of a node are written with more than the designer reads: editing them writes them again.</summary>
+        public bool ColumnsAreSimple(DesignNode node)
+        {
+            var statement = ColumnSpec.Statement(node.Field);
+            return node.Extra.Where(x => statement.IsMatch(x)).All(x => ColumnSpec.Read(x) != null) && (node.ConstructorArguments ?? "").Trim().Length == 0;
+        }
+
+        /// <summary>Writes the columns of a list, a tree or a grid, in place of the statements that added them (else before its items).</summary>
+        public void SetColumns(DesignNode node, IList<ColumnSpec> columns)
+        {
+            if (node == null || columns == null) return;
+            var statement = ColumnSpec.Statement(node.Field);
+            Edit(node.Field + ": " + columns.Count + (columns.Count == 1 ? " column" : " columns"), () =>
+            {
+                List<string> old = node.Extra.Where(x => statement.IsMatch(x)).ToList();
+                int at = int.MaxValue;
+                foreach (string x in old)
+                {
+                    int o;
+                    if (node.ExtraOrder.TryGetValue(x, out o)) at = Math.Min(at, o);
+                    node.Extra.Remove(x);
+                    node.ExtraOrder.Remove(x);
+                }
+                if ((node.ConstructorArguments ?? "").Trim().Length > 0 && node.ConstructorArguments.Contains("DataGridColumn")) node.ConstructorArguments = "";
+                List<string> made = columns.Select(c => c.Write(node.Field)).ToList();
+                if (made.Count == 0) return;
+                // where they were; else before the items, else at the end
+                if (at == int.MaxValue)
+                {
+                    var items = ItemsStatement(node.Field);
+                    foreach (string x in node.Extra.Where(x => items.IsMatch(x)))
+                    {
+                        int o;
+                        if (node.ExtraOrder.TryGetValue(x, out o)) at = Math.Min(at, o);
+                    }
+                    if (at == int.MaxValue) at = node.NextOrder();
+                }
+                foreach (DesignProperty p in node.Properties) if (p.Order >= at) p.Order += made.Count;
+                foreach (string k in node.ExtraOrder.Keys.ToList()) if (node.ExtraOrder[k] >= at) node.ExtraOrder[k] += made.Count;
+                foreach (string m in made)
+                {
+                    node.Extra.Add(m);
+                    node.ExtraOrder[m] = at++;
+                }
+            });
+        }
+
+        /// <summary>The width of one column (its index among those written), as a drag of its line on the page writes it.</summary>
+        public void SetColumnWidth(DesignNode node, int column, float width)
+        {
+            List<ColumnSpec> columns = ColumnsOf(node);
+            if (column < 0 || column >= columns.Count) throw new ArgumentOutOfRangeException("column");
+            columns[column].Width = (float)Math.Round(Math.Max(columns[column].MinWidth, width));
+            SetColumns(node, columns);
         }
 
         #endregion

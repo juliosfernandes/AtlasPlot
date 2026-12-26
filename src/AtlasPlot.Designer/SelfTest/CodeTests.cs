@@ -60,6 +60,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("attributes that guide the designer", () => Attributes(Path.Combine(root, "attributes")));
             Test("copy, paste, duplicate, several selected", () => CopyPaste(Path.Combine(root, "clipboard")));
             Test("the items of lists", () => Items(Path.Combine(root, "items")));
+            Test("the columns of lists", () => Columns(Path.Combine(root, "columns")));
+            Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
             Test("a canvas", () => CanvasView(Path.Combine(root, "canvas")));
@@ -1444,6 +1446,126 @@ namespace Demo
             Check(pasted.Count == 1 && pasted[0].Parent == f("homeTab") && pasted[0].Children.Count == 2, "a group pasted on a button goes in its tab: " + (pasted.Count > 0 && pasted[0].Parent != null ? pasted[0].Parent.Field : "nowhere"));
             DesignNode sub = s.Insert(item, f("fileItem"), 0);
             Check(f("fileItem").Children[0] == sub && sub.Get("Header") == "\"menuItem1\"", "an item in a menu");
+        }
+
+        private void TitleBars(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "BarView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class BarView
+    {
+        private Grid root;
+        private Button ok;
+
+        private void InitializeComponent()
+        {
+            this.root = new Grid();
+            this.ok = new Button();
+
+            // root
+            this.root.Children.Add(this.ok);
+
+            // ok
+            this.ok.Content = ""OK"";
+
+            // BarView
+            this.Content = this.root;
+        }
+    }
+}");
+            var s = new DesignSession();
+            s.Open(file);
+            Check(!s.HasTitleBar, "no title bar at first");
+            DesignNode bar = s.AddTitleBar();
+            string written = DesignerFile.Write(s.Doc);
+            DesignNode top = s.Doc.Root;
+            Check(s.HasTitleBar && top.TypeName.EndsWith("DockPanel", StringComparison.Ordinal) && top.Children.Count == 2 && top.Children[0] == bar && top.Children[1].Field == "root", "a Grid root goes into a DockPanel below the bar");
+            Check(written.Contains("DockPanel.SetDock(this." + bar.Field + ", Dock.Top);") && written.Contains("this." + bar.Field + ".Title = \"BarView\";") && written.Contains("this.Content = this." + top.Field + ";"), "docked at the top, titled with the view's name: " + written);
+            bool refused = false;
+            try { s.AddTitleBar(); } catch (InvalidOperationException) { refused = true; }
+            Check(refused, "one title bar is enough");
+            s.Undo();
+            Check(!s.HasTitleBar && s.Doc.Root.Field == "root", "one undo takes both away");
+        }
+
+        private void Columns(string folder)
+        {
+            ColumnSpec read = ColumnSpec.Read("this.list.Columns.Add(new DataGridColumn(\"Size, kB\", 90f, true) { MinWidth = 40f, IsReadOnly = true, IsVisible = false });");
+            Check(read != null && read.Header == "Size, kB" && read.Width == 90 && read.AlignRight && read.MinWidth == 40 && read.IsReadOnly && !read.IsVisible && read.CanUserResize, "a column read from its statement");
+            Check(read.Write("list") == "this.list.Columns.Add(new DataGridColumn(\"Size, kB\", 90f, true) { MinWidth = 40f, IsReadOnly = true, IsVisible = false })", "and written the same: " + read.Write("list"));
+            ColumnSpec named = ColumnSpec.Read("this.list.Columns.Add(new AtlasPlot.Controls.DataGridColumn(\"Name\", alignRight: true))");
+            Check(named != null && named.AlignRight && named.Width == 0, "named arguments");
+            Check(ColumnSpec.Read("this.list.Columns.Add(this.MakeColumn())") == null && ColumnSpec.Read("this.list.Columns.Add(new DataGridColumn(\"A\") { Tag = 3 })") == null, "more than the designer reads: not read");
+            Check(new ColumnSpec { Header = "Fill" }.Write("g") == "this.g.Columns.Add(new DataGridColumn(\"Fill\"))", "a filling column written short");
+
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "ColumnsView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class ColumnsView
+    {
+        private StackPanel root;
+        private ListBox list;
+        private TreeView tree;
+
+        private void InitializeComponent()
+        {
+            this.root = new StackPanel();
+            this.list = new ListBox();
+            this.tree = new TreeView();
+
+            // root
+            this.root.Children.Add(this.list);
+            this.root.Children.Add(this.tree);
+
+            // list
+            this.list.Columns.Add(new DataGridColumn(""Name"", 150f));
+            this.list.Columns.Add(new DataGridColumn(""Value"", 80f, true));
+            this.list.Items.Add(new ListBoxItem(""one""));
+            this.list.Height = 120f;
+
+            // tree
+            this.tree.Height = 100f;
+
+            // ColumnsView
+            this.Content = this.root;
+        }
+    }
+}");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode list = s.Doc.Find("list"), tree = s.Doc.Find("tree"), root = s.Doc.Find("root");
+            Check(DesignSession.HasColumns(list) && DesignSession.HasColumns(tree) && !DesignSession.HasColumns(root), "lists and trees have columns, panels not");
+            List<ColumnSpec> columns = s.ColumnsOf(list);
+            Check(columns.Count == 2 && columns[1].Header == "Value" && columns[1].AlignRight && s.ColumnsAreSimple(list), "the columns written");
+            columns.Add(new ColumnSpec { Header = "Unit", Width = 60, CanUserResize = false });
+            columns.Reverse();
+            s.SetColumns(list, columns);
+            list = s.Doc.Find("list");
+            string written = DesignerFile.Write(s.Doc);
+            int unit = written.IndexOf("new DataGridColumn(\"Unit\", 60f) { CanUserResize = false }", StringComparison.Ordinal), name = written.IndexOf("\"Name\", 150f", StringComparison.Ordinal), item = written.IndexOf("Items.Add", StringComparison.Ordinal);
+            Check(unit > 0 && unit < name && name < item, "written in their new order, where they were, before the items");
+            s.SetColumnWidth(list, 2, 212.4f);
+            Check(s.ColumnsOf(s.Doc.Find("list"))[2].Width == 212, "a width set from the line dragged");
+            s.Undo();
+            Check(s.ColumnsOf(s.Doc.Find("list"))[2].Width == 150, "and undone");
+            s.SetColumns(s.Doc.Find("tree"), new[] { new ColumnSpec { Header = "Node", Width = 120 }, new ColumnSpec { Header = "Size" } });
+            written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this.tree.Columns.Add(new DataGridColumn(\"Size\"))"), "columns added to a tree that had none: " + written.Substring(Math.Max(0, written.IndexOf("// tree", StringComparison.Ordinal))));
+            if (WithNativeSkia)
+            {
+                s.Selected = s.Doc.Find("list");
+                NodeInfo info = s.Doc.Find("list").Info;
+                Check(info.ColumnHeaders != null && info.ColumnHeaders.Length == 6 && Math.Abs(info.ColumnHeaders[1] - info.ColumnHeaders[0] - 60) < 1 && info.HeaderBottom > info.HeaderTop, "the preview tells where the headers are: " + (info.ColumnHeaders == null ? "none" : string.Join(", ", info.ColumnHeaders)));
+            }
         }
 
         private void Items(string folder)

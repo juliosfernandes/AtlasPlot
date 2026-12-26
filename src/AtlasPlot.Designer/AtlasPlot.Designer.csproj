@@ -89,6 +89,7 @@
     <Compile Include="Code\CodeBehind.cs" />
     <Compile Include="Code\CodeEvaluator.cs" />
     <Compile Include="Code\CodeValues.cs" />
+    <Compile Include="Code\ColumnSpec.cs" />
     <Compile Include="Code\DesignDocument.cs" />
     <Compile Include="Code\DesignSession.cs" />
     <Compile Include="Code\DesignTypes.cs" />

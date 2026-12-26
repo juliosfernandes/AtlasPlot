@@ -116,6 +116,26 @@ namespace AtlasPlot.Controls
         public string Header { get { return Text; } set { Text = value; } }
     }
 
+    /// <summary>A header clicked to sort the rows (<see cref="ItemsControl.Sorting"/>).</summary>
+    public sealed class ColumnSortingEventArgs : EventArgs
+    {
+        /// <summary>The rows about to be sorted by <paramref name="column"/>, <paramref name="direction"/> (null: by none).</summary>
+        public ColumnSortingEventArgs(DataGridColumn column, System.ComponentModel.ListSortDirection? direction)
+        {
+            Column = column;
+            Direction = direction;
+        }
+
+        /// <summary>The column clicked.</summary>
+        public DataGridColumn Column { get; private set; }
+
+        /// <summary>The order asked: ascending, descending, or null (the rows as in <see cref="ItemsControl.Items"/>).</summary>
+        public System.ComponentModel.ListSortDirection? Direction { get; private set; }
+
+        /// <summary>True: the application sorted <see cref="ItemsControl.Items"/> itself; the control only shows the arrow.</summary>
+        public bool Handled { get; set; }
+    }
+
     /// <summary>A column of a <see cref="ListBox"/> or a <see cref="TreeView"/>.</summary>
     public class DataGridColumn
     {
@@ -129,6 +149,32 @@ namespace AtlasPlot.Controls
 
         /// <summary>The title in the header.</summary>
         public string Header { get; set; }
+
+        /// <summary>
+        /// Where the column shows among the others (-1, the default: in the order of <see cref="ItemsControl.Columns"/>).
+        /// The first column, which holds the tree, the icon and the check box, always shows first. The user changes it by
+        /// dragging a header (<see cref="ItemsControl.CanUserReorderColumns"/>, <see cref="CanUserReorder"/>).
+        /// </summary>
+        public int DisplayIndex { get; set; } = -1;
+
+        /// <summary>
+        /// True (default): the column shows. The menu of the columns (<see cref="ItemsControl.ShowsColumnMenu"/>) hides and
+        /// shows them; the first column always shows.
+        /// </summary>
+        public bool IsVisible { get; set; } = true;
+
+        /// <summary>True (default): the user can drag the header to another place (when <see cref="ItemsControl.CanUserReorderColumns"/> lets them).</summary>
+        public bool CanUserReorder { get; set; } = true;
+
+        /// <summary>True (default): a click on the header sorts the rows by the column (when <see cref="ItemsControl.CanUserSortColumns"/> lets them).</summary>
+        public bool CanUserSort { get; set; } = true;
+
+        /// <summary>
+        /// How the rows are sorted by this column (null: not by this one). Only one column sorts at a time: setting it on
+        /// one through a click takes it off the others. The rows are sorted as shown; <see cref="ItemsControl.Items"/> keeps
+        /// its order.
+        /// </summary>
+        public System.ComponentModel.ListSortDirection? SortDirection { get; set; }
 
         /// <summary>
         /// True (default): the user can drag the line at the column's right end in the header to change its width

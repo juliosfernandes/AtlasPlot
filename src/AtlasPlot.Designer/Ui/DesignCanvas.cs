@@ -567,6 +567,8 @@ namespace AtlasPlot.Designer.Ui
         {
             DesignNode n = session.Selected;
             if (n == null || session.Selection.Count > 1 || session.Doc == null) return null;
+            GridDivider column = ColumnLineAt(n, p);
+            if (column != null) return column;
             foreach (DesignNode grid in new[] { n, n.Parent })
             {
                 NodeInfo i = grid != null ? grid.Info : null;
@@ -579,6 +581,46 @@ namespace AtlasPlot.Designer.Ui
                     if (Math.Abs(page.Left + i.GridColumns[k * 2 + 1] * Scale - p.X) <= 3) return new GridDivider { Grid = grid, Row = false, Index = k, Start = i.GridColumns[k * 2] };
             }
             return null;
+        }
+
+        // the line at the right of a column's header in the list selected (its columns written as the designer reads them)
+        private GridDivider ColumnLineAt(DesignNode n, Pixel p)
+        {
+            NodeInfo i = n.Info;
+            if (i == null || !i.Shown || i.ColumnHeaders == null || !DesignSession.HasColumns(n)) return null;
+            if (p.Y < page.Top + i.HeaderTop * Scale - 2 || p.Y > page.Top + i.HeaderBottom * Scale + 2) return null;
+            if (!session.ColumnsAreSimple(n) || session.ColumnsOf(n).Count * 2 != i.ColumnHeaders.Length) return null;
+            for (int k = 0; k * 2 + 1 < i.ColumnHeaders.Length; k++)
+            {
+                float right = i.ColumnHeaders[k * 2 + 1];
+                if (float.IsNaN(right) || right >= i.Right - 2) continue;   // hidden, or the end of the list
+                if (Math.Abs(page.Left + right * Scale - p.X) <= 3) return new GridDivider { Grid = n, Row = false, Index = k, Start = i.ColumnHeaders[k * 2], ListColumn = true };
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Where the line of a column dragged to <paramref name="x"/> (a pixel of the canvas) snaps: to the lines of the
+        /// columns of the other lists, of the grids and to the edges of the controls, within a few pixels; the guides drawn
+        /// go into <paramref name="guides"/>.
+        /// </summary>
+        public float SnapColumnLine(GridDivider d, float x, List<SKRect> guides)
+        {
+            var lines = new List<float>();
+            foreach (DesignNode n in session.Doc.Nodes)
+            {
+                NodeInfo i = n.Info;
+                if (i == null || !i.Shown || n == d.Grid) continue;
+                lines.Add(page.Left + i.Left * Scale);
+                lines.Add(page.Left + i.Right * Scale);
+                if (i.ColumnHeaders != null) foreach (float c in i.ColumnHeaders) if (!float.IsNaN(c)) lines.Add(page.Left + c * Scale);
+                if (i.GridColumns != null) foreach (float c in i.GridColumns) lines.Add(page.Left + c * Scale);
+            }
+            float best = float.NaN;
+            foreach (float l in lines) if (Math.Abs(l - x) <= 5 && (float.IsNaN(best) || Math.Abs(l - x) < Math.Abs(best - x))) best = l;
+            if (float.IsNaN(best)) return x;
+            guides.Add(new SKRect(best, page.Top, best, page.Bottom));
+            return best;
         }
 
         /// <summary>The length a divider dragged to <paramref name="p"/> (a pixel of the canvas) gives its row or column, in pixels of the view.</summary>
@@ -932,6 +974,9 @@ namespace AtlasPlot.Designer.Ui
                 if (divider != null)
                 {
                     dividerTo = p;
+                    guides.Clear();
+                    if (divider.ListColumn && owner.Snaps && (e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Alt) == 0)
+                        dividerTo = new Pixel(owner.SnapColumnLine(divider, p.X, guides), p.Y);
                     Invalidate();
                     return;
                 }
@@ -1123,9 +1168,11 @@ namespace AtlasPlot.Designer.Ui
             {
                 GridDivider d = divider;
                 divider = null;
+                guides.Clear();
                 Invalidate();
                 float length = owner.LengthAt(d, dividerTo);
-                owner.Run(() => Session.SetGridLength(d.Grid, d.Row, d.Index, length));
+                if (d.ListColumn) owner.Run(() => Session.SetColumnWidth(d.Grid, d.Index, length));
+                else owner.Run(() => Session.SetGridLength(d.Grid, d.Row, d.Index, length));
             }
 
             private void FinishResize()
@@ -1348,7 +1395,7 @@ namespace AtlasPlot.Designer.Ui
                 {
                     NodeInfo gi = divider.Grid.Info;
                     PixelRect gr = owner.ToCanvas(new PixelRect(gi.Left, gi.Right, gi.Bottom, gi.Top));
-                    string text = (divider.Row ? "row " : "column ") + divider.Index + ": " + owner.LengthAt(divider, dividerTo);
+                    string text = (divider.ListColumn ? "width " : divider.Row ? "row " + divider.Index + ": " : "column " + divider.Index + ": ") + owner.LengthAt(divider, dividerTo);
                     using (var pen = new SKPaint { Color = accent, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true })
                     using (var font = new SKPaint { TextSize = 12, IsAntialias = true, Color = SKColors.White })
                     using (var back = new SKPaint { Color = accent, IsAntialias = true })
@@ -1361,7 +1408,7 @@ namespace AtlasPlot.Designer.Ui
                         canvas.DrawText(text, box.Left + 6, box.Top + 14, font);
                     }
                 }
-                if ((placing != null || resizing >= 0) && guides.Count > 0)
+                if ((placing != null || resizing >= 0 || divider != null) && guides.Count > 0)
                     using (var pen = new SKPaint { Color = new SKColor(255, 0, 144, 220), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = false })
                         foreach (SKRect g in guides) canvas.DrawLine(g.Left, g.Top, g.Right, g.Bottom, pen);
                 if (drop != null && drop.Mark.Width > 0)
@@ -1505,6 +1552,9 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>Where that row or column starts, in pixels of the view.</summary>
         public float Start { get; set; }
+
+        /// <summary>True for the line between two headers of a list, a tree or a grid: it sets the column's Width.</summary>
+        public bool ListColumn { get; set; }
     }
 
     /// <summary>What a handle of the page changes on a control: its size, or in a grid its cell and spans (null: not changed).</summary>

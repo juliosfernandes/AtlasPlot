@@ -81,8 +81,10 @@ namespace AtlasPlot.Examples.Designer.Views
             DockPanel.SetDock(this.status, Dock.Top);
 
             // runs
-            this.runs.Width = 180f;
+            this.runs.Width = 200f;
             this.runs.Margin = new Thickness(16f, 8f, 0f, 16f);
+            this.runs.Columns.Add(new DataGridColumn("Run"));
+            this.runs.Columns.Add(new DataGridColumn("Steps", 70f, true));
             this.runs.Items.Add(new ListBoxItem("Run 1"));
             this.runs.Items.Add(new ListBoxItem("Run 2"));
             this.runs.Items.Add(new ListBoxItem("Run 3"));

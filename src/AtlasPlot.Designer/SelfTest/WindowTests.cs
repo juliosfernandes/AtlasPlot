@@ -233,6 +233,15 @@ namespace AtlasPlot.Designer.SelfTest
             textsEditor.Type("b");
             textsEditor.Dialog.Close("Cancel");
             Check(texts == null && textsEditor.Items.SequenceEqual(new[] { "a", "b" }), "the editor of items: a text typed; Cancel changes nothing");
+            List<ColumnSpec> edited = null;
+            ListEditor columnsEditor = ListEditor.ShowColumns(figure, null, new[] { new ColumnSpec { Header = "Name", Width = 150 } }, l => edited = l);
+            columnsEditor.Press("Add");
+            columnsEditor.Type("Size");
+            columnsEditor.SetColumn(80, 40, true, true, false, false);
+            columnsEditor.Press("Up");
+            columnsEditor.Dialog.Close("OK");
+            Check(edited != null && edited.Count == 2 && edited[0].Header == "Size" && edited[0].Width == 80 && edited[0].MinWidth == 40 && edited[0].AlignRight && edited[0].IsReadOnly && !edited[0].CanUserResize && !edited[0].IsVisible
+                && edited[1].Header == "Name" && edited[1].Width == 150, "the editor of columns: one added, set, moved up");
 
             // copied through the clipboard of Windows, pasted after it in its stack, then undone
             s.Selected = button;
@@ -506,6 +515,37 @@ namespace AtlasPlot.Designer.SelfTest
                 "dragged: the row gets a height, the others kept: " + written + " (about " + rowExpected + ") / " + s.Status + " / divider " + (view.Canvas.DividerAt(lineAt) != null));
             s.Undo();
             Check((s.Doc.Root.Get("RowDefinitions") ?? "").Contains("\"Auto,*,Auto\""), "and undone");
+            // the line between two headers of a list dragged on the page: the column gets its width
+            string columnsFolder = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.SelfTest", "columns-drag");
+            Directory.CreateDirectory(columnsFolder);
+            string columnsFile = Path.Combine(columnsFolder, "HeadersView.Designer.cs");
+            File.WriteAllText(columnsFile, "using AtlasPlot;\nusing AtlasPlot.Controls;\n\nnamespace Demo\n{\n    partial class HeadersView\n    {\n        private ListBox list;\n\n"
+                + "        private void InitializeComponent()\n        {\n            this.list = new ListBox();\n\n            // list\n"
+                + "            this.list.Columns.Add(new DataGridColumn(\"Name\", 150f));\n            this.list.Columns.Add(new DataGridColumn(\"Value\", 90f, true));\n"
+                + "            this.list.Items.Add(new ListBoxItem(\"one\", \"1\"));\n\n            // HeadersView\n            this.Content = this.list;\n        }\n    }\n}\n");
+            Check(view.Open(columnsFile), "a view with a list of columns opens");
+            layout();
+            s.Selected = s.Doc.Find("list");
+            layout();
+            NodeInfo li = s.Doc.Find("list").Info;
+            if (li.ColumnHeaders == null) Check(false, "the preview tells where the headers are");
+            else
+            {
+                var headerLine = new Pixel(view.Canvas.Page.Left + li.ColumnHeaders[1] * view.Canvas.Scale, view.Canvas.Page.Top + (li.HeaderTop + li.HeaderBottom) / 2 * view.Canvas.Scale);
+                GridDivider hd = view.Canvas.DividerAt(headerLine);
+                Check(hd != null && hd.ListColumn && hd.Index == 0, "the line after the first header is found");
+                figure.Input.Process(new MouseMove(headerLine));
+                figure.Input.Process(new LeftMouseDown(headerLine));
+                figure.Input.Process(new MouseMove(new Pixel(headerLine.X + 25 * view.Canvas.Scale, headerLine.Y)));
+                figure.Input.Process(new MouseMove(new Pixel(headerLine.X + 50 * view.Canvas.Scale, headerLine.Y)));
+                figure.Input.Process(new LeftMouseUp(new Pixel(headerLine.X + 50 * view.Canvas.Scale, headerLine.Y)));
+                float w = s.ColumnsOf(s.Doc.Find("list"))[0].Width;
+                Check(Math.Abs(w - 200) <= 6, "dragged 50 pixels: the column is about 200 wide: " + w + " / " + s.Status);
+            }
+            s.Save();
+            view.CloseView(view.ShownView);
+            Check(view.Open(rows), "back to the view of rows");
+            layout();
             // the page previewed at another size: the design size and the file stay
             string rowsText = File.ReadAllText(s.FilePath);
             view.SetPreviewSize(2);

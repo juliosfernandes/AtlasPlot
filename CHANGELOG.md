@@ -9,6 +9,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- The columns of `ListBox`, `TreeView` and `DataGrid` sort by a click on the header (ascending, descending, off, with an
+  arrow; numbers as numbers; a tree by level; `Items` keeps its order), move by dragging a header (`DisplayIndex`), hide
+  and show from the menu of the columns (the button at the header's right end, or a right click), and fit their content
+  by a double click on the line between two headers (`SortBy`, `Sorting`, `ColumnReordered`, `FitColumn`, `ResetColumns`).
 - `AtlasPlot.Designer.exe`: lays out a view of controls with the mouse and writes its `.Designer.cs` file ([Designer](docs/designer.md)).
   Icons of the Visual Studio Image Library, from its zip, are copied to the project when chosen.
   It shows the tree of the project, draws the page in an AppDomain of its own that loads the build of the project and the
@@ -40,6 +44,9 @@ The first version to be published. Compared with the code of earlier commits:
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
 - The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
+- The designer edits the columns of a list, a tree or a grid (**Edit columns…**: header, widths, alignment, read-only,
+  resizable, visible, order), sets a column's width by dragging the line of its header on the page, with snapping, and
+  adds a title bar to a view (**Add title bar**).
 - In the designer the text of a control (Text, Header, a text Content) is typed on the page: F2, or a double click on
   one with no event (a text, a tab, a group); a control chosen in the toolbox is placed by a click on the page (Ctrl:
   several; Esc: none); a control moved in a canvas or sized snaps to the edges and middles of the others, with guides

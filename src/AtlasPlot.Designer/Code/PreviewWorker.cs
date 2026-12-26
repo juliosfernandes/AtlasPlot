@@ -258,6 +258,18 @@ namespace AtlasPlot.Designer.Code
             if (stack != null) info.StackOrientation = stack.Orientation == Orientation.Horizontal ? 1 : 0;
             info.TabStop = e.Focusable && e.IsTabStop && !(e is Panel) && !(e is UserControl);
             info.TabIndex = e.TabIndex;
+            var items = e as ItemsControl;
+            if (items != null && info.Shown && items.Columns.Count > 0)
+            {
+                info.ColumnHeaders = items.Columns.SelectMany(c =>
+                {
+                    ScottPlot.PixelRect h = items.ColumnHeaderRect(c);
+                    return h.Width > 0 ? new[] { h.Left, h.Right } : new[] { float.NaN, float.NaN };
+                }).ToArray();
+                ScottPlot.PixelRect first = items.ColumnHeaderRect(items.Columns[0]);
+                info.HeaderTop = first.Top;
+                info.HeaderBottom = first.Bottom;
+            }
             var grid = e as Grid;
             if (grid != null && info.Shown)
             {

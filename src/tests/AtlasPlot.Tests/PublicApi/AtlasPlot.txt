@@ -670,6 +670,11 @@ AtlasPlot.Controls.ColumnDefinition.new(AtlasPlot.Controls.GridLength width)
 AtlasPlot.Controls.ColumnDefinitions : class System.Collections.Generic.List<AtlasPlot.Controls.ColumnDefinition>
 AtlasPlot.Controls.ColumnDefinitions.new()
 AtlasPlot.Controls.ColumnDefinitions.new(String s)
+AtlasPlot.Controls.ColumnSortingEventArgs : sealed class EventArgs
+AtlasPlot.Controls.ColumnSortingEventArgs.Column : AtlasPlot.Controls.DataGridColumn { get; }
+AtlasPlot.Controls.ColumnSortingEventArgs.Direction : System.ComponentModel.ListSortDirection? { get; }
+AtlasPlot.Controls.ColumnSortingEventArgs.Handled : Boolean { get; set; }
+AtlasPlot.Controls.ColumnSortingEventArgs.new(AtlasPlot.Controls.DataGridColumn column, System.ComponentModel.ListSortDirection? direction)
 AtlasPlot.Controls.ComboBox : class AtlasPlot.Controls.DropDownButton
 AtlasPlot.Controls.ComboBox.DesiredSize : override ScottPlot.PixelSize { get; }
 AtlasPlot.Controls.ComboBox.Items : System.Collections.Generic.List<String> { get; }
@@ -758,10 +763,15 @@ AtlasPlot.Controls.DataGrid.OnScrolled() : protected override Void
 AtlasPlot.Controls.DataGrid.new(params AtlasPlot.Controls.DataGridColumn[] columns)
 AtlasPlot.Controls.DataGridColumn : class
 AtlasPlot.Controls.DataGridColumn.AlignRight : Boolean { get; set; }
+AtlasPlot.Controls.DataGridColumn.CanUserReorder : Boolean { get; set; }
 AtlasPlot.Controls.DataGridColumn.CanUserResize : Boolean { get; set; }
+AtlasPlot.Controls.DataGridColumn.CanUserSort : Boolean { get; set; }
+AtlasPlot.Controls.DataGridColumn.DisplayIndex : Int32 { get; set; }
 AtlasPlot.Controls.DataGridColumn.Header : String { get; set; }
 AtlasPlot.Controls.DataGridColumn.IsReadOnly : Boolean { get; set; }
+AtlasPlot.Controls.DataGridColumn.IsVisible : Boolean { get; set; }
 AtlasPlot.Controls.DataGridColumn.MinWidth : Single { get; set; }
+AtlasPlot.Controls.DataGridColumn.SortDirection : System.ComponentModel.ListSortDirection? { get; set; }
 AtlasPlot.Controls.DataGridColumn.Width : Single { get; set; }
 AtlasPlot.Controls.DataGridColumn.new(String header, Single width = 0, Boolean alignRight = False)
 AtlasPlot.Controls.Dialog : class AtlasPlot.Controls.StackContainer
@@ -1052,12 +1062,18 @@ AtlasPlot.Controls.ItemsControl : abstract class AtlasPlot.Controls.Control, Atl
 AtlasPlot.Controls.ItemsControl.AllItems : System.Collections.Generic.IEnumerable<AtlasPlot.Controls.ViewItem> { get; }
 AtlasPlot.Controls.ItemsControl.AlwaysSelected : Boolean { get; set; }
 AtlasPlot.Controls.ItemsControl.CanDragItems : Boolean { get; set; }
+AtlasPlot.Controls.ItemsControl.CanUserReorderColumns : Boolean { get; set; }
 AtlasPlot.Controls.ItemsControl.CanUserResizeColumns : Boolean { get; set; }
+AtlasPlot.Controls.ItemsControl.CanUserSortColumns : Boolean { get; set; }
 AtlasPlot.Controls.ItemsControl.CellRect(AtlasPlot.Controls.ViewItem item, Int32 column) : ScottPlot.PixelRect
+AtlasPlot.Controls.ItemsControl.ColumnHeaderRect(AtlasPlot.Controls.DataGridColumn column) : ScottPlot.PixelRect
+AtlasPlot.Controls.ItemsControl.ColumnReordered : event EventHandler
 AtlasPlot.Controls.ItemsControl.ColumnResized : event EventHandler
+AtlasPlot.Controls.ItemsControl.ColumnVisibilityChanged : event EventHandler
 AtlasPlot.Controls.ItemsControl.Columns : System.Collections.Generic.List<AtlasPlot.Controls.DataGridColumn> { get; }
 AtlasPlot.Controls.ItemsControl.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.ItemsControl.DraggedItemsFormat : static readonly String
+AtlasPlot.Controls.ItemsControl.FitColumn(AtlasPlot.Controls.DataGridColumn column) : Void
 AtlasPlot.Controls.ItemsControl.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.ItemsControl.FrozenColumnCount : Int32 { get; set; }
 AtlasPlot.Controls.ItemsControl.GetDropLocation(AtlasPlot.Interactivity.DragEventArgs e) : AtlasPlot.Controls.ItemDropLocation
@@ -1081,7 +1097,9 @@ AtlasPlot.Controls.ItemsControl.OnDrop(AtlasPlot.Interactivity.DragEventArgs e) 
 AtlasPlot.Controls.ItemsControl.OnExpandedChanged(AtlasPlot.Controls.ViewItem item) : protected virtual Void
 AtlasPlot.Controls.ItemsControl.OnItemActivated(AtlasPlot.Controls.ViewItem item, Int32 column) : protected virtual Void
 AtlasPlot.Controls.ItemsControl.OnScrolled() : protected virtual Void
+AtlasPlot.Controls.ItemsControl.OpenColumnMenu(ScottPlot.Pixel at) : Void
 AtlasPlot.Controls.ItemsControl.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : virtual Void
+AtlasPlot.Controls.ItemsControl.ResetColumns() : Void
 AtlasPlot.Controls.ItemsControl.ScrollIntoView(AtlasPlot.Controls.ViewItem item) : Void
 AtlasPlot.Controls.ItemsControl.ScrollIntoView(AtlasPlot.Controls.ViewItem item, AtlasPlot.Controls.DataGridColumn column) : Void
 AtlasPlot.Controls.ItemsControl.ScrollOffset : Single { get; set; }
@@ -1093,6 +1111,9 @@ AtlasPlot.Controls.ItemsControl.SelectedItems : System.Collections.Generic.IEnum
 AtlasPlot.Controls.ItemsControl.SelectionChanged : event EventHandler<AtlasPlot.Controls.SelectionChangedEventArgs>
 AtlasPlot.Controls.ItemsControl.SelectionMode : AtlasPlot.Controls.SelectionMode { get; set; }
 AtlasPlot.Controls.ItemsControl.SetChecked(AtlasPlot.Controls.ViewItem item, Boolean isChecked) : Void
+AtlasPlot.Controls.ItemsControl.ShowsColumnMenu : Boolean { get; set; }
+AtlasPlot.Controls.ItemsControl.SortBy(AtlasPlot.Controls.DataGridColumn column, System.ComponentModel.ListSortDirection? direction) : Void
+AtlasPlot.Controls.ItemsControl.Sorting : event EventHandler<AtlasPlot.Controls.ColumnSortingEventArgs>
 AtlasPlot.Controls.ItemsControl.Style : AtlasPlot.Controls.ListStyle { get; set; }
 AtlasPlot.Controls.ItemsControl.Unselect(AtlasPlot.Controls.ViewItem item) : Void
 AtlasPlot.Controls.ItemsControl.UnselectAll() : Void
