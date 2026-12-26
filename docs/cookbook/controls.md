@@ -32,6 +32,8 @@ Recipes on this page:
 - [Show a node of a tree](#controls-show-node)
 - [A file explorer](#controls-file-explorer)
 - [Resize the columns](#controls-resize-columns)
+- [Sort and reorder the columns](#controls-sort-and-reorder-columns)
+- [The menu of the columns](#controls-column-menu)
 - [Choices: segmented, combo box, radio](#controls-choices)
 - [Tooltips, a range and a number](#controls-tooltips-range-number)
 - [Tabs in a panel](#controls-panel-tabs)
@@ -1008,7 +1010,7 @@ tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
 
 ## Resize the columns
 
-The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanResizeColumns = false keeps every width, DataGridColumn.CanResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.
+The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanUserResizeColumns = false keeps every width, DataGridColumn.CanUserResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.
 
 <img src="../images/cookbook/controls-resize-columns.png" alt="Resize the columns">
 
@@ -1030,6 +1032,73 @@ Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 var line = new Pixel(list.CellRect(first, 1).Left, list.LastRect.Top + 12);
 Simulate.Move(input, line);
 Simulate.Drag(input, line, new Pixel(line.X + 110, line.Y));
+```
+
+<a id="controls-sort-and-reorder-columns"></a>
+
+## Sort and reorder the columns
+
+A click on a header sorts the rows by its column: ascending, then descending, then as they were, with a small arrow in the header. Numbers sort as numbers, texts as the culture compares them; a tree sorts each level under its parent, and Items keeps its order (SortBy does it from code; Sorting with Handled = true lets the application sort Items itself). A header dragged sideways puts its column at another place (DisplayIndex, ColumnReordered), the first column staying first; a line shows where it would go. A double click on the line between two headers fits the column to its content (FitColumn). CanUserSortColumns, CanUserReorderColumns and DataGridColumn.CanUserSort, CanUserReorder say no. Here the tree is sorted by size, descending, and the Kind header is being dragged before Size.
+
+<img src="../images/cookbook/controls-sort-and-reorder-columns.png" alt="Sort and reorder the columns">
+
+<sub>[PNG](../images/cookbook/controls-sort-and-reorder-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SortAndReorderColumns`</sub>
+
+```cs
+var tree = new TreeView();
+tree.Columns.Add(new DataGridColumn("Name", 190));
+tree.Columns.Add(new DataGridColumn("Size (kB)", 100, alignRight: true));
+tree.Columns.Add(new DataGridColumn("Kind", 110));
+ViewItem results = tree.Add("results", "", "folder");
+results.Add("mesh.vtk", "2048", "mesh");
+results.Add("history.csv", "96", "table");
+results.Add("fields.h5", "15360", "data");
+results.IsExpanded = true;
+ViewItem inputs = tree.Add("inputs", "", "folder");
+inputs.Add("case.json", "4", "settings");
+inputs.Add("geometry.stl", "880", "mesh");
+inputs.IsExpanded = true;
+tree.Add("readme.txt", "2", "text");
+figure.Add(tree, new FigureRect(0.05, 0.05, 0.9, 0.7));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+tree.SortBy(tree.Columns[1], System.ComponentModel.ListSortDirection.Descending);
+// the Kind header pressed and dragged before Size: the line shows where it would go
+ViewItem first = tree.Items[0];
+float y = tree.LastRect.Top + 12;
+var kind = new Pixel(tree.CellRect(first, 2).Left + 30, y);
+input.Process(new LeftMouseDown(kind));
+input.Process(new MouseMove(new Pixel(kind.X - 60, y)));
+input.Process(new MouseMove(new Pixel(tree.CellRect(first, 1).Left + 20, y)));
+```
+
+<a id="controls-column-menu"></a>
+
+## The menu of the columns
+
+With two columns or more, the small button at the right end of the header (or a right click on the header) opens the menu of the columns: a check box shows or hides each one (DataGridColumn.IsVisible, ColumnVisibilityChanged; the first always shows), \"Fit the columns to their content\" makes each as wide as its widest text, and \"Restore the columns\" puts back the widths, the order and the columns given, not sorted (ResetColumns). ShowsColumnMenu = false takes the button and the menu away; OpenColumnMenu opens it from code. Here Unit was hidden and the menu is open.
+
+<img src="../images/cookbook/controls-column-menu.png" alt="The menu of the columns">
+
+<sub>[PNG](../images/cookbook/controls-column-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColumnMenu`</sub>
+
+```cs
+var list = new ListBox();
+list.Columns.Add(new DataGridColumn("Quantity", 170));
+list.Columns.Add(new DataGridColumn("Value", 90, alignRight: true));
+list.Columns.Add(new DataGridColumn("Unit", 70));
+list.Columns.Add(new DataGridColumn("Source", 0));
+list.Add("Air temperature", "21.4", "°C", "station 1");
+list.Add("Relative humidity", "63", "%", "station 1");
+list.Add("Wind speed", "4.2", "m/s", "mast");
+list.Add("Air pressure", "1013", "hPa", "station 2");
+list.Columns[2].IsVisible = false;
+figure.Add(list, new FigureRect(0.05, 0.05, 0.9, 0.45));
+
+var input = figure.Input;
+Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
+Simulate.Click(input, new Pixel(list.LastRect.Right - 12, list.LastRect.Top + 12));
 ```
 
 <a id="controls-choices"></a>
