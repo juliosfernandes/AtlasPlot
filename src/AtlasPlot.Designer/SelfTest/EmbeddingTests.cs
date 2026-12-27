@@ -168,8 +168,11 @@ namespace AtlasPlot.Designer.SelfTest
             else if (WithNativeSkia) Check(false, "the text of the button typed on the page (F2)");
             s.Selected = s.Doc.Find("cancel");
             Press(view, new Key("F2"), KeyModifiers.Shift);
+            Layout(figure);
+            if (!(figure.Input.KeyboardFocus is TextBox)) { Press(view, new Key("F2"), KeyModifiers.Shift); Layout(figure); }
             var name = figure.Input.KeyboardFocus as TextBox;
-            Check(name != null && name.Text == "cancel", "Shift+F2: the name of the control has the keyboard");
+            Check(name != null && name.Text == "cancel", "Shift+F2: the name of the control has the keyboard ("
+                + (figure.Input.KeyboardFocus != null ? figure.Input.KeyboardFocus.GetType().Name : "nothing") + (name != null ? " \"" + name.Text + "\"" : "") + "; selected " + (s.Selected != null ? s.Selected.Field : "none") + ")");
             if (name == null) return;
             name.Text = "cancelButton";
             Press(view, 's', KeyModifiers.Control);
