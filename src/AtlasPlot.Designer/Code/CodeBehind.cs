@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -70,7 +71,32 @@ namespace AtlasPlot.Designer.Code
         public bool HasMethod(string name)
         {
             if (!Exists) return false;
-            return Regex.IsMatch(TextFile.Read(Path), @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name) + @"\s*\(");
+            return HasMethod(TextFile.Read(Path), null, name);
+        }
+
+        // what a method looks like: a type (or a keyword), then its name and "(" (the name: a word, captured)
+        private static readonly Regex MethodLike = new Regex(@"\b[\w.<>\[\]?]+\s+(\w+)\s*\(", RegexOptions.Compiled);
+
+        /// <summary>
+        /// The names of the methods of a code-behind's text (see <see cref="HasMethod(string, HashSet{string}, string)"/>):
+        /// the text read once, for the many handlers of a view.
+        /// </summary>
+        public static HashSet<string> MethodNames(string text)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match m in MethodLike.Matches(text ?? "")) names.Add(m.Groups[1].Value);
+            return names;
+        }
+
+        /// <summary>
+        /// True if <paramref name="text"/> has a method named <paramref name="name"/>; <paramref name="names"/>, from
+        /// <see cref="MethodNames"/> of the same text (null: worked out here), answers for a name that is a word.
+        /// </summary>
+        public static bool HasMethod(string text, HashSet<string> names, string name)
+        {
+            if (string.IsNullOrEmpty(name) || !Regex.IsMatch(name, @"^\w+$"))
+                return Regex.IsMatch(text ?? "", @"\b[\w.<>\[\]?]+\s+" + Regex.Escape(name ?? "") + @"\s*\(");
+            return (names ?? MethodNames(text)).Contains(name);
         }
 
         /// <summary>

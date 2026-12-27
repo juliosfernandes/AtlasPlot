@@ -58,6 +58,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a file written by hand", HandWritten);
             Test("a new view in a project", () => NewView(Path.Combine(root, "project")));
             Test("a view in another, drawn from its designer file", () => NestedView(Path.Combine(root, "project"), Path.Combine(root, "nested")));
+            Test("the methods of a code-behind, read once", MethodsReadOnce);
             Test("the tree of the project", () => Tree(Path.Combine(root, "project")));
             Test("attributes that guide the designer", () => Attributes(Path.Combine(root, "attributes")));
             Test("copy, paste, duplicate, several selected", () => CopyPaste(Path.Combine(root, "clipboard")));
@@ -115,6 +116,22 @@ namespace AtlasPlot.Designer.SelfTest
             Check(File.ReadAllText(project.Path).Contains(@"<Folder Include=""Dialogs\"" />") && Directory.Exists(Path.Combine(folder, "Dialogs")), "a new folder, listed in the project while it is empty");
             project.Reload();
             Check(ProjectTree.Build(project).Children.Any(c => c.Name == "Dialogs" && c.Kind == ProjectNodeKind.Folder), "and in the tree");
+        }
+
+        // the names found in one reading of the text: the same answers as the regular expression of each name
+        private void MethodsReadOnce()
+        {
+            string text = "public partial class V : UserControl\n{\n    public V() { InitializeComponent(); }\n    private void ok_Click(object s, EventArgs e) { cancel_Click(s, e); }\n"
+                + "    async Task<int> Load2 (int a) { return await Get(a); }\n    int[] Á_value(){ return null; }\n    // void commented_Click(\n    string s = name.Trim();\n    x y z(\n}\n";
+            HashSet<string> names = CodeBehind.MethodNames(text);
+            string[] asked = { "ok_Click", "cancel_Click", "Load2", "Á_value", "commented_Click", "Trim", "z", "y", "V", "InitializeComponent", "Get", "Click", "ok", "missing", "ok_Click ", "a.b" };
+            var differ = new List<string>();
+            foreach (string name in asked)
+            {
+                bool before = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b[\w.<>\[\]?]+\s+" + System.Text.RegularExpressions.Regex.Escape(name) + @"\s*\(");
+                if (CodeBehind.HasMethod(text, names, name) != before || CodeBehind.HasMethod(text, null, name) != before) differ.Add(name + (before ? " (there)" : " (not there)"));
+            }
+            Check(differ.Count == 0, "the methods found in one reading answer as the expression of each name" + (differ.Count > 0 ? ": not for " + string.Join(", ", differ) : ""));
         }
 
         private void NestedView(string project, string folder)

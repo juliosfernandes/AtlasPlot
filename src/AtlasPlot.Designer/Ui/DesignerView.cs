@@ -11,7 +11,6 @@ using Color = ScottPlot.Color;
 
 namespace AtlasPlot.Designer.Ui
 {
-    /// <summary>What the designer asks of the window it is in: files, folders and questions.</summary>
     /// <summary>A command on the view open that the window of another program may do itself (<see cref="IDesignerWindow.RunDocumentCommand"/>).</summary>
     public enum DocumentCommand
     {
@@ -25,6 +24,7 @@ namespace AtlasPlot.Designer.Ui
         Save,
     }
 
+    /// <summary>What the designer asks of the window it is in: files, folders and questions.</summary>
     public interface IDesignerWindow
     {
         /// <summary>
