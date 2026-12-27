@@ -32,7 +32,8 @@ class Session extends EventEmitter {
   /** Starts the exe and waits for its hello; rejects when it cannot start or speaks another protocol. */
   start(timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
-      const name = '\\\\.\\pipe\\atlasplot-designer-' + crypto.randomBytes(12).toString('hex');
+      const name = 'atlasplot-designer-' + crypto.randomBytes(12).toString('hex');   // the exe takes the name alone
+      const pipePath = '\\\\.\\pipe\\' + name;
       let settled = false;
       const fail = (error) => {
         if (settled) return;
@@ -65,7 +66,7 @@ class Session extends EventEmitter {
         socket.on('close', () => this.ended());
       });
       this.server.on('error', (error) => fail(error));
-      this.server.listen(name, () => {
+      this.server.listen(pipePath, () => {
         try {
           this.process = cp.spawn(this.exe, ['--vscode', name], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
         } catch (error) { clearTimeout(timer); fail(error); return; }
