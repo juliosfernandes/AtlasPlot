@@ -100,10 +100,17 @@ async function run() {
   };
   const activate = async () => { await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); await waitFor(() => tabOf(file) && tabOf(file).isActive, 5000, 'the designer tab active'); };
 
+  for (const command of ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel'])
+    try { await vscode.commands.executeCommand(command); } catch (e) { /* not in this version */ }
+
   await test('open a view and receive a frame, drawn by the tab', async () => {
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
     await waitFor(() => (d = documentOf()) && d.frames > 0 && d.acks > 0, 90000, 'a frame drawn and acknowledged');
     assert.ok(d.session.hello && d.session.hello.protocol === 1, 'hello, protocol 1');
+    log('note  the tab is ' + d.size.width + ' x ' + d.size.height + ' at ' + d.size.scale);
+    move(d.size.width / 2, d.size.height / 2);
+    await text();
+    log('note  the status in the middle: ' + d.state.status);
     await scan();
     log('note  found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
   });
