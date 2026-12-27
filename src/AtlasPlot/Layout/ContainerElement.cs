@@ -33,8 +33,12 @@ namespace AtlasPlot
             if (height > 0) heights[child] = height; else heights.Remove(child);
             child.Placement = new ContainerSlot(this);
             if (Figure != null) Figure.Add(child, child.Placement);
+            OnChildrenChanged();
             return child;
         }
+
+        // a child was added, removed or moved
+        internal virtual void OnChildrenChanged() { }
 
         /// <summary>
         /// Adds <paramref name="child"/> docked along <paramref name="side"/> of the container, <paramref name="size"/>
@@ -62,6 +66,7 @@ namespace AtlasPlot
             heights.Remove(child);
             if (child.Figure != null) child.Figure.Remove(child);
             if (child.Parent == this) child.Placement = FigureRect.Full;
+            OnChildrenChanged();
             return true;
         }
 

@@ -31,6 +31,7 @@ was written by it):
 | a property | `this.saveButton.Content = "Save";` |
 | a child of a `Grid`, `StackPanel` or `DockPanel` | `this.buttons.Children.Add(this.saveButton);` in the order the children have |
 | the child of a `Border` | `this.frame.Child = this.grid;` |
+| the pages of a `TabControl`, and what is on one | `this.tabs.Children.Add(this.page1);`, `this.page1.Content = this.list;` |
 | the content of a `ScrollViewer`, `GroupBox` or `Expander` | `this.scroll.Content = this.list;` |
 | the place in a grid or dock panel | `Grid.SetRow(this.saveButton, 1);` `Grid.SetColumnSpan(this.buttons, 2);` `DockPanel.SetDock(this.toolbar, Dock.Top);` |
 | a handler | `this.saveButton.Click += this.saveButton_Click;` (the method is in the other file) |

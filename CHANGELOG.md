@@ -9,6 +9,11 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `TabControl` with `TabItem`: pages one over the other, chosen by tabs along any edge (`TabStripPlacement`), as boxes joined
+  to the page or underlined (`UnderlinesTab`). Tabs that do not fit scroll.
+- The texts the library writes itself (menus, tips, titles of dialogs, what a screen reader says) are translated: they follow
+  `CultureInfo.CurrentUICulture`, or `Localization.Culture`. Portuguese is included, `Localization.Add` brings other languages, and
+  `Localization.Get` gives the library's word for a menu of your own.
 - The columns of `ListBox`, `TreeView` and `DataGrid` sort by a click on the header (ascending, descending, off, with an
   arrow; numbers as numbers; a tree by level; `Items` keeps its order), move by dragging a header (`DisplayIndex`), hide
   and show from the menu of the columns (the button at the header's right end, or a right click), and fit their content
@@ -99,6 +104,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- A program on a Portuguese Windows shows the menus of a figure in Portuguese. To keep them in English:
+  `Localization.Culture = new CultureInfo("en")` before the first figure.
+- A sorted column puts the blanks first, then the numbers by their value, then the texts: with both in a column the order
+  depended on the one the rows were in. Numbers with their digits in groups (1,000) are numbers too.
+- The caret of `TextBox` and `TextArea` goes over an emoji, a flag or a letter with a combining accent as one character, and
+  Backspace takes all of it. Typing in a `TextArea` that wraps a very long line is fast.
 - `NumericUpDown` can be typed in: a click on the number, or a digit while it has the keyboard, edits it (`BeginEdit`, `CommitEdit`,
   `CancelEdit`, `IsEditing`). Enter or a click elsewhere keeps it, Escape does not.
 - `TextBox` undoes and redoes what was typed, with Ctrl+Z and Ctrl+Y (`Undo`, `Redo`, `CanUndo`, `CanRedo`).

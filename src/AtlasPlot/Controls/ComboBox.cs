@@ -30,7 +30,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>Shown when nothing is chosen.</summary>
         public string PlaceholderText { get { return placeholder; } set { SetProperty(ref placeholder, value); } }
-        private string placeholder = "Choose…";
+        private string placeholder = Localization.Get("Choose…");
 
         /// <summary>Raised when the choice changes (from the menu or from code).</summary>
         public event EventHandler SelectionChanged;

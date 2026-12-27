@@ -52,7 +52,8 @@ namespace AtlasPlot.Designer.Code
             if (typeof(RibbonTab).IsAssignableFrom(type)) return "Groups";
             if (typeof(RibbonGroup).IsAssignableFrom(type)) return "Items";
             if (typeof(RibbonButton).IsAssignableFrom(type) || typeof(Menu).IsAssignableFrom(type) || typeof(ContextMenu).IsAssignableFrom(type) || typeof(MenuItem).IsAssignableFrom(type)) return "Items";
-            if (typeof(StackPanel).IsAssignableFrom(type) || typeof(DockPanel).IsAssignableFrom(type) || typeof(Grid).IsAssignableFrom(type) || typeof(Canvas).IsAssignableFrom(type)) return "Children";
+            if (typeof(StackPanel).IsAssignableFrom(type) || typeof(DockPanel).IsAssignableFrom(type) || typeof(Grid).IsAssignableFrom(type) || typeof(Canvas).IsAssignableFrom(type)
+                || typeof(TabControl).IsAssignableFrom(type)) return "Children";
             if (typeof(UserControl).IsAssignableFrom(type)) return null;   // a control of the project builds what it holds
             if (typeof(Border).IsAssignableFrom(type)) return "Child";
             if (typeof(StackContainer).IsAssignableFrom(type)) return "Content";

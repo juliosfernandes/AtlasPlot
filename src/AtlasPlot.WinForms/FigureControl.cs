@@ -72,8 +72,8 @@ namespace AtlasPlot.WinForms
                 if (host.IsExporting) popups.Hide();
                 ShowExportProgress();
             };
-            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", SaveImageWithDialog));
-            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", CopyImage));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Save image…"), SaveImageWithDialog));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Copy image"), CopyImage));
             CreateSurface(rendering != FigureRendering.Skia && !IsInDesigner());
             timer.Tick += (s, e) => { popups.Tick(); FollowScreenDpi(); if (Visible) host.Tick(); };
             timer.Start();
@@ -984,8 +984,8 @@ namespace AtlasPlot.WinForms
         {
             using (var dialog = new SaveFileDialog
             {
-                Title = "Save image",
-                Filter = "PNG image (*.png)|*.png|JPEG image (*.jpg)|*.jpg|SVG vector image (*.svg)|*.svg|PDF document (*.pdf)|*.pdf",
+                Title = Localization.Get("Save image"),
+                Filter = Localization.Get("PNG image") + " (*.png)|*.png|" + Localization.Get("JPEG image") + " (*.jpg)|*.jpg|" + Localization.Get("SVG vector image") + " (*.svg)|*.svg|" + Localization.Get("PDF document") + " (*.pdf)|*.pdf",
                 FileName = "figure.png",
             })
             {
@@ -1045,8 +1045,8 @@ namespace AtlasPlot.WinForms
             if (overlay == null || host.IsExporting) return;
             using (var dialog = new SaveFileDialog
             {
-                Title = "Export animation",
-                Filter = "MP4 video (*.mp4)|*.mp4|Animated GIF (*.gif)|*.gif",
+                Title = Localization.Get("Export animation"),
+                Filter = Localization.Get("MP4 video") + " (*.mp4)|*.mp4|" + Localization.Get("Animated GIF") + " (*.gif)|*.gif",
                 FileName = "animation.mp4",
             })
             {

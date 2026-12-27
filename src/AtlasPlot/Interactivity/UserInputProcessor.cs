@@ -1062,8 +1062,8 @@ namespace AtlasPlot.Interactivity
         private void OpenContextMenu(FigureActionEventArgs e)
         {
             var menu = new ContextMenuEventArgs(e.Pixel, e.Target) { Hit = e.Hit };
-            menu.Items.Add(new MenuItem("Autoscale", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
-            menu.Items.Add(new MenuItem("Autoscale all axes", () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
+            menu.Items.Add(new MenuItem(Localization.Get("Autoscale"), () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
+            menu.Items.Add(new MenuItem(Localization.Get("Autoscale all axes"), () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));
             EventHandler<ContextMenuEventArgs> handler = ContextMenuRequested;
             if (handler != null) handler(this, menu);
             if (DrawsContextMenus && !menu.Handled && menu.Items.Count > 0)

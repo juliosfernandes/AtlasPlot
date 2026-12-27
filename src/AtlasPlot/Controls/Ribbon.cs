@@ -112,7 +112,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The text of the application button at the left of the tabs.</summary>
         public string ApplicationMenuText { get { return applicationMenuText; } set { SetProperty(ref applicationMenuText, value); } }
-        private string applicationMenuText = "File";
+        private string applicationMenuText = Localization.Get("File");
 
         /// <summary>The menu the application button opens; empty for no application button.</summary>
         public List<MenuItem> ApplicationMenu { get; } = new List<MenuItem>();
@@ -1175,7 +1175,7 @@ namespace AtlasPlot.Controls
                 case HitKind.Overflow:
                     return string.Join(", ", Arranged(LastRect).Overflow.Select(g => g.Header));
                 case HitKind.Minimize:
-                    return isMinimized ? "Show the ribbon" : "Minimize the ribbon";
+                    return Localization.Get(isMinimized ? "Show the ribbon" : "Minimize the ribbon");
                 default:
                     return null;
             }
@@ -1599,7 +1599,7 @@ namespace AtlasPlot.Controls
             }
             List<GroupLayout> groups = popup == PopupKind.Group || popup == PopupKind.Body ? a.PopupGroups : a.Groups;
             if (popup != PopupKind.Group && a.Overflow.Count > 0)
-                AddTip(null, "More", new SKPoint(a.OverflowButton.MidX, a.OverflowButton.Bottom - HeaderHeight), () => OpenOverflow(), false, used);
+                AddTip(null, Localization.Get("More"), new SKPoint(a.OverflowButton.MidX, a.OverflowButton.Bottom - HeaderHeight), () => OpenOverflow(), false, used);
             foreach (GroupLayout g in groups)
             {
                 if (g.Folded)

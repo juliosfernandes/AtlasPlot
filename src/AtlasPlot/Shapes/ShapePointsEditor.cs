@@ -697,21 +697,21 @@ namespace AtlasPlot.Shapes
                 if (node >= 0)
                 {
                     pointIndex = node;
-                    items.Add(new MenuItem("Smooth Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Smooth))));
-                    items.Add(new MenuItem("Straight Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Symmetric))));
-                    items.Add(new MenuItem("Corner Point", () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Corner))));
-                    items.Add(new MenuItem("Delete Point", () => DeleteNode(node)) { IsEnabled = path.Nodes.Count > 2 });
+                    items.Add(new MenuItem(Localization.Get("Smooth Point"), () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Smooth))));
+                    items.Add(new MenuItem(Localization.Get("Straight Point"), () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Symmetric))));
+                    items.Add(new MenuItem(Localization.Get("Corner Point"), () => ChangePoints(p => SetNodeType(p, node, PathNodeType.Corner))));
+                    items.Add(new MenuItem(Localization.Get("Delete Point"), () => DeleteNode(node)) { IsEnabled = path.Nodes.Count > 2 });
                 }
                 else if (NearestSegment(path, f, e.Pixel, out segment, out t) <= Axes.HitTolerance)
                 {
                     PathNode a = path.Nodes[segment], b = path.Nodes[(segment + 1) % path.Nodes.Count];
                     bool curved = a.HasOut || b.HasIn;
-                    items.Add(new MenuItem("Add Point", () => ChangePoints(p => pointIndex = SplitSegment(p, segment, t))));
+                    items.Add(new MenuItem(Localization.Get("Add Point"), () => ChangePoints(p => pointIndex = SplitSegment(p, segment, t))));
                     items.Add(new MenuItem(curved ? "Straight Segment" : "Curved Segment", () => ChangePoints(p => SetSegmentCurved(p, segment, !curved))));
-                    if (path.IsClosed) items.Add(new MenuItem("Open Path", () => ChangePoints(p => OpenAt(p, segment))));
+                    if (path.IsClosed) items.Add(new MenuItem(Localization.Get("Open Path"), () => ChangePoints(p => OpenAt(p, segment))));
                 }
-                if (!path.IsClosed && path.Nodes.Count > 2) items.Add(new MenuItem("Close Path", () => ChangePoints(p => p.IsClosed = true)));
-                items.Add(new MenuItem("Exit Edit Points", ExitEditPoints));
+                if (!path.IsClosed && path.Nodes.Count > 2) items.Add(new MenuItem(Localization.Get("Close Path"), () => ChangePoints(p => p.IsClosed = true)));
+                items.Add(new MenuItem(Localization.Get("Exit Edit Points"), ExitEditPoints));
             }
             else
             {
@@ -720,15 +720,15 @@ namespace AtlasPlot.Shapes
                 if (!IsSelected(shape)) Select(shape);
                 if (!shape.IsLocked)
                 {
-                    if (shape.CanEditPoints) items.Add(new MenuItem("Edit Points", () => EditPoints(shape)));
-                    if (shape.HasText) items.Add(new MenuItem("Edit Text", () => { Select(shape); StartTextEditing(shape); }));
-                    if (!(shape is PathShape) && shape.CanEditPoints) items.Add(new MenuItem("Convert to Freeform", () => ConvertToPath(shape)));
+                    if (shape.CanEditPoints) items.Add(new MenuItem(Localization.Get("Edit Points"), () => EditPoints(shape)));
+                    if (shape.HasText) items.Add(new MenuItem(Localization.Get("Edit Text"), () => { Select(shape); StartTextEditing(shape); }));
+                    if (!(shape is PathShape) && shape.CanEditPoints) items.Add(new MenuItem(Localization.Get("Convert to Freeform"), () => ConvertToPath(shape)));
                     shape.AddMenuItems(items, new ShapeGesture(shape, map, e.Pixel, e.Pixel, Figure.Input.Keys.Modifiers, null, null));
                 }
-                items.Add(new MenuItem("Bring to Front", () => BringToFront(Selection.ToArray())));
-                items.Add(new MenuItem("Send to Back", () => SendToBack(Selection.ToArray())));
-                items.Add(new MenuItem("Duplicate", Duplicate) { InputGesture = "Ctrl+D" });
-                items.Add(new MenuItem("Delete", DeleteSelection) { InputGesture = "Delete" });
+                items.Add(new MenuItem(Localization.Get("Bring to Front"), () => BringToFront(Selection.ToArray())));
+                items.Add(new MenuItem(Localization.Get("Send to Back"), () => SendToBack(Selection.ToArray())));
+                items.Add(new MenuItem(Localization.Get("Duplicate"), Duplicate) { InputGesture = "Ctrl+D" });
+                items.Add(new MenuItem(Localization.Get("Delete"), DeleteSelection) { InputGesture = "Delete" });
             }
             // the shape's items first, then the axes' own
             if (e.Items.Count > 0) items.Add(MenuItem.Separator());

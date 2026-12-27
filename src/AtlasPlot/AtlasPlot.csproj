@@ -111,6 +111,8 @@
     <Compile Include="Controls\Binding.cs" />
     <Compile Include="Controls\Button.cs" />
     <Compile Include="Controls\CalendarDatePicker.cs" />
+    <Compile Include="Controls\CaretSteps.cs" />
+    <Compile Include="Controls\CellKey.cs" />
     <Compile Include="Controls\ChipGroup.cs" />
     <Compile Include="Controls\ColorPicker.cs" />
     <Compile Include="Controls\ColorRangeBar.cs" />
@@ -155,6 +157,7 @@
     <Compile Include="Controls\Slider.cs" />
     <Compile Include="Controls\StackContainer.cs" />
     <Compile Include="Controls\StatusBar.cs" />
+    <Compile Include="Controls\TabControl.cs" />
     <Compile Include="Controls\TextArea.cs" />
     <Compile Include="Controls\TextBlock.cs" />
     <Compile Include="Controls\TextBox.cs" />
@@ -199,6 +202,8 @@
     <Compile Include="Layout\GridSpec.cs" />
     <Compile Include="Layout\Placement.cs" />
     <Compile Include="Layout\TableLayout.cs" />
+    <Compile Include="Localization\Localization.cs" />
+    <Compile Include="Localization\PortugueseTexts.cs" />
     <Compile Include="Overlays\FigureOverlays.cs" />
     <Compile Include="Palettes\AtlasPalette.cs" />
     <Compile Include="Plot3D\Axes\AxesLayout3D.cs" />

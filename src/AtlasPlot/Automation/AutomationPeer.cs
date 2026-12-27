@@ -46,7 +46,7 @@ namespace AtlasPlot.Automation
         Spinner,
         /// <summary>A status bar.</summary>
         StatusBar,
-        /// <summary>One of the tabs of a ribbon.</summary>
+        /// <summary>One of the tabs of a ribbon or a tab control.</summary>
         TabItem,
         /// <summary>Text.</summary>
         Text,
@@ -123,7 +123,7 @@ namespace AtlasPlot.Automation
             if (e is TreeView) return AutomationControlType.Tree;
             if (e is ItemsControl) return AutomationControlType.List;
             if (e is Dialog) return AutomationControlType.Window;
-            if (e is GroupBox || e is RadioGroup || e is SegmentedControl || e is ChipGroup) return AutomationControlType.Group;
+            if (e is GroupBox || e is RadioGroup || e is SegmentedControl || e is ChipGroup || e is TabControl) return AutomationControlType.Group;
             if (e is Menu || e is ContextMenu) return AutomationControlType.Menu;
             if (e is Ribbon || e is AxesToolbar || e is PlayerOverlay || e is Controls.ShapeToolbar) return AutomationControlType.ToolBar;
             if (e is StatusBar) return AutomationControlType.StatusBar;
@@ -194,7 +194,7 @@ namespace AtlasPlot.Automation
             var toasts = e as Toasts;
             if (toasts != null) return string.Join(". ", toasts.Shown.Select(t => t.Message));
             var player = e as PlayerOverlay;
-            if (player != null) return "Animation";
+            if (player != null) return Localization.Get("Animation");
             var axes = e as Axes;
             return axes != null ? NameOf(axes) : null;
         }
@@ -252,12 +252,14 @@ namespace AtlasPlot.Automation
             if (radios != null) return radios.SelectedItem ?? "";
             var segments = e as SegmentedControl;
             if (segments != null) return segments.SelectedItem ?? "";
+            var tabs = e as TabControl;
+            if (tabs != null) return tabs.SelectedItem == null ? "" : TabControl.HeaderOf(tabs.SelectedItem);
             var chips = e as ChipGroup;
             if (chips != null) return string.Join(", ", chips.SelectedChips.Select(c => c.Text));
             var items = e as ItemsControl;
             if (items != null) return ValueOf(items);
             var player = e as PlayerOverlay;
-            if (player != null) return (player.Player.IsPlaying ? "playing, " : "paused, ") + Text(player.Player.Time, "0") + " of " + Text(player.Player.Duration, "0") + " s";
+            if (player != null) return Localization.Format(player.Player.IsPlaying ? "playing, {0} of {1} s" : "paused, {0} of {1} s", Text(player.Player.Time, "0"), Text(player.Player.Duration, "0"));
             return null;
         }
 
@@ -343,11 +345,11 @@ namespace AtlasPlot.Automation
         public virtual string GetDefaultAction()
         {
             bool? expanded = GetIsExpanded(), on = GetIsChecked();
-            if (expanded.HasValue) return expanded.Value ? "Close" : "Open";
-            if (on.HasValue) return Owner is RadioButton ? "Select" : on.Value ? "Uncheck" : "Check";
+            if (expanded.HasValue) return Localization.Get(expanded.Value ? "Close" : "Open");
+            if (on.HasValue) return Localization.Get(Owner is RadioButton ? "Select" : on.Value ? "Uncheck" : "Check");
             var player = Owner as PlayerOverlay;
-            if (player != null) return player.Player.IsPlaying ? "Pause" : "Play";
-            return Owner is Button ? "Press" : null;
+            if (player != null) return Localization.Get(player.Player.IsPlaying ? "Pause" : "Play");
+            return Owner is Button ? Localization.Get("Press") : null;
         }
 
         /// <summary>Does what a click does: presses the button, flips the switch, opens the list. False when there is nothing to do.</summary>
@@ -408,12 +410,12 @@ namespace AtlasPlot.Automation
         {
             List<ViewItem> selected = items.SelectedItems.Take(2).ToList();
             if (selected.Count == 0) return "";
-            if (selected.Count > 1) return items.SelectedItems.Count() + " selected";
+            if (selected.Count > 1) return Localization.Format("{0} selected", items.SelectedItems.Count());
             ViewItem item = selected[0];
             string text = string.Join(", ", new[] { item.Text }.Concat(item.Values ?? new string[0]).Where(s => !string.IsNullOrEmpty(s)));
-            if (item.IsChecked.HasValue) text += item.IsChecked.Value ? ", checked" : ", not checked";
+            if (item.IsChecked.HasValue) text += ", " + Localization.Get(item.IsChecked.Value ? "checked" : "not checked");
             int index = items.Items.IndexOf(item);
-            return index < 0 ? text : text + ", " + (index + 1) + " of " + items.Items.Count;
+            return index < 0 ? text : text + ", " + Localization.Format("{0} of {1}", index + 1, items.Items.Count);
         }
 
         private static string NameOf(Axes axes)
@@ -422,11 +424,11 @@ namespace AtlasPlot.Automation
             if (flat != null)
             {
                 string title = flat.Plot.Axes.Title.Label.Text;
-                return string.IsNullOrEmpty(title) ? "Chart" : title;
+                return string.IsNullOrEmpty(title) ? Localization.Get("Chart") : title;
             }
             var solid = axes as Axes3D;
             string name = solid != null ? solid.Plot.TitleText : null;
-            return string.IsNullOrEmpty(name) ? solid != null ? "3D chart" : "Chart" : name;
+            return string.IsNullOrEmpty(name) ? Localization.Get(solid != null ? "3D chart" : "Chart") : name;
         }
 
         // "X, time [s]: 0 to 10. Y: -1 to 1. 2 data sets: a, b."
@@ -459,13 +461,13 @@ namespace AtlasPlot.Automation
             }
             else return null;
             string listed = string.Join(", ", names.Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(8));
-            parts.Add(count == 0 ? "no data" : count + (count == 1 ? " data set" : " data sets") + (listed.Length > 0 ? ": " + listed : ""));
+            parts.Add(count == 0 ? Localization.Get("no data") : Localization.Format(count == 1 ? "{0} data set" : "{0} data sets", count) + (listed.Length > 0 ? ": " + listed : ""));
             return string.Join(". ", parts) + ".";
         }
 
         private static string Range(string axis, string label, double min, double max)
         {
-            return axis + (string.IsNullOrEmpty(label) || label == axis ? "" : ", " + label) + ": " + min.ToString("G4", CultureInfo.CurrentCulture) + " to " + max.ToString("G4", CultureInfo.CurrentCulture);
+            return axis + (string.IsNullOrEmpty(label) || label == axis ? "" : ", " + label) + ": " + Localization.Format("{0} to {1}", min.ToString("G4", CultureInfo.CurrentCulture), max.ToString("G4", CultureInfo.CurrentCulture));
         }
     }
 }
