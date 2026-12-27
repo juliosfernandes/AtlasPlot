@@ -427,8 +427,10 @@ paste work between them. A view open already is shown (read again when it has no
 Studio Code: the one shown has a line of the accent on its top, a dot marks a view changed and not saved, the cross shows
 on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab,
 Ctrl+PageDown and Ctrl+PageUp go through them; a drag puts one at another place; the wheel scrolls them when they do not
-fit; a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
-and the thin play at the right end tries the view (F5). Closing the window asks for each view changed.
+fit (with the arrows at the right end); a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
+and the thin play at the right end tries the view (F5). Closing the window asks for each view changed. The strip is the
+library's `TabControl` with `TabStyle.Documents` (see the recipe "Tabs of documents" of the cookbook): a program of yours
+can have the same tabs.
 
 Under the tabs, the breadcrumbs show the way to the control selected (the view, the panels it is in, the control); a click
 on a part opens the controls of its level, and for the last part those inside it, to go to one.

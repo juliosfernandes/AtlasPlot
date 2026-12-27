@@ -13,6 +13,7 @@ using AtlasPlot.WinForms;
 using Button = AtlasPlot.Controls.Button;
 using TreeView = AtlasPlot.Controls.TreeView;
 using MenuItem = AtlasPlot.Controls.MenuItem;
+using TabControl = AtlasPlot.Controls.TabControl;
 using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
 
@@ -687,15 +688,17 @@ namespace AtlasPlot.Designer.SelfTest
             Check(view.Session.Doc.Find("bigButton") != null && view.Session.IsDirty && view.Session.CanUndo, "the second shown again with its change and undo");
             // the tabs, as an editor of code has them: a dot on the one changed, a click shows one, a drag moves it
             layout();
-            DocumentTabs strip = view.DocumentTabs;
-            Check(strip.Tabs.Count == view.OpenViews.Count && strip.Tabs[ib].IsDirty && !strip.Tabs[ia].IsDirty && strip.SelectedIndex == ib, "the tab of the view changed has a dot, the one shown is selected: " + strip.Tabs.Count + " tabs, " + string.Join(", ", strip.Tabs.Select(t => t.Title + (t.IsDirty ? "●" : ""))) + ", selected " + strip.SelectedIndex + ", ia " + ia + ", ib " + ib + ", dirty " + view.Session.IsDirty);
-            PixelRect firstTab = strip.TabRect(ia);
+            TabControl strip = view.DocumentTabs;
+            Func<int, TabItem> pageOf = i => (TabItem)strip.Items[i];
+            Check(strip.Items.Count == view.OpenViews.Count && pageOf(ib).IsModified && !pageOf(ia).IsModified && strip.SelectedIndex == ib && pageOf(ia).CanClose, "the tab of the view changed has a dot, the one shown is selected: " + strip.Items.Count + " tabs, " + string.Join(", ", strip.Items.Cast<TabItem>().Select(t => t.Header + (t.IsModified ? "●" : ""))) + ", selected " + strip.SelectedIndex + ", ia " + ia + ", ib " + ib + ", dirty " + view.Session.IsDirty);
+            Check(strip.Style.Flat && strip.LastRect.Height <= 36, "the TabControl of the library, as the strip alone of an editor of code");
+            PixelRect firstTab = strip.TabRect(strip.Items[ia]);
             var firstMiddle = new Pixel((firstTab.Left + firstTab.Right) / 2, (firstTab.Top + firstTab.Bottom) / 2);
             figure.Input.Process(new MouseMove(firstMiddle));
             figure.Input.Process(new LeftMouseDown(firstMiddle));
             figure.Input.Process(new LeftMouseUp(firstMiddle));
             Check(view.ShownView == ia && strip.SelectedIndex == ia, "a click on a tab shows its view");
-            PixelRect other = strip.TabRect(ib);
+            PixelRect other = strip.TabRect(strip.Items[ib]);
             var otherMiddle = new Pixel((other.Left + other.Right) / 2, (other.Top + other.Bottom) / 2);
             figure.Input.Process(new MouseMove(otherMiddle));
             figure.Input.Process(new LeftMouseDown(otherMiddle));
@@ -703,10 +706,10 @@ namespace AtlasPlot.Designer.SelfTest
             figure.Input.Process(new MouseMove(new Pixel(firstTab.Left + 4, otherMiddle.Y)));
             figure.Input.Process(new LeftMouseUp(new Pixel(firstTab.Left + 4, otherMiddle.Y)));
             int placeOfA = ia;
-            Check(view.OpenViews.IndexOf(Path.GetFullPath(tabB)) == placeOfA && view.OpenViews.IndexOf(Path.GetFullPath(tabA)) == placeOfA + 1 && view.Session.FilePath == Path.GetFullPath(tabB), "a tab dragged before the other: it is first, and shown: " + string.Join(", ", view.OpenViews.Select(Path.GetFileName)) + ", shown " + view.ShownView + ", strip " + strip.LastRect.Left + "-" + strip.LastRect.Right + " tab0 " + strip.TabRect(0).Left + "-" + strip.TabRect(0).Right + " tab1 " + strip.TabRect(1).Left + "-" + strip.TabRect(1).Right);
+            Check(view.OpenViews.IndexOf(Path.GetFullPath(tabB)) == placeOfA && view.OpenViews.IndexOf(Path.GetFullPath(tabA)) == placeOfA + 1 && view.Session.FilePath == Path.GetFullPath(tabB), "a tab dragged before the other: it is first, and shown: " + string.Join(", ", view.OpenViews.Select(Path.GetFileName)) + ", shown " + view.ShownView + ", strip " + strip.LastRect.Left + "-" + strip.LastRect.Right + " tab0 " + strip.TabRect(strip.Items[0]).Left + "-" + strip.TabRect(strip.Items[0]).Right + " tab1 " + strip.TabRect(strip.Items[1]).Left + "-" + strip.TabRect(strip.Items[1]).Right);
             ia = view.OpenViews.IndexOf(Path.GetFullPath(tabA));
             ib = view.OpenViews.IndexOf(Path.GetFullPath(tabB));
-            Check(strip.Tabs.Count(t => t.Title == "RowsView") < 2 || strip.Tabs.Where(t => t.Title == "RowsView").All(t => !string.IsNullOrEmpty(t.Description)), "two tabs of one name show their folders");
+            Check(strip.Items.Cast<TabItem>().Count(t => t.Header == "RowsView") < 2 || strip.Items.Cast<TabItem>().Where(t => t.Header == "RowsView").All(t => !string.IsNullOrEmpty(t.Description)), "two tabs of one name show their folders");
             RunResult tried = view.TryView();
             Check(tried != null && tried.Shown && !tried.FromBuild && view.Session.Host.RunWindows == 1, "F5: the view in a window, from the designer file (it has no build): " + (tried == null ? "nothing" : tried.Message));
             view.HandleShortcut(new AtlasPlot.Interactivity.Key("F5"), AtlasPlot.Interactivity.KeyModifiers.Shift);
@@ -723,7 +726,7 @@ namespace AtlasPlot.Designer.SelfTest
             Check(pal.Found.Count < 2 || pal.Selected != firstGo, "Down chooses the next");
             string goingTo = pal.Selected.Name.Substring("Go to ".Length);
             view.HandleShortcut(new AtlasPlot.Interactivity.Key("Return"), AtlasPlot.Interactivity.KeyModifiers.None);
-            Check(view.Palette == null && view.DocumentTabs.Tabs[view.ShownView].Title == goingTo, "Enter runs it and closes the palette: " + goingTo);
+            Check(view.Palette == null && ((TabItem)view.DocumentTabs.Items[view.ShownView]).Header == goingTo, "Enter runs it and closes the palette: " + goingTo);
             view.OpenPalette();
             view.HandleShortcut(AtlasPlot.Interactivity.Key.Escape, AtlasPlot.Interactivity.KeyModifiers.None);
             Check(view.Palette == null, "Escape closes it");
@@ -744,8 +747,11 @@ namespace AtlasPlot.Designer.SelfTest
             int shownBefore = view.ShownView;
             Check(view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageDown"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == (shownBefore + 1) % view.OpenViews.Count
                 && view.HandleShortcut(new AtlasPlot.Interactivity.Key("PageUp"), AtlasPlot.Interactivity.KeyModifiers.Control) && view.ShownView == shownBefore, "Ctrl+PageDown and Ctrl+PageUp go through the tabs");
-            Check(strip.MoreRect().Width > 0 && strip.TabRect(strip.Tabs.Count - 1).Right <= strip.LastRect.Right, "the play at the right end of the strip, which tries the view");
-            PixelRect hovered = strip.TabRect(ia);
+            Check(view.StripPlay.PlayRect().Width > 0 && view.StripPlay.PlayRect().Left >= strip.LastRect.Right - 1, "the play at the right end of the strip, which tries the view");
+            // the cross of a tab, through the TabControl: the designer closes the view (asking to save it), the tab goes with it
+            PixelRect cross = strip.CloseRect(strip.Items[ia]);
+            Check(cross.Width > 0, "the tab shown, or under the mouse, has a cross");
+            PixelRect hovered = strip.TabRect(strip.Items[ia]);
             figure.Input.Process(new MouseMove(new Pixel((hovered.Left + hovered.Right) / 2, (hovered.Top + hovered.Bottom) / 2)));
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))

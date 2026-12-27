@@ -85,7 +85,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`TitleBarHost`, `ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `IsActive`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
-| `TabControl` | pages one over the other, chosen by tabs | `Items` (`TabItem`: `Header`, `Icon`, `Content`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab` | `SelectionChanged` | TabControl |
+| `TabControl` | pages one over the other, chosen by tabs; for documents, tabs that close, show a change and move (`TabStyle.Documents`) | `Items` (`TabItem`: `Header`, `Icon`, `Content`, `CanClose`, `IsModified`, `ToolTip`, `Description`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab`, `CanReorderTabs` | `SelectionChanged`, `TabClosing`, `TabClosed`, `TabMoved`, `TabMenuOpening` | TabControl |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
 | `Canvas` | a panel that puts each child at distances from its edges | `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom` (and `Get…`) | — | Canvas, in WPF and Avalonia; a child held by both edges of a direction, with no size of its own, stretches between them (in Avalonia the left and top win) |
@@ -1129,6 +1129,7 @@ to change:
 | `AlwaysSelected = true`, `SelectionMode.Toggle` alone | flags of `SelectionMode`: `Multiple, Toggle, AlwaysSelected` |
 | `ListBox.CanDragItems` and the rows a list places itself (`ItemsDropped`) | handlers of your own on the list: Avalonia's lists drag nothing by themselves |
 | `e.GetPosition(element)` returns a `Pixel` | a `Point` |
+| `TabItem.CanClose`, `IsModified`, `TabControl.CanReorderTabs`, `TabClosing`, `TabMoved`, `TabStyle.Documents` | a header template of your own for `TabItem` (a button that removes the item), and drag handlers on the tabs |
 
 A file that uses both needs an alias for a name that both have: `using AButton = AtlasPlot.Controls.Button;`.
 

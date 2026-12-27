@@ -11,6 +11,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 - `TabControl` with `TabItem`: pages one over the other, chosen by tabs along any edge (`TabStripPlacement`), as boxes joined
   to the page or underlined (`UnderlinesTab`). Tabs that do not fit scroll.
+  For documents, as an editor of code (`TabStyle.Documents`): a tab with `CanClose` closes by its cross, the middle button or
+  its menu (`TabClosing` can keep it, `TabClosed`, `CloseTab`), `IsModified` puts a dot on it, `CanReorderTabs` moves it by a
+  drag (`TabMoved`), and `ToolTip`, `Description` and `TabMenuOpening` say more about it. At the height of one tab it is the
+  strip alone. The designer's tabs of the views are this control. `ElementCollection.Move` puts a child at another place.
 - The texts the library writes itself (menus, tips, titles of dialogs, what a screen reader says) are translated: they follow
   `CultureInfo.CurrentUICulture`, or `Localization.Culture`. Portuguese is included, `Localization.Add` brings other languages, and
   `Localization.Get` gives the library's word for a menu of your own.

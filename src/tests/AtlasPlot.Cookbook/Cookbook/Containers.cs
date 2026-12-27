@@ -4,6 +4,7 @@ using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Cookbook.Pages
 {
@@ -97,6 +98,27 @@ namespace AtlasPlot.Cookbook.Pages
             Grid.SetColumnSpan(many, 2);
             grid.Children.AddRange(new FigureElement[] { left, bottom, many });
             figure.Content = grid;
+        }
+
+        [Recipe("Tabs of documents", "TabStyle.Documents gives a TabControl the tabs of an editor of code: square tabs on a strip, the chosen one with a line of the accent. A TabItem with CanClose has a cross (on the chosen tab and the one under the mouse; a click with the middle button and the menu of the tab close it too), and IsModified puts a dot in its place. TabClosing can keep a tab (to ask about saving it); CanReorderTabs lets a drag move a tab, and TabMoved tells of it. ToolTip is shown over a tab, Description after its header. Here the mouse is over the second tab, the third was changed.")]
+        public static void DocumentTabs(Figure figure)
+        {
+            var tabs = new TabControl { Style = TabStyle.Documents(), CanReorderTabs = true };
+            foreach (string name in new[] { "MainView", "SettingsView", "RunsView" })
+            {
+                var plot = new Axes2D();
+                plot.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + name.Length % 3));
+                tabs.Items.Add(new TabItem(name, plot) { CanClose = true, ToolTip = "C:\\Projects\\Demo\\Views\\" + name + ".cs" });
+            }
+            ((TabItem)tabs.Items[2]).IsModified = true;
+            ((TabItem)tabs.Items[2]).Description = "Views";
+            tabs.TabClosing += (sender, e) => Console.WriteLine("closing " + ((TabItem)e.Item).Header);
+            tabs.TabMoved += (sender, e) => Console.WriteLine("moved from " + e.OldIndex + " to " + e.NewIndex);
+            figure.Content = tabs;
+
+            Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
+            PixelRect second = tabs.TabRect(tabs.Items[1]);
+            Simulate.Move(figure.Input, new Pixel((second.Left + second.Right) / 2, (second.Top + second.Bottom) / 2));
         }
 
         [Recipe("Floating windows", "FloatingWindow is a window drawn in the figure: its title bar drags it (it stays inside the figure), its buttons collapse it to the title bar and close it, and a press brings it in front. Its controls scroll when they do not fit. Add it with figure.Add(window). Here a tool palette was dragged to the right, and a second window is collapsed.")]
