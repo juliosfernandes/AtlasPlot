@@ -420,7 +420,7 @@ Studio Code: the one shown has a line of the accent on its top, a dot marks a vi
 on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab,
 Ctrl+PageDown and Ctrl+PageUp go through them; a drag puts one at another place; the wheel scrolls them when they do not
 fit; a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
-and the button at the right end Close All and Close Saved. Closing the window asks for each view changed.
+and the thin play at the right end tries the view (F5). Closing the window asks for each view changed.
 
 Under the tabs, the breadcrumbs show the way to the control selected (the view, the panels it is in, the control); a click
 on a part opens the controls of its level, and for the last part those inside it, to go to one.

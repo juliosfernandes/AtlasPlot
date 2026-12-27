@@ -993,10 +993,15 @@ namespace AtlasPlot.Designer.Ui
                 if (e.ClickCount == 2 && owner.NodeActivated != null) owner.NodeActivated(owner, new DesignNodeEventArgs(n));
             }
 
+            private bool overTag;   // the pointer is on the small arrow of the tasks: it takes the accent
+
             private async void OnMoved(object sender, PointerEventArgs e)
             {
                 e.Handled = true;
                 Pixel p = e.GetPosition(null);
+                PixelRect tagNow = owner.TaskArrowRect();
+                bool onTag = tagNow.Width > 0 && p.X >= tagNow.Left && p.X <= tagNow.Right && p.Y >= tagNow.Top && p.Y <= tagNow.Bottom;
+                if (onTag != overTag) { overTag = onTag; Invalidate(); }
                 if (resizing >= 0)
                 {
                     resizeTo = p;
@@ -1426,18 +1431,25 @@ namespace AtlasPlot.Designer.Ui
                         }
                 PixelRect tag = owner.TaskArrowRect();
                 if (tag.Width > 0 && resizing < 0 && placing == null)
-                    using (var back = new SKPaint { Color = accent, IsAntialias = true })
-                    using (var white = new SKPaint { Color = SKColors.White, IsAntialias = true })
+                {
+                    // discreet, as Visual Studio's smart tag: a small square with a thin gray border and a small arrow; the
+                    // accent when the pointer is on it
+                    float cx = (tag.Left + tag.Right) / 2, cy = (tag.Top + tag.Bottom) / 2;
+                    var box = new SKRect(cx - 5.5f, cy - 5.5f, cx + 5.5f, cy + 5.5f);
+                    using (var back = new SKPaint { Color = overTag ? accent : new SKColor(250, 250, 250, 235), IsAntialias = true })
+                    using (var border = new SKPaint { Color = overTag ? accent : new SKColor(140, 140, 140), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 })
+                    using (var ink = new SKPaint { Color = overTag ? SKColors.White : new SKColor(70, 70, 70), IsAntialias = true })
                     using (var path = new SKPath())
                     {
-                        canvas.DrawRoundRect(new SKRect(tag.Left, tag.Top, tag.Right, tag.Bottom), 2, 2, back);
-                        float cx = (tag.Left + tag.Right) / 2, cy = (tag.Top + tag.Bottom) / 2;
-                        path.MoveTo(cx - 2.5f, cy - 4);
-                        path.LineTo(cx + 3.5f, cy);
-                        path.LineTo(cx - 2.5f, cy + 4);
+                        canvas.DrawRect(box, back);
+                        canvas.DrawRect(box, border);
+                        path.MoveTo(cx - 1.5f, cy - 3);
+                        path.LineTo(cx + 2f, cy);
+                        path.LineTo(cx - 1.5f, cy + 3);
                         path.Close();
-                        canvas.DrawPath(path, white);
+                        canvas.DrawPath(path, ink);
                     }
+                }
                 if (divider != null && divider.Grid.Info != null)
                 {
                     NodeInfo gi = divider.Grid.Info;
