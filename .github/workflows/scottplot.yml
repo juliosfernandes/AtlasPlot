@@ -3,8 +3,8 @@ name: scottplot
 # Builds the ScottPlot 5 core for .NET Framework 4.6.1 (ScottPlot is C# 12; VS2017 only compiles C# 7.3), and for
 # netstandard2.0 (the SDK-style projects), against
 # SkiaSharp 2.88.9, the version AtlasPlot uses, tests the binaries from a C# 7.3 / net461 program on x64 and x86
-# and commits them to libs/ScottPlot. Run it by hand (Actions > scottplot > Run workflow) to move to another ScottPlot
-# version, or change tools/scottplot.
+# and commits them to libs/ScottPlot in the branch scottplot-update: main takes changes by pull request only, so open one from
+# it. Run it by hand (Actions > scottplot > Run workflow) to move to another ScottPlot version, or change tools/scottplot.
 
 on:
   workflow_dispatch:
@@ -16,7 +16,6 @@ on:
     branches: [main]
     paths:
       - tools/scottplot/**
-      - .github/workflows/scottplot.yml
 
 env:
   SCOTTPLOT_TAG: ${{ github.event.inputs.scottplot || '5.1.59' }}
@@ -26,7 +25,7 @@ jobs:
   build:
     runs-on: windows-latest
     permissions:
-      contents: write   # commits libs/ScottPlot
+      contents: write   # pushes the branch scottplot-update
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -50,7 +49,7 @@ jobs:
         with:
           name: scottplot-net461
           path: out
-      - name: Commit libs/ScottPlot
+      - name: Commit libs/ScottPlot to the branch scottplot-update
         if: github.ref == 'refs/heads/main'
         shell: bash
         run: |
@@ -60,4 +59,5 @@ jobs:
           git add libs/ScottPlot
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -q -m "libs/ScottPlot: ScottPlot ${SCOTTPLOT_TAG} for net461 and netstandard2.0 (SkiaSharp ${SKIASHARP})"
-          git push -q origin HEAD:main
+          git push -q -f origin HEAD:refs/heads/scottplot-update
+          echo "Open the pull request: https://github.com/${GITHUB_REPOSITORY}/compare/main...scottplot-update" >> "$GITHUB_STEP_SUMMARY"
