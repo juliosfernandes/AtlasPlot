@@ -12,6 +12,19 @@ using Color = ScottPlot.Color;
 namespace AtlasPlot.Designer.Ui
 {
     /// <summary>What the designer asks of the window it is in: files, folders and questions.</summary>
+    /// <summary>A command on the view open that the window of another program may do itself (<see cref="IDesignerWindow.RunDocumentCommand"/>).</summary>
+    public enum DocumentCommand
+    {
+        /// <summary>Undo the last changes.</summary>
+        Undo,
+
+        /// <summary>Do again the changes undone.</summary>
+        Redo,
+
+        /// <summary>Save the view.</summary>
+        Save,
+    }
+
     public interface IDesignerWindow
     {
         /// <summary>
@@ -55,6 +68,14 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>Closes the window.</summary>
         void Exit();
+
+        /// <summary>
+        /// Undo, Redo or Save asked by the ribbon, the palette, a shortcut or the lists of Undo and Redo (with
+        /// <paramref name="count"/> the number of steps; 1 for Save): true when the window did it itself, and the view then
+        /// does nothing; false to have the view do it, as the designer's own window does. <see cref="DesignSession.Undo"/>,
+        /// <see cref="DesignSession.Redo"/> and <see cref="DesignSession.Save"/> act on the view without asking.
+        /// </summary>
+        bool RunDocumentCommand(DocumentCommand command, int count);
     }
 
     /// <summary>
@@ -558,12 +579,12 @@ namespace AtlasPlot.Designer.Ui
                 foreach (MenuItem m in Flatten(MenuOf(selected, false)))
                     commands.Add(new PaletteCommand { Category = "Selection", Name = m.Header, Shortcut = m.InputGesture, Run = m.Invoke });
             // the views open, and a few of the window
-            for (int i = 0; i < documents.Count; i++)
+            for (int i = 0; i < documents.Count && !singleDocument; i++)
             {
                 int index = i;
                 commands.Add(new PaletteCommand { Category = "View", Name = "Go to " + TabName(documents[i].Path), Run = () => ShowView(index) });
             }
-            if (shownDocument >= 0) commands.Add(new PaletteCommand { Category = "View", Name = "Close", Shortcut = "Ctrl+F4", Run = () => CloseView(shownDocument) });
+            if (shownDocument >= 0 && !singleDocument) commands.Add(new PaletteCommand { Category = "View", Name = "Close", Shortcut = "Ctrl+F4", Run = () => CloseView(shownDocument) });
             commands.Add(new PaletteCommand { Category = "View", Name = "Close the windows tried", Shortcut = "Shift+F5", Run = () => session.Host.CloseRunWindows() });
             commands.Add(new PaletteCommand { Category = "View", Name = "Find a control", Shortcut = "Ctrl+F", Run = () => { if (!IsRightPanelVisible) SetRightPanel(true); outlineFilter.Focus(); } });
             return commands;
@@ -643,6 +664,8 @@ namespace AtlasPlot.Designer.Ui
             try { full = Path.GetFullPath(CodeBehind.DesignerPathOf(path)); }
             catch (Exception e) { Say("Not opened: " + LiveTree.Message(e)); return false; }
             int at = documents.FindIndex(d => string.Equals(d.Path, full, StringComparison.OrdinalIgnoreCase));
+            if (singleDocument && at < 0 && documents.Count > 0) { Say("Not opened: this designer shows one view, " + TabName(documents[0].Path)); return false; }
+            CommitEdits();
             try
             {
                 if (at >= 0)
@@ -673,11 +696,23 @@ namespace AtlasPlot.Designer.Ui
             }
         }
 
+        /// <summary>
+        /// Ends the typing in progress, so the view holds it: the text typed over a control on the page is written, and the
+        /// field of the designer that has the keyboard (a cell of the inspector, the name) gives it up, which writes what it
+        /// holds. Done before saving and before showing or closing a view.
+        /// </summary>
+        public void CommitEdits()
+        {
+            canvas.FinishTextEdit(true);
+            Figure f = Figure;
+            if (f != null && IsTyping) f.Input.KeyboardFocus = null;
+        }
+
         /// <summary>Shows the view of tab <paramref name="index"/>, the one shown kept as it is.</summary>
         public void ShowView(int index)
         {
             if (index < 0 || index >= documents.Count || index == shownDocument) return;
-            canvas.FinishTextEdit(true);
+            CommitEdits();
             if (shownDocument >= 0) documents[shownDocument].State = session.SaveState();
             session.RestoreState(documents[index].State);
             documents[index].State = null;
@@ -690,6 +725,7 @@ namespace AtlasPlot.Designer.Ui
         public bool CloseView(int index)
         {
             if (index < 0 || index >= documents.Count) return false;
+            CommitEdits();
             if (index != shownDocument) ShowView(index);
             if (!AskToSaveShown()) return false;
             documents.RemoveAt(index);
@@ -704,6 +740,25 @@ namespace AtlasPlot.Designer.Ui
             UpdateTitle();
             return true;
         }
+
+        /// <summary>
+        /// True when the designer shows one view alone, as inside another program that has tabs of its own: no tabs over
+        /// the page (the play that tries the view and the breadcrumbs stay), no shortcut nor command of the palette that
+        /// goes to another view or closes this one, and <see cref="Open"/> refuses a second view. False by default. It is set
+        /// before a second view is open.
+        /// </summary>
+        public bool SingleDocument
+        {
+            get { return singleDocument; }
+            set
+            {
+                if (value == singleDocument) return;
+                if (value && documents.Count > 1) throw new InvalidOperationException("more than one view is open");
+                singleDocument = value;
+                FillDocumentBar();
+            }
+        }
+        private bool singleDocument;
 
         private readonly TabControl documentTabs = new TabControl { CanReorderTabs = true, Height = 35, Focusable = false };   // the keys stay with the page
         private readonly StripPlay stripPlay = new StripPlay { CornerRadius = 7 };
@@ -816,6 +871,7 @@ namespace AtlasPlot.Designer.Ui
                 if (shownDocument >= 0 && shownDocument < pages.Count) documentTabs.SelectedIndex = shownDocument;
             }
             finally { fillingTabs = false; }
+            documentTabs.IsVisible = !singleDocument;
             documentBar.IsVisible = documents.Count > 0;
         }
 
@@ -1095,7 +1151,7 @@ namespace AtlasPlot.Designer.Ui
             for (int i = 0; i < Math.Min(15, undone.Count); i++)
             {
                 int count = i + 1;
-                undoItem.Items.Add(new MenuItem(undone[i], () => Run(() => session.UndoTimes(count))));
+                undoItem.Items.Add(new MenuItem(undone[i], () => Undo(count)));
             }
             if (undone.Count > 15) undoItem.Items.Add(new MenuItem("… " + (undone.Count - 15) + " more", () => { }) { IsEnabled = false });
             redoItem.Items.Clear();
@@ -1103,7 +1159,7 @@ namespace AtlasPlot.Designer.Ui
             for (int i = 0; i < Math.Min(15, redone.Count); i++)
             {
                 int count = i + 1;
-                redoItem.Items.Add(new MenuItem(redone[i], () => Run(() => session.RedoTimes(count))));
+                redoItem.Items.Add(new MenuItem(redone[i], () => Redo(count)));
             }
         }
 
@@ -1475,8 +1531,20 @@ namespace AtlasPlot.Designer.Ui
             window.OpenView(file);
         }
 
-        /// <summary>Saves the view; false if there is none or it failed.</summary>
+        /// <summary>
+        /// Saves the view, the text being typed included (<see cref="CommitEdits"/>), or has the window save it
+        /// (<see cref="IDesignerWindow.RunDocumentCommand"/>: then true); false if there is no view or it failed.
+        /// </summary>
         public bool Save()
+        {
+            if (session.Doc == null) return false;
+            CommitEdits();
+            if (window.RunDocumentCommand(DocumentCommand.Save, 1)) return true;
+            return SaveHere();
+        }
+
+        // the view saved by the designer itself
+        private bool SaveHere()
         {
             if (session.Doc == null) return false;
             try
@@ -1510,15 +1578,17 @@ namespace AtlasPlot.Designer.Ui
         // the view shown: its changes saved, or not, or the question cancelled (false)
         private bool AskToSaveShown()
         {
+            CommitEdits();
             if (session.Doc == null || !session.IsDirty) return true;
             bool? answer = window.AskSaveChanges(Path.GetFileName(session.FilePath));
             if (answer == null) return false;
-            return answer == false || Save();
+            return answer == false || SaveHere();
         }
 
         /// <summary>
         /// Called a few times a second by the window: a newer build of the project is loaded, and a file changed by another
-        /// program (Visual Studio) is read again when the designer has no changes of its own.
+        /// program (Visual Studio) is read again when the designer has no changes of its own (with
+        /// <see cref="ReloadsChangedFile"/> false, <see cref="FileChanged"/> is raised instead).
         /// </summary>
         public void Poll()
         {
@@ -1539,13 +1609,41 @@ namespace AtlasPlot.Designer.Ui
                 }
                 ProjectInfo project = CurrentProject;
                 if (project != null && project.Stamp != projectStamp) { project.Reload(); FillProject(); }
-                if (session.ChangedOnDisk())
+                if (!ReloadsChangedFile)
+                {
+                    // the window reads it again, or not: told once for each change
+                    string now = session.ChangedOnDisk() ? DiskText() : null;
+                    if (now != null && now != notedDiskText) { notedDiskText = now; if (FileChanged != null) FileChanged(this, EventArgs.Empty); }
+                    else if (now == null) notedDiskText = null;
+                }
+                else if (session.ChangedOnDisk())
                 {
                     if (!session.IsDirty) { session.Reload(); Say("Read again: " + Path.GetFileName(session.FilePath) + " was changed by another program"); }
                     else Say(Path.GetFileName(session.FilePath) + " was changed by another program; saving here will replace that change");
                 }
             }
             catch (Exception e) { Say(LiveTree.Message(e)); }
+        }
+
+        /// <summary>
+        /// True (the default) when <see cref="Poll"/> reads the designer file again after another program changed it and
+        /// the view has no changes of its own; false to leave that to the window, told by <see cref="FileChanged"/>.
+        /// </summary>
+        public bool ReloadsChangedFile { get; set; } = true;
+
+        /// <summary>
+        /// The designer file of the view shown (<see cref="DesignSession.FilePath"/>) was changed by another program: raised
+        /// by <see cref="Poll"/> once for each change, when <see cref="ReloadsChangedFile"/> is false.
+        /// </summary>
+        public event EventHandler FileChanged;
+
+        private string notedDiskText;   // the text on disk FileChanged was raised for
+
+        private string DiskText()
+        {
+            try { return TextFile.Read(session.FilePath); }
+            catch (IOException) { return null; }   // being written: seen at the next poll
+            catch (UnauthorizedAccessException) { return null; }
         }
 
         private void ReloadBuild()
@@ -1573,11 +1671,17 @@ namespace AtlasPlot.Designer.Ui
 
         #region Commands
 
-        /// <summary>Undoes the last change.</summary>
-        public void Undo() { Run(session.Undo); }
+        /// <summary>Undoes the last change (or the window does it: <see cref="IDesignerWindow.RunDocumentCommand"/>).</summary>
+        public void Undo() { if (!window.RunDocumentCommand(DocumentCommand.Undo, 1)) Run(session.Undo); }
 
-        /// <summary>Does again the change undone.</summary>
-        public void Redo() { Run(session.Redo); }
+        /// <summary>Undoes the last <paramref name="count"/> changes (or the window does it).</summary>
+        public void Undo(int count) { if (count > 0 && !window.RunDocumentCommand(DocumentCommand.Undo, count)) Run(() => session.UndoTimes(count)); }
+
+        /// <summary>Does again the change undone (or the window does it: <see cref="IDesignerWindow.RunDocumentCommand"/>).</summary>
+        public void Redo() { if (!window.RunDocumentCommand(DocumentCommand.Redo, 1)) Run(session.Redo); }
+
+        /// <summary>Does again the last <paramref name="count"/> changes undone (or the window does it).</summary>
+        public void Redo(int count) { if (count > 0 && !window.RunDocumentCommand(DocumentCommand.Redo, count)) Run(() => session.RedoTimes(count)); }
 
         /// <summary>Deletes the selected controls.</summary>
         public void DeleteSelected() { Run(() => session.Delete(session.Selection)); }
@@ -1637,10 +1741,16 @@ namespace AtlasPlot.Designer.Ui
         }
 
         /// <summary>
-        /// Does what a shortcut of the designer asks: Ctrl+S, Ctrl+O, Ctrl+N, F5 always; while no field has the keyboard
-        /// (<see cref="IsTyping"/>), Ctrl+Z, Ctrl+Y, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Alt+Up, Alt+Down and Esc. True
-        /// when the key was a shortcut and was taken: the window does nothing more with it. Any window (Windows Forms,
-        /// another toolkit) only turns its keys into <see cref="Key"/> and <see cref="KeyModifiers"/> and calls this.
+        /// Does what a shortcut of the designer asks. Whatever has the keyboard: Ctrl+Shift+P and F1 (the palette of
+        /// commands), Ctrl+S (save, the text being typed included), Ctrl+O, Ctrl+N, F5 (try the view in a window), Shift+F5
+        /// (close those windows), F2 and Shift+F2 (type the text or the name of the control selected), Ctrl+F (find a
+        /// control), and for the tabs of the views Ctrl+W and Ctrl+F4 (close), Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageDown and
+        /// Ctrl+PageUp (another view), none of these six with <see cref="SingleDocument"/>. While no field has the keyboard
+        /// (<see cref="IsTyping"/>): Ctrl+Z, Ctrl+Y, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Tab, Shift+Tab, Enter, the
+        /// arrows in a canvas, Alt+Up, Alt+Down and Esc. Undo, Redo and Save go through
+        /// <see cref="IDesignerWindow.RunDocumentCommand"/>. True when the key was a shortcut and was taken: the window
+        /// does nothing more with it. Any window (Windows Forms, another toolkit) only turns its keys into
+        /// <see cref="Key"/> and <see cref="KeyModifiers"/> and calls this.
         /// </summary>
         public bool HandleShortcut(Key key, KeyModifiers modifiers)
         {
@@ -1668,10 +1778,11 @@ namespace AtlasPlot.Designer.Ui
             if (modifiers == KeyModifiers.Shift && key.Name == "F5") { session.Host.CloseRunWindows(); Say("The windows of the views tried are closed"); return true; }
             // the tabs of the views, as an editor of code has them: Ctrl+F4 or Ctrl+W closes the one shown, Ctrl+Tab and
             // Ctrl+PageDown show the next, Ctrl+Shift+Tab and Ctrl+PageUp the one before
-            if (ctrl && (key.Name == "F4" || letter('W')) && shownDocument >= 0) { CloseView(shownDocument); return true; }
+            // with one view alone (SingleDocument) these keys are not the designer's: the window may use them
+            if (ctrl && (key.Name == "F4" || letter('W')) && shownDocument >= 0 && !singleDocument) { CloseView(shownDocument); return true; }
             bool ctrlShift = modifiers == (KeyModifiers.Control | KeyModifiers.Shift);
             bool pageDown = key.Name == "PageDown" || key.Name == "Next", pageUp = key.Name == "PageUp" || key.Name == "Prior";   // WinForms names them Next and Prior
-            if (documents.Count > 1 && shownDocument >= 0 && ((ctrl && (key.Name == "Tab" || pageDown || pageUp)) || (ctrlShift && key.Name == "Tab")))
+            if (!singleDocument && documents.Count > 1 && shownDocument >= 0 && ((ctrl && (key.Name == "Tab" || pageDown || pageUp)) || (ctrlShift && key.Name == "Tab")))
             {
                 int step = (ctrl && pageUp) || ctrlShift ? -1 : 1;
                 ShowView((shownDocument + step + documents.Count) % documents.Count);
@@ -2097,7 +2208,7 @@ namespace AtlasPlot.Designer.Ui
             if (session.Doc != null)
             {
                 if (views.SelectedIndex == 1) text = DesignerFile.Write(session.Doc);
-                else if (session.Behind != null) text = session.Behind.Exists ? File.ReadAllText(session.Behind.Path) : "// " + Path.GetFileName(session.Behind.Path) + " does not exist yet: it is made with the first handler";
+                else if (session.Behind != null) text = session.Behind.Exists ? TextFile.Read(session.Behind.Path) : "// " + Path.GetFileName(session.Behind.Path) + " does not exist yet: it is made with the first handler";
             }
             text = text.Replace("\r\n", "\n");
             if (code.Text != text) code.Text = text;

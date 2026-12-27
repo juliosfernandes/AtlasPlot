@@ -62,6 +62,7 @@ namespace AtlasPlot.Designer.SelfTest
             public bool? AskSaveChanges(string file) { AskedToSave++; return null; }
             public void SetTitle(string title) { }
             public void Exit() { }
+            public bool RunDocumentCommand(DocumentCommand command, int count) { return false; }
         }
 
         private static void OpenThroughTheWindow(string folder)

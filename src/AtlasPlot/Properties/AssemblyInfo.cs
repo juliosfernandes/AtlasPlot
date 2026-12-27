@@ -17,3 +17,4 @@ using System.Runtime.InteropServices;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.WinForms")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Native")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Avalonia")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AtlasPlot.Designer")]

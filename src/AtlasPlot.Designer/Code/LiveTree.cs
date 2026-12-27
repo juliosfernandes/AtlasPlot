@@ -107,7 +107,7 @@ namespace AtlasPlot.Designer.Code
             }
             try
             {
-                DesignDocument inner = DesignerFile.Read(File.ReadAllText(view.DesignerPath));
+                DesignDocument inner = DesignerFile.Read(TextFile.Read(view.DesignerPath));
                 var tree = new LiveTree(inner, project, new List<string>(outer) { key }, views, used);
                 tree.Build();
                 n.Live = inner.View.Live;

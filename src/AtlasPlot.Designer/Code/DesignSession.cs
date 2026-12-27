@@ -203,7 +203,7 @@ namespace AtlasPlot.Designer.Code
         public void Open(string path)
         {
             path = Path.GetFullPath(CodeBehind.DesignerPathOf(path));
-            string text = File.ReadAllText(path);
+            string text = TextFile.Read(path);   // in its own encoding: Windows-1252 too
             FilePath = path;
             Project = Guarded(ProjectInfo.Find(path));
             Behind = Guarded(new CodeBehind(path));
@@ -298,12 +298,36 @@ namespace AtlasPlot.Designer.Code
             Status = "Saved " + Path.GetFileName(FilePath);
         }
 
+        /// <summary>
+        /// Puts <paramref name="text"/> (the code of a designer file, a copy kept of changes not saved, say) in place of the
+        /// view open: the undo and the redo are emptied, and the view is changed (<see cref="IsDirty"/>) when the text is
+        /// not what the file open holds. When the text cannot be read nothing changes and the exception goes on.
+        /// </summary>
+        public void Restore(string text)
+        {
+            if (FilePath == null) throw new InvalidOperationException("no view is open");
+            if (text == null) throw new ArgumentNullException("text");
+            DesignDocument doc = DesignerFile.Read(text);   // first: when it fails, the view open stays as it is
+            string field = Selected != null ? Selected.Field : null;
+            Doc = doc;
+            undo.Clear();
+            redo.Clear();
+            selected = null;
+            others.Clear();
+            IsDirty = DesignerFile.Write(Doc) != cleanText;
+            Status = "Restored " + Path.GetFileName(FilePath);
+            Rebuild();
+            DesignNode again = field == null ? null : field == "this" ? Doc.View : Doc.Find(field);
+            if (again != null) Selected = again;
+            else if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
         /// <summary>True when the file on disk is not what the designer read or wrote last.</summary>
         public bool ChangedOnDisk()
         {
             if (FilePath == null || !File.Exists(FilePath)) return false;
             string now;
-            try { now = File.ReadAllText(FilePath); }
+            try { now = TextFile.Read(FilePath); }
             catch (IOException) { return false; }   // being written
             return now.Replace("\r\n", "\n") != (SavedText ?? "").Replace("\r\n", "\n");
         }
