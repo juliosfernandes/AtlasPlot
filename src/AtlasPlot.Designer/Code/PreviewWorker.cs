@@ -121,6 +121,7 @@ namespace AtlasPlot.Designer.Code
                 figure.Content = doc.View.Live as FigureElement;
                 // the groups with nothing in them yet are shown, to drop items in
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
+                sampled.Clear();
                 foreach (DesignNode n in doc.Nodes) SampleData(n.Live);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
@@ -303,7 +304,10 @@ namespace AtlasPlot.Designer.Code
         }
 
         // axes with nothing in them show data made up for the page (never written in the file): what the plot will look like
-        private static void SampleData(object live)
+        // the controls given samples to be seen: their items are not theirs
+        private readonly HashSet<object> sampled = new HashSet<object>();
+
+        private void SampleData(object live)
         {
             try
             {
@@ -324,14 +328,26 @@ namespace AtlasPlot.Designer.Code
                     for (int i = 0; i < g.Length; i++) for (int j = 0; j < g.Length; j++) zs[i, j] = Math.Sin(g[i]) * Math.Cos(g[j]);
                     axes3.Plot.Add.Surface(g, g, zs);
                     axes3.AutoScale();
+                    return;
                 }
+                // a list of choices with none yet would be drawn as nothing at all: two to see it, select it and drop by it
+                var segments = live as SegmentedControl;
+                if (segments != null && segments.Items.Count == 0) { segments.Items.AddRange(new[] { "Sample 1", "Sample 2" }); segments.Invalidate(); sampled.Add(live); return; }
+                var chips = live as ChipGroup;
+                if (chips != null && chips.Chips.Count == 0) { chips.Chips.Add(new Chip("Sample 1", true)); chips.Chips.Add(new Chip("Sample 2")); chips.Invalidate(); sampled.Add(live); }
             }
             catch (Exception) { }   // no sample: the axes as they are
         }
 
-        // a part of a tab selected (the tab, a group, an item), or a page of a TabControl, or what is in it: that tab is shown
+        // a part of a tab selected (the tab, a group, an item), or a page of a TabControl, or what is in it: that tab is shown;
+        // an Expander selected, or what is in it, is shown open (on the page only: the file keeps its IsExpanded)
         private void ShowTabOf(string selected)
         {
+            for (DesignNode e = selected != null && selected != "this" ? doc.Find(selected) : null; e != null; e = e.Parent)
+            {
+                var expander = e.Live as Expander;
+                if (expander != null) expander.IsExpanded = true;
+            }
             DesignNode n = selected != null && selected != "this" ? doc.Find(selected) : null;
             for (; n != null; n = n.Parent)
             {
@@ -479,6 +495,7 @@ namespace AtlasPlot.Designer.Code
             }
             result.Properties = props.ToArray();
             result.Items = ItemsOf(n.Live, names);
+            if (result.Items != null && sampled.Contains(n.Live)) { result.Items.Texts = new string[0]; result.Items.Values = new string[0][]; }
 
             TypeResolver behind = new CodeBehind(designerPath ?? "View.Designer.cs").Resolver(doc.Namespace);
             result.Events = DesignTypes.Events(t).Where(DesignTypes.IsBrowsable).Select(ev =>

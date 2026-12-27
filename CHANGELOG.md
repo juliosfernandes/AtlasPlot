@@ -108,6 +108,14 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- A `TextBox` changed by the program while a box of the system edits it (the next row of a list put in it) shows the change:
+  `TextEditSession.FieldChanged`, which the controls of Windows Forms, Avalonia, Blazor and the native window handle.
+- `ColorRangeBar()` with no arguments: Viridis from 0 to 1, so the designer's toolbox has it.
+- In a `Dialog`, Enter in a `TextBox` presses the default button only when nothing handles its `Submitted`: a field that does
+  something with Enter (a row typed in a list) keeps it.
+- The designer: a `GroupBox`, an `Expander`, a `ScrollViewer` and a page of a `TabControl` take several controls, stacked
+  (`Children.Add`; one alone is their `Content`, which fills them); in **Edit items…** and **Edit columns…** Enter adds the
+  next one.
 - Enter in a `TextBox` of a `Dialog` presses its default button (the first), after `Submitted`, as it does when no field has
   the keyboard; in Windows Forms, where a box of Windows takes the typing, Enter did nothing in a dialog.
 - The designer: with a project open, Ctrl+N asks for the view's name and template in its own dialog; F2 and Shift+F2 work

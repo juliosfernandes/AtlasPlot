@@ -67,6 +67,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the descriptions of the properties from their comments", XmlDescriptions);
             Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
             Test("the rows of a tree typed", () => TreeRows(Path.Combine(root, "tree-rows")));
+            Test("several controls in a GroupBox", () => StackedChildren(Path.Combine(root, "stacked")));
             Test("the pages of a TabControl", () => TabPages(Path.Combine(root, "tab-pages")));
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
@@ -1674,6 +1675,47 @@ namespace Demo
             Check(s.Last.Node(button.Field) != null && s.Last.Node(button.Field).Shown, "what it holds is seen on its page");
             s.Selected = s.Doc.Find(first.Field);
             Check(!s.Last.Node(button.Field).Shown, "and not while another page is shown");
+        }
+
+        private void StackedChildren(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "BoxView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class BoxView
+    {
+        private GroupBox box;
+        private Button one;
+
+        private void InitializeComponent()
+        {
+            this.box = new GroupBox();
+            this.one = new Button();
+
+            // box
+            this.box.Content = this.one;
+
+            // BoxView
+            this.Content = this.box;
+        }
+    }
+}");
+            var s = new DesignSession();
+            s.Open(file);
+            s.Rebuild();
+            if (s.Last.Error != null && !WithNativeSkia) { Check(true, "no native Skia here: the GroupBox is not tried"); return; }
+            DesignNode box = s.Doc.Find("box");
+            Check(DesignTypes.Accepts(box, "Element", 1), "a GroupBox holding one control takes another");
+            DesignNode two = s.Insert(typeof(AtlasPlot.Controls.CheckBox), box);
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this.box.Children.Add(this.one);") && written.Contains("this.box.Children.Add(this." + two.Field + ");") && !written.Contains("this.box.Content ="), "two controls: stacked, as its Children: " + written);
+            Check(s.Last.Node(two.Field) != null && s.Last.Node(two.Field).Shown && s.Last.Node("one").Shown && s.Last.Node(two.Field).Top >= s.Last.Node("one").Bottom - 1, "one under the other");
+            s.Undo();
+            Check(DesignerFile.Write(s.Doc).Contains("this.box.Content = this.one;"), "one again: its Content, which fills it");
         }
 
         private void TreeRows(string folder)

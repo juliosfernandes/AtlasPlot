@@ -248,6 +248,8 @@ namespace AtlasPlot.Designer.Code
             if (n.Children.Count == 0 || n.Type == null || !n.Type.IsInstanceOfType(n.Live)) return;
             string slot = DesignTypes.SlotOf(n.Type);
             var container = n.Live as ContainerElement;
+            // one child of a GroupBox, a ScrollViewer, a page: its Content, which fills it; several, stacked
+            if (slot == "Stack") slot = n.Children.Count == 1 ? "Content" : "Children";
             foreach (DesignNode c in n.Children)
             {
                 object part = c.Live;

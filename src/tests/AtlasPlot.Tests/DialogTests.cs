@@ -25,12 +25,21 @@ namespace AtlasPlot.Tests
         {
             var figure = new Figure();
             Dialog dialog = WithBox(figure, out TextBox box);
-            bool submitted = false;
-            box.Submitted += (s, e) => submitted = true;
             figure.Input.Process(new KeyDown(Key.Enter));
-            Assert.True(submitted);
             Assert.False(dialog.IsOpen);
             Assert.Equal("OK", dialog.Result);
+        }
+
+        [Fact]
+        public void A_field_that_handles_Enter_keeps_the_dialog_open()
+        {
+            var figure = new Figure();
+            Dialog dialog = WithBox(figure, out TextBox box);
+            int submitted = 0;
+            box.Submitted += (s, e) => submitted++;
+            figure.Input.Process(new KeyDown(Key.Enter));
+            Assert.Equal(1, submitted);
+            Assert.True(dialog.IsOpen);
         }
 
         [Fact]

@@ -43,7 +43,11 @@ namespace AtlasPlot.Designer.Code
             "Focusable", "LastRect", "DesiredSize", "IsFocused", "HasOwnDataContext",
         };
 
-        /// <summary>How a node of <paramref name="type"/> holds its children: "Children", "Child", "Content", or null for none.</summary>
+        /// <summary>
+        /// How a node of <paramref name="type"/> holds its children: "Children", "Child", "Stack" (a GroupBox, an Expander, a
+        /// ScrollViewer, a page of a TabControl: one child is its Content, which fills it; several are its Children, stacked),
+        /// a list of parts ("Tabs", "Groups", "Items"), or null for none.
+        /// </summary>
         public static string SlotOf(Type type)
         {
             if (type == null) return null;
@@ -56,14 +60,25 @@ namespace AtlasPlot.Designer.Code
                 || typeof(TabControl).IsAssignableFrom(type)) return "Children";
             if (typeof(UserControl).IsAssignableFrom(type)) return null;   // a control of the project builds what it holds
             if (typeof(Border).IsAssignableFrom(type)) return "Child";
-            if (typeof(StackContainer).IsAssignableFrom(type)) return "Content";
+            if (typeof(StackContainer).IsAssignableFrom(type)) return "Stack";
             return null;
         }
 
-        /// <summary>True for a slot that holds a list (Children, Tabs, Groups, Items), written <c>this.a.Items.Add(this.b)</c>.</summary>
+        /// <summary>True for a slot that holds a list (Children, Stack, Tabs, Groups, Items), written <c>this.a.Items.Add(this.b)</c>.</summary>
         public static bool IsCollection(string slot)
         {
-            return slot == "Children" || slot == "Tabs" || slot == "Groups" || slot == "Items";
+            return slot == "Children" || slot == "Stack" || slot == "Tabs" || slot == "Groups" || slot == "Items";
+        }
+
+        /// <summary>
+        /// The statements that put the children in a node holding them in <paramref name="slot"/>: <c>this.a.Children.Add(this.b)</c>,
+        /// <c>this.a.Child = this.b</c>; in a Stack, <c>this.a.Content = this.b</c> for one child, else <c>this.a.Children.Add</c> for each.
+        /// </summary>
+        public static IEnumerable<string> ChildStatements(string field, string slot, IList<string> children)
+        {
+            if (slot == "Stack") slot = children.Count == 1 ? "Content" : "Children";
+            foreach (string c in children)
+                yield return IsCollection(slot) || slot == null ? "this." + field + "." + (slot ?? "Children") + ".Add(this." + c + ");" : "this." + field + "." + slot + " = this." + c + ";";
         }
 
         /// <summary>True if a node holding children in <paramref name="slot"/> can take one more, having <paramref name="count"/>.</summary>

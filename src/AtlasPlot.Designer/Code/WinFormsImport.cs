@@ -180,7 +180,7 @@ namespace AtlasPlot.Designer.Code
                 {
                     case "Grid": case "StackPanel": case "DockPanel": case "Canvas": return "Children";
                     case "Border": return "Child";
-                    case "GroupBox": case "ScrollViewer": case "Expander": return "Content";
+                    case "GroupBox": case "ScrollViewer": case "Expander": return "Stack";
                     case "Menu": case "MenuItem": return "Items";
                     default: return null;
                 }

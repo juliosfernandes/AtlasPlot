@@ -40,7 +40,7 @@ namespace AtlasPlot.Designer.SelfTest
 
         private static string reportPath;
 
-        public static int Run(string report, string shotsFolder, string project)
+        public static int Run(string report, string shotsFolder, string project, string scenario = null)
         {
             reportPath = report;
             shots = shotsFolder;
@@ -53,7 +53,7 @@ namespace AtlasPlot.Designer.SelfTest
                 Application.DoEvents();
                 view = form.View;
                 figure = form.FigureControl.Figure;
-                Scenario(project);
+                if (scenario == "tour") Tour(project); else Scenario(project);
             }
             catch (Exception e) { Lines.Add("CRASH  " + e); problems++; }
             Lines.Add("");
@@ -870,6 +870,200 @@ namespace AtlasPlot.Designer.SelfTest
             }
             return null;
         }
+
+        #region A tour of the controls
+
+        // the middle of a cell of a grid, on the canvas
+        private static Pixel CellMiddle(DesignNode grid, int row, int column)
+        {
+            NodeInfo i = Node(grid.Field).Info;
+            if (i == null || i.GridColumns == null || i.GridRows == null || i.GridColumns.Length < 2 * column + 2 || i.GridRows.Length < 2 * row + 2) { Problem("no cell " + row + "," + column + " in " + grid.Field); return Center(On(grid)); }
+            PixelRect cell = view.Canvas.ToCanvas(new PixelRect(i.GridColumns[2 * column], i.GridColumns[2 * column + 1], i.GridRows[2 * row + 1], i.GridRows[2 * row]));
+            return Center(cell);
+        }
+
+        // what a person finds out about a control just placed: where it went, F2, its tasks, how many properties
+        private static void LookAt(DesignNode n, string expectedParent)
+        {
+            n = Node(n.Field);
+            if (n == null) return;
+            if (!SelectInOutline(n)) return;
+            string parent = n.Parent != null ? n.Parent.Field : "?";
+            Press(new AtlasPlot.Interactivity.Key("F2"));
+            bool text = view.Canvas.TextEditNode != null;
+            if (text)
+            {
+                // typed and kept: what a person sees
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Type("Tour " + TypeOf(n));
+                Press(AtlasPlot.Interactivity.Key.Enter);
+                string caption = S.CaptionOf(Node(n.Field));
+                string code = caption != null ? Node(n.Field).Get(caption) : null;
+                if (code == null || code.IndexOf("Tour", StringComparison.Ordinal) < 0) Problem("F2 on " + n.Field + " opened its text, but what was typed did not stay (" + caption + " = " + (code ?? "nothing") + ")");
+            }
+            else if (view.IsTyping) Note("F2 on " + n.Field + ": no text, its name to type (Shift+F2 does that)");
+            SelectInOutline(Node(n.Field));
+            string tasks = "";
+            PixelRect arrow = view.Canvas.TaskArrowRect();
+            if (arrow.Width > 0)
+            {
+                Click(Center(arrow));
+                ContextMenu menu = view.OpenMenu;
+                if (menu != null) { tasks = string.Join(", ", menu.Items.Where(i => i.Header != null && !i.IsSeparator && !i.Header.StartsWith("Select ", StringComparison.Ordinal) && i.Header != "Lock" && i.Header != "Delete").Select(i => i.Header)); menu.Close(); Layout(); }
+            }
+            int properties = view.Inspector.Properties != null ? view.Inspector.Properties.Count() : 0;
+            Note(TypeOf(n) + " " + n.Field + ": in " + parent + (expectedParent != null && parent != expectedParent ? " (meant for " + expectedParent + ")" : "") + " | F2 " + (text ? "edits its text" : "nothing to edit") + " | tasks: " + (tasks.Length > 0 ? tasks : "-") + " | " + properties + " properties");
+            if (expectedParent != null && parent != expectedParent) Problem(TypeOf(n) + " dropped into " + expectedParent + " went into " + parent);
+            foreach (string pr in Node(n.Field).Problems) Note("  its problem: " + pr);
+        }
+
+        // controls dropped one after the other into a container, near its bottom edge inside (after what it holds)
+        private static void Fill(DesignNode container, params string[] types)
+        {
+            foreach (string t in types)
+            {
+                PixelRect r = On(Node(container.Field));
+                if (r.Width <= 0) { Problem(container.Field + " is not on the page"); return; }
+                DesignNode made = Place(t, new Pixel((r.Left + r.Right) / 2, r.Bottom - Math.Min(12, r.Height / 4)));
+                if (made != null) LookAt(made, container.Field);
+            }
+        }
+
+        private static void Tour(string project)
+        {
+            DesignNode root = null;
+            Step("open the project and make a view TourView (Ctrl+N, Enter)", () =>
+            {
+                view.OpenProject(project);
+                Layout();
+                Press(AtlasPlot.Interactivity.Key.Character('N'), KeyModifiers.Control);
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Type("TourView");
+                Press(AtlasPlot.Interactivity.Key.Enter);
+                if (S.Doc == null || S.Doc.ClassName != "TourView") { Problem("no TourView open"); return; }
+                var rib = Field<Ribbon>(view, "ribbon");
+                Click(Center(rib.PartRect(rib.Tabs.First(t => t.Header == "Page"))));
+                foreach (var pair in new[] { Tuple.Create("widthBox", "1400"), Tuple.Create("heightBox", "860") })
+                {
+                    var box = Field<NumericUpDown>(view, pair.Item1);
+                    Click(Center(box.LastRect));
+                    Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                    Type(pair.Item2);
+                    Press(AtlasPlot.Interactivity.Key.Enter);
+                }
+                Click(Center(rib.PartRect(rib.Tabs.First(t => t.Header == "Home"))));
+                root = S.Doc.Root;
+            });
+            if (root == null) return;
+
+            Step("the grid: three columns and two rows typed in the inspector", () =>
+            {
+                SelectInOutline(Node(root.Field));
+                Property("ColumnDefinitions", "*,*,*");
+                Property("RowDefinitions", "*,*");
+                Property("ColumnSpacing", "10");
+                Property("RowSpacing", "10");
+                Property("Margin", "10");
+            });
+
+            var containers = new List<Tuple<string, int, int, string[]>>
+            {
+                Tuple.Create("GroupBox", 0, 0, new[] { "Button", "ToggleSwitch", "CheckBox", "RadioButton", "Slider", "NumericUpDown" }),
+                Tuple.Create("Expander", 0, 1, new[] { "ComboBox", "AutoCompleteBox", "CalendarDatePicker", "ColorPicker" }),
+                Tuple.Create("ScrollViewer", 0, 2, new[] { "TextBox", "TextArea", "ProgressBar", "Knob", "Gauge" }),
+                Tuple.Create("Border", 1, 0, new[] { "Axes2D" }),
+                Tuple.Create("StackPanel", 1, 2, new[] { "SegmentedControl", "ChipGroup", "RangeSlider", "ColorRangeBar", "ListBox" }),
+            };
+            foreach (var c in containers)
+            {
+                var spec = c;
+                Step("a " + spec.Item1 + " in the cell " + spec.Item2 + "," + spec.Item3 + ", then " + string.Join(", ", spec.Item4) + " dropped into it", () =>
+                {
+                    DesignNode box = Place(spec.Item1, CellMiddle(root, spec.Item2, spec.Item3));
+                    if (box == null) return;
+                    LookAt(box, root.Field);
+                    if (Grid(box) != spec.Item3) Problem(spec.Item1 + " landed in column " + Grid(box));
+                    Fill(box, spec.Item4);
+                    Shot("tour-" + spec.Item1.ToLowerInvariant() + ".png");
+                });
+            }
+
+            Step("a TabControl in the cell 1,1: a 3D plot on its first page, a grid of data on its second", () =>
+            {
+                DesignNode tabs = Place("TabControl", CellMiddle(root, 1, 1));
+                if (tabs == null) return;
+                LookAt(tabs, root.Field);
+                tabs = Node(tabs.Field);
+                for (int k = 0; k < 2 && k < tabs.Children.Count; k++)
+                {
+                    DesignNode page = Node(tabs.Children[k].Field);
+                    PixelRect tab = On(page);
+                    Click(new Pixel(tab.Left + 6, tab.Top + 6));
+                    DesignNode made = Place(k == 0 ? "Axes3D" : "DataGrid", Center(On(Node(page.Field))));
+                    if (made != null) LookAt(made, page.Field);
+                }
+                Shot("tour-tabs.png");
+            });
+
+            Step("the items of the ListBox: Edit items…, three rows added and typed, OK", () =>
+            {
+                DesignNode list = Last("ListBox");
+                if (list == null || !SelectInOutline(list)) return;
+                if (!Task("Edit items…")) return;
+                Dialog d = figure.Elements.OfType<Dialog>().LastOrDefault();
+                if (d == null) { Problem("Edit items opened no dialog"); return; }
+                var add = FindButton(d, "Add");
+                Note("the editor of items: \"" + d.Title + "\", buttons " + string.Join(", ", d.Buttons) + (add == null ? "; no button Add found by its text" : ""));
+                // Add once, then the rows typed one after the other, Enter between them: as a list is written
+                if (add != null)
+                {
+                    Click(Center(add.LastRect));
+                    Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                    string[] rows = { "North", "South", "East" };
+                    for (int k = 0; k < rows.Length; k++)
+                    {
+                        Type(rows[k]);
+                        if (k < rows.Length - 1) Press(AtlasPlot.Interactivity.Key.Enter);
+                    }
+                }
+                if (!d.IsOpen) Problem("Enter closed the editor of items");
+                else ClickDialogButton(d, "OK");
+                List<string> written = Node(list.Field).Extra.Where(x => x.Contains(".Items.Add(")).ToList();
+                Note("the ListBox is written with " + string.Join(" | ", written));
+                ItemsDescription items = written.Count >= 3 ? new ItemsDescription { Texts = written.ToArray() } : null;
+                if (items == null || items.Texts.Length < 3) Problem("the rows typed did not stay in the ListBox");
+            });
+
+            Step("the columns of the DataGrid: Edit columns…, two added, OK", () =>
+            {
+                DesignNode grid = Last("DataGrid");
+                if (grid == null || !SelectInOutline(grid)) return;
+                if (!Task("Edit columns…")) return;
+                Dialog d = figure.Elements.OfType<Dialog>().LastOrDefault();
+                if (d == null) { Problem("Edit columns opened no dialog"); return; }
+                var add = FindButton(d, "Add");
+                if (add == null) { Problem("no button Add in \"" + d.Title + "\""); ClickDialogButton(d, "Cancel"); return; }
+                Click(Center(add.LastRect));
+                Click(Center(add.LastRect));
+                ClickDialogButton(d, "OK");
+                Note("the DataGrid has " + S.ColumnsOf(Node(grid.Field)).Count + " columns");
+                if (S.ColumnsOf(Node(grid.Field)).Count < 2) Problem("the columns added did not stay");
+            });
+
+            Step("save, the problems the designer finds, try it (F5)", () =>
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('S'), KeyModifiers.Control);
+                Note(S.Doc.Nodes.Count() + " controls; " + S.FindProblems().Count + " problems found by the designer");
+                foreach (var pr in S.FindProblems().Take(10)) Note("problem: " + pr.Text);
+                Shot("tour-done.png");
+                Press(new AtlasPlot.Interactivity.Key("F5"));
+                Application.DoEvents();
+                if (S.Host.RunWindows == 0) Problem("no window: " + S.Status);
+                else S.Host.SaveRunWindow(Path.Combine(shots, "tour-run.png"));
+            });
+        }
+
+        #endregion
     }
 }
 #endif
