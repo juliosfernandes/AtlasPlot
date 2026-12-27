@@ -1351,7 +1351,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
                 string slot = n.Slot;
-                bool isPanel = slot == "Children" || slot == "Child" || slot == "Content";
+                bool isPanel = slot == "Children" || slot == "Child" || slot == "Content" || slot == "Stack";
                 if (isPanel)
                 {
                     var change = panels.Where(t => t.Name != n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1))

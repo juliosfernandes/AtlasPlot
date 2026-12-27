@@ -64,8 +64,26 @@ namespace AtlasPlot.Controls
         public void SetText(string text)
         {
             if (!IsActive) return;
-            lock (host.Sync) Field.Text = text;
+            applying = true;
+            try { lock (host.Sync) Field.Text = text; }
+            finally { applying = false; }
             host.RequestRedraw();
+        }
+
+        private bool applying;   // the field takes what the box typed: nothing to tell the box
+
+        /// <summary>
+        /// Raised when the program changed the field's text or selection while the native box edits it (a list that puts the
+        /// next row in the field, say): the box takes <see cref="Text"/>, <see cref="SelectionStart"/> and <see cref="SelectionLength"/>
+        /// again. It may come on any thread, the lock of the figure held: the box is changed on its own thread later.
+        /// </summary>
+        public event EventHandler FieldChanged;
+
+        internal void OnFieldChanged()
+        {
+            if (!IsActive || applying) return;
+            EventHandler handler = FieldChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
         }
 
         /// <summary>Enter was pressed in the native box: the field raises Submitted.</summary>

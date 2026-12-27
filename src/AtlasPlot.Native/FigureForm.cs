@@ -872,6 +872,8 @@ namespace AtlasPlot.Native
                 return;
             }
             session.Ended += (s, e) => NativeApplication.BeginInvoke(() => { if (editor != null && editor.Session == session) EndEdit(); });
+            // the program changed the field (the next row of a list): the box shows it
+            session.FieldChanged += (s, e) => NativeApplication.BeginInvoke(() => { if (editor != null && editor.Session == session) editor.ShowField(); });
         }
 
         private void EndEdit()

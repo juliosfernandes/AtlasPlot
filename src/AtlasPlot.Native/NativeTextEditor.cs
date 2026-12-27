@@ -65,6 +65,15 @@ namespace AtlasPlot.Native
 
         public TextEditSession Session { get { return session; } }
 
+        /// <summary>The field's text and selection, changed by the program, shown in the box.</summary>
+        public void ShowField()
+        {
+            string text = session.Text ?? "";
+            Win32.SetWindowText(hwnd, text);
+            int start = Math.Min(session.SelectionStart, text.Length);
+            Win32.SendMessage(hwnd, EM_SETSEL, new IntPtr(start), new IntPtr(start + session.SelectionLength));
+        }
+
         /// <summary>Over the field's text, as high as the font needs, as the figure lays the field out now.</summary>
         public void Place()
         {

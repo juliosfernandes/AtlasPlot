@@ -56,6 +56,8 @@ namespace AtlasPlot.Designer.Ui
                 if (column != null) column.Header = Selected.Text;
                 list.Invalidate();
             };
+            // Enter: the next one after it, to be typed at once, as a list is written line by line (the dialog stays open)
+            text.Submitted += (s, e) => { if (kind != ListEditorKind.GridLengths) Add(); };
             sizeKind.SelectionChanged += (s, e) => SizeChanged();
             sizeValue.ValueChanged += (s, e) => SizeChanged();
         }

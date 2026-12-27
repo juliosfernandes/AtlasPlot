@@ -395,7 +395,9 @@ event, the form's own events and title.
 ## Plots
 
 `Axes2D` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
-curves, a surface), so the view looks as it will; nothing of it is written in the file. The tasks of axes give them a
+curves, a surface), so the view looks as it will; nothing of it is written in the file. A `SegmentedControl` or a `ChipGroup` with no items shows two
+samples, so that it can be seen (its items stay empty), and an `Expander` selected, or a control in it, is shown open (the
+file keeps its `IsExpanded`). The tasks of axes give them a
 **Title**, an **X label** and a **Y label** typed on the page, **Log scale X** and **Log scale Y**, and a **Legend**,
 written as calls on their plot:
 
@@ -506,6 +508,9 @@ the lines of the columns of other lists, of grids and to the edges of controls (
 In a list of columns, **Edit items…** edits rows: the text of the first column and a box for the value of each other
 column, written as `Items.Add(new ListBoxItem("Run 1", "1200"))`.
 
+In **Edit items…** and **Edit columns…**, Enter in the box of the text adds the next one after it, ready to be typed: a list
+is written a line after the other, and OK closes it.
+
 In a tree, **Edit items…** edits its rows as text: one row a line, two spaces at its start for a row under the one above
 (a Tab is two spaces). OK writes a statement for each row of the tree itself, with the rows under it:
 `Items.Add(new TreeViewItem("North") { Items = { new TreeViewItem("Wind") } })`.
@@ -515,6 +520,9 @@ What a task adds is selected, so F2 names it at once; to add another, select its
 **Events** in the tasks lists the control's usual events (Click, ValueChanged, TextChanged, SelectionChanged, Sorting...),
 those already handled checked first: one writes its handler in the code-behind, or goes to it; **All events…** opens the
 tab Events of the inspector.
+
+A `GroupBox`, an `Expander`, a `ScrollViewer` and a page of a `TabControl` hold one control as their `Content`, which fills
+them, and several stacked (`Children.Add`, one under the other): the file says which, from how many there are.
 
 **Add title bar** puts a `TitleBar` showing the view's name at the top: first in the root when it is a DockPanel
 (docked at the top), else in a new DockPanel that takes the root below it, in one step of undo. In a window, the bar

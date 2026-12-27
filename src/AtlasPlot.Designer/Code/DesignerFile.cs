@@ -290,8 +290,7 @@ namespace AtlasPlot.Designer.Code
                 lines.AddRange(after);
                 foreach (DesignAttached a in n.Attached) lines.Add(a.Owner + ".Set" + a.Name + "(this." + n.Field + ", " + a.Code + ");");
                 string slot = n.Slot ?? DesignTypes.SlotOf(n.Type);
-                foreach (DesignNode c in n.Children)
-                    lines.Add(DesignTypes.IsCollection(slot) || slot == null ? "this." + n.Field + "." + (slot ?? "Children") + ".Add(this." + c.Field + ");" : "this." + n.Field + "." + slot + " = this." + c.Field + ";");
+                lines.AddRange(DesignTypes.ChildStatements(n.Field, slot, n.Children.Select(c => c.Field).ToList()));
                 foreach (DesignEvent e in n.Events) lines.Add("this." + n.Field + "." + e.Name + " += this." + e.Handler + ";");
                 if (lines.Count == 0) continue;
                 b.AppendLine();

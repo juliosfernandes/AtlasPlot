@@ -26,6 +26,9 @@ namespace AtlasPlot.Controls
         private double grabValue, grabLow, grabHigh;
         private DateTime lastClick;
 
+        /// <summary>A bar of Viridis from 0 to 1: set <see cref="Colormap"/>, <see cref="Minimum"/> and <see cref="Maximum"/> (in the designer, say).</summary>
+        public ColorRangeBar() : this(new ScottPlot.Colormaps.Viridis(), 0, 1) { }
+
         /// <summary>A bar of <paramref name="colormap"/> for data from <paramref name="minimum"/> to <paramref name="maximum"/>.</summary>
         public ColorRangeBar(ScottPlot.IColormap colormap, double minimum, double maximum)
         {

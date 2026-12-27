@@ -150,6 +150,13 @@ export function beginEdit(input, x, y, w, h, text, font, size, bold, color, back
 
 export function moveEdit(input, x, y, w, h) { if (input) place(input, x, y, w, h); }
 
+// the program changed the field while it is edited: the input shows its text and selection
+export function setEdit(input, text, start, length) {
+    if (!input) return;
+    if (input.value !== text) input.value = text;
+    try { input.setSelectionRange(start, start + length); } catch (e) { }
+}
+
 export function endEdit(input) {
     if (!input) return;
     input._setEditing(false);

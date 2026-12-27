@@ -15,7 +15,7 @@ namespace AtlasPlot.Controls
     /// <see cref="UserInputProcessor.KeyboardFocus"/>), and a click elsewhere or Escape leaves it. It handles typing,
     /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, undo and redo (Ctrl+Z, Ctrl+Y), and a drag to
     /// select with the mouse;
-    /// Enter raises <see cref="Submitted"/> (in a <see cref="Dialog"/>, it also presses its default button). <see cref="TextChanged"/> tells when the text changes. Its look is a
+    /// Enter raises <see cref="Submitted"/> (in a <see cref="Dialog"/>, when nothing handles it, it presses the default button). <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a line in <see cref="FocusColor"/> along its bottom while it is edited.
     /// </summary>
     public class TextBox : Control, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
@@ -149,8 +149,12 @@ namespace AtlasPlot.Controls
                 caret = Math.Min(caret, text.Length);
                 anchor = Math.Min(anchor, text.Length);
                 RaiseChanged(TextChanged);
+                TellSession();
             }
         }
+
+        // a change by the program while a box of the system edits it: the box shows it
+        private void TellSession() { TextEditSession s = Session; if (s != null) s.OnFieldChanged(); }
 
         /// <summary>Where the caret is, in characters.</summary>
         public int CaretIndex { get { return caret; } set { caret = anchor = Math.Max(0, Math.Min(text.Length, value)); Invalidate(); } }
@@ -175,6 +179,7 @@ namespace AtlasPlot.Controls
         {
             anchor = Math.Max(0, Math.Min(text.Length, start));
             caret = Math.Max(0, Math.Min(text.Length, start + length));
+            TellSession();
         }
 
         /// <summary>True if there is something to undo.</summary>
@@ -216,8 +221,11 @@ namespace AtlasPlot.Controls
 
         internal void RaiseSubmitted()
         {
+            bool handled = Submitted != null;
             RaiseChanged(Submitted);
-            // in a dialog, Enter also presses its default button, as it does when no field has the keyboard
+            // in a dialog, Enter on a field that nothing else does with it presses its default button, as it does when no
+            // field has the keyboard; a field whose Submitted is handled (a row typed in a list, a search) keeps it
+            if (handled) return;
             for (var slot = Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
             {
                 var dialog = slot.Container as Dialog;

@@ -645,6 +645,14 @@ namespace AtlasPlot.WinForms
                 BackColor = System.Drawing.Color.FromArgb(back.R, back.G, back.B),   // a Windows text box is opaque
             };
             box.TextChanged += (s, e) => session.SetText(box.Text);
+            // the program changed the field (the next row of a list): the box shows it, after the event that did it
+            session.FieldChanged += (s, e) => BeginInvoke((Action)(() =>
+            {
+                if (nativeSession != session || nativeBox != box || box.IsDisposed) return;
+                string now = session.Text ?? "";
+                if (box.Text != now) box.Text = now;
+                box.Select(Math.Min(session.SelectionStart, box.TextLength), session.SelectionLength);
+            }));
             box.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Tab) e.IsInputKey = true; };   // Tab moves in the figure, not in the form
             box.KeyDown += (s, e) =>
             {

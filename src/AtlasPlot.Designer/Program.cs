@@ -23,7 +23,7 @@ namespace AtlasPlot.Designer
             // the native Skia of the designer, before the code of a view makes any icon or measures any text
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(AtlasPlot.Icons.IconSource).TypeHandle);
             if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.WindowTests.Run(args[1], args.Length > 2 ? args[2] : null);
-            if (args.Length >= 4 && args[0] == "--usability") return SelfTest.Usability.Run(args[1], args[2], args[3]);
+            if (args.Length >= 4 && args[0] == "--usability") return SelfTest.Usability.Run(args[1], args[2], args[3], args.Length >= 5 ? args[4] : null);
             if (args.Length >= 3 && args[0] == "--screenshots") return SelfTest.Screenshots.Run(args[1], args[2], args.Length > 3 ? args[3] : null, args.Length > 4 ? args[4] : null);
             var form = new DesignerForm();
             if (args.Length > 0 && File.Exists(args[0])) form.View.Open(args[0]);

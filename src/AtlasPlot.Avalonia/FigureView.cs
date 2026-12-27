@@ -346,6 +346,15 @@ namespace AtlasPlot.Avalonia
             box.Resources["TextControlBackgroundFocused"] = box.Background;
             box.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(0);
             box.TextChanged += (s, e) => session.SetText(box.Text);
+            // the program changed the field (the next row of a list): the box shows it
+            session.FieldChanged += (s, e) => Dispatcher.UIThread.Post(() =>
+            {
+                if (!session.IsActive) return;
+                string now = session.Text ?? "";
+                if (box.Text != now) box.Text = now;
+                box.SelectionStart = Math.Min(session.SelectionStart, now.Length);
+                box.SelectionEnd = Math.Min(session.SelectionStart + session.SelectionLength, now.Length);
+            });
             box.KeyDown += (s, e) =>
             {
                 if (e.Key == global::Avalonia.Input.Key.Enter) { session.Submit(); e.Handled = true; }
