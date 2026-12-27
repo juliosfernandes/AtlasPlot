@@ -62,6 +62,7 @@ namespace AtlasPlot.Designer.SelfTest
             public bool? AskSaveChanges(string file) { AskedToSave++; return null; }
             public void SetTitle(string title) { }
             public void Exit() { }
+            public bool RunDocumentCommand(DocumentCommand command, int count) { return false; }
         }
 
         private static void OpenThroughTheWindow(string folder)
@@ -144,6 +145,10 @@ namespace AtlasPlot.Designer.SelfTest
                 failed += code.Failed;
                 Window(Path.Combine(root, "project", "Views", "MainView.Designer.cs"), screenshot);
                 OpenThroughTheWindow(Path.Combine(root, "open-view"));
+                var embedding = new EmbeddingTests { Echo = code.Echo };
+                embedding.Run(Path.Combine(root, "embedding"));
+                Lines.AddRange(embedding.Lines);
+                failed += embedding.Failed;
             }
             catch (Exception e)
             {

@@ -240,7 +240,8 @@ namespace AtlasPlot.Examples.Designer.Views
   `"$(ItemPath)"`. Choose it with `SettingsView.cs` selected in the Solution Explorer.
 
 The designer can stay open beside Visual Studio: when the file changes on disk and the designer has no changes of its
-own, it reads it again; when the project is built again, or a library it refers to is written again, it loads the new
+own, it reads it again (a file Windows wrote in its ANSI code page, Windows-1252 in the west, is read with its accents;
+the designer always saves in UTF-8 with a byte order mark); when the project is built again, or a library it refers to is written again, it loads the new
 builds; when the designer file of a view shown in this one changes, the page is drawn again.
 
 ## The tree of the project
@@ -286,10 +287,11 @@ where). The controls of the view are never clicked themselves: the page only sel
 
 ![The code of the designer file, as it will be saved](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-code.png)
 
-Shortcuts (decided by `DesignerView.HandleShortcut`, which the window only gives the keys to): Ctrl+N, Ctrl+O, Ctrl+S,
+Shortcuts (decided by `DesignerView.HandleShortcut`, which the window only gives the keys to): Ctrl+N, Ctrl+O, Ctrl+S
+(the text being typed on the page or in a field is saved with the rest),
 Ctrl+Z and Ctrl+Y (every change can be undone, a rename in the code-behind too; back to the file as saved, the view is
 saved again), Delete, Alt+Up and Alt+Down (the
-order among the siblings), Esc (the panel above), F5 (load the build again), Ctrl+C, Ctrl+X, Ctrl+V (copy, cut, paste: into the panel selected, or after the control selected) and Ctrl+D (duplicate).
+order among the siblings), Esc (the panel above), F5 (try the view in a window; Shift+F5 closes those windows), Ctrl+C, Ctrl+X, Ctrl+V (copy, cut, paste: into the panel selected, or after the control selected) and Ctrl+D (duplicate).
 
 Controls copied go to the clipboard of Windows as the code of a designer file of their own, so they can be pasted in
 another view, or in a designer open on another view. With them go what is in them, their properties, panel values and
@@ -784,6 +786,19 @@ are decided by `DesignerView.HandleShortcut(Key, KeyModifiers)`: a window only t
 
 Several designers can run at once: the settings file is read again before each change, and only the key changed is
 written, one process at a time.
+
+A program that has tabs, undo and files of its own (an editor of code) shows one view in each `DesignerView` and keeps
+these for itself:
+
+| Member | What it does |
+|---|---|
+| `DesignerView.SingleDocument` | `true`: one view alone. No tabs over the page (the play that tries the view and the breadcrumbs stay); Ctrl+W, Ctrl+F4, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp and Ctrl+PageDown are left to the window (`HandleShortcut` returns false); the palette has no Go to nor Close; `Open` refuses a second view and leaves the one open as it is. False by default |
+| `IDesignerWindow.RunDocumentCommand(command, count)` | Undo, Redo and Save asked by the ribbon, the palette, the shortcuts or the lists of Undo and Redo (`count`: the steps picked in a list; 1 otherwise). True: the window did it, the view does nothing; false: the view does it, as in the designer's own window. `DesignSession.Undo`, `Redo`, `UndoTimes`, `RedoTimes` and `Save` act at once, without asking |
+| `DesignerView.CommitEdits()` | ends the typing in progress: the text typed over a control on the page is written, and the field that has the keyboard (a cell of the inspector, the name) gives it up, which writes it. Save, showing another view and closing one do it first |
+| `DesignerView.ReloadsChangedFile` | `false`: `Poll` does not read the designer file again when another program changed it, and raises `FileChanged` once for each change instead (the rest of `Poll` is the same). True by default |
+| `DesignSession.Restore(text)` | puts a text (changes kept by the window and not saved) in place of the view open: undo and redo emptied, `IsDirty` when the text is not what the file holds. A text that cannot be read changes nothing and its exception goes on |
+
+The designer sees the internals of the library (`InternalsVisibleTo("AtlasPlot.Designer")`), such as its `FigureHost`.
 
 ## Attributes that guide the designer
 

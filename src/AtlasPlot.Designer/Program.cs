@@ -214,5 +214,8 @@ namespace AtlasPlot.Designer
         public void SetTitle(string title) { if (Text != title) Text = title; }
 
         public void Exit() { Close(); }
+
+        // the designer's own window lets the view undo, redo and save
+        public bool RunDocumentCommand(DocumentCommand command, int count) { return false; }
     }
 }

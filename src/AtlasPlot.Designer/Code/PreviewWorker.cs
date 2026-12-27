@@ -99,7 +99,7 @@ namespace AtlasPlot.Designer.Code
                 }
             }
             catch (Exception) { return null; }
-            return File.ReadAllText(file);
+            return TextFile.Read(file);
         }
 
         /// <summary>Makes the live controls of the designer file, draws the page and describes the node selected.</summary>

@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using AtlasPlot.Controls;
+using AtlasPlot.Designer.Code;
+using AtlasPlot.Designer.Ui;
+using AtlasPlot.Interactivity;
+
+namespace AtlasPlot.Designer.SelfTest
+{
+    /// <summary>
+    /// Tests of the designer run inside another program: a view hosted by a window that is not the designer's, files in
+    /// the encoding Windows gives them, the typing in progress kept by a save.
+    /// </summary>
+    internal sealed class EmbeddingTests
+    {
+        private readonly List<string> lines = new List<string>();
+        private int failed;
+
+        /// <summary>The lines of the report: "ok" or "FAIL" and what was checked.</summary>
+        public IList<string> Lines { get { return lines; } }
+
+        /// <summary>The number of checks that failed.</summary>
+        public int Failed { get { return failed; } }
+
+        /// <summary>Each line of the report as it is made (null: none).</summary>
+        public Action<string> Echo { get; set; }
+
+        /// <summary>False where Skia cannot draw (the page has no controls drawn to type on).</summary>
+        public bool WithNativeSkia { get; set; } = true;
+
+        private void Check(bool ok, string what)
+        {
+            lines.Add((ok ? "ok    " : "FAIL  ") + what);
+            if (Echo != null) Echo(lines[lines.Count - 1]);
+            if (!ok) failed++;
+        }
+
+        private void Test(string name, Action test)
+        {
+            if (Echo != null) Echo("test  " + name);
+            try { test(); }
+            catch (Exception e)
+            {
+                lines.Add("FAIL  " + name + ": " + LiveTree.Message(e) + "\n" + e);
+                if (Echo != null) Echo(lines[lines.Count - 1]);
+                failed++;
+            }
+        }
+
+        /// <summary>Runs every test in a new folder under <paramref name="root"/>.</summary>
+        public void Run(string root)
+        {
+            Test("a designer file in the ANSI code page", () => AnsiFile(Path.Combine(root, "ansi")));
+            Test("Ctrl+S while a text is typed", () => SaveWhileTyping(Path.Combine(root, "typing")));
+            Test("one view alone (SingleDocument)", () => SingleView(Path.Combine(root, "single")));
+            Test("Undo, Redo and Save done by the window", () => CommandsOfTheWindow(Path.Combine(root, "commands")));
+            Test("a file changed by another program, left to the window", () => ChangedFile(Path.Combine(root, "changed")));
+            Test("a text not saved put back (Restore)", () => Restore(Path.Combine(root, "restore")));
+            Test("the internals of the library seen by the designer", Internals);
+        }
+
+        // a window of another program: it takes Undo, Redo and Save itself when Takes, and notes what it was asked
+        internal sealed class HostWindow : IDesignerWindow
+        {
+            public readonly List<string> Commands = new List<string>();
+            public readonly List<string> Opened = new List<string>();
+            public bool Takes = true;
+            public bool OpenView(string path) { Opened.Add(path); return true; }
+            public string AskOpenFile() { return null; }
+            public string AskNewFile() { return null; }
+            public string AskFolder(string title, string current) { return null; }
+            public string[] AskImages() { return null; }
+            public string AskProject() { return null; }
+            public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return null; }
+            public string AskFile(string title, string filter) { return null; }
+            public string ClipboardText { get; set; }
+            public string AskZip(string title) { return null; }
+            public bool? AskSaveChanges(string file) { return false; }
+            public void SetTitle(string title) { }
+            public void Exit() { }
+            public bool RunDocumentCommand(DocumentCommand command, int count) { Commands.Add(command + " " + count); return Takes; }
+        }
+
+        // a designer view in a figure of its own, as another program shows it, laid out at the size of a window
+        private static DesignerView Hosted(IDesignerWindow window, string folder, out Figure figure)
+        {
+            var view = new DesignerView(window, new DesignerSettings(Path.Combine(folder, "settings.txt")));
+            figure = new Figure { Content = view };
+            Layout(figure);
+            return view;
+        }
+
+        private static void Layout(Figure figure)
+        {
+            try { using (figure.GetImage(1200, 800, 1)) { } }
+            catch (Exception) { }   // no native Skia: the elements are still there, not drawn
+        }
+
+        private static bool Press(DesignerView view, Key key, KeyModifiers modifiers) { return view.HandleShortcut(key, modifiers); }
+
+        private static bool Press(DesignerView view, char letter, KeyModifiers modifiers) { return view.HandleShortcut(Key.Character(letter), modifiers); }
+
+        // 1. a designer file Windows wrote in its ANSI code page, with accents: read as they are, saved in UTF-8 with BOM
+        private void AnsiFile(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder), behind = Path.Combine(folder, "UndoView.cs");
+            Encoding ansi = TextFile.Ansi;
+            File.WriteAllBytes(file, ansi.GetBytes(File.ReadAllText(file).Replace("\"OK\"", "\"Configuração\"")));
+            File.WriteAllBytes(behind, ansi.GetBytes(File.ReadAllText(behind) + "\n// Observação: não mexer\n"));
+
+            var s = new DesignSession();
+            s.Open(file);
+            string content = s.Doc.Find("ok").Get("Content");
+            Check(content == "\"Configuração\"", "a designer file in the ANSI code page: its accents read as they are (" + content + ")");
+            Check(!s.ChangedOnDisk(), "and not seen as changed by another program");
+            s.SetValue(s.Doc.Find("cancel"), "Content", "Cancelar");
+            s.Save();
+            byte[] saved = File.ReadAllBytes(file);
+            string text = new UTF8Encoding(false, false).GetString(saved, 3, saved.Length - 3);
+            Check(saved.Length > 3 && saved[0] == 0xEF && saved[1] == 0xBB && saved[2] == 0xBF && text.Contains("\"Configuração\"") && !text.Contains("\uFFFD"),
+                "saved in UTF-8 with BOM, the accents kept");
+            File.WriteAllBytes(file, ansi.GetBytes(TextFile.Read(file).Replace("\"Cancelar\"", "\"Não\"")));
+            Check(s.ChangedOnDisk(), "the file written again in ANSI by another program: seen as changed");
+            s.Reload();
+            Check(s.Doc.Find("cancel").Get("Content") == "\"Não\"" && !s.ChangedOnDisk(), "and read again with its accents: " + s.Doc.Find("cancel").Get("Content"));
+
+            // a view in another: its own designer file, in ANSI, drawn with its accents
+            string part = Path.Combine(folder, "PartView.Designer.cs");
+            File.WriteAllBytes(part, ansi.GetBytes("using AtlasPlot;\nusing AtlasPlot.Controls;\n\nnamespace Demo\n{\n    partial class PartView\n    {\n        private Button inner;\n\n        private void InitializeComponent()\n        {\n            this.inner = new Button();\n\n            // inner\n            this.inner.Content = \"Ação\";\n\n            // PartView\n            this.Content = this.inner;\n        }\n    }\n}\n"));
+            File.WriteAllText(Path.Combine(folder, "PartView.cs"), "using AtlasPlot.Controls;\nnamespace Demo { public partial class PartView : UserControl { public PartView() { InitializeComponent(); } } }");
+            ProjectInfo project = ProjectInfo.Load(Path.Combine(folder, "Demo.csproj"));
+            project.AddCompile(Path.Combine(folder, "PartView.cs"));
+            project.AddCompile(part, "PartView.cs");
+            project = ProjectInfo.Load(Path.Combine(folder, "Demo.csproj"));
+            DesignDocument outer = DesignerFile.Read(TextFile.Read(file));
+            var node = new DesignNode { Field = "part1", TypeName = "PartView" };
+            outer.Root.Children.Add(node);
+            node.Parent = outer.Root;
+            new LiveTree(outer, project).Build();
+            var inner = node.Live is UserControl ? ((UserControl)node.Live).Content as Button : null;
+            Check(inner != null && Equals(inner.Content, "Ação"), "a view in another, read from its ANSI designer file with its accents: " + (inner != null ? inner.Content : node.Live));
+
+            // the tab of the code-behind
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open in a designer hosted by another program");
+            view.ShowCode(2);
+            string shown = view.CodeShown ?? "";
+            Check(shown.Contains("// Observação: não mexer"), "the tab of the code-behind shows its accents");
+            view.ShowCode(0);
+        }
+
+        // 2. Ctrl+S while a text is typed: on the page over a control, then in a field of the designer; both saved
+        private void SaveWhileTyping(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            Layout(figure);
+            DesignNode ok = s.Doc.Find("ok");
+            if (view.Canvas.BeginTextEdit(ok))
+            {
+                view.Canvas.TextEditor.Text = "Typed";
+                Press(view, 's', KeyModifiers.Control);
+                Check(TextFile.Read(file).Contains("this.ok.Content = \"Typed\";") && !s.IsDirty, "Ctrl+S while a text is typed on the page: the text is in the file");
+            }
+            else if (WithNativeSkia) Check(false, "the text of the button typed on the page (F2)");
+            view.Canvas.FinishTextEdit(false);   // the field below is tried alone
+            s.Selected = s.Doc.Find("cancel");
+            Press(view, new Key("F2"), KeyModifiers.Shift);
+            Layout(figure);
+            if (!(figure.Input.KeyboardFocus is TextBox)) { Press(view, new Key("F2"), KeyModifiers.Shift); Layout(figure); }
+            var name = figure.Input.KeyboardFocus as TextBox;
+            Check(name != null && name.Text == "cancel", "Shift+F2: the name of the control has the keyboard ("
+                + (figure.Input.KeyboardFocus != null ? figure.Input.KeyboardFocus.GetType().Name : "nothing") + (name != null ? " \"" + name.Text + "\"" : "") + "; selected " + (s.Selected != null ? s.Selected.Field : "none") + ")");
+            if (name == null) return;
+            name.Text = "cancelButton";
+            Press(view, 's', KeyModifiers.Control);
+            Check(TextFile.Read(file).Contains("private Button cancelButton;") && !s.IsDirty, "Ctrl+S while the name is typed: the new name is in the file");
+
+            // another view shown while a text is typed on the page: the text stays in the first view
+            string second = s.CreateView(Path.Combine(folder, "Second.cs"));
+            Layout(figure);
+            if (view.Canvas.BeginTextEdit(s.Doc.Find("ok")))
+            {
+                view.Canvas.TextEditor.Text = "Kept";
+                Check(view.Open(second) && s.FilePath == Path.GetFullPath(second), "another view opened while a text is typed");
+                view.ShowView(0);
+                Check(s.Doc.Find("ok").Get("Content") == "\"Kept\"" && s.IsDirty, "the text typed stayed in the first view: " + s.Doc.Find("ok").Get("Content"));
+                view.CloseView(1);
+            }
+            else if (WithNativeSkia) Check(false, "the text of the button typed on the page again");
+            // CommitEdits by the window: the name typed is written
+            Press(view, new Key("F2"), KeyModifiers.Shift);
+            Layout(figure);
+            name = figure.Input.KeyboardFocus as TextBox;
+            if (name != null && s.Selected != null)
+            {
+                string field = s.Selected.Field;
+                name.Text = field + "2";
+                view.CommitEdits();
+                Check(s.Doc.Find(field + "2") != null && figure.Input.KeyboardFocus == null, "CommitEdits: the name typed written, the field left");
+            }
+            else Check(false, "Shift+F2 again: the name has the keyboard");
+        }
+
+        // 3. one view alone: no tabs (the play and the breadcrumbs stay), the keys of the tabs left to the window, no Go to
+        // nor Close in the palette, a second view refused
+        private void SingleView(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(!view.SingleDocument, "SingleDocument: false by default");
+            view.SingleDocument = true;
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            s.Selected = s.Doc.Find("ok");
+            Layout(figure);
+            Check(!view.DocumentTabs.IsVisible && view.StripPlay.IsVisible && view.Breadcrumbs.IsVisible && view.Breadcrumbs.Crumbs.Count > 1,
+                "no tabs over the page; the play that tries the view and the breadcrumbs are there");
+            var keys = new[]
+            {
+                new { Name = "Ctrl+W", Key = Key.Character('W'), Mods = KeyModifiers.Control },
+                new { Name = "Ctrl+F4", Key = new Key("F4"), Mods = KeyModifiers.Control },
+                new { Name = "Ctrl+Tab", Key = new Key("Tab"), Mods = KeyModifiers.Control },
+                new { Name = "Ctrl+Shift+Tab", Key = new Key("Tab"), Mods = KeyModifiers.Control | KeyModifiers.Shift },
+                new { Name = "Ctrl+PageUp", Key = new Key("PageUp"), Mods = KeyModifiers.Control },
+                new { Name = "Ctrl+PageDown", Key = new Key("PageDown"), Mods = KeyModifiers.Control },
+            };
+            foreach (var k in keys)
+                Check(!view.HandleShortcut(k.Key, k.Mods) && s.FilePath == Path.GetFullPath(file), k.Name + ": not the designer's, the view still open");
+            List<PaletteCommand> commands = view.Commands();
+            Check(!commands.Any(c => c.Category == "View" && (c.Name.StartsWith("Go to ", StringComparison.Ordinal) || c.Name == "Close")) && commands.Any(c => c.Name == "Find a control"),
+                "the palette offers neither Go to nor Close");
+            string second = s.CreateView(Path.Combine(folder, "Second.cs"));
+            s.SetValue(s.Doc.Find("ok"), "Width", 90f);
+            Check(!view.Open(second) && s.FilePath == Path.GetFullPath(file) && s.IsDirty && s.CanUndo && view.DocumentTabs.Items.Count == 1,
+                "a second view refused, the one open as it was");
+            Check(view.Open(file), "the view open opened again");
+            bool threw = false;
+            view.SingleDocument = false;
+            Check(view.DocumentTabs.IsVisible && view.Open(second) && view.DocumentTabs.Items.Count == 2, "SingleDocument false: the tabs back, a second view opened");
+            try { view.SingleDocument = true; } catch (InvalidOperationException) { threw = true; }
+            Check(threw && !view.SingleDocument, "not one view alone while two are open");
+            Check(view.HandleShortcut(new Key("Tab"), KeyModifiers.Control) && s.FilePath == Path.GetFullPath(file), "with tabs, Ctrl+Tab is the designer's");
+        }
+
+        // 4. Undo, Redo and Save through the window: the ribbon, the palette, the keys and the lists of Undo and Redo
+        private void CommandsOfTheWindow(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow();
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            string saved = TextFile.Read(file);
+            s.SetValue(s.Doc.Find("ok"), "Width", 90f);
+            s.SetValue(s.Doc.Find("ok"), "Width", 100f);
+            s.SetValue(s.Doc.Find("cancel"), "Width", 110f);
+            Func<string> state = () => DesignerFile.Write(s.Doc);
+            string edited = state();
+            RibbonButton undo = view.Ribbon.Tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items).OfType<RibbonButton>().First(b => b.Text == "Undo");
+            RibbonButton redo = view.Ribbon.Tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items).OfType<RibbonButton>().First(b => b.Text == "Redo");
+
+            Press(view, 'z', KeyModifiers.Control);
+            Press(view, 'y', KeyModifiers.Control);
+            Press(view, 's', KeyModifiers.Control);
+            Check(window.Commands.SequenceEqual(new[] { "Undo 1", "Redo 1", "Save 1" }), "Ctrl+Z, Ctrl+Y, Ctrl+S: asked of the window (" + string.Join(", ", window.Commands) + ")");
+            window.Commands.Clear();
+            undo.PerformClick();
+            Check(undo.Items.Count >= 3, "the list of Undo has the three changes");
+            if (undo.Items.Count >= 3) undo.Items[2].Invoke();
+            view.Commands().First(c => c.Name == "Undo").Run();
+            view.Commands().First(c => c.Name.StartsWith("Undo: ", StringComparison.Ordinal)).Run();
+            view.Commands().First(c => c.Name == "Save").Run();
+            Check(window.Commands.SequenceEqual(new[] { "Undo 1", "Undo 3", "Undo 1", "Undo 1", "Save 1" }), "the ribbon, its list (3 steps) and the palette: asked of the window (" + string.Join(", ", window.Commands) + ")");
+            Check(state() == edited && s.CanUndo && !s.CanRedo && s.IsDirty && TextFile.Read(file) == saved, "the window took them: the view did nothing");
+
+            // the window does them with the session, which acts at once
+            s.UndoTimes(2);
+            Check(s.CanRedo && redo.Items.Count == 2, "Session.UndoTimes acts without the window; the list of Redo has 2 steps");
+            window.Commands.Clear();
+            if (redo.Items.Count == 2) redo.Items[1].Invoke();
+            redo.PerformClick();
+            Check(window.Commands.SequenceEqual(new[] { "Redo 2", "Redo 1" }) && s.CanRedo, "the list of Redo and its button: asked of the window (" + string.Join(", ", window.Commands) + ")");
+            s.RedoTimes(2);
+            s.Save();
+            Check(state() == edited && !s.IsDirty && TextFile.Read(file) != saved && window.Commands.Count == 2, "Session.Redo and Session.Save act without the window");
+
+            // a window that lets the view do them, as the designer's own window does
+            window.Takes = false;
+            window.Commands.Clear();
+            Press(view, 'z', KeyModifiers.Control);
+            Check(s.CanRedo && s.IsDirty, "the window does not take Undo: the view undoes");
+            Press(view, 'y', KeyModifiers.Control);
+            Check(state() == edited && !s.IsDirty, "nor Redo: the view does it again");
+            s.SetValue(s.Doc.Find("ok"), "Width", 120f);
+            Press(view, 's', KeyModifiers.Control);
+            Check(!s.IsDirty && TextFile.Read(file).Contains("120f") && window.Commands.SequenceEqual(new[] { "Undo 1", "Redo 1", "Save 1" }), "nor Save: the view saves");
+        }
+
+        // 5. a file changed by another program, the window told once for each change and the view not read again
+        private void ChangedFile(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.ReloadsChangedFile, "ReloadsChangedFile: true by default");
+            view.ReloadsChangedFile = false;
+            int told = 0;
+            view.FileChanged += (o, e) => told++;
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            view.Poll();
+            Check(told == 0, "not told while nothing changed");
+            File.WriteAllText(file, TextFile.Read(file).Replace("\"OK\"", "\"Outside\""));
+            view.Poll();
+            view.Poll();
+            Check(told == 1 && s.Doc.Find("ok").Get("Content") == "\"OK\"", "told once, the view not read again");
+            File.WriteAllText(file, TextFile.Read(file).Replace("\"Outside\"", "\"Again\""));
+            view.Poll();
+            Check(told == 2, "a second change: told again");
+            s.Reload();
+            view.Poll();
+            Check(told == 2 && s.Doc.Find("ok").Get("Content") == "\"Again\"", "read again by the window: nothing more");
+            view.ReloadsChangedFile = true;
+            File.WriteAllText(file, TextFile.Read(file).Replace("\"Again\"", "\"Third\""));
+            view.Poll();
+            Check(told == 2 && s.Doc.Find("ok").Get("Content") == "\"Third\"", "ReloadsChangedFile true: read again by the view, as before");
+        }
+
+        // 6. a text not saved put back: the undo and redo empty, changed when it differs from the file
+        private void Restore(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            string original = TextFile.Read(file);
+            s.SetValue(s.Doc.Find("ok"), "Width", 90f);
+            s.Undo();
+            Check(s.CanUndo == false && s.CanRedo, "a change undone: something to redo");
+            s.SetValue(s.Doc.Find("cancel"), "Width", 80f);
+            string kept = original.Replace("\"OK\"", "\"Kept\"");
+            s.Restore(kept);
+            Check(s.Doc.Find("ok").Get("Content") == "\"Kept\"" && s.Doc.Find("cancel").Get("Width") == null, "Restore: the text put in place of the view");
+            Check(!s.CanUndo && !s.CanRedo && s.IsDirty, "the undo and the redo emptied, the view changed");
+            Check(TextFile.Read(file) == original, "the file not written");
+            s.Restore(original);
+            Check(!s.IsDirty && s.Doc.Find("ok").Get("Content") == "\"OK\"", "the text of the file put back: not changed");
+            s.Restore(kept);
+            string before = DesignerFile.Write(s.Doc);
+            bool threw = false;
+            try { s.Restore("this is not the code of a view"); }
+            catch (Exception) { threw = true; }
+            Check(threw && DesignerFile.Write(s.Doc) == before && s.IsDirty, "a text that cannot be read: the exception goes on, nothing changed");
+        }
+
+        // 7. the designer sees the internals of AtlasPlot (its FigureHost)
+        private void Internals()
+        {
+            var host = new FigureHost(new Figure());   // an internal constructor
+            Check(host.Width > 0 && host.Input != null, "the internals of FigureHost reached from the designer");
+        }
+    }
+}
