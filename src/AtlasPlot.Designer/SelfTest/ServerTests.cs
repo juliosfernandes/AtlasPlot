@@ -27,19 +27,29 @@ namespace AtlasPlot.Designer.SelfTest
         private static int failed;
         private const int W = 1400, H = 860;
 
+        private static string progress;   // each line written at once too: what a test that hangs reached
+
+        private static void Add(string line)
+        {
+            Lines.Add(line);
+            if (progress != null) try { File.AppendAllText(progress, line + Environment.NewLine); } catch (IOException) { }
+        }
+
         private static void Check(bool ok, string what)
         {
-            Lines.Add((ok ? "ok    " : "FAIL  ") + what);
+            Add((ok ? "ok    " : "FAIL  ") + what);
             if (!ok) failed++;
         }
 
-        private static void Note(string what) { Lines.Add("note  " + what); }
+        private static void Note(string what) { Add("note  " + what); }
 
         public static int Run(string report, string example)
         {
             Process exe = null;
             var stderr = new StringBuilder();
             var total = Stopwatch.StartNew();
+            progress = report;
+            try { File.Delete(report); } catch (IOException) { }
             try
             {
                 if (example == null || !Directory.Exists(example)) throw new ArgumentException("the folder of the example project is needed: " + example);
@@ -72,12 +82,13 @@ namespace AtlasPlot.Designer.SelfTest
             }
             catch (Exception e)
             {
-                Lines.Add("FAIL  " + e);
+                Add("FAIL  " + e);
                 failed++;
                 if (exe != null && !exe.HasExited) try { exe.Kill(); } catch (Exception) { }
             }
-            lock (stderr) if (stderr.Length > 0) Lines.Add("stderr of the exe:\n" + stderr.ToString().TrimEnd());
-            Lines.Add("server: " + (failed == 0 ? "all passed" : failed + " failed") + ", " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
+            lock (stderr) if (stderr.Length > 0) Add("stderr of the exe:\n" + stderr.ToString().TrimEnd());
+            Add("server: " + (failed == 0 ? "all passed" : failed + " failed") + ", " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
+            progress = null;
             File.WriteAllLines(report, Lines);
             return failed == 0 ? 0 : 1;
         }
@@ -249,7 +260,9 @@ namespace AtlasPlot.Designer.SelfTest
                 var o = new Dictionary<string, object> { { "id", id } };
                 if (fields != null) foreach (KeyValuePair<string, object> f in fields) o[f.Key] = f.Value;
                 Send(type, o);
-                return Pump(timeout, m => Json.Str(m, "type") == "reply" && Json.Num(m, "id") == id);
+                Dictionary<string, object> r = Pump(timeout, m => Json.Str(m, "type") == "reply" && Json.Num(m, "id") == id);
+                if (r == null) throw new TimeoutException("no reply to " + type + " in " + timeout + " ms; the last state: " + Json.Write(State) + "; events: " + string.Join(" ", Events.Select(e => Json.Str(e, "type"))) + "; frames " + Frames);
+                return r;
             }
 
             public string Text()
