@@ -61,12 +61,14 @@ async function run() {
   const text = async () => (await d.session.request('getText')).text;
   const move = (x, y) => send({ type: 'mouse', kind: 'move', button: 0, x, y });
   const click = async (p) => {
+    await sleep(700);   // never a double click with the click before
     move(p.x, p.y);
     send({ type: 'mouse', kind: 'down', button: 0, x: p.x, y: p.y });
     send({ type: 'mouse', kind: 'up', button: 0, x: p.x, y: p.y });
     await text();
   };
-  const doubleClick = (p) => {
+  const doubleClick = async (p) => {
+    await sleep(700);
     move(p.x, p.y);
     for (const kind of ['down', 'up', 'down', 'up']) send({ type: 'mouse', kind, button: 0, x: p.x, y: p.y });
   };
@@ -81,8 +83,9 @@ async function run() {
   };
 
   // the controls of the page, found by the status bar under the mouse
-  const found = {};
+  let found = {};
   const scan = async () => {
+    found = {};
     const under = /(\S+) \(([^)]+)\) {3}-?\d+ × -?\d+ {3}at -?\d+, -?\d+/;
     const w = d.size.width, h = d.size.height;
     const probe = async (x, y) => {
@@ -175,7 +178,7 @@ async function run() {
     await waitFor(() => (d = documentOf()) && d.frames > 0 && d.opened, 90000, 'the tab open again');
     assert.notStrictEqual(d.session.process.pid, pid, 'a new process');
     assert.ok((await text()).includes('"Backup"'), 'the view from the backup');
-    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await provider.revertCustomDocument(d);   // VS Code reverts only what it holds dirty: this tab came from a backup of the test
     await waitFor(async () => !(await text()).includes('"Backup"'), 10000, 'reverted');
   });
 
@@ -185,8 +188,10 @@ async function run() {
     await editor.edit((e) => e.insert(new vscode.Position(0, 0), '// a note not saved\r\n'));
     assert.ok(code.isDirty, 'the code-behind has changes');
     await activate();
+    await sleep(1000);
+    await scan();   // the code beside: the page has moved
     const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
-    doubleClick(at(target));
+    await doubleClick(at(target));
     await waitFor(() => !code.isDirty && readText(behind).includes('// a note not saved') && readText(behind).includes(target + '_'), 15000, 'the code-behind saved, then its handler');
     assert.ok((await text()).includes('+= this.' + target + '_'), 'the handler in the view');
     await activate();
