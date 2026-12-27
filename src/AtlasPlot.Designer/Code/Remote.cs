@@ -52,7 +52,7 @@ namespace AtlasPlot.Designer.Code
     [Serializable]
     public sealed class NodeInfo
     {
-        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem".</summary>
+        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem", "TabItem".</summary>
         public string Kind;
 
         /// <summary>The kind of node it holds (see <see cref="Kind"/>), or null.</summary>
@@ -245,7 +245,7 @@ namespace AtlasPlot.Designer.Code
         /// <summary>True for a view (a UserControl) of the project.</summary>
         public bool IsProjectView;
 
-        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem".</summary>
+        /// <summary>What it is, for what may hold it: "Element", "RibbonTab", "RibbonGroup", "RibbonItem", "MenuItem", "TabItem".</summary>
         public string Kind = "Element";
 
         /// <summary>Its own icon ([ToolboxIcon]): the bytes of the SVG or PNG.</summary>
@@ -289,7 +289,7 @@ namespace AtlasPlot.Designer.Code
     [Serializable]
     public sealed class ItemsDescription
     {
-        /// <summary>"Strings" (a List of string: ComboBox...) or "ViewItems" (rows: ListBox).</summary>
+        /// <summary>"Strings" (a List of string: ComboBox...), "ViewItems" (rows: ListBox) or "Tree" (rows holding rows: TreeView).</summary>
         public string Kind;
 
         /// <summary>The texts of the items, as the control has them now.</summary>
@@ -303,6 +303,9 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>For a list of two columns or more: the header of each; else null.</summary>
         public string[] Headers;
+
+        /// <summary>For a tree: how deep each of <see cref="Texts"/> is (0: a row of the tree itself), the rows in the order they are shown.</summary>
+        public int[] Depths;
     }
 
     [Serializable]

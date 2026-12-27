@@ -104,6 +104,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- Enter in a `TextBox` of a `Dialog` presses its default button (the first), after `Submitted`, as it does when no field has
+  the keyboard; in Windows Forms, where a box of Windows takes the typing, Enter did nothing in a dialog.
+- The designer: with a project open, Ctrl+N asks for the view's name and template in its own dialog; F2 and Shift+F2 work
+  while a search box or a cell of the inspector has the keyboard; a drop near an edge of the control that fills a DockPanel
+  docks into the DockPanel; a page of a `TabControl` is added with **Add tab** and shown by a click on its tab; the rows of
+  a `TreeView` are edited as indented lines; the toolbox finds by group; a new view shows in the tree of the project.
 - A program on a Portuguese Windows shows the menus of a figure in Portuguese. To keep them in English:
   `Localization.Culture = new CultureInfo("en")` before the first figure.
 - A sorted column puts the blanks first, then the numbers by their value, then the texts: with both in a column the order

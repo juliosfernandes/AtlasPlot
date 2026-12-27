@@ -603,21 +603,38 @@ namespace AtlasPlot.Designer.Code
                     {
                         string member = Next().Text;
                         Expect("=");
-                        Assign(made, member, Expression());
+                        // Items = { a, b }: added to the list the member already holds
+                        if (Accept("{")) AddAll(Member(made, member), member);
+                        else Assign(made, member, Expression());
                     }
-                    else
-                    {
-                        object item = Expression();
-                        MethodInfo add = made.GetType().GetMethods().FirstOrDefault(m => m.Name == "Add" && m.GetParameters().Length == 1 && Fits(item, m.GetParameters()[0].ParameterType));
-                        if (add == null) throw new EvaluationException("no Add in " + type.Name);
-                        add.Invoke(made, new[] { Convert(item, add.GetParameters()[0].ParameterType) });
-                    }
+                    else AddOne(made, Expression(), type.Name);
                     if (Accept("}")) break;
                     Expect(",");
                     if (Accept("}")) break;
                 }
             }
             return made;
+        }
+
+        // the items of a collection initializer, after its "{", added one by one
+        private void AddAll(object list, string what)
+        {
+            if (list == null) throw new EvaluationException("no " + what + " to add to");
+            if (Accept("}")) return;
+            while (true)
+            {
+                AddOne(list, Expression(), what);
+                if (Accept("}")) return;
+                Expect(",");
+                if (Accept("}")) return;
+            }
+        }
+
+        private static void AddOne(object list, object item, string what)
+        {
+            MethodInfo add = list.GetType().GetMethods().FirstOrDefault(m => m.Name == "Add" && m.GetParameters().Length == 1 && Fits(item, m.GetParameters()[0].ParameterType));
+            if (add == null) throw new EvaluationException("no Add in " + what);
+            add.Invoke(list, new[] { Convert(item, add.GetParameters()[0].ParameterType) });
         }
 
         /// <summary>Sets <paramref name="member"/> of <paramref name="target"/> to <paramref name="value"/>, converted to its type.</summary>

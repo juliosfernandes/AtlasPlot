@@ -246,7 +246,9 @@ builds; when the designer file of a view shown in this one changes, the page is 
 ## The tree of the project
 
 The tab **Project**, beside the toolbox, shows the project as Visual Studio's Solution Explorer does: its folders and
-files, a designer file under its view. **Home > Open a project** shows it before any view is open.
+files, a designer file under its view. **Home > Open a project** shows it before any view is open. With a project open,
+Ctrl+N and **New view** ask for the name of the view and its template in a dialog of the designer, and add it to the folder
+selected in the tree (without a project, Ctrl+N asks where with the dialog of Windows).
 
 ![The tree of the project](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-project.png)
 
@@ -314,10 +316,16 @@ there when the view grows, and one held by both edges of a direction stretches b
 - **Text in place.** F2 (or **Edit the text** in the tasks) opens a box over the control selected with its text
   (`Text`, `Header`, or `Content` when it is a text): Enter or a click elsewhere writes it, Esc gives it up. A double
   click on a control with no event (a text, a tab, a group) does the same; on the others it goes to the handler of their
-  main event. Shift+F2 goes to the name.
+  main event. Shift+F2 goes to the name. Both work wherever the keyboard is, also in a search box or a cell of the
+  inspector.
 - **Tools of the toolbox.** A double click adds the control to the panel selected. A click chooses it: the page marks
   where it would go, and a click there places it (with Ctrl held the tool stays chosen for more; Esc lets it go). It can
-  be dragged to the page as well.
+  be dragged to the page as well. The search box of the toolbox finds a control by its name or by its group ("plot": the
+  group **Plots**). Over a control that holds none, the status bar says so; over a cell of a grid that has a control,
+  that one would cover the other.
+- **Docking.** Within ten pixels of an edge of the control that fills the rest of a DockPanel (its last child: after
+  **Add title bar**, the old root), a control goes into the DockPanel itself, docked to that edge, before the one that
+  fills: a ribbon under the title bar, a status bar at the bottom.
 - **Guides.** A control moved in a canvas or sized with its handles snaps to the edges and middles of the others of its
   panel, and of the panel, within five pixels; a line shows what it meets. Alt held moves it freely.
 
@@ -480,8 +488,9 @@ shows that tab at once.
 
 The control selected has a small arrow at its top right, as in Visual Studio, that opens its tasks: in a ribbon
 **Add tab**; in a tab **Add group**; in a group buttons of each size (large, medium, small), toggle, drop-down and split
-buttons, a gallery and a separator; in a menu **Add item**; in a panel **Add control**; in a grid **Add row**,
-**Add column** and the removal of the last ones; **Edit items…** for a list; **Edit columns…** for a list, a tree or a
+buttons, a gallery and a separator; in a menu **Add item**; in a TabControl **Add tab** (a TabControl comes with two pages; a page not shown is drawn as its
+tab, and a click on it shows it); in a panel **Add control**; in a grid **Add row**,
+**Add column** and the removal of the last ones; **Edit items…** for a list or a tree; **Edit columns…** for a list, a tree or a
 grid; **Add title bar** for the view; then **Select** the panel above,
 **Size to content** and **Delete**. A right click on a control selects it and opens the same menu with **Cut**,
 **Copy**, **Paste** and **Duplicate** first.
@@ -494,6 +503,12 @@ the lines of the columns of other lists, of grids and to the edges of controls (
 
 In a list of columns, **Edit items…** edits rows: the text of the first column and a box for the value of each other
 column, written as `Items.Add(new ListBoxItem("Run 1", "1200"))`.
+
+In a tree, **Edit items…** edits its rows as text: one row a line, two spaces at its start for a row under the one above
+(a Tab is two spaces). OK writes a statement for each row of the tree itself, with the rows under it:
+`Items.Add(new TreeViewItem("North") { Items = { new TreeViewItem("Wind") } })`.
+
+What a task adds is selected, so F2 names it at once; to add another, select its owner again (Esc).
 
 **Events** in the tasks lists the control's usual events (Click, ValueChanged, TextChanged, SelectionChanged, Sorting...),
 those already handled checked first: one writes its handler in the code-behind, or goes to it; **All events…** opens the

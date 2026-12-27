@@ -15,7 +15,7 @@ namespace AtlasPlot.Controls
     /// <see cref="UserInputProcessor.KeyboardFocus"/>), and a click elsewhere or Escape leaves it. It handles typing,
     /// Backspace, Delete, the arrows, Home and End, Shift to select, Ctrl+A, undo and redo (Ctrl+Z, Ctrl+Y), and a drag to
     /// select with the mouse;
-    /// Enter raises <see cref="Submitted"/>. <see cref="TextChanged"/> tells when the text changes. Its look is a
+    /// Enter raises <see cref="Submitted"/> (in a <see cref="Dialog"/>, it also presses its default button). <see cref="TextChanged"/> tells when the text changes. Its look is a
     /// <see cref="ControlStyle"/>, with a line in <see cref="FocusColor"/> along its bottom while it is edited.
     /// </summary>
     public class TextBox : Control, ISkiaRenderable, IInputElement, IHoverable, IPointerWatcher, IFrameOverlay, IBlinkingCaret, IDesiredSize
@@ -217,6 +217,14 @@ namespace AtlasPlot.Controls
         internal void RaiseSubmitted()
         {
             RaiseChanged(Submitted);
+            // in a dialog, Enter also presses its default button, as it does when no field has the keyboard
+            for (var slot = Placement as ContainerSlot; slot != null; slot = slot.Container.Placement as ContainerSlot)
+            {
+                var dialog = slot.Container as Dialog;
+                if (dialog == null) continue;
+                if (dialog.IsOpen && dialog.Buttons.Count > 0) dialog.Close(dialog.Buttons[0]);
+                return;
+            }
         }
 
         #region Geometry
@@ -386,7 +394,8 @@ namespace AtlasPlot.Controls
                 input.Clipboard.GetText(pasted => { Insert(pasted.Replace("\r", "").Replace('\n', ' ')); KeepCaretVisible(); });
             else if (k.Equals(Key.Enter))
             {
-                RaiseChanged(Submitted);
+                RaiseSubmitted();
+                if (Figure == null) return InputResult.Done;   // its dialog closed
             }
             else if (k.Equals(Key.Escape)) Unfocus();
             else return InputResult.Consumed;   // other keys are typing: no shortcut of the figure runs
