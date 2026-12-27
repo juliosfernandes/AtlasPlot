@@ -66,6 +66,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the palette of commands finds by letters in order", PaletteSearch);
             Test("the descriptions of the properties from their comments", XmlDescriptions);
             Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
+            Test("the rows of a tree typed", () => TreeRows(Path.Combine(root, "tree-rows")));
+            Test("the pages of a TabControl", () => TabPages(Path.Combine(root, "tab-pages")));
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
             Test("a canvas", () => CanvasView(Path.Combine(root, "canvas")));
@@ -1495,6 +1497,14 @@ namespace Demo
             DesignNode top = s.Doc.Root;
             Check(s.HasTitleBar && top.TypeName.EndsWith("DockPanel", StringComparison.Ordinal) && top.Children.Count == 2 && top.Children[0] == bar && top.Children[1].Field == "root", "a Grid root goes into a DockPanel below the bar");
             Check(written.Contains("DockPanel.SetDock(this." + bar.Field + ", Dock.Top);") && written.Contains("this." + bar.Field + ".Title = \"BarView\";") && written.Contains("this.Content = this." + top.Field + ";"), "docked at the top, titled with the view's name: " + written);
+            // a control docked into the DockPanel, before the one that fills the rest (a drop near the edge of the root)
+            DesignNode status = s.Insert(typeof(TextBlock), top, 1);
+            s.Move(status, top, 1, "Bottom");
+            written = DesignerFile.Write(s.Doc);
+            Check(top.Children.Count == 3 && top.Children[1] == status && top.Children[2].Field == "root", "docked before the root, which still fills: " + string.Join(",", top.Children.Select(c => c.Field)));
+            Check(written.Contains("DockPanel.SetDock(this." + status.Field + ", Dock.Bottom);"), "docked at the bottom: " + written);
+            s.Undo();
+            s.Undo();
             bool refused = false;
             try { s.AddTitleBar(); } catch (InvalidOperationException) { refused = true; }
             Check(refused, "one title bar is enough");
@@ -1620,6 +1630,100 @@ namespace Demo
                 NodeInfo info = s.Doc.Find("list").Info;
                 Check(info.ColumnHeaders != null && info.ColumnHeaders.Length == 6 && Math.Abs(info.ColumnHeaders[1] - info.ColumnHeaders[0] - 60) < 1 && info.HeaderBottom > info.HeaderTop, "the preview tells where the headers are: " + (info.ColumnHeaders == null ? "none" : string.Join(", ", info.ColumnHeaders)));
             }
+        }
+
+        private void TabPages(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "PagesView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class PagesView
+    {
+        private Grid root;
+
+        private void InitializeComponent()
+        {
+            this.root = new Grid();
+
+            // PagesView
+            this.Content = this.root;
+        }
+    }
+}");
+            var s = new DesignSession();
+            s.Open(file);
+            s.Rebuild();
+            if (s.Last.Error != null && !WithNativeSkia) { Check(true, "no native Skia here: the preview of the pages is not tried"); return; }
+            DesignNode tabs = s.Insert(typeof(AtlasPlot.Controls.TabControl), s.Doc.Root);
+            tabs = s.Doc.Find(tabs.Field);
+            Check(tabs.Children.Count == 2 && tabs.Children[0].Field != tabs.Children[1].Field, "a TabControl comes with two pages: " + string.Join(",", tabs.Children.Select(c => c.Field)));
+            DesignNode first = tabs.Children[0], second = tabs.Children[1];
+            Check(!DesignTypes.Accepts(tabs, "Element", 2) && DesignTypes.Accepts(tabs, "TabItem", 2), "it holds pages, not controls");
+            Check(DesignTypes.Accepts(first, "Element", 0), "a page holds a control");
+            NodeInfo shown = s.Last.Node(first.Field), tab = s.Last.Node(second.Field);
+            Check(shown != null && tab != null && shown.Shown && tab.Shown && tab.Bottom - tab.Top < shown.Bottom - shown.Top, "the first page shown; the second, its tab only");
+            s.Selected = second;
+            Check(s.Last.Node(second.Field).Bottom - s.Last.Node(second.Field).Top > s.Last.Node(first.Field).Bottom - s.Last.Node(first.Field).Top, "selected, the second page is shown");
+            DesignNode button = s.Insert(typeof(AtlasPlot.Controls.Button), s.Doc.Find(second.Field));
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this." + tabs.Field + ".Children.Add(this." + second.Field + ");") && written.Contains("this." + second.Field + ".Header = \"Tab 2\";") && written.Contains(button.Field), "written: " + written);
+            Check(s.Last.Node(button.Field) != null && s.Last.Node(button.Field).Shown, "what it holds is seen on its page");
+            s.Selected = s.Doc.Find(first.Field);
+            Check(!s.Last.Node(button.Field).Shown, "and not while another page is shown");
+        }
+
+        private void TreeRows(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "TreeView1.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class TreeView1
+    {
+        private StackPanel root;
+        private TreeView tree;
+
+        private void InitializeComponent()
+        {
+            this.root = new StackPanel();
+            this.tree = new TreeView();
+
+            // root
+            this.root.Children.Add(this.tree);
+
+            // TreeView1
+            this.Content = this.root;
+        }
+    }
+}");
+            var rows = DesignerView.TreeRows("North\n  Sensor 1\n\tSensor 2\n      too deep\nSouth\r\n");
+            Check(rows.Select(r => r.Key + r.Value).SequenceEqual(new[] { "0North", "1Sensor 1", "1Sensor 2", "3too deep", "0South" }), "lines typed: how deep, from the spaces (a Tab is two)");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode tree = s.Doc.Find("tree");
+            s.Selected = tree;
+            Check(s.Last.Items != null && s.Last.Items.Kind == "Tree" && s.Last.Items.Texts.Length == 0, "an empty tree: its rows can be edited");
+            s.SetTree(tree, s.Last.Items, rows);
+            tree = s.Doc.Find("tree");
+            List<string> written = tree.Extra.Where(x => x.Contains(".Items.")).ToList();
+            Check(written.Count == 2 && written[0] == "this.tree.Items.Add(new TreeViewItem(\"North\") { Items = { new TreeViewItem(\"Sensor 1\"), new TreeViewItem(\"Sensor 2\") { Items = { new TreeViewItem(\"too deep\") } } } })", "a row and those under it in one statement: " + string.Join(" | ", written));
+            Check(s.ItemsAreTexts(tree), "rows of texts only");
+            s.Selected = null;
+            s.Selected = tree;
+            ItemsDescription back = s.Last.Items;
+            Check(back != null && back.Texts.SequenceEqual(new[] { "North", "Sensor 1", "Sensor 2", "too deep", "South" }) && back.Depths.SequenceEqual(new[] { 0, 1, 1, 2, 0 }), "the preview shows them: " + (back != null ? string.Join(",", back.Texts) : "none"));
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            again.Selected = again.Doc.Find("tree");
+            Check(again.Last.Items != null && again.Last.Items.Texts.Length == 5, "read again from the file");
         }
 
         private void Items(string folder)

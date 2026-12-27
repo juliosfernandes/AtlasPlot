@@ -74,7 +74,7 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>
         /// What a node of <paramref name="type"/> is, for what may hold it: "Element" (a control or panel), "RibbonTab",
-        /// "RibbonGroup", "RibbonItem" or "MenuItem"; null for anything else.
+        /// "RibbonGroup", "RibbonItem", "MenuItem" or "TabItem" (a page of a TabControl); null for anything else.
         /// </summary>
         public static string KindOf(Type type)
         {
@@ -82,6 +82,7 @@ namespace AtlasPlot.Designer.Code
             if (typeof(RibbonTab).IsAssignableFrom(type)) return "RibbonTab";
             if (typeof(RibbonGroup).IsAssignableFrom(type)) return "RibbonGroup";
             if (typeof(RibbonItem).IsAssignableFrom(type)) return "RibbonItem";
+            if (typeof(TabItem).IsAssignableFrom(type)) return "TabItem";
             if (typeof(MenuItem).IsAssignableFrom(type)) return "MenuItem";
             return typeof(FigureElement).IsAssignableFrom(type) ? "Element" : null;
         }
@@ -91,6 +92,7 @@ namespace AtlasPlot.Designer.Code
         {
             if (type == null) return null;
             if (typeof(Ribbon).IsAssignableFrom(type)) return "RibbonTab";
+            if (typeof(TabControl).IsAssignableFrom(type)) return "TabItem";   // its pages; what a page shows goes in the page
             if (typeof(RibbonTab).IsAssignableFrom(type)) return "RibbonGroup";
             if (typeof(RibbonGroup).IsAssignableFrom(type)) return "RibbonItem";
             if (SlotOf(type) == "Items") return "MenuItem";

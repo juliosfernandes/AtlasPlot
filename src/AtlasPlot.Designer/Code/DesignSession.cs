@@ -166,11 +166,12 @@ namespace AtlasPlot.Designer.Code
 
         private readonly List<string> shownTabs = new List<string>();   // the tab each ribbon shows, chosen by a selection
 
-        // a part of a tab selected (the tab, a group, an item) that its ribbon does not show: drawn again on that tab
+        // a part of a tab selected (the tab, a group, an item) that its ribbon does not show, or a page of a TabControl (or
+        // what is in it) not shown: drawn again on that tab
         private bool FollowTab()
         {
             DesignNode tab = selected;
-            while (tab != null && !(tab.Info != null && tab.Info.Kind == "RibbonTab")) tab = tab.Parent;
+            while (tab != null && !(tab.Info != null && (tab.Info.Kind == "RibbonTab" || tab.Info.Kind == "TabItem"))) tab = tab.Parent;
             if (tab == null || shownTabs.Contains(tab.Field)) return false;
             if (tab.Parent != null)
                 foreach (DesignNode sibling in tab.Parent.Children) shownTabs.Remove(sibling.Field);
@@ -793,7 +794,7 @@ namespace AtlasPlot.Designer.Code
         /// cell of a grid when <paramref name="row"/> and <paramref name="column"/> are given, with the properties of
         /// <paramref name="values"/> (name → code) set in the same change. Returns it, selected.
         /// </summary>
-        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN, IEnumerable<KeyValuePair<string, string>> values = null)
+        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN, IEnumerable<KeyValuePair<string, string>> values = null, string dock = null)
         {
             if (parent == null || !DesignTypes.Accepts(parent, entry.Kind, parent.Children.Count)) throw new InvalidOperationException((parent != null ? parent.Field : "nothing") + " cannot hold " + (entry.Kind == "Element" ? "one more control" : "a " + entry.Name));
             DesignNode node = null;
@@ -811,10 +812,23 @@ namespace AtlasPlot.Designer.Code
                 // dropped on a canvas: where it was dropped
                 string canvas = CanvasName(parent);
                 if (canvas != null && !double.IsNaN(canvasLeft)) SetCanvas(node, canvas, canvasLeft, canvasTop, null, null);
+                if (dock != null) node.SetAttached(DockOwner(parent), "Dock", "Dock." + dock);
                 if (entry.Namespace != null) AddUsings(new[] { entry.Namespace });
                 node.Parent = parent;
                 if (index < 0 || index > parent.Children.Count) parent.Children.Add(node);
                 else parent.Children.Insert(index, node);
+                // a TabControl comes with two pages (named once it is in the view, so the names differ)
+                if (entry.Snippet == null && entry.Name == "TabControl")
+                {
+                    ToolboxEntry pageEntry = PreviewWorker.Entry(typeof(TabItem), Names());
+                    for (int i = 1; i <= 2; i++)
+                    {
+                        var page = new DesignNode { Field = Doc.NewFieldName(pageEntry.Name), TypeName = pageEntry.TypeCode, Type = typeof(TabItem), Slot = pageEntry.Slot, Parent = node };
+                        page.Set("Header", CSharpText.Quote("Tab " + i));
+                        node.Children.Add(page);
+                    }
+                    if (pageEntry.Namespace != null) AddUsings(new[] { pageEntry.Namespace });
+                }
                 selected = node;
             });
             DescribeSelected();
@@ -867,8 +881,11 @@ namespace AtlasPlot.Designer.Code
             return made;
         }
 
-        /// <summary>Moves <paramref name="node"/> into <paramref name="parent"/> at <paramref name="index"/> (-1: at the end).</summary>
-        public void Move(DesignNode node, DesignNode parent, int index = -1)
+        /// <summary>
+        /// Moves <paramref name="node"/> into <paramref name="parent"/> at <paramref name="index"/> (-1: at the end); in a
+        /// DockPanel, <paramref name="dock"/> ("Top", "Bottom", "Left", "Right") is the edge it is docked to (null: kept).
+        /// </summary>
+        public void Move(DesignNode node, DesignNode parent, int index = -1, string dock = null)
         {
             if (node == null || parent == null || node == Doc.Root || node == Doc.View) return;
             for (DesignNode p = parent; p != null; p = p.Parent) if (p == node) throw new InvalidOperationException("a control cannot go into itself");
@@ -882,10 +899,17 @@ namespace AtlasPlot.Designer.Code
                 if (same && old >= 0 && index > old) index--;
                 // what the old panel kept for it means nothing in another kind of panel
                 if (!same) node.Attached.RemoveAll(a => parent.Info == null || !parent.Info.ChildAttachedOwners.Contains(a.Owner));
+                if (dock != null) node.SetAttached(DockOwner(parent), "Dock", "Dock." + dock);
                 node.Parent = parent;
                 if (index < 0 || index > parent.Children.Count) parent.Children.Add(node);
                 else parent.Children.Insert(index, node);
             });
+        }
+
+        // how the code names the DockPanel that keeps a Dock for its children
+        private static string DockOwner(DesignNode panel)
+        {
+            return panel.Info != null ? panel.Info.ChildAttachedOwners.FirstOrDefault(o => o == "DockPanel" || o.EndsWith(".DockPanel", StringComparison.Ordinal)) ?? "DockPanel" : "DockPanel";
         }
 
         /// <summary>
@@ -1119,6 +1143,8 @@ namespace AtlasPlot.Designer.Code
                 new System.Text.RegularExpressions.Regex(@"\.Items\.Add\(\s*new\s+[\w.]*ListBoxItem\(\s*" + text + @"(\s*,\s*" + text + @")*\s*\)\s*\)$"),
                 new System.Text.RegularExpressions.Regex(@"\.Items\.AddRange\(\s*new\s*(string)?\[\]\s*\{\s*(" + text + @"\s*,?\s*)*\}\s*\)$"),
                 new System.Text.RegularExpressions.Regex(@"\.Items\.Clear\(\s*\)$"),
+                // the rows of a tree: new TreeViewItem("a") { Items = { new TreeViewItem("b"), ... } }, as deep as they go
+                new System.Text.RegularExpressions.Regex(@"^[^(]*\.Items\.Add\((\s*(new\s+[\w.]*TreeViewItem\(\s*" + text + @"\s*\)|\{|\}|Items\s*=|,))*\s*\)$"),
             };
             return node.Extra.Where(x => statement.IsMatch(x)).All(x => simple.Any(r => r.IsMatch(x.Trim().TrimEnd(';').Trim())));
         }
@@ -1139,6 +1165,39 @@ namespace AtlasPlot.Designer.Code
         /// </summary>
         public void SetRows(DesignNode node, ItemsDescription items, IList<string[]> rows)
         {
+            SetRows(node, items, rows, null);
+        }
+
+        /// <summary>
+        /// Writes the rows of a tree: <paramref name="rows"/> in the order they are shown, each with how deep it is (0: a row of
+        /// the tree itself; one more than the row before at most), as <c>Items.Add(new TreeViewItem("a") { Items = { ... } })</c>.
+        /// </summary>
+        public void SetTree(DesignNode node, ItemsDescription items, IList<KeyValuePair<int, string>> rows)
+        {
+            if (node == null || items == null) return;
+            // no row deeper than one under the row before it
+            var even = new List<KeyValuePair<int, string>>();
+            foreach (KeyValuePair<int, string> r in rows) even.Add(new KeyValuePair<int, string>(Math.Max(0, Math.Min(r.Key, even.Count == 0 ? 0 : even[even.Count - 1].Key + 1)), r.Value));
+            rows = even;
+            string type = items.ItemTypeCode ?? "TreeViewItem";
+            int at = 0;
+            Func<int, string> row = null;
+            // a row and those under it (deeper than it, up to the next one as deep)
+            row = depth =>
+            {
+                string text = "new " + type + "(" + CSharpText.Quote(rows[at].Value ?? "") + ")";
+                at++;
+                var inner = new List<string>();
+                while (at < rows.Count && rows[at].Key > depth) inner.Add(row(depth + 1));
+                return inner.Count == 0 ? text : text + " { Items = { " + string.Join(", ", inner) + " } }";
+            };
+            var made = new List<string>();
+            while (at < rows.Count) made.Add("this." + node.Field + ".Items.Add(" + row(0) + ")");
+            SetRows(node, items, rows.Select(r => new[] { r.Value }).ToList(), made);
+        }
+
+        private void SetRows(DesignNode node, ItemsDescription items, IList<string[]> rows, List<string> written)
+        {
             if (node == null || items == null) return;
             List<string> texts = rows.Select(r => r.Length > 0 ? r[0] ?? "" : "").ToList();
             var statement = ItemsStatement(node.Field);
@@ -1156,7 +1215,8 @@ namespace AtlasPlot.Designer.Code
                 // items given to the constructor (new ComboBox("a", "b")) move to the statements
                 if (items.Kind == "Strings" && System.Text.RegularExpressions.Regex.IsMatch(node.ConstructorArguments, @"^\s*(@?""(?:[^""\\]|\\.|"""")*""\s*,?\s*)+$")) node.ConstructorArguments = "";
                 var made = new List<string>();
-                if (items.Kind == "Strings" && texts.Count > 0)
+                if (written != null) made.AddRange(written);
+                else if (items.Kind == "Strings" && texts.Count > 0)
                     made.Add("this." + node.Field + ".Items.AddRange(new[] { " + string.Join(", ", texts.Select(CSharpText.Quote)) + " })");
                 else if (items.Kind == "ViewItems")
                     foreach (string[] r in rows)

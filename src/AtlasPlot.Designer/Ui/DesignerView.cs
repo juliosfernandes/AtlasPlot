@@ -870,12 +870,48 @@ namespace AtlasPlot.Designer.Ui
         }
 
         /// <summary>
+        /// The rows of a tree, typed: one row a line, two spaces deeper for a row under the one above (a Tab is two
+        /// spaces). OK writes them (<see cref="DesignSession.SetTree"/>). The dialog, or null.
+        /// </summary>
+        public Dialog EditTree(DesignNode node, ItemsDescription items)
+        {
+            if (Figure == null || node == null || items == null) return null;
+            var lines = items.Texts.Select((t, i) => new string(' ', 2 * (items.Depths != null && i < items.Depths.Length ? items.Depths[i] : 0)) + t);
+            var box = new TextArea(string.Join("\n", lines)) { Height = 220 };
+            string message = "One row a line; two spaces at the start put a row under the one above it." + (session.ItemsAreTexts(node) ? "" : " These rows are written with more than their texts: on OK they are written again as texts alone.");
+            var dialog = new Dialog("The rows of " + node.Field, message, "OK", "Cancel") { PreferredWidth = 420, Content = box };
+            dialog.Closed += (s, e) =>
+            {
+                if (dialog.Result != "OK") return;
+                Run(() => session.SetTree(session.Doc.Find(node.Field) ?? node, items, TreeRows(box.Text)));
+            };
+            dialog.Show(Figure);
+            box.Focus();
+            return dialog;
+        }
+
+        /// <summary>The rows typed for a tree (see <see cref="EditTree"/>): how deep each is, and its text; empty lines left out.</summary>
+        public static List<KeyValuePair<int, string>> TreeRows(string text)
+        {
+            var rows = new List<KeyValuePair<int, string>>();
+            foreach (string raw in (text ?? "").Replace("\r", "").Split('\n'))
+            {
+                string line = raw.Replace("\t", "  ");
+                string trimmed = line.TrimStart(' ');
+                if (trimmed.Trim().Length == 0) continue;
+                rows.Add(new KeyValuePair<int, string>((line.Length - trimmed.Length) / 2, trimmed.TrimEnd()));
+            }
+            return rows;
+        }
+
+        /// <summary>
         /// The editor of the items of a list: their texts, or for a list of columns a row each with a value per column;
         /// OK writes them.
         /// </summary>
         public ListEditor EditItems(DesignNode node, ItemsDescription items)
         {
             if (Figure == null || node == null || items == null) return null;
+            if (items.Kind == "Tree") { EditTree(node, items); return null; }
             if (items.Kind != "ViewItems" || items.Headers == null)
                 return inspector.EditItems(items, !session.ItemsAreTexts(node), list => Run(() => session.SetItems(session.Doc.Find(node.Field) ?? node, items, list)));
             string message = session.ItemsAreTexts(node) ? null : "These items are written with more than their texts: on OK they are written again as texts alone.";
@@ -1181,6 +1217,9 @@ namespace AtlasPlot.Designer.Ui
                 case "MenuItem":
                     items.Add(add("Add item", typeof(MenuItem), null));
                     break;
+                case "TabItem":
+                    items.Add(add("Add tab", typeof(TabItem), null));
+                    break;
                 case "Element":
                     if (!DesignTypes.Accepts(n, "Element", n.Children.Count)) break;
                     items.Add(MenuItem.Submenu("Add control",
@@ -1323,6 +1362,8 @@ namespace AtlasPlot.Designer.Ui
             return items;
         }
 
+        private const string PageSizeNote = "Set here, the view always takes this size where it is used; the size of the page in the designer is in Size on the tab Page.";
+
         /// <summary>Asks for a view and opens it.</summary>
         public void OpenFile()
         {
@@ -1389,6 +1430,8 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Asks where to make a new view (from <see cref="NewViewTemplate"/>), makes its files and has the window open it.</summary>
         public void NewFile()
         {
+            // with a project open, the view goes into it: its name and template asked here, not by a dialog of Windows
+            if (CurrentProject != null && Figure != null) { AskNewView(); return; }
             string path = window.AskNewFile();
             if (path == null) return;
             string file = CodeBehind.DesignerPathOf(path);
@@ -1604,11 +1647,14 @@ namespace AtlasPlot.Designer.Ui
                 return true;
             }
             // F2: the text of the control selected typed on the page (a control with no text, or Shift+F2: its name)
-            if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping && canvas.BeginTextEdit(session.Selected)) return true;
+            // F2 has no use in a text field, so it works wherever the keyboard is: after typing in a search box or a cell of
+            // the inspector, the control selected is still the one F2 edits (not while its text, or a dialog, has the keys)
+            bool f2Free = canvas.TextEditNode == null && (Figure == null || !Figure.Elements.OfType<Dialog>().Any());
+            if (none && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && f2Free && canvas.BeginTextEdit(session.Selected)) return true;
             if (key.Equals(Key.Escape) && canvas.TextEditNode != null) { canvas.FinishTextEdit(false); return true; }
             if (key.Equals(Key.Escape) && canvas.ShowsTabOrder) { SetTabOrder(false); return true; }
             if (key.Equals(Key.Escape) && canvas.ArmedTool != null) { canvas.ArmedTool = null; Say("No control to place"); return true; }
-            if ((none || modifiers == KeyModifiers.Shift) && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && !IsTyping)
+            if ((none || modifiers == KeyModifiers.Shift) && key.Name == "F2" && session.Selected != null && session.Selected != session.Doc.View && f2Free)
             {
                 if (!IsRightPanelVisible) SetRightPanel(true);
                 ShowPage(false);
@@ -1910,7 +1956,9 @@ namespace AtlasPlot.Designer.Ui
             string file;
             try { file = session.CreateView(path, NewViewTemplate); }
             catch (Exception e) { Say("Not made: " + LiveTree.Message(e)); return false; }
+            // the project of the session, and the one opened with no view (the tree shows it): both read the new files
             session.CurrentProjectReload();
+            if (CurrentProject != null) CurrentProject.Reload();
             FillProject();
             Say("New view " + name);
             window.OpenView(file);
@@ -1938,7 +1986,28 @@ namespace AtlasPlot.Designer.Ui
         {
             ProjectNode folder = TargetFolder();
             if (folder == null) { Say("Open a project or a view first (File > Open a project)"); return; }
-            AskName("New view in " + (folder.RelativePath.Length > 0 ? folder.RelativePath : folder.Name), "The name of its class", NextName(folder, "View"), name => NewViewIn(folder, name));
+            // its name and what it starts from, in one dialog: Enter takes both
+            var view = new NameView();
+            TextBox box = view.NameBox;
+            box.Text = NextName(folder, "View");
+            box.PlaceholderText = "The name of its class";
+            var templates = new ComboBox(ViewTemplates.Names) { SelectedIndex = Math.Max(0, Array.IndexOf(ViewTemplates.Names, NewViewTemplate)) };
+            var hint = new TextBlock(ViewTemplates.Description(templates.SelectedItem) ?? "");
+            templates.SelectionChanged += (s, e) => hint.Text = ViewTemplates.Description(templates.SelectedItem) ?? "";
+            var content = new StackPanel { Spacing = 8 };
+            content.Children.Add(view);
+            content.Children.Add(templates);
+            content.Children.Add(hint);
+            var dialog = new Dialog("New view in " + (folder.RelativePath.Length > 0 ? folder.RelativePath : folder.Name), null, "OK", "Cancel") { PreferredWidth = 420, Content = content };
+            dialog.Closed += (s, e) =>
+            {
+                if (dialog.Result != "OK") return;
+                NewViewTemplate = templates.SelectedItem ?? ViewTemplates.Names[0];
+                NewViewIn(folder, box.Text);
+            };
+            dialog.Show(Figure);
+            box.Focus();
+            box.SelectAll();
         }
 
         private void AskNewFolder()
@@ -2122,6 +2191,11 @@ namespace AtlasPlot.Designer.Ui
                 nameBox.IsEnabled = n != null && !isView;
                 typeText.Text = isView ? "UserControl: the view itself (this)" : n != null ? n.TypeName + (n.Info == null || n.Info.TypeFound ? "" : " (not found)") : "";
                 if (all.Count > 1) typeText.Text += "  (" + all.Count + " selected: the properties of " + n.Field + ")";
+                // the view's own Width and Height are what it asks for where it is used, not the page of the designer
+                if (isView && session.Last.Properties != null)
+                    foreach (PropertyDescription p in session.Last.Properties)
+                        if ((p.Name == "Width" || p.Name == "Height") && (p.Description ?? "").IndexOf(PageSizeNote, StringComparison.Ordinal) < 0)
+                            p.Description = (string.IsNullOrEmpty(p.Description) ? "" : p.Description + " ") + PageSizeNote;
                 inspector.Show(n != null ? session.Last.Properties : null, n != null ? session.Last.Items : null);
                 FillAttached(n);
                 FillEvents(n);
@@ -2166,7 +2240,8 @@ namespace AtlasPlot.Designer.Ui
                 var header = new TreeViewItem(group.Key) { IsExpanded = true };
                 foreach (ToolboxEntry t in group.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (filter.Length > 0 && t.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    // its name, or the start of its group ("plot" finds Axes2D and Axes3D in Plots)
+                    if (filter.Length > 0 && t.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 && !(group.Key ?? "").StartsWith(filter, StringComparison.OrdinalIgnoreCase)) continue;
                     header.Items.Add(new TreeViewItem(t.Name) { Tag = t, Icon = icons.For(t) });
                 }
                 if (header.Items.Count > 0) toolbox.Items.Add(header);

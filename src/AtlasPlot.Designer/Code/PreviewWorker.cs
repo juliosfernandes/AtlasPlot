@@ -329,7 +329,7 @@ namespace AtlasPlot.Designer.Code
             catch (Exception) { }   // no sample: the axes as they are
         }
 
-        // a part of a tab selected (the tab, a group, an item): the ribbon shows that tab
+        // a part of a tab selected (the tab, a group, an item), or a page of a TabControl, or what is in it: that tab is shown
         private void ShowTabOf(string selected)
         {
             DesignNode n = selected != null && selected != "this" ? doc.Find(selected) : null;
@@ -338,6 +338,9 @@ namespace AtlasPlot.Designer.Code
                 var tab = n.Live as RibbonTab;
                 var ribbon = n.Parent != null ? n.Parent.Live as Ribbon : null;
                 if (tab != null && ribbon != null) { ribbon.SelectedTab = tab; return; }
+                var page = n.Live as TabItem;
+                var pages = n.Parent != null ? n.Parent.Live as TabControl : null;
+                if (page != null && pages != null) { pages.SelectedItem = page; return; }
             }
         }
 
@@ -384,6 +387,9 @@ namespace AtlasPlot.Designer.Code
             var e = n.Live as FigureElement;
             bool shown = e != null && e.Figure == figure;
             for (FigureElement up = e; shown && up != null; up = up.Parent) if (!up.IsVisible) shown = false;
+            // what is on a page of a TabControl not shown is not seen (it keeps the place it had when it was)
+            for (FigureElement up = e.Parent, below = e; shown && up != null; below = up, up = up.Parent)
+                if (up is TabControl && below is TabItem && below != e && ((TabControl)up).SelectedItem != below) shown = false;
             if (shown)
             {
                 ScottPlot.PixelRect r = e.LastRect;
@@ -392,6 +398,15 @@ namespace AtlasPlot.Designer.Code
                 info.Top = r.Top;
                 info.Right = r.Right;
                 info.Bottom = r.Bottom;
+            }
+            // a page of a TabControl not shown: its tab, where a click selects it (and shows it) and a drop goes into it
+            var page = e as TabItem;
+            var pages = page != null ? page.Parent as TabControl : null;
+            if (pages != null && pages.SelectedItem != page && pages.Figure == figure && pages.IsVisible)
+            {
+                ScottPlot.PixelRect tab = pages.TabRect(page);
+                info.Shown = tab.Width > 0;
+                info.Left = tab.Left; info.Top = tab.Top; info.Right = tab.Right; info.Bottom = tab.Bottom;
             }
             var stack = e as StackPanel;
             if (stack != null) info.StackOrientation = stack.Orientation == Orientation.Horizontal ? 1 : 0;
@@ -499,14 +514,26 @@ namespace AtlasPlot.Designer.Code
         }
 
         // the items of a list the designer edits: a List<string> (ComboBox, SegmentedControl, RadioGroup) or flat rows
-        // (ListBox; not a TreeView, whose rows hold rows, nor a DataGrid or a legend)
+        // (ListBox), or a tree (TreeView: its rows with how deep each is); not a DataGrid nor a legend
         private static ItemsDescription ItemsOf(object live, TypeResolver names)
         {
             if (live == null) return null;
             Type t = live.GetType();
             if (live is ItemsControl)
             {
-                if (live is TreeView || live is DataGrid || live is LegendView) return null;
+                if (live is DataGrid || live is LegendView) return null;
+                if (live is TreeView)
+                {
+                    var texts = new List<string>();
+                    var depths = new List<int>();
+                    Action<IEnumerable<ViewItem>, int> walk = null;
+                    walk = (level, depth) => { foreach (ViewItem i in level) { texts.Add(i.Text ?? ""); depths.Add(depth); walk(i.Items, depth + 1); } };
+                    walk(((ItemsControl)live).Items, 0);
+                    names.Added.Clear();
+                    var tree = new ItemsDescription { Kind = "Tree", Texts = texts.ToArray(), Depths = depths.ToArray(), ItemTypeCode = names.NameOf(typeof(TreeViewItem)) };
+                    names.Added.Clear();
+                    return tree;
+                }
                 var rows = ((ItemsControl)live).Items;
                 Type row = rows.Count > 0 ? rows[0].GetType() : typeof(ListBoxItem);
                 if (row != typeof(ListBoxItem) && row != typeof(ViewItem)) row = typeof(ListBoxItem);
@@ -741,7 +768,7 @@ namespace AtlasPlot.Designer.Code
             PropertyInfo marked = t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.PropertyType == typeof(string) && p.CanWrite && Attribute.IsDefined(p, typeof(AtlasPlot.Design.DesignerCaptionAttribute), true));
             if (marked != null) { e.Caption = marked.Name; return e; }
             // a part of a ribbon or a menu shows its name until it is set
-            if (typeof(RibbonTab).IsAssignableFrom(t) || typeof(RibbonGroup).IsAssignableFrom(t) || typeof(MenuItem).IsAssignableFrom(t)) { e.Caption = "Header"; return e; }
+            if (typeof(RibbonTab).IsAssignableFrom(t) || typeof(RibbonGroup).IsAssignableFrom(t) || typeof(MenuItem).IsAssignableFrom(t) || typeof(TabItem).IsAssignableFrom(t)) { e.Caption = "Header"; return e; }
             if (typeof(RibbonItem).IsAssignableFrom(t)) { e.Caption = "Text"; return e; }
             // a caption shows the control's name, as in Windows Forms, until it is set (not the text a user types)
             bool caption = typeof(Button).IsAssignableFrom(t) || typeof(ToggleSwitch).IsAssignableFrom(t) || typeof(RadioButton).IsAssignableFrom(t)
