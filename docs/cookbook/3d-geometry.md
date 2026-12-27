@@ -19,9 +19,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 plot.Add.Stl reads an STL file (binary or text) into a TriSurface3D: flat-shaded faces of one color. Here the body and the wheels of a race car (Kenney's Car Kit, CC0) are two files.
 
-<img src="../images/cookbook/3d-geometry-stl-model.png" alt="Models from STL files">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-stl-model.png" alt="Models from STL files">
 
-<sub>[PNG](../images/cookbook/3d-geometry-stl-model.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.StlModel`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-stl-model.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.StlModel`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -41,9 +41,9 @@ plot.Camera.Elevation = 22;
 
 A ParametricSurface grid with ColorValues: the hill under Interlagos colored by the steepness of its slope, with the track in black, height stretched four times (AxisScale).
 
-<img src="../images/cookbook/3d-geometry-slope-colors.png" alt="Ground colored by its slope">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-slope-colors.png" alt="Ground colored by its slope">
 
-<sub>[PNG](../images/cookbook/3d-geometry-slope-colors.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.SlopeColors`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-slope-colors.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.SlopeColors`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -89,9 +89,9 @@ plot.Camera.Elevation = 35;
 
 A 4 × 1 × 0.5 ellipsoid with the edges of its mesh and a reference sphere: scale is preserved.
 
-<img src="../images/cookbook/3d-geometry-mesh-body.png" alt="Body with its mesh">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-mesh-body.png" alt="Body with its mesh">
 
-<sub>[PNG](../images/cookbook/3d-geometry-mesh-body.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.MeshBody`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-mesh-body.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.MeshBody`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -118,9 +118,9 @@ plot.Camera.Elevation = 25;
 
 An opaque surface plus two translucent ones with edges, depth-sorted every frame.
 
-<img src="../images/cookbook/3d-geometry-transparent-layers.png" alt="Transparent layers">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-transparent-layers.png" alt="Transparent layers">
 
-<sub>[PNG](../images/cookbook/3d-geometry-transparent-layers.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.TransparentLayers`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-geometry-transparent-layers.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `Geometry.TransparentLayers`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

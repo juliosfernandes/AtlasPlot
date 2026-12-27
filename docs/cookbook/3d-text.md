@@ -19,9 +19,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 plot.Title and plot.Add.Annotation: positioned in pixels, aligned to a corner or an edge.
 
-<img src="../images/cookbook/3d-text-annotations.png" alt="Title and corner annotations">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-annotations.png" alt="Title and corner annotations">
 
-<sub>[PNG](../images/cookbook/3d-text-annotations.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.Annotations`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-annotations.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.Annotations`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -38,9 +38,9 @@ note.FontColor = Colors.Red;
 
 plot.Add.Text: the text follows the point on screen, with an optional marker.
 
-<img src="../images/cookbook/3d-text-point-labels.png" alt="Labels on 3D points">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-point-labels.png" alt="Labels on 3D points">
 
-<sub>[PNG](../images/cookbook/3d-text-point-labels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PointLabels`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-point-labels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PointLabels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -57,9 +57,9 @@ saddle.FontColor = new Color(214, 39, 40);
 
 plot.Add.PlaneText: the text is drawn on the given plane (right and up directions) and rotates with the scene.
 
-<img src="../images/cookbook/3d-text-plane-text.png" alt="Text on 3D planes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-plane-text.png" alt="Text on 3D planes">
 
-<sub>[PNG](../images/cookbook/3d-text-plane-text.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PlaneText`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-plane-text.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.PlaneText`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -74,9 +74,9 @@ plot.Add.PlaneText("YZ plane (x = -3)", new Coordinates3D(-3, -2.5, 3), new Vect
 
 Line breaks (\\n) work in every text: annotations, point labels and text on planes. Lines are aligned like the block (left, centered or right); TextLayout.LineSpacing sets the distance between them.
 
-<img src="../images/cookbook/3d-text-multi-line.png" alt="Multi-line text">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-multi-line.png" alt="Multi-line text">
 
-<sub>[PNG](../images/cookbook/3d-text-multi-line.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.MultiLine`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-text-multi-line.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `TextRecipes.MultiLine`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

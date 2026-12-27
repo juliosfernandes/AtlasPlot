@@ -22,9 +22,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 The light follows the camera, 30° right of and 30° above the view direction, like MATLAB's camlight right.
 
-<img src="../images/cookbook/3d-lighting-default.png" alt="Default light (camlight right)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-default.png" alt="Default light (camlight right)">
 
-<sub>[PNG](../images/cookbook/3d-lighting-default.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Default`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-default.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Default`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -39,9 +39,9 @@ plot.Camera.Elevation = 20;
 
 AzimuthOffset = ElevationOffset = 0: the light shines from the camera; every face that looks at you is bright.
 
-<img src="../images/cookbook/3d-lighting-headlight.png" alt="Headlight">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-headlight.png" alt="Headlight">
 
-<sub>[PNG](../images/cookbook/3d-lighting-headlight.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Headlight`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-headlight.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Headlight`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -58,9 +58,9 @@ plot.Camera.Elevation = 20;
 
 Large angles emphasize relief (useful for nearly flat surfaces).
 
-<img src="../images/cookbook/3d-lighting-grazing.png" alt="Grazing light">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-grazing.png" alt="Grazing light">
 
-<sub>[PNG](../images/cookbook/3d-lighting-grazing.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Grazing`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-grazing.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Grazing`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -78,9 +78,9 @@ plot.Camera.Elevation = 45;
 
 Lighting.SetFixed(azimuth, elevation): the light does not follow the camera, so shading changes as you rotate (here the light comes from +x).
 
-<img src="../images/cookbook/3d-lighting-fixed-in-scene.png" alt="Light fixed in the scene">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-fixed-in-scene.png" alt="Light fixed in the scene">
 
-<sub>[PNG](../images/cookbook/3d-lighting-fixed-in-scene.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.FixedInScene`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-fixed-in-scene.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.FixedInScene`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -106,9 +106,9 @@ plot.Axes.FillMode = AxesFillMode.Cube;
 
 Per-surface Ambient: 0.1 (strong shadows, left) and 0.8 (almost no shading, right).
 
-<img src="../images/cookbook/3d-lighting-ambient.png" alt="Ambient light">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-ambient.png" alt="Ambient light">
 
-<sub>[PNG](../images/cookbook/3d-lighting-ambient.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Ambient`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-ambient.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Ambient`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -129,9 +129,9 @@ plot.Legend.IsVisible = true;
 
 IsLit = false draws the colormap colors without shading: every point matches the colorbar exactly.
 
-<img src="../images/cookbook/3d-lighting-unlit.png" alt="Unlit">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-unlit.png" alt="Unlit">
 
-<sub>[PNG](../images/cookbook/3d-lighting-unlit.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Unlit`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-unlit.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.Unlit`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -147,9 +147,9 @@ plot.Add.Colorbar(surface, "z");
 
 Lighting darkens tilted faces and changes how colors read; lit on the left, unlit on the right.
 
-<img src="../images/cookbook/3d-lighting-colormap-lit-vs-unlit.png" alt="Colormap with and without light">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-colormap-lit-vs-unlit.png" alt="Colormap with and without light">
 
-<sub>[PNG](../images/cookbook/3d-lighting-colormap-lit-vs-unlit.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.ColormapLitVsUnlit`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-lighting-colormap-lit-vs-unlit.png) · source: [`Lighting.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Lighting.cs) → `LightingRecipes.ColormapLitVsUnlit`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

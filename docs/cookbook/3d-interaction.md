@@ -22,9 +22,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.
 
-<img src="../images/cookbook/3d-interaction-left-button-rotates.png" alt="Rotate with the left button">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-left-button-rotates.png" alt="Rotate with the left button">
 
-<sub>[PNG](../images/cookbook/3d-interaction-left-button-rotates.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LeftButtonRotates`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-left-button-rotates.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LeftButtonRotates`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -43,9 +43,9 @@ Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
 
 The left click selects in 3D as in 2D (Ctrl adds, Escape clears) the items of plottables with IsSelectionEnabled (off by default, so surfaces shown for their shape do not light up when clicked); the point under the mouse is highlighted.
 
-<img src="../images/cookbook/3d-interaction-click-to-select.png" alt="Click to select">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-select.png" alt="Click to select">
 
-<sub>[PNG](../images/cookbook/3d-interaction-click-to-select.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.ClickToSelect`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-select.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.ClickToSelect`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -72,9 +72,9 @@ Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], 
 
 For a map seen from above, unbind Rotate and bind Pan to the left drag: pan and zoom still work, and the view never tilts.
 
-<img src="../images/cookbook/3d-interaction-lock-rotation.png" alt="Lock the rotation">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-lock-rotation.png" alt="Lock the rotation">
 
-<sub>[PNG](../images/cookbook/3d-interaction-lock-rotation.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LockRotation`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-lock-rotation.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LockRotation`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -94,9 +94,9 @@ input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Pan);
 
 Over the XY panel, a cross follows the mouse on that plane, a dashed line rises to the surface and the cross is projected onto the surface as two profiles. Over the surface, the same lines start from the point under the cursor (projected down to the plane) and a box shows its coordinates. Elsewhere, nothing is drawn.
 
-<img src="../images/cookbook/3d-interaction-xyprobe.png" alt="Probe the surface from the XY plane">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-xyprobe.png" alt="Probe the surface from the XY plane">
 
-<sub>[PNG](../images/cookbook/3d-interaction-xyprobe.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.XYProbe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-xyprobe.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.XYProbe`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -118,9 +118,9 @@ input.Responses.Insert(0, probe);
 
 An Axes3DResponse is one class with Execute, in the axes' viewport pixels: here a left click on the surface adds a marker and its coordinates at the nearest node.
 
-<img src="../images/cookbook/3d-interaction-click-to-mark.png" alt="Your own response: click to mark a point">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-mark.png" alt="Your own response: click to mark a point">
 
-<sub>[PNG](../images/cookbook/3d-interaction-click-to-mark.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.ClickToMark`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-mark.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.ClickToMark`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -138,9 +138,9 @@ Simulate.Click(input, axes.GetPixel(new Coordinates3D(0, 1.6, SampleData.Peaks(0
 
 Press on a node with the left button and drag: its z follows the mouse, so the vertex stays under the cursor (along the screen direction of the Z axis). The right button still rotates.
 
-<img src="../images/cookbook/3d-interaction-vertex-z.png" alt="Drag a vertex up and down">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-vertex-z.png" alt="Drag a vertex up and down">
 
-<sub>[PNG](../images/cookbook/3d-interaction-vertex-z.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.VertexZ`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-vertex-z.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.VertexZ`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -160,9 +160,9 @@ input.Responses.Insert(0, new DragVertexZ(axes, surface));
 
 Press on the cube, the pyramid or the sphere with the left button and drag it across the floor: the point you grabbed stays under the cursor. Hold Shift to lift or lower it instead.
 
-<img src="../images/cookbook/3d-interaction-move-objects.png" alt="Move objects">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-move-objects.png" alt="Move objects">
 
-<sub>[PNG](../images/cookbook/3d-interaction-move-objects.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.MoveObjects`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-move-objects.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.MoveObjects`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();

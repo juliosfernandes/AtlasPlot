@@ -33,9 +33,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Subplots(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].
 
-<img src="../images/cookbook/layout-subplots.png" alt="A grid of subplots">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-subplots.png" alt="A grid of subplots">
 
-<sub>[PNG](../images/cookbook/layout-subplots.png) · [SVG](../images/cookbook/layout-subplots.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Subplots`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-subplots.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-subplots.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Subplots`</sub>
 
 ```cs
 Axes2D[,] axes = figure.Subplots(2, 2);
@@ -57,9 +57,9 @@ axes[1, 1].Plot.Title("bars");
 
 A GridSpec places axes in cells; Cell(row, column, rowSpan, columnSpan) makes one axes cover several of them.
 
-<img src="../images/cookbook/layout-spans.png" alt="Cells that span rows or columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-spans.png" alt="Cells that span rows or columns">
 
-<sub>[PNG](../images/cookbook/layout-spans.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Spans`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-spans.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Spans`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(2, 3);
@@ -83,9 +83,9 @@ tall.Plot.Title("two rows");
 
 AddInset2D places an axes inside another one, as fractions of its rectangle. The inset is drawn over its parent and follows it when the figure is resized.
 
-<img src="../images/cookbook/layout-inset.png" alt="An inset">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-inset.png" alt="An inset">
 
-<sub>[PNG](../images/cookbook/layout-inset.png) · [SVG](../images/cookbook/layout-inset.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Inset`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-inset.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-inset.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Inset`</sub>
 
 ```cs
 Axes2D main = figure.AddAxes2D();
@@ -103,9 +103,9 @@ inset.Plot.Axes.SetLimits(100, 150, 1.5, 3.2);
 
 Axes of any kind share a figure: a 3D surface next to a 2D cut through it, and a 2D inset drawn over the 3D view.
 
-<img src="../images/cookbook/layout-mixed3-d2-d.png" alt="3D and 2D in one figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-mixed3-d2-d.png" alt="3D and 2D in one figure">
 
-<sub>[PNG](../images/cookbook/layout-mixed3-d2-d.png) · [SVG](../images/cookbook/layout-mixed3-d2-d.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Mixed3D2D`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-mixed3-d2-d.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-mixed3-d2-d.svg) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Mixed3D2D`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);
@@ -130,9 +130,9 @@ inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
 
 The controls draw again only what changed: panning one axes, or a button lighting up, leaves the others as they are, so heavy and light plots can share a figure. AtlasPlot does not watch your data: after changing it, call Invalidate() on that axes alone.
 
-<img src="../images/cookbook/layout-light-and-heavy.png" alt="Light and heavy plots in one figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-light-and-heavy.png" alt="Light and heavy plots in one figure">
 
-<sub>[PNG](../images/cookbook/layout-light-and-heavy.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.LightAndHeavy`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-light-and-heavy.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.LightAndHeavy`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);
@@ -159,9 +159,9 @@ button.Click += (sender, e) =>
 
 2D and 3D axes in a grid with insets both ways: a 3D inset over a 2D signal, a 2D inset over a 3D surface, and a race car lapping Interlagos with its player bar over that cell. In a FigureControl all of it is interactive at once; the demo opens on this figure.
 
-<img src="../images/cookbook/layout-insets-both-ways.png" alt="Subplots and insets of every kind">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-insets-both-ways.png" alt="Subplots and insets of every kind">
 
-<sub>[PNG](../images/cookbook/layout-insets-both-ways.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.InsetsBothWays`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-insets-both-ways.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.InsetsBothWays`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(2, 2);
@@ -193,9 +193,9 @@ player.Seek(10);
 
 Subplots(rows, columns, shareX: true) gives every axes the same X limits, from the range of all their data, like matplotlib's sharex. Panning or zooming one moves all.
 
-<img src="../images/cookbook/layout-shared-x.png" alt="Shared X axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-shared-x.png" alt="Shared X axes">
 
-<sub>[PNG](../images/cookbook/layout-shared-x.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedX`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-shared-x.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedX`</sub>
 
 ```cs
 Axes2D[,] axes = figure.Subplots(2, 1, shareX: true);
@@ -214,9 +214,9 @@ axes[1, 0].Plot.Title("x from 2 to 10, same X limits");
 
 ShareView links the view direction of 3D axes: the second axes turns to the first one's view, and rotating any of them turns all.
 
-<img src="../images/cookbook/layout-shared-view.png" alt="Shared 3D view">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-shared-view.png" alt="Shared 3D view">
 
-<sub>[PNG](../images/cookbook/layout-shared-view.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedView`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-shared-view.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SharedView`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);
@@ -235,9 +235,9 @@ left.Rotate(-60, 25);   // turns both
 
 A FigureRect puts an axes in any rectangle of the figure, as fractions from its top-left corner. ZIndex decides which axes is drawn on top.
 
-<img src="../images/cookbook/layout-free-rectangles.png" alt="Axes anywhere, in z-order">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-free-rectangles.png" alt="Axes anywhere, in z-order">
 
-<sub>[PNG](../images/cookbook/layout-free-rectangles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.FreeRectangles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-free-rectangles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.FreeRectangles`</sub>
 
 ```cs
 Axes2D back = figure.AddAxes2D(new FigureRect(0, 0, 0.7, 0.7));
@@ -257,9 +257,9 @@ front.Plot.Title("z-order 1, drawn on top");
 
 An AnchorPlacement holds an element at given distances from edges, as WinForms anchors do: held at one edge of a direction it keeps its size, at both it stretches, at neither it is centered. Here the tool selector stays in the top left and the buttons in the top right at their own size (IDesiredSize), the slider stretches along the bottom, and the axes fills what is left. Resize the figure and nothing stretches that should not.
 
-<img src="../images/cookbook/layout-anchored-controls.png" alt="Anchored controls">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-anchored-controls.png" alt="Anchored controls">
 
-<sub>[PNG](../images/cookbook/layout-anchored-controls.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.AnchoredControls`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-anchored-controls.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.AnchoredControls`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -286,9 +286,9 @@ figure.Add(amplitude, AnchorPlacement.Bottom(36, 6));
 
 A TableLayout sizes its columns and rows each its own way: Auto (as large as their elements want), Pixels, a Fraction of the region, or a Star share of what is left. Elements go in cells, which may span rows and columns, and fill them or sit aligned at their desired size. Here a form: a column of labels (Auto), a column of controls (200 pixels), and the plot in a Star column spanning every row.
 
-<img src="../images/cookbook/layout-table-form.png" alt="A table layout">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-table-form.png" alt="A table layout">
 
-<sub>[PNG](../images/cookbook/layout-table-form.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TableForm`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-table-form.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TableForm`</sub>
 
 ```cs
 var table = new TableLayout(
@@ -335,9 +335,9 @@ for (int r = 0; r < labels.Length; r++)
 
 Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment.
 
-<img src="../images/cookbook/layout-tree-of-panels.png" alt="A tree of panels">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-tree-of-panels.png" alt="A tree of panels">
 
-<sub>[PNG](../images/cookbook/layout-tree-of-panels.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TreeOfPanels`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-tree-of-panels.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TreeOfPanels`</sub>
 
 ```cs
 var bar = new Border { Background = new Color(30, 41, 59), Padding = new Thickness(14, 8) };
@@ -395,9 +395,9 @@ figure.Content = root;
 
 A GridSplitter is the bar between two columns (or rows) of a Grid that the mouse drags, as in Avalonia: in a column of its own (\"220,6,*\"), it resizes the columns before and after it, within their MinWidth and MaxWidth; a column in pixels gets its new width, two shares stay shares with new weights. ResizeDirection is Columns or Rows (or decided by its shape), ResizeBehavior says which columns it resizes, the arrow keys move it and Esc undoes a drag. ShowsPreview shows a line and resizes when the button goes up. Here the left pane was made 80 pixels wider and the bottom one 40 pixels taller.
 
-<img src="../images/cookbook/layout-splitters.png" alt="Panes resized with a GridSplitter">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-splitters.png" alt="Panes resized with a GridSplitter">
 
-<sub>[PNG](../images/cookbook/layout-splitters.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Splitters`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-splitters.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Splitters`</sub>
 
 ```cs
 var tree = new TreeView();
@@ -442,9 +442,9 @@ Simulate.Drag(figure.Input, r, new ScottPlot.Pixel(r.X, r.Y - 40));
 
 GridSplitter.Style is its look: the color and the thickness of the line, others under the mouse and while it is dragged, solid or dashed, the grip in its middle (dots, lines, a bar or none) and the bar behind it. The mouse takes the whole bar, however thin the line is: its size is its column's, or Thickness when the column is Auto. SplitterStyle has presets: Light, Dark and Thin. Here, from the left: the default, Thin with the mouse over it, a dashed line with a handle, and a colored bar with lines.
 
-<img src="../images/cookbook/layout-splitter-styles.png" alt="The look of a splitter">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-splitter-styles.png" alt="The look of a splitter">
 
-<sub>[PNG](../images/cookbook/layout-splitter-styles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SplitterStyles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-splitter-styles.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.SplitterStyles`</sub>
 
 ```cs
 var dashed = new SplitterStyle
@@ -484,9 +484,9 @@ Simulate.Move(figure.Input, splitters[1].LastRect.Center);
 
 A DockPlacement keeps an element along one side of the figure and takes that strip from it, as WinForms' Dock and WPF's DockPanel: the title, the axes and every other placement share what is left, so nothing covers a plot. Docked elements take their strips in the order they were added, each as thick as given or as the element wants. Here a toolbar row along the top, a side panel on the left and a status line along the bottom.
 
-<img src="../images/cookbook/layout-docked.png" alt="Docked elements">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-docked.png" alt="Docked elements">
 
-<sub>[PNG](../images/cookbook/layout-docked.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Docked`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-docked.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Docked`</sub>
 
 ```cs
 var top = new TextBlock("  Toolbar (docked along the top)") { FontWeight = FontWeight.Bold };
@@ -509,9 +509,9 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 A right axis (plot.Axes.Right, or an added one) for a second scale gets the same look as the left one: ticks inside, the same fonts and the minor grid. AlignYAxes keeps the grid lines of both Y axes on the same lines, as MATLAB's plotyy: when the axes scale to their data, each gets nice limits (1, 2, 2.5 or 5 × a power of ten per step) with the same number of intervals, wasting the least room.
 
-<img src="../images/cookbook/layout-two-yaxes.png" alt="Two Y axes with aligned grids">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes.png" alt="Two Y axes with aligned grids">
 
-<sub>[PNG](../images/cookbook/layout-two-yaxes.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxes`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -529,9 +529,9 @@ axes.AlignYAxes = true;
 
 A zoom to a rectangle zooms both Y axes, then aligns them again: each gets nice limits around what the rectangle covered, with the same number of intervals, so the grid (minor lines included) still serves both. Here a left drag zoomed into the middle of the data.
 
-<img src="../images/cookbook/layout-two-yaxes-zoomed.png" alt="Two Y axes after a zoom">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes-zoomed.png" alt="Two Y axes after a zoom">
 
-<sub>[PNG](../images/cookbook/layout-two-yaxes-zoomed.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesZoomed`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes-zoomed.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesZoomed`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -553,9 +553,9 @@ Simulate.Drag(input, axes.GetPixel(60, 28), axes.GetPixel(140, 14));
 
 Zooming with the wheel (or pinching, or panning) changes both Y axes alike, so their lines stay together; the ticks follow the zoom: both axes take the same multiple or fraction of their step, a nice step on each, so the labels stay readable and round (on both axes whenever their lines allow it). Here the wheel zoomed out twelve notches.
 
-<img src="../images/cookbook/layout-two-yaxes-wheel.png" alt="Two Y axes after the wheel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes-wheel.png" alt="Two Y axes after the wheel">
 
-<sub>[PNG](../images/cookbook/layout-two-yaxes-wheel.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesWheel`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-two-yaxes-wheel.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.TwoYAxesWheel`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

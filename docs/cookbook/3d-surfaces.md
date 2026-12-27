@@ -23,9 +23,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Each node is colored by its height through the colormap (Viridis by default).
 
-<img src="../images/cookbook/3d-surfaces-colormap.png" alt="Colormap">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap.png" alt="Colormap">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-colormap.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Colormap`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Colormap`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -40,9 +40,9 @@ plot.Add.Colorbar(surface);
 
 ShowEdges draws the quad edges; the width is in pixels.
 
-<img src="../images/cookbook/3d-surfaces-jet-with-edges.png" alt="Jet with edges">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-jet-with-edges.png" alt="Jet with edges">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-jet-with-edges.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.JetWithEdges`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-jet-with-edges.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.JetWithEdges`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -58,9 +58,9 @@ surface.EdgeLineStyle.Color = new Color(0, 0, 0, 120);
 
 SolidColor ignores the colormap; lighting reveals the shape.
 
-<img src="../images/cookbook/3d-surfaces-solid-color.png" alt="Solid color">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-solid-color.png" alt="Solid color">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-solid-color.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.SolidColor`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-solid-color.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.SolidColor`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -76,9 +76,9 @@ surface.EdgeLineStyle.Color = new Color(0, 30, 70, 110);
 
 plot.Add.Surface takes the X and Y vectors and the Z[i, j] matrix (non-uniform spacing is allowed).
 
-<img src="../images/cookbook/3d-surfaces-explicit-grid.png" alt="Explicit grid">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-explicit-grid.png" alt="Explicit grid">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-explicit-grid.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.ExplicitGrid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-explicit-grid.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.ExplicitGrid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -100,9 +100,9 @@ plot.Axes.SetLabels("x (non-uniform)", "y", "z");
 
 Screen-pixel markers every MarkerEvery nodes, in the colormap color.
 
-<img src="../images/cookbook/3d-surfaces-markers.png" alt="Markers on the nodes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-markers.png" alt="Markers on the nodes">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-markers.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Markers`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-markers.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Markers`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -119,9 +119,9 @@ surface.MarkerEvery = 2;
 
 Opacity < 1: triangles are sorted back to front every frame.
 
-<img src="../images/cookbook/3d-surfaces-transparency.png" alt="Transparency">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-transparency.png" alt="Transparency">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-transparency.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Transparency`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-transparency.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Transparency`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -137,9 +137,9 @@ surface.EdgeLineStyle.Color = new Color(0, 0, 0, 90);
 
 ColormapRange pins the values of the end colors (handy for comparing figures).
 
-<img src="../images/cookbook/3d-surfaces-colormap-range.png" alt="Fixed colormap range">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap-range.png" alt="Fixed colormap range">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-colormap-range.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.ColormapRange`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap-range.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.ColormapRange`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -155,9 +155,9 @@ plot.Add.Colorbar(surface, "z (clamped at ±2)");
 
 NaN nodes produce no faces: cut arbitrary holes in the grid.
 
-<img src="../images/cookbook/3d-surfaces-holes.png" alt="Holes with NaN">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-holes.png" alt="Holes with NaN">
 
-<sub>[PNG](../images/cookbook/3d-surfaces-holes.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Holes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-holes.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Holes`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

@@ -1,18 +1,21 @@
 """
 Generates the cookbook pages of the documentation from the recipe source code.
 
-    python tools/make_docs.py [render-output-dir]
+    python tools/make_docs.py [render-output-dir] [--check]
 
 - Reads every [CookbookCategory]/[Recipe] in src/tests/AtlasPlot.Cookbook/Cookbook*/*.cs and copies each recipe
   body verbatim into docs/cookbook/<category>.md, next to its figure.
 - Copies the figures rendered by the render tests (render-output/cookbook/*.png|svg, produced by
-  src/tests/AtlasPlot.RenderTests) to docs/images/cookbook/.
+  src/tests/AtlasPlot.RenderTests), when there are any, to docs/images/cookbook/. The figures are not in this branch: the
+  pages show those of the branch docs-images, one commit the CI replaces on every push to main, so they add nothing to the
+  history.
 - Writes docs/cookbook/README.md (gallery of all recipes, by category) and the gallery in the repository README.
 - Replaces every block between <!-- include: path --> and <!-- /include --> in the guide pages with the file at
   `path` (relative to the repository root) as a code block: complete example programs stay compilable and current.
 - Rewrites the navigation line (first line) of every page.
 
-The CI runs it on every push to main and commits the result.
+Run it after changing a recipe or an example shown in a page, and commit the pages: they are made from the sources alone.
+--check then fails if that changed a page: the committed ones are not what the sources say (the CI, on every pull request).
 
 Recipe slugs follow Recipe.cs: "<category>-<method name in kebab-case>".
 """
@@ -20,6 +23,7 @@ import glob
 import os
 import re
 import shutil
+import subprocess
 import sys
 import textwrap
 
@@ -28,6 +32,7 @@ SOURCES = [os.path.join(ROOT, 'src', 'tests', 'AtlasPlot.Cookbook', d) for d in 
 DOCS = os.path.join(ROOT, 'docs')
 COOKBOOK = os.path.join(DOCS, 'cookbook')
 IMAGES = os.path.join(DOCS, 'images', 'cookbook')
+IMAGES_URL = 'https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/'
 
 # Navigation bar shared by every page (first line of each page is rewritten by this script).
 PAGES = [
@@ -137,29 +142,29 @@ def recipes_in(text, start, end, slug, path):
         rtitle, rdesc, extra, method = r.groups()
         code = textwrap.dedent(body_after(text, r.end()).strip('\n')).rstrip()
         recipes.append(dict(title=rtitle, description=rdesc, method=method, code=code,
+                            svg='Svg = true' in extra, gif='Gif = true' in extra,
                             slug=slug + '-' + kebab(method), file=os.path.relpath(path, ROOT).replace('\\', '/')))
     return recipes
 
 
 def copy_images(render_dir):
-    os.makedirs(IMAGES, exist_ok=True)
     source = os.path.join(render_dir, 'cookbook')
     if not os.path.isdir(source):
-        print('no figures in', source, '(keeping the existing ones)')
         return
+    os.makedirs(IMAGES, exist_ok=True)
     for f in glob.glob(os.path.join(source, '*')):
         if f.endswith(('.png', '.svg', '.gif')):
             shutil.copy(f, IMAGES)
 
 
-def image(slug):
+def image(recipe):
     """The picture shown for a recipe: its animation (slug.gif, for recipes marked Gif = true) or its figure."""
-    return slug + ('.gif' if os.path.exists(os.path.join(IMAGES, slug + '.gif')) else '.png')
+    return IMAGES_URL + recipe['slug'] + ('.gif' if recipe['gif'] else '.png')
 
 
 def figure(recipe, width=None):
     attr = ' width="%d"' % width if width else ''
-    return '<img src="../images/cookbook/%s" alt="%s"%s>' % (image(recipe['slug']), recipe['title'], attr)
+    return '<img src="%s" alt="%s"%s>' % (image(recipe), recipe['title'], attr)
 
 
 def write_category(c, categories):
@@ -183,12 +188,11 @@ def write_category(c, categories):
         lines.append(r['description'])
         lines.append('')
         lines.append(figure(r))
-        svg = os.path.join(IMAGES, r['slug'] + '.svg')
-        formats = '[PNG](../images/cookbook/%s.png)' % r['slug']
-        if os.path.exists(svg):
-            formats += ' · [SVG](../images/cookbook/%s.svg)' % r['slug']
-        if os.path.exists(os.path.join(IMAGES, r['slug'] + '.gif')):
-            formats += ' · [GIF](../images/cookbook/%s.gif)' % r['slug']
+        formats = '[PNG](%s%s.png)' % (IMAGES_URL, r['slug'])
+        if r['svg']:
+            formats += ' · [SVG](%s%s.svg)' % (IMAGES_URL, r['slug'])
+        if r['gif']:
+            formats += ' · [GIF](%s%s.gif)' % (IMAGES_URL, r['slug'])
         lines.append('')
         lines.append('<sub>%s · source: [`%s`](../../%s) → `%s.%s`</sub>' % (formats, os.path.basename(r['file']), r['file'], c['cls'], r['method']))
         lines.append('')
@@ -223,8 +227,8 @@ def write_index(categories):
         lines.append('')
         cells = []
         for r in c['recipes']:
-            cells.append('<a href="%s.md#%s"><img src="../images/cookbook/%s" width="250" alt="%s"><br><sub>%s</sub></a>'
-                         % (c['slug'], r['slug'], image(r['slug']), r['title'], r['title']))
+            cells.append('<a href="%s.md#%s"><img src="%s" width="250" alt="%s"><br><sub>%s</sub></a>'
+                         % (c['slug'], r['slug'], image(r), r['title'], r['title']))
         rows = [cells[i:i + 3] for i in range(0, len(cells), 3)]
         lines.append('<table>')
         for row in rows:
@@ -244,8 +248,8 @@ def write_readme_gallery(categories):
     for c in categories:
         lines.append('**[%s](docs/cookbook/%s.md)**' % (c['title'], c['slug']))
         lines.append('')
-        cells = ['<a href="docs/cookbook/%s.md#%s"><img src="docs/images/cookbook/%s" width="200" alt="%s"><br><sub>%s</sub></a>'
-                 % (c['slug'], r['slug'], image(r['slug']), r['title'], r['title']) for r in c['recipes']]
+        cells = ['<a href="docs/cookbook/%s.md#%s"><img src="%s" width="200" alt="%s"><br><sub>%s</sub></a>'
+                 % (c['slug'], r['slug'], image(r), r['title'], r['title']) for r in c['recipes']]
         lines.append('<table>')
         for i in range(0, len(cells), 4):
             lines.append('<tr>' + ''.join('<td align="center" valign="top">%s</td>' % cell for cell in cells[i:i + 4]) + '</tr>')
@@ -280,7 +284,8 @@ def update_includes():
 
 
 def main():
-    render_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'render-output')
+    args = [a for a in sys.argv[1:] if a != '--check']
+    render_dir = args[0] if args else os.path.join(ROOT, 'render-output')
     os.makedirs(COOKBOOK, exist_ok=True)
     copy_images(render_dir)
     categories = parse()
@@ -290,8 +295,16 @@ def main():
     write_readme_gallery(categories)
     update_page_navs()
     update_includes()
-    missing = [r['slug'] for c in categories for r in c['recipes'] if not os.path.exists(os.path.join(IMAGES, r['slug'] + '.png'))]
-    print('%d categories, %d recipes; missing figures: %s' % (len(categories), sum(len(c['recipes']) for c in categories), missing or 'none'))
+    print('%d categories, %d recipes' % (len(categories), sum(len(c['recipes']) for c in categories)))
+    if os.path.isdir(IMAGES):
+        missing = [r['slug'] + ext for c in categories for r in c['recipes'] for ext in ['.png'] + ['.svg'] * r['svg'] + ['.gif'] * r['gif']
+                   if not os.path.exists(os.path.join(IMAGES, r['slug'] + ext))]
+        print('missing figures: %s' % (', '.join(missing) or 'none'))
+    if '--check' in sys.argv:
+        changed = subprocess.run(['git', 'status', '--porcelain', '--', 'docs', 'README.md'], cwd=ROOT, capture_output=True, text=True).stdout
+        if changed:
+            print('The pages are not what the sources say. Run "python tools/make_docs.py" and commit:\n' + changed)
+            sys.exit(1)
 
 
 if __name__ == '__main__':

@@ -18,9 +18,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 CanDragItems lets the mouse drag the rows; DragDrop.SetAllowDrop on the same list takes them back, where the line shows: the rows are moved, and ItemsDropped says where they went. A finger still scrolls the list. Here \"Thursday\" is dragged above \"Tuesday\".
 
-<img src="../images/cookbook/drag-and-drop-reorder-list.png" alt="Reorder a list">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-reorder-list.png" alt="Reorder a list">
 
-<sub>[PNG](../images/cookbook/drag-and-drop-reorder-list.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.ReorderList`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-reorder-list.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.ReorderList`</sub>
 
 ```cs
 var list = new ListBox { CanDragItems = true };
@@ -44,9 +44,9 @@ figure.Input.Process(new MouseMove(new Pixel(to.Center.X + 20, to.Top + 4)));   
 
 Rows dragged from a list to a tree: dropped on the middle of a node, they go inside it; on its upper or lower part, before or after it. A node cannot go inside itself. Rows moved to another list or tree leave theirs; with Ctrl held they are copied (ViewItem.Clone). Here \"Report.pdf\" is dragged into the folder \"Documents\".
 
-<img src="../images/cookbook/drag-and-drop-list-to-tree.png" alt="From a list to a tree">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-list-to-tree.png" alt="From a list to a tree">
 
-<sub>[PNG](../images/cookbook/drag-and-drop-list-to-tree.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.ListToTree`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-list-to-tree.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.ListToTree`</sub>
 
 ```cs
 var files = new ListBox { CanDragItems = true };
@@ -75,9 +75,9 @@ figure.Input.Process(new MouseMove(to.Center));
 
 Any element can start a drag: in its PointerPressed or PointerMoved, DragDrop.DoDragDrop(e, data, effects) with a DataObject holding the data in formats (DataFormats.Text, or a name of your own). Any element can take drops: here the axes, whose DragOver says Copy when the data holds a color and whose Drop paints the line with it. The task DoDragDrop returns ends with what the drop did. Here the green chip has been dropped on the plot.
 
-<img src="../images/cookbook/drag-and-drop-own-drag.png" alt="A drag of your own, a drop on a plot">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-own-drag.png" alt="A drag of your own, a drop on a plot">
 
-<sub>[PNG](../images/cookbook/drag-and-drop-own-drag.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.OwnDrag`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/drag-and-drop-own-drag.png) · source: [`DragAndDrop.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/DragAndDrop.cs) → `DragAndDrop.OwnDrag`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

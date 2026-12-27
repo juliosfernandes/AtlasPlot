@@ -25,5 +25,13 @@
   from zero.
 - Everything draws through the Skia canvas it is given, so SVG export keeps working.
 - Never paste code into docs by hand: recipes and `<!-- include: -->` blocks are copied by `tools/make_docs.py`;
-  the CI regenerates `docs/` on main.
+  run it after changing a recipe or an included example and commit the pages (the CI fails when they are out of date).
+- The figures of the docs are in no commit of main: the CI draws them and replaces the branch `docs-images` on every push to
+  main. Never add pictures under `docs/`.
+- **main is protected**: no direct or forced push. Work on a branch from an up-to-date `origin/main`, open a pull request
+  (`gh api repos/juliosfernandes/AtlasPlot/pulls -f title=… -f head=… -f base=main`), wait for the jobs `windows`, `linux` and
+  `avalonia-windows`, then merge it (`gh api -X PUT …/pulls/<n>/merge -f merge_method=merge`). Several sessions
+  work here at once: look at the files of the pull request before merging, and never undo a change that is not yours.
+- A text the library shows (a menu, a tip) goes through `Localization.Get("…")`, and into `Localization/PortugueseTexts.cs`: a
+  unit test looks for those left out.
 - No roadmap or plan in the docs: plans live outside the repository.

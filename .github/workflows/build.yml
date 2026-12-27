@@ -1,7 +1,9 @@
 name: build
 
+# main takes changes by pull request only; ci-test is for trying a change without one
 on:
   push:
+    branches: [main, ci-test]
   pull_request:
 
 # a newer push to a branch cancels the run still going. On main it waits for it instead, so that pushes one after another
@@ -35,7 +37,7 @@ jobs:
   windows:
     runs-on: windows-latest
     permissions:
-      contents: write   # commits the regenerated docs on main
+      contents: write   # force-pushes the figures of the docs to the docs-images branch
     steps:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
@@ -84,6 +86,7 @@ jobs:
           if ($o.ExitCode -ne 0) { throw "the pictures of the designer open on itself failed" }
           Copy-Item designer-itself/designer-page.png designer-shots/designer-itself.png -Force
           if (Test-Path designer-board.png) { Copy-Item designer-board.png designer-shots/designer-canvas.png -Force }
+          New-Item -ItemType Directory -Force docs/images/designer | Out-Null
           Copy-Item designer-shots/designer-*.png docs/images/designer -Force
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
@@ -220,7 +223,7 @@ jobs:
           ./AtlasPlot.Examples.Headless.exe
           if (-not (Test-Path hello.png) -or -not (Test-Path hello.svg)) { throw "hello.png or hello.svg was not written" }
           Pop-Location
-      - name: Regenerate the documentation
+      - name: The pages of the documentation, with the figures just drawn
         run: python tools/make_docs.py render-output
       - uses: actions/upload-artifact@v4
         with:
@@ -230,21 +233,18 @@ jobs:
             render-output
             smoke-*.png
             smoke-*.txt
-      # docs/ always shows the code of the last commit on main and the figures it draws
-      - name: Commit the regenerated documentation (main only)
+      # the pages show the figures of the branch docs-images: one commit, replaced here, so they are in no history
+      - name: Publish the figures of the documentation (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
+          cd docs/images
+          git init -q -b docs-images
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add docs README.md
-          if git diff --cached --quiet; then echo "docs up to date"; exit 0; fi
-          git commit -q -m "docs: regenerate from the cookbook recipes"
-          if git push -q origin HEAD:main; then exit 0; fi
-          # main moved while this ran: the run of that push, which is waiting, writes the docs of the newer code
-          git fetch -q origin main
-          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "main moved: its next run commits the docs"; exit 0; fi
-          exit 1
+          git add -A
+          git commit -q -m "Figures of the documentation, from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" docs-images
       # the NuGet packages, used as a new program would (release.yml publishes them)
       - uses: actions/setup-dotnet@v4
         with:
@@ -263,6 +263,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: The pages of the documentation are those of the sources
+        run: python3 tools/make_docs.py --check
+      # the figures of the last push to main, to compare with
+      - uses: actions/checkout@v4
+        with:
+          ref: docs-images
+          path: docs/images
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x

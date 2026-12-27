@@ -22,9 +22,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Low to high in one direction: the right choice for most data. Viridis (the default), Plasma, Inferno and Magma are perceptually uniform; the others come from cmocean.
 
-<img src="../images/cookbook/3d-colors-sequential.png" alt="Sequential colormaps">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-sequential.png" alt="Sequential colormaps">
 
-<sub>[PNG](../images/cookbook/3d-colors-sequential.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.Sequential`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-sequential.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.Sequential`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -43,9 +43,9 @@ Swatches.Colormaps(plot, colormaps);
 
 Diverging maps (Balance, Curl, Delta, Diff, Tarn) for values around a center; Phase for angles; Topo and Oxy for special ranges; Jet, Turbo and Mellow Rainbow when you need many distinct hues.
 
-<img src="../images/cookbook/3d-colors-diverging-and-others.png" alt="Diverging, cyclic and rainbow colormaps">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-diverging-and-others.png" alt="Diverging, cyclic and rainbow colormaps">
 
-<sub>[PNG](../images/cookbook/3d-colors-diverging-and-others.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.DivergingAndOthers`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-diverging-and-others.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.DivergingAndOthers`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -63,9 +63,9 @@ Swatches.Colormaps(plot, colormaps);
 
 A diverging colormap on a symmetric ColormapRange puts zero at the neutral middle color: positive and negative values read at a glance.
 
-<img src="../images/cookbook/3d-colors-diverging.png" alt="Diverging colormap with a centered range">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-diverging.png" alt="Diverging colormap with a centered range">
 
-<sub>[PNG](../images/cookbook/3d-colors-diverging.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.Diverging`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-diverging.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.Diverging`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -83,9 +83,9 @@ plot.SetView(ViewPreset.XY);
 
 new Reversed(colormap) runs any colormap backwards; here Inferno with bright valleys and dark peaks.
 
-<img src="../images/cookbook/3d-colors-reversed-colormap.png" alt="Reversed colormap">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-reversed-colormap.png" alt="Reversed colormap">
 
-<sub>[PNG](../images/cookbook/3d-colors-reversed-colormap.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.ReversedColormap`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-reversed-colormap.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.ReversedColormap`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -100,9 +100,9 @@ plot.Add.Colorbar(surface, "z");
 
 Colormap.FromColors(colors, smooth: false) makes one band per color, like filled contours; smooth: true interpolates between them.
 
-<img src="../images/cookbook/3d-colors-custom-stepped.png" alt="Custom colormap with hard steps">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-custom-stepped.png" alt="Custom colormap with hard steps">
 
-<sub>[PNG](../images/cookbook/3d-colors-custom-stepped.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.CustomStepped`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-custom-stepped.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.CustomStepped`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -118,9 +118,9 @@ plot.Add.Colorbar(surface, "z");
 
 The two versions of AtlasPalette, which new plots use, and the 25 palettes of ScottPlot. A palette is a list of distinct colors for categorical data: one color per series.
 
-<img src="../images/cookbook/3d-colors-all-palettes.png" alt="Palettes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-all-palettes.png" alt="Palettes">
 
-<sub>[PNG](../images/cookbook/3d-colors-all-palettes.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.AllPalettes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-all-palettes.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.AllPalettes`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -135,9 +135,9 @@ Swatches.Palettes(plot, palettes.ToArray());
 
 plot.Add.Palette sets the colors new plottables get in turn; Palette.Default changes it for every new plot.
 
-<img src="../images/cookbook/3d-colors-using-apalette.png" alt="Choosing the palette of new plottables">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-using-apalette.png" alt="Choosing the palette of new plottables">
 
-<sub>[PNG](../images/cookbook/3d-colors-using-apalette.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.UsingAPalette`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-colors-using-apalette.png) · source: [`ColorsAndPalettes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/ColorsAndPalettes.cs) → `ColorsAndPalettes.UsingAPalette`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
