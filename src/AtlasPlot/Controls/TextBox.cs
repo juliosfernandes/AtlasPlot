@@ -242,10 +242,10 @@ namespace AtlasPlot.Controls
             float local = x - area.Left + scroll;
             using (SKPaint paint = Paint())
             {
-                for (int i = 0; i < text.Length; i++)
+                for (int i = 0, next; i < text.Length; i = next)
                 {
-                    float a = XOf(paint, i), b = XOf(paint, i + 1);
-                    if (local < (a + b) / 2) return i;
+                    next = CaretSteps.Next(text, i);
+                    if (local < (XOf(paint, i) + XOf(paint, next)) / 2) return i;
                 }
             }
             return text.Length;
@@ -360,18 +360,18 @@ namespace AtlasPlot.Controls
             {
                 int dir = k.Equals(Key.Left) ? -1 : 1;
                 if (!shift && caret != anchor) caret = dir < 0 ? Math.Min(caret, anchor) : Math.Max(caret, anchor);
-                else caret = ctrl ? WordJump(caret, dir) : Math.Max(0, Math.Min(text.Length, caret + dir));
+                else caret = ctrl ? WordJump(caret, dir) : dir < 0 ? CaretSteps.Previous(text, caret) : CaretSteps.Next(text, caret);
                 if (!shift) anchor = caret;
             }
             else if (k.Equals(Key.Home)) { caret = 0; if (!shift) anchor = caret; }
             else if (k.Equals(Key.End)) { caret = text.Length; if (!shift) anchor = caret; }
             else if (k.Equals(Key.Back))
             {
-                Erase(ctrl ? WordJump(caret, -1) : Math.Max(0, caret - 1));
+                Erase(ctrl ? WordJump(caret, -1) : CaretSteps.Previous(text, caret));
             }
             else if (k.Equals(Key.Delete))
             {
-                Erase(ctrl ? WordJump(caret, 1) : Math.Min(text.Length, caret + 1));
+                Erase(ctrl ? WordJump(caret, 1) : CaretSteps.Next(text, caret));
             }
             else if (ctrl && k.Equals(Key.Character('A'))) Select(0, text.Length);
             else if (ctrl && k.Equals(Key.Character('Z'))) { if (shift) Redo(); else Undo(); }

@@ -32,9 +32,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 A Ribbon docked along the top (DockPlacement.Top) takes its height from the figure and the axes take the rest. Tabs hold groups; a group holds large buttons (an icon over the text), medium ones (icon and text in a row) and small ones (icon only), three rows to a column, and any control of the figure (AddControl, here a combo box and a numeric box). Buttons run FigureCommands: the grid toggle is on, and its button shows it. The File button opens ApplicationMenu; QuickAccess puts commands at the right of the tabs. Here the mouse rests on Zoom in.
 
-<img src="../images/cookbook/ribbon-ribbon-recipe.png" alt="A ribbon">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-recipe.png" alt="A ribbon">
 
-<sub>[PNG](../images/cookbook/ribbon-ribbon-recipe.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-recipe.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonRecipe`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -83,9 +83,9 @@ Simulate.Move(figure.Input, new Pixel(70, 40));
 
 A FigureCommand is written once and used by a ribbon button, a menu item (new MenuItem(command)), a quick access button and a keyboard shortcut. They share its state: CanExecute grays them all out, and a toggle command (FigureCommand.Toggle) shows the same check everywhere. A ribbon binds the shortcuts of its commands in the whole figure: here Ctrl+G turned the grid off, and the menu opened from code shows it unchecked, with the shortcut at the right.
 
-<img src="../images/cookbook/ribbon-commands.png" alt="Commands everywhere">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-commands.png" alt="Commands everywhere">
 
-<sub>[PNG](../images/cookbook/ribbon-commands.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Commands`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-commands.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Commands`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -117,9 +117,9 @@ ContextMenu.Show(figure, new[] { new MenuItem(grid), new MenuItem(fit), new Menu
 
 When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.
 
-<img src="../images/cookbook/ribbon-narrow-ribbon.png" alt="A narrow ribbon">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-narrow-ribbon.png" alt="A narrow ribbon">
 
-<sub>[PNG](../images/cookbook/ribbon-narrow-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.NarrowRibbon`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-narrow-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.NarrowRibbon`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -155,9 +155,9 @@ ribbon.OpenGroup(style);
 
 When even folded the groups do not fit, those on the right go behind a » button at the end of the groups; it lists them (also its tooltip), and a choice opens the group below the ribbon. OpenOverflow opens that list as a click on the button does. Here a ribbon 150 pixels wide: only View fits.
 
-<img src="../images/cookbook/ribbon-groups-with-no-room.png" alt="Groups with no room">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-groups-with-no-room.png" alt="Groups with no room">
 
-<sub>[PNG](../images/cookbook/ribbon-groups-with-no-room.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GroupsWithNoRoom`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-groups-with-no-room.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GroupsWithNoRoom`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -193,9 +193,9 @@ ribbon.OpenOverflow();
 
 A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps), and a ToolTip describes one under its name. An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.
 
-<img src="../images/cookbook/ribbon-galleries.png" alt="Galleries">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-galleries.png" alt="Galleries">
 
-<sub>[PNG](../images/cookbook/ribbon-galleries.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Galleries`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-galleries.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.Galleries`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -259,9 +259,9 @@ ribbon.OpenGallery(gallery);   // as a click on the arrow at its right
 
 RibbonGallery.PopupPlacement chooses where all the items open: Over the gallery (the default, as Office), BesideGallery, below it, so that it stays in sight and the mouse is on no item, or BesideRibbon, below the whole ribbon. PopupHorizontalOffset and PopupVerticalOffset move it from there, in pixels. In a ribbon along the bottom it opens upward, and in one on a side toward the figure. Here it is below the ribbon, 20 pixels to the right.
 
-<img src="../images/cookbook/ribbon-gallery-places.png" alt="Where a gallery opens">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-gallery-places.png" alt="Where a gallery opens">
 
-<sub>[PNG](../images/cookbook/ribbon-gallery-places.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GalleryPlaces`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-gallery-places.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GalleryPlaces`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -283,9 +283,9 @@ ribbon.OpenGallery(gallery);
 
 AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a knob under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.
 
-<img src="../images/cookbook/ribbon-tall-controls.png" alt="Controls of several rows">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-tall-controls.png" alt="Controls of several rows">
 
-<sub>[PNG](../images/cookbook/ribbon-tall-controls.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.TallControls`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-tall-controls.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.TallControls`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -328,9 +328,9 @@ scale.AddControl(new Slider(null, 0, 100, 40), 110, rows: 2);
 
 Set IsEnabled to false on a ribbon button, a gallery or one item of a gallery, or CanExecute to false on a FigureCommand (which disables everything that shows it, and its shortcut): the text and the picture turn gray and a click does nothing, a drop-down's menu does not open. The ribbon is drawn again by itself. Here Save waits for a change, as the Changed toggle says; the Export menu, one color and the second gallery are disabled.
 
-<img src="../images/cookbook/ribbon-disabled-items.png" alt="Disabled ribbon items">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-disabled-items.png" alt="Disabled ribbon items">
 
-<sub>[PNG](../images/cookbook/ribbon-disabled-items.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.DisabledItems`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-disabled-items.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.DisabledItems`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -369,9 +369,9 @@ foreach (bool enabled in new[] { true, false })
 
 With ItemLayout = GalleryLayout.List a RibbonGallery shows lines of an icon and a name in columns, as the scripts of Excel: ListRows lines in the ribbon, and in the open gallery each Category under its heading. Here the items are buttons (OnClick). A right click on one, or a finger held on it, opens its ContextMenu; ItemMenuOpening adds to it when it opens, here the same two entries for all of them, Remove for the user's own only.
 
-<img src="../images/cookbook/ribbon-list-gallery.png" alt="A list gallery">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-list-gallery.png" alt="A list gallery">
 
-<sub>[PNG](../images/cookbook/ribbon-list-gallery.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ListGallery`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-list-gallery.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ListGallery`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -417,9 +417,9 @@ ribbon.OpenGallery(scripts);   // as a click on the arrow at its right
 
 A tab with a RibbonContextualGroup shows only while the group's IsVisible is set (Office's Picture Tools when a picture is selected), tinted with its color. Alt (or F10) shows key tips: a letter selects a tab, then a letter runs an item; KeyTip sets the letters, or they come from the text. figure.ApplyWidgetTheme(WidgetTheme.Dark) gives the ribbon its dark style with every other control.
 
-<img src="../images/cookbook/ribbon-contextual-and-key-tips.png" alt="Contextual tabs, key tips and a dark ribbon">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-contextual-and-key-tips.png" alt="Contextual tabs, key tips and a dark ribbon">
 
-<sub>[PNG](../images/cookbook/ribbon-contextual-and-key-tips.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ContextualAndKeyTips`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-contextual-and-key-tips.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.ContextualAndKeyTips`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -452,9 +452,9 @@ Simulate.Key(figure.Input, Key.Character('S'), new Pixel(300, 300));   // S: the
 
 Docked along the bottom (DockPlacement.Bottom) the ribbon is the same, upside down: its tabs are under the groups, and what it opens (a gallery's grid, a folded group, a drop-down menu, the File menu) opens above it. Here the gallery's grid is open.
 
-<img src="../images/cookbook/ribbon-bottom-ribbon.png" alt="A ribbon at the bottom">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-bottom-ribbon.png" alt="A ribbon at the bottom">
 
-<sub>[PNG](../images/cookbook/ribbon-bottom-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.BottomRibbon`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-bottom-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.BottomRibbon`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -473,9 +473,9 @@ ribbon.OpenGallery(gallery);
 
 Docked on the left or right side (DockPlacement.Left) the ribbon is a rail of tabs, each with its Icon over its title, beside a panel of the selected tab's groups one below the other: a header on top of each group (with its launcher), large and small buttons side by side, medium buttons, galleries and controls on rows of their own. With AutoSize (the default) the panel is as wide as the widest group of its tabs, at most PanelWidth (188) and 45% of the figure, so it is narrow on a phone; AutoSize = false gives RailWidth and PanelWidth exactly. A gallery stands as a column of its first items with its arrow under them (RibbonGallery.Orientation chooses). When the panel is too short, groups fold into their header, which opens the group beside the panel (here Colors, with ReductionPriority 1). The same tabs and commands work on any side.
 
-<img src="../images/cookbook/ribbon-side-ribbon.png" alt="A ribbon on the side">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-side-ribbon.png" alt="A ribbon on the side">
 
-<sub>[PNG](../images/cookbook/ribbon-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.SideRibbon`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.SideRibbon`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -496,9 +496,9 @@ Simulate.Move(figure.Input, new Pixel(ribbon.LastRect.Left + 32, ribbon.LastRect
 
 A minimized ribbon on a side is only its rail; a click on a tab opens the tab's panel over the figure, toward it, until something is chosen or the mouse clicks elsewhere. The arrow at the bottom of the rail (or a double click on a tab) restores it.
 
-<img src="../images/cookbook/ribbon-minimized-side-ribbon.png" alt="A minimized ribbon on the right">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-side-ribbon.png" alt="A minimized ribbon on the right">
 
-<sub>[PNG](../images/cookbook/ribbon-minimized-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedSideRibbon`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedSideRibbon`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -519,9 +519,9 @@ Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRe
 
 Any panel (a FloatingWindow, a Dialog, a ScrollViewer, a GroupBox) docks children along its edges: Add(child, Dock.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.
 
-<img src="../images/cookbook/ribbon-ribbon-in-window.png" alt="A ribbon and a menu bar in a window">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-in-window.png" alt="A ribbon and a menu bar in a window">
 
-<sub>[PNG](../images/cookbook/ribbon-ribbon-in-window.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonInWindow`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-in-window.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonInWindow`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -553,9 +553,9 @@ bar.OpenMenu(1);
 
 RibbonGallery.Orientation chooses how a gallery's items stand in the ribbon: Horizontal, a row with the arrow at its right; Vertical, a column with the arrow under it (two short items along the top, three on a side). Left null, a gallery is a row along the top or bottom and a column on a side, where a row would widen the panel. Here the same items both ways.
 
-<img src="../images/cookbook/ribbon-gallery-orientation.png" alt="Gallery orientation">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-gallery-orientation.png" alt="Gallery orientation">
 
-<sub>[PNG](../images/cookbook/ribbon-gallery-orientation.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GalleryOrientation`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-gallery-orientation.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GalleryOrientation`</sub>
 
 ```cs
 var ribbon = new Ribbon();
@@ -589,9 +589,9 @@ Simulate.Move(figure.Input, new Pixel(1, 1));
 
 IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.
 
-<img src="../images/cookbook/ribbon-minimized-ribbon.png" alt="A minimized ribbon">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-ribbon.png" alt="A minimized ribbon">
 
-<sub>[PNG](../images/cookbook/ribbon-minimized-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedRibbon`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedRibbon`</sub>
 
 ```cs
 var ribbon = new Ribbon { IsMinimized = true, Style = RibbonStyle.Office() };
@@ -617,9 +617,9 @@ Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
 
 The tabs, groups and buttons are objects with a constructor of no arguments, put in the lists Tabs, Groups and Items: this is the code AtlasPlot.Designer writes. ShowsEmptyGroups draws a group with nothing in it yet (Office leaves it out), to drop buttons in. PartRect tells where a tab, a group or a button is drawn and PartAt what is under a pixel, as a designer needs to select them: here a frame shows the group View, and the button under the mouse is named in the status line.
 
-<img src="../images/cookbook/ribbon-ribbon-from-lists.png" alt="A ribbon built from its lists">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-from-lists.png" alt="A ribbon built from its lists">
 
-<sub>[PNG](../images/cookbook/ribbon-ribbon-from-lists.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonFromLists`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-ribbon-from-lists.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.RibbonFromLists`</sub>
 
 ```cs
 var ribbon = new Ribbon { ShowsEmptyGroups = true };

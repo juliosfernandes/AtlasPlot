@@ -20,9 +20,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Every MarkerShape; the size is always in pixels, whatever the zoom.
 
-<img src="../images/cookbook/3d-scatter-marker-shapes.png" alt="Marker shapes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-marker-shapes.png" alt="Marker shapes">
 
-<sub>[PNG](../images/cookbook/3d-scatter-marker-shapes.png) · [SVG](../images/cookbook/3d-scatter-marker-shapes.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.MarkerShapes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-marker-shapes.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-marker-shapes.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.MarkerShapes`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -49,9 +49,9 @@ plot.SetView(ViewPreset.XZ);
 
 ColorValues gives the colormap a value per point, here its order in time; without it the color is that of Z.
 
-<img src="../images/cookbook/3d-scatter-lorenz.png" alt="Line colored by time: the Lorenz attractor">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-lorenz.png" alt="Line colored by time: the Lorenz attractor">
 
-<sub>[PNG](../images/cookbook/3d-scatter-lorenz.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.Lorenz`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-lorenz.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.Lorenz`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -74,9 +74,9 @@ plot.Camera.Elevation = 20;
 
 ColorValues colors each point through the colormap and PointSizes gives its diameter in pixels; PointColors sets the colors one by one instead.
 
-<img src="../images/cookbook/3d-scatter-color-and-size.png" alt="Five variables: position, color and size">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-color-and-size.png" alt="Five variables: position, color and size">
 
-<sub>[PNG](../images/cookbook/3d-scatter-color-and-size.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.ColorAndSize`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-color-and-size.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.ColorAndSize`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -95,9 +95,9 @@ plot.Add.Colorbar(points, "temperature [°C]");
 
 One color per series, from the default palette, open and filled markers.
 
-<img src="../images/cookbook/3d-scatter-two-clusters.png" alt="Two clouds with a legend">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-two-clusters.png" alt="Two clouds with a legend">
 
-<sub>[PNG](../images/cookbook/3d-scatter-two-clusters.png) · [SVG](../images/cookbook/3d-scatter-two-clusters.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.TwoClusters`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-two-clusters.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-two-clusters.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.TwoClusters`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -119,9 +119,9 @@ plot.Legend.IsVisible = true;
 
 The same samples on a surface twice. Left, at the default ZOrder 0, the peaks hide the markers behind them; right, with ZOrder 1, the markers are drawn over the surface (ZOrder 0) whatever their depth.
 
-<img src="../images/cookbook/3d-scatter-markers-on-top.png" alt="Markers always visible: ZOrder">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-markers-on-top.png" alt="Markers always visible: ZOrder">
 
-<sub>[PNG](../images/cookbook/3d-scatter-markers-on-top.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.MarkersOnTop`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-scatter-markers-on-top.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `Scatter.MarkersOnTop`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);

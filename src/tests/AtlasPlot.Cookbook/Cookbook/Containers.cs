@@ -63,6 +63,42 @@ namespace AtlasPlot.Cookbook.Pages
             foreach (GroupBox box in new GroupBox[] { info, line, markers, axesBox }) box.Style.ShadowColor = ScottPlot.Colors.Transparent;
         }
 
+        [Recipe("Tabs", "TabControl shows one of its pages at a time, chosen by its tabs: a click, or the arrow keys while it has the keyboard. A TabItem is a page and its tab: a Header, an Icon, and what is on the page, one Content that fills it (here an axes) or several controls stacked. SelectionChanged tells which page is shown.")]
+        public static void Tabs(Figure figure)
+        {
+            var plot = new Axes2D();
+            plot.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+            var settings = new TabItem("Settings");
+            settings.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => plot.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+            settings.Add(new Slider("Width", 0.5, 6, 1.5));
+
+            var tabs = new TabControl(new TabItem("Signal", plot), settings, new TabItem("Spectrum") { IsEnabled = false });
+            tabs.SelectionChanged += (sender, e) => Console.WriteLine("page " + tabs.SelectedIndex);
+            figure.Content = tabs;
+        }
+
+        [Recipe("Tabs along the other edges", "TabStripPlacement puts the tabs of a TabControl along the bottom, or in a column at the left or the right. UnderlinesTab marks the chosen one with a line instead of a box. Tabs that do not fit scroll: with the wheel, or the two arrows at their end.")]
+        public static void TabPlacements(Figure figure)
+        {
+            var left = new TabControl { TabStripPlacement = Dock.Left };
+            foreach (string name in new[] { "General", "Axes", "Legend", "Export" })
+                left.Items.Add(new TabItem(name, new TextBlock(name + " settings") { Margin = new Thickness(12) }));
+
+            var many = new TabControl { UnderlinesTab = true };
+            for (int run = 1; run <= 12; run++) many.Items.Add(new TabItem("Run " + run, new TextBlock("Results of run " + run) { Margin = new Thickness(12) }));
+            many.SelectedIndex = 5;   // the tabs scroll to it
+
+            var bottom = new TabControl(new TabItem("Table"), new TabItem("Chart")) { TabStripPlacement = Dock.Bottom, SelectedIndex = 1 };
+
+            var grid = new Grid { RowDefinitions = new RowDefinitions("*,*"), ColumnDefinitions = new ColumnDefinitions("*,*"), RowSpacing = 16, ColumnSpacing = 16, Margin = new Thickness(16) };
+            Grid.SetColumn(bottom, 1);
+            Grid.SetRow(many, 1);
+            Grid.SetColumnSpan(many, 2);
+            grid.Children.AddRange(new FigureElement[] { left, bottom, many });
+            figure.Content = grid;
+        }
+
         [Recipe("Floating windows", "FloatingWindow is a window drawn in the figure: its title bar drags it (it stays inside the figure), its buttons collapse it to the title bar and close it, and a press brings it in front. Its controls scroll when they do not fit. Add it with figure.Add(window). Here a tool palette was dragged to the right, and a second window is collapsed.")]
         public static void FloatingWindows(Figure figure)
         {

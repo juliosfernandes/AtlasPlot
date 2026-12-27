@@ -26,9 +26,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.
 
-<img src="../images/cookbook/applications-whole-application.png" alt="A whole application">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-whole-application.png" alt="A whole application">
 
-<sub>[PNG](../images/cookbook/applications-whole-application.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeApplication`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-whole-application.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeApplication`</sub>
 
 ```cs
 var settings = new SampleSettings();
@@ -65,9 +65,9 @@ view.AddLarge(new FigureCommand("Fit", () => { axes.Plot.Axes.AutoScale(); axes.
 
 Tab and Shift+Tab move the focus through the controls, in the order they were added (or by TabIndex), and a ring shows where it is. Keys go to the focused control wherever the mouse is: Space and Enter press buttons and flip switches, the arrows move sliders and lists. An open dialog keeps the focus inside, Enter presses its first button and Escape closes it. Focus(), IsFocused, GotFocus and LostFocus are on every element. Here Tab was pressed three times, then the right arrow.
 
-<img src="../images/cookbook/applications-keyboard-focus.png" alt="The keyboard in a form">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-keyboard-focus.png" alt="The keyboard in a form">
 
-<sub>[PNG](../images/cookbook/applications-keyboard-focus.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.KeyboardFocus`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-keyboard-focus.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.KeyboardFocus`</sub>
 
 ```cs
 var dialog = new Dialog("New signal", null, "Create", "Cancel");
@@ -88,9 +88,9 @@ figure.Input.Process(new KeyDown(Key.Right));
 
 FigureInspector shows everything in a figure as a tree, and an editor for each property of what is selected: check boxes, lists, numbers, colors, points, colormaps and tick generators, found by reflection, so your own plottables show up too. It is made of the figure's own controls, so it is the same in every window and in the browser. Here it is docked in the figure it inspects; new FigureControl { Figure = FigureInspector.CreateFigure(figure) } shows it in a control of its own (a FigureView in Avalonia and Blazor).
 
-<img src="../images/cookbook/applications-property-inspector.png" alt="A property inspector">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-property-inspector.png" alt="A property inspector">
 
-<sub>[PNG](../images/cookbook/applications-property-inspector.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.PropertyInspector`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-property-inspector.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.PropertyInspector`</sub>
 
 ```cs
 var axes = new Axes3D();
@@ -108,9 +108,9 @@ figure.Add(inspector, new DockPlacement(Dock.Right, 330));
 
 With IsTreeVisible = false, FigureInspector is the property grid of one object, any object set as its SelectedObject, as in a designer. EditorRequested lets you hide a property or give it an editor of your own (here Content gets a list of words); ValueChanged tells which property the user changed and its value. Here the width of the button was changed in the inspector.
 
-<img src="../images/cookbook/applications-inspector-of-one-object.png" alt="An inspector of one object">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-inspector-of-one-object.png" alt="An inspector of one object">
 
-<sub>[PNG](../images/cookbook/applications-inspector-of-one-object.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.InspectorOfOneObject`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-inspector-of-one-object.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.InspectorOfOneObject`</sub>
 
 ```cs
 var button = new Button("Open") { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -151,9 +151,9 @@ if (width != null)
 
 figure.Theme gives the background, the axes and every control their colors and font, those added later too. Start from Theme.Light() or Theme.Dark() and change what you like: Accent, Surface, Text, Border, FontName, FontSize, CornerRadius. What you styled yourself keeps your style, as the red button here.
 
-<img src="../images/cookbook/applications-whole-theme.png" alt="One theme for the whole figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-whole-theme.png" alt="One theme for the whole figure">
 
-<sub>[PNG](../images/cookbook/applications-whole-theme.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeTheme`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-whole-theme.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WholeTheme`</sub>
 
 ```cs
 figure.Theme = new Theme(isDark: true) { Accent = new Color(245, 158, 11), CornerRadius = 4 };
@@ -180,9 +180,9 @@ surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
 
 Bind ties a control to a property of an object of yours, named in code: the control shows the property, changes it, and follows it when the object implements INotifyPropertyChanged. Numbers of any type, texts, enums (a segment or an option per value), colors and dates work; a property that cannot be written is only shown, as the summary here. FigureCommand has BindCanExecute and BindIsChecked, and every element BindVisible. Here the settings (an ordinary class) were changed from code after binding.
 
-<img src="../images/cookbook/applications-data-binding.png" alt="Data binding">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-data-binding.png" alt="Data binding">
 
-<sub>[PNG](../images/cookbook/applications-data-binding.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.DataBinding`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-data-binding.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.DataBinding`</sub>
 
 ```cs
 var settings = new SampleSettings();
@@ -219,9 +219,9 @@ settings.Look = LineLook.Dashed;
 
 As in Avalonia: figure.DataContext is the object the bindings read when they name no source, and a container's DataContext is that of the elements inside it. Bind(c => c.Property, new Binding(\"Path\")) ties any property of a control: both ways for what the user changes (a slider's Value, a box's Text, a switch), else to the control only; Mode says otherwise (OneWay, TwoWay, OneTime, OneWayToSource). StringFormat, Converter, FallbackValue and TargetNullValue shape what is shown; ElementName binds to another control, RelativeSource to the control itself or a container; Delay and UpdateSourceTrigger say when a value goes back. Here the settings were changed from code after binding.
 
-<img src="../images/cookbook/applications-data-context-binding.png" alt="Bindings to the data context">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-data-context-binding.png" alt="Bindings to the data context">
 
-<sub>[PNG](../images/cookbook/applications-data-context-binding.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.DataContextBinding`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-data-context-binding.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.DataContextBinding`</sub>
 
 ```cs
 var settings = new SampleSettings();
@@ -262,9 +262,9 @@ settings.ShowGrid = false;
 
 TextArea wraps and scrolls text, with selection, the clipboard (Ctrl+C, X, V) and undo and redo (Ctrl+Z, Ctrl+Y). Enter starts a new line; Tab goes to the next control unless AcceptsTab is set. Text is the whole text, its lines separated by \\n. Here a word is selected with a double click.
 
-<img src="../images/cookbook/applications-text-area-recipe.png" alt="Text of many lines">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-text-area-recipe.png" alt="Text of many lines">
 
-<sub>[PNG](../images/cookbook/applications-text-area-recipe.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.TextAreaRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-text-area-recipe.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.TextAreaRecipe`</sub>
 
 ```cs
 var notes = new TextArea("Test 14, second run.\n\nThe pressure rises after 2.4 s, before the valve opens. Check the sensor of line B: its offset changed since the calibration.\n\n- repeat with the valve closed\n- compare with test 12");
@@ -283,9 +283,9 @@ Simulate.Click(figure.Input, word);
 
 A TextArea with IsReadOnly shows a log: AppendLine adds to it and, while its end is in view, scrolls to it. Only the lines seen are drawn, so it may hold many thousands; MaxLineCount drops the first ones. The user can still select and copy.
 
-<img src="../images/cookbook/applications-log.png" alt="A log">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-log.png" alt="A log">
 
-<sub>[PNG](../images/cookbook/applications-log.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.Log`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-log.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.Log`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -301,9 +301,9 @@ for (int i = 1; i <= 8000; i++) log.AppendLine("step " + i + "  t = " + (i * 0.0
 
 TextArea.ScrollToLine(n) puts line n (from 0) at the top, as Avalonia's: a viewer of code going to a method, of a log going to an error. Here a read-only file of code shown from its line 40, where the second method starts.
 
-<img src="../images/cookbook/applications-go-to-line.png" alt="Going to a line">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-go-to-line.png" alt="Going to a line">
 
-<sub>[PNG](../images/cookbook/applications-go-to-line.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.GoToLine`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-go-to-line.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.GoToLine`</sub>
 
 ```cs
 var lines = new System.Text.StringBuilder();
@@ -320,9 +320,9 @@ code.ScrollToLine(40);
 
 On a screen at 150% a window is laid out at 100% and drawn with 1.5 pixels for each of its own: text, lines and controls grow, stay sharp, and leave less room for the plots. Drag the slider to see it on a window with a ribbon, a panel of controls, and 2D and 3D axes, all of them working: a FigurePresenter shows a whole figure inside another, at the DpiScale you give it. The switch gives the scale back to the screen, here one at 125%. In a Windows Forms window, a FigureControl, a RibbonHost and a ControlHost follow the scale of the screen they are on (DpiScaleMode.Automatic) until you give one: control.DpiScale = 1.5f; the example AtlasPlot.Examples.Dpi is that window, live.
 
-<img src="../images/cookbook/applications-window-at-another-dpi.png" alt="A window at another DPI">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-window-at-another-dpi.png" alt="A window at another DPI">
 
-<sub>[PNG](../images/cookbook/applications-window-at-another-dpi.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WindowAtAnotherDpi`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/applications-window-at-another-dpi.png) · source: [`Applications.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Applications.cs) → `Applications.WindowAtAnotherDpi`</sub>
 
 ```cs
 // the window: a ribbon, a panel of controls and two axes

@@ -172,6 +172,8 @@ the hit test of their axes, so a 3D object behind another does not get the point
 - `HoverPanel.AddTab` splits a panel into tabs; the controls added after it go in that tab.
 - `ProgressBar` shows how much is done (`Value`, from `Minimum` to `Maximum`: 0 to 100) as a bar or a ring (`ProgressStyle.Ring`); `IsIndeterminate` runs a
   segment along it, or spins the ring, while a control shows the figure.
+- `TabControl` shows one of its pages (`TabItem`) at a time ([recipe](cookbook/containers.md#containers-tabs)): a click on a tab, or the
+  arrows, Home and End while it has the keyboard. Tabs that do not fit scroll with the wheel or the arrows at their end.
 - Containers (see [Layout](layout.md)): `ScrollViewer`, `GroupBox`, `Expander`, `FloatingWindow` (drag its title bar;
   collapse and close buttons) and `Dialog` (modal: `Dialog.Show(figure, title, message, buttons)`, Enter and
   Escape, `Closed` and `Result`).

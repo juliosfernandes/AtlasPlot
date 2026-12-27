@@ -171,7 +171,7 @@ namespace AtlasPlot.Animations
         {
             double[] list = overlay.Speeds;
             AnimationPlayer player = overlay.Player;
-            return new MenuChoice(text, list.Select(s => s == 1 ? "Normal" : PlayerOverlay.FormatSpeed(s)),
+            return new MenuChoice(Localization.Get(text), list.Select(s => s == 1 ? Localization.Get("Normal") : PlayerOverlay.FormatSpeed(s)),
                 () => Array.FindIndex(list, s => Math.Abs(s - player.Speed) < 1e-9),
                 i => player.Speed = list[i]);
         }
@@ -179,13 +179,13 @@ namespace AtlasPlot.Animations
         /// <summary>"Loop" on/off.</summary>
         public static MenuToggle Loop(AnimationPlayer player, string text = "Loop")
         {
-            return new MenuToggle(text, () => player.Loop, v => player.Loop = v);
+            return new MenuToggle(Localization.Get(text), () => player.Loop, v => player.Loop = v);
         }
 
         /// <summary>"Export…": raises the overlay's export request.</summary>
         public static MenuAction Export(PlayerOverlay overlay, string text = "Export…")
         {
-            return new MenuAction(text, overlay.RaiseExport);
+            return new MenuAction(Localization.Get(text), overlay.RaiseExport);
         }
     }
 }

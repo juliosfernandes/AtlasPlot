@@ -38,7 +38,8 @@ Where each axes goes in its figure is its `Placement`:
 - **containers**: a `ContainerElement` holds other elements (`container.Add(child, height)`, or its `Children`): they are placed by it
   (`ContainerSlot`), clipped to its viewport, drawn above it, and hidden with it or while it is collapsed. Children
   added before the container is in a figure join it with the container. `ScrollViewer` stacks its children and
-  scrolls them; `GroupBox` is a titled card; `Expander` folds its children away (same `Group`: an accordion);
+  scrolls them; `GroupBox` is a titled card; `Expander` folds its children away (same `Group`: an accordion); `TabControl`
+  shows one of its pages at a time;
   `FloatingWindow` is a window with a title bar that drags it; `Dialog` is modal. Each stacks its children, or has one
   `Content`, such as a panel, that fills it. Placed by their desired size
   (an anchor without a height, an Auto table row, another stack) they grow and shrink with their children.

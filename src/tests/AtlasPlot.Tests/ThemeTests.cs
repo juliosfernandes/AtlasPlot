@@ -20,7 +20,7 @@ namespace AtlasPlot.Tests
                 new Button("a"), new DropDownButton("a"), new ComboBox("a", "b"), new CalendarDatePicker(), new TextBox("a"), new AutoCompleteBox(), new TextArea(),
                 new NumericUpDown("a"), new ColorPicker(), new ColorView(), new Calendar(), new ToggleSwitch("a"), new CheckBox("a"), new Slider("a"), new RangeSlider("a"),
                 new SegmentedControl("a", "b"), new RadioButton("a"), new RadioGroup("a", "b"), new ProgressBar("a"), new ListBox(), new TreeView(), new DataGrid(),
-                new HoverPanel("a"), new Dialog("a"), new GroupBox("a"), new Expander("a"), new GridSplitter(), new TitleBar("a"), new Ribbon(), new Menu(), new ContextMenu(),
+                new TabControl(new TabItem("a")), new TabItem("a"), new HoverPanel("a"), new Dialog("a"), new GroupBox("a"), new Expander("a"), new GridSplitter(), new TitleBar("a"), new Ribbon(), new Menu(), new ContextMenu(),
                 new Toasts(), new Tooltips(), new TextBlock("a"), new Knob("a"), new Gauge("a"), new ChipGroup("a"), new StatusBar(), new NavigationPad(axes), 
             };
         }

@@ -20,9 +20,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.
 
-<img src="../images/cookbook/3d-custom-wire-field.png" alt="Quiver3D: magnetic field of a wire">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-wire-field.png" alt="Quiver3D: magnetic field of a wire">
 
-<sub>[PNG](../images/cookbook/3d-custom-wire-field.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.WireField`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-wire-field.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.WireField`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -62,9 +62,9 @@ plot.Camera.Elevation = 40;
 
 Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |B| = I/(2πr). No arrows inside the minimum radius.
 
-<img src="../images/cookbook/3d-custom-field-pixels.png" alt="Field of a wire: arrows in pixels">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels.png" alt="Field of a wire: arrows in pixels">
 
-<sub>[PNG](../images/cookbook/3d-custom-field-pixels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixels`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -79,9 +79,9 @@ quiver.ArrowLengthPx = 18;
 
 Quiver3D with SizeMode = Data: length = |B| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.
 
-<img src="../images/cookbook/3d-custom-field-data.png" alt="Field of a wire: arrows in model units">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-data.png" alt="Field of a wire: arrows in model units">
 
-<sub>[PNG](../images/cookbook/3d-custom-field-data.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldData`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-data.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldData`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -96,9 +96,9 @@ quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |B|max × 
 
 Bubble3D (a user plottable): one lit sphere per sample; color shows one value and volume another. Radii are a fraction of the box, so spheres stay round on axes with different units.
 
-<img src="../images/cookbook/3d-custom-bubbles.png" alt="5D bubbles: x, y, z, color and size">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-bubbles.png" alt="5D bubbles: x, y, z, color and size">
 
-<sub>[PNG](../images/cookbook/3d-custom-bubbles.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.Bubbles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-bubbles.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.Bubbles`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -135,9 +135,9 @@ plot.Camera.Elevation = 25;
 
 Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the strongest arrow is 28 px and the others |B|/|B|max of that, at any zoom.
 
-<img src="../images/cookbook/3d-custom-field-pixels-by-magnitude.png" alt="Field of a wire: pixels proportional to |B|">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels-by-magnitude.png" alt="Field of a wire: pixels proportional to |B|">
 
-<sub>[PNG](../images/cookbook/3d-custom-field-pixels-by-magnitude.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixelsByMagnitude`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels-by-magnitude.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixelsByMagnitude`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

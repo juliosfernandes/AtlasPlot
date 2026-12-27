@@ -665,7 +665,7 @@ namespace AtlasPlot.Controls
             {
                 DataGridColumn column = Columns[k];
                 bool first = k == 0;
-                items.Add(new MenuItem(string.IsNullOrEmpty(column.Header) ? "Column " + (k + 1) : column.Header, () =>
+                items.Add(new MenuItem(string.IsNullOrEmpty(column.Header) ? Localization.Format("Column {0}", k + 1) : column.Header, () =>
                 {
                     column.IsVisible = !column.IsVisible;
                     Redraw();
@@ -675,8 +675,8 @@ namespace AtlasPlot.Controls
                 }) { IsChecked = column.IsVisible || first, IsEnabled = !first });
             }
             items.Add(MenuItem.Separator());
-            items.Add(new MenuItem("Fit the columns to their content", () => { foreach (int k in Shown()) FitColumn(Columns[k]); }));
-            items.Add(new MenuItem("Restore the columns", ResetColumns));
+            items.Add(new MenuItem(Localization.Get("Fit the columns to their content"), () => { foreach (int k in Shown()) FitColumn(Columns[k]); }));
+            items.Add(new MenuItem(Localization.Get("Restore the columns"), ResetColumns));
             ContextMenu.Show(figure, items, at);
         }
 
@@ -713,25 +713,18 @@ namespace AtlasPlot.Controls
         // the rows are made one by one (a tree, sorted, filtered), not read from Items as they are
         private bool UsesRows { get { return IsTree || SortKeys.Length > 0 || Filter != null; } }
 
-        // items in the order the sort asks: numbers as numbers, texts as the culture compares them
+        // items in the order the sort asks: blanks, then numbers, then texts
         private IEnumerable<ViewItem> Sorted(IList<ViewItem> items)
         {
             int[] keys = SortKeys;
             if (keys.Length == 0) return items;
             bool[] down = keys.Select(k => Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending).ToArray();
-            Comparison<string> compare = (a, b) =>
-            {
-                double x, y;
-                if (double.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out x)
-                    && double.TryParse(b, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out y)) return x.CompareTo(y);
-                return string.Compare(a ?? "", b ?? "", StringComparison.CurrentCultureIgnoreCase);
-            };
-            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => ValueOf(item, k)).ToArray() }).ToList();
+            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => new CellKey(ValueOf(item, k))).ToArray() }).ToList();
             keyed.Sort((p, q) =>
             {
                 for (int k = 0; k < keys.Length; k++)
                 {
-                    int c = compare(p.key[k], q.key[k]);
+                    int c = p.key[k].CompareTo(q.key[k]);
                     if (c != 0) return down[k] ? -c : c;
                 }
                 return p.i.CompareTo(q.i);

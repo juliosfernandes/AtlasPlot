@@ -17,9 +17,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Without triangles, the (x, y) points are triangulated by Delaunay; markers show the samples.
 
-<img src="../images/cookbook/3d-trisurface-scattered-measurements.png" alt="Scattered measurements + Delaunay">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-trisurface-scattered-measurements.png" alt="Scattered measurements + Delaunay">
 
-<sub>[PNG](../images/cookbook/3d-trisurface-scattered-measurements.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `TriSurfaces.ScatteredMeasurements`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-trisurface-scattered-measurements.png) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `TriSurfaces.ScatteredMeasurements`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -52,9 +52,9 @@ plot.Camera.Elevation = 35;
 
 Pass the indices (3 per triangle) for meshes that are not z = f(x, y): here an octahedron.
 
-<img src="../images/cookbook/3d-trisurface-explicit-triangles.png" alt="Explicit triangles">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-trisurface-explicit-triangles.png" alt="Explicit triangles">
 
-<sub>[PNG](../images/cookbook/3d-trisurface-explicit-triangles.png) · [SVG](../images/cookbook/3d-trisurface-explicit-triangles.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `TriSurfaces.ExplicitTriangles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-trisurface-explicit-triangles.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-trisurface-explicit-triangles.svg) · source: [`TriSurfacesAndScatter.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TriSurfacesAndScatter.cs) → `TriSurfaces.ExplicitTriangles`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

@@ -69,9 +69,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down.
 
-<img src="../images/cookbook/controls-button-styles.png" alt="Button styles">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-styles.png" alt="Button styles">
 
-<sub>[PNG](../images/cookbook/controls-button-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ButtonStyles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ButtonStyles`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -98,9 +98,9 @@ input.Process(new LeftMouseDown(new Pixel(518, 50)));        // "Accent" held do
 
 A Button2D is a plottable: tied to a point of the data, it moves with pan and zoom and keeps its size on screen. Its Alignment says which part of it sits on the point (here LowerCenter, above the peak) and Clicked tells when it is clicked; the mouse is over it in the image.
 
-<img src="../images/cookbook/controls-button-on-data.png" alt="A button on the data">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-on-data.png" alt="A button on the data">
 
-<sub>[PNG](../images/cookbook/controls-button-on-data.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ButtonOnData`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-button-on-data.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ButtonOnData`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -136,9 +136,9 @@ Simulate.Move(input, onButton);
 
 Any 3D plottable becomes clickable by listening to its events: PointerEntered and PointerExited when the mouse comes and goes (here the sphere turns lighter), Clicked when it is pressed and released over it (here it turns orange and the title says which). Where another object covers it, the one in front gets the pointer.
 
-<img src="../images/cookbook/controls-clickable3-d.png" alt="Clickable 3D objects">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-clickable3-d.png" alt="Clickable 3D objects">
 
-<sub>[PNG](../images/cookbook/controls-clickable3-d.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Clickable3D`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-clickable3-d.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Clickable3D`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -175,9 +175,9 @@ Simulate.Move(input, axes.GetPixel(new Coordinates3D(6, 0, 0)));     // the mous
 
 Game controls are 3D plottables listening to the pointer. The red button is a cylinder that sinks while pressed (Pressed and Released move its Transform, so nothing is rebuilt) and counts the clicks; the switch is a track and a knob, and a click on either flips it. In the image the switch is on and the button is held down.
 
-<img src="../images/cookbook/controls-push-button-and-switch.png" alt="A 3D push button and switch">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-push-button-and-switch.png" alt="A 3D push button and switch">
 
-<sub>[PNG](../images/cookbook/controls-push-button-and-switch.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PushButtonAndSwitch`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-push-button-and-switch.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PushButtonAndSwitch`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -226,9 +226,9 @@ input.Process(new LeftMouseDown(axes.GetPixel(new Coordinates3D(0, 0, 0.8))));  
 
 ToggleSwitch is an on/off control; its ToggleStyle presets are different designs: Ios, Material, Fluent, Square, Labeled and Checkbox, each off (left) and on (right). A click on the switch or its label flips IsChecked and raises IsCheckedChanged; the knob slides. The mouse has just clicked the Fluent switch on (its knob grows under the mouse), and the last row is disabled.
 
-<img src="../images/cookbook/controls-toggle-styles.png" alt="Toggle styles">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-toggle-styles.png" alt="Toggle styles">
 
-<sub>[PNG](../images/cookbook/controls-toggle-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ToggleStyles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-toggle-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ToggleStyles`</sub>
 
 ```cs
 figure.Title = "Toggles";
@@ -265,9 +265,9 @@ Simulate.Click(input, onFluent);   // flips it on: the title says so
 
 CheckBox is a ToggleSwitch that looks like a check box. RadioButton is one choice of several: checking it unchecks the others in its panel, or the others with its GroupName wherever they are; RadioGroup has all its choices in one control. Both raise IsCheckedChanged, and Button.Command runs a FigureCommand (or any ICommand) and is disabled while it cannot run.
 
-<img src="../images/cookbook/controls-check-boxes-and-radio-buttons.png" alt="Check boxes and radio buttons">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-check-boxes-and-radio-buttons.png" alt="Check boxes and radio buttons">
 
-<sub>[PNG](../images/cookbook/controls-check-boxes-and-radio-buttons.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.CheckBoxesAndRadioButtons`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-check-boxes-and-radio-buttons.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.CheckBoxesAndRadioButtons`</sub>
 
 ```cs
 var axes = new Axes2D();
@@ -307,9 +307,9 @@ figure.Content = root;
 
 A Slider sets a value by dragging its thumb, clicking on its track, the wheel or the arrow keys; ValueChanged tells when it changes. Here they shape the curve: SliderStyle presets Fluent (the default), Modern, Material, Minimal and Bar (with IsSnapToTickEnabled and ticks), and a vertical one. The frequency slider is being dragged.
 
-<img src="../images/cookbook/controls-sliders.png" alt="Sliders">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-sliders.png" alt="Sliders">
 
-<sub>[PNG](../images/cookbook/controls-sliders.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Sliders`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-sliders.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Sliders`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.86, 0.56));
@@ -351,9 +351,9 @@ input.Process(new MouseMove(new Pixel(frequency.LastRect.Left + 0.62f * frequenc
 
 The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (MenuItem.Check), shortcuts, separators and submenus (MenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.
 
-<img src="../images/cookbook/controls-drawn-context-menu.png" alt="A drawn context menu">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-drawn-context-menu.png" alt="A drawn context menu">
 
-<sub>[PNG](../images/cookbook/controls-drawn-context-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DrawnContextMenu`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-drawn-context-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DrawnContextMenu`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -386,9 +386,9 @@ Simulate.Move(input, Center(popup.ItemRect("Red")));
 
 A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.
 
-<img src="../images/cookbook/controls-toolbar-for-any-window.png" alt="A toolbar for any window">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-toolbar-for-any-window.png" alt="A toolbar for any window">
 
-<sub>[PNG](../images/cookbook/controls-toolbar-for-any-window.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ToolbarForAnyWindow`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-toolbar-for-any-window.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ToolbarForAnyWindow`</sub>
 
 ```cs
 var axes = new Axes2D();
@@ -418,9 +418,9 @@ figure.Add(axes);
 
 The list of a ComboBox opens below its box, or above it where there is no room, as here, and scrolls when it is taller than the figure. In a Windows Forms window, figureControl.AllowPopupsOutside = true lets the lists and menus of a figure open past the edges of the window instead, as native ones do.
 
-<img src="../images/cookbook/controls-list-with-no-room-below.png" alt="A list with no room below">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-list-with-no-room-below.png" alt="A list with no room below">
 
-<sub>[PNG](../images/cookbook/controls-list-with-no-room-below.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithNoRoomBelow`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-list-with-no-room-below.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithNoRoomBelow`</sub>
 
 ```cs
 Axes2D axes = figure.Add(new Axes2D(), new FigureRect(0, 0, 1, 0.88));
@@ -440,9 +440,9 @@ width.IsDropDownOpen = true;
 
 Canvas puts each child at distances from its edges, as in Avalonia: Canvas.SetLeft and SetTop from the top left, SetRight and SetBottom from the other edges. A child held by its right edge stays there when the figure grows; one held by both edges of a direction and with no size of its own stretches between them (in Avalonia the left and top win). Here a title at the top left, a button at the top right, a note at the bottom right and a slider stretched along the bottom.
 
-<img src="../images/cookbook/controls-canvas-recipe.png" alt="A canvas">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-canvas-recipe.png" alt="A canvas">
 
-<sub>[PNG](../images/cookbook/controls-canvas-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.CanvasRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-canvas-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.CanvasRecipe`</sub>
 
 ```cs
 var canvas = new Canvas { Background = new Color(248, 250, 252) };
@@ -472,9 +472,9 @@ figure.Content = canvas;
 
 Menu draws a bar of menus (File, Edit, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.
 
-<img src="../images/cookbook/controls-menu-bar-and-dropdown.png" alt="A menu bar and a dropdown">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bar-and-dropdown.png" alt="A menu bar and a dropdown">
 
-<sub>[PNG](../images/cookbook/controls-menu-bar-and-dropdown.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarAndDropdown`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bar-and-dropdown.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarAndDropdown`</sub>
 
 ```cs
 var bar = new Menu(
@@ -513,9 +513,9 @@ Simulate.Move(input, Center(view.ItemRect("Grid")));
 
 A Menu follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, Dock.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.
 
-<img src="../images/cookbook/controls-menu-bars-on-sides.png" alt="Menu bars on any side">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bars-on-sides.png" alt="Menu bars on any side">
 
-<sub>[PNG](../images/cookbook/controls-menu-bars-on-sides.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarsOnSides`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bars-on-sides.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarsOnSides`</sub>
 
 ```cs
 var side = new Menu(
@@ -544,9 +544,9 @@ side.OpenMenu(1);
 
 HoverPanel is a button (a gear here; also Tune, Menu, Dots, Info, Palette, or a picture of your own) that opens a panel of controls when the mouse comes over it. The panel stays open while the mouse is over the button or the panel, and closes shortly after it leaves; on a touch screen a tap opens it and a tap outside closes it. Add any controls: they are stacked one per row.
 
-<img src="../images/cookbook/controls-settings-panel.png" alt="A settings panel on hover">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-settings-panel.png" alt="A settings panel on hover">
 
-<sub>[PNG](../images/cookbook/controls-settings-panel.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SettingsPanel`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-settings-panel.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SettingsPanel`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -583,9 +583,9 @@ Simulate.Move(input, Center(width.LastRect));                            // into
 
 PanelStyle presets: Dark (here with dark controls, behind a Tune icon, opening up from the bottom) and Glass, translucent so the plot shows through (behind a Palette icon); any color may have alpha. Side says where the panel opens (Auto: toward the middle of the figure). Both are opened from code with Open.
 
-<img src="../images/cookbook/controls-panel-styles.png" alt="Panel styles">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-panel-styles.png" alt="Panel styles">
 
-<sub>[PNG](../images/cookbook/controls-panel-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PanelStyles`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-panel-styles.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PanelStyles`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -618,9 +618,9 @@ glass.Open();
 
 BackdropBlur in a PanelStyle or a MenuStyle blurs what lies below the panel or the menu, under a translucent fill: frosted glass. The presets Frosted and FrostedDark set both. The plot below is drawn again, blurred, only where the glass is; vector output (SVG, PDF) leaves the blur out. Here a dark frosted panel and a light frosted menu over a heatmap.
 
-<img src="../images/cookbook/controls-frosted-glass.png" alt="Frosted glass">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-frosted-glass.png" alt="Frosted glass">
 
-<sub>[PNG](../images/cookbook/controls-frosted-glass.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FrostedGlass`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-frosted-glass.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FrostedGlass`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -657,9 +657,9 @@ ContextMenu.Show(figure, new[]
 
 A ListBox of the series: each item has a check box (IsChecked) and a color swatch (Swatch), and its Tag is the plottable. ItemChecked shows and hides the series; ItemHovered makes the series under the mouse thicker. The second series was just unchecked and the mouse is over the fourth.
 
-<img src="../images/cookbook/controls-interactive-legend.png" alt="An interactive legend">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-interactive-legend.png" alt="An interactive legend">
 
-<sub>[PNG](../images/cookbook/controls-interactive-legend.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.InteractiveLegend`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-interactive-legend.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.InteractiveLegend`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.74, 1));
@@ -694,9 +694,9 @@ Simulate.Move(input, Center(legend.ItemRect(legend.Items[3])));
 
 Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.
 
-<img src="../images/cookbook/controls-long-list.png" alt="A long list">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-long-list.png" alt="A long list">
 
-<sub>[PNG](../images/cookbook/controls-long-list.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.LongList`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-long-list.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.LongList`</sub>
 
 ```cs
 var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
@@ -726,9 +726,9 @@ Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
 
 With SelectionMode.Multiple a list or a tree selects several items: Ctrl adds or removes one, Shift takes a range (Ctrl + Shift adds it), Ctrl + A takes all; Ctrl with the arrows moves without selecting and Space changes the item there. With SelectionMode.Toggle each click adds or removes one, with no key held, as a finger needs. From code: SelectedItems (or SelectedIndexes in a ListBox), Select, Unselect, SelectRange, SelectAll and UnselectAll. SelectionChanged comes once, with AddedItems and RemovedItems. Here the lines of the selected items are drawn thick; two were selected by code and a third with Ctrl.
 
-<img src="../images/cookbook/controls-select-several.png" alt="Select several items">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-select-several.png" alt="Select several items">
 
-<sub>[PNG](../images/cookbook/controls-select-several.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SelectSeveral`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-select-several.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SelectSeveral`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0.3, 0, 0.7, 1));
@@ -762,9 +762,9 @@ Simulate.Click(figure.Input, Center(list.ItemRect(list.Items[4])), Key.Control);
 
 A TreeView of the figure: its axes, and in each axes its plottables, with columns for the type and a check box that shows and hides each one. Nodes open and close with their arrow, a double click or the Left and Right keys; ExpandAll opens them all. ListStyle.Frosted is frosted glass over the plot.
 
-<img src="../images/cookbook/controls-figure-tree.png" alt="The figure as a tree">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-figure-tree.png" alt="The figure as a tree">
 
-<sub>[PNG](../images/cookbook/controls-figure-tree.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FigureTree`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-figure-tree.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FigureTree`</sub>
 
 ```cs
 Axes2D plane = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 0.5));
@@ -824,9 +824,9 @@ Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom)
 
 A tree in the classic look: ExpanderKind = PlusMinus opens and closes the nodes with a + and − box instead of an arrow, and ShowLines draws the lines that join each node to its parent (ListStyle.TreeLineColor is their color). Each works without the other: on the right, the lines with the arrows, in the dark style.
 
-<img src="../images/cookbook/controls-tree-lines.png" alt="Plus and minus boxes, and lines">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tree-lines.png" alt="Plus and minus boxes, and lines">
 
-<sub>[PNG](../images/cookbook/controls-tree-lines.png) · [SVG](../images/cookbook/controls-tree-lines.svg) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeLines`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tree-lines.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tree-lines.svg) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeLines`</sub>
 
 ```cs
 var classic = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -853,9 +853,9 @@ figure.Add(arrows, new FigureRect(0.52, 0.05, 0.45, 0.6));
 
 SelectionMode says how many nodes can be selected: None, Single, Multiple (Ctrl, Shift, Ctrl + A), MultipleSameLevel (the same, all on one level of the tree) or Toggle (each click adds or removes one). SelectedItem and SelectedItems read and set the selection, SelectionChanged tells what it added and removed. With AlwaysSelected it is never emptied: Clear leaves one node. HideSelection = true highlights the selected nodes only while the tree has the keyboard focus. A list has the same properties.
 
-<img src="../images/cookbook/controls-tree-selection.png" alt="The selection of a tree">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tree-selection.png" alt="The selection of a tree">
 
-<sub>[PNG](../images/cookbook/controls-tree-selection.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeSelection`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tree-selection.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TreeSelection`</sub>
 
 ```cs
 var tree = new TreeView { SelectionMode = SelectionMode.MultipleSameLevel, ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -887,9 +887,9 @@ figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
 
 Columns that do not fit scroll sideways: with the bar at the bottom, Shift and the wheel, a drag on the rows, or from code (HorizontalScrollOffset, or ScrollIntoView with an item and a column). FrozenColumnCount keeps the first columns in place. Only the cells in sight are drawn, so thousands of rows and columns take no longer than a few. After changing the Items of a node directly (not with Add), call Invalidate, which makes the list of open nodes again. Here 200 stations of 24 readings and 365 columns, scrolled to March 1.
 
-<img src="../images/cookbook/controls-many-columns.png" alt="Many rows and columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-many-columns.png" alt="Many rows and columns">
 
-<sub>[PNG](../images/cookbook/controls-many-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ManyColumns`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-many-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ManyColumns`</sub>
 
 ```cs
 var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true, FrozenColumnCount = 1 };
@@ -917,9 +917,9 @@ tree.ScrollIntoView(tree.Items[99].Items[12], tree.Columns[60]);
 
 ScrollIntoView makes a node visible, as EnsureVisible in Windows Forms: it expands the closed parents (ItemExpanded is raised for each) and scrolls as little as needed, leaving the selection alone. Setting SelectedItem does the same and selects the node. Here every node was closed, and the button's click showed and selected Sensor 7 of Station 12.
 
-<img src="../images/cookbook/controls-show-node.png" alt="Show a node of a tree">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-show-node.png" alt="Show a node of a tree">
 
-<sub>[PNG](../images/cookbook/controls-show-node.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ShowNode`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-show-node.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ShowNode`</sub>
 
 ```cs
 var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -948,9 +948,9 @@ Simulate.Click(figure.Input, Center(select.LastRect));
 
 An example only (made with no file system): a TreeView with columns, as Windows Explorer shows a folder in details view. Each ViewItem has an Icon, here SVG text, and folders also an ExpandedIcon, shown while they are open; the columns hold the metadata (date modified, type, size), sizes aligned right. A double click or the arrow opens a folder; the bar above shows the path of the selected item.
 
-<img src="../images/cookbook/controls-file-explorer.png" alt="A file explorer">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-file-explorer.png" alt="A file explorer">
 
-<sub>[PNG](../images/cookbook/controls-file-explorer.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FileExplorer`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-file-explorer.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.FileExplorer`</sub>
 
 ```cs
 IconSource folder = IconSource.FromSvg(FolderSvg), open = IconSource.FromSvg(OpenFolderSvg);
@@ -1015,9 +1015,9 @@ tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
 
 The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanUserResizeColumns = false keeps every width, DataGridColumn.CanUserResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.
 
-<img src="../images/cookbook/controls-resize-columns.png" alt="Resize the columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-resize-columns.png" alt="Resize the columns">
 
-<sub>[PNG](../images/cookbook/controls-resize-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ResizeColumns`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-resize-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ResizeColumns`</sub>
 
 ```cs
 var list = new ListBox();
@@ -1043,9 +1043,9 @@ Simulate.Drag(input, line, new Pixel(line.X + 110, line.Y));
 
 A click on a header sorts the rows by its column: ascending, then descending, then as they were, with a small arrow in the header. Numbers sort as numbers, texts as the culture compares them; a tree sorts each level under its parent, and Items keeps its order (SortBy does it from code; Sorting with Handled = true lets the application sort Items itself). A header dragged sideways puts its column at another place (DisplayIndex, ColumnReordered), the first column staying first; a line shows where it would go. A double click on the line between two headers fits the column to its content (FitColumn). CanUserSortColumns, CanUserReorderColumns and DataGridColumn.CanUserSort, CanUserReorder say no. Here the tree is sorted by size, descending, and the Kind header is being dragged before Size.
 
-<img src="../images/cookbook/controls-sort-and-reorder-columns.png" alt="Sort and reorder the columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-sort-and-reorder-columns.png" alt="Sort and reorder the columns">
 
-<sub>[PNG](../images/cookbook/controls-sort-and-reorder-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SortAndReorderColumns`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-sort-and-reorder-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SortAndReorderColumns`</sub>
 
 ```cs
 var tree = new TreeView();
@@ -1082,9 +1082,9 @@ input.Process(new MouseMove(new Pixel(tree.CellRect(first, 1).Left + 20, y)));
 
 With two columns or more, the small button at the right end of the header (or a right click on the header) opens the menu of the columns: a check box shows or hides each one (DataGridColumn.IsVisible, ColumnVisibilityChanged; the first always shows), \"Fit the columns to their content\" makes each as wide as its widest text, and \"Restore the columns\" puts back the widths, the order and the columns given, not sorted (ResetColumns). ShowsColumnMenu = false takes the button and the menu away; OpenColumnMenu opens it from code. Here Unit was hidden and the menu is open.
 
-<img src="../images/cookbook/controls-column-menu.png" alt="The menu of the columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-column-menu.png" alt="The menu of the columns">
 
-<sub>[PNG](../images/cookbook/controls-column-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColumnMenu`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-column-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColumnMenu`</sub>
 
 ```cs
 var list = new ListBox();
@@ -1110,9 +1110,9 @@ Simulate.Click(input, new Pixel(list.LastRect.Right - 12, list.LastRect.Top + 12
 
 FilterText shows only the rows with a cell that contains the text typed (the case ignored): a search box is one line, search.TextChanged += (s, e) => list.FilterText = search.Text. Filter takes a test of your own (RefreshFilter applies it again after what it looks at changed); in a tree the nodes above a match open while filtered, their IsExpanded kept. A Shift+click on a header sorts by its column after those that sort already, and a small number beside each arrow says in what order (SortColumns; SortBy(column, direction, keepOthers) from code). Items is never changed. Here the search is \"e\", the rows are sorted by team, then by age, descending.
 
-<img src="../images/cookbook/controls-search-and-sort-columns.png" alt="Search and sort by several columns">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-search-and-sort-columns.png" alt="Search and sort by several columns">
 
-<sub>[PNG](../images/cookbook/controls-search-and-sort-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SearchAndSortColumns`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-search-and-sort-columns.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.SearchAndSortColumns`</sub>
 
 ```cs
 var search = new TextBox { PlaceholderText = "Search", Text = "e" };
@@ -1142,9 +1142,9 @@ Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 
 HeadersVisibility = DataGridHeadersVisibility.None hides the headers of the columns: a list of commands with their shortcuts aligned at the right, as a palette of commands shows them, or any table whose columns speak for themselves.
 
-<img src="../images/cookbook/controls-list-without-headers.png" alt="A list of columns with no header">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-list-without-headers.png" alt="A list of columns with no header">
 
-<sub>[PNG](../images/cookbook/controls-list-without-headers.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithoutHeaders`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-list-without-headers.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ListWithoutHeaders`</sub>
 
 ```cs
 var list = new ListBox { HeadersVisibility = DataGridHeadersVisibility.None };
@@ -1165,9 +1165,9 @@ figure.Add(list, new FigureRect(0.1, 0.1, 0.8, 0.5));
 
 SaveColumnLayout writes the widths, the order, the columns shown and the sort as one line of text, and RestoreColumnLayout puts them back, each column found by its header (columns added since keep what they have). ColumnLayoutChanged tells when the user changed any of them: the place to write the line into the settings of the application. Here the line saved from the list on the left (Value moved first after Name, Unit hidden, sorted by value) was restored in the list on the right, which has a column more.
 
-<img src="../images/cookbook/controls-keep-column-layout.png" alt="Keep the columns as the user left them">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-keep-column-layout.png" alt="Keep the columns as the user left them">
 
-<sub>[PNG](../images/cookbook/controls-keep-column-layout.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.KeepColumnLayout`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-keep-column-layout.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.KeepColumnLayout`</sub>
 
 ```cs
 Func<ListBox> make = () =>
@@ -1201,9 +1201,9 @@ figure.Add(new TextBlock(saved) { FontSize = 11 }, new FigureRect(0.03, 0.55, 0.
 
 Three ways to choose one option. SegmentedControl is a row of segments with a thumb that slides to the chosen one (SegmentedStyle presets Ios, Accent, Outline, Dark). ComboBox shows the chosen option and drops a menu of the others (here the colormap; the mouse is on Turbo). RadioGroup is a column (or row) of radio buttons (here the interpolation). Each raises SelectionChanged.
 
-<img src="../images/cookbook/controls-choices.png" alt="Choices: segmented, combo box, radio">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-choices.png" alt="Choices: segmented, combo box, radio">
 
-<sub>[PNG](../images/cookbook/controls-choices.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Choices`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-choices.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Choices`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0.14, 0.66, 0.86));
@@ -1254,9 +1254,9 @@ Simulate.Move(input, Center(menu.ItemRect("Turbo")));
 
 figure.Tooltips() shows a short text where the mouse rests: Set gives one to an element, and Providers give one anywhere (here the coordinates under the mouse in the plot). RangeSlider sets a range with two thumbs (here the X limits; drag between the thumbs to move it). NumericUpDown steps a number with − and +, the wheel or the arrow keys, or a sideways drag (here the frequency). The mouse rests on the frequency box.
 
-<img src="../images/cookbook/controls-tooltips-range-number.png" alt="Tooltips, a range and a number">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tooltips-range-number.png" alt="Tooltips, a range and a number">
 
-<sub>[PNG](../images/cookbook/controls-tooltips-range-number.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TooltipsRangeNumber`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-tooltips-range-number.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TooltipsRangeNumber`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.74));
@@ -1297,9 +1297,9 @@ Simulate.Move(input, new Pixel((box.Left + box.Right) / 2 + 40, (box.Top + box.B
 
 AddTab splits a HoverPanel into tabs: the controls added after it go in that tab, a click on a tab shows them, and the panel takes their height. Here the Axes tab is shown.
 
-<img src="../images/cookbook/controls-panel-tabs.png" alt="Tabs in a panel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-panel-tabs.png" alt="Tabs in a panel">
 
-<sub>[PNG](../images/cookbook/controls-panel-tabs.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PanelTabs`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-panel-tabs.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.PanelTabs`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -1329,9 +1329,9 @@ panel.SelectedTab = 1;                            // what a click on "Axes" does
 
 ColorPicker shows a color and its hex code; a click opens a panel with a saturation and brightness square, a hue bar, an opacity bar (IsAlphaEnabled) and a palette (PaletteColors). Dragging changes the color live (ColorChanged): here the line follows it. PanelStyle sets the panel's look (Frosted here).
 
-<img src="../images/cookbook/controls-color-picker-recipe.png" alt="A color picker">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-picker-recipe.png" alt="A color picker">
 
-<sub>[PNG](../images/cookbook/controls-color-picker-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPickerRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-picker-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPickerRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 1, 0.86));
@@ -1352,9 +1352,9 @@ Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the panel abov
 
 TextBox is a one-line text field: a click puts the caret in it (it takes the keyboard), a click elsewhere or Escape leaves it. Typing, Backspace, Delete, the arrows, Home, End, Shift to select and Ctrl+A work; TextChanged and Submitted (Enter) tell what happened. Here the first box filters a list as it is typed into, and the second sets the title on Enter.
 
-<img src="../images/cookbook/controls-text-fields.png" alt="Text fields">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-text-fields.png" alt="Text fields">
 
-<sub>[PNG](../images/cookbook/controls-text-fields.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TextFields`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-text-fields.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TextFields`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(new FigureRect(0.42, 0, 0.58, 1));
@@ -1392,9 +1392,9 @@ foreach (char c in "te") input.Process(new TextInput(c.ToString()));   // filter
 
 ProgressBar shows how much of a task is done (Value, from Minimum to Maximum: 0 to 100) as a bar or a ring (ProgressStyle.Ring), with a label and the percentage; FillEndColor fades the fill to a second color. IsIndeterminate, for a task whose end is not known, runs a segment along the bar or spins the ring while a control shows the figure.
 
-<img src="../images/cookbook/controls-progress.png" alt="Progress">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-progress.png" alt="Progress">
 
-<sub>[PNG](../images/cookbook/controls-progress.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Progress`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-progress.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.Progress`</sub>
 
 ```cs
 figure.Title = "Progress";
@@ -1412,9 +1412,9 @@ figure.Add(new ProgressBar("Loading") { IsIndeterminate = true, Style = Progress
 
 ColorView is the color chooser itself, as an element that stays in place: the ColorPicker opens one, and a figure holding only a panel makes a color chooser for any application (the WinForms and Blazor property inspectors use one). PreferredSize gives the size it wants; ColorChanged tells each change, live.
 
-<img src="../images/cookbook/controls-color-panel-recipe.png" alt="A color panel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-panel-recipe.png" alt="A color panel">
 
-<sub>[PNG](../images/cookbook/controls-color-panel-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPanelRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-panel-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ColorPanelRecipe`</sub>
 
 ```cs
 ScottPlot.PixelSize size = ColorView.PreferredSize();
@@ -1433,9 +1433,9 @@ figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Wid
 
 figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.
 
-<img src="../images/cookbook/controls-dark-theme.png" alt="A dark theme and tooltips">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-dark-theme.png" alt="A dark theme and tooltips">
 
-<sub>[PNG](../images/cookbook/controls-dark-theme.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DarkTheme`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-dark-theme.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DarkTheme`</sub>
 
 ```cs
 figure.Background = Theme.Dark().Background;
@@ -1469,9 +1469,9 @@ Simulate.Move(figure.Input, Center(controls[1].LastRect));
 
 TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.
 
-<img src="../images/cookbook/controls-title-bar-recipe.png" alt="A title bar">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-title-bar-recipe.png" alt="A title bar">
 
-<sub>[PNG](../images/cookbook/controls-title-bar-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TitleBarRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-title-bar-recipe.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.TitleBarRecipe`</sub>
 
 ```cs
 var bar = new TitleBar("Data viewer — sample.csv")
@@ -1493,9 +1493,9 @@ Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top 
 
 A screen reader (Narrator, NVDA, the browser's) is told of every control and axes: what it is, its text or label, its value, and for an axes its title, limits and data. AutomationProperties.SetName names what shows only a picture, and SetHelpText adds a sentence, as in Avalonia. An element of your own describes itself with an AutomationPeer (OnCreateAutomationPeer).
 
-<img src="../images/cookbook/controls-screen-reader.png" alt="Names for a screen reader">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-screen-reader.png" alt="Names for a screen reader">
 
-<sub>[PNG](../images/cookbook/controls-screen-reader.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ScreenReader`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-screen-reader.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ScreenReader`</sub>
 
 ```cs
 var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
@@ -1514,9 +1514,9 @@ AutomationProperties.SetHelpText(play, "Runs the simulation from the start");
 
 A control is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.
 
-<img src="../images/cookbook/controls-own-control.png" alt="A control of your own">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-own-control.png" alt="A control of your own">
 
-<sub>[PNG](../images/cookbook/controls-own-control.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.OwnControl`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-own-control.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.OwnControl`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -1537,9 +1537,9 @@ Simulate.Move(figure.Input, new Pixel(r.Left + r.Width * 2.5f / 4, r.Top + r.Hei
 
 AtlasPlot.Designer reads attributes on a control of yours, at no cost when the program runs. Those of System.ComponentModel, which Visual Studio knows too: [Browsable(false)] hides a property or an event, [Category] groups the inspector, [Description] is its tip, [DisplayName] the name shown, [DefaultValue] the value never written, [ToolboxItem(false)] keeps a class out of the toolbox. And those of AtlasPlot.Design: [ToolboxGroup] and [ToolboxIcon] (an embedded SVG) place it in the toolbox, [DesignerCaption] says which text takes the name of a control dropped (meter1), [DesignerEditor] asks for an editor of several lines, of a file path or of code. Here two Meter controls; the attributes are on the class Meter below the recipe.
 
-<img src="../images/cookbook/controls-designer-attributes.png" alt="A control the designer understands">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-designer-attributes.png" alt="A control the designer understands">
 
-<sub>[PNG](../images/cookbook/controls-designer-attributes.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DesignerAttributes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-designer-attributes.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.DesignerAttributes`</sub>
 
 ```cs
 var panel = new StackPanel { Spacing = 12, Margin = new Thickness(24) };
@@ -1554,9 +1554,9 @@ figure.Content = panel;
 
 Knob is a rotary control: drag it up or down, or use the wheel and the arrow keys; a double click goes back to DefaultValue. Gauge shows a value on a dial with colored Zones and a needle (ShowNeedle false fills the arc instead). Here the knobs drive the gauges.
 
-<img src="../images/cookbook/controls-knobs-and-gauges.png" alt="Knobs and gauges">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-knobs-and-gauges.png" alt="Knobs and gauges">
 
-<sub>[PNG](../images/cookbook/controls-knobs-and-gauges.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.KnobsAndGauges`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-knobs-and-gauges.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.KnobsAndGauges`</sub>
 
 ```cs
 var table = new TableLayout(new[] { TableSize.Star(), TableSize.Star(), TableSize.Star() }, new[] { TableSize.Star(), TableSize.Star() });
@@ -1589,9 +1589,9 @@ figure.Add(heat, table.Cell(1, 2, horizontal: CellAlignment.Center, vertical: Ce
 
 AutoCompleteBox suggests as it is typed in (autocomplete): the texts of ItemsSource that contain the text, matching part in bold, or what SuggestionProvider returns. ↑ and ↓ move through the list, Enter or a click chooses (SelectionChanged), Escape closes it; the × clears the text. Here \"te\" was typed and ↓ pressed twice.
 
-<img src="../images/cookbook/controls-search-box-recipe.png" alt="A search box">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-search-box-recipe.png" alt="A search box">
 
-<sub>[PNG](../images/cookbook/controls-search-box-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.SearchBoxRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-search-box-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.SearchBoxRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -1617,9 +1617,9 @@ Simulate.Key(input, Key.Down, Center(search.LastRect));
 
 ChipGroup shows chips (tags, filters) that flow in rows: a click selects or unselects one (SelectionMode), the × of a removable one removes it; SelectionChanged and ChipRemoved tell what happened. Here filters with colored dots select which series show, and removable tags below.
 
-<img src="../images/cookbook/controls-chips-recipe.png" alt="Chips">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-chips-recipe.png" alt="Chips">
 
-<sub>[PNG](../images/cookbook/controls-chips-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.ChipsRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-chips-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.ChipsRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -1649,9 +1649,9 @@ figure.Add(tags, below);
 
 CalendarDatePicker shows a date (and with ShowTime a time) and opens a calendar: arrows to the months around, the days of the week of the culture, today ringed, the chosen day filled, and hours and minutes. A click on a day chooses it (SelectedDateChanged); the arrow keys move the day. Calendar is the calendar alone, to keep in a figure.
 
-<img src="../images/cookbook/controls-date-picker-recipe.png" alt="A date picker">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-date-picker-recipe.png" alt="A date picker">
 
-<sub>[PNG](../images/cookbook/controls-date-picker-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DatePickerRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-date-picker-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DatePickerRecipe`</sub>
 
 ```cs
 var picker = new CalendarDatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { ShowTime = true };
@@ -1668,9 +1668,9 @@ Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
 
 DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.
 
-<img src="../images/cookbook/controls-data-grid-recipe.png" alt="An editable grid">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-data-grid-recipe.png" alt="An editable grid">
 
-<sub>[PNG](../images/cookbook/controls-data-grid-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DataGridRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-data-grid-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DataGridRecipe`</sub>
 
 ```cs
 var grid = new DataGrid(
@@ -1698,9 +1698,9 @@ grid.BeginEdit(grid.Items[1], 1);
 
 ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view, with the axes centered and fitted again (GoHome does it from code). The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.
 
-<img src="../images/cookbook/controls-view-cube-recipe.png" alt="A view cube">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-view-cube-recipe.png" alt="A view cube">
 
-<sub>[PNG](../images/cookbook/controls-view-cube-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ViewCubeRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-view-cube-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ViewCubeRecipe`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -1718,9 +1718,9 @@ Simulate.Move(input, new Pixel(r.Left + r.Width * 0.6f, r.Top + r.Height * 0.36f
 
 NavigationPad.AddTo(axes) puts on-screen navigation in a corner of an axes, for a touch screen: the joystick turns a 3D view (pans a 2D one) while it is held, faster the farther it is pushed; the arrows pan; + and − zoom while pressed; the house resets the view. It works with any axes through IRotatable, IPannable, IZoomable and IAutoScalable.
 
-<img src="../images/cookbook/controls-navigation-pad-recipe.png" alt="A navigation pad">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-navigation-pad-recipe.png" alt="A navigation pad">
 
-<sub>[PNG](../images/cookbook/controls-navigation-pad-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.NavigationPadRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-navigation-pad-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.NavigationPadRecipe`</sub>
 
 ```cs
 Axes3D space = figure.AddAxes3D(new FigureRect(0, 0, 0.55, 1));
@@ -1737,9 +1737,9 @@ NavigationPad.AddTo(plane);
 
 OverviewNavigator.AddTo(main, overview) draws a window over a small overview plot of the whole data that shows and sets the X range of the main plot, as the range selectors of signal and financial charts do: drag the window, drag its edges, or click beside it. Panning or zooming the main plot moves the window.
 
-<img src="../images/cookbook/controls-overview-navigator-recipe.png" alt="An overview navigator">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-overview-navigator-recipe.png" alt="An overview navigator">
 
-<sub>[PNG](../images/cookbook/controls-overview-navigator-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.OverviewNavigatorRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-overview-navigator-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.OverviewNavigatorRecipe`</sub>
 
 ```cs
 var random = new Random(4);
@@ -1761,9 +1761,9 @@ OverviewNavigator.AddTo(main, overview);
 
 StatusBar.AddTo(figure) puts a bar along the bottom of the figure: at the left what is under the mouse (the coordinates in a 2D axes, the point hit in a 3D axes; PointerText to say it your way), at the right the texts of Items, which the application keeps up to date. The mouse is over the plot.
 
-<img src="../images/cookbook/controls-status-bar-recipe.png" alt="A status bar">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-status-bar-recipe.png" alt="A status bar">
 
-<sub>[PNG](../images/cookbook/controls-status-bar-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.StatusBarRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-status-bar-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.StatusBarRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -1783,9 +1783,9 @@ Simulate.Move(figure.Input, new Pixel(260, 180));
 
 ColorRangeBar is an interactive colorbar: drag its handles to set the range the colors spread over (the colors hold beyond it), drag between them to move it, double click to reset; RangeChanged tells when, here to set the heatmap's ManualRange. ColormapPicker is a combo box of colormaps shown with their gradients.
 
-<img src="../images/cookbook/controls-color-range.png" alt="Color range and colormaps">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-range.png" alt="Color range and colormaps">
 
-<sub>[PNG](../images/cookbook/controls-color-range.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ColorRange`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-color-range.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.ColorRange`</sub>
 
 ```cs
 var data = new double[60, 80];
@@ -1814,9 +1814,9 @@ bar.SetRange(-4, 9);
 
 LegendView is a legend as a list control for a 2D or 3D axes: a row for each plottable with a legend text, its color, and a check box that shows and hides it; it follows the axes as plottables come and go. PlottableHovered tells which one the mouse is on: here it is drawn thicker. The second series was unchecked; the mouse is on the third.
 
-<img src="../images/cookbook/controls-legend-view-recipe.png" alt="A legend view">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-legend-view-recipe.png" alt="A legend view">
 
-<sub>[PNG](../images/cookbook/controls-legend-view-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.LegendViewRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-legend-view-recipe.png) · source: [`PlotControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/PlotControls.cs) → `Controls.LegendViewRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
