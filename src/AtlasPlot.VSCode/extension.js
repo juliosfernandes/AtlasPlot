@@ -216,7 +216,7 @@ class DesignerEditorProvider {
       case 'command': this.command(document, json.command, json.count || 1); return;
       case 'openCode': this.openCode(json.path, json.line); return;
       case 'openView':
-        vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(designerFileOf(json.path)), VIEW_TYPE);
+        vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(realPath(designerFileOf(json.path))), VIEW_TYPE);
         return;
       case 'changedOnDisk': this.changedOnDisk(document); return;
       case 'beforeWrite': this.beforeWrite(session, json.id, json.path); return;
@@ -266,7 +266,7 @@ class DesignerEditorProvider {
 
   async openCode(file, line) {
     try {
-      const editor = await vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.Beside, preview: false });
+      const editor = await vscode.window.showTextDocument(vscode.Uri.file(realPath(file)), { viewColumn: vscode.ViewColumn.Beside, preview: false });
       const at = new vscode.Position(Math.max(0, (line || 1) - 1), 0);
       editor.selection = new vscode.Selection(at, at);
       editor.revealRange(new vscode.Range(at, at), vscode.TextEditorRevealType.InCenter);
