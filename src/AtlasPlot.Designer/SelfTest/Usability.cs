@@ -53,7 +53,10 @@ namespace AtlasPlot.Designer.SelfTest
                 Application.DoEvents();
                 view = form.View;
                 figure = form.FigureControl.Figure;
-                if (scenario == "tour") Tour(project); else Scenario(project);
+                if (scenario == "tour") Tour(project);
+                else if (scenario == "edit") Edit(project);
+                else if (scenario == "all") { Tour(project); Lines.Add(""); Lines.Add("---- editing what is there ----"); Edit(project); }
+                else Scenario(project);
             }
             catch (Exception e) { Lines.Add("CRASH  " + e); problems++; }
             Lines.Add("");
@@ -1104,6 +1107,268 @@ namespace AtlasPlot.Designer.SelfTest
                 Application.DoEvents();
                 if (S.Host.RunWindows == 0) Problem("no window: " + S.Status);
                 else S.Host.SaveRunWindow(Path.Combine(shots, "tour-run.png"));
+            });
+        }
+
+        #endregion
+
+        #region Editing what is there
+
+        // a submenu of the tasks of the control selected: the arrow, the item, then the item of its submenu
+        private static bool TaskSub(string header, string child)
+        {
+            PixelRect arrow = view.Canvas.TaskArrowRect();
+            if (arrow.Width <= 0) { Problem("no arrow of tasks for " + (S.Selected != null ? S.Selected.Field : "nothing")); return false; }
+            Click(Center(arrow));
+            return SubItem(view.OpenMenu, header, child);
+        }
+
+        private static bool SubItem(ContextMenu menu, string header, string child)
+        {
+            if (menu == null || !menu.IsOpen) { Problem("no menu for " + header); return false; }
+            PixelRect parent = menu.ItemRect(header);
+            if (parent.Width <= 0) { Problem("the menu has no \"" + header + "\": " + string.Join(" | ", menu.Items.Where(i => i.Header != null).Select(i => i.Header))); menu.Close(); return false; }
+            Move(Center(parent));
+            Click(Center(parent));
+            Layout();
+            PixelRect item = menu.ItemRect(child);
+            if (item.Width <= 0)
+            {
+                MenuItem p = menu.Items.FirstOrDefault(i => i.Header == header);
+                Problem("the submenu \"" + header + "\" has no \"" + child + "\": " + (p != null ? string.Join(" | ", p.Items.Where(i => i.Header != null).Select(i => i.Header)) : "?"));
+                menu.Close();
+                return false;
+            }
+            Click(Center(item));
+            if (menu.IsOpen) menu.Close();
+            Layout();
+            return true;
+        }
+
+        // the menu of a right click on a control of the page
+        private static ContextMenu RightClick(DesignNode n)
+        {
+            PixelRect r = On(Node(n.Field));
+            Click(new Pixel(r.Left + 4, r.Top + 4), true);
+            return view.OpenMenu;
+        }
+
+        // a file of the project opened from its tree: its folder opened with a double click, then the file
+        private static bool OpenFromProject(string fileName)
+        {
+            var tabs = Field<SegmentedControl>(view, "leftTabs");
+            Segment(tabs, 1);
+            var tree = view.ProjectTreeView;
+            Func<IEnumerable<ViewItem>, ViewItem> find = null;
+            find = items => { foreach (ViewItem i in items) { if (i.Text == fileName) return i; ViewItem inner = find(i.Items); if (inner != null) return inner; } return null; };
+            ViewItem item = find(tree.Items);
+            if (item == null) { Problem(fileName + " is not in the tree of the project"); return false; }
+            PixelRect r = tree.ItemRect(item);
+            if (r.Width <= 0)
+            {
+                ViewItem folder = null;
+                Func<IEnumerable<ViewItem>, ViewItem> parentOf = null;
+                parentOf = items => { foreach (ViewItem i in items) { if (i.Items.Contains(item)) return i; ViewItem inner = parentOf(i.Items); if (inner != null) return inner; } return null; };
+                folder = parentOf(tree.Items);
+                if (folder != null) { DoubleClick(Center(tree.ItemRect(folder))); Layout(); }
+                r = tree.ItemRect(item);
+                if (r.Width <= 0) { Problem("a double click on the folder did not open it to " + fileName); return false; }
+            }
+            DoubleClick(Center(r));
+            Application.DoEvents();
+            Layout();
+            string want = fileName.Replace(".cs", ".Designer.cs");
+            if (S.FilePath == null || !S.FilePath.EndsWith(want, StringComparison.OrdinalIgnoreCase)) { Problem("a double click on " + fileName + " did not open it (" + (S.FilePath ?? "none") + ")"); return false; }
+            Segment(tabs, 0);
+            return true;
+        }
+
+        private static string Order(DesignNode panel) { return string.Join(",", Node(panel.Field).Children.Select(c => c.Field)); }
+
+        private static void Edit(string project)
+        {
+            string original = null;
+            Step("open the project, then SettingsView with a double click in its tree", () =>
+            {
+                if (S.Doc == null || view.CurrentProject == null) { view.OpenProject(project); Layout(); }
+                // the drags of the figure itself: the drag of Windows is a loop of its own that a test cannot drive
+                MethodInfo use = form.FigureControl.Host.GetType().GetMethod("UseSystemDragDrop", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (use != null) use.Invoke(form.FigureControl.Host, new object[] { null });
+                Note("the drags below are those of the figure (the same drop of the designer), not the drag of Windows");
+                if (!OpenFromProject("SettingsView.cs")) return;
+                original = DesignerFile.Write(S.Doc);
+                Note("SettingsView: " + Tree(S.Doc.Root));
+            });
+            if (original == null) return;
+
+            Step("drag the check box \"Save the results\" from the grid of fields to the row of buttons", () =>
+            {
+                DesignNode box = Node("saveResults"), row = Node("buttons");
+                PixelRect from = On(box), to = On(row);
+                Drag(Center(from), new Pixel(to.Right - 4, (to.Top + to.Bottom) / 2));
+                Application.DoEvents();
+                Layout();
+                DesignNode now = Node("saveResults");
+                if (now == null || now.Parent == null || now.Parent.Field != "buttons") Problem("the check box dragged to the buttons is in " + (now != null && now.Parent != null ? now.Parent.Field : "?"));
+                else Note("the buttons now: " + Order(row));
+                if (now != null && now.Attached.Any(a => a.Owner.EndsWith("Grid", StringComparison.Ordinal))) Problem("it kept what the grid of fields kept for it: " + string.Join(", ", now.Attached.Select(a => a.Owner + "." + a.Name)));
+            });
+
+            Step("Alt+Down and Alt+Up: the button Save after Cancel, then back", () =>
+            {
+                SelectInOutline(Node("saveButton"));
+                string before = Order(Node("buttons"));
+                Press(AtlasPlot.Interactivity.Key.Down, KeyModifiers.Alt);
+                string after = Order(Node("buttons"));
+                if (after == before) Problem("Alt+Down did not move it: " + after);
+                Press(AtlasPlot.Interactivity.Key.Up, KeyModifiers.Alt);
+                if (Order(Node("buttons")) != before) Problem("Alt+Up did not put it back: " + Order(Node("buttons")));
+            });
+
+            Step("the row of buttons changed to a DockPanel (Change to), its buttons kept", () =>
+            {
+                SelectInOutline(Node("buttons"));
+                int count = Node("buttons").Children.Count;
+                if (!TaskSub("Change to", "DockPanel")) return;
+                DesignNode now = Node("buttons");
+                if (now == null || TypeOf(now) != "DockPanel" || now.Children.Count != count) Problem("after Change to DockPanel: " + (now != null ? TypeOf(now) + " with " + now.Children.Count : "gone"));
+                Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+                if (TypeOf(Node("buttons")) != "StackPanel") Problem("Ctrl+Z did not give the StackPanel back");
+            });
+
+            Step("the title put in a Border (Put in), the row it is in given to the Border", () =>
+            {
+                SelectInOutline(Node("title"));
+                if (!TaskSub("Put in", "Border")) return;
+                DesignNode t = Node("title");
+                DesignNode b = t != null ? t.Parent : null;
+                if (b == null || TypeOf(b) != "Border") { Problem("the title is in " + (b != null ? TypeOf(b) : "?")); return; }
+                Note("the title is in " + b.Field + ", which is in " + b.Parent.Field + " with " + string.Join(", ", b.Attached.Select(a => a.Name + "=" + a.Code)));
+                if (b.Parent.Field != "root") Problem("the Border is not in root");
+            });
+
+            Step("a field duplicated (Ctrl+D), the copy deleted (Delete)", () =>
+            {
+                SelectInOutline(Node("nameBox"));
+                int before = S.Doc.Nodes.Count();
+                Press(AtlasPlot.Interactivity.Key.Character('D'), KeyModifiers.Control);
+                DesignNode copy = S.Selected;
+                if (S.Doc.Nodes.Count() != before + 1 || copy == null || copy.Field == "nameBox") { Problem("Ctrl+D made no copy"); return; }
+                Note("the copy " + copy.Field + " is in " + copy.Parent.Field + " (" + string.Join(", ", copy.Attached.Select(a => a.Name + "=" + a.Code)) + ")");
+                var overlap = S.FindProblems().Where(pr => pr.Text.Contains(copy.Field)).ToList();
+                if (overlap.Count > 0) Note("the designer says: " + overlap[0].Text);
+                Press(AtlasPlot.Interactivity.Key.Delete);
+                if (Node(copy.Field) != null) Problem("Delete did not take the copy out");
+            });
+
+            Step("the two buttons selected with Ctrl+click on the page, made the same width (right click, Make same size)", () =>
+            {
+                Click(Center(On(Node("saveButton"))));
+                Click(Center(On(Node("cancelButton"))), false, KeyModifiers.Control);
+                if (S.Selection.Count != 2) { Problem("Ctrl+click selected " + S.Selection.Count + ": " + string.Join(", ", S.Selection.Select(n => n.Field))); return; }
+                ContextMenu menu = RightClick(Node("cancelButton"));
+                if (!SubItem(menu, "Make same size", "Width")) return;
+                // as drawn: the one clicked last keeps its width, the other takes it
+                Layout();
+                PixelRect wa = On(Node("saveButton")), wb = On(Node("cancelButton"));
+                if (Math.Abs(wa.Width - wb.Width) > 1) Problem("their widths drawn: " + wa.Width.ToString("0") + " and " + wb.Width.ToString("0"));
+                else Note("both " + wa.Width.ToString("0") + " wide on the page; written: Save " + (Node("saveButton").Get("Width") ?? "auto") + ", Cancel " + (Node("cancelButton").Get("Width") ?? "auto"));
+            });
+
+            Step("the title locked (Lock), then a drag that does not move it", () =>
+            {
+                SelectInOutline(Node("title"));
+                Task("Lock");
+                if (!S.IsLocked(Node("title"))) { Problem("Lock did not lock it"); return; }
+                string before = Tree(S.Doc.Root);
+                PixelRect r = On(Node("title"));
+                Drag(Center(r), new Pixel(r.Left + 40, r.Bottom + 120));
+                Application.DoEvents();
+                if (Tree(S.Doc.Root) != before) Problem("the title locked moved: " + Tree(S.Doc.Root));
+                Note("the status bar says: " + Said());
+                SelectInOutline(Node("title"));
+                Task("Unlock");
+            });
+
+            Step("the button Save renamed okButton with Shift+F2 (the code-behind follows), a handler for Cancel by a double click", () =>
+            {
+                SelectInOutline(Node("saveButton"));
+                Rename("okButton");
+                Click(Center(On(Node("cancelButton"))));
+                DoubleClick(Center(On(Node("cancelButton"))));
+                Application.DoEvents();
+                DesignNode cancel = Node("cancelButton");
+                if (cancel == null || !cancel.Events.Any(e => e.Name == "Click")) Problem("a double click on Cancel wrote no handler of Click");
+                else Note("Cancel: Click → " + cancel.Events.First(e => e.Name == "Click").Handler);
+                var views = Field<SegmentedControl>(view, "views");
+                if (views != null && views.SelectedIndex == 2) Note("the double click showed the code-behind");
+                if (views != null) Segment(views, 0);
+            });
+
+            Step("the code of the designer file: the tab Designer file shows the changes", () =>
+            {
+                var views = Field<SegmentedControl>(view, "views");
+                Segment(views, 1);
+                var code = Field<TextArea>(view, "code");
+                string text = code != null ? code.Text ?? "" : "";
+                foreach (string want in new[] { "okButton", "this.buttons.Children.Add(this.saveResults);", "cancelButton.Click" })
+                    if (text.IndexOf(want, StringComparison.Ordinal) < 0) Problem("the code shown has no " + want);
+                Segment(views, 0);
+            });
+
+            Step("a control cut in SettingsView (Ctrl+X) and pasted in MainView (Ctrl+V), then undone in both", () =>
+            {
+                SelectInOutline(Node("methodBox"));
+                Press(AtlasPlot.Interactivity.Key.Character('X'), KeyModifiers.Control);
+                if (Node("methodBox") != null) { Problem("Ctrl+X left methodBox"); return; }
+                if (!OpenFromProject("MainView.cs")) return;
+                DesignNode target = S.Doc.Root;
+                SelectInOutline(target);
+                int before = S.Doc.Nodes.Count();
+                Press(AtlasPlot.Interactivity.Key.Character('V'), KeyModifiers.Control);
+                DesignNode pasted = S.Doc.Nodes.FirstOrDefault(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal));
+                if (pasted == null) Problem("Ctrl+V in MainView pasted no methodBox (" + (S.Doc.Nodes.Count() - before) + " controls more)");
+                else Note("pasted in MainView as " + pasted.Field + " into " + pasted.Parent.Field + (pasted.Get("Items") != null || pasted.Extra.Any() ? ", with its items" : ""));
+                Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+                if (S.Doc.Nodes.Any(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal))) Problem("Ctrl+Z in MainView left the control pasted");
+                Press(new AtlasPlot.Interactivity.Key("Tab"), KeyModifiers.Control);
+                if (S.Doc == null || S.Doc.ClassName != "SettingsView") Problem("Ctrl+Tab did not go back to SettingsView (" + (S.Doc != null ? S.Doc.ClassName : "none") + ")");
+                Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+                if (Node("methodBox") == null) Problem("Ctrl+Z in SettingsView did not give methodBox back");
+            });
+
+            Step("undo everything (Ctrl+Z until nothing is left), redo everything (Ctrl+Y)", () =>
+            {
+                string edited = DesignerFile.Write(S.Doc);
+                int undos = 0, redos = 0, waiting = S.RedoNames.Count;   // the cut undone just before waits to be redone
+                while (S.CanUndo && undos < 100) { Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control); undos++; }
+                if (DesignerFile.Write(S.Doc) != original) Problem("after " + undos + " undos the view is not the one opened");
+                if (S.RedoNames.Count != undos + waiting) Problem(S.RedoNames.Count + " steps to redo, not " + (undos + waiting));
+                while (S.CanRedo && redos < undos) { Press(AtlasPlot.Interactivity.Key.Character('Y'), KeyModifiers.Control); redos++; }
+                if (DesignerFile.Write(S.Doc) != edited) Problem("after " + redos + " redos the view is not the one edited");
+                Note(undos + " steps undone, " + redos + " redone, " + S.RedoNames.Count + " left to redo (" + string.Join(" | ", S.RedoNames) + "); the history says: " + string.Join(" | ", S.UndoNames.Take(6)));
+            });
+
+            Step("save both (Ctrl+S), close MainView (Ctrl+W), try SettingsView (F5)", () =>
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('S'), KeyModifiers.Control);
+                if (S.IsDirty) Problem("SettingsView still not saved");
+                string behind = File.Exists(S.Behind.Path) ? File.ReadAllText(S.Behind.Path) : "";
+                // the field renamed everywhere; its handler keeps its name (saveButton_Click), as Visual Studio does
+                if (System.Text.RegularExpressions.Regex.IsMatch(behind, @"\bsaveButton\b")) Problem("the code-behind still says saveButton");
+                if (!behind.Contains("okButton.Content")) Problem("the code-behind does not say okButton");
+                if (!behind.Contains("cancelButton_Click")) Problem("the code-behind has no cancelButton_Click");
+                Press(new AtlasPlot.Interactivity.Key("Tab"), KeyModifiers.Control);
+                if (S.IsDirty) Press(AtlasPlot.Interactivity.Key.Character('S'), KeyModifiers.Control);
+                int open = view.OpenViews.Count;
+                Press(AtlasPlot.Interactivity.Key.Character('W'), KeyModifiers.Control);
+                if (view.OpenViews.Count != open - 1) Problem("Ctrl+W did not close MainView");
+                Note(S.FindProblems().Count + " problems found by the designer in " + (S.Doc != null ? S.Doc.ClassName : "?"));
+                Shot("edit-done.png");
+                Press(new AtlasPlot.Interactivity.Key("F5"));
+                Application.DoEvents();
+                if (S.Host.RunWindows == 0) Problem("no window: " + S.Status);
+                else S.Host.SaveRunWindow(Path.Combine(shots, "edit-run.png"));
             });
         }
 

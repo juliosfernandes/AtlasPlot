@@ -295,7 +295,18 @@ namespace AtlasPlot.Designer.Ui
 
         private void refreshButton_Click(object sender, ItemPointerEventArgs e) { FillProject(); }
 
-        private void projectTree_ItemActivated(object sender, ViewItemEventArgs e) { OpenProjectItem(e.Item.Tag as ProjectNode); }
+        private void projectTree_ItemActivated(object sender, ViewItemEventArgs e)
+        {
+            var node = e.Item.Tag as ProjectNode;
+            // a folder (the project, References): a double click opens it or closes it, as in Visual Studio; a view opens
+            if (e.Item.Items.Count > 0 && (node == null || (node.Kind != ProjectNodeKind.View && node.Kind != ProjectNodeKind.Designer)))
+            {
+                e.Item.IsExpanded = !e.Item.IsExpanded;
+                projectTree.Invalidate();
+                return;
+            }
+            OpenProjectItem(node);
+        }
 
         private void views_SelectionChanged(object sender, EventArgs e) { ShowView(); }
 
@@ -647,6 +658,7 @@ namespace AtlasPlot.Designer.Ui
         }
         private readonly List<DocumentTab> documents = new List<DocumentTab>();
         private int shownDocument = -1;
+        private readonly List<string> recentViews = new List<string>();   // the views shown, the last first: Ctrl+Tab goes back to the one before
 
         /// <summary>The designer files open, one tab each, in the order of their tabs.</summary>
         public IList<string> OpenViews { get { return documents.Select(d => d.Path).ToList(); } }
@@ -853,6 +865,13 @@ namespace AtlasPlot.Designer.Ui
         // the tabs over the page: one per view open, its name, a dot when changed, a cross to close it
         private void FillDocumentBar()
         {
+            // the order the views were shown in, the last first
+            if (shownDocument >= 0 && shownDocument < documents.Count)
+            {
+                recentViews.Remove(documents[shownDocument].Path);
+                recentViews.Insert(0, documents[shownDocument].Path);
+            }
+            recentViews.RemoveAll(r => !documents.Any(d => d.Path == r));
             fillingTabs = true;
             try
             {
@@ -1744,8 +1763,8 @@ namespace AtlasPlot.Designer.Ui
         /// Does what a shortcut of the designer asks. Whatever has the keyboard: Ctrl+Shift+P and F1 (the palette of
         /// commands), Ctrl+S (save, the text being typed included), Ctrl+O, Ctrl+N, F5 (try the view in a window), Shift+F5
         /// (close those windows), F2 and Shift+F2 (type the text or the name of the control selected), Ctrl+F (find a
-        /// control), and for the tabs of the views Ctrl+W and Ctrl+F4 (close), Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageDown and
-        /// Ctrl+PageUp (another view), none of these six with <see cref="SingleDocument"/>. While no field has the keyboard
+        /// control), and for the tabs of the views Ctrl+W and Ctrl+F4 (close), Ctrl+Tab (the view shown before),
+        /// Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp (the tab before or after), none of these six with <see cref="SingleDocument"/>. While no field has the keyboard
         /// (<see cref="IsTyping"/>): Ctrl+Z, Ctrl+Y, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Tab, Shift+Tab, Enter, the
         /// arrows in a canvas, Alt+Up, Alt+Down and Esc. Undo, Redo and Save go through
         /// <see cref="IDesignerWindow.RunDocumentCommand"/>. True when the key was a shortcut and was taken: the window
@@ -1782,7 +1801,16 @@ namespace AtlasPlot.Designer.Ui
             if (ctrl && (key.Name == "F4" || letter('W')) && shownDocument >= 0 && !singleDocument) { CloseView(shownDocument); return true; }
             bool ctrlShift = modifiers == (KeyModifiers.Control | KeyModifiers.Shift);
             bool pageDown = key.Name == "PageDown" || key.Name == "Next", pageUp = key.Name == "PageUp" || key.Name == "Prior";   // WinForms names them Next and Prior
-            if (!singleDocument && documents.Count > 1 && shownDocument >= 0 && ((ctrl && (key.Name == "Tab" || pageDown || pageUp)) || (ctrlShift && key.Name == "Tab")))
+            // Ctrl+Tab: the view shown before this one, as an editor of code does (again: back here)
+            if (!singleDocument && documents.Count > 1 && shownDocument >= 0 && ctrl && key.Name == "Tab")
+            {
+                string current = documents[shownDocument].Path;
+                string before = recentViews.FirstOrDefault(r => r != current && documents.Any(d => d.Path == r));
+                int to = before != null ? documents.FindIndex(d => d.Path == before) : (shownDocument + 1) % documents.Count;
+                ShowView(to);
+                return true;
+            }
+            if (!singleDocument && documents.Count > 1 && shownDocument >= 0 && ((ctrl && (pageDown || pageUp)) || (ctrlShift && key.Name == "Tab")))
             {
                 int step = (ctrl && pageUp) || ctrlShift ? -1 : 1;
                 ShowView((shownDocument + step + documents.Count) % documents.Count);
