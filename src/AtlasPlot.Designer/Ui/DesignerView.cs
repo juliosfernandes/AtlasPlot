@@ -2295,6 +2295,9 @@ namespace AtlasPlot.Designer.Ui
 
         private string said = "";
 
+        /// <summary>What the status bar says: what was done last, then what is under the mouse on the page.</summary>
+        public string StatusText { get { return string.IsNullOrEmpty(canvas.PointerInfo) ? said : said + "   " + canvas.PointerInfo; } }
+
         private void Say(string text)
         {
             if (text == null) return;

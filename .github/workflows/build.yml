@@ -91,6 +91,15 @@ jobs:
       # a test of use: a view of many controls, containers and plots built with the mouse and the keys alone, then views
       # of the example edited (moved, wrapped, renamed, cut into another view, undone and redone, saved); any
       # problem (a control that goes elsewhere than dropped, a text typed that does not stay...) fails the job
+      # the designer with no window, as a code editor (VS Code) drives it through a named pipe: the test plays the editor
+      - name: AtlasPlot.Designer server for a code editor (self-test)
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $s = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--vscode-selftest", "$PWD\designer-server.txt", "$PWD\src\examples\AtlasPlot.Examples.Designer" -PassThru
+          if (-not $s.WaitForExit(300000)) { Stop-Process -Id $s.Id -Force; if (Test-Path designer-server.txt) { Get-Content designer-server.txt }; throw "the server test hung" }
+          Get-Content designer-server.txt
+          if ($s.ExitCode -ne 0) { throw "the server test failed" }
       - name: AtlasPlot.Designer test of use (a tour of the controls, then views that are there edited)
         shell: pwsh
         run: |
