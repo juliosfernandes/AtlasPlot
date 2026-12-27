@@ -3,7 +3,8 @@
 // Connection
 //   The editor creates a named pipe and starts AtlasPlot.Designer.exe --vscode <its name>; the exe connects to it as the
 //   client. The exe writes nothing to stdout; its errors go to stderr. When the pipe closes the exe ends, closing the
-//   windows of the views it tried.
+//   windows of the views it tried. Both ends read and write at once: a pipe made by .NET is made overlapped
+//   (PipeOptions.Asynchronous), or a read waiting holds every write back.
 //
 // Messages, both ways
 //   4 bytes: the length of the JSON (unsigned, little-endian); 4 bytes: the length of the binary part (the same);
