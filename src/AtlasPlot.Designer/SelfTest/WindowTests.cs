@@ -144,6 +144,10 @@ namespace AtlasPlot.Designer.SelfTest
                 failed += code.Failed;
                 Window(Path.Combine(root, "project", "Views", "MainView.Designer.cs"), screenshot);
                 OpenThroughTheWindow(Path.Combine(root, "open-view"));
+                var embedding = new EmbeddingTests { Echo = code.Echo };
+                embedding.Run(Path.Combine(root, "embedding"));
+                Lines.AddRange(embedding.Lines);
+                failed += embedding.Failed;
             }
             catch (Exception e)
             {
