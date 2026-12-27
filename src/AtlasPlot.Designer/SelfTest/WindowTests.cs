@@ -494,8 +494,18 @@ namespace AtlasPlot.Designer.SelfTest
             grid.ByName = false;
             PropertyDescription margin = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Thickness);
             PropertyDescription color = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Color);
-            var marginEditor = margin != null ? grid.Editor(margin) as Grid : null;
-            Check(marginEditor != null && marginEditor.Children.OfType<AtlasPlot.Controls.TextBox>().Count() == 4, "a margin edited in four boxes");
+            Check(margin != null && grid.Editor(margin) is AtlasPlot.Controls.TextBox, "a margin typed in one cell");
+            if (margin != null)
+            {
+                view.ShowPage(false);
+                grid.ToggleExpanded(margin.Name);
+                layout();
+                Check(grid.TableRows.Count(tr => tr.Property != null && tr.Property.Name == margin.Name && tr.Side >= 0) == 4 && grid.TableRows.First(tr => tr.Property != null && tr.Property.Name == margin.Name).Expanded, "its arrow opens its four sides, a row each");
+                grid.ToggleExpanded(margin.Name);
+                layout();
+                Check(grid.TableRows.Count(tr => tr.Property != null && tr.Property.Name == margin.Name && tr.Side >= 0) == 0, "and closes them");
+                Check(AtlasPlot.Designer.Ui.PropertyGrid.Sides("8, 4").SequenceEqual(new[] { "8", "4", "8", "4" }) && AtlasPlot.Designer.Ui.PropertyGrid.Sides("6").All(x => x == "6"), "one, two or four numbers read as four sides");
+            }
             Check(color != null && grid.Editor(color) is ColorPicker, "a color with a color picker: " + (color != null ? color.Name : "none"));
             // the table as Visual Studio's: a group folds, a click on a name selects its row, a double click flips a choice
             view.ShowPage(false);
@@ -516,9 +526,12 @@ namespace AtlasPlot.Designer.SelfTest
                 figure.Input.Process(new LeftMouseDown(onName));
                 figure.Input.Process(new LeftMouseUp(onName));
                 Check(grid.SelectedProperty != null && grid.SelectedProperty.Name == groupedProperty.Name, "a click on its name selects the row: " + (grid.SelectedProperty == null ? "none" : grid.SelectedProperty.Name));
+                PropertyDescription marginShown = grid.Properties.FirstOrDefault(x => x.Name == "Margin");
+                if (marginShown != null) { grid.Filter = "Margin"; grid.ToggleExpanded("Margin"); layout(); }
                 if (screenshot != null)
                     using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                         shot.Save(Path.Combine(Path.GetDirectoryName(screenshot), "designer-properties.png"), ImageFormat.Png);
+                if (marginShown != null) { grid.Filter = ""; grid.ToggleExpanded("Margin"); layout(); }
             }
             // the values its panel keeps, in the table: a band of the canvas, a row per edge, empty when not held
             Check(grid.Extras.Any(x => x.Name == "Right" && x.IsSet && x.Group.StartsWith("Canvas", StringComparison.Ordinal)) && grid.Extras.Any(x => x.Name == "Left" && !x.IsSet)
