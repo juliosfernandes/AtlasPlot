@@ -88,6 +88,19 @@ jobs:
           if (Test-Path designer-board.png) { Copy-Item designer-board.png designer-shots/designer-canvas.png -Force }
           New-Item -ItemType Directory -Force docs/images/designer | Out-Null
           Copy-Item designer-shots/designer-*.png docs/images/designer -Force
+      # a test of use: a view of many controls, containers and plots built with the mouse and the keys alone; any
+      # problem (a control that goes elsewhere than dropped, a text typed that does not stay...) fails the job
+      - name: AtlasPlot.Designer test of use (a tour of the controls)
+        shell: pwsh
+        run: |
+          $proj = "$env:RUNNER_TEMP\tour\AtlasPlot.Examples.Designer"
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\tour" | Out-Null
+          Copy-Item -Recurse -Force src\examples\AtlasPlot.Examples.Designer $proj
+          $csproj = Get-ChildItem $proj -Filter *.csproj | Select-Object -First 1
+          $u = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--usability", "$PWD\designer-tour.txt", "$PWD\designer-tour", $csproj.FullName, "tour" -PassThru
+          if (-not $u.WaitForExit(480000)) { Stop-Process -Id $u.Id -Force; if (Test-Path designer-tour.txt) { Get-Content designer-tour.txt }; throw "the test of use hung" }
+          Get-Content designer-tour.txt
+          if ($u.ExitCode -ne 0) { throw "the test of use found problems: see the lines PROBLEM" }
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
         shell: pwsh

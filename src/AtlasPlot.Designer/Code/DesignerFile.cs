@@ -272,7 +272,7 @@ namespace AtlasPlot.Designer.Code
             if (nodes.Count > 0) b.AppendLine();
             b.AppendLine("        private void InitializeComponent()");
             b.AppendLine("        {");
-            foreach (DesignNode n in nodes) b.AppendLine("            this." + n.Field + " = new " + n.TypeName + "(" + n.ConstructorArguments + ");");
+            foreach (DesignNode n in doc.CreationOrder()) b.AppendLine("            this." + n.Field + " = new " + n.TypeName + "(" + n.ConstructorArguments + ");");
             foreach (DesignNode n in nodes)
             {
                 var lines = new List<string>();

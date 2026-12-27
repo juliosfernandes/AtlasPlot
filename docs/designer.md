@@ -397,7 +397,13 @@ event, the form's own events and title.
 `Axes2D` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
 curves, a surface), so the view looks as it will; nothing of it is written in the file. A `SegmentedControl` or a `ChipGroup` with no items shows two
 samples, so that it can be seen (its items stay empty), and an `Expander` selected, or a control in it, is shown open (the
-file keeps its `IsExpanded`). The tasks of axes give them a
+file keeps its `IsExpanded`).
+
+The controls made for a plot are in the group **Plots** too: `ViewCube` (an `Axes3D`), `LegendView`, `NavigationPad` (any
+axes) and `AxesToolbar` (an `Axes2D`). Dropped on a plot, or beside it, one goes with it; otherwise with the plot selected,
+or the only one of its kind in the view; with none, the status bar says which plot to put first. The file makes it with
+that plot, after it: `this.viewCube1 = new ViewCube(this.axes3D1);`. Its row **Axes** of the inspector (group **Made with**)
+chooses another plot of the view; a plot renamed is followed, and a plot taken out is a problem of the tab **Problems**. The tasks of axes give them a
 **Title**, an **X label** and a **Y label** typed on the page, **Log scale X** and **Log scale Y**, and a **Legend**,
 written as calls on their plot:
 

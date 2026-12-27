@@ -761,6 +761,9 @@ namespace AtlasPlot.Designer.Code
                 Kind = DesignTypes.KindOf(t) ?? "Element",
                 IsProjectView = typeof(UserControl).IsAssignableFrom(t) && t.Assembly != typeof(UserControl).Assembly,
             };
+            // made for an axes (a ViewCube, a legend): with the plots in the toolbox
+            Type axes = DesignTypes.AxesOf(t);
+            if (axes != null) { e.LinkedTo = axes.FullName; e.Group = "Plots"; }
             e.Namespace = names.Added.FirstOrDefault();
             names.Added.Clear();
             // its own icon, embedded in its assembly

@@ -110,6 +110,9 @@ The first version to be published. Compared with the code of earlier commits:
 
 - A `TextBox` changed by the program while a box of the system edits it (the next row of a list put in it) shows the change:
   `TextEditSession.FieldChanged`, which the controls of Windows Forms, Avalonia, Blazor and the native window handle.
+- The designer offers the controls made for a plot (`ViewCube`, `LegendView`, `NavigationPad`, `AxesToolbar`): dropped on a
+  plot they go with it (`new ViewCube(this.axes3D1)`, made after it), and the row **Axes** of the inspector chooses another.
+  The CI builds a view of many controls with the mouse and the keys alone on every push (`--usability … tour`).
 - `ColorRangeBar()` with no arguments: Viridis from 0 to 1, so the designer's toolbox has it.
 - In a `Dialog`, Enter in a `TextBox` presses the default button only when nothing handles its `Submitted`: a field that does
   something with Enter (a row typed in a list) keeps it.
