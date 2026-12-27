@@ -114,6 +114,7 @@
     <Compile Include="SelfTest\WindowTests.cs" />
     <Compile Include="Server\Channel.cs" />
     <Compile Include="Server\DesignerServer.cs" />
+    <Compile Include="Server\DialogOwner.cs" />
     <Compile Include="Server\Json.cs" />
     <Compile Include="Ui\Breadcrumbs.cs" />
     <Compile Include="Ui\CommandPalette.cs" />

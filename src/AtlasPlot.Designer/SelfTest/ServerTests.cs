@@ -86,7 +86,11 @@ namespace AtlasPlot.Designer.SelfTest
                 failed++;
                 if (exe != null && !exe.HasExited) try { exe.Kill(); } catch (Exception) { }
             }
-            lock (stderr) if (stderr.Length > 0) Add("stderr of the exe:\n" + stderr.ToString().TrimEnd());
+            lock (stderr)
+            {
+                if (stderr.Length > 0) Add("stderr of the exe:\n" + stderr.ToString().TrimEnd());
+                Check(stderr.ToString().IndexOf("unknown type", StringComparison.Ordinal) < 0 && stderr.ToString().IndexOf("a mouse of kind", StringComparison.Ordinal) < 0, "every message known to the exe (no unknown type nor kind on stderr)");
+            }
             Add("server: " + (failed == 0 ? "all passed" : failed + " failed") + ", " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
             progress = null;
             File.WriteAllLines(report, Lines);
@@ -218,6 +222,42 @@ namespace AtlasPlot.Designer.SelfTest
             Check(held != null && during == 0 && next != null, "a frame not acked: no other for 0.8 s while the mouse moved (" + during + "); after the ack, the next one");
             peer.AutoAck = true;
             if (next != null) peer.Send("ack", new Dictionary<string, object> { { "frame", Json.Num(next, "frame") } });
+
+            // a refresh while a frame waits for its ack (the tab was hidden): the wait ends, a complete frame comes, and the
+            // ack of the frame before, coming late, is left out
+            peer.Pump(500, m => false);
+            peer.AutoAck = false;
+            peer.Move(cancel.Value);
+            held = peer.Pump(3000, m => Json.Str(m, "type") == "frame");
+            peer.Send("refresh");
+            Dictionary<string, object> whole = peer.Pump(3000, m => Json.Str(m, "type") == "frame");
+            Check(held != null && whole != null && Json.Num(whole, "width") == W && Json.Num(whole, "height") == H, "a refresh while a frame waits for its ack: a complete frame at once");
+            if (held != null) peer.Send("ack", new Dictionary<string, object> { { "frame", Json.Num(held, "frame") } });
+            before = peer.Frames;
+            peer.Move(save.Value);
+            peer.Pump(800, m => false);
+            during = peer.Frames - before;
+            if (whole != null) peer.Send("ack", new Dictionary<string, object> { { "frame", Json.Num(whole, "frame") } });
+            next = peer.Pump(3000, m => Json.Str(m, "type") == "frame");
+            Check(whole != null && during == 0 && next != null, "the late ack of the frame before the refresh is left out (" + during + " frames); the ack of the refresh lets the next come");
+            peer.AutoAck = true;
+            if (next != null) peer.Send("ack", new Dictionary<string, object> { { "frame", Json.Num(next, "frame") } });
+
+            // the mouse leaves the view: a row of the toolbox loses its hover
+            peer.Move(new ScottPlot.Pixel(100, 300));
+            peer.Pump(800, m => false);
+            peer.Send("mouse", new Dictionary<string, object> { { "kind", "leave" } });
+            Dictionary<string, object> left = peer.Pump(3000, m => Json.Str(m, "type") == "frame");
+            Check(left != null, "mouse leave: the row of the toolbox under the mouse drawn again without its hover");
+
+            // the view loses the keyboard (focus false: Input.Reset), then has it again: a click still works
+            peer.Send("focus", new Dictionary<string, object> { { "focused", false } });
+            peer.Send("focus", new Dictionary<string, object> { { "focused", true } });
+            peer.Click(save.Value);
+            peer.Key("F2");
+            bool typed = peer.Pump(3000, m => Json.Str(m, "type") == "state" && Json.Bool(m, "typing")) != null || Json.Bool(peer.State, "typing");
+            peer.Key("Escape");
+            Check(typed, "focus false then true: the input reset, a click and F2 work after it");
         }
 
         // the editor's side of the pipe

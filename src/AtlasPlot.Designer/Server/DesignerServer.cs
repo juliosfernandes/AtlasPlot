@@ -26,7 +26,8 @@ namespace AtlasPlot.Designer.Server
     internal sealed class DesignerServer : IDesignerWindow
     {
         private readonly Channel channel;
-        private readonly WindowsDialogs dialogs = new WindowsDialogs(null);
+        private readonly DialogOwner owner = new DialogOwner();
+        private readonly WindowsDialogs dialogs;
         private SynchronizationContext ui;
         private Figure figure;
         private FigureHost host;
@@ -57,7 +58,11 @@ namespace AtlasPlot.Designer.Server
         // the state last sent
         private string lastState;
 
-        private DesignerServer(Stream pipe) { channel = new Channel(pipe); }
+        private DesignerServer(Stream pipe)
+        {
+            channel = new Channel(pipe);
+            dialogs = new WindowsDialogs(owner);
+        }
 
         /// <summary>Connects to the pipe named <paramref name="pipeName"/> and serves until it closes. Run on an STA thread.</summary>
         public static int Run(string pipeName)
@@ -106,6 +111,7 @@ namespace AtlasPlot.Designer.Server
                 Application.Run();
             }
             try { view.Session.Host.CloseRunWindows(); } catch (Exception) { }
+            owner.Dispose();
             return 0;
         }
 
@@ -246,7 +252,8 @@ namespace AtlasPlot.Designer.Server
                 {
                     case "open": Open(o); return;
                     case "resize": Resize((int)Json.Num(o, "width"), (int)Json.Num(o, "height"), (float)Json.Num(o, "scale", 1)); return;
-                    case "refresh": full = true; return;
+                    case "refresh": full = true; awaitingAck = false; return;   // the tab may have gone without an ack: a late one is left out (another number)
+                    case "focus": if (!Json.Bool(o, "focused")) host.Input.Reset(); return;   // as FigureControl on LostFocus
                     case "ack": if ((int)Json.Num(o, "frame", -1) == frameNumber) awaitingAck = false; return;
                     case "mouse": Mouse(o); return;
                     case "wheel": Wheel(o); return;
@@ -329,6 +336,7 @@ namespace AtlasPlot.Designer.Server
             string kind = Json.Str(o, "kind");
             IUserAction a = null;
             if (kind == "move") a = new MouseMove(p);
+            else if (kind == "leave") a = new MouseLeave();
             else if (kind == "down") a = button == 1 ? new MiddleMouseDown(p) : button == 2 ? (IUserAction)new RightMouseDown(p) : new LeftMouseDown(p);
             else if (kind == "up") a = button == 1 ? new MiddleMouseUp(p) : button == 2 ? (IUserAction)new RightMouseUp(p) : new LeftMouseUp(p);
             if (a == null) { Console.Error.WriteLine("AtlasPlot.Designer: a mouse of kind " + kind); return; }
@@ -387,7 +395,7 @@ namespace AtlasPlot.Designer.Server
         private void Frame()
         {
             if (target == null || awaitingAck || closed || !(wanted || full)) return;
-            if (!full) wanted = false;
+            wanted = false;   // before drawing: a redraw asked while drawing makes another frame
             host.PrepareFrame();
             SKCanvas c = target.Canvas;
             c.ResetMatrix();
@@ -396,7 +404,6 @@ namespace AtlasPlot.Designer.Server
             c.Flush();
             SKRectI r = full ? new SKRectI(0, 0, pw, ph) : Changed();
             full = false;
-            wanted = false;
             if (r.Width <= 0 || r.Height <= 0) return;
             for (int y = r.Top; y < r.Bottom; y++) Array.Copy(cur, y * pw + r.Left, sent, y * pw + r.Left, r.Width);
             byte[] packed = Deflate(r);
@@ -470,25 +477,25 @@ namespace AtlasPlot.Designer.Server
             return true;
         }
 
-        public string AskOpenFile() { return dialogs.AskOpenFile(); }
+        public string AskOpenFile() { return owner.Ask(dialogs.AskOpenFile); }
 
-        public string AskNewFile() { return dialogs.AskNewFile(); }
+        public string AskNewFile() { return owner.Ask(dialogs.AskNewFile); }
 
-        public string AskFolder(string title, string current) { return dialogs.AskFolder(title, current); }
+        public string AskFolder(string title, string current) { return owner.Ask(() => dialogs.AskFolder(title, current)); }
 
-        public string[] AskImages() { return dialogs.AskImages(); }
+        public string[] AskImages() { return owner.Ask(dialogs.AskImages); }
 
-        public string AskProject() { return dialogs.AskProject(); }
+        public string AskProject() { return owner.Ask(dialogs.AskProject); }
 
         public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return dialogs.ShellIcon(path, folder); }
 
-        public string AskFile(string title, string filter) { return dialogs.AskFile(title, filter); }
+        public string AskFile(string title, string filter) { return owner.Ask(() => dialogs.AskFile(title, filter)); }
 
         public string ClipboardText { get { return dialogs.ClipboardText; } set { dialogs.ClipboardText = value; } }
 
-        public string AskZip(string title) { return dialogs.AskZip(title); }
+        public string AskZip(string title) { return owner.Ask(() => dialogs.AskZip(title)); }
 
-        public bool? AskSaveChanges(string file) { return dialogs.AskSaveChanges(file); }
+        public bool? AskSaveChanges(string file) { return owner.Ask(() => dialogs.AskSaveChanges(file)); }
 
         public void SetTitle(string title) { }
 

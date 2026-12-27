@@ -20,9 +20,15 @@
 //                                                 place of the file read (DesignSession.Restore). Reply: {path}, the
 //                                                 designer file. One view a process: another path is refused.
 //   resize {width, height, scale}                 a new size: the next frame is complete
-//   refresh                                       the next frame is complete
-//   ack {frame}                                   the frame was shown: the next one may be drawn
-//   mouse {kind: move|down|up, button, x, y, shift, ctrl, alt}
+//   refresh                                       the next frame is complete, drawn at once: a frame still waiting for
+//                                                 its ack (the tab was hidden) is not waited for, and its ack, if it
+//                                                 comes later, is left out
+//   ack {frame}                                   the frame was shown: the next one may be drawn (an ack of another
+//                                                 frame than the last sent is left out)
+//   focus {focused}                               the view got or lost the keyboard; false resets the input (keys held,
+//                                                 a press in progress), as a window losing the focus does
+//   mouse {kind: move|down|up|leave, button, x, y, shift, ctrl, alt}
+//                                                 leave: the mouse left the view (no x nor y needed)
 //                                                 x and y in figure pixels (CSS pixels); button as in the browser: 0 left,
 //                                                 1 middle, 2 right. Moves that follow each other in the queue: only the
 //                                                 last is done.
