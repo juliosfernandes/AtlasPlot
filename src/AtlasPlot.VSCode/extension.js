@@ -284,9 +284,11 @@ class DesignerEditorProvider {
       const open = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'file' && samePath(d.uri.fsPath, file));
       if (open && open.isDirty) {
         const saved = await open.save();
+        log('beforeWrite ' + path.basename(file) + ': it had changes, ' + (saved ? 'saved first' : 'NOT saved: the edit is cancelled'));
         session.reply(id, saved, saved ? null : path.basename(file) + ' could not be saved');
         return;
       }
+      log('beforeWrite ' + path.basename(file) + ': ' + (open ? 'open with no changes' : 'not open'));
       session.reply(id, true);
     } catch (e) { session.reply(id, false, e.message); }
   }

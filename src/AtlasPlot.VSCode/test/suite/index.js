@@ -30,7 +30,7 @@ async function waitFor(condition, ms, what) {
     if (await condition()) return;
     await sleep(100);
   }
-  throw new Error('waited ' + ms / 1000 + ' s for ' + what + '; ' + describe());
+  throw new Error('waited ' + ms / 1000 + ' s for ' + (typeof what === 'function' ? what() : what) + '; ' + describe());
 }
 
 function readText(file) { return fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n'); }
@@ -192,7 +192,8 @@ async function run() {
     await scan();   // the code beside: the page has moved
     const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
     await doubleClick(at(target));
-    await waitFor(() => !code.isDirty && readText(behind).includes('// a note not saved') && readText(behind).includes(target + '_'), 15000, 'the code-behind saved, then its handler');
+    await waitFor(() => !code.isDirty && readText(behind).includes('// a note not saved') && readText(behind).includes(target + '_'), 15000,
+      () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note on disk ' + readText(behind).includes('// a note not saved') + ', handler on disk ' + readText(behind).includes(target + '_') + ')');
     assert.ok((await text()).includes('+= this.' + target + '_'), 'the handler in the view');
     await activate();
     await vscode.commands.executeCommand('workbench.action.files.save');
