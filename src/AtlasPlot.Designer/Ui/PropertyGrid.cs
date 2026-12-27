@@ -29,6 +29,7 @@ namespace AtlasPlot.Designer.Ui
         private Dictionary<string, string> handlers = new Dictionary<string, string>();
         private string selectedKey;
         private readonly HashSet<string> collapsed = new HashSet<string>();
+        private readonly HashSet<string> expanded = new HashSet<string>();   // the properties of four sides open in their rows
         private string help;
         private bool filling, byName, onlySetValue;
         private float nameWidth = 130;
@@ -163,6 +164,16 @@ namespace AtlasPlot.Designer.Ui
             Refill();
         }
 
+        /// <summary>Opens the rows of the four sides of a margin or a padding under it, or closes them.</summary>
+        public void ToggleExpanded(string property)
+        {
+            if (!expanded.Remove(property)) expanded.Add(property);
+            Refill();
+        }
+
+        /// <summary>The properties whose four sides show in rows under them.</summary>
+        public ICollection<string> Expanded { get { return expanded; } }
+
         /// <summary>The property of the row selected (a click on its name, or its value edited), or null.</summary>
         public PropertyDescription SelectedProperty { get; private set; }
 
@@ -292,8 +303,10 @@ namespace AtlasPlot.Designer.Ui
             public PropertyDescription Property;
             public EventDescription Event;
             public ExtraRow Extra;
+            public bool Expandable, Expanded;   // a margin or a padding: its four sides in the rows under it when open
+            public int Side = -1;                // a row of one side (0 left .. 3 bottom) of the property above
             public bool IsSet;
-            public string Key { get { return Property != null ? Property.Name : Event != null ? "event:" + Event.Name : Extra != null ? "extra:" + Extra.Group + "." + Extra.Name : null; } }
+            public string Key { get { return Property != null ? Property.Name + (Side >= 0 ? "." + Side : "") : Event != null ? "event:" + Event.Name : Extra != null ? "extra:" + Extra.Group + "." + Extra.Name : null; } }
         }
 
         internal readonly List<TableRow> TableRows = new List<TableRow>();
@@ -513,6 +526,59 @@ namespace AtlasPlot.Designer.Ui
             }
             cells.Add(Tuple.Create((FigureElement)name, row, 1, 1));
             cells.Add(Tuple.Create(editor, row, 3, 1));
+            // a margin or a padding: an arrow opens its four sides, a row each, as Visual Studio does
+            if (p != null && p.Kind == PropertyKind.Thickness && !p.IsOwnCode && p.Editor != "Code")
+            {
+                TableRows[row].Expandable = true;
+                TableRows[row].Expanded = expanded.Contains(p.Name);
+                name.Margin = new Thickness(4, 0, 4, 0);
+                if (TableRows[row].Expanded) AddSides(cells, p, isSet);
+            }
+        }
+
+        private static readonly string[] SideNames = { "Left", "Top", "Right", "Bottom" };
+
+        // the four numbers of a margin as the preview gave it ("8", "8, 4", or "8, 4, 8, 4")
+        internal static string[] Sides(string text)
+        {
+            string[] parts = (text ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
+            if (parts.Length == 1) return new[] { parts[0], parts[0], parts[0], parts[0] };
+            if (parts.Length == 2) return new[] { parts[0], parts[1], parts[0], parts[1] };
+            return parts.Length == 4 ? parts : new[] { "0", "0", "0", "0" };
+        }
+
+        // the rows of the sides of a margin, under it, each its number; one typed writes the four
+        private void AddSides(List<Tuple<FigureElement, int, int, int>> cells, PropertyDescription p, bool isSet)
+        {
+            string[] now = Sides(p.ValueText);
+            for (int i = 0; i < 4; i++)
+            {
+                int side = i;
+                TableRows.Add(new TableRow { Height = RowHeight, Property = p, Side = side, IsSet = isSet });
+                int row = TableRows.Count - 1;
+                var name = new TextBlock(SideNames[i]) { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Fluent.Text, Margin = new Thickness(18, 0, 4, 0) };
+                var box = new TextBox { Text = now[i], Height = RowHeight - 1, VerticalAlignment = VerticalAlignment.Top, ToolTip = p.Name + ": " + SideNames[i] };
+                Flat(box, isSet);
+                string shown = now[i];
+                EventHandler commit = (s, e) =>
+                {
+                    string typed = (box.Text ?? "").Trim();
+                    if (filling || typed == shown) return;
+                    string[] parts = Sides(p.ValueText);
+                    parts[side] = typed.Length == 0 ? "0" : typed;
+                    string made;
+                    try { made = CodeValues.ToCode(Thickness.Parse(string.Join(", ", parts)), typeof(Thickness), Resolver()); }
+                    catch (Exception) { if (Problem != null) Problem(p.Name + " is not changed: " + typed + " is not a number"); return; }
+                    shown = typed;
+                    Send(p, made);
+                };
+                box.Submitted += commit;
+                box.LostFocus += commit;
+                PropertyDescription described = p;
+                box.GotFocus += (s, e) => { SelectedProperty = described; selectedKey = described.Name + "." + side; SetHelp(described.Name + "." + SideNames[side], "The " + SideNames[side].ToLowerInvariant() + " side of " + described.Name + ", in pixels"); backdrop.Invalidate(); };
+                cells.Add(Tuple.Create((FigureElement)name, row, 1, 1));
+                cells.Add(Tuple.Create((FigureElement)box, row, 3, 1));
+            }
         }
 
         // the menu of a row: back to the default, its value copied
@@ -538,6 +604,7 @@ namespace AtlasPlot.Designer.Ui
         public bool NextValue(PropertyDescription p)
         {
             if (p == null) return false;
+            if (p.Kind == PropertyKind.Thickness) { ToggleExpanded(p.Name); return true; }   // a double click opens or closes the sides
             if (p.Kind == PropertyKind.Bool) { Send(p, p.ValueText == "True" ? "false" : "true"); return true; }
             if (p.Kind == PropertyKind.Enum && p.EnumNames != null && p.EnumNames.Length > 0)
             {
@@ -667,6 +734,12 @@ namespace AtlasPlot.Designer.Ui
                 }
                 if (row.Extra != null) { grid.SelectExtra(row.Extra); return AtlasPlot.Interactivity.InputResult.Done; }
                 if (row.Property == null) return AtlasPlot.Interactivity.InputResult.None;
+                // the arrow of a margin (in the strip) opens or closes its sides
+                if (row.Expandable && button.Button == AtlasPlot.Interactivity.MouseButton.Left && button.Pixel.X < LastRect.Left + Gutter)
+                {
+                    grid.ToggleExpanded(row.Property.Name);
+                    return AtlasPlot.Interactivity.InputResult.Done;
+                }
                 grid.SelectRow(row.Property);
                 if (button.Button == AtlasPlot.Interactivity.MouseButton.Right) { grid.RowMenu(row.Property, button.Pixel); return AtlasPlot.Interactivity.InputResult.Done; }
                 if (button.Button != AtlasPlot.Interactivity.MouseButton.Left || !onName) return AtlasPlot.Interactivity.InputResult.Done;
@@ -714,6 +787,18 @@ namespace AtlasPlot.Designer.Ui
                         }
                         else
                         {
+                            if (r.Expandable)
+                            {
+                                // the arrow of a margin: right when closed, down when open, in the strip
+                                float ax = rect.Left + Gutter / 2 + 1, ay = row.MidY;
+                                using (var arrow = new SkiaSharp.SKPath())
+                                using (var pen = new SkiaSharp.SKPaint { Color = Sk(Fluent.Muted), IsAntialias = true, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 1.2f })
+                                {
+                                    if (r.Expanded) { arrow.MoveTo(ax - 3.5f, ay - 1.5f); arrow.LineTo(ax, ay + 2); arrow.LineTo(ax + 3.5f, ay - 1.5f); }
+                                    else { arrow.MoveTo(ax - 1.5f, ay - 3.5f); arrow.LineTo(ax + 2, ay); arrow.LineTo(ax - 1.5f, ay + 3.5f); }
+                                    canvas.DrawPath(arrow, pen);
+                                }
+                            }
                             if (r.Key != null && r.Key == grid.selectedKey)
                                 canvas.DrawRect(new SkiaSharp.SKRect(gutterRight, row.Top, splitMiddle, row.Bottom), selected);
                             canvas.DrawRect(new SkiaSharp.SKRect(splitMiddle - 0.5f, row.Top, splitMiddle + 0.5f, row.Bottom), line);
@@ -845,36 +930,16 @@ namespace AtlasPlot.Designer.Ui
             return picker;
         }
 
-        // a margin or a padding: four boxes, left, top, right, bottom
+        // a margin or a padding: its four numbers typed in one cell ("8, 4, 8, 4", or "8" for the four), its sides in
+        // the rows its arrow opens
         private FigureElement ThicknessEditor(PropertyDescription p)
         {
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), ColumnSpacing = 3 };
-            string[] parts = (p.ValueText ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
-            if (parts.Length == 1) parts = new[] { parts[0], parts[0], parts[0], parts[0] };
-            else if (parts.Length == 2) parts = new[] { parts[0], parts[1], parts[0], parts[1] };
-            else if (parts.Length != 4) parts = new[] { "0", "0", "0", "0" };
-            string[] names = { "Left", "Top", "Right", "Bottom" };
-            var boxes = new TextBox[4];
-            string shown = string.Join(", ", parts);
-            for (int i = 0; i < 4; i++)
+            string shownText = string.Join(", ", Sides(p.ValueText));
+            return TextEditor(p, shownText, "0, 0, 0, 0", text =>
             {
-                boxes[i] = new TextBox { Text = parts[i], PlaceholderText = names[i].Substring(0, 1), ToolTip = p.Name + ": " + names[i] };
-                Grid.SetColumn(boxes[i], i);
-                grid.Children.Add(boxes[i]);
-            }
-            EventHandler commit = (s, e) =>
-            {
-                if (filling) return;
-                string typed = string.Join(", ", boxes.Select(b => string.IsNullOrWhiteSpace(b.Text) ? "0" : b.Text.Trim()));
-                if (typed == shown) return;
-                string made;
-                try { made = CodeValues.ToCode(Thickness.Parse(typed), typeof(Thickness), Resolver()); }
-                catch (Exception) { if (Problem != null) Problem(p.Name + " is not changed: " + typed + " are not four numbers"); return; }
-                shown = typed;
-                Send(p, made);
-            };
-            foreach (TextBox b in boxes) { b.Submitted += commit; b.LostFocus += commit; }
-            return grid;
+                try { return CodeValues.ToCode(Thickness.Parse(text.Length == 0 ? "0" : text), typeof(Thickness), Resolver()); }
+                catch (Exception) { throw new FormatException("one, two or four numbers"); }
+            });
         }
 
         // the name of a font: typed, or one of the fonts of the system
