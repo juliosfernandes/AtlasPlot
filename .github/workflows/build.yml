@@ -100,6 +100,36 @@ jobs:
           if (-not $s.WaitForExit(300000)) { Stop-Process -Id $s.Id -Force; if (Test-Path designer-server.txt) { Get-Content designer-server.txt }; throw "the server test hung" }
           Get-Content designer-server.txt
           if ($s.ExitCode -ne 0) { throw "the server test failed" }
+      # the extension for VS Code: the designer's build in server/, the .vsix (no icon of the Visual Studio Image
+      # Library in it), and its tests in a VS Code of their own on a copy of the example
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: VS Code extension (package and test)
+        timeout-minutes: 25
+        shell: pwsh
+        working-directory: src/AtlasPlot.VSCode
+        run: |
+          if (Test-Path server) { Remove-Item -Recurse -Force server }
+          Copy-Item -Recurse ..\AtlasPlot.Designer\bin\Release server
+          foreach ($d in @("x86", "arm64")) { if (Test-Path "server\$d") { Remove-Item -Recurse -Force "server\$d" } }
+          Get-ChildItem server -Recurse -Include *.pdb, *.xml | Remove-Item -Force
+          npm ci --no-audit --no-fund
+          npx vsce package --target win32-x64 --out atlasplot-designer.vsix
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead("$PWD\atlasplot-designer.vsix")
+          $names = @($zip.Entries | ForEach-Object { $_.FullName })
+          $zip.Dispose()
+          $library = @($names | Where-Object { $_ -match 'Image ?Library|_(16|24|32)x\.(svg|png)$' })
+          if ($library.Count -gt 0) { $library; throw "icons of the Visual Studio Image Library in the .vsix" }
+          "vsix: {0:N1} MB, {1} files; no icon of the Visual Studio Image Library" -f ((Get-Item atlasplot-designer.vsix).Length / 1MB), $names.Count
+          npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlasplot-designer-vsix
+          path: src/AtlasPlot.VSCode/atlasplot-designer.vsix
+          if-no-files-found: warn
       - name: AtlasPlot.Designer test of use (a tour of the controls, then views that are there edited)
         shell: pwsh
         run: |

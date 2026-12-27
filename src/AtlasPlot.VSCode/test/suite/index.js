@@ -1,0 +1,234 @@
+'use strict';
+// The tests of the extension, run inside VS Code (test/runTest.js). The webview is VS Code's own: it draws the frames
+// and acknowledges them. The mouse and the keys are sent to the designer as the webview sends them.
+const assert = require('assert');
+const cp = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const vscode = require('vscode');
+
+const VIEW = 'atlasplot.designer';
+const lines = [];
+let failed = 0;
+
+function log(line) { lines.push(line); console.log(line); }
+
+async function test(name, body) {
+  const start = Date.now();
+  try { await body(); log('ok    ' + name + ' (' + ((Date.now() - start) / 1000).toFixed(1) + ' s)'); }
+  catch (e) { failed++; log('FAIL  ' + name + ': ' + (e && e.stack ? e.stack : e)); }
+}
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+let describe = () => '';
+
+async function waitFor(condition, ms, what) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await condition()) return;
+    await sleep(100);
+  }
+  throw new Error('waited ' + ms / 1000 + ' s for ' + (typeof what === 'function' ? what() : what) + '; ' + describe());
+}
+
+function readText(file) { return fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n'); }
+
+function tabOf(file) {
+  for (const group of vscode.window.tabGroups.all)
+    for (const tab of group.tabs)
+      if (tab.input && tab.input.uri && tab.input.uri.fsPath.toLowerCase() === file.toLowerCase()) return tab;
+  return null;
+}
+
+async function run() {
+  const workspace = process.env.ATLASPLOT_TEST_WORKSPACE;
+  const file = path.join(workspace, 'Views', 'SettingsView.Designer.cs');
+  const behind = path.join(workspace, 'Views', 'SettingsView.cs');
+  const uri = vscode.Uri.file(file);
+  const api = await vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').activate();
+  const provider = api.provider;
+  const documentOf = () => [...provider.documents].find((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
+  let d = null;
+  describe = () => {
+    const x = d || documentOf();
+    return (x ? JSON.stringify({ size: x.size, opened: x.opened, frames: x.frames, acks: x.acks, error: x.error, hello: x.session && x.session.hello, running: x.session && x.session.running, state: x.state }) : 'no designer document')
+      + '\n  output:\n    ' + api.recent.slice(-25).join('\n    ');
+  };
+
+  const send = (m) => d.session.send(m);
+  const text = async () => (await d.session.request('getText')).text;
+  const move = (x, y) => send({ type: 'mouse', kind: 'move', button: 0, x, y });
+  const click = async (p) => {
+    await sleep(700);   // never a double click with the click before
+    move(p.x, p.y);
+    send({ type: 'mouse', kind: 'down', button: 0, x: p.x, y: p.y });
+    send({ type: 'mouse', kind: 'up', button: 0, x: p.x, y: p.y });
+    await text();
+  };
+  const doubleClick = async (p) => {
+    await sleep(700);
+    move(p.x, p.y);
+    for (const kind of ['down', 'up', 'down', 'up']) send({ type: 'mouse', kind, button: 0, x: p.x, y: p.y });
+  };
+  const key = (k, mods = {}) => { for (const kind of ['down', 'up']) send(Object.assign({ type: 'key', kind, key: k, shift: false, ctrl: false, alt: false }, mods)); };
+  const typeText = async (control, value) => {
+    await click(control);
+    key('F2');
+    await waitFor(() => d.state.typing, 5000, 'a field with the keyboard');
+    send({ type: 'text', text: value });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('"' + value + '"'), 5000, value + ' in the view');
+  };
+
+  // the controls of the page, found by the status bar under the mouse
+  let found = {};
+  const scan = async () => {
+    found = {};
+    const under = /(\S+) \(([^)]+)\) {3}-?\d+ × -?\d+ {3}at -?\d+, -?\d+/;
+    const w = d.size.width, h = d.size.height;
+    const probe = async (x, y) => {
+      move(x, y);
+      await text();
+      const m = under.exec(d.state.status || '');
+      if (m) (found[m[1]] = found[m[1]] || []).push({ x, y });
+    };
+    for (let y = 20; y < h; y += 30) for (let x = 20; x < w; x += 30) await probe(x, y);
+  };
+  const at = (name) => {
+    const hits = found[name];
+    if (!hits) throw new Error(name + ' not found under the mouse (found: ' + Object.keys(found).join(', ') + ')');
+    return { x: hits.reduce((s, p) => s + p.x, 0) / hits.length, y: hits.reduce((s, p) => s + p.y, 0) / hits.length };
+  };
+  const activate = async () => { await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); await waitFor(() => tabOf(file) && tabOf(file).isActive, 5000, 'the designer tab active'); };
+
+  for (const command of ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel'])
+    try { await vscode.commands.executeCommand(command); } catch (e) { /* not in this version */ }
+
+  await test('open a view and receive a frame, drawn by the tab', async () => {
+    await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
+    await waitFor(() => (d = documentOf()) && d.frames > 0 && d.acks > 0, 90000, 'a frame drawn and acknowledged');
+    assert.ok(d.session.hello && d.session.hello.protocol === 1, 'hello, protocol 1');
+    log('note  the tab is ' + d.size.width + ' x ' + d.size.height + ' at ' + d.size.scale);
+    move(d.size.width / 2, d.size.height / 2);
+    await text();
+    log('note  the status in the middle: ' + d.state.status);
+    await scan();
+    log('note  found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
+  });
+
+  await test('edit a control: the tab is dirty, the view has the text', async () => {
+    await typeText(at('saveButton'), 'Gravar');
+    await waitFor(() => tabOf(file).isDirty, 5000, 'the tab dirty');
+  });
+
+  await test('undo until the view is as saved, then save', async () => {
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'the tab saved');
+    assert.ok(readText(file).includes('"Gravar"'), 'the file has the text saved');
+    await typeText(at('saveButton'), 'Outro');
+    await waitFor(() => tabOf(file).isDirty, 5000, 'the tab dirty again');
+    await vscode.commands.executeCommand('undo');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'undo: the tab as saved');
+    const now = await text();
+    assert.ok(now.includes('"Gravar"') && !now.includes('"Outro"'), 'the view as saved after undo');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    assert.strictEqual(readText(file), (await text()).replace(/\r\n/g, '\n'), 'saved: the file is the view');
+  });
+
+  await test('Ctrl+Z on the page: the designer asks VS Code to undo', async () => {
+    await typeText(at('saveButton'), 'Desfeito');
+    key('Escape');
+    await waitFor(() => tabOf(file).isDirty, 5000, 'dirty');
+    key('z', { ctrl: true });
+    await waitFor(async () => !(await text()).includes('"Desfeito"'), 10000, 'the edit undone through VS Code');
+    await waitFor(() => !tabOf(file).isDirty, 5000, 'the tab as saved');
+  });
+
+  await test('the file changed on disk with no edits: read again; an older undo of VS Code leaves the view alone', async () => {
+    await activate();
+    await typeText(at('saveButton'), 'Antes');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
+    fs.writeFileSync(file, '\ufeff' + fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace('"Antes"', '"Fora"'));
+    await waitFor(async () => (await text()).includes('"Fora"'), 10000, 'the change on disk read');
+    await vscode.commands.executeCommand('undo');   // the edit "Antes", made before the file was read again
+    await sleep(1500);
+    const after = await text();
+    log('note  after the reload, VS Code\'s undo of an older edit: the tab is ' + (tabOf(file).isDirty ? 'dirty' : 'not dirty') + ', the view ' + (after.includes('"Fora"') ? 'unchanged' : 'CHANGED'));
+    assert.ok(after.includes('"Fora"'), 'the view unchanged by the older undo');
+    await vscode.commands.executeCommand('redo');
+    await sleep(500);
+    if (tabOf(file).isDirty) { await activate(); await vscode.commands.executeCommand('workbench.action.files.save'); }
+  });
+
+  await test('backup, then the tab opened again from it', async () => {
+    await activate();
+    await typeText(at('saveButton'), 'Backup');
+    const backup = vscode.Uri.file(path.join(os.tmpdir(), 'atlasplot-vscode-test', 'backup.txt'));
+    const result = await provider.backupCustomDocument(d, { destination: backup });
+    assert.ok(readText(backup.fsPath).includes('"Backup"') && !readText(file).includes('"Backup"'), 'the backup has the edit, the file not');
+    const pid = d.session.process.pid;
+    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    await waitFor(() => !documentOf(), 10000, 'the tab closed');
+    provider.forcedBackups.set(uri.toString(), result.id);
+    await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
+    await waitFor(() => (d = documentOf()) && d.frames > 0 && d.opened, 90000, 'the tab open again');
+    assert.notStrictEqual(d.session.process.pid, pid, 'a new process');
+    assert.ok((await text()).includes('"Backup"'), 'the view from the backup');
+    await provider.revertCustomDocument(d);   // VS Code reverts only what it holds dirty: this tab came from a backup of the test
+    await waitFor(async () => !(await text()).includes('"Backup"'), 10000, 'reverted');
+  });
+
+  await test('beforeWrite: the code-behind open with changes is saved before the handler goes in', async () => {
+    const code = await vscode.workspace.openTextDocument(behind);
+    const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    await editor.edit((e) => e.insert(new vscode.Position(0, 0), '// a note not saved\r\n'));
+    assert.ok(code.isDirty, 'the code-behind has changes');
+    await activate();
+    await sleep(1000);
+    await scan();   // the code beside: the page has moved
+    const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
+    await doubleClick(at(target));
+    await waitFor(() => !code.isDirty && readText(behind).includes('// a note not saved') && readText(behind).includes(target + '_'), 15000,
+      () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note on disk ' + readText(behind).includes('// a note not saved') + ', handler on disk ' + readText(behind).includes(target + '_') + ')');
+    assert.ok((await text()).includes('+= this.' + target + '_'), 'the handler in the view');
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
+  });
+
+  await test('hide the tab and show it again: a complete frame', async () => {
+    await activate();
+    const column = tabOf(file).group.viewColumn;
+    const frames = d.frames, acks = d.acks;
+    await vscode.window.showTextDocument(vscode.Uri.file(path.join(workspace, 'Form1.Designer.cs')), { viewColumn: column, preview: false });
+    await sleep(1000);
+    await activate();
+    await waitFor(() => d.frames > frames && d.acks > acks, 20000, 'a frame after the tab came back');
+  });
+
+  await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
+    const pid = d.session.process.pid;
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await waitFor(() => { try { process.kill(pid, 0); return false; } catch (e) { return true; } }, 10000, 'the process gone');
+    const list = cp.execSync('tasklist /FI "IMAGENAME eq AtlasPlot.Designer.exe" /NH', { encoding: 'utf8' });
+    assert.ok(!/AtlasPlot\.Designer\.exe/i.test(list), 'no designer process: ' + list.trim());
+  });
+
+  await test('a Form1.Designer.cs of Windows Forms opens in the text editor', async () => {
+    const form = path.join(workspace, 'Form1.Designer.cs');
+    await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(form));
+    await waitFor(() => vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri.fsPath.toLowerCase() === form.toLowerCase(), 5000, 'the text editor');
+    const tab = tabOf(form);
+    assert.ok(tab && tab.input instanceof vscode.TabInputText, 'a text tab');
+    assert.ok(![...provider.documents].length, 'no designer opened');
+  });
+
+  log('extension: ' + (failed === 0 ? 'all passed' : failed + ' failed'));
+  if (failed) throw new Error(failed + ' tests failed');
+}
+
+module.exports = { run };
