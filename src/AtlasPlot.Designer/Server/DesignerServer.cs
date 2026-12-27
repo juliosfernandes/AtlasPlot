@@ -62,7 +62,7 @@ namespace AtlasPlot.Designer.Server
         /// <summary>Connects to the pipe named <paramref name="pipeName"/> and serves until it closes. Run on an STA thread.</summary>
         public static int Run(string pipeName)
         {
-            var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.None);
+            var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);   // overlapped: a read waiting does not hold a write back
             try { pipe.Connect(15000); }
             catch (Exception e) { Console.Error.WriteLine("AtlasPlot.Designer: no pipe " + pipeName + ": " + e.Message); return 2; }
             int code;

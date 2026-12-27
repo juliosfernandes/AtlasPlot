@@ -58,7 +58,7 @@ namespace AtlasPlot.Designer.SelfTest
                 Copy(example, folder);
                 string file = Path.Combine(folder, "Views", "SettingsView.Designer.cs"), behind = Path.Combine(folder, "Views", "SettingsView.cs");
                 string name = "AtlasPlot.Designer.Test." + Guid.NewGuid().ToString("N");
-                using (var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.None))
+                using (var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
                 {
                     var start = new ProcessStartInfo(typeof(ServerTests).Assembly.Location, "--vscode " + name)
                     {
