@@ -120,14 +120,16 @@ namespace AtlasPlot.Designer.SelfTest
             int partial = peer.Frames;
             Func<string, ScottPlot.Pixel?> at = n => found.ContainsKey(n) ? new ScottPlot.Pixel(found[n].Average(p => p.X), found[n].Average(p => p.Y)) : (ScottPlot.Pixel?)null;
             ScottPlot.Pixel? save = at("saveButton"), cancel = at("cancelButton");
-            string refusedName = new[] { "saveResults", "methodBox", "nameBox" }.FirstOrDefault(found.ContainsKey);
-            Check(save != null && cancel != null && refusedName != null, "the buttons and a field found on the page by the status bar");
+            // controls with no handler yet (the buttons of the example have theirs)
+            string acceptedName = new[] { "methodBox", "nameBox", "stepsBox" }.FirstOrDefault(found.ContainsKey);
+            string refusedName = new[] { "saveResults", "stepsBox", "nameBox" }.FirstOrDefault(n => n != acceptedName && found.ContainsKey(n));
+            Check(save != null && cancel != null && acceptedName != null && refusedName != null, "the buttons and two fields found on the page by the status bar");
             peer.CompareNext = true;
             peer.Send("refresh");
             Dictionary<string, object> again = peer.Pump(10000, m => Json.Str(m, "type") == "frame");
             Check(again != null && Json.Num(again, "width") == W && Json.Num(again, "height") == H && peer.SameAsBefore == true,
                 "the image put together from " + partial + " frames (the rectangles that changed) is the image of a refresh" + (peer.SameAsBefore == false ? ": " + peer.Differ + " pixels differ" : ""));
-            if (save == null || cancel == null || refusedName == null) return;
+            if (save == null || cancel == null || acceptedName == null || refusedName == null) return;
 
             // a click on a control, its text typed with accents
             peer.Click(save.Value);
@@ -173,10 +175,13 @@ namespace AtlasPlot.Designer.SelfTest
             // a handler: beforeWrite accepted, then refused
             peer.AcceptWrites = true;
             peer.WritesAsked.Clear();
-            peer.DoubleClick(cancel.Value);
+            peer.DoubleClick(at(acceptedName).Value);
             Dictionary<string, object> code = peer.Pump(10000, m => Json.Str(m, "type") == "openCode");
-            Check(peer.WritesAsked.Count > 0 && code != null && Json.Num(code, "line") > 0 && TextFile.Read(behind).Contains("cancelButton_Click("),
-                "a double click on Cancel: beforeWrite " + peer.WritesAsked.Count + " (accepted), openCode line " + Json.Num(code, "line") + ", the handler in the code-behind");
+            Check(peer.WritesAsked.Count > 0 && code != null && Json.Num(code, "line") > 0 && TextFile.Read(behind).Contains(acceptedName + "_") && peer.Text().Contains("+= this." + acceptedName + "_"),
+                "a double click on " + acceptedName + ": beforeWrite " + peer.WritesAsked.Count + " (accepted), openCode line " + Json.Num(code, "line") + ", the handler in the code-behind and the view");
+            peer.DoubleClick(cancel.Value);
+            code = peer.Pump(10000, m => Json.Str(m, "type") == "openCode");
+            Check(code != null && Json.Num(code, "line") > 0, "a double click on Cancel, whose handler is there: openCode line " + Json.Num(code, "line"));
             peer.AcceptWrites = false;
             peer.WritesAsked.Clear();
             string behindBefore = TextFile.Read(behind), viewBefore = peer.Text();
@@ -205,7 +210,7 @@ namespace AtlasPlot.Designer.SelfTest
             peer.Move(cancel.Value);
             Dictionary<string, object> held = peer.Pump(3000, m => Json.Str(m, "type") == "frame");
             int before = peer.Frames;
-            for (int i = 0; i < 10; i++) { peer.Move(i % 2 == 0 ? save.Value : cancel.Value); Thread.Sleep(30); }
+            for (int i = 0; i <= 10; i++) { peer.Move(i % 2 == 0 ? save.Value : cancel.Value); Thread.Sleep(30); }   // ends over Save: not the frame held
             peer.Pump(800, m => false);
             int during = peer.Frames - before;
             if (held != null) peer.Send("ack", new Dictionary<string, object> { { "frame", Json.Num(held, "frame") } });
