@@ -1985,6 +1985,14 @@ namespace AtlasPlot.Designer.Code
             var list = new List<DesignProblem>();
             if (Doc == null) return list;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
+            // the code-behind read once: the handlers of every control are looked for in that text
+            string behindText = null;
+            HashSet<string> methods = null;
+            if (Behind != null && Behind.Exists && new[] { Doc.View }.Concat(Doc.Nodes).Any(n => n.Events.Count > 0))
+            {
+                behindText = TextFile.Read(Behind.Path);
+                methods = CodeBehind.MethodNames(behindText);
+            }
             foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))
             {
                 foreach (string p in n.Problems) list.Add(new DesignProblem(n.Field, p));
@@ -1993,7 +2001,7 @@ namespace AtlasPlot.Designer.Code
                     list.Add(new DesignProblem(n.Field, n.Field + " goes with an " + LinkedType(n).Substring(LinkedType(n).LastIndexOf('.') + 1) + " that is not in the view (" + (n.ConstructorArguments ?? "") + "): choose one in its row Axes of the inspector"));
                 // a handler named that the code-behind does not have
                 foreach (DesignEvent e in n.Events)
-                    if (Behind != null && Behind.Exists && !Behind.HasMethod(e.Handler))
+                    if (behindText != null && !CodeBehind.HasMethod(behindText, methods, e.Handler))
                         list.Add(new DesignProblem(n.Field, n.Field + "." + e.Name + " → " + e.Handler + ": no such method in " + Path.GetFileName(Behind.Path)));
                 string kind = n.Info != null ? n.Info.Kind : null, type = n.TypeName.Substring(n.TypeName.LastIndexOf('.') + 1);
                 if (kind == "RibbonGroup" && n.Children.Count == 0) list.Add(new DesignProblem(n.Field, "the group " + n.Field + " has nothing in it: Office leaves it out"));
