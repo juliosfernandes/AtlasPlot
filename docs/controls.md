@@ -40,6 +40,10 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
   icon with `AutomationProperties.SetName(button, "Zoom in")`; an element of your own describes itself with an
   `AutomationPeer` ([recipe](cookbook/controls.md#controls-screen-reader)). In a browser the reader is told of the control that
   has the keyboard, of messages, and of the axes as a description of the figure; elsewhere it can go through every element.
+- **The language of the program**: the texts the library writes itself (menus, tips, titles of dialogs, what a screen reader
+  says) follow `CultureInfo.CurrentUICulture`, or `Localization.Culture`. They are in English and Portuguese; `Localization.Add`
+  brings another language ([recipe](cookbook/interaction.md#interaction-translation)). `FigureInspector`, a tool for developers,
+  stays in English.
 - **The names of Avalonia**, for the controls that both have: the types, properties and events below are called as there, and
   the others follow the same pattern: `Minimum`, `Maximum`, `Value` and `ValueChanged` for values; `Items`,
   `SelectedIndex`, `SelectedItem` and `SelectionChanged` for a choice; `Content` for the text in a control, `Header` for a
@@ -81,6 +85,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`TitleBarHost`, `ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `IsActive`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |
 | `FigureCommand` | what the user can do, shown by buttons, menu items and shortcuts | `Text`, `Icon`, `Shortcut`, `Execute`, `CanExecute`, `IsChecked` | `Changed` | ICommand, RoutedCommand |
 | `HoverPanel` | a button that opens a panel on hover | `Add`, `AddTab`, `Side` | `Opened`, `Closed` | flyout, popover |
+| `TabControl` | pages one over the other, chosen by tabs | `Items` (`TabItem`: `Header`, `Icon`, `Content`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab` | `SelectionChanged` | TabControl |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
 | `Canvas` | a panel that puts each child at distances from its edges | `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom` (and `Get…`) | — | Canvas, in WPF and Avalonia; a child held by both edges of a direction, with no size of its own, stretches between them (in Avalonia the left and top win) |

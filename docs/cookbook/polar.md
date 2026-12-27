@@ -17,9 +17,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ToCoordinates turns radii and angles in degrees into points for any ScottPlot plottable. Here a rose, r = cos(3θ).
 
-<img src="../images/cookbook/polar-rose.png" alt="A polar curve">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" alt="A polar curve">
 
-<sub>[PNG](../images/cookbook/polar-rose.png) · [SVG](../images/cookbook/polar-rose.svg) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.Rose`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.svg) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.Rose`</sub>
 
 ```cs
 double[] degrees = SampleData.Linspace(0, 180, 361);
@@ -37,9 +37,9 @@ axes.Plot.Add.ScatterLine(axes.ToCoordinates(radii, degrees));
 
 Axes of any coordinate system share a figure: the same signal as a function of angle, in a Cartesian and in a polar axes.
 
-<img src="../images/cookbook/polar-side-by-side.png" alt="Polar and Cartesian side by side">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" alt="Polar and Cartesian side by side">
 
-<sub>[PNG](../images/cookbook/polar-side-by-side.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.SideBySide`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.SideBySide`</sub>
 
 ```cs
 double[] degrees = SampleData.Linspace(0, 360, 361);

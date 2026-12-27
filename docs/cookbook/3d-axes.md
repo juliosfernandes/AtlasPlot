@@ -27,9 +27,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ApplyStyle(Matlab): outward ticks, a box on the back planes, a light gray grid, no panes.
 
-<img src="../images/cookbook/3d-axes-matlab-style.png" alt="MATLAB style">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-matlab-style.png" alt="MATLAB style">
 
-<sub>[PNG](../images/cookbook/3d-axes-matlab-style.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MatlabStyle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-matlab-style.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MatlabStyle`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -50,9 +50,9 @@ plot.Camera.Elevation = 30;
 
 ApplyStyle(Matplotlib): gray panes on the back planes.
 
-<img src="../images/cookbook/3d-axes-matplotlib-style.png" alt="matplotlib style">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-matplotlib-style.png" alt="matplotlib style">
 
-<sub>[PNG](../images/cookbook/3d-axes-matplotlib-style.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MatplotlibStyle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-matplotlib-style.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MatplotlibStyle`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -67,9 +67,9 @@ plot.Axes.SetLabels("x", "y", "z");
 
 ShowMinorTicks on each axis and a dotted minor grid (MATLAB: XMinorTick, XMinorGrid).
 
-<img src="../images/cookbook/3d-axes-minor-ticks-and-grid.png" alt="Minor ticks and minor grid">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-minor-ticks-and-grid.png" alt="Minor ticks and minor grid">
 
-<sub>[PNG](../images/cookbook/3d-axes-minor-ticks-and-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MinorTicksAndGrid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-minor-ticks-and-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.MinorTicksAndGrid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -86,9 +86,9 @@ plot.Axes.DefaultGrid.SetMinor(true);
 
 Scale = AxisScaleType.Log10 gives each power of ten the same room. The data stays as it is: limits, hit tests and labels are in its units; what is zero or less is not drawn.
 
-<img src="../images/cookbook/3d-axes-logarithmic-axes.png" alt="Logarithmic axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-logarithmic-axes.png" alt="Logarithmic axes">
 
-<sub>[PNG](../images/cookbook/3d-axes-logarithmic-axes.png) · [SVG](../images/cookbook/3d-axes-logarithmic-axes.svg) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LogarithmicAxes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-logarithmic-axes.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-logarithmic-axes.svg) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LogarithmicAxes`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -113,9 +113,9 @@ plot.Axes.SetLabels("frequency [Hz]", "damping", "gain");
 
 Values that are dates as numbers (DateTime.ToOADate) and a DateTimeAutomatic tick generator: its labels follow the limits, from years to seconds.
 
-<img src="../images/cookbook/3d-axes-date-axis.png" alt="Dates on an axis">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-date-axis.png" alt="Dates on an axis">
 
-<sub>[PNG](../images/cookbook/3d-axes-date-axis.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.DateAxis`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-date-axis.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.DateAxis`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -137,9 +137,9 @@ plot.Axes.SetLabels("", "hour", "temperature [°C]");
 
 Coordinates far from zero, as those of a map (here in meters, with details of a few centimeters), are drawn with full precision.
 
-<img src="../images/cookbook/3d-axes-large-coordinates.png" alt="Large coordinates">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-large-coordinates.png" alt="Large coordinates">
 
-<sub>[PNG](../images/cookbook/3d-axes-large-coordinates.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LargeCoordinates`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-large-coordinates.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LargeCoordinates`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -156,9 +156,9 @@ plot.Axes.SetLabels("east [m]", "north [m]", "height [m]");
 
 TickDirection.In, TickLength (a fraction of the longest on-screen axis) and LinePattern.Dashed.
 
-<img src="../images/cookbook/3d-axes-ticks-in-dashed-grid.png" alt="Long inward ticks, dashed grid">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-ticks-in-dashed-grid.png" alt="Long inward ticks, dashed grid">
 
-<sub>[PNG](../images/cookbook/3d-axes-ticks-in-dashed-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.TicksInDashedGrid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-ticks-in-dashed-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.TicksInDashedGrid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -179,9 +179,9 @@ plot.Axes.DefaultGrid.MajorLineStyle.Color = new Color(0, 0, 0, 90);
 
 BoxStyle.Full closes the box; TickDirection.Both.
 
-<img src="../images/cookbook/3d-axes-full-box.png" alt="Full box, ticks on both sides">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-full-box.png" alt="Full box, ticks on both sides">
 
-<sub>[PNG](../images/cookbook/3d-axes-full-box.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.FullBox`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-full-box.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.FullBox`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -198,9 +198,9 @@ plot.Axes.DefaultGrid.BoxStyle = BoxStyle.Full;
 
 Turn each grid on or off (XMajor, ZMajor, XMinor...).
 
-<img src="../images/cookbook/3d-axes-selective-grid.png" alt="Grid on some axes only">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-selective-grid.png" alt="Grid on some axes only">
 
-<sub>[PNG](../images/cookbook/3d-axes-selective-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.SelectiveGrid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-selective-grid.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.SelectiveGrid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -217,9 +217,9 @@ plot.Axes.DefaultGrid.YMinor = true;
 
 SetLimits pins the box (autoscale no longer changes those axes).
 
-<img src="../images/cookbook/3d-axes-limits-and-labels.png" alt="Limits and labels">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-limits-and-labels.png" alt="Limits and labels">
 
-<sub>[PNG](../images/cookbook/3d-axes-limits-and-labels.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LimitsAndLabels`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-limits-and-labels.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.LimitsAndLabels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -235,9 +235,9 @@ plot.Axes.SetLabels("Radius [m]", "Depth [m]", "Intensity [lux]");
 
 EqualScale: one data unit has the same length in X, Y and Z (MATLAB: axis equal).
 
-<img src="../images/cookbook/3d-axes-equal-scale.png" alt="Equal scale">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-equal-scale.png" alt="Equal scale">
 
-<sub>[PNG](../images/cookbook/3d-axes-equal-scale.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.EqualScale`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-equal-scale.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.EqualScale`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -252,9 +252,9 @@ plot.Axes.EqualScale = true;
 
 Frameless hides axes and grids and trims the margins: just the plottables.
 
-<img src="../images/cookbook/3d-axes-frameless.png" alt="No axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-frameless.png" alt="No axes">
 
-<sub>[PNG](../images/cookbook/3d-axes-frameless.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.Frameless`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-axes-frameless.png) · source: [`AxesAndCamera.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AxesAndCamera.cs) → `AxesRecipes.Frameless`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

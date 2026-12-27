@@ -70,8 +70,8 @@ namespace AtlasPlot.Blazor
             host.SingleThreaded = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
             host.FullscreenRequested += (s, overlay) => { var task = ToggleFullscreenAsync(); };
             host.CursorChanged += (s, c) => { cursorCss = ToCss(c); shouldRender = true; StateHasChanged(); };
-            host.MenuItems.Add(new MenuItem("Save image (PNG)", () => { var task = DownloadImageAsync("figure.png"); }));
-            host.MenuItems.Add(new MenuItem("Save image (SVG)", () => { var task = DownloadImageAsync("figure.svg"); }));
+            host.MenuItems.Add(new MenuItem(Localization.Get("Save image (PNG)"), () => { var task = DownloadImageAsync("figure.png"); }));
+            host.MenuItems.Add(new MenuItem(Localization.Get("Save image (SVG)"), () => { var task = DownloadImageAsync("figure.svg"); }));
         }
 
         [Inject]

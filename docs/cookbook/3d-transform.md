@@ -21,9 +21,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 The same race car twice: in gray as its STL file is, in color with one Transform shared by body and wheels (roll 15°, pitch −10°, yaw 35° about the middle of the car). The data is never rebuilt.
 
-<img src="../images/cookbook/3d-transform-roll-pitch-yaw.png" alt="Roll, pitch and yaw">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-roll-pitch-yaw.png" alt="Roll, pitch and yaw">
 
-<sub>[PNG](../images/cookbook/3d-transform-roll-pitch-yaw.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.RollPitchYaw`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-roll-pitch-yaw.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.RollPitchYaw`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -43,9 +43,9 @@ Frame(plot);
 
 The car's Transform turns it and sets it on a slope; the body has its own Transform, a roll on its suspension about the axle line, whose Parent is the car's: the leaning body goes wherever the car goes.
 
-<img src="../images/cookbook/3d-transform-parts.png" alt="Parts that move with the body">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-parts.png" alt="Parts that move with the body">
 
-<sub>[PNG](../images/cookbook/3d-transform-parts.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Parts`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-parts.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Parts`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -69,9 +69,9 @@ Frame(plot);
 
 Six copies of the car around Interlagos, each placed by its own Transform: position (Translation), heading and pitch on the slope, and a scale of 8 so they can be seen (the track is drawn wider to match). ZOrder stacks the layers that lie on each other: ground 0, asphalt 1, paint 2, cars 3; each is drawn over the lower ones, whatever the depth.
 
-<img src="../images/cookbook/3d-transform-trajectory.png" alt="Poses along a track">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-trajectory.png" alt="Poses along a track">
 
-<sub>[PNG](../images/cookbook/3d-transform-trajectory.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Trajectory`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-trajectory.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Trajectory`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -95,9 +95,9 @@ plot.Camera.Elevation = 38;
 
 AxisScale (1, 1, 4) stretches Z four times to show the hill the track climbs; with IgnoreAxisScale the cars keep their real proportions, pitched as the stretched slope looks.
 
-<img src="../images/cookbook/3d-transform-exaggerated-height.png" alt="Exaggerated height, true-shaped cars">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-exaggerated-height.png" alt="Exaggerated height, true-shaped cars">
 
-<sub>[PNG](../images/cookbook/3d-transform-exaggerated-height.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.ExaggeratedHeight`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-exaggerated-height.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.ExaggeratedHeight`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -122,9 +122,9 @@ plot.Camera.Elevation = 38;
 
 Animation moves the car every frame and drives the camera (keyframes with a target: on the second lap it follows the car), played by AnimationPlayer on the figure with a YouTube-like control bar (PlayerOverlay, a figure element). Pan, rotate and zoom keep working while it plays.
 
-<img src="../images/cookbook/3d-transform-player.png" alt="Animation player">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-player.png" alt="Animation player">
 
-<sub>[PNG](../images/cookbook/3d-transform-player.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Player`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-player.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.Player`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -140,9 +140,9 @@ player.Seek(25);   // paused on the second lap: the bar stays visible
 
 ShowSettings adds a gear to the control bar; SettingsMenu lists its rows: choices (pages of options, like a combo box), on/off switches, buttons, submenus and separators, each of which can be disabled or hidden. Here speed and loop moved from the bar into the menu.
 
-<img src="../images/cookbook/3d-transform-player-menu.png" alt="Player settings menu">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-player-menu.png" alt="Player settings menu">
 
-<sub>[PNG](../images/cookbook/3d-transform-player-menu.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.PlayerMenu`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-transform-player-menu.png) · source: [`Transforms.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Transforms.cs) → `Transforms.PlayerMenu`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();

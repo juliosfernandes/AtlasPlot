@@ -386,12 +386,12 @@ namespace AtlasPlot.Controls
             {
                 switch (item.Command.Value)
                 {
-                    case ShapeToolbarCommand.Undo: return "Undo (Ctrl+Z)";
-                    case ShapeToolbarCommand.Redo: return "Redo (Ctrl+Y)";
-                    default: return "Delete";
+                    case ShapeToolbarCommand.Undo: return Localization.Get("Undo (Ctrl+Z)");
+                    case ShapeToolbarCommand.Redo: return Localization.Get("Redo (Ctrl+Y)");
+                    default: return Localization.Get("Delete");
                 }
             }
-            if (item.Own != null) return item.Own.Name + (InUse(item) && Layer.KeepTool ? " (locked)" : "");
+            if (item.Own != null) return InUse(item) && Layer.KeepTool ? Localization.Format("{0} (locked)", item.Own.Name) : item.Own.Name;
             string name = item.Tool.Value.ToString();
             var words = new System.Text.StringBuilder();
             for (int i = 0; i < name.Length; i++)
@@ -399,8 +399,9 @@ namespace AtlasPlot.Controls
                 if (i > 0 && char.IsUpper(name[i])) words.Append(' ').Append(char.ToLowerInvariant(name[i]));
                 else words.Append(name[i]);
             }
-            if (item.Tool.Value == ShapeTool.Select) return "Select";
-            return words.ToString() + (Layer.Tool == item.Tool && Layer.KeepTool ? " (locked)" : "");
+            if (item.Tool.Value == ShapeTool.Select) return Localization.Get("Select");
+            string shown = Localization.Get(words.ToString());
+            return Layer.Tool == item.Tool && Layer.KeepTool ? Localization.Format("{0} (locked)", shown) : shown;
         }
 
         #endregion

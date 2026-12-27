@@ -38,7 +38,7 @@ namespace AtlasPlot.Controls
         /// <summary>A search box showing <paramref name="placeholder"/> while empty.</summary>
         public AutoCompleteBox(string placeholder = "Search…") : base(null)
         {
-            PlaceholderText = placeholder;
+            PlaceholderText = Localization.Get(placeholder);
             list = new SuggestionList(this);
             TextChanged += (sender, e) => Update();
             GotFocus += (sender, e) => { awaitingClick = false; Update(); };

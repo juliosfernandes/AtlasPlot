@@ -20,9 +20,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 With DragMode.Item a left drag on a point moves that point (its values in Xs and Ys change). The Dragged event follows the drag.
 
-<img src="../images/cookbook/dragging-drag-point.png" alt="Drag a point">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-point.png" alt="Drag a point">
 
-<sub>[PNG](../images/cookbook/dragging-drag-point.png) · [SVG](../images/cookbook/dragging-drag-point.svg) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragPoint`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-point.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-point.svg) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragPoint`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -44,9 +44,9 @@ input.Process(new LeftMouseUp(new Pixel(from.X, from.Y - 120)));
 
 With DragMode.Plottable a drag on any point moves all the points of the plottable.
 
-<img src="../images/cookbook/dragging-drag-plottable.png" alt="Drag the whole plottable">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-plottable.png" alt="Drag the whole plottable">
 
-<sub>[PNG](../images/cookbook/dragging-drag-plottable.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragPlottable`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-plottable.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragPlottable`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -68,9 +68,9 @@ input.Process(new LeftMouseUp(new Pixel(from.X + 150, from.Y)));
 
 DragItem is an intent like the others: ActionStarting can change its pixel. Here the points only move vertically, however the mouse moves.
 
-<img src="../images/cookbook/dragging-vertical-only.png" alt="Constrain a drag">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-vertical-only.png" alt="Constrain a drag">
 
-<sub>[PNG](../images/cookbook/dragging-vertical-only.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.VerticalOnly`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-vertical-only.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.VerticalOnly`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -94,9 +94,9 @@ input.Process(new LeftMouseUp(new Pixel(from.X + 200, from.Y - 100)));
 
 DragMode.Selection moves the selected points together. By default Ctrl + drag selects and Alt + drag does nothing; here both drag a point first (Ctrl + drag elsewhere still selects), and ActionStarting keeps the move vertical while Ctrl is held and horizontal while Alt is held.
 
-<img src="../images/cookbook/dragging-constrain-with-keys.png" alt="Drag the selection, Ctrl: vertical, Alt: horizontal">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-constrain-with-keys.png" alt="Drag the selection, Ctrl: vertical, Alt: horizontal">
 
-<sub>[PNG](../images/cookbook/dragging-constrain-with-keys.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.ConstrainWithKeys`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-constrain-with-keys.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.ConstrainWithKeys`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -123,9 +123,9 @@ Simulate.Drag(input, axes.GetPixel(4, 0), axes.GetPixel(7, 0.6), Key.Control);  
 
 ScottPlot plottables have no AtlasPlot capabilities, but any action can be replaced. Here the DragItem default action is wrapped: a drag that starts on the vertical line moves it, any other drag does what it did before.
 
-<img src="../images/cookbook/dragging-drag-scott-plot-line.png" alt="Drag a ScottPlot object">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-scott-plot-line.png" alt="Drag a ScottPlot object">
 
-<sub>[PNG](../images/cookbook/dragging-drag-scott-plot-line.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragScottPlotLine`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/dragging-drag-scott-plot-line.png) · source: [`Dragging.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Dragging.cs) → `Dragging.DragScottPlotLine`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

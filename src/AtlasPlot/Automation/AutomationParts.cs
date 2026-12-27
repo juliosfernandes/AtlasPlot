@@ -41,7 +41,7 @@ namespace AtlasPlot.Automation
             public override bool? GetIsExpanded() { return null; }
             public override bool TryGetRange(out double value, out double minimum, out double maximum) { value = minimum = maximum = 0; return false; }
             public override bool IsReadOnly { get { return true; } }
-            public override string GetDefaultAction() { return act == null ? null : "Press"; }
+            public override string GetDefaultAction() { return act == null ? null : Localization.Get("Press"); }
             public override bool IsEnabled() { return base.IsEnabled() && (isEnabled == null || isEnabled()); }
             public override bool IsKeyboardFocusable() { return false; }
             public override bool HasKeyboardFocus() { return false; }
@@ -80,6 +80,9 @@ namespace AtlasPlot.Automation
             if (toolbar != null) return toolbar.AutomationButtons().Select(b => (AutomationPeer)new Part(e, AutomationControlType.Button, b.Value, () => toolbar.Press(b.Key))).ToArray();
             var dialog = e as Dialog;
             if (dialog != null) return dialog.Buttons.Select(b => (AutomationPeer)new Part(e, AutomationControlType.Button, b, () => dialog.Close(b))).ToArray();
+            var tabs = e as TabControl;
+            if (tabs != null) return tabs.Items.Where(p => p.IsVisible).Select(p => (AutomationPeer)new Part(e, AutomationControlType.TabItem, TabControl.HeaderOf(p), () => tabs.SelectedItem = p,
+                () => tabs.SelectedItem == p, () => !(p is TabItem) || ((TabItem)p).IsEnabled, null, tabs.TabRect(p))).ToArray();
             var ribbon = e as Ribbon;
             return ribbon != null ? Of(ribbon) : None;
         }
@@ -150,7 +153,7 @@ namespace AtlasPlot.Automation
         public event Action<string> Announced;
 
         /// <summary>The figure's title, or what its control is.</summary>
-        public string Name { get { string title = host.Figure.Title; return string.IsNullOrEmpty(title) ? "Figure" : title; } }
+        public string Name { get { string title = host.Figure.Title; return string.IsNullOrEmpty(title) ? Localization.Get("Figure") : title; } }
 
         /// <summary>The elements a reader is told of, those shown now.</summary>
         public IReadOnlyList<AutomationPeer> Peers()
@@ -196,8 +199,8 @@ namespace AtlasPlot.Automation
             bool? on = peer.GetIsChecked(), open = peer.GetIsExpanded();
             return string.Join(", ", new[]
             {
-                peer.GetName(), Kind(peer.GetAutomationControlType()), peer.GetValue(), on.HasValue ? on.Value ? "on" : "off" : null,
-                open.HasValue ? open.Value ? "open" : "closed" : null, peer.IsEnabled() ? null : "unavailable", peer.GetHelpText(),
+                peer.GetName(), Localization.Get(Kind(peer.GetAutomationControlType())), peer.GetValue(), on.HasValue ? Localization.Get(on.Value ? "on" : "off") : null,
+                open.HasValue ? Localization.Get(open.Value ? "open" : "closed") : null, peer.IsEnabled() ? null : Localization.Get("unavailable"), peer.GetHelpText(),
             }.Where(s => !string.IsNullOrEmpty(s)));
         }
 

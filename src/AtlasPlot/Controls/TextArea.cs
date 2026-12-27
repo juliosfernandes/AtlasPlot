@@ -363,30 +363,31 @@ namespace AtlasPlot.Controls
             if (!WordWrap || line.Length == 0 || paint.MeasureText(line) <= width) return OneRow;
             var starts = new List<int> { 0 };
             int start = 0;
-            while (start < line.Length)
+            while (true)
             {
-                string rest = line.Substring(start);
-                if (paint.MeasureText(rest) <= width) break;
-                int fits = Math.Max(1, Fitting(rest, paint, width));
+                int fits = Fitting(line, start, paint, width);
+                if (start + fits >= line.Length) break;
                 // after the last space that fits; in the middle of a word only when it is longer than a row
-                int space = fits < rest.Length ? rest.LastIndexOf(' ', fits) : -1;
-                int next = space > 0 ? space + 1 : fits;
-                if (next < rest.Length && char.IsLowSurrogate(rest[next])) next = Math.Max(1, next - 1);
-                if (next >= rest.Length) break;
-                start += next;
+                int space = line.LastIndexOf(' ', start + fits, fits + 1);
+                int next = space > start ? space + 1 : CaretSteps.Snap(line, start + fits);
+                if (next <= start) next = CaretSteps.Next(line, start);   // not even one character fits
+                if (next >= line.Length) break;
+                start = next;
                 starts.Add(start);
             }
             return starts.ToArray();
         }
 
-        // how many characters fit in width
-        private static int Fitting(string text, SKPaint paint, float width)
+        // how many characters fit in width, from start. It measures about as many as fit, not the rest of a long line
+        private static int Fitting(string text, int start, SKPaint paint, float width)
         {
-            int low = 0, high = text.Length;
+            int low = 0, high = text.Length - start, tried = 64;
+            while (tried < high && paint.MeasureText(text.Substring(start, tried)) <= width) { low = tried; tried *= 2; }
+            high = Math.Min(high, tried);
             while (low < high)
             {
                 int middle = (low + high + 1) / 2;
-                if (paint.MeasureText(text.Substring(0, middle)) <= width) low = middle; else high = middle - 1;
+                if (paint.MeasureText(text.Substring(start, middle)) <= width) low = middle; else high = middle - 1;
             }
             return low;
         }
@@ -433,14 +434,14 @@ namespace AtlasPlot.Controls
             RowSpan(row, out line, out start, out end);
             bool wrapped = end < lines[line].Length;
             string text = lines[line].Substring(start, end - start);
-            int at = Fitting(text, paint, Math.Max(0, x));
+            int at = CaretSteps.Snap(text, Fitting(text, 0, paint, Math.Max(0, x)));
             if (at < text.Length)
             {
-                float a = paint.MeasureText(text.Substring(0, at)), b = paint.MeasureText(text.Substring(0, at + 1));
-                if (x > (a + b) / 2) at++;
+                int next = CaretSteps.Next(text, at);
+                float a = paint.MeasureText(text.Substring(0, at)), b = paint.MeasureText(text.Substring(0, next));
+                if (x > (a + b) / 2) at = next;
             }
-            if (wrapped && at >= text.Length) at = Math.Max(0, text.Length - 1);   // the end of a wrapped row belongs to the next one
-            if (at > 0 && at < text.Length && char.IsLowSurrogate(text[at])) at--;
+            if (wrapped && at >= text.Length) at = CaretSteps.Previous(text, text.Length);   // the end of a wrapped row belongs to the next one
             return new Position(line, start + at);
         }
 
@@ -503,11 +504,7 @@ namespace AtlasPlot.Controls
             if (direction < 0 && p.Column == 0) return p.Line == 0 ? p : new Position(p.Line - 1, lines[p.Line - 1].Length);
             if (direction > 0 && p.Column == line.Length) return p.Line == lines.Count - 1 ? p : new Position(p.Line + 1, 0);
             int i = p.Column;
-            if (!word)
-            {
-                i += direction;
-                if (i > 0 && i < line.Length && char.IsLowSurrogate(line[i])) i += direction;
-            }
+            if (!word) i = direction < 0 ? CaretSteps.Previous(line, i) : CaretSteps.Next(line, i);
             else if (direction < 0)
             {
                 while (i > 0 && !IsWordChar(line[i - 1])) i--;
@@ -659,7 +656,7 @@ namespace AtlasPlot.Controls
                     {
                         int line, start, end;
                         RowSpan(RowOf(caret), out line, out start, out end);
-                        caret = new Position(line, home ? start : end < lines[line].Length ? Math.Max(start, end - 1) : end);
+                        caret = new Position(line, home ? start : end < lines[line].Length ? Math.Max(start, CaretSteps.Previous(lines[line], end)) : end);
                     }
                 }
                 else if (!edits) return false;

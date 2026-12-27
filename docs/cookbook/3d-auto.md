@@ -19,9 +19,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 The points come in any order (here shuffled), but every (x, y) of a 30 × 25 grid appears once: AutoPlot3D draws a grid surface.
 
-<img src="../images/cookbook/3d-auto-grid.png" alt="Points that form a grid">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-grid.png" alt="Points that form a grid">
 
-<sub>[PNG](../images/cookbook/3d-auto-grid.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Grid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-grid.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Grid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -44,9 +44,9 @@ plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
 
 Random (x, y) positions of a surface z = f(x, y): AutoPlot3D triangulates them with Delaunay.
 
-<img src="../images/cookbook/3d-auto-scattered.png" alt="Scattered measurements">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-scattered.png" alt="Scattered measurements">
 
-<sub>[PNG](../images/cookbook/3d-auto-scattered.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Scattered`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-scattered.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Scattered`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -71,9 +71,9 @@ plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
 
 Remove some points from a grid (here a round patch) and it is no longer complete: AutoPlot3D falls back to Delaunay, whose larger triangles bridge the gap.
 
-<img src="../images/cookbook/3d-auto-incomplete-grid.png" alt="A grid with missing points">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-incomplete-grid.png" alt="A grid with missing points">
 
-<sub>[PNG](../images/cookbook/3d-auto-incomplete-grid.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.IncompleteGrid`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-incomplete-grid.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.IncompleteGrid`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -99,9 +99,9 @@ plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
 
 Points that follow each other along a curve (here a conical spiral) are drawn as a line through them, in order.
 
-<img src="../images/cookbook/3d-auto-trajectory.png" alt="A trajectory">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-trajectory.png" alt="A trajectory">
 
-<sub>[PNG](../images/cookbook/3d-auto-trajectory.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Trajectory`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-auto-trajectory.png) · source: [`AutoPoints.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/AutoPoints.cs) → `AutoPoints.Trajectory`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

@@ -51,6 +51,7 @@ namespace AtlasPlot.Controls
                 l.Insert(Math.Min(index, l.Count), child);
                 return true;
             });
+            owner.OnChildrenChanged();
             owner.Invalidate();
         }
 

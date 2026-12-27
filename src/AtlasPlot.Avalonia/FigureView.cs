@@ -95,8 +95,8 @@ namespace AtlasPlot.Avalonia
             host.SetClipboard(text => { var task = CopyTextAsync(text); }, received => { var task = PasteTextAsync(received); });
             host.ExportProgressChanged += (s, e) => ShowExportProgress();
             host.CursorChanged += (s, cursor) => Cursor = cursor == FigureCursor.Default ? Cursor.Default : new Cursor(ToCursor(cursor));
-            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Save image…", () => { var task = SaveImageWithDialogAsync(); }));
-            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem("Copy image", () => { var task = CopyImageFromMenuAsync(); }));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Save image…"), () => { var task = SaveImageWithDialogAsync(); }));
+            host.MenuItems.Add(new AtlasPlot.Controls.MenuItem(Localization.Get("Copy image"), () => { var task = CopyImageFromMenuAsync(); }));
             host.ExportRenderer = CreateGlExportRenderer;
             UseSurface(rendering == FigureRendering.Skia ? (Control)new SkiaSurface(this) : new GlSurface(this));
             timer.Tick += (s, e) =>
@@ -816,14 +816,14 @@ namespace AtlasPlot.Avalonia
             if (top == null) return;
             IStorageFile file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save image",
+                Title = Localization.Get("Save image"),
                 SuggestedFileName = "figure.png",
                 FileTypeChoices = new[]
                 {
-                    new FilePickerFileType("PNG image") { Patterns = new[] { "*.png" } },
-                    new FilePickerFileType("JPEG image") { Patterns = new[] { "*.jpg" } },
-                    new FilePickerFileType("SVG vector image") { Patterns = new[] { "*.svg" } },
-                    new FilePickerFileType("PDF document") { Patterns = new[] { "*.pdf" } },
+                    new FilePickerFileType(Localization.Get("PNG image")) { Patterns = new[] { "*.png" } },
+                    new FilePickerFileType(Localization.Get("JPEG image")) { Patterns = new[] { "*.jpg" } },
+                    new FilePickerFileType(Localization.Get("SVG vector image")) { Patterns = new[] { "*.svg" } },
+                    new FilePickerFileType(Localization.Get("PDF document")) { Patterns = new[] { "*.pdf" } },
                 },
             });
             string path = file != null ? file.TryGetLocalPath() : null;
@@ -844,12 +844,12 @@ namespace AtlasPlot.Avalonia
             if (top == null || overlay == null || host.IsExporting) return;
             IStorageFile file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Export animation",
+                Title = Localization.Get("Export animation"),
                 SuggestedFileName = "animation.mp4",
                 FileTypeChoices = new[]
                 {
-                    new FilePickerFileType("MP4 video") { Patterns = new[] { "*.mp4" } },
-                    new FilePickerFileType("Animated GIF") { Patterns = new[] { "*.gif" } },
+                    new FilePickerFileType(Localization.Get("MP4 video")) { Patterns = new[] { "*.mp4" } },
+                    new FilePickerFileType(Localization.Get("Animated GIF")) { Patterns = new[] { "*.gif" } },
                 },
             });
             string path = file != null ? file.TryGetLocalPath() : null;

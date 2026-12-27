@@ -311,7 +311,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The text shown while there is no date.</summary>
         public string PlaceholderText { get { return placeholder; } set { SetProperty(ref placeholder, value); } }
-        private string placeholder = "Select a date";
+        private string placeholder = Localization.Get("Select a date");
 
         /// <summary>The date and time (null: none).</summary>
         public DateTime? SelectedDate

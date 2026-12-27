@@ -6,6 +6,7 @@ One UserInputProcessor per figure turns mouse and keyboard actions into intents 
 
 Recipes on this page:
 
+- [Menus in another language](#interaction-translation)
 - [Zoom rectangle](#interaction-zoom-rectangle)
 - [Zoomed to the rectangle](#interaction-zoomed-in)
 - [Reset rectangle](#interaction-reset-rectangle)
@@ -29,15 +30,39 @@ Recipes on this page:
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
+<a id="interaction-translation"></a>
+
+## Menus in another language
+
+The library's own texts (the menus, the tips of its toolbars, the titles of its dialogs, what a screen reader says) are in the language of the program, CultureInfo.CurrentUICulture, or in Localization.Culture. Portuguese comes with it; Localization.Add brings the texts of another language, by their English ones (Localization.Texts lists them). What is not translated stays in English.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-translation.png" alt="Menus in another language">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-translation.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.Translation`</sub>
+
+```cs
+Localization.Add("fr", new Dictionary<string, string>
+{
+    { "Autoscale", "Mise à l'échelle" },
+    { "Autoscale all axes", "Mettre tous les axes à l'échelle" },
+});
+Localization.Culture = new System.Globalization.CultureInfo("fr");
+
+figure.AddAxes2D().Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+Simulate.RightClick(figure.Input, new Pixel(250, 150));
+
+Localization.Culture = null;   // here only: the other recipes are in the language of the program
+```
+
 <a id="interaction-zoom-rectangle"></a>
 
 ## Zoom rectangle
 
 Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.
 
-<img src="../images/cookbook/interaction-zoom-rectangle.png" alt="Zoom rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-rectangle.png" alt="Zoom rectangle">
 
-<sub>[PNG](../images/cookbook/interaction-zoom-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -54,9 +79,9 @@ input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rect
 
 Releasing the button ends the gesture: the rectangle disappears and the axes shows what was inside it.
 
-<img src="../images/cookbook/interaction-zoomed-in.png" alt="Zoomed to the rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoomed-in.png" alt="Zoomed to the rectangle">
 
-<sub>[PNG](../images/cookbook/interaction-zoomed-in.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomedIn`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoomed-in.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomedIn`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -74,9 +99,9 @@ input.Process(new LeftMouseUp(new Pixel(430, 330)));
 
 The same drag from right to left draws a red rectangle; releasing it resets the view (autoscale).
 
-<img src="../images/cookbook/interaction-reset-rectangle.png" alt="Reset rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-reset-rectangle.png" alt="Reset rectangle">
 
-<sub>[PNG](../images/cookbook/interaction-reset-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ResetRectangle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-reset-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ResetRectangle`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -93,9 +118,9 @@ input.Process(new MouseMove(new Pixel(220, 120)));
 
 With Ctrl held the rectangle selects what is inside it (left to right, blue) or deselects it (right to left, gray), in axes whose items support it.
 
-<img src="../images/cookbook/interaction-selection-rectangle.png" alt="Selection rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-selection-rectangle.png" alt="Selection rectangle">
 
-<sub>[PNG](../images/cookbook/interaction-selection-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.SelectionRectangle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-selection-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.SelectionRectangle`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -113,9 +138,9 @@ input.Process(new MouseMove(new Pixel(420, 320)));
 
 In a 3D axes the rectangle zoom centers the view on the rectangle and fits its larger side to the view.
 
-<img src="../images/cookbook/interaction-zoom-rectangle3-d.png" alt="Zoom to a rectangle in 3D">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-rectangle3-d.png" alt="Zoom to a rectangle in 3D">
 
-<sub>[PNG](../images/cookbook/interaction-zoom-rectangle3-d.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle3D`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-rectangle3-d.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomRectangle3D`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -133,9 +158,9 @@ input.Process(new LeftMouseUp(new Pixel(420, 230)));
 
 ActionStarting runs before every action: setting Cancel stops it. Here the right drag that would rotate the 3D view does nothing.
 
-<img src="../images/cookbook/interaction-cancel-action.png" alt="Cancel an action">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-cancel-action.png" alt="Cancel an action">
 
-<sub>[PNG](../images/cookbook/interaction-cancel-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.CancelAction`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-cancel-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.CancelAction`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -158,9 +183,9 @@ input.Process(new RightMouseUp(new Pixel(500, 240)));
 
 DefaultActions maps each intent to the code that does it. Replacing AutoScale makes the middle click (and the reset rectangle) go to fixed limits instead.
 
-<img src="../images/cookbook/interaction-replace-default-action.png" alt="Replace what an intent does">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-replace-default-action.png" alt="Replace what an intent does">
 
-<sub>[PNG](../images/cookbook/interaction-replace-default-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ReplaceDefaultAction`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-replace-default-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ReplaceDefaultAction`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -183,9 +208,9 @@ input.Process(new MiddleMouseUp(new Pixel(320, 240)));   // a middle click
 
 ActionCompleted reports every action that was done: its intent, its axes and its values. Here it writes the zoom rectangle into the title.
 
-<img src="../images/cookbook/interaction-after-action.png" alt="React after an action">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-after-action.png" alt="React after an action">
 
-<sub>[PNG](../images/cookbook/interaction-after-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AfterAction`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-after-action.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AfterAction`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -209,9 +234,9 @@ input.Process(new LeftMouseUp(new Pixel(400, 300)));
 
 Everything in a figure is a FigureElement: axes, overlays and widgets. A Button is placed like an axes, drawn over it, and gets the clicks over it before any gesture.
 
-<img src="../images/cookbook/interaction-button-in-figure.png" alt="A button in the figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-button-in-figure.png" alt="A button in the figure">
 
-<sub>[PNG](../images/cookbook/interaction-button-in-figure.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ButtonInFigure`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-button-in-figure.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ButtonInFigure`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -236,9 +261,9 @@ input.Process(new LeftMouseUp(new Pixel(570, 33)));
 
 An application can add intents. Here PressButton is bound to the left click, before selection: its action hit-tests a rectangle drawn with ScottPlot and counts the clicks on it. A click elsewhere changes nothing, so it goes on to the next binding and selects as usual.
 
-<img src="../images/cookbook/interaction-new-intent.png" alt="A new intent: a button in the axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-new-intent.png" alt="A new intent: a button in the axes">
 
-<sub>[PNG](../images/cookbook/interaction-new-intent.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.NewIntent`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-new-intent.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.NewIntent`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -268,9 +293,9 @@ for (int i = 0; i < 3; i++) Simulate.Click(input, axes.GetPixel(4, 3));
 
 A click on the lock (a new intent, ToggleLock) locks the view; while it is locked, ActionStarting cancels every intent that would move it. Here the wheel zoom after the click does nothing.
 
-<img src="../images/cookbook/interaction-lock-view.png" alt="An intent that cancels others">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-lock-view.png" alt="An intent that cancels others">
 
-<sub>[PNG](../images/cookbook/interaction-lock-view.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.LockView`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-lock-view.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.LockView`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -306,9 +331,9 @@ input.Process(new MouseWheelUp(axes.GetPixel(50, 0)));   // cancelled: the view 
 
 input.Bindings lists which gesture performs which intent; these are the defaults. Each line is a GestureBinding: a gesture (button or key, with Ctrl, Shift or Alt) and an intent.
 
-<img src="../images/cookbook/interaction-list-bindings.png" alt="The gestures and their intents">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-list-bindings.png" alt="The gestures and their intents">
 
-<sub>[PNG](../images/cookbook/interaction-list-bindings.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ListBindings`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-list-bindings.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ListBindings`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -322,9 +347,9 @@ axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => bind
 
 An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.
 
-<img src="../images/cookbook/interaction-phone-toolbar.png" alt="Zoom, pan and select buttons, for a phone">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-phone-toolbar.png" alt="Zoom, pan and select buttons, for a phone">
 
-<sub>[PNG](../images/cookbook/interaction-phone-toolbar.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PhoneToolbar`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-phone-toolbar.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PhoneToolbar`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -343,9 +368,9 @@ Simulate.Drag(figure.Input, axes.GetPixel(-1.2, 1.5), axes.GetPixel(0.8, -0.5));
 
 Bind any gesture to any intent: here Shift + left drag pans, a double click autoscales and so does the R key, while the left drag keeps its zoom rectangle. The image shows the view after a Shift + left drag.
 
-<img src="../images/cookbook/interaction-rebind.png" alt="Change which gesture does what">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-rebind.png" alt="Change which gesture does what">
 
-<sub>[PNG](../images/cookbook/interaction-rebind.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.Rebind`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-rebind.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.Rebind`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -365,9 +390,9 @@ Simulate.Drag(input, new Pixel(420, 240), new Pixel(260, 240), Key.Shift);
 
 An intent says what kind of drag it is: continuous (like Pan), a rectangle (like ZoomToRectangle) or an item (like DragItem). Measure is a rectangle intent on Shift + left drag, with its own rectangle style; its action writes the size of the rectangle in data units.
 
-<img src="../images/cookbook/interaction-measure-intent.png" alt="A drag intent of your own">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-measure-intent.png" alt="A drag intent of your own">
 
-<sub>[PNG](../images/cookbook/interaction-measure-intent.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.MeasureIntent`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-measure-intent.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.MeasureIntent`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -394,9 +419,9 @@ Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
 
 The wheel over the data area zooms both axes around the mouse; over an axis (its tick labels or its label) it zooms that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches over the left axis: only Y zoomed in.
 
-<img src="../images/cookbook/interaction-zoom-one-axis.png" alt="Zoom one axis with the wheel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-axis.png" alt="Zoom one axis with the wheel">
 
-<sub>[PNG](../images/cookbook/interaction-zoom-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneAxis`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneAxis`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -416,9 +441,9 @@ axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
 
 A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down and to the right from the left axis: only Y moved.
 
-<img src="../images/cookbook/interaction-pan-one-axis.png" alt="Pan one axis">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-pan-one-axis.png" alt="Pan one axis">
 
-<sub>[PNG](../images/cookbook/interaction-pan-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PanOneAxis`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-pan-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PanOneAxis`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -440,9 +465,9 @@ input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
 
 A middle click (or the A key) over an axis, on its tick labels or its label, fits that axis only to the data; anywhere else it fits them all. Here both axes were zoomed in, then a middle click on the left axis: Y shows all the data again, X stays zoomed.
 
-<img src="../images/cookbook/interaction-auto-scale-one-axis.png" alt="Autoscale one axis">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-auto-scale-one-axis.png" alt="Autoscale one axis">
 
-<sub>[PNG](../images/cookbook/interaction-auto-scale-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AutoScaleOneAxis`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-auto-scale-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AutoScaleOneAxis`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -463,9 +488,9 @@ input.Process(new MiddleMouseUp(overLeftAxis));
 
 A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.
 
-<img src="../images/cookbook/interaction-zoom-one-direction.png" alt="Zoom in one direction">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-direction.png" alt="Zoom in one direction">
 
-<sub>[PNG](../images/cookbook/interaction-zoom-one-direction.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneDirection`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-direction.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneDirection`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -484,9 +509,9 @@ input.Process(new MouseMove(new Pixel(304, 260)));   // still dragging: the rect
 
 Disable(intents) turns off what the user can do in one axes (FigureIntent.Pan, Zoom, Rotate, SelectRegion, DragItem...), as MATLAB's disableDefaultInteractivity; IsInteractive = false turns off every gesture but the context menu. Code can still change the axes. Here the same drag and wheel in both axes: the left one moved, the right one, with Pan and Zoom off, did not.
 
-<img src="../images/cookbook/interaction-disable-gestures.png" alt="Turn gestures off in one axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-disable-gestures.png" alt="Turn gestures off in one axes">
 
-<sub>[PNG](../images/cookbook/interaction-disable-gestures.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.DisableGestures`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-disable-gestures.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.DisableGestures`</sub>
 
 ```cs
 Axes2D[,] axes = figure.Subplots(1, 2, () => new Axes2D());

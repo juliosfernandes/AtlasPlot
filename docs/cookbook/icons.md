@@ -25,9 +25,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Button.Icon takes an IconSource; IconPlacement puts it left, right, above or below the text, and a button with no text shows only the icon. These icons are SVG files embedded in the assembly (IconSource.FromResource), drawn with currentColor, so each one takes its button's text color, grayed out when disabled. The last one is drawn by code (IconSource.FromDrawing).
 
-<img src="../images/cookbook/icons-icons-on-buttons.png" alt="Icons on buttons">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-on-buttons.png" alt="Icons on buttons">
 
-<sub>[PNG](../images/cookbook/icons-icons-on-buttons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsOnButtons`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-on-buttons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsOnButtons`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -62,9 +62,9 @@ Simulate.Move(figure.Input, new Pixel(222, 50));   // over "Open"
 
 Set IsEnabled to false and the icon turns gray with the text, as in Windows Forms: there is no second picture to supply. The icon's own colors (fills, gradients, the pixels of a PNG) become soft grays around the style's DisabledTextColor, so they suit light and dark styles, and currentColor takes that color. It works the same on buttons, menus, lists, toolbars and the ribbon, and the icon stays a vector drawing in an exported SVG. Above, enabled; below, disabled; the last column is a PNG image. IconSource.Draw has an overload with an enabled argument for controls of your own.
 
-<img src="../images/cookbook/icons-disabled-icons.png" alt="Icons of disabled controls">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-disabled-icons.png" alt="Icons of disabled controls">
 
-<sub>[PNG](../images/cookbook/icons-disabled-icons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.DisabledIcons`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-disabled-icons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.DisabledIcons`</sub>
 
 ```cs
 IconSource weather = Asset("icon-weather.svg");
@@ -100,9 +100,9 @@ for (int row = 0; row < 2; row++)
 
 IconSource.FromSvg reads SVG text (here written in the code); Button2D.Icon puts it on a button tied to the data. axes.Shapes.AddIcon adds an icon as a shape, as PowerPoint's Insert > Icons: it moves, turns and resizes like a picture, keeps its own colors (the sun and the cloud), or takes IconShape.Color where the SVG says currentColor (the red gear, turned).
 
-<img src="../images/cookbook/icons-icons-from-svg-text.png" alt="Icons from SVG text, on the data and as shapes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-from-svg-text.png" alt="Icons from SVG text, on the data and as shapes">
 
-<sub>[PNG](../images/cookbook/icons-icons-from-svg-text.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsFromSvgText`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-from-svg-text.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsFromSvgText`</sub>
 
 ```cs
 const string pin = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
@@ -132,9 +132,9 @@ shapes.Select(gear);
 
 Icons exported by Illustrator, Figma or Inkscape put their colors in a <style> sheet and give the shapes classes (class=\"cls-1\"). IconSource.FromSvg reads those sheets: rules for tags, .classes and #ids, compound selectors (path.a.b), descendant and child selectors (g .a, g > .a), comma lists, !important and @media blocks (as on a screen in light colors). A rule wins over a fill attribute by its specificity and loses to a style attribute, as in a browser; display: none and visibility: hidden hide a shape. Here a badge drawn only with classes, on three buttons.
 
-<img src="../images/cookbook/icons-svg-style-sheets.png" alt="SVG icons with a style sheet">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-style-sheets.png" alt="SVG icons with a style sheet">
 
-<sub>[PNG](../images/cookbook/icons-svg-style-sheets.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgStyleSheets`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-style-sheets.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgStyleSheets`</sub>
 
 ```cs
 const string badge = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
@@ -159,9 +159,9 @@ figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSiz
 
 SvgIcon.WithColor gives a copy of an icon with one of its colors replaced, however the SVG spells it, in fills, strokes, gradients and style sheets; WithStyle gives a copy with CSS rules of yours added, to restyle, recolor or hide parts by tag, .class or #id. The icon itself does not change, and SvgIcon.Svg of the copy is its SVG text, ready to be saved. Pick a color: the first button's icon takes it.
 
-<img src="../images/cookbook/icons-recolor-svg-icons.png" alt="An SVG icon in other colors (WithColor, WithStyle)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-recolor-svg-icons.png" alt="An SVG icon in other colors (WithColor, WithStyle)">
 
-<sub>[PNG](../images/cookbook/icons-recolor-svg-icons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.RecolorSvgIcons`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-recolor-svg-icons.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.RecolorSvgIcons`</sub>
 
 ```cs
 const string folder = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
@@ -196,9 +196,9 @@ apply();
 
 IconSource.WithOverlay draws an icon over another, as a badge: a plus for New, a warning, a check. Any icons go together (SVG, images, code), at the corner or side and the size you say, and the result is an icon as any other: for buttons, ribbons, menus and shapes, turning gray when disabled. The combo box and the slider change the badge of the first button.
 
-<img src="../images/cookbook/icons-icon-badges.png" alt="A badge on an icon (WithOverlay)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icon-badges.png" alt="A badge on an icon (WithOverlay)">
 
-<sub>[PNG](../images/cookbook/icons-icon-badges.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconBadges`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icon-badges.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconBadges`</sub>
 
 ```cs
 IconSource folder = Asset("icon-folder.svg"), save = Asset("icon-save.svg"), gear = Asset("icon-gear.svg");
@@ -226,9 +226,9 @@ size.ValueChanged += (sender, e) => apply();
 
 The icons of designers and of icon sets use more than plain colors. IconSource.FromSvg draws linear and radial gradients (fill=\"url(#id)\", in the shape's box or in user space, with gradientTransform, spreadMethod, stop-opacity, and stops taken from another gradient through href), a color after url(...) for when the reference is missing, use of shapes and of symbols (fitted into the use's width and height), clip-path, stroke-dasharray, embedded images (data: URLs), nested svg elements, and every CSS color: #rgb, #rrggbbaa, rgb() and hsl() with percentages, and the names. Here one such icon, on buttons and large.
 
-<img src="../images/cookbook/icons-svg-gradients.png" alt="SVG icons with gradients, symbols and clip paths">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-gradients.png" alt="SVG icons with gradients, symbols and clip paths">
 
-<sub>[PNG](../images/cookbook/icons-svg-gradients.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgGradients`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-gradients.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgGradients`</sub>
 
 ```cs
 const string badge = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 64 64'>"
@@ -264,9 +264,9 @@ figure.Add(new Button(icon, "Large") { IconPlacement = IconPlacement.Top, IconSi
 
 Beyond icons, IconSource.FromSvg draws what diagrams and illustrations use: text and tspan (font family, size, weight, style, text-anchor, x, y, dx, dy), markers at the vertices of lines and paths (arrow heads turned with orient=\"auto\"), pattern fills, masks (luminance and mask-type: alpha), the opacity of a group as one layer, and filters: feGaussianBlur, feOffset, feDropShadow, feFlood, feMerge, feComposite, feBlend and feColorMatrix. Here a small diagram drawn from one SVG text.
 
-<img src="../images/cookbook/icons-svg-drawings.png" alt="SVG drawings with text, markers, patterns, masks and filters">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-drawings.png" alt="SVG drawings with text, markers, patterns, masks and filters">
 
-<sub>[PNG](../images/cookbook/icons-svg-drawings.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgDrawings`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-svg-drawings.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.SvgDrawings`</sub>
 
 ```cs
 const string diagram = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'>"
@@ -301,9 +301,9 @@ figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() 
 
 IconSource.Stretch says how an icon fills the room a control gives it, as Avalonia's Stretch: Uniform (the default) scales it to fit, keeping its proportions; None draws an image at its own size, as Avalonia: its pixels in the figure's units, so a pixel of the PNG on a pixel of the screen at 100 %, sharp, centered and cut at the room; Fill stretches it; UniformToFill covers the room and is cut. Here a 16 × 16 pixel image on buttons of 40 units: scaled (blurred), at its own size, stretched and covering. Set IconSize to the image's size for the control to make room for exactly that.
 
-<img src="../images/cookbook/icons-icon-stretch.png" alt="PNG icons at their own size (Stretch)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icon-stretch.png" alt="PNG icons at their own size (Stretch)">
 
-<sub>[PNG](../images/cookbook/icons-icon-stretch.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconStretch`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icon-stretch.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconStretch`</sub>
 
 ```cs
 // a 16 × 16 pixel picture: a little house
@@ -336,9 +336,9 @@ axes.Plot.Add.Signal(SampleData.Sin(100));
 
 ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.
 
-<img src="../images/cookbook/icons-icons-in-toolbar-and-menus.png" alt="Icons in a toolbar and in menus">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-in-toolbar-and-menus.png" alt="Icons in a toolbar and in menus">
 
-<sub>[PNG](../images/cookbook/icons-icons-in-toolbar-and-menus.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsInToolbarAndMenus`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/icons-icons-in-toolbar-and-menus.png) · source: [`Icons.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Icons.cs) → `IconsPage.IconsInToolbarAndMenus`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

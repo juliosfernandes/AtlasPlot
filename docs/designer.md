@@ -6,13 +6,13 @@
 It is built with the solution (`src/AtlasPlot.Designer`), and it is itself made of AtlasPlot's controls. To write views by
 hand or with an AI agent that the designer can open, follow [Writing code the designer can open](writing-designer-code.md).
 
-![The designer on the view of the example](images/designer/designer-page.png)
+![The designer on the view of the example](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-page.png)
 
 The view of these pictures is `SettingsView`, of the example [`AtlasPlot.Examples.Designer`](../src/examples/AtlasPlot.Examples.Designer):
 its two files below were written by the designer (with the bodies of the handlers written by hand). The program of the
 example shows `MainView`, a second view holding this one ([below](#a-view-in-another-view)):
 
-![The view at run time](images/designer/designer-running.png)
+![The view at run time](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-running.png)
 
 ## Where a view goes
 
@@ -248,7 +248,7 @@ builds; when the designer file of a view shown in this one changes, the page is 
 The tab **Project**, beside the toolbox, shows the project as Visual Studio's Solution Explorer does: its folders and
 files, a designer file under its view. **Home > Open a project** shows it before any view is open.
 
-![The tree of the project](images/designer/designer-project.png)
+![The tree of the project](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-project.png)
 
 - A double click on a view opens it.
 - **New view** makes a view in the folder selected (or the folder of the file selected): its two files, in the namespace
@@ -278,11 +278,11 @@ The tree is read again when the `.csproj` changes on disk.
 A drop on a grid goes into the cell under the mouse; on a stack, between the two children it falls between (a line shows
 where). The controls of the view are never clicked themselves: the page only selects and moves them.
 
-![The view itself selected: its padding, background and border](images/designer/designer-view.png)
+![The view itself selected: its padding, background and border](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-view.png)
 
-![The events of the selected control](images/designer/designer-events.png)
+![The events of the selected control](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-events.png)
 
-![The code of the designer file, as it will be saved](images/designer/designer-code.png)
+![The code of the designer file, as it will be saved](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-code.png)
 
 Shortcuts (decided by `DesignerView.HandleShortcut`, which the window only gives the keys to): Ctrl+N, Ctrl+O, Ctrl+S,
 Ctrl+Z and Ctrl+Y (every change can be undone, a rename in the code-behind too; back to the file as saved, the view is
@@ -307,7 +307,7 @@ there when the view grows, and one held by both edges of a direction stretches b
 - under its name in the inspector, a check for each edge says whether it is held by it, with the distance in pixels:
   checked, it is held where it is now; unchecked, it is let go from that edge.
 
-![A canvas: the note held by the right and bottom edges](images/designer/designer-canvas.png)
+![A canvas: the note held by the right and bottom edges](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-canvas.png)
 
 ## Fast editing on the page
 
@@ -524,7 +524,7 @@ of texts, or an `Items.Add(new ListBoxItem("..."))` each for the rows of a `List
 `SelectedIndex`. Items written with more than a text (an icon, a tag, made by a method) are said to be written again as
 texts alone before anything changes.
 
-![The items of a ComboBox](images/designer/designer-items.png)
+![The items of a ComboBox](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-items.png)
 
 The `RowDefinitions` and `ColumnDefinitions` of a grid are typed as text (`Auto,120,*`) or edited one by one with the
 button **...**: each row or column is Auto, a size in pixels, or a share of what is left (`*`, `2*`).
@@ -533,7 +533,7 @@ button **...**: each row or column is Auto, a size in pixels, or a share of what
 
 The button of an `Icon` property in the inspector opens the images of the project:
 
-![The images of the project for an icon](images/designer/designer-icons.png)
+![The images of the project for an icon](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-icons.png)
 
 - files embedded as resources: `IconSource.FromResource(typeof(SettingsView).Assembly, "AtlasPlot.Examples.Designer.Icons.save.svg")`;
 - image files of the project not embedded yet: the designer embeds them (Build Action = Embedded Resource) and writes
@@ -558,7 +558,7 @@ way. What `SettingsView` sets on itself (`this.Padding`, `this.Width`) comes fro
 file and set when the program runs, but not shown on the page. It is a node with no children in the outline: what is
 inside it is edited in its own file.
 
-![MainView in the designer, holding SettingsView](images/designer/designer-nested.png)
+![MainView in the designer, holding SettingsView](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-nested.png)
 
 In the designer file of `MainView`, `SettingsView` is a field like the others:
 
@@ -732,7 +732,7 @@ like yours: `DesignerView.cs` and `DesignerView.Designer.cs` in `src/AtlasPlot.D
 designer, its own window, ribbon included, is drawn from its designer file; the code-behind keeps what a designer file
 does not say: the page, made with the session, the controls in the ribbon, the recent files, and the colors of the theme.
 
-![The designer open on its own window](images/designer/designer-itself.png)
+![The designer open on its own window](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-itself.png)
 
 ## The designer in another window
 
@@ -778,7 +778,7 @@ and those of `AtlasPlot.Design`, in the core library:
 | `[DesignerCaption]` | the text that takes the name of a control dropped (`statusBadge1`) |
 | `[DesignerEditor(DesignerEditorKind.MultilineText)]` | an editor of several lines, of a file path (`FilePath`, with a `Filter`) or of C# code (`Code`) |
 
-![StatusBadge in the toolbox and the inspector, as its attributes say](images/designer/designer-attributes.png)
+![StatusBadge in the toolbox and the inspector, as its attributes say](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/designer/designer-attributes.png)
 
 The example's `StatusBadge` uses them:
 

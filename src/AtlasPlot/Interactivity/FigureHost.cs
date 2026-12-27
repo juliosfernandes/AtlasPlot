@@ -656,7 +656,7 @@ namespace AtlasPlot.Interactivity
             e.Items.AddRange(MenuItems);
             PlayerOverlay overlay = Player;
             if (overlay != null && ExportRequested != null)
-                e.Items.Add(new MenuItem("Export animation…", () => ExportRequested(this, overlay)));
+                e.Items.Add(new MenuItem(Localization.Get("Export animation…"), () => ExportRequested(this, overlay)));
             pendingMenu = e;
         }
 

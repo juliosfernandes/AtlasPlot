@@ -18,9 +18,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 HandleRectangle (an example plottable in the cookbook) puts the part under the mouse in the hit's Tag: a corner or the body. Dragging a corner resizes the rectangle, dragging the body moves it, and the part under the mouse is highlighted.
 
-<img src="../images/cookbook/hit-tests-plottable-parts.png" alt="Drag the parts of a plottable">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-plottable-parts.png" alt="Drag the parts of a plottable">
 
-<sub>[PNG](../images/cookbook/hit-tests-plottable-parts.png) · [SVG](../images/cookbook/hit-tests-plottable-parts.svg) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.PlottableParts`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-plottable-parts.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-plottable-parts.svg) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.PlottableParts`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -39,9 +39,9 @@ Simulate.Move(input, axes.GetPixel(box.Left, box.Bottom));             // light 
 
 The context menu event carries the hit: here a right click on a point adds an item that deletes that point. The title lists the menu a control would show.
 
-<img src="../images/cookbook/hit-tests-context-menu-for-item.png" alt="A context menu for the item under the mouse">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-context-menu-for-item.png" alt="A context menu for the item under the mouse">
 
-<sub>[PNG](../images/cookbook/hit-tests-context-menu-for-item.png) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.ContextMenuForItem`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-context-menu-for-item.png) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.ContextMenuForItem`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -64,9 +64,9 @@ Simulate.RightClick(input, axes.GetPixel(points.Xs[4], points.Ys[4]));
 
 e.Hit is filled in before ActionStarting, so a handler sees what the click is about to select: the same HitTestResult in a 2D and a 3D axes.
 
-<img src="../images/cookbook/hit-tests-click-hit.png" alt="What a click hit, in 2D and 3D">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-click-hit.png" alt="What a click hit, in 2D and 3D">
 
-<sub>[PNG](../images/cookbook/hit-tests-click-hit.png) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.ClickHit`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/hit-tests-click-hit.png) · source: [`HitTests.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/HitTests.cs) → `HitTests.ClickHit`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);

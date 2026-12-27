@@ -39,6 +39,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Primitives/` | `AtlasPlot` | `Coordinates3D`, `Vector3d`, `AxisLimits3D`, `ViewPreset`, and extension methods for ScottPlot's primitives |
 | `Palettes/` | `AtlasPlot` | `AtlasPalette`, the default colors of new series |
 | `Interfaces/` | `AtlasPlot` | `IColormap`, `IPalette` |
+| `Localization/` | `AtlasPlot` | the texts of the library in other languages (the English ones are in the code) |
 | `Expressions/`, `Triangulation/` | `AtlasPlot.Expressions`, `AtlasPlot.Triangulation` | the expression parser, Delaunay triangulation |
 | `Skia/` | `AtlasPlot.Skia` | the Skia renderer (`SkiaBackend`); `figure.SavePng/SaveJpeg/SaveSvg/SavePdf` (`FigureExport`, namespace `AtlasPlot`); `Skia/Plot3D` paints 3D scenes |
 | `Plot3D/` | `AtlasPlot.Plot3D…` | the 3D engine behind `Axes3D`: plot, camera, plottables, scene rendering |

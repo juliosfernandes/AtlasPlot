@@ -8,6 +8,8 @@ Recipes on this page:
 
 - [A scroll panel](#containers-scroll-panel-recipe)
 - [Group boxes and expanders](#containers-expanders)
+- [Tabs](#containers-tabs)
+- [Tabs along the other edges](#containers-tab-placements)
 - [Floating windows](#containers-floating-windows)
 - [A dialog](#containers-dialog-recipe)
 - [Dropdowns in a dialog](#containers-dropdowns-in-dialog)
@@ -23,9 +25,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ScrollViewer stacks controls, each as wide as the panel and as high as it wants (or as given), and scrolls them when they do not fit: the wheel, a drag on the panel (a finger) or its scroll bar. Here a side panel anchored to the right, scrolled down a little.
 
-<img src="../images/cookbook/containers-scroll-panel-recipe.png" alt="A scroll panel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-scroll-panel-recipe.png" alt="A scroll panel">
 
-<sub>[PNG](../images/cookbook/containers-scroll-panel-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ScrollPanelRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-scroll-panel-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ScrollPanelRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -59,9 +61,9 @@ input.Process(new MouseWheelDown(over));   // scrolled down a little
 
 GroupBox is a card with a title over the controls it stacks. Expander folds its controls away: a click on its header opens or closes it; expanders with the same Group form an accordion (opening one closes the others). Placed by their desired size (here in a ScrollViewer, or an anchor without a height) they shrink to their header when closed.
 
-<img src="../images/cookbook/containers-expanders.png" alt="Group boxes and expanders">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-expanders.png" alt="Group boxes and expanders">
 
-<sub>[PNG](../images/cookbook/containers-expanders.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.Expanders`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-expanders.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.Expanders`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -86,15 +88,67 @@ axesBox.Add(new SegmentedControl("Linear", "Log"));
 foreach (GroupBox box in new GroupBox[] { info, line, markers, axesBox }) box.Style.ShadowColor = ScottPlot.Colors.Transparent;
 ```
 
+<a id="containers-tabs"></a>
+
+## Tabs
+
+TabControl shows one of its pages at a time, chosen by its tabs: a click, or the arrow keys while it has the keyboard. A TabItem is a page and its tab: a Header, an Icon, and what is on the page, one Content that fills it (here an axes) or several controls stacked. SelectionChanged tells which page is shown.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-tabs.png" alt="Tabs">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-tabs.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.Tabs`</sub>
+
+```cs
+var plot = new Axes2D();
+plot.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+
+var settings = new TabItem("Settings");
+settings.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => plot.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+settings.Add(new Slider("Width", 0.5, 6, 1.5));
+
+var tabs = new TabControl(new TabItem("Signal", plot), settings, new TabItem("Spectrum") { IsEnabled = false });
+tabs.SelectionChanged += (sender, e) => Console.WriteLine("page " + tabs.SelectedIndex);
+figure.Content = tabs;
+```
+
+<a id="containers-tab-placements"></a>
+
+## Tabs along the other edges
+
+TabStripPlacement puts the tabs of a TabControl along the bottom, or in a column at the left or the right. UnderlinesTab marks the chosen one with a line instead of a box. Tabs that do not fit scroll: with the wheel, or the two arrows at their end.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-tab-placements.png" alt="Tabs along the other edges">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-tab-placements.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.TabPlacements`</sub>
+
+```cs
+var left = new TabControl { TabStripPlacement = Dock.Left };
+foreach (string name in new[] { "General", "Axes", "Legend", "Export" })
+    left.Items.Add(new TabItem(name, new TextBlock(name + " settings") { Margin = new Thickness(12) }));
+
+var many = new TabControl { UnderlinesTab = true };
+for (int run = 1; run <= 12; run++) many.Items.Add(new TabItem("Run " + run, new TextBlock("Results of run " + run) { Margin = new Thickness(12) }));
+many.SelectedIndex = 5;   // the tabs scroll to it
+
+var bottom = new TabControl(new TabItem("Table"), new TabItem("Chart")) { TabStripPlacement = Dock.Bottom, SelectedIndex = 1 };
+
+var grid = new Grid { RowDefinitions = new RowDefinitions("*,*"), ColumnDefinitions = new ColumnDefinitions("*,*"), RowSpacing = 16, ColumnSpacing = 16, Margin = new Thickness(16) };
+Grid.SetColumn(bottom, 1);
+Grid.SetRow(many, 1);
+Grid.SetColumnSpan(many, 2);
+grid.Children.AddRange(new FigureElement[] { left, bottom, many });
+figure.Content = grid;
+```
+
 <a id="containers-floating-windows"></a>
 
 ## Floating windows
 
 FloatingWindow is a window drawn in the figure: its title bar drags it (it stays inside the figure), its buttons collapse it to the title bar and close it, and a press brings it in front. Its controls scroll when they do not fit. Add it with figure.Add(window). Here a tool palette was dragged to the right, and a second window is collapsed.
 
-<img src="../images/cookbook/containers-floating-windows.png" alt="Floating windows">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-floating-windows.png" alt="Floating windows">
 
-<sub>[PNG](../images/cookbook/containers-floating-windows.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.FloatingWindows`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-floating-windows.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.FloatingWindows`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -127,9 +181,9 @@ input.Process(new LeftMouseUp(new Pixel(title.X + 380, title.Y + 40)));
 
 Dialog.Show(figure, title, message, buttons) shows a modal dialog: the figure dims and takes no input; Enter presses the first button (the default), Escape closes it with no result; Closed and Result tell which. Controls added to it go between the message and the buttons. The mouse is over Save.
 
-<img src="../images/cookbook/containers-dialog-recipe.png" alt="A dialog">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-dialog-recipe.png" alt="A dialog">
 
-<sub>[PNG](../images/cookbook/containers-dialog-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DialogRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-dialog-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DialogRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -152,9 +206,9 @@ Simulate.Move(input, new Pixel(r.Right - 12 - 40, r.Bottom - 12 - 16));   // ove
 
 The lists and panels that controls open (a search box's suggestions, a combo box's or a menu button's menu, the calendar of a date picker, the panel of a color picker) are drawn above the control that opened them, so they work in a dialog too, over its dimmed backdrop. Here \"te\" was typed in the search box.
 
-<img src="../images/cookbook/containers-dropdowns-in-dialog.png" alt="Dropdowns in a dialog">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-dropdowns-in-dialog.png" alt="Dropdowns in a dialog">
 
-<sub>[PNG](../images/cookbook/containers-dropdowns-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DropdownsInDialog`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-dropdowns-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.DropdownsInDialog`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -178,9 +232,9 @@ input.Process(new TextInput("e"));
 
 A 2D or 3D axes is an element like a button: Add it to a dialog, a panel, a group box or a window (240 pixels high unless given a height, AxesHeight). It pans, zooms and turns with the mouse there as anywhere, above the dialog's backdrop, and what it holds (a view cube, its shapes) goes with it, even when added before the dialog is shown. Here the wheel zoomed the 2D axes.
 
-<img src="../images/cookbook/containers-axes-in-dialog.png" alt="Axes in a dialog">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-axes-in-dialog.png" alt="Axes in a dialog">
 
-<sub>[PNG](../images/cookbook/containers-axes-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInDialog`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-axes-in-dialog.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInDialog`</sub>
 
 ```cs
 Axes2D back = figure.AddAxes2D();
@@ -208,9 +262,9 @@ input.Process(new MouseWheelUp(center));
 
 Axes in a scroll panel scroll with it and are cut at its edges, with everything they hold, 3D included; in a collapsed expander they are hidden. The wheel over an axes zooms it; elsewhere in the panel it scrolls. Here the panel was scrolled down a little.
 
-<img src="../images/cookbook/containers-axes-in-scroll-panel.png" alt="Axes in a scroll panel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-axes-in-scroll-panel.png" alt="Axes in a scroll panel">
 
-<sub>[PNG](../images/cookbook/containers-axes-in-scroll-panel.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInScrollPanel`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-axes-in-scroll-panel.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.AxesInScrollPanel`</sub>
 
 ```cs
 Axes2D main = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -240,9 +294,9 @@ panel.ScrollOffset = 120;
 
 figure.Toasts().Show(message, kind, seconds, actionText, action) shows a notification in a corner: the icon and color of its kind (Info, Success, Warning, Error), a close button, and an action such as Undo. Toasts fade in and go away after their time; the mouse over them pauses it. Position and ToastStyle (Light, Dark, Frosted) change where and how.
 
-<img src="../images/cookbook/containers-toasts-recipe.png" alt="Toasts">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-toasts-recipe.png" alt="Toasts">
 
-<sub>[PNG](../images/cookbook/containers-toasts-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ToastsRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/containers-toasts-recipe.png) · source: [`Containers.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Containers.cs) → `Containers.ToastsRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

@@ -19,9 +19,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 plot.Add.Function samples z = f(x, y) on a regular grid and colors it by height.
 
-<img src="../images/cookbook/3d-quickstart-surface-from-function.png" alt="Surface from a function">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-surface-from-function.png" alt="Surface from a function">
 
-<sub>[PNG](../images/cookbook/3d-quickstart-surface-from-function.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.SurfaceFromFunction`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-surface-from-function.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.SurfaceFromFunction`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -34,9 +34,9 @@ plot.Add.Function(SampleData.Sinc, -10, 10, -10, 10, 60, 60);
 
 plot.Add.ScatterLine connects the points in the given order.
 
-<img src="../images/cookbook/3d-quickstart-line.png" alt="3D line">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-line.png" alt="3D line">
 
-<sub>[PNG](../images/cookbook/3d-quickstart-line.png) · [SVG](../images/cookbook/3d-quickstart-line.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.Line`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-line.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-line.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.Line`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -61,9 +61,9 @@ helix.LineWidth = 2;
 
 plot.Add.ScatterPoints draws markers only; their size is in screen pixels.
 
-<img src="../images/cookbook/3d-quickstart-point-cloud.png" alt="Point cloud">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-point-cloud.png" alt="Point cloud">
 
-<sub>[PNG](../images/cookbook/3d-quickstart-point-cloud.png) · [SVG](../images/cookbook/3d-quickstart-point-cloud.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.PointCloud`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-point-cloud.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-point-cloud.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.PointCloud`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -81,9 +81,9 @@ cloud.MarkerSize = 5;
 
 Each plot.Add.* call creates a plottable; the legend lists those with a LegendText.
 
-<img src="../images/cookbook/3d-quickstart-combined.png" alt="Several plottables, labels and a legend">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-combined.png" alt="Several plottables, labels and a legend">
 
-<sub>[PNG](../images/cookbook/3d-quickstart-combined.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.Combined`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-quickstart-combined.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Quickstart.cs) → `Quickstart3D.Combined`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

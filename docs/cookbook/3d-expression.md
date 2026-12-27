@@ -24,9 +24,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 plot.Add.Expression('sinc(sqrt(x^2 + y^2))', -15, 15, -15, 15, 120): a central peak with decaying rings.
 
-<img src="../images/cookbook/3d-expression-sombrero.png" alt="Sombrero">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-sombrero.png" alt="Sombrero">
 
-<sub>[PNG](../images/cookbook/3d-expression-sombrero.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Sombrero`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-sombrero.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Sombrero`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -39,9 +39,9 @@ Show(plot, "Sombrero (water drop)", new Viridis());
 
 The sum of two radial sincs: constructive ridges and destructive valleys between the sources.
 
-<img src="../images/cookbook/3d-expression-interference.png" alt="Two-source interference">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-interference.png" alt="Two-source interference">
 
-<sub>[PNG](../images/cookbook/3d-expression-interference.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Interference`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-interference.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Interference`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -54,9 +54,9 @@ Show(plot, "Two-source interference", new Jet(), 40);
 
 atan2(y, x) gives the angle around the origin; the exponential fades the arms out toward the edges.
 
-<img src="../images/cookbook/3d-expression-spiral.png" alt="Three-armed spiral">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-spiral.png" alt="Three-armed spiral">
 
-<sub>[PNG](../images/cookbook/3d-expression-spiral.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Spiral`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-spiral.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Spiral`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -69,9 +69,9 @@ Show(plot, "Three-armed spiral", new Viridis(), 50);
 
 An optimization benchmark: a rippled plane with a deep funnel at the global minimum (0, 0).
 
-<img src="../images/cookbook/3d-expression-ackley.png" alt="Ackley function">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-ackley.png" alt="Ackley function">
 
-<sub>[PNG](../images/cookbook/3d-expression-ackley.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Ackley`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-ackley.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Ackley`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -84,9 +84,9 @@ Show(plot, "Ackley", new Jet());
 
 A parabolic bowl covered with a regular grid of local minima (an 'egg crate').
 
-<img src="../images/cookbook/3d-expression-rastrigin.png" alt="Rastrigin function">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-rastrigin.png" alt="Rastrigin function">
 
-<sub>[PNG](../images/cookbook/3d-expression-rastrigin.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Rastrigin`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-rastrigin.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Rastrigin`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -99,9 +99,9 @@ Show(plot, "Rastrigin", new Viridis(), 45);
 
 Four identical local minima; a clamped colormap range highlights the valleys.
 
-<img src="../images/cookbook/3d-expression-himmelblau.png" alt="Himmelblau function">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-himmelblau.png" alt="Himmelblau function">
 
-<sub>[PNG](../images/cookbook/3d-expression-himmelblau.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Himmelblau`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-himmelblau.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Himmelblau`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -115,9 +115,9 @@ surface.ColormapRange = new CoordinateRange(0, 200);
 
 x^3 - 3xy^2: three alternating rises and dips.
 
-<img src="../images/cookbook/3d-expression-monkey-saddle.png" alt="Monkey saddle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-monkey-saddle.png" alt="Monkey saddle">
 
-<sub>[PNG](../images/cookbook/3d-expression-monkey-saddle.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.MonkeySaddle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-monkey-saddle.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.MonkeySaddle`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -132,9 +132,9 @@ surface.EdgeLineStyle.Color = new Color(0, 0, 0, 60);
 
 cos(5θ)·sin(r)·e^(-0.1r²): five petals growing from the center.
 
-<img src="../images/cookbook/3d-expression-rose.png" alt="Polar rose">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-rose.png" alt="Polar rose">
 
-<sub>[PNG](../images/cookbook/3d-expression-rose.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Rose`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-rose.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Rose`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -147,9 +147,9 @@ Show(plot, "Polar rose", new Jet(), 45);
 
 abs creates creases along x = 0 and y = 0; diamond-shaped waves.
 
-<img src="../images/cookbook/3d-expression-dunes.png" alt="Dunes (creases with abs)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-dunes.png" alt="Dunes (creases with abs)">
 
-<sub>[PNG](../images/cookbook/3d-expression-dunes.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Dunes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-dunes.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Dunes`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
