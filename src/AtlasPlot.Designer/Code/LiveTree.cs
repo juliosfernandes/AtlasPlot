@@ -55,7 +55,7 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Makes every node's object, then sets their properties and puts them in their panels.</summary>
         public void Build()
         {
-            foreach (DesignNode n in doc.Nodes) Make(n);
+            foreach (DesignNode n in doc.CreationOrder()) Make(n);
             doc.View.Problems.Clear();
             doc.View.Live = new UserControl();
             foreach (DesignNode n in doc.Nodes) Apply(n);

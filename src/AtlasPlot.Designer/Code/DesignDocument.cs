@@ -264,6 +264,33 @@ namespace AtlasPlot.Designer.Code
         }
 
         /// <summary>A name for a new field of <paramref name="type"/>: button1, button2...</summary>
+        /// <summary>
+        /// The nodes in the order they are made: one made with another (<c>new ViewCube(this.axes3D1)</c>) after it, the
+        /// others as <see cref="Nodes"/> has them.
+        /// </summary>
+        public List<DesignNode> CreationOrder()
+        {
+            var result = new List<DesignNode>();
+            var done = new HashSet<DesignNode>();
+            var going = new HashSet<DesignNode>();
+            Action<DesignNode> visit = null;
+            visit = n =>
+            {
+                if (done.Contains(n) || going.Contains(n)) return;
+                going.Add(n);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(n.ConstructorArguments ?? "", @"\bthis\.(\w+)"))
+                {
+                    DesignNode first = Find(m.Groups[1].Value);
+                    if (first != null && first != n) visit(first);
+                }
+                going.Remove(n);
+                done.Add(n);
+                result.Add(n);
+            };
+            foreach (DesignNode n in Nodes.ToList()) visit(n);
+            return result;
+        }
+
         public string NewFieldName(string typeName)
         {
             string stem = typeName.Length == 0 ? "control" : char.ToLowerInvariant(typeName[0]) + typeName.Substring(1);

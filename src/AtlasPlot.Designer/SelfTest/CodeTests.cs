@@ -67,6 +67,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the descriptions of the properties from their comments", XmlDescriptions);
             Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
             Test("the rows of a tree typed", () => TreeRows(Path.Combine(root, "tree-rows")));
+            Test("controls made for an axes", () => LinkedToAxes(Path.Combine(root, "linked")));
             Test("several controls in a GroupBox", () => StackedChildren(Path.Combine(root, "stacked")));
             Test("the pages of a TabControl", () => TabPages(Path.Combine(root, "tab-pages")));
             Test("the views of the designer itself, open in the designer", OwnViews);
@@ -1716,6 +1717,70 @@ namespace Demo
             Check(s.Last.Node(two.Field) != null && s.Last.Node(two.Field).Shown && s.Last.Node("one").Shown && s.Last.Node(two.Field).Top >= s.Last.Node("one").Bottom - 1, "one under the other");
             s.Undo();
             Check(DesignerFile.Write(s.Doc).Contains("this.box.Content = this.one;"), "one again: its Content, which fills it");
+        }
+
+        private void LinkedToAxes(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "PlotsView.Designer.cs");
+            File.WriteAllText(file, @"using AtlasPlot;
+using AtlasPlot.Controls;
+
+namespace Demo
+{
+    partial class PlotsView
+    {
+        private Grid root;
+        private StackPanel side;
+        private Axes2D curves;
+        private Axes3D surface;
+
+        private void InitializeComponent()
+        {
+            this.root = new Grid();
+            this.side = new StackPanel();
+            this.curves = new Axes2D();
+            this.surface = new Axes3D();
+
+            // root
+            this.root.Children.Add(this.side);
+            this.root.Children.Add(this.curves);
+            this.root.Children.Add(this.surface);
+
+            // PlotsView
+            this.Content = this.root;
+        }
+    }
+}");
+            Check(DesignTypes.AxesOf(typeof(AtlasPlot.Controls.ViewCube)) == typeof(Axes3D) && DesignTypes.AxesOf(typeof(AtlasPlot.Controls.LegendView)) == typeof(Axes) && DesignTypes.AxesOf(typeof(AtlasPlot.Controls.Button)) == null, "made for an axes: its type, from its constructor");
+            Check(DesignTypes.Toolbox(new[] { typeof(FigureElement).Assembly }).Contains(typeof(AtlasPlot.Controls.ViewCube)), "the toolbox has them");
+            var s = new DesignSession();
+            s.Open(file);
+            s.Doc.Find("side").Slot = "Children";   // as the preview says (it may not run here)
+            Check(s.AxesFor("AtlasPlot.Axes3D").Select(n => n.Field).SequenceEqual(new[] { "surface" }) && s.AxesFor("AtlasPlot.Axes").Count == 2, "the axes a control can go with");
+            DesignNode cube = s.Insert(typeof(AtlasPlot.Controls.ViewCube), s.Doc.Find("side"));
+            Check(cube.ConstructorArguments == "this.surface" && s.LinkedAxes(cube) == s.Doc.Find("surface") && s.LinkedType(cube) == "AtlasPlot.Axes3D", "a ViewCube goes with the only Axes3D: " + cube.ConstructorArguments);
+            string written = DesignerFile.Write(s.Doc);
+            Check(written.Contains("this." + cube.Field + " = new ViewCube(this.surface);") && written.IndexOf("this.surface = new", StringComparison.Ordinal) < written.IndexOf("this." + cube.Field + " = new", StringComparison.Ordinal), "made after its axes, though before it in the tree: " + written);
+            s.Selected = s.Doc.Find("curves");
+            DesignNode legend = s.Insert(typeof(AtlasPlot.Controls.LegendView), s.Doc.Find("side"));
+            Check(legend.ConstructorArguments == "this.curves", "a legend goes with the axes selected: " + legend.ConstructorArguments);
+            s.LinkTo(legend, s.Doc.Find("surface"));
+            Check(s.Doc.Find(legend.Field).ConstructorArguments == "this.surface", "another chosen");
+            s.Undo();
+            Check(s.Doc.Find(legend.Field).ConstructorArguments == "this.curves", "and undone");
+            s.Rename(s.Doc.Find("surface"), "landscape");
+            Check(s.Doc.Find(cube.Field).ConstructorArguments == "this.landscape", "the axes renamed: the ViewCube follows it");
+            s.Delete(new[] { s.Doc.Find("landscape") });
+            Check(s.FindProblems().Any(pr => pr.Field == cube.Field && pr.Text.Contains("not in the view")), "its axes gone: a problem says so");
+            s.Undo();
+            bool refused = false;
+            var other = new DesignSession();
+            other.Open(file);
+            other.Doc.Find("side").Slot = "Children";
+            other.Delete(new[] { other.Doc.Find("surface") });
+            try { other.Insert(typeof(AtlasPlot.Controls.ViewCube), other.Doc.Find("side")); } catch (InvalidOperationException e) { refused = e.Message.Contains("Axes3D"); }
+            Check(refused, "no Axes3D: a ViewCube is not made, and the message says what to put first");
         }
 
         private void TreeRows(string folder)

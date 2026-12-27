@@ -865,10 +865,12 @@ namespace AtlasPlot.Designer.Ui
         }
 
         /// <summary>Puts an entry of the toolbox where a drop goes: a control made there, or a group of controls saved, pasted there.</summary>
-        public void Place(ToolboxEntry entry, DropTarget where)
+        public void Place(ToolboxEntry entry, DropTarget where, Pixel? at = null)
         {
-            if (entry.Snippet != null) session.Paste(entry.Snippet, where.Parent, where.Index);
-            else session.Insert(entry, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop, null, where.Dock);
+            if (entry.Snippet != null) { session.Paste(entry.Snippet, where.Parent, where.Index); return; }
+            // made for an axes: the one it was dropped on (or beside), else the one selected
+            string arguments = entry.LinkedTo != null ? session.LinkArguments(entry, (at.HasValue ? NodeAt(at.Value) : null) ?? session.Selected) : null;
+            session.Insert(entry, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop, null, where.Dock, arguments);
         }
 
         // a message for the status bar
@@ -1008,7 +1010,7 @@ namespace AtlasPlot.Designer.Ui
                     DropTarget where = owner.DropAt(p, null, tool.Kind);
                     if (where == null) { owner.Report(owner.WhyNot(tool.Name, p)); return; }
                     drop = null;
-                    owner.Run(() => owner.Place(tool, where));
+                    owner.Run(() => owner.Place(tool, where, p));
                     if ((e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Control) == 0) owner.ArmedTool = null;
                     return;
                 }
@@ -1368,7 +1370,7 @@ namespace AtlasPlot.Designer.Ui
                     List<ToolboxEntry> types = ToolTypes(e.Data);
                     if (types.Count > 0)
                     {
-                        foreach (ToolboxEntry t in types) owner.Place(t, target);
+                        foreach (ToolboxEntry t in types) owner.Place(t, target, e.GetPosition(null));
                         owner.ArmedTool = null;
                         e.DragEffects = DragDropEffects.Copy;
                         return;

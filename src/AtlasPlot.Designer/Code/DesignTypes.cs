@@ -148,7 +148,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (Type t in TypeResolver.TypesOf(a))
                 {
                     if (!t.IsPublic || t.IsAbstract || t.IsGenericTypeDefinition || !typeof(FigureElement).IsAssignableFrom(t)) continue;
-                    if (!CodeEvaluator.CanCreate(t) || (exclude != null && exclude(t))) continue;
+                    if ((!CodeEvaluator.CanCreate(t) && AxesOf(t) == null) || (exclude != null && exclude(t))) continue;
                     var item = (System.ComponentModel.ToolboxItemAttribute)Attribute.GetCustomAttribute(t, typeof(System.ComponentModel.ToolboxItemAttribute), true);
                     if (item != null && string.IsNullOrEmpty(item.ToolboxItemTypeName)) continue;   // [ToolboxItem(false)]
                     if (t.Assembly == typeof(FigureElement).Assembly && !IsOffered(t)) continue;
@@ -161,7 +161,7 @@ namespace AtlasPlot.Designer.Code
         private static readonly HashSet<string> NotOffered = new HashSet<string>
         {
             "UserControl", "FigureInspector", "ContextMenu", "Dialog", "FloatingWindow", "Toasts", "Tooltips", "HoverPanel",
-            "ViewCube", "LegendView", "OverviewNavigator", "NavigationPad", "Thumb",
+            "OverviewNavigator", "Thumb",
         };
 
         // of AtlasPlot: the controls and panels, and the axes
@@ -181,6 +181,22 @@ namespace AtlasPlot.Designer.Code
             if (SlotOf(t) != null || t == typeof(GridSplitter)) return "Layout";
             if ((t.Namespace ?? "") == "AtlasPlot") return "Plots";
             return "Controls";
+        }
+
+        /// <summary>
+        /// The type of axes a control is made for, when its constructor takes one first and nothing else it needs (a ViewCube
+        /// takes an Axes3D, a LegendView any Axes): it is made as <c>new ViewCube(this.axes3D1)</c>. Null for any other.
+        /// </summary>
+        public static Type AxesOf(Type t)
+        {
+            if (t == null || t.IsAbstract) return null;
+            foreach (ConstructorInfo c in t.GetConstructors())
+            {
+                ParameterInfo[] ps = c.GetParameters();
+                if (ps.Length >= 1 && typeof(Axes).IsAssignableFrom(ps[0].ParameterType)
+                    && ps.Skip(1).All(p => p.IsOptional || p.IsDefined(typeof(ParamArrayAttribute), false))) return ps[0].ParameterType;
+            }
+            return null;
         }
 
         /// <summary>The group of a type in the toolbox: its [ToolboxGroup], else as <see cref="GroupOf"/>.</summary>

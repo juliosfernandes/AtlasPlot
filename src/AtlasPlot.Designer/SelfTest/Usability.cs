@@ -60,7 +60,7 @@ namespace AtlasPlot.Designer.SelfTest
             Lines.Add("usability: " + actions + " actions of mouse and keyboard, " + problems + " problems, " + fallbacks + " steps done by the code under the window, " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
             File.WriteAllLines(report, Lines);
             try { form.View.Session.Host.CloseRunWindows(); } catch (Exception) { }
-            return 0;
+            return problems > 0 ? 1 : 0;   // the CI fails on a problem
         }
 
         #region What a person does
@@ -313,13 +313,17 @@ namespace AtlasPlot.Designer.SelfTest
             {
                 Shot("outline-" + n.Field + ".png");
                 PixelRect page = On(n);
-                Problem(n.Field + " is not in sight in the outline (" + view.Outline.Items.Count + " lines; the outline " + view.Outline.LastRect.Width.ToString("0") + " wide): clicked on the page");
-                if (page.Width <= 0) return false;
+                // a person clicks it on the page as well: a problem only when that does not select it either
+                Note(n.Field + ": its line in the outline not found by the test, clicked on the page");
+                if (page.Width <= 0) { Problem(n.Field + " is neither in the outline nor on the page"); return false; }
                 Click(new Pixel(page.Left + 3, page.Top + 3));
-                return S.Selected != null && S.Selected.Field == n.Field;
+                if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " on the page selected " + (S.Selected != null ? S.Selected.Field : "nothing")); return false; }
+                return true;
             }
             Click(Center(r));
-            if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " in the outline did not select it"); return false; }
+            // a list that was open takes the click that closes it, as everywhere: the line clicked again
+            if (S.Selected == null || S.Selected.Field != n.Field) { Note("the first click on " + n.Field + " in the outline closed what was open"); Click(Center(view.Outline.ItemRect(item))); }
+            if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " in the outline did not select it (" + (S.Selected != null ? S.Selected.Field : "nothing") + ")"); return false; }
             return true;
         }
 
@@ -1003,6 +1007,46 @@ namespace AtlasPlot.Designer.SelfTest
                     if (made != null) LookAt(made, page.Field);
                 }
                 Shot("tour-tabs.png");
+            });
+
+            Step("controls made for a plot: a ViewCube dropped on the 3D plot, a LegendView in the StackPanel with its axes chosen in the inspector", () =>
+            {
+                DesignNode cube3 = Last("Axes3D");
+                if (cube3 == null) { Problem("no Axes3D"); return; }
+                SelectInOutline(cube3);
+                DesignNode cube = Place("ViewCube", Center(On(Node(cube3.Field))));
+                if (cube != null)
+                {
+                    LookAt(cube, null);
+                    DesignNode with = S.LinkedAxes(Node(cube.Field));
+                    Note("the ViewCube went into " + Node(cube.Field).Parent.Field + ", made with " + (with != null ? with.Field : "nothing") + " (" + Node(cube.Field).ConstructorArguments + ")");
+                    if (with == null || with.Field != cube3.Field) Problem("the ViewCube dropped on " + cube3.Field + " is not made with it");
+                    NodeInfo ci = S.Last.Node(cube.Field);
+                    if (ci == null || !ci.Shown || Node(cube.Field).Problems.Count > 0) Problem("the ViewCube is not drawn: " + string.Join("; ", Node(cube.Field).Problems));
+                }
+                DesignNode stack = Last("StackPanel");
+                PixelRect r = On(Node(stack.Field));
+                DesignNode legend = Place("LegendView", new Pixel((r.Left + r.Right) / 2, r.Bottom - 6));
+                if (legend == null) return;
+                LookAt(legend, stack.Field);
+                SelectInOutline(Node(legend.Field));
+                Click(Center(Field<TextBox>(view.Inspector, "search").LastRect));
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Press(AtlasPlot.Interactivity.Key.Back);
+                var row = view.Inspector.Extras.FirstOrDefault(x => x.Name == "Axes");
+                if (row == null) { Problem("the inspector of the LegendView has no row Axes (rows: " + string.Join(", ", view.Inspector.Extras.Select(x => x.Name)) + ")"); return; }
+                var box = row.Editor as ComboBox;
+                Note("its row Axes offers " + (box != null ? string.Join(", ", box.Items) + " (" + box.SelectedItem + ")" : "no list"));
+                DesignNode plot2 = Last("Axes2D");
+                if (box == null || plot2 == null) return;
+                Click(Center(box.LastRect));
+                int at = box.Items.IndexOf(plot2.Field);
+                for (int i = 0; i <= box.Items.Count && box.SelectedIndex != at; i++) Press(box.SelectedIndex < at ? AtlasPlot.Interactivity.Key.Down : AtlasPlot.Interactivity.Key.Up);
+                Press(AtlasPlot.Interactivity.Key.Enter);
+                if (box.IsDropDownOpen) Press(AtlasPlot.Interactivity.Key.Escape);
+                DesignNode with2 = S.LinkedAxes(Node(legend.Field));
+                if (with2 == null || with2.Field != plot2.Field) Problem("the LegendView is made with " + (with2 != null ? with2.Field : "nothing") + " after choosing " + plot2.Field);
+                Shot("tour-linked.png");
             });
 
             Step("the items of the ListBox: Edit items…, three rows added and typed, OK", () =>

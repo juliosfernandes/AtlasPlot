@@ -794,13 +794,15 @@ namespace AtlasPlot.Designer.Code
         /// cell of a grid when <paramref name="row"/> and <paramref name="column"/> are given, with the properties of
         /// <paramref name="values"/> (name → code) set in the same change. Returns it, selected.
         /// </summary>
-        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN, IEnumerable<KeyValuePair<string, string>> values = null, string dock = null)
+        public DesignNode Insert(ToolboxEntry entry, DesignNode parent, int index = -1, int row = -1, int column = -1, double canvasLeft = double.NaN, double canvasTop = double.NaN, IEnumerable<KeyValuePair<string, string>> values = null, string dock = null, string arguments = null)
         {
             if (parent == null || !DesignTypes.Accepts(parent, entry.Kind, parent.Children.Count)) throw new InvalidOperationException((parent != null ? parent.Field : "nothing") + " cannot hold " + (entry.Kind == "Element" ? "one more control" : "a " + entry.Name));
+            // made for an axes: the one selected, or the only one of the view
+            if (arguments == null && entry.LinkedTo != null) arguments = LinkArguments(entry, selected);
             DesignNode node = null;
             Edit("Added a " + entry.Name, () =>
             {
-                node = new DesignNode { Field = Doc.NewFieldName(entry.Name), TypeName = entry.TypeCode, Slot = entry.Slot };
+                node = new DesignNode { Field = Doc.NewFieldName(entry.Name), TypeName = entry.TypeCode, Slot = entry.Slot, ConstructorArguments = arguments ?? "" };
                 if (entry.Caption != null) node.Set(entry.Caption, CSharpText.Quote(node.Field));
                 foreach (KeyValuePair<string, string> v in values ?? new KeyValuePair<string, string>[0]) node.Set(v.Key, v.Value);
                 if (row >= 0 && parent.Info != null && parent.Info.GridRows != null)
@@ -834,6 +836,89 @@ namespace AtlasPlot.Designer.Code
             DescribeSelected();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
             return node;
+        }
+
+        /// <summary>The axes of the view a control made for axes of <paramref name="axesType"/> (full name) can be made with.</summary>
+        public List<DesignNode> AxesFor(string axesType)
+        {
+            Type wanted = typeof(Axes).Assembly.GetType(axesType ?? "", false);
+            var found = new List<DesignNode>();
+            if (wanted == null || Doc == null) return found;
+            foreach (DesignNode n in Doc.Nodes)
+            {
+                Type t = TypeOfNode(n);
+                if (t != null && wanted.IsAssignableFrom(t)) found.Add(n);
+            }
+            return found;
+        }
+
+        // the type of a node of AtlasPlot, as written or as the preview found it
+        private static Type TypeOfNode(DesignNode n)
+        {
+            if (n.Type != null) return n.Type;
+            string full = n.Info != null ? n.Info.TypeFullName : null;
+            Type t = full != null ? typeof(Axes).Assembly.GetType(full, false) : null;
+            if (t == null && n.TypeName != null) t = typeof(Axes).Assembly.GetType("AtlasPlot." + n.TypeName.Split('.').Last(), false) ?? typeof(Axes).Assembly.GetType("AtlasPlot.Controls." + n.TypeName.Split('.').Last(), false);
+            return t;
+        }
+
+        /// <summary>The full name of the type of axes a node is made with (a ViewCube: AtlasPlot.Axes3D), or null.</summary>
+        public string LinkedType(DesignNode n)
+        {
+            Type t = n != null ? DesignTypes.AxesOf(TypeOfNode(n)) : null;
+            return t != null ? t.FullName : null;
+        }
+
+        /// <summary>The axes a node is made with (<c>new ViewCube(this.axes3D1)</c>), or null.</summary>
+        public DesignNode LinkedAxes(DesignNode n)
+        {
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(n != null ? n.ConstructorArguments ?? "" : "", @"^\s*this\.(\w+)");
+            return m.Success ? Doc.Find(m.Groups[1].Value) : null;
+        }
+
+        /// <summary>
+        /// The arguments a control made for axes is made with: the axes at or above <paramref name="near"/> (where it was
+        /// dropped, or the control selected), else the only one of the view, else the first (another is chosen in the
+        /// inspector). None: an error that says which axes to put first.
+        /// </summary>
+        public string LinkArguments(ToolboxEntry entry, DesignNode near)
+        {
+            List<DesignNode> axes = AxesFor(entry.LinkedTo);
+            string kind = entry.LinkedTo.Substring(entry.LinkedTo.LastIndexOf('.') + 1);
+            if (axes.Count == 0) throw new InvalidOperationException("a " + entry.Name + " goes with an " + kind + ": put one in the view first");
+            DesignNode chosen = null;
+            for (DesignNode up = near; up != null && chosen == null; up = up.Parent) if (axes.Contains(up)) chosen = up;
+            if (chosen == null && near != null) chosen = axes.FirstOrDefault(a => a.Parent == near.Parent);   // beside it
+            if (chosen == null) chosen = axes[0];
+            if (axes.Count > 1) Status = "The " + entry.Name + " goes with " + chosen.Field + ": another axes in its row Axes of the inspector";
+            return "this." + chosen.Field;
+        }
+
+        /// <summary>Makes <paramref name="n"/> with <paramref name="axes"/> (its first argument), one step of undo.</summary>
+        public void LinkTo(DesignNode n, DesignNode axes)
+        {
+            if (n == null || axes == null) return;
+            string args = n.ConstructorArguments ?? "";
+            int comma = TopComma(args);
+            string rest = comma >= 0 ? args.Substring(comma) : "";
+            Edit(n.Field + " with " + axes.Field, () => n.ConstructorArguments = "this." + axes.Field + rest);
+        }
+
+        // the first comma between arguments (not in parentheses or a string), or -1
+        private static int TopComma(string s)
+        {
+            int depth = 0;
+            bool quote = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '"' && (i == 0 || s[i - 1] != '\\')) quote = !quote;
+                else if (quote) continue;
+                else if (c == '(' || c == '[' || c == '{') depth++;
+                else if (c == ')' || c == ']' || c == '}') depth--;
+                else if (c == ',' && depth == 0) return i;
+            }
+            return -1;
         }
 
         /// <summary>True when a control of the view is a TitleBar.</summary>
@@ -1594,6 +1679,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode n in Doc.Nodes)
                 {
                     foreach (DesignProperty p in n.Properties) p.Code = CSharpText.RenameIdentifier(p.Code, old, name);
+                    n.ConstructorArguments = CSharpText.RenameIdentifier(n.ConstructorArguments ?? "", old, name);   // new ViewCube(this.axes3D1)
                     for (int i = 0; i < n.Extra.Count; i++)
                     {
                         string was = n.Extra[i], now = CSharpText.RenameIdentifier(was, old, name);
@@ -1878,6 +1964,9 @@ namespace AtlasPlot.Designer.Code
             foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))
             {
                 foreach (string p in n.Problems) list.Add(new DesignProblem(n.Field, p));
+                // made for an axes that is not in the view any more
+                if (n != Doc.View && LinkedType(n) != null && LinkedAxes(n) == null)
+                    list.Add(new DesignProblem(n.Field, n.Field + " goes with an " + LinkedType(n).Substring(LinkedType(n).LastIndexOf('.') + 1) + " that is not in the view (" + (n.ConstructorArguments ?? "") + "): choose one in its row Axes of the inspector"));
                 // a handler named that the code-behind does not have
                 foreach (DesignEvent e in n.Events)
                     if (Behind != null && Behind.Exists && !Behind.HasMethod(e.Handler))

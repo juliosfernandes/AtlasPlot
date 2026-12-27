@@ -2330,6 +2330,21 @@ namespace AtlasPlot.Designer.Ui
         {
             attached.Children.Clear();
             var rows = new List<PropertyGrid.ExtraRow>();
+            // a control made for an axes (a ViewCube, a legend): the axes it works on, among those of the view
+            string linked = n != null && session.Selected == n ? session.LinkedType(n) : null;
+            if (linked != null)
+            {
+                List<DesignNode> axes = session.AxesFor(linked);
+                DesignNode now = session.LinkedAxes(n);
+                var box = new ComboBox(axes.Select(x => x.Field).ToArray()) { SelectedIndex = now != null ? axes.IndexOf(now) : -1 };
+                box.SelectionChanged += (s, e) => { if (!updating && box.SelectedIndex >= 0 && axes[box.SelectedIndex] != session.LinkedAxes(n)) Run(() => session.LinkTo(n, axes[box.SelectedIndex])); };
+                string kind = linked.Substring(linked.LastIndexOf('.') + 1);
+                rows.Add(new PropertyGrid.ExtraRow
+                {
+                    Group = "Made with", Name = "Axes", Editor = box, IsSet = now != null,
+                    Help = "The " + kind + " it works on (new " + n.TypeName + "(this." + (now != null ? now.Field : "…") + ")): another of the view chosen here",
+                });
+            }
             if (n != null && n.Parent != null && session.Selected == n)
             {
                 string canvas = DesignSession.CanvasName(n.Parent);
