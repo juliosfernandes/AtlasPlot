@@ -30,6 +30,9 @@ namespace AtlasPlot.Designer.Ui
 
         /// <summary>In a Canvas: where it goes, from the left and top edges of the canvas, in pixels of the view (NaN: not a canvas).</summary>
         public double CanvasLeft = double.NaN, CanvasTop = double.NaN;
+
+        /// <summary>In a DockPanel: the edge it is docked to ("Top", "Bottom", "Left", "Right"), before the control that fills the rest; null: none.</summary>
+        public string Dock;
     }
 
     /// <summary>
@@ -129,10 +132,24 @@ namespace AtlasPlot.Designer.Ui
             if (t == null || t.Parent == null) return null;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             string panel = t.Parent == session.Doc.View ? "the view" : t.Parent.Field;
-            if (t.Row >= 0) return string.Format(inv, "into {0}: row {1}, column {2}", panel, t.Row, t.Column);
+            if (t.Row >= 0)
+            {
+                string where = string.Format(inv, "into {0}: row {1}, column {2}", panel, t.Row, t.Column);
+                DesignNode there = t.Parent.Children.FirstOrDefault(c => CellOf(c, "Row") == t.Row && CellOf(c, "Column") == t.Column);
+                return there == null ? where : where + ", over " + there.Field + ": one will cover the other";
+            }
             if (!double.IsNaN(t.CanvasLeft)) return string.Format(inv, "into {0} at {1:0}, {2:0}", panel, t.CanvasLeft, t.CanvasTop);
+            if (t.Dock != null) return "into " + panel + ", docked " + t.Dock.ToLowerInvariant();
             if (t.Index >= 0 && t.Index < t.Parent.Children.Count) return "into " + panel + ", before " + t.Parent.Children[t.Index].Field;
             return "into " + panel + ", at the end";
+        }
+
+        // the row or the column of a grid a child is in (0 when it says none)
+        private static int CellOf(DesignNode n, string which)
+        {
+            int v;
+            string code = n.GetAttached(which);
+            return code != null && int.TryParse(code, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0;
         }
 
         /// <summary>The turn the next control clicked gets while <see cref="ShowsTabOrder"/>.</summary>
@@ -397,6 +414,15 @@ namespace AtlasPlot.Designer.Ui
             kind = kind ?? (moving != null ? DesignTypes.KindOf(moving) : "Element");
             DesignNode n = NodeAt(canvas);
             if (n == null) return null;
+            DropTarget docked = DockAt(canvas, n, moving, kind);
+            if (docked != null)
+            {
+                // only where the drop would go into the control that fills the rest itself, not into a panel inside it
+                DesignNode into = n;
+                while (into != null && !DesignTypes.Accepts(into, kind, into.Children.Count(c => c != moving))) into = into.Parent;
+                DesignNode fill = docked.Parent.Children.Where(c => c != moving).ElementAtOrDefault(docked.Index);
+                if (into == null || into == fill || into == docked.Parent) return docked;
+            }
             // not into itself
             if (moving != null) for (DesignNode up = n; up != null; up = up.Parent) if (up == moving) { n = moving.Parent; break; }
             while (n != null && !DesignTypes.Accepts(n, kind, n.Children.Count(c => c != moving))) n = n.Parent;
@@ -450,6 +476,43 @@ namespace AtlasPlot.Designer.Ui
             return target;
         }
 
+        // pixels of the canvas along the edges of the control that fills a DockPanel where a drop docks into the panel
+        private const float DockEdge = 10;
+
+        // near an edge of the control that fills the rest of a DockPanel (its last child), or anywhere in a DockPanel that
+        // takes the drop itself: into the DockPanel, docked to the nearest edge, before that last child, so it does not fill
+        private DropTarget DockAt(Pixel canvas, DesignNode under, DesignNode moving, string kind)
+        {
+            if (kind != "Element") return null;
+            for (DesignNode n = under; n != null; n = n.Parent)
+            {
+                DesignNode panel = n.Parent;
+                if (panel == null || !IsDockPanel(panel) || panel.Children.Count == 0) continue;
+                DesignNode fill = panel.Children[panel.Children.Count - 1];
+                if (fill != n || fill == moving) return null;
+                NodeInfo fi = InfoOf(fill);
+                if (!Shown(fi)) return null;
+                PixelRect r = ToCanvas(RectInView(fi));
+                float top = canvas.Y - r.Top, bottom = r.Bottom - canvas.Y, left = canvas.X - r.Left, right = r.Right - canvas.X;
+                float near = Math.Min(Math.Min(top, bottom), Math.Min(left, right));
+                if (near > DockEdge || near < 0) return null;
+                if (!DesignTypes.Accepts(panel, kind, panel.Children.Count(c => c != moving))) return null;
+                string side = near == top ? "Top" : near == bottom ? "Bottom" : near == left ? "Left" : "Right";
+                var kids = panel.Children.Where(c => c != moving).ToList();
+                int index = kids.IndexOf(fill);
+                var t = new DropTarget { Parent = panel, Dock = side, Index = moving != null && moving.Parent == panel ? IndexWith(panel, kids, index, moving) : index };
+                t.Mark = side == "Top" ? new PixelRect(r.Left, r.Right, r.Top + 3, r.Top - 1) : side == "Bottom" ? new PixelRect(r.Left, r.Right, r.Bottom + 1, r.Bottom - 3)
+                    : side == "Left" ? new PixelRect(r.Left - 1, r.Left + 3, r.Bottom, r.Top) : new PixelRect(r.Right - 3, r.Right + 1, r.Bottom, r.Top);
+                return t;
+            }
+            return null;
+        }
+
+        private static bool IsDockPanel(DesignNode n)
+        {
+            return n.Type == typeof(DockPanel) || n.TypeName == "DockPanel" || (n.TypeName ?? "").EndsWith(".DockPanel", StringComparison.Ordinal);
+        }
+
         // the index among all children for an index among those without the one moving
         private static int IndexWith(DesignNode parent, List<DesignNode> without, int index, DesignNode moving)
         {
@@ -493,6 +556,15 @@ namespace AtlasPlot.Designer.Ui
         public bool CanResize(DesignNode n)
         {
             return n != null && session.Doc != null && n != session.Doc.Root && !session.IsLocked(n) && (n == session.Doc.View ? session.PreviewSize == null : RectOf(n).Width > 0);
+        }
+
+        /// <summary>Why a control <paramref name="what"/> cannot be put at <paramref name="p"/>: the control there, and what holds one.</summary>
+        internal string WhyNot(string what, Pixel p)
+        {
+            DesignNode under = NodeAt(p);
+            if (under == null) return "A " + what + " cannot go there: click inside the view";
+            string type = under.Type != null ? under.Type.Name : (under.TypeName ?? "").Split('.').Last();
+            return "A " + what + " cannot go into " + under.Field + " (a " + type + " holds no " + what + "): click a panel, or the edge of one";
         }
 
         /// <summary>
@@ -796,7 +868,7 @@ namespace AtlasPlot.Designer.Ui
         public void Place(ToolboxEntry entry, DropTarget where)
         {
             if (entry.Snippet != null) session.Paste(entry.Snippet, where.Parent, where.Index);
-            else session.Insert(entry, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop);
+            else session.Insert(entry, where.Parent, where.Index, where.Row, where.Column, where.CanvasLeft, where.CanvasTop, null, where.Dock);
         }
 
         // a message for the status bar
@@ -934,7 +1006,7 @@ namespace AtlasPlot.Designer.Ui
                 if (tool != null)
                 {
                     DropTarget where = owner.DropAt(p, null, tool.Kind);
-                    if (where == null) { owner.Report("A " + tool.Name + " cannot go there"); return; }
+                    if (where == null) { owner.Report(owner.WhyNot(tool.Name, p)); return; }
                     drop = null;
                     owner.Run(() => owner.Place(tool, where));
                     if ((e.KeyModifiers & AtlasPlot.Interactivity.KeyModifiers.Control) == 0) owner.ArmedTool = null;
@@ -1287,7 +1359,7 @@ namespace AtlasPlot.Designer.Ui
                         // the controls selected go together when the one dragged is one of them
                         IList<DesignNode> all = Session.Selection;
                         if (all.Count > 1 && all.Contains(moving)) { Session.Move(all, target.Parent, target.Index); e.DragEffects = DragDropEffects.Move; return; }
-                        Session.Move(moving, target.Parent, target.Index);
+                        Session.Move(moving, target.Parent, target.Index, target.Dock);
                         if (target.Row >= 0) SetCell(moving, target);
                         if (!double.IsNaN(target.CanvasLeft)) Session.PlaceInCanvas(moving, target.CanvasLeft, target.CanvasTop, double.NaN, double.NaN);
                         e.DragEffects = DragDropEffects.Move;

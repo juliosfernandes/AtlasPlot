@@ -1,0 +1,875 @@
+#if !NETCORE
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+using AtlasPlot.Controls;
+using AtlasPlot.Designer.Code;
+using AtlasPlot.Designer.Ui;
+using AtlasPlot.Interactivity;
+using AtlasPlot.Interactivity.UserActions;
+using AtlasPlot.WinForms;
+using TextBox = AtlasPlot.Controls.TextBox;
+using NumericUpDown = AtlasPlot.Controls.NumericUpDown;
+using Button = AtlasPlot.Controls.Button;
+using ComboBox = AtlasPlot.Controls.ComboBox;
+using ContextMenu = AtlasPlot.Controls.ContextMenu;
+using MenuItem = AtlasPlot.Controls.MenuItem;
+using Pixel = ScottPlot.Pixel;
+using PixelRect = ScottPlot.PixelRect;
+
+namespace AtlasPlot.Designer.SelfTest
+{
+    /// <summary>
+    /// A test of use: a large view built in the designer with the mouse and the keyboard alone, as a person would, each
+    /// step written down with what it took and what got in the way (AtlasPlot.Designer.exe --usability report shots project).
+    /// </summary>
+    public static class Usability
+    {
+        private static readonly List<string> Lines = new List<string>();
+        private static Figure figure;
+        private static DesignerView view;
+        private static DesignerForm form;
+        private static string shots;
+        private static int actions, stepActions, problems, fallbacks;
+
+        private static string reportPath;
+
+        public static int Run(string report, string shotsFolder, string project)
+        {
+            reportPath = report;
+            shots = shotsFolder;
+            Directory.CreateDirectory(shots);
+            var total = Stopwatch.StartNew();
+            try
+            {
+                form = new DesignerForm { Width = 1600, Height = 960 };
+                form.Show();
+                Application.DoEvents();
+                view = form.View;
+                figure = form.FigureControl.Figure;
+                Scenario(project);
+            }
+            catch (Exception e) { Lines.Add("CRASH  " + e); problems++; }
+            Lines.Add("");
+            Lines.Add("usability: " + actions + " actions of mouse and keyboard, " + problems + " problems, " + fallbacks + " steps done by the code under the window, " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
+            File.WriteAllLines(report, Lines);
+            try { form.View.Session.Host.CloseRunWindows(); } catch (Exception) { }
+            return 0;
+        }
+
+        #region What a person does
+
+        private static void Layout()
+        {
+            using (Bitmap b = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height)) { }
+            for (int i = 0; i < 3; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(15); }
+            using (Bitmap b = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height)) { }
+        }
+
+        private static void Shot(string name)
+        {
+            Layout();
+            using (Bitmap b = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height)) b.Save(Path.Combine(shots, name), ImageFormat.Png);
+        }
+
+        private static Pixel Center(PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
+
+        private static void Count() { actions++; stepActions++; }
+
+        // an action as the control sends it from Windows: through its host, which also starts the native box of a text field
+        private static MethodInfo hostSend;
+
+        private static void Send(IUserAction action)
+        {
+            object host = form.FigureControl.Host;
+            if (hostSend == null) hostSend = host.GetType().GetMethod("Send", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new[] { typeof(IUserAction), typeof(bool), typeof(bool), typeof(bool) }, null);
+            hostSend.Invoke(host, new object[] { action, held.HasFlag(KeyModifiers.Shift), held.HasFlag(KeyModifiers.Control), held.HasFlag(KeyModifiers.Alt) });
+        }
+
+        private static KeyModifiers held = KeyModifiers.None;
+
+        // the text box of Windows that a text field of the figure shows while it is typed in (null: none)
+        private static System.Windows.Forms.TextBox Native
+        {
+            get
+            {
+                var box = Field<System.Windows.Forms.TextBox>(form.FigureControl, "nativeBox");
+                return box != null && !box.IsDisposed && box.Parent != null ? box : null;
+            }
+        }
+
+        private static void NativeKey(System.Windows.Forms.TextBox box, Keys key)
+        {
+            typeof(System.Windows.Forms.Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(box, new object[] { new KeyEventArgs(key) });
+        }
+
+        private static void Move(Pixel p) { Send(new MouseMove(p)); }
+
+        private static void Click(Pixel p, bool right = false, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            Count();
+            Move(p);
+            Hold(modifiers, true);
+            if (right) { Send(new RightMouseDown(p)); Send(new RightMouseUp(p)); }
+            else { Send(new LeftMouseDown(p)); Send(new LeftMouseUp(p)); }
+            Hold(modifiers, false);
+            Layout();
+        }
+
+        private static void DoubleClick(Pixel p)
+        {
+            Count();
+            Move(p);
+            for (int i = 0; i < 2; i++) { Send(new LeftMouseDown(p)); Send(new LeftMouseUp(p)); }
+            Layout();
+        }
+
+        private static void Drag(Pixel from, Pixel to)
+        {
+            Count();
+            Move(from);
+            Send(new LeftMouseDown(from));
+            for (int i = 1; i <= 6; i++) Move(new Pixel(from.X + (to.X - from.X) * i / 6, from.Y + (to.Y - from.Y) * i / 6));
+            Send(new LeftMouseUp(to));
+            Layout();
+        }
+
+        private static void Hold(KeyModifiers m, bool down)
+        {
+            held = down ? held | m : held & ~m;
+            foreach (var k in new[] { Tuple.Create(KeyModifiers.Control, AtlasPlot.Interactivity.Key.Control), Tuple.Create(KeyModifiers.Shift, AtlasPlot.Interactivity.Key.Shift), Tuple.Create(KeyModifiers.Alt, AtlasPlot.Interactivity.Key.Alt) })
+                if ((m & k.Item1) != 0) Send(down ? (IUserAction)new KeyDown(k.Item2) : new KeyUp(k.Item2));
+        }
+
+        // a key as the window gets it: the designer's shortcuts first, as ProcessCmdKey does, else the control with the focus
+        private static void Press(AtlasPlot.Interactivity.Key key, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            Count();
+            if (view.HandleShortcut(key, modifiers)) { Layout(); return; }
+            System.Windows.Forms.TextBox box = Native;
+            if (box != null)
+            {
+                if (modifiers == KeyModifiers.Control && key.Equals(AtlasPlot.Interactivity.Key.Character('A'))) box.SelectAll();
+                else if (key.Equals(AtlasPlot.Interactivity.Key.Enter)) NativeKey(box, Keys.Enter);
+                else if (key.Equals(AtlasPlot.Interactivity.Key.Escape)) NativeKey(box, Keys.Escape);
+                else if (key.Equals(AtlasPlot.Interactivity.Key.Down)) NativeKey(box, Keys.Down);
+                else if (key.Equals(AtlasPlot.Interactivity.Key.Up)) NativeKey(box, Keys.Up);
+                else if (key.Name == "Tab") NativeKey(box, modifiers == KeyModifiers.Shift ? Keys.Tab | Keys.Shift : Keys.Tab);
+                else if (key.Name == "Back") { if (box.SelectionLength == 0 && box.SelectionStart > 0) box.Select(box.SelectionStart - 1, 1); box.SelectedText = ""; }
+                else Note("the key " + key.Name + " is not tried in a text box of Windows");
+                Layout();
+                return;
+            }
+            Hold(modifiers, true);
+            Send(new KeyDown(key));
+            Send(new KeyUp(key));
+            Hold(modifiers, false);
+            Layout();
+        }
+
+        private static void Type(string text)
+        {
+            object focus = figure.Input.KeyboardFocus;
+            if (!view.IsTyping && Native == null) Note("typing \"" + text + "\" with the keyboard at " + (focus == null ? "nothing" : focus.GetType().Name) + ", not a field");
+            foreach (char c in text)
+            {
+                Count();
+                var key = AtlasPlot.Interactivity.Key.Character(c);
+                KeyModifiers m = char.IsUpper(c) ? KeyModifiers.Shift : KeyModifiers.None;
+                if (view.HandleShortcut(key, m)) { Note("the key '" + c + "' was taken by a shortcut while typing"); continue; }
+                System.Windows.Forms.TextBox box = Native;
+                if (box != null) { box.SelectedText = c.ToString(); continue; }
+                Send(new KeyDown(key));
+                Send(new TextInput(c.ToString()));
+                Send(new KeyUp(key));
+            }
+            Layout();
+        }
+
+        private static T Field<T>(object o, string name) where T : class
+        {
+            FieldInfo f = o.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            return f == null ? null : f.GetValue(o) as T;
+        }
+
+        private static DesignSession S { get { return view.Session; } }
+
+        private static DesignNode Node(string field) { return S.Doc == null ? null : S.Doc.Find(field); }
+
+        private static string TypeOf(DesignNode n) { return n.Type != null ? n.Type.Name : (n.TypeName ?? "").Split('.').Last(); }
+
+        private static DesignNode Last(string type) { return S.Doc.Nodes.LastOrDefault(n => TypeOf(n) == type); }
+
+        private static string Tree(DesignNode n)
+        {
+            if (n == null) return "";
+            string own = n.Field + ":" + TypeOf(n);
+            return n.Children.Count == 0 ? own : own + "(" + string.Join(" ", n.Children.Select(Tree)) + ")";
+        }
+
+        private static PixelRect On(DesignNode n) { Layout(); return n == null ? default(PixelRect) : view.Canvas.RectOf(n); }
+
+        // a segment of a segmented control clicked (its items share its width)
+        private static void Segment(SegmentedControl c, int index)
+        {
+            PixelRect r = c.LastRect;
+            float w = r.Width / Math.Max(1, c.Items.Count);
+            Click(new Pixel(r.Left + w * index + w / 2, (r.Top + r.Bottom) / 2));
+        }
+
+        // a control picked in the toolbox: its name typed in the search box, then a click on it; the next click places it
+        private static bool Pick(string name)
+        {
+            var tabs = Field<SegmentedControl>(view, "leftTabs");
+            if (tabs != null && tabs.SelectedIndex != 0) Segment(tabs, 0);
+            var search = Field<TextBox>(view, "toolboxFilter");
+            Click(Center(search.LastRect));
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Type(name);
+            if (search.Text != name) Problem("the search box of the toolbox has \"" + search.Text + "\" after typing " + name);
+            ViewItem item = view.Toolbox.Items.SelectMany(g => g.Items).FirstOrDefault(i => i.Text == name);
+            if (item == null && view.Toolbox.Items.Count > 0)
+            {
+                item = view.Toolbox.Items.SelectMany(g => g.Items).FirstOrDefault();
+                if (item != null) { Note("no " + name + " in the toolbox; \"" + name + "\" shows " + string.Join(", ", view.Toolbox.Items.SelectMany(g => g.Items).Select(i => i.Text)) + ": " + item.Text + " taken"); name = item.Text; }
+            }
+            if (item == null) { Problem("the toolbox has no " + name); return false; }
+            PixelRect r = view.Toolbox.ItemRect(item);
+            if (r.Width <= 0) { Problem(name + " is not in sight in the toolbox"); return false; }
+            Click(Center(r));
+            if (view.Canvas.ArmedTool == null || view.Canvas.ArmedTool.Name != name)
+            {
+                Problem("a click on " + name + " in the toolbox did not take it as the tool (" + (view.Canvas.ArmedTool != null ? view.Canvas.ArmedTool.Name : "none") + "; selected: " + (view.Toolbox.SelectedItem != null ? view.Toolbox.SelectedItem.Text : "none") + "): clicked again");
+                Click(Center(view.Toolbox.ItemRect(item)));
+            }
+            return true;
+        }
+
+        // a control placed where the mouse clicks on the page
+        private static DesignNode Place(string type, Pixel at, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            var before = new HashSet<string>(S.Doc.Nodes.Select(n => n.Field));
+            if (!Pick(type)) return null;
+            Click(at, false, modifiers);
+            DesignNode made = S.Doc.Nodes.FirstOrDefault(n => !before.Contains(n.Field));
+            if (made == null) { Problem(type + " was not placed by the click at " + at.X.ToString("0") + "," + at.Y.ToString("0") + " (the tool armed: " + (view.Canvas.ArmedTool != null) + ")"); return null; }
+            if (S.Selected != made) Problem(type + " placed as " + made.Field + " but the selection is " + (S.Selected != null ? S.Selected.Field : "none"));
+            return made;
+        }
+
+        // the arrow of the tasks of the control selected clicked, then an item of its menu with the keyboard
+        private static bool Task(string header)
+        {
+            PixelRect arrow = view.Canvas.TaskArrowRect();
+            if (arrow.Width <= 0) { Problem("no arrow of tasks for " + (S.Selected != null ? S.Selected.Field : "nothing")); return false; }
+            string before = S.Selected != null ? S.Selected.Field : "none";
+            string expected = S.Selected != null ? string.Join(" | ", view.MenuOf(S.Selected, false).Select(i => i.Header ?? "-")) : "";
+            PixelRect own = On(S.Selected);
+            Click(Center(arrow));
+            string after = S.Selected != null ? S.Selected.Field : "none";
+            if (after != before) Problem("the click on the arrow of tasks of " + before + " selected " + after);
+            ContextMenu opened = view.OpenMenu;
+            string shown = opened != null ? string.Join(" | ", opened.Items.Select(i => i.Header ?? "-")) : "none";
+            if (shown != expected) Note("the menu of " + before + " (" + own.Left.ToString("0") + "," + own.Top.ToString("0") + " " + own.Width.ToString("0") + "x" + own.Height.ToString("0") + ", arrow at " + arrow.Left.ToString("0") + "," + arrow.Top.ToString("0") + ") should be [" + expected + "], shows [" + shown + "]");
+            return MenuItemByKeys(header);
+        }
+
+        private static bool MenuItemByKeys(string header)
+        {
+            ContextMenu menu = view.OpenMenu;
+            if (menu == null || !menu.IsOpen) { Problem("no menu opened for \"" + header + "\""); return false; }
+            int index = menu.Items.FindIndex(i => i.Header == header);
+            if (index < 0) { Problem("the menu has no \"" + header + "\": " + string.Join(" | ", menu.Items.Where(i => i.Header != null).Select(i => i.Header))); menu.Close(); return false; }
+            PixelRect at = menu.ItemRect(header);
+            if (at.Width <= 0) { Problem("\"" + header + "\" is not in sight in the menu"); menu.Close(); return false; }
+            Click(Center(at));
+            if (menu.IsOpen)
+            {
+                Fallback("a click on \"" + header + "\" left the menu open: its item invoked");
+                menu.Items[index].Invoke();
+                menu.Close();
+                Layout();
+            }
+            return true;
+        }
+
+        // a control selected by a click on its line in the outline (the page may have it under others)
+        private static bool SelectInOutline(DesignNode n)
+        {
+            if (n == null) return false;
+            ViewItem item = Find(view.Outline.Items, n);
+            if (item == null) { Problem(n.Field + " is not in the outline"); return false; }
+            view.Outline.ScrollIntoView(item);
+            Layout();
+            PixelRect r = view.Outline.ItemRect(item);
+            if (r.Width <= 0) { Layout(); view.Outline.ScrollIntoView(item); Layout(); r = view.Outline.ItemRect(item); }
+            if (r.Width <= 0)
+            {
+                Shot("outline-" + n.Field + ".png");
+                PixelRect page = On(n);
+                Problem(n.Field + " is not in sight in the outline (" + view.Outline.Items.Count + " lines; the outline " + view.Outline.LastRect.Width.ToString("0") + " wide): clicked on the page");
+                if (page.Width <= 0) return false;
+                Click(new Pixel(page.Left + 3, page.Top + 3));
+                return S.Selected != null && S.Selected.Field == n.Field;
+            }
+            Click(Center(r));
+            if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " in the outline did not select it"); return false; }
+            return true;
+        }
+
+        // a control moved into another panel as a person does without dragging: selected, Ctrl+X, the panel selected, Ctrl+V
+        // (a drag in the outline is a drag of Windows, which a test cannot drive)
+        private static bool DragInOutline(DesignNode n, DesignNode into)
+        {
+            if (!SelectInOutline(Node(n.Field))) return false;
+            ToPage();
+            Press(AtlasPlot.Interactivity.Key.Character('X'), KeyModifiers.Control);
+            if (Node(n.Field) != null) { Problem("Ctrl+X did not cut " + n.Field); return false; }
+            if (!SelectInOutline(Node(into.Field))) return false;
+            ToPage();
+            Press(AtlasPlot.Interactivity.Key.Character('V'), KeyModifiers.Control);
+            DesignNode now = Node(n.Field) ?? S.Selected;
+            if (now == null || now.Parent == null || now.Parent.Field != into.Field) { Problem("Ctrl+X and Ctrl+V on " + into.Field + " left it in " + (now != null && now.Parent != null ? now.Parent.Field : "?")); return false; }
+            if (now.Field != n.Field) Note("pasted as " + now.Field + " (was " + n.Field + ")");
+            int at = Node(into.Field).Children.IndexOf(now);
+            Note(now.Field + " is child " + at + " of " + into.Field + " (" + Node(into.Field).Children.Count + ")");
+            return true;
+        }
+
+        private static ViewItem Find(IEnumerable<ViewItem> items, DesignNode n)
+        {
+            foreach (ViewItem i in items)
+            {
+                var d = i.Tag as DesignNode;
+                if (d != null && d.Field == n.Field) return i;
+                ViewItem inner = Find(i.Items, n);
+                if (inner != null) return inner;
+            }
+            return null;
+        }
+
+        // the name of the control selected: Shift+F2, the name typed, Enter
+        // a value the panel keeps (Grid.Column, DockPanel.Dock): its row among those of the panel, in the inspector
+        private static bool PanelValue(string name, string value)
+        {
+            Click(Center(Field<TextBox>(view.Inspector, "search").LastRect));
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Press(AtlasPlot.Interactivity.Key.Back);
+            var row = view.Inspector.Extras.FirstOrDefault(x => x.Name == name);
+            if (row == null) { Problem("the inspector has no " + name + " for " + S.Selected.Field + " (rows of its panel: " + string.Join(", ", view.Inspector.Extras.Select(x => x.Name)) + ")"); return false; }
+            FigureElement editor = row.Editor;
+            if (editor == null || editor.LastRect.Width <= 0) { Problem(name + " of the panel is not in sight in the inspector"); return false; }
+            Click(Center(editor.LastRect));
+            var box = editor as ComboBox;
+            if (box != null)
+            {
+                int at = box.Items.IndexOf(value);
+                for (int i = 0; i <= box.Items.Count && box.SelectedIndex != at; i++) Press(box.SelectedIndex < at ? AtlasPlot.Interactivity.Key.Down : AtlasPlot.Interactivity.Key.Up);
+                Press(AtlasPlot.Interactivity.Key.Enter);
+            }
+            else
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Type(value);
+                Press(AtlasPlot.Interactivity.Key.Enter);
+            }
+            DesignNode now = Node(S.Selected.Field);
+            string code = now != null ? now.GetAttached(name) : null;
+            if (code == null || !code.EndsWith(value, StringComparison.Ordinal)) { Problem(name + " typed as " + value + " in the row of the panel did not stay (" + (code ?? "not set") + ")"); return false; }
+            return true;
+        }
+
+        // F2 and the shortcuts of the page work only with the keyboard on the page: a field that still has it is noted, and
+        // the control is clicked on the page, as a person would
+        private static void ToPage()
+        {
+            if (!view.IsTyping || S.Selected == null) return;
+            Note("F2 pressed while " + figure.Input.KeyboardFocus.GetType().Name + " has the keyboard");
+        }
+
+        private static void Rename(string name)
+        {
+            ToPage();
+            Press(new AtlasPlot.Interactivity.Key("F2"), KeyModifiers.Shift);
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Type(name);
+            var nameBox = Field<TextBox>(view, "nameBox");
+            string typed = nameBox != null ? nameBox.Text : "?";
+            Press(AtlasPlot.Interactivity.Key.Enter);
+            if (Node(name) == null) Problem("Shift+F2 did not rename it " + name + " (now " + (S.Selected != null ? S.Selected.Field : "none") + "; the box of the name had \"" + typed + "\"; says: " + Said() + ")");
+        }
+
+        // the text of the control selected: F2, typed on the page, Enter
+        private static void Text(string text)
+        {
+            ToPage();
+            Press(new AtlasPlot.Interactivity.Key("F2"));
+            if (!view.IsTyping) { Problem("F2 did not open the text of " + S.Selected.Field); return; }
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Type(text);
+            Press(AtlasPlot.Interactivity.Key.Enter);
+        }
+
+        // a property of the control selected typed in its cell of the inspector: found with the search box, its cell
+        // clicked, the text typed, Enter
+        private static bool Property(string name, string value)
+        {
+            if (view.Inspector.ShowsEvents) { Count(); view.ShowPage(false); }
+            Click(Center(Field<TextBox>(view.Inspector, "search").LastRect));
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Type(name);
+            PropertyDescription p = view.Inspector.Properties.FirstOrDefault(x => x.Name == name);
+            if (p == null) return PanelValue(name, value);
+            PixelRect row = view.Inspector.RowRect(p);
+            if (row.Height <= 0) { Problem(name + " is not in sight in the inspector"); return false; }
+            FigureElement editor = view.Inspector.Editor(p);
+            Click(new Pixel(row.Right - 30, (row.Top + row.Bottom) / 2));
+            if (editor is ComboBox)
+            {
+                var box = (ComboBox)editor;
+                int at = box.Items.IndexOf(value);
+                for (int i = 0; i <= box.Items.Count && box.SelectedIndex != at; i++) Press(box.SelectedIndex < at ? AtlasPlot.Interactivity.Key.Down : AtlasPlot.Interactivity.Key.Up);
+                Press(AtlasPlot.Interactivity.Key.Enter);
+                if (at >= 0 && box.SelectedIndex != at)
+                {
+                    Fallback(name + ": the list of its cell did not follow Down and Up (" + (box.IsDropDownOpen ? "open" : "closed") + "): chosen by the code (" + value + ")");
+                    box.SelectedIndex = at;
+                }
+            }
+            else
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Type(value);
+                Press(AtlasPlot.Interactivity.Key.Enter);
+            }
+            DesignNode now = S.Selected != null ? Node(S.Selected.Field) ?? S.Selected : null;
+            string code = now != null ? (now.Get(name) ?? now.GetAttached(name)) : null;
+            if (code == null || code.Replace("\"", "").Replace("f", "").IndexOf(value.Split(' ')[0], StringComparison.OrdinalIgnoreCase) < 0)
+                Problem(name + " typed as " + value + " in the inspector did not stay (" + (code ?? "not set") + ")");
+            Click(Center(Field<TextBox>(view.Inspector, "search").LastRect));
+            Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+            Press(AtlasPlot.Interactivity.Key.Back);
+            return true;
+        }
+
+        #endregion
+
+        #region The notes
+
+        private static string current;
+        private static int stepNumber;
+        private static Stopwatch stepWatch;
+
+        private static void Step(string name, Action act)
+        {
+            current = name;
+            stepActions = 0;
+            File.WriteAllLines(reportPath, Lines.Concat(new[] { "RUNNING " + name }));
+            int p0 = problems, f0 = fallbacks;
+            stepWatch = Stopwatch.StartNew();
+            try { act(); }
+            catch (Exception e) { Problem("it threw " + e.GetType().Name + ": " + e.Message); }
+            try
+            {
+                stepNumber++;
+                Shot("step-" + stepNumber.ToString("00") + ".png");
+                if (S.Doc != null) Note("tree: " + Tree(S.Doc.Root));
+            }
+            catch (Exception) { }
+            Lines.Add((problems > p0 ? "PROBLEM " : fallbacks > f0 ? "HELPED  " : "OK      ") + name + "   (" + stepActions + " actions, " + stepWatch.Elapsed.TotalSeconds.ToString("0.0") + " s)");
+            foreach (string n in pending) Lines.Add("        " + n);
+            pending.Clear();
+        }
+
+        private static readonly List<string> pending = new List<string>();
+
+        private static void Problem(string text) { problems++; pending.Add("- " + text); }
+
+        private static void Fallback(string text) { fallbacks++; pending.Add("~ " + text); }
+
+        private static void Note(string text) { pending.Add("· " + text); File.AppendAllText(reportPath, "        · " + text + Environment.NewLine); }
+
+        #endregion
+
+        private static void Scenario(string project)
+        {
+            DesignNode root = null, titleBar = null, ribbon = null, content = null, nav = null, tabs = null, form1 = null, status = null;
+
+            Step("open the project (File > Open a project asks with the dialog of Windows: done by the code)", () =>
+            {
+                Note("Open a project asks for the .csproj with the dialog of Windows, as any program does: done by the code");
+                view.OpenProject(project);
+                Layout();
+            });
+
+            Step("a new view: Ctrl+N, its name typed, its template chosen, Enter", () =>
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('N'), KeyModifiers.Control);
+                Dialog asked = figure.Elements.OfType<Dialog>().LastOrDefault();
+                Note("after the click: " + (asked != null ? "a dialog \"" + asked.Title + "\"" : "no dialog") + "; says: " + Said());
+                if (asked != null && !view.IsTyping)
+                {
+                    Problem("the dialog of the name opens without the keyboard in its box: the box clicked");
+                    var box = Find<TextBox>(asked);
+                    if (box != null) Click(Center(box.LastRect));
+                }
+                Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                Type("StationView");
+                ComboBox templates = asked != null ? Find<ComboBox>(asked) : null;
+                if (templates == null) Problem("the dialog offers no template");
+                else Note("templates offered: " + string.Join(", ", templates.Items) + " (" + templates.SelectedItem + " chosen)");
+                Press(AtlasPlot.Interactivity.Key.Enter);
+                if (asked != null && asked.IsOpen) { Problem("Enter in the box of the dialog of the name does not press OK: OK clicked"); ClickDialogButton(asked, "OK"); }
+                Application.DoEvents();
+                if (S.Doc == null || S.Doc.ClassName != "StationView")
+                {
+                    Problem("the view StationView is not open (" + (S.Doc == null ? "none" : S.Doc.ClassName) + "); says: " + Said());
+                    MethodInfo target = typeof(DesignerView).GetMethod("TargetFolder", BindingFlags.Instance | BindingFlags.NonPublic);
+                    object folder = target != null ? target.Invoke(view, null) : null;
+                    if (folder != null) { Fallback("made by NewViewIn"); view.NewViewIn((ProjectNode)folder, "StationView"); Application.DoEvents(); Layout(); }
+                }
+                else Note("made from the template " + view.NewViewTemplate);
+                root = S.Doc != null ? S.Doc.Root : null;
+                var tree = Field<AtlasPlot.Controls.TreeView>(view, "projectTree");
+                Func<IEnumerable<ViewItem>, IEnumerable<string>> all = null;
+                all = items => items.SelectMany(i => new[] { i.Text }.Concat(all(i.Items)));
+                if (tree != null && !all(tree.Items).Any(t => t == "StationView.cs")) Problem("the project tree does not show StationView.cs after New view");
+                Shot("use-01-new.png");
+            });
+            if (S.Doc == null || S.Doc.ClassName != "StationView") return;
+
+            Step("the page larger: the tab Page of the ribbon, 1280 and 800 typed in its Width and Height", () =>
+            {
+                var rib = Field<Ribbon>(view, "ribbon");
+                RibbonTab page = rib.Tabs.First(t => t.Header == "Page"), home = rib.Tabs.First(t => t.Header == "Home");
+                Click(Center(rib.PartRect(page)));
+                foreach (var pair in new[] { Tuple.Create("widthBox", 1280), Tuple.Create("heightBox", 800) })
+                {
+                    var box = Field<NumericUpDown>(view, pair.Item1);
+                    if (box.LastRect.Width <= 0) { Problem(pair.Item1 + " is not in sight on the tab Page"); continue; }
+                    Click(Center(box.LastRect));
+                    Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
+                    Type(pair.Item2.ToString());
+                    Press(AtlasPlot.Interactivity.Key.Enter);
+                }
+                if (S.Doc.DesignWidth != 1280 || S.Doc.DesignHeight != 800) Problem("the page is " + S.Doc.DesignWidth + " x " + S.Doc.DesignHeight + " after typing 1280 x 800");
+                Note("the inspector of the view also has Width and Height, which are not the size of the page");
+                Click(Center(rib.PartRect(home)));
+            });
+
+            Step("a title bar: the root selected, its arrow of tasks, Add title bar", () =>
+            {
+                root = S.Doc.Root;
+                if (!SelectInOutline(root)) return;
+                Task("Add title bar");
+                titleBar = Last("TitleBar");
+                if (titleBar == null) Problem("no title bar");
+                content = root;
+            });
+
+            Step("a ribbon under it: picked in the toolbox, a click just inside the top edge of the grid under the bar", () =>
+            {
+                PixelRect page = On(S.Doc.View), fill = On(Node(content.Field));
+                ribbon = Place("Ribbon", new Pixel((page.Left + page.Right) / 2, fill.Top + 3));
+                if (ribbon == null) return;
+                DockedAs(ribbon, "Top");
+            });
+
+            Step("its tabs and groups: the arrow of tasks of the ribbon, of its tab, of its group", () =>
+            {
+                if (ribbon == null) { Problem("no ribbon"); return; }
+                SelectInOutline(Node(ribbon.Field));
+                DesignNode sel = S.Selected;
+                Note("selected before the arrow: " + (sel != null ? sel.Field + " " + TypeOf(sel) + " accepts " + (sel.Info != null ? sel.Info.Accepts : "?") + " in " + (sel.Parent != null ? sel.Parent.Field : "-") : "none"));
+                // what a task adds is selected (F2 names it at once): its owner is selected again for the next one
+                Task("Add tab");
+                Note("after Add tab, " + (S.Selected != null ? S.Selected.Field : "nothing") + " is selected");
+                SelectInOutline(Node(ribbon.Field));
+                Task("Add tab");
+                DesignNode tab = Last("RibbonTab");
+                if (tab == null) { Problem("no tab"); return; }
+                SelectInOutline(tab);
+                Task("Add group");
+                DesignNode group = Last("RibbonGroup");
+                if (group == null) { Problem("no group"); return; }
+                foreach (string task in new[] { "Add large button", "Add large button", "Add medium button", "Add small button" })
+                {
+                    SelectInOutline(Node(group.Field));
+                    Task(task);
+                }
+                Note("the ribbon has " + S.Doc.Nodes.Count(n => (n.TypeName ?? "").Contains("RibbonButton")) + " buttons, " + S.Doc.Nodes.Count(n => (n.TypeName ?? "").EndsWith("RibbonTab", StringComparison.Ordinal)) + " tabs");
+                Shot("use-02-ribbon.png");
+            });
+
+            Step("a status bar: placed just inside the bottom edge of the grid, docked at the bottom", () =>
+            {
+                PixelRect page = On(S.Doc.View);
+                PixelRect fill = On(Node(content.Field));
+                status = Place("StatusBar", new Pixel(page.Left + 60, fill.Bottom - 3));
+                if (status == null) return;
+                DockedAs(status, "Bottom");
+                Rename("statusBar");
+            });
+
+            Step("the grid of the content: three columns typed in its ColumnDefinitions", () =>
+            {
+                content = Node(content.Field);
+                if (!SelectInOutline(content)) return;
+                if ((content.TypeName ?? "").EndsWith("Grid", StringComparison.Ordinal))
+                {
+                    Property("ColumnDefinitions", "240,*,300");
+                    Property("ColumnSpacing", "8");
+                }
+                else Problem("the content is a " + content.TypeName + ", not a grid");
+                Rename("body");
+                content = Node("body") ?? content;
+            });
+
+            Step("the left: a tree of the stations placed in the first column", () =>
+            {
+                PixelRect body = On(content);
+                nav = Place("TreeView", new Pixel(body.Left + 60, body.Top + 80));
+                if (nav == null) return;
+                if (nav.Parent == null || nav.Parent.Field != content.Field) Note("the tree went into " + (nav.Parent != null ? nav.Parent.Field : "?"));
+                Rename("stations");
+                if (!Task("Edit items…")) return;
+                Dialog d = figure.Elements.OfType<Dialog>().LastOrDefault();
+                if (d == null) { Problem("Edit items opened no dialog"); return; }
+                Note("Edit items opened \"" + d.Title + "\"");
+                foreach (string line in new[] { "North", "  Wind", "  Rain", "South", "  Wind", "East" })
+                {
+                    Type(line);
+                    Press(AtlasPlot.Interactivity.Key.Enter);
+                }
+                if (!d.IsOpen) { Problem("Enter in the box of rows closed the dialog"); return; }
+                if (!ClickDialogButton(d, "OK")) Problem("no OK in the editor of rows");
+                DesignNode tree = Node("stations");
+                ItemsDescription rows = S.Selected != null && S.Selected.Field == "stations" ? S.Last.Items : null;
+                if (rows == null || rows.Texts.Length != 6 || rows.Depths == null || !rows.Depths.SequenceEqual(new[] { 0, 1, 1, 0, 1, 0 }))
+                    Problem("the tree has " + (rows != null ? string.Join("|", rows.Texts.Select((t, i) => (rows.Depths != null ? rows.Depths[i] : -1) + t)) : "no rows") + " after typing six");
+            });
+
+            Step("the center: a TabControl in the second column, a plot on its first page, a grid of data on its second", () =>
+            {
+                PixelRect body = On(content);
+                tabs = Place("TabControl", new Pixel((body.Left + body.Right) / 2, body.Top + 80));
+                if (tabs == null) return;
+                Rename("views");
+                tabs = Node("views");
+                if (tabs == null) return;
+                if (Grid(tabs) != 1) Problem("the tabs landed in column " + Grid(tabs));
+                Note("it came with " + tabs.Children.Count + " pages");
+                SelectInOutline(tabs);
+                Task("Add tab");
+                tabs = Node("views");
+                if (tabs.Children.Count < 3) Problem("Add tab added no page (" + tabs.Children.Count + ")");
+                DesignNode first = Node(tabs.Children[0].Field), second = tabs.Children.Count > 1 ? Node(tabs.Children[1].Field) : null;
+                // the first page, clicked on its tab, gets a plot; the second, clicked on its tab, a grid of data
+                foreach (var pair in new[] { Tuple.Create(first, "Plot"), Tuple.Create(second, "DataGrid") })
+                {
+                    if (pair.Item1 == null) continue;
+                    PixelRect tabRect = On(pair.Item1);
+                    if (tabRect.Width <= 0) { Problem("the page " + pair.Item1.Field + " is not on the page"); continue; }
+                    // a page not shown is drawn as its tab: a click on it shows it
+                    Click(new Pixel(tabRect.Left + 6, tabRect.Top + 6));
+                    if (S.Selected == null || S.Selected.Field != pair.Item1.Field) Problem("a click on the tab of " + pair.Item1.Field + " selected " + (S.Selected != null ? S.Selected.Field : "nothing"));
+                    PixelRect shown = On(Node(pair.Item1.Field));
+                    NodeInfo pi = S.Last.Node(pair.Item1.Field);
+                    Note(pair.Item1.Field + " after the click: " + (pi != null ? (pi.Shown ? "shown " : "hidden ") + (pi.Right - pi.Left).ToString("0") + "x" + (pi.Bottom - pi.Top).ToString("0") : "no info") + "; a drop at its middle goes " + (view.Canvas.Describe(view.Canvas.DropAt(Center(shown), null, "Element")) ?? "nowhere") + "; under it: " + (view.Canvas.NodeAt(Center(shown)) != null ? view.Canvas.NodeAt(Center(shown)).Field : "none"));
+                    DesignNode put = Place(pair.Item2, Center(shown));
+                    if (put != null && (put.Parent == null || put.Parent.Field != pair.Item1.Field)) Problem(pair.Item2 + " went into " + (put.Parent != null ? put.Parent.Field : "?") + ", not into " + pair.Item1.Field);
+                }
+                Shot("use-03-center.png");
+            });
+
+            Step("the right: a form of fields placed one under the other (Ctrl+click keeps the tool)", () =>
+            {
+                PixelRect body = On(content);
+                NodeInfo bi = Node(content.Field).Info;
+                if (bi != null && bi.GridColumns != null) Note("the columns of body, on the view: " + string.Join(" ", bi.GridColumns.Select(c => c.ToString("0"))) + "; the page " + On(content).Left.ToString("0") + ".." + On(content).Right.ToString("0") + " on the canvas");
+                form1 = Place("StackPanel", new Pixel(body.Right - 40, body.Top + 60));
+                if (form1 == null) return;
+                Rename("details");
+                form1 = Node("details");
+                if (Grid(form1) != 2) { Note("the form landed in column " + Grid(form1)); Property("Column", "2"); }
+                string[] types = { "TextBlock", "TextBox", "TextBlock", "ComboBox", "CheckBox", "Slider", "NumericUpDown", "Button" };
+                foreach (string t in types)
+                {
+                    PixelRect inside = On(Node("details"));
+                    DesignNode n = Place(t, new Pixel((inside.Left + inside.Right) / 2, inside.Bottom - 4));
+                    if (n != null && (n.Parent == null || n.Parent.Field != "details")) Note(t + " went into " + (n.Parent != null ? n.Parent.Field : "?") + ", not into the form");
+                }
+                Note("the form has " + (Node("details") != null ? Node("details").Children.Count : 0) + " fields");
+            });
+
+            Step("the texts of the form: each selected on the page, F2, typed", () =>
+            {
+                DesignNode f = Node("details");
+                if (f == null) return;
+                string[] texts = { "Station name", null, "Sensor", null, "Alarms on", null, null, "Apply" };
+                for (int i = 0; i < f.Children.Count && i < texts.Length; i++)
+                {
+                    if (texts[i] == null) continue;
+                    DesignNode n = Node(f.Children[i].Field);
+                    Click(Center(On(n)));
+                    if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " on the page selected " + (S.Selected != null ? S.Selected.Field : "nothing")); SelectInOutline(n); }
+                    Text(texts[i]);
+                }
+                Shot("use-04-form.png");
+            });
+
+            Step("arrange: Ctrl+A in the form, the same width; a field moved with the arrows", () =>
+            {
+                DesignNode f = Node("details");
+                if (f == null || f.Children.Count == 0) return;
+                SelectInOutline(Node(f.Children[1].Field));
+                string order = string.Join(",", Node("details").Children.Select(c => c.Field));
+                Press(AtlasPlot.Interactivity.Key.Down, KeyModifiers.Alt);
+                string moved = string.Join(",", Node("details").Children.Select(c => c.Field));
+                if (moved == order) Problem("Alt+Down did not move the field down in its StackPanel");
+                Press(AtlasPlot.Interactivity.Key.Up, KeyModifiers.Alt);
+            });
+
+            Step("the events: the button of the form, Events in its tasks, Click", () =>
+            {
+                DesignNode b = Last("Button");
+                if (b == null) return;
+                SelectInOutline(b);
+                PixelRect arrow = view.Canvas.TaskArrowRect();
+                Click(Center(arrow));
+                ContextMenu menu = view.OpenMenu;
+                MenuItem events = menu != null ? menu.Items.FirstOrDefault(i => i.Header == "Events") : null;
+                if (events == null) { Problem("no Events in the tasks"); if (menu != null) menu.Close(); return; }
+                Move(Center(menu.ItemRect("Events")));
+                Layout();
+                PixelRect clickRect = menu.ItemRect("Click");
+                if (clickRect.Width > 0) Click(Center(clickRect));
+                else
+                {
+                    Fallback("the submenu Events did not open under the mouse: its Click invoked");
+                    MenuItem click = events.Items.FirstOrDefault(i => i.Header == "Click");
+                    menu.Close();
+                    if (click != null) click.Invoke();
+                }
+                Note("the code-behind has a handler: " + (Node(b.Field) != null && Node(b.Field).Events.Any(e => e.Name == "Click")));
+            });
+
+            Step("the palette: Ctrl+Shift+P, \"layout lines\", Enter", () =>
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('P'), KeyModifiers.Control | KeyModifiers.Shift);
+                if (view.Palette == null) { Problem("no palette"); return; }
+                Type("layout lines");
+                Press(AtlasPlot.Interactivity.Key.Enter);
+            });
+
+            Step("undo and redo: Ctrl+Z five times, Ctrl+Y five times, the same view", () =>
+            {
+                string before = DesignerFile.Write(S.Doc);
+                for (int i = 0; i < 5; i++) Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+                for (int i = 0; i < 5; i++) Press(AtlasPlot.Interactivity.Key.Character('Y'), KeyModifiers.Control);
+                if (DesignerFile.Write(S.Doc) != before) Problem("after five undos and five redos the view is not the same");
+            });
+
+            Step("save: Ctrl+S", () =>
+            {
+                Press(AtlasPlot.Interactivity.Key.Character('S'), KeyModifiers.Control);
+                if (S.IsDirty) Problem("still not saved");
+                Note(S.Doc.Nodes.Count() + " controls in the view; " + S.FindProblems().Count + " problems found by the designer");
+                foreach (var pr in S.FindProblems().Take(6)) Note("problem: " + pr.Text);
+                Shot("use-05-done.png");
+            });
+
+            Step("try: F5", () =>
+            {
+                Press(new AtlasPlot.Interactivity.Key("F5"));
+                Application.DoEvents();
+                if (S.Host.RunWindows == 0) Problem("no window: " + S.Status);
+                else { Note(S.Status); S.Host.SaveRunWindow(Path.Combine(shots, "use-06-run.png")); }
+            });
+        }
+
+        // a button of the row at the bottom of a dialog clicked where it is drawn
+        private static bool ClickDialogButton(Dialog d, string label)
+        {
+            int i = d.Buttons.IndexOf(label);
+            MethodInfo rect = typeof(Dialog).GetMethod("ButtonRect", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (i < 0 || rect == null) return false;
+            var r = (SkiaSharp.SKRect)rect.Invoke(d, new object[] { d.LastRect, i });
+            Click(new Pixel(r.MidX, r.MidY));
+            return !d.IsOpen;
+        }
+
+        private static T Find<T>(FigureElement e) where T : FigureElement
+        {
+            if (e is T) return (T)e;
+            foreach (string prop in new[] { "Content", "Child" })
+            {
+                PropertyInfo p = e.GetType().GetProperty(prop);
+                var inner = p != null ? p.GetValue(e, null) as FigureElement : null;
+                if (inner != null) { T f = Find<T>(inner); if (f != null) return f; }
+            }
+            PropertyInfo c = e.GetType().GetProperty("Children");
+            var list = c != null ? c.GetValue(e, null) as System.Collections.IEnumerable : null;
+            if (list != null) foreach (object o in list) { var fe = o as FigureElement; T f = fe != null ? Find<T>(fe) : null; if (f != null) return f; }
+            return null;
+        }
+
+        private static string Said()
+        {
+            FieldInfo f = typeof(DesignerView).GetField("said", BindingFlags.Instance | BindingFlags.NonPublic);
+            return f != null ? (f.GetValue(view) as string ?? "") : "?";
+        }
+
+        // a control put into the DockPanel of the view, docked to an edge, before the control that fills the rest
+        private static void DockedAs(DesignNode n, string side)
+        {
+            DesignNode now = Node(n.Field);
+            if (now == null) return;
+            string dock = now.GetAttached("Dock");
+            if (now.Parent != S.Doc.Root) Problem(n.Field + " went into " + (now.Parent != null ? now.Parent.Field : "?") + ", not into the DockPanel " + S.Doc.Root.Field);
+            else if (dock != "Dock." + side) Problem(n.Field + " is docked " + (dock ?? "nowhere") + ", not " + side);
+            else if (S.Doc.Root.Children.Last() == now) Problem(n.Field + " is the last of " + S.Doc.Root.Field + ": it fills the rest");
+            else Note(n.Field + " docked " + side + ", child " + S.Doc.Root.Children.IndexOf(now) + " of " + S.Doc.Root.Children.Count);
+        }
+
+        private static int Grid(DesignNode n)
+        {
+            n = n == null ? null : Node(n.Field);
+            if (n == null) return -1;
+            string v = n.GetAttached("Column");
+            int c;
+            return v != null && int.TryParse(v, out c) ? c : 0;
+        }
+
+        private static AtlasPlot.Controls.Button FindButton(FigureElement e, string text)
+        {
+            var b = e as AtlasPlot.Controls.Button;
+            if (b != null && (b.Content as string) == text) return b;
+            foreach (string prop in new[] { "Children", "Buttons" })
+            {
+                PropertyInfo p = e.GetType().GetProperty(prop);
+                var list = p != null ? p.GetValue(e, null) as System.Collections.IEnumerable : null;
+                if (list == null) continue;
+                foreach (object o in list)
+                {
+                    var found = o is FigureElement ? FindButton((FigureElement)o, text) : null;
+                    if (found != null) return found;
+                }
+            }
+            foreach (string prop in new[] { "Content", "Child" })
+            {
+                PropertyInfo p = e.GetType().GetProperty(prop);
+                var inner = p != null ? p.GetValue(e, null) as FigureElement : null;
+                if (inner != null) { var found = FindButton(inner, text); if (found != null) return found; }
+            }
+            return null;
+        }
+    }
+}
+#endif

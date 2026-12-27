@@ -114,6 +114,7 @@ namespace AtlasPlot.Designer.Ui
             {
                 if (showsEvents == value) return;
                 showsEvents = value;
+                SetHelp(null, null);   // the help of a property is not the help of an event
                 LookTools();
                 Refill();
                 if (ShowsEventsChanged != null) ShowsEventsChanged(this, EventArgs.Empty);
