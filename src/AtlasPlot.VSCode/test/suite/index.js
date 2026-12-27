@@ -22,13 +22,15 @@ async function test(name, body) {
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
+let describe = () => '';
+
 async function waitFor(condition, ms, what) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await condition()) return;
     await sleep(100);
   }
-  throw new Error('waited ' + ms / 1000 + ' s for ' + what);
+  throw new Error('waited ' + ms / 1000 + ' s for ' + what + '; ' + describe());
 }
 
 function readText(file) { return fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n'); }
@@ -49,6 +51,11 @@ async function run() {
   const provider = api.provider;
   const documentOf = () => [...provider.documents].find((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
   let d = null;
+  describe = () => {
+    const x = d || documentOf();
+    return (x ? JSON.stringify({ size: x.size, opened: x.opened, frames: x.frames, acks: x.acks, error: x.error, hello: x.session && x.session.hello, running: x.session && x.session.running, state: x.state }) : 'no designer document')
+      + '\n  output:\n    ' + api.recent.slice(-25).join('\n    ');
+  };
 
   const send = (m) => d.session.send(m);
   const text = async () => (await d.session.request('getText')).text;

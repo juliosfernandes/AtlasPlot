@@ -11,6 +11,13 @@ const { Session } = require('./lib/session');
 const VIEW_TYPE = 'atlasplot.designer';
 
 let output;
+const recent = [];   // the last lines of the output, for the tests
+
+function log(line) {
+  output.appendLine(line);
+  recent.push(line);
+  if (recent.length > 300) recent.shift();
+}
 
 /** The designer file of a view: SettingsView.cs gives SettingsView.Designer.cs. */
 function designerFileOf(file) {
@@ -130,18 +137,20 @@ class DesignerEditorProvider {
       this.post(document, { type: 'error', message: 'AtlasPlot.Designer.exe was not found at ' + exe + '. Set atlasplot.designerPath.' });
       return;
     }
-    const session = new Session(exe, (line) => output.appendLine('[' + path.basename(document.uri.fsPath) + '] ' + line));
+    const session = new Session(exe, (line) => log('[' + path.basename(document.uri.fsPath) + '] ' + line));
     document.session = session;
     document.opened = false;
     document.startText = restartText !== undefined ? restartText : document.backupText;
     session.on('message', (json, binary) => this.fromExe(document, session, json, binary));
     session.on('ended', (e) => {
       if (document.session !== session || e.expected || document.disposed) return;
-      output.appendLine('[' + path.basename(document.uri.fsPath) + '] AtlasPlot.Designer ended unexpectedly (code ' + e.code + ')');
+      log('[' + path.basename(document.uri.fsPath) + '] AtlasPlot.Designer ended unexpectedly (code ' + e.code + ')');
       this.post(document, { type: 'crashed', message: 'AtlasPlot.Designer ended unexpectedly.' });
     });
     try { await session.start(); }
     catch (error) {
+      document.error = error.message;
+      log('[' + path.basename(document.uri.fsPath) + '] ' + error.message);
       this.post(document, { type: 'error', message: error.message });
       return;
     }
@@ -156,7 +165,7 @@ class DesignerEditorProvider {
     if (document.startText != null) fields.text = document.startText;
     const reply = await session.request('open', fields);
     document.opening = false;
-    if (!reply.ok) { this.post(document, { type: 'error', message: 'The view could not be opened: ' + reply.error }); return; }
+    if (!reply.ok) { document.error = reply.error; log('[' + path.basename(document.uri.fsPath) + '] not opened: ' + reply.error); this.post(document, { type: 'error', message: 'The view could not be opened: ' + reply.error }); return; }
     document.opened = true;
     document.generation++;
     this.post(document, { type: 'opened' });
@@ -174,6 +183,7 @@ class DesignerEditorProvider {
         return;
       case 'ack': document.acks++; if (session) session.send({ type: 'ack', frame: m.frame }); return;
       case 'restart': this.restart(document); return;
+      case 'log': log('[' + path.basename(document.uri.fsPath) + '] view: ' + m.text); return;
       case 'mouse': case 'wheel': case 'key': case 'text': case 'focus':
         if (session && document.opened) session.send(m);
         return;
@@ -246,7 +256,7 @@ class DesignerEditorProvider {
         if (document.panel && !document.panel.active) document.panel.reveal(document.panel.viewColumn, false);
         await vscode.commands.executeCommand(name);
       }
-    }).catch((e) => output.appendLine('command ' + command + ': ' + e.message));
+    }).catch((e) => log('command ' + command + ': ' + e.message));
   }
 
   async openCode(file, line) {
@@ -346,7 +356,7 @@ function activate(context) {
     const d = provider.active();
     if (d && d.session) d.session.send({ type: 'palette' });
   }));
-  return { provider, designerFileOf, VIEW_TYPE };
+  return { provider, designerFileOf, VIEW_TYPE, recent };
 }
 
 function deactivate() { }

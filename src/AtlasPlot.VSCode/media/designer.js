@@ -51,7 +51,7 @@
         const stream = new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
         const pixels = new Uint8ClampedArray(await new Response(stream).arrayBuffer());
         if (pixels.length === f.width * f.height * 4) ctx.putImageData(new ImageData(pixels, f.width, f.height), f.x, f.y);
-      } catch (e) { console.error('AtlasPlot Designer: a frame not drawn', e); }
+      } catch (e) { vscode.postMessage({ type: 'log', text: 'a frame not drawn: ' + e }); }
       vscode.postMessage({ type: 'ack', frame: f.frame });
     }
     drawing = false;
@@ -192,6 +192,8 @@
   input.addEventListener('cut', (e) => e.preventDefault());
   input.addEventListener('copy', (e) => e.preventDefault());
 
+  window.addEventListener('error', (e) => vscode.postMessage({ type: 'log', text: 'error: ' + e.message }));
+  vscode.postMessage({ type: 'log', text: 'the view started, ' + document.documentElement.clientWidth + ' x ' + document.documentElement.clientHeight + ' at ' + (window.devicePixelRatio || 1) });
   sendSize();
   input.focus();
 })();
