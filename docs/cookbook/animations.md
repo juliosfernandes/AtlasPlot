@@ -20,9 +20,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 One animation moves several axes together: the 3D camera turns, the 2D axes zoom in and a marker sweeps the profile. The player bar sits over the whole figure; here the player is paused at 6 s.
 
-<img src="../images/cookbook/animations-whole-figure.png" alt="Animate a whole figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-whole-figure.png" alt="Animate a whole figure">
 
-<sub>[PNG](../images/cookbook/animations-whole-figure.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.WholeFigure`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-whole-figure.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.WholeFigure`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);
@@ -49,9 +49,9 @@ player.Seek(6);
 
 A race car laps Interlagos while a 2D chart plots its speed live: one animation moves the car (OnFrame), the 3D camera (fixed on the first lap; on the second it closes in, follows the car with a target and goes back) and the chart's data. It ends as it starts, so it loops seamlessly. The animation above is the player's Export with the player bar drawn.
 
-<img src="../images/cookbook/animations-interlagos.gif" alt="Two laps of Interlagos">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-interlagos.gif" alt="Two laps of Interlagos">
 
-<sub>[PNG](../images/cookbook/animations-interlagos.png) · [GIF](../images/cookbook/animations-interlagos.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.Interlagos`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-interlagos.png) · [GIF](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-interlagos.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.Interlagos`</sub>
 
 ```cs
 RaceCircuit circuit = RaceCircuit.Interlagos();
@@ -88,9 +88,9 @@ player.Seek(26);
 
 Export draws the whole figure at every frame and writes an MP4 or, as here, a GIF, by the file extension. The player bar is hidden unless includePlayerBar is true, as here: then every frame shows it playing, at that frame's time. The image is the last frame.
 
-<img src="../images/cookbook/animations-export-video.png" alt="Export the figure as a video">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-export-video.png" alt="Export the figure as a video">
 
-<sub>[PNG](../images/cookbook/animations-export-video.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.ExportVideo`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-export-video.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.ExportVideo`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -111,9 +111,9 @@ player.Seek(2);
 
 figure.OnEachFrame runs a function right before each frame a control draws, with the time in seconds; while it returns true the control keeps drawing. Here the view turns slowly, like a turntable, as long as the figure is shown. The image is the first frame (files are drawn without it).
 
-<img src="../images/cookbook/animations-every-frame.png" alt="Code before every frame, without a player">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-every-frame.png" alt="Code before every frame, without a player">
 
-<sub>[PNG](../images/cookbook/animations-every-frame.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.EveryFrame`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-every-frame.png) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.EveryFrame`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -134,9 +134,9 @@ figure.OnEachFrame(time =>
 
 MinRenderIndex and MaxRenderIndex draw only some points of a 3D line or scatter, and MinRenderRow, MaxRenderRow, MinRenderColumn and MaxRenderColumn only a part of a surface's grid, without changing the data, as ScottPlot's signal plots do. A path grows up to where it is (a spiral up to its moving tip), a surface fills in row by row; the parts left out are not hit or selected, and the axes keep the limits of all the data, so they do not move.
 
-<img src="../images/cookbook/animations-part-of-the-data.gif" alt="Draw a part of the data">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-part-of-the-data.gif" alt="Draw a part of the data">
 
-<sub>[PNG](../images/cookbook/animations-part-of-the-data.png) · [GIF](../images/cookbook/animations-part-of-the-data.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.PartOfTheData`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-part-of-the-data.png) · [GIF](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/animations-part-of-the-data.gif) · source: [`Animations.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Animations.cs) → `AnimationRecipes.PartOfTheData`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();

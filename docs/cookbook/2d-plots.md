@@ -27,9 +27,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Add.Scatter draws points and the line through them, Add.ScatterLine the line alone. LegendText names each in the legend.
 
-<img src="../images/cookbook/2d-plots-lines.png" alt="Lines with a legend">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-lines.png" alt="Lines with a legend">
 
-<sub>[PNG](../images/cookbook/2d-plots-lines.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Lines`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-lines.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Lines`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -49,9 +49,9 @@ axes.Plot.YLabel("amplitude");
 
 New series take the colors of AtlasPalette in turn: a gray almost black, petrol and raspberry first, then seven more. After ten the colors repeat, and GetLinePattern gives the next ones another line pattern.
 
-<img src="../images/cookbook/2d-plots-default-colors.png" alt="The default colors">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-default-colors.png" alt="The default colors">
 
-<sub>[PNG](../images/cookbook/2d-plots-default-colors.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColors`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-default-colors.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColors`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -74,9 +74,9 @@ axes.Plot.ShowLegend(ScottPlot.Edge.Right);
 
 A dark theme gives AtlasPalette its dark version, with a gray almost white in place of the one almost black, before or after the series are added. A palette or a color of your own stays as it is. Without a theme, set axes.Plot.Add.Palette = new AtlasPalette(isDark: true).
 
-<img src="../images/cookbook/2d-plots-default-colors-dark.png" alt="The default colors on a dark theme">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-default-colors-dark.png" alt="The default colors on a dark theme">
 
-<sub>[PNG](../images/cookbook/2d-plots-default-colors-dark.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColorsDark`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-default-colors-dark.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.DefaultColorsDark`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -97,9 +97,9 @@ figure.Theme = Theme.Dark();
 
 Add.Bars takes the heights; a manual tick generator puts names under them. The lower margin of zero stands the bars on the axis.
 
-<img src="../images/cookbook/2d-plots-bars.png" alt="Bars">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-bars.png" alt="Bars">
 
-<sub>[PNG](../images/cookbook/2d-plots-bars.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Bars`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-bars.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Bars`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -117,9 +117,9 @@ axes.Plot.YLabel("samples");
 
 ScottPlot.Statistics.Histogram counts the values in bins; its counts are drawn as bars as wide as a bin.
 
-<img src="../images/cookbook/2d-plots-histogram.png" alt="Histogram">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-histogram.png" alt="Histogram">
 
-<sub>[PNG](../images/cookbook/2d-plots-histogram.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Histogram`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-histogram.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Histogram`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -139,9 +139,9 @@ axes.Plot.YLabel("count");
 
 Add.Heatmap draws a table of values as colors, its first row at the top. Extent places it on the axes, and Add.ColorBar shows the scale.
 
-<img src="../images/cookbook/2d-plots-heatmap.png" alt="Heatmap with a colorbar">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-heatmap.png" alt="Heatmap with a colorbar">
 
-<sub>[PNG](../images/cookbook/2d-plots-heatmap.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Heatmap`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-heatmap.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Heatmap`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -163,9 +163,9 @@ axes.Plot.Axes.Margins(0, 0);
 
 Add.ErrorBar draws the uncertainty of each point, here over the markers of Add.ScatterPoints.
 
-<img src="../images/cookbook/2d-plots-error-bars.png" alt="Error bars">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-error-bars.png" alt="Error bars">
 
-<sub>[PNG](../images/cookbook/2d-plots-error-bars.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.ErrorBars`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-error-bars.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.ErrorBars`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -184,9 +184,9 @@ axes.Plot.Add.Line(1, 2, 6, 11.8).LinePattern = ScottPlot.LinePattern.Dotted;
 
 The X values are dates as numbers (DateTime.ToOADate); DateTimeTicksBottom labels the axis with dates that follow the zoom.
 
-<img src="../images/cookbook/2d-plots-dates.png" alt="Dates on the X axis">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-dates.png" alt="Dates on the X axis">
 
-<sub>[PNG](../images/cookbook/2d-plots-dates.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Dates`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-dates.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Dates`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -204,9 +204,9 @@ axes.Plot.Axes.DateTimeTicksBottom();
 
 XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.
 
-<img src="../images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axes">
 
-<sub>[PNG](../images/cookbook/2d-plots-logarithmic.png) · [SVG](../images/cookbook/2d-plots-logarithmic.svg) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.svg) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -225,9 +225,9 @@ axes.Plot.YLabel("gain");
 
 SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.
 
-<img src="../images/cookbook/2d-plots-linear-and-logarithmic.png" alt="A linear and a logarithmic Y axis">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-linear-and-logarithmic.png" alt="A linear and a logarithmic Y axis">
 
-<sub>[PNG](../images/cookbook/2d-plots-linear-and-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.LinearAndLogarithmic`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-linear-and-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.LinearAndLogarithmic`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -248,9 +248,9 @@ axes.Plot.Axes.Right.Label.Text = "cells per ml";
 
 A plottable (or an element) that throws while it is drawn is left out, with a note in its place, and the rest of the figure is drawn. RenderFailed tells which one and why, once for each error. Without a handler, saving the figure throws the error instead, so no file is missing something unnoticed.
 
-<img src="../images/cookbook/2d-plots-render-failed.png" alt="When a plottable fails">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-render-failed.png" alt="When a plottable fails">
 
-<sub>[PNG](../images/cookbook/2d-plots-render-failed.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.RenderFailed`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-render-failed.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.RenderFailed`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -267,9 +267,9 @@ figure.RenderFailed += (s, e) => Console.WriteLine(e.Plottable + " not drawn: " 
 
 Scatter2D draws only the points that change the picture once there are more than ThinningCount (10,000): here 300,000 points, all of which can still be hit and selected.
 
-<img src="../images/cookbook/2d-plots-many-points.png" alt="A scatter of many points">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-many-points.png" alt="A scatter of many points">
 
-<sub>[PNG](../images/cookbook/2d-plots-many-points.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.ManyPoints`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-many-points.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.ManyPoints`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

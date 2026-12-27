@@ -36,9 +36,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 axes.Shapes adds shapes in data units: lines and arrows, rectangles (square or rounded), ellipses, diamonds and text boxes. A selected shape shows PowerPoint's handles: eight to resize, the round arrow to turn it, a yellow one for the corner radius.
 
-<img src="../images/cookbook/shapes-shapes-in-axes.png" alt="Shapes in an axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-shapes-in-axes.png" alt="Shapes in an axes">
 
-<sub>[PNG](../images/cookbook/shapes-shapes-in-axes.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ShapesInAxes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-shapes-in-axes.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ShapesInAxes`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -60,9 +60,9 @@ shapes.Select(rounded);
 
 ShapeToolbar.AddTo(axes) puts PowerPoint's shapes gallery in a corner of the axes: a click on a button starts drawing that shape, a double click keeps the tool for several shapes, and undo, redo and delete follow. Here the star was chosen and drawn.
 
-<img src="../images/cookbook/shapes-toolbar.png" alt="A toolbar of shapes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-toolbar.png" alt="A toolbar of shapes">
 
-<sub>[PNG](../images/cookbook/shapes-toolbar.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Toolbar`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-toolbar.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Toolbar`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -84,9 +84,9 @@ Simulate.Move(input, new Pixel(hexagon.HorizontalCenter, hexagon.VerticalCenter)
 
 shapes.Tool says what the next left drag draws; Shift keeps a square (or a line at steps of 15°) and Ctrl draws from the center. The new shape is selected and the tool goes back to Select (KeepTool keeps it). A click draws the default size.
 
-<img src="../images/cookbook/shapes-draw-with-tool.png" alt="Draw with a tool">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-with-tool.png" alt="Draw with a tool">
 
-<sub>[PNG](../images/cookbook/shapes-draw-with-tool.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawWithTool`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-with-tool.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawWithTool`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -109,9 +109,9 @@ Simulate.Drag(input, axes.GetPixel(1.5, 1.5), axes.GetPixel(8, 1.9), Key.Shift);
 
 Drag a shape to move it (Shift: straight, Ctrl: a copy), a white handle to resize it (Shift: same proportions, Ctrl: around the center) and the round arrow to turn it (Shift: steps of 15°). The arrow keys nudge the selection.
 
-<img src="../images/cookbook/shapes-move-resize-turn.png" alt="Move, resize and turn">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-move-resize-turn.png" alt="Move, resize and turn">
 
-<sub>[PNG](../images/cookbook/shapes-move-resize-turn.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.MoveResizeTurn`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-move-resize-turn.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.MoveResizeTurn`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -134,9 +134,9 @@ Simulate.Drag(input, new Pixel(top.X, top.Y - 20), axes.GetPixel(8.5, 5.5), Key.
 
 Some shapes change their geometry with a yellow handle: the rounded rectangle's sets the radius of its corners (Adjustments[0], CornerRadius).
 
-<img src="../images/cookbook/shapes-yellow-handle.png" alt="The yellow handle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-yellow-handle.png" alt="The yellow handle">
 
-<sub>[PNG](../images/cookbook/shapes-yellow-handle.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.YellowHandle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-yellow-handle.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.YellowHandle`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -160,9 +160,9 @@ Simulate.Drag(input, handle, new Pixel(handle.X + 50, handle.Y));
 
 Changing comes at every step of a gesture with the proposed state, which the application may change (here the shape snaps to whole units); Changed comes once at the end, with the state before and after, to save or to react.
 
-<img src="../images/cookbook/shapes-changing-and-changed.png" alt="Changing and Changed">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-changing-and-changed.png" alt="Changing and Changed">
 
-<sub>[PNG](../images/cookbook/shapes-changing-and-changed.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ChangingAndChanged`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-changing-and-changed.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ChangingAndChanged`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -187,9 +187,9 @@ Simulate.Drag(input, axes.GetPixel(3, 3), axes.GetPixel(6.3, 3.6));
 
 Every gesture is one step of undo: Ctrl+Z and Ctrl+Y, or Undo() and Redo(). Changes made by code go into the history inside shapes.Edit(...). Here a shape was moved twice and the last move undone.
 
-<img src="../images/cookbook/shapes-undo-redo.png" alt="Undo and redo">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-undo-redo.png" alt="Undo and redo">
 
-<sub>[PNG](../images/cookbook/shapes-undo-redo.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.UndoRedo`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-undo-redo.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.UndoRedo`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -212,9 +212,9 @@ axes.Plot.Title(string.Format("can undo: {0}, can redo: {1}", shapes.CanUndo, sh
 
 A double click on a shape, or typing with one shape selected, types its text: Enter breaks the line, Esc stops. A text box drawn with its tool starts typing at once, and its height follows the text.
 
-<img src="../images/cookbook/shapes-type-in-shape.png" alt="Type in a shape">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-type-in-shape.png" alt="Type in a shape">
 
-<sub>[PNG](../images/cookbook/shapes-type-in-shape.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.TypeInShape`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-type-in-shape.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.TypeInShape`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -241,9 +241,9 @@ input.Process(new TextInput("A text box grows as its text gets longer than one l
 
 Shift + left drag on an empty part of the axes draws a lasso that selects the shapes entirely inside it (a plain left drag stays the zoom rectangle; LassoOnEmptyDrag = true makes it the lasso, as in PowerPoint). Shift or Ctrl + click adds a shape to the selection or takes it out. Ctrl+A selects all, Delete deletes, Ctrl+D duplicates.
 
-<img src="../images/cookbook/shapes-select-with-rectangle.png" alt="Select with a rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-select-with-rectangle.png" alt="Select with a rectangle">
 
-<sub>[PNG](../images/cookbook/shapes-select-with-rectangle.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.SelectWithRectangle`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-select-with-rectangle.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.SelectWithRectangle`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -263,9 +263,9 @@ Simulate.Click(input, axes.GetPixel(8.4, 3), Key.Shift);
 
 Mode = View draws the shapes without editing them: the axes pan and zoom as usual. ToJson and LoadJson save and load the shapes (geometry, style and text); a locked shape can be selected but not changed. Here the shapes were saved, cleared and loaded back, in view mode.
 
-<img src="../images/cookbook/shapes-view-mode-and-json.png" alt="View mode, JSON and locked shapes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-view-mode-and-json.png" alt="View mode, JSON and locked shapes">
 
-<sub>[PNG](../images/cookbook/shapes-view-mode-and-json.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ViewModeAndJson`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-view-mode-and-json.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ViewModeAndJson`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -292,9 +292,9 @@ shapes.Mode = ShapeLayerMode.View;
 
 The Curve tool draws a smooth path through the points clicked, as PowerPoint's: a double click or Enter ends it open, a click on the first point closes it, Backspace takes back the last point and Esc cancels.
 
-<img src="../images/cookbook/shapes-draw-curve.png" alt="Draw a curve">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-curve.png" alt="Draw a curve">
 
-<sub>[PNG](../images/cookbook/shapes-draw-curve.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawCurve`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-curve.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawCurve`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -316,9 +316,9 @@ Simulate.Click(input, axes.GetPixel(9, 1.5));   // a double click ends the curve
 
 The Freeform tool draws straight segments between clicks and by hand while the button is held; here three clicks, a stroke by hand, and a click on the first point to close it.
 
-<img src="../images/cookbook/shapes-draw-freeform.png" alt="Draw a freeform">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-freeform.png" alt="Draw a freeform">
 
-<sub>[PNG](../images/cookbook/shapes-draw-freeform.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawFreeform`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-draw-freeform.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.DrawFreeform`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -344,9 +344,9 @@ Simulate.Click(input, axes.GetPixel(2, 1));   // on the first point: closed
 
 An elbow connector goes across, up or down and across; its yellow handle moves the middle segment. Draw it with ShapeTool.Elbow or add it with AddElbow.
 
-<img src="../images/cookbook/shapes-elbow-connectors.png" alt="Elbow connectors">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-elbow-connectors.png" alt="Elbow connectors">
 
-<sub>[PNG](../images/cookbook/shapes-elbow-connectors.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ElbowConnectors`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-elbow-connectors.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.ElbowConnectors`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -365,9 +365,9 @@ shapes.Select(link);
 
 EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents.
 
-<img src="../images/cookbook/shapes-edit-points-recipe.png" alt="Edit points">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-edit-points-recipe.png" alt="Edit points">
 
-<sub>[PNG](../images/cookbook/shapes-edit-points-recipe.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.EditPointsRecipe`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-edit-points-recipe.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.EditPointsRecipe`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -388,9 +388,9 @@ Simulate.Drag(input, axes.GetPixel(5, 1.5), axes.GetPixel(5, 0.6));       // the
 
 In the Edit Points mode a right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path. Here the ellipse became a path, its right node was dragged, and a right click on it opened the menu.
 
-<img src="../images/cookbook/shapes-points-context-menu.png" alt="The points' context menu">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-points-context-menu.png" alt="The points' context menu">
 
-<sub>[PNG](../images/cookbook/shapes-points-context-menu.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.PointsContextMenu`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-points-context-menu.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.PointsContextMenu`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -411,9 +411,9 @@ Simulate.RightClick(input, axes.GetPixel(7.5, 3.4));
 
 Besides rectangles, ellipses and diamonds: triangles (isosceles and right), parallelogram, trapezoid, pentagon, hexagon, octagon, star, arc, pie, block arrow and callout, each with its tool. The yellow handles change their geometry: here every shape is selected to show them.
 
-<img src="../images/cookbook/shapes-gallery.png" alt="The shape gallery">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-gallery.png" alt="The shape gallery">
 
-<sub>[PNG](../images/cookbook/shapes-gallery.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Gallery`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-gallery.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Gallery`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -441,9 +441,9 @@ shapes.SelectAll();
 
 The Scribble tool draws by hand while the button is held, as a path simplified to the fewest points that keep the stroke; a scribble that ends where it began is closed.
 
-<img src="../images/cookbook/shapes-scribble.png" alt="Scribble">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-scribble.png" alt="Scribble">
 
-<sub>[PNG](../images/cookbook/shapes-scribble.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Scribble`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-scribble.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Scribble`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -468,9 +468,9 @@ input.Process(new LeftMouseUp(axes.GetPixel(7, 3)));
 
 ImageShape shows an image (an SKImage, or ImageShape.FromFile) stretched to its box; its corner handles keep its proportions (Shift does not), as pictures in PowerPoint. It turns, flips and saves to JSON (as a PNG) like any shape.
 
-<img src="../images/cookbook/shapes-pictures.png" alt="Pictures">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-pictures.png" alt="Pictures">
 
-<sub>[PNG](../images/cookbook/shapes-pictures.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Pictures`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-pictures.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.Pictures`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -498,9 +498,9 @@ axes.Shapes.Select(picture);
 
 Derive from Shape2D (or LineShape, PathShape) to make a kind of shape that is drawn, selected, moved, resized, turned, copied, undone and saved as the others: AddOutline is its geometry, DrawDetails what it has besides, GetHandles its handles, OnHandleDragged, OnPressed, OnDoubleClick and OnKey its gestures, WriteData and ReadData what it keeps. DialShape and MeasureShape are the cookbook's, their code in Interaction, Shapes of your own. ShapeRegistry.Register makes JSON read them. Here the needle of the left dial was dragged by its diamond handle, and the shapes were saved and loaded back.
 
-<img src="../images/cookbook/shapes-own-shape.png" alt="A shape of your own">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-own-shape.png" alt="A shape of your own">
 
-<sub>[PNG](../images/cookbook/shapes-own-shape.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OwnShape`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-own-shape.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OwnShape`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -536,9 +536,9 @@ Simulate.Drag(input, needle(20), needle(70));
 
 A kind of shape that is only an outline needs no class: ShapeRegistry.RegisterOutline takes the code that adds it to a path, in a box centered on (0, 0), with yellow handles if it has any, and RegisterSvgPath takes the data of an SVG path. Create makes one. They have a fill, a line and text, and are edited, undone and saved as the others. Here a cross, the width of its arms set by its yellow handle, and a heart.
 
-<img src="../images/cookbook/shapes-outline-shapes.png" alt="A shape from an outline">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-outline-shapes.png" alt="A shape from an outline">
 
-<sub>[PNG](../images/cookbook/shapes-outline-shapes.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OutlineShapes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-outline-shapes.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OutlineShapes`</sub>
 
 ```cs
 ShapeRegistry.RegisterOutline("Cross", (path, hw, hh, a) =>
@@ -578,9 +578,9 @@ axes.Shapes.Select(cross);
 
 A ShapeToolDefinition draws a shape of your own as the library's tools draw theirs: set it as shapes.CustomTool, or give it a button with toolbar.AddTool. ShapeRegistry.RegisterTool puts it in every toolbar made afterwards. Its Gesture says how the mouse draws: Box (a drag), Points (a click for each point, MaxPoints ending it) or Freehand. Here the toolbar has a dial, drawn with a drag, and a measure, drawn with two clicks.
 
-<img src="../images/cookbook/shapes-own-tool.png" alt="A tool of your own">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-own-tool.png" alt="A tool of your own">
 
-<sub>[PNG](../images/cookbook/shapes-own-tool.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OwnTool`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-own-tool.png) · source: [`ShapesOwn.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/ShapesOwn.cs) → `ShapesPage.OwnTool`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

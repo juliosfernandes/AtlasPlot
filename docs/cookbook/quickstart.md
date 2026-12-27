@@ -21,9 +21,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 A figure is what a control shows or an image file holds. This one has only a title: the next recipes add axes to it.
 
-<img src="../images/cookbook/quickstart-empty-figure.png" alt="An empty figure">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-empty-figure.png" alt="An empty figure">
 
-<sub>[PNG](../images/cookbook/quickstart-empty-figure.png) · [SVG](../images/cookbook/quickstart-empty-figure.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.EmptyFigure`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-empty-figure.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.EmptyFigure`</sub>
 
 ```cs
 figure.Title = "My first figure";
@@ -35,9 +35,9 @@ figure.Title = "My first figure";
 
 AddAxes2D adds a 2D axes that fills the figure. Its content is built with ScottPlot's API on axes.Plot.
 
-<img src="../images/cookbook/quickstart-one-axes.png" alt="One 2D axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-one-axes.png" alt="One 2D axes">
 
-<sub>[PNG](../images/cookbook/quickstart-one-axes.png) · [SVG](../images/cookbook/quickstart-one-axes.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.OneAxes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-one-axes.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-one-axes.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.OneAxes`</sub>
 
 ```cs
 double[] xs = SampleData.Linspace(0, 10, 51);
@@ -56,9 +56,9 @@ axes.Plot.YLabel("signal");
 
 A figure saves itself as PNG or JPEG (raster) and as SVG or PDF (vector), at the size you give. The image here is the PNG.
 
-<img src="../images/cookbook/quickstart-save-to-file.png" alt="Save to a file">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-save-to-file.png" alt="Save to a file">
 
-<sub>[PNG](../images/cookbook/quickstart-save-to-file.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SaveToFile`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-save-to-file.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SaveToFile`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -77,9 +77,9 @@ figure.SavePdf(System.IO.Path.Combine(folder, "figure.pdf"), 640, 480);
 
 ExportOptions.Element saves only one element of the figure, for a paper that needs one panel: the figure is laid out at the size given, and the file is that element's rectangle (here the 3D axes, about 400 × 480). Every format takes the options.
 
-<img src="../images/cookbook/quickstart-save-one-axes.png" alt="Save one axes">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-save-one-axes.png" alt="Save one axes">
 
-<sub>[PNG](../images/cookbook/quickstart-save-one-axes.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SaveOneAxes`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-save-one-axes.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SaveOneAxes`</sub>
 
 ```cs
 GridSpec grid = figure.Grid(1, 2);
@@ -101,9 +101,9 @@ figure.SavePng(System.IO.Path.Combine(folder, "surface.png"), 800, 480, options)
 
 An element with IsExported = false is drawn on screen but left out of saved images, of the image copied to the clipboard and of exported videos; the rest of the figure keeps its place. Here the two buttons are not exported, and the picture is the saved PNG: on screen they are over the top right corner. The animation player bar, tooltips, toasts and open menus are not exported by default; ExportOptions.IncludeAllElements draws them too.
 
-<img src="../images/cookbook/quickstart-leave-elements-out.png" alt="Leave elements out of the file">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-leave-elements-out.png" alt="Leave elements out of the file">
 
-<sub>[PNG](../images/cookbook/quickstart-leave-elements-out.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.LeaveElementsOut`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-leave-elements-out.png) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.LeaveElementsOut`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -126,9 +126,9 @@ figure.Add(save, beside);
 
 With ExportOptions.TextAsPaths every text of the SVG is written as the outlines of its glyphs: the file looks the same on every machine, with or without its fonts, but the text can no longer be edited or searched. PDF files always embed their fonts. The SVG link below is such a file.
 
-<img src="../images/cookbook/quickstart-svg-text-as-paths.png" alt="SVG text as outlines">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-svg-text-as-paths.png" alt="SVG text as outlines">
 
-<sub>[PNG](../images/cookbook/quickstart-svg-text-as-paths.png) · [SVG](../images/cookbook/quickstart-svg-text-as-paths.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SvgTextAsPaths`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-svg-text-as-paths.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/quickstart-svg-text-as-paths.svg) · source: [`Quickstart.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Quickstart.cs) → `Quickstart.SvgTextAsPaths`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();

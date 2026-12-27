@@ -21,9 +21,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 plot.Add.Sphere builds a sphere of longitudes × latitudes quads.
 
-<img src="../images/cookbook/3d-parametric-sphere.png" alt="Sphere">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-sphere.png" alt="Sphere">
 
-<sub>[PNG](../images/cookbook/3d-parametric-sphere.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Sphere`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-sphere.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Sphere`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -38,9 +38,9 @@ plot.Axes.EqualScale = true;
 
 Any function (u, v) → Coordinates3D.
 
-<img src="../images/cookbook/3d-parametric-torus.png" alt="Torus">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-torus.png" alt="Torus">
 
-<sub>[PNG](../images/cookbook/3d-parametric-torus.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Torus`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-torus.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Torus`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -59,9 +59,9 @@ plot.Axes.EqualScale = true;
 
 A non-orientable surface: lighting uses both sides.
 
-<img src="../images/cookbook/3d-parametric-mobius.png" alt="Möbius strip">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-mobius.png" alt="Möbius strip">
 
-<sub>[PNG](../images/cookbook/3d-parametric-mobius.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Mobius`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-mobius.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Mobius`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -81,9 +81,9 @@ plot.Axes.EqualScale = true;
 
 ColorValues colors by any per-node value (here a spherical harmonic) instead of Z.
 
-<img src="../images/cookbook/3d-parametric-color-values.png" alt="Color by a scalar">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-color-values.png" alt="Color by a scalar">
 
-<sub>[PNG](../images/cookbook/3d-parametric-color-values.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.ColorValues`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-color-values.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.ColorValues`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -116,9 +116,9 @@ plot.Axes.EqualScale = true;
 
 The computer-graphics classic (Martin Newell, 1975): 32 bicubic Bézier patches in one mesh, with exact normals.
 
-<img src="../images/cookbook/3d-parametric-teapot.png" alt="Utah teapot">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-teapot.png" alt="Utah teapot">
 
-<sub>[PNG](../images/cookbook/3d-parametric-teapot.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Teapot`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-teapot.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Teapot`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -139,9 +139,9 @@ plot.Camera.Elevation = 25;
 
 A (radius, height) profile revolved around Z; the helper lives in Shapes.cs.
 
-<img src="../images/cookbook/3d-parametric-vase.png" alt="Vase (surface of revolution with Shapes.Revolve)">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-vase.png" alt="Vase (surface of revolution with Shapes.Revolve)">
 
-<sub>[PNG](../images/cookbook/3d-parametric-vase.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Vase`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-parametric-vase.png) · source: [`Parametric.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Parametric.cs) → `Parametric.Vase`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

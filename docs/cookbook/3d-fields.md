@@ -24,9 +24,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ShowContours draws lines of equal height on the surface, at round values; ContourLevels sets the heights one by one.
 
-<img src="../images/cookbook/3d-fields-surface-contours.png" alt="Contours on a surface">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-surface-contours.png" alt="Contours on a surface">
 
-<sub>[PNG](../images/cookbook/3d-fields-surface-contours.png) · [SVG](../images/cookbook/3d-fields-surface-contours.svg) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.SurfaceContours`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-surface-contours.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-surface-contours.svg) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.SurfaceContours`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -41,9 +41,9 @@ plot.Add.Colorbar(surface);
 
 Contour3D draws the lines by themselves: OnFloor puts them all on the floor of the axes.
 
-<img src="../images/cookbook/3d-fields-floor-contours.png" alt="Contours as a map under a surface">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-floor-contours.png" alt="Contours as a map under a surface">
 
-<sub>[PNG](../images/cookbook/3d-fields-floor-contours.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.FloorContours`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-floor-contours.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.FloorContours`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -64,9 +64,9 @@ plot.Axes.SetLimitsZ(-16, 9);
 
 Without a surface, each line at its own height; the levels are given here.
 
-<img src="../images/cookbook/3d-fields-contour-lines.png" alt="Contour lines alone">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-contour-lines.png" alt="Contour lines alone">
 
-<sub>[PNG](../images/cookbook/3d-fields-contour-lines.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.ContourLines`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-contour-lines.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.ContourLines`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -85,9 +85,9 @@ contour.LineStyle.Width = 2;
 
 Add.Isosurface finds the surface where a field on a 3D grid, values[i, j, k], has one value. Translucent ones show those inside. Level can be changed at any time.
 
-<img src="../images/cookbook/3d-fields-isosurfaces.png" alt="Isosurfaces">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-isosurfaces.png" alt="Isosurfaces">
 
-<sub>[PNG](../images/cookbook/3d-fields-isosurfaces.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Isosurfaces`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-isosurfaces.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Isosurfaces`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -106,9 +106,9 @@ plot.Axes.EqualScale = true;
 
 Add.Slice cuts the field with a plane perpendicular to an axis and colors it by the value there. Slices of the same field share the color range; Position moves one.
 
-<img src="../images/cookbook/3d-fields-slices.png" alt="Slices of a volume">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-slices.png" alt="Slices of a volume">
 
-<sub>[PNG](../images/cookbook/3d-fields-slices.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Slices`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-slices.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Slices`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -128,9 +128,9 @@ plot.Axes.EqualScale = true;
 
 Add.VectorField draws an arrow from each point along a vector, colored by its length. Their heads face the camera from every side.
 
-<img src="../images/cookbook/3d-fields-vector-field.png" alt="Vector field">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-vector-field.png" alt="Vector field">
 
-<sub>[PNG](../images/cookbook/3d-fields-vector-field.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.VectorField`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-vector-field.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.VectorField`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -156,9 +156,9 @@ plot.Add.Colorbar(field, "speed");
 
 With SizeMode = Pixels the arrows keep their length on screen at any zoom, and only the color tells the magnitude.
 
-<img src="../images/cookbook/3d-fields-vector-field-pixels.png" alt="Arrows of the same size">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-vector-field-pixels.png" alt="Arrows of the same size">
 
-<sub>[PNG](../images/cookbook/3d-fields-vector-field-pixels.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.VectorFieldPixels`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-vector-field-pixels.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.VectorFieldPixels`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -187,9 +187,9 @@ field.ArrowLength = 22;
 
 Add.Bars draws a table of heights, one bar per value, colored by height. A bar can be selected and highlighted: here one is.
 
-<img src="../images/cookbook/3d-fields-bars.png" alt="Bars from a table">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-bars.png" alt="Bars from a table">
 
-<sub>[PNG](../images/cookbook/3d-fields-bars.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Bars`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-bars.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.Bars`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;
@@ -209,9 +209,9 @@ plot.Add.Colorbar(bars);
 
 Each call of Add.Bars is a series, with its own color, width and legend entry.
 
-<img src="../images/cookbook/3d-fields-bar-series.png" alt="Bars in series">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-bar-series.png" alt="Bars in series">
 
-<sub>[PNG](../images/cookbook/3d-fields-bar-series.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.BarSeries`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-fields-bar-series.png) · source: [`Fields.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Fields.cs) → `Fields.BarSeries`</sub>
 
 ```cs
 Plot plot = figure.AddAxes3D().Plot;

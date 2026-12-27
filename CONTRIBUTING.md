@@ -61,8 +61,14 @@ next to it.
    `[CookbookCategory(order, "slug", "Title", "Description")]` in `src/tests/AtlasPlot.Cookbook/Cookbook`. A new
    class is a new cookbook page.
 2. Run `python tools/gen_csproj.py` if you added a file.
-3. Push. The CI renders every recipe, regenerates `docs/` and commits it on main. Locally:
-   run `AtlasPlot.RenderTests.exe render-output`, then `python tools/make_docs.py render-output`.
+3. Run `python tools/make_docs.py` and commit the pages it writes: the CI fails when they are not what the sources say. The figures are
+   not committed. The CI draws them on every push to main and puts them in the branch `docs-images`, one commit it replaces, where
+   the pages look for them (a new recipe has its figure there once it is on main). To see the figures of a change: run
+   `AtlasPlot.RenderTests.exe render-output`, or take the artifact `docs` of the CI.
+
+## Changes to main
+
+main takes changes by pull request only, once the jobs `windows`, `linux` and `avalonia-windows` have passed.
 
 ## Releases
 

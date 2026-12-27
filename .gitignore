@@ -12,3 +12,5 @@ obj.std/
 bin.std/
 __pycache__/
 nuget-output/
+docs/images/
+render-output/

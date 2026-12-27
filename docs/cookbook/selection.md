@@ -24,9 +24,9 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 Ctrl + left drag from left to right selects the points inside the rectangle. Scatter2D rings the selected points and raises SelectionChanged.
 
-<img src="../images/cookbook/selection-select-region.png" alt="Select points with a rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region.png" alt="Select points with a rectangle">
 
-<sub>[PNG](../images/cookbook/selection-select-region.png) · [SVG](../images/cookbook/selection-select-region.svg) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region.svg) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -46,9 +46,9 @@ input.Process(new LeftMouseUp(new Pixel(420, 320)));
 
 Ctrl + left drag from right to left deselects the points inside the rectangle (gray while dragging).
 
-<img src="../images/cookbook/selection-deselect-region.png" alt="Deselect with a rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-deselect-region.png" alt="Deselect with a rectangle">
 
-<sub>[PNG](../images/cookbook/selection-deselect-region.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.DeselectRegion`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-deselect-region.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.DeselectRegion`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -70,9 +70,9 @@ input.Process(new LeftMouseUp(new Pixel(260, 180)));
 
 A left click selects the point under the mouse; Ctrl + click adds another (or removes one already selected). A click on nothing clears the selection.
 
-<img src="../images/cookbook/selection-click-select.png" alt="Click to select a point">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-click-select.png" alt="Click to select a point">
 
-<sub>[PNG](../images/cookbook/selection-click-select.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.ClickSelect`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-click-select.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.ClickSelect`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -96,9 +96,9 @@ input.Process(new LeftMouseUp(second));
 
 Moving the mouse highlights the point under it (the Hover intent): Scatter2D draws it larger, in HighlightColor.
 
-<img src="../images/cookbook/selection-hover.png" alt="Highlight under the mouse">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-hover.png" alt="Highlight under the mouse">
 
-<sub>[PNG](../images/cookbook/selection-hover.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.Hover`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-hover.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.Hover`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -115,9 +115,9 @@ input.Process(new MouseMove(axes.GetPixel(points.Xs[8], points.Ys[8])));
 
 Any ScottPlot plottable can go in an Axes2D, but only plottables with the selection capabilities react: the rectangle selects the Scatter2D points (blue) and leaves the ScottPlot scatter (gray) alone.
 
-<img src="../images/cookbook/selection-only-capable-plottables.png" alt="ScottPlot plottables are not selectable">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-only-capable-plottables.png" alt="ScottPlot plottables are not selectable">
 
-<sub>[PNG](../images/cookbook/selection-only-capable-plottables.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.OnlyCapablePlottables`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-only-capable-plottables.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.OnlyCapablePlottables`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -137,9 +137,9 @@ input.Process(new LeftMouseUp(new Pixel(450, 360)));
 
 The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle, once its IsSelectionEnabled is true.
 
-<img src="../images/cookbook/selection-select-region3-d.png" alt="Select points in 3D with a rectangle">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region3-d.png" alt="Select points in 3D with a rectangle">
 
-<sub>[PNG](../images/cookbook/selection-select-region3-d.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion3D`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region3-d.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectRegion3D`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -159,9 +159,9 @@ input.Process(new LeftMouseUp(new Pixel(390, 300)));
 
 The point of a 3D scatter under the mouse is highlighted the same way as in 2D once IsHighlightEnabled is set (3D plottables do not highlight by default). Axes3D.GetPixel gives the figure pixel of a data point.
 
-<img src="../images/cookbook/selection-hover3-d.png" alt="Highlight in 3D">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-hover3-d.png" alt="Highlight in 3D">
 
-<sub>[PNG](../images/cookbook/selection-hover3-d.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.Hover3D`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-hover3-d.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.Hover3D`</sub>
 
 ```cs
 Axes3D axes = figure.AddAxes3D();
@@ -178,9 +178,9 @@ input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7])
 
 The Delete key performs the Delete intent, whose default action does nothing: the application says what it deletes. Here ActionStarting removes the selected points.
 
-<img src="../images/cookbook/selection-delete-selected.png" alt="Delete the selected points">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-delete-selected.png" alt="Delete the selected points">
 
-<sub>[PNG](../images/cookbook/selection-delete-selected.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.DeleteSelected`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-delete-selected.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.DeleteSelected`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
@@ -202,9 +202,9 @@ Simulate.Key(input, Key.Delete, new Pixel(320, 240));                          /
 
 While the selection rectangle is dragged, the points it would select already look selected (and, dragged from right to left, the points it would deselect already look deselected): Scatter2D and the 3D scatter show the preview (ISelectionPreview), and nothing is selected until the button is released. Here the button is still down.
 
-<img src="../images/cookbook/selection-selection-preview.png" alt="A preview while dragging">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-selection-preview.png" alt="A preview while dragging">
 
-<sub>[PNG](../images/cookbook/selection-selection-preview.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectionPreview`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-selection-preview.png) · source: [`Selection.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Selection.cs) → `Selection.SelectionPreview`</sub>
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
