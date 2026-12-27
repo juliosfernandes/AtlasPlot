@@ -117,6 +117,8 @@ namespace AtlasPlot
                 { "{0} of {1}", "{0} de {1}" },
                 { "Open", "Abrir" },
                 { "Close", "Fechar" },
+                { "Close Others", "Fechar as outras" },
+                { "Close All", "Fechar todas" },
                 { "Check", "Marcar" },
                 { "Uncheck", "Desmarcar" },
                 { "Press", "Pressionar" },

@@ -93,17 +93,23 @@ namespace AtlasPlot.Designer.Ui
             fileIcons = new FileIcons(icons, window.ShellIcon);
             InitializeComponent();
             LookInspector();
-            documentBar.Children.Add(documentTabs);
+            // the tabs of the views: the TabControl of the library as the strip alone (the page is below it), and at its
+            // right end a thin play that tries the view (F5), as the button Run of an editor of code
+            var documentRow = new DockPanel { Height = 35 };
+            DockPanel.SetDock(stripPlay, Dock.Right);
+            documentRow.Children.Add(stripPlay);
+            documentRow.Children.Add(documentTabs);
+            documentBar.Children.Add(documentRow);
             documentBar.Children.Add(breadcrumbs);
             breadcrumbs.Clicked += (s, c) => CrumbMenu(c.Item1, c.Item2);
-            documentTabs.TabClicked += (s, i) => ShowView(i);
-            documentTabs.CloseRequested += (s, i) => CloseView(i);
-            documentTabs.TabMoved += (s, m) => MoveView(m.Item1, m.Item2);
-            documentTabs.MenuOf = TabMenu;
-            // at the right end of the tabs, a thin play tries the view (F5), as the button Run of an editor of code
-            documentTabs.Play = () => TryView();
-            documentTabs.PlayToolTip = "Try the view (F5)";
-            documentTabs.CornerRadius = 7;   // in the card, whose corners are round
+            documentTabs.SelectionChanged += (s, e) => { if (!fillingTabs && documentTabs.SelectedIndex >= 0 && documentTabs.SelectedIndex != shownDocument) ShowView(documentTabs.SelectedIndex); };
+            // the designer closes a view itself (asking to save it): the tab goes when the list of the views is drawn again
+            documentTabs.TabClosing += (s, e) => { e.Cancel = true; int i = documentTabs.Items.IndexOf(e.Item); if (i >= 0) CloseView(i); };
+            documentTabs.TabMoved += (s, e) => MoveView(e.OldIndex, e.NewIndex);
+            documentTabs.TabMenuOpening += (s, e) => { int i = documentTabs.Items.IndexOf(e.Item); e.Items.Clear(); if (i >= 0) e.Items.AddRange(TabMenu(i)); };
+            stripPlay.Play = () => TryView();
+            stripPlay.ToolTip = "Try the view (F5)";
+            LookTabs();
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
             Wire();
@@ -328,6 +334,7 @@ namespace AtlasPlot.Designer.Ui
             foreach (Button b in new[] { newViewButton, newFolderButton, refreshButton }) b.Icon = Fluent.ForTheme(b.Icon);
             darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
             LookInspector();
+            LookTabs();
             if (LookChanged != null) LookChanged(this, EventArgs.Empty);
             darkDesigner.IsChecked = Fluent.Dark;
             toolbox.Style = Fluent.List();
@@ -698,7 +705,22 @@ namespace AtlasPlot.Designer.Ui
             return true;
         }
 
-        private readonly DocumentTabs documentTabs = new DocumentTabs();
+        private readonly TabControl documentTabs = new TabControl { CanReorderTabs = true, Height = 35, Focusable = false };   // the keys stay with the page
+        private readonly StripPlay stripPlay = new StripPlay { CornerRadius = 7 };
+        private bool fillingTabs;
+
+        // the tabs of the views in the colors of the designer: those of an editor of code, the tab shown of the card's color,
+        // the top left corner round as the card's
+        private void LookTabs()
+        {
+            TabStyle look = TabStyle.Documents(Fluent.Dark);
+            look.FillColor = Fluent.Card;
+            look.CornerRadius = 7;
+            documentTabs.Style = look;
+            stripPlay.Look = look;
+            documentTabs.Invalidate();
+            stripPlay.Invalidate();
+        }
         private readonly Breadcrumbs breadcrumbs = new Breadcrumbs { Margin = new Thickness(0, 4, 0, 0) };
 
         /// <summary>The way to the control selected, under the tabs.</summary>
@@ -760,8 +782,11 @@ namespace AtlasPlot.Designer.Ui
             session.Selected = session.Doc.Find(n.Field) ?? n;
         }
 
-        /// <summary>The tabs of the views open, over the page.</summary>
-        public DocumentTabs DocumentTabs { get { return documentTabs; } }
+        /// <summary>The tabs of the views open, over the page: a <see cref="TabControl"/> whose pages are empty, one per view.</summary>
+        public TabControl DocumentTabs { get { return documentTabs; } }
+
+        /// <summary>The play at the right end of the tabs, which tries the view (F5).</summary>
+        public StripPlay StripPlay { get { return stripPlay; } }
 
         // the name of a view in its tab: the file without .Designer.cs
         private static string TabName(string path)
@@ -773,18 +798,24 @@ namespace AtlasPlot.Designer.Ui
         // the tabs over the page: one per view open, its name, a dot when changed, a cross to close it
         private void FillDocumentBar()
         {
-            documentTabs.Tabs.Clear();
-            for (int i = 0; i < documents.Count; i++)
+            fillingTabs = true;
+            try
             {
-                bool shown = i == shownDocument, dirty = shown ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty;
-                documentTabs.Tabs.Add(new TabOfDocument { Title = TabName(documents[i].Path), ToolTip = documents[i].Path, IsDirty = dirty, Icon = Fluent.AtlasView });
+                var pages = new List<TabItem>();
+                for (int i = 0; i < documents.Count; i++)
+                {
+                    bool shown = i == shownDocument, dirty = shown ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty;
+                    pages.Add(new TabItem(TabName(documents[i].Path)) { ToolTip = documents[i].Path, IsModified = dirty, Icon = Fluent.AtlasView, CanClose = true });
+                }
+                // two views of one name: each with its folder
+                for (int i = 0; i < pages.Count; i++)
+                    if (pages.Where((t, k) => k != i && t.Header == pages[i].Header).Any())
+                        pages[i].Description = Path.GetFileName(Path.GetDirectoryName(documents[i].Path));
+                documentTabs.Items.Clear();
+                documentTabs.Items.AddRange(pages);
+                if (shownDocument >= 0 && shownDocument < pages.Count) documentTabs.SelectedIndex = shownDocument;
             }
-            // two views of one name: each with its folder
-            for (int i = 0; i < documents.Count; i++)
-                if (documentTabs.Tabs.Where((t, k) => k != i && t.Title == documentTabs.Tabs[i].Title).Any())
-                    documentTabs.Tabs[i].Description = Path.GetFileName(Path.GetDirectoryName(documents[i].Path));
-            documentTabs.SelectedIndex = shownDocument;
-            documentTabs.Refresh();
+            finally { fillingTabs = false; }
             documentBar.IsVisible = documents.Count > 0;
         }
 
@@ -2138,11 +2169,8 @@ namespace AtlasPlot.Designer.Ui
 
         private void UpdateTitle()
         {
-            if (shownDocument >= 0 && shownDocument < documentTabs.Tabs.Count && documentTabs.Tabs[shownDocument].IsDirty != session.IsDirty)
-            {
-                documentTabs.Tabs[shownDocument].IsDirty = session.IsDirty;
-                documentTabs.Invalidate();
-            }
+            var tab = shownDocument >= 0 && shownDocument < documentTabs.Items.Count ? documentTabs.Items[shownDocument] as TabItem : null;
+            if (tab != null && tab.IsModified != session.IsDirty) tab.IsModified = session.IsDirty;
             window.SetTitle(session.FilePath == null ? "AtlasPlot Designer" : Path.GetFileName(session.FilePath) + (session.IsDirty ? " *" : "") + " - AtlasPlot Designer");
         }
 

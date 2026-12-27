@@ -55,6 +55,23 @@ namespace AtlasPlot.Controls
             owner.Invalidate();
         }
 
+        /// <summary>Moves the child at <paramref name="oldIndex"/> to <paramref name="newIndex"/>, the others closing up.</summary>
+        public void Move(int oldIndex, int newIndex)
+        {
+            if (oldIndex < 0 || oldIndex >= list.Count) throw new ArgumentOutOfRangeException(nameof(oldIndex));
+            if (newIndex < 0 || newIndex >= list.Count) throw new ArgumentOutOfRangeException(nameof(newIndex));
+            if (oldIndex == newIndex) return;
+            Change(l =>
+            {
+                FigureElement child = l[oldIndex];
+                l.RemoveAt(oldIndex);
+                l.Insert(newIndex, child);
+                return true;
+            });
+            owner.OnChildrenChanged();
+            owner.Invalidate();
+        }
+
         /// <summary>Takes <paramref name="child"/> out; false when it is not here.</summary>
         public bool Remove(FigureElement child) { return owner.Remove(child); }
 

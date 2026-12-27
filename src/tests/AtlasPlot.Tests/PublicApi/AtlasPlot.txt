@@ -847,6 +847,7 @@ AtlasPlot.Controls.ElementCollection.GetEnumerator() : System.Collections.Generi
 AtlasPlot.Controls.ElementCollection.IndexOf(AtlasPlot.FigureElement child) : Int32
 AtlasPlot.Controls.ElementCollection.Insert(Int32 index, AtlasPlot.FigureElement child) : Void
 AtlasPlot.Controls.ElementCollection.Item[Int32 index] : AtlasPlot.FigureElement { get; }
+AtlasPlot.Controls.ElementCollection.Move(Int32 oldIndex, Int32 newIndex) : Void
 AtlasPlot.Controls.ElementCollection.Remove(AtlasPlot.FigureElement child) : Boolean
 AtlasPlot.Controls.ElementCollection.RemoveAt(Int32 index) : Void
 AtlasPlot.Controls.Expander : class AtlasPlot.Controls.GroupBox
@@ -1890,44 +1891,73 @@ AtlasPlot.Controls.StatusBar.new()
 AtlasPlot.Controls.SuggestionEventArgs : class EventArgs
 AtlasPlot.Controls.SuggestionEventArgs.Suggestion : String { get; }
 AtlasPlot.Controls.SuggestionEventArgs.new(String suggestion)
+AtlasPlot.Controls.TabClosingEventArgs : class System.ComponentModel.CancelEventArgs
+AtlasPlot.Controls.TabClosingEventArgs.Item : AtlasPlot.FigureElement { get; }
+AtlasPlot.Controls.TabClosingEventArgs.new(AtlasPlot.FigureElement item)
 AtlasPlot.Controls.TabControl : class AtlasPlot.Controls.Panel, AtlasPlot.IHoverable
 AtlasPlot.Controls.TabControl.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
+AtlasPlot.Controls.TabControl.CanReorderTabs : Boolean { get; set; }
+AtlasPlot.Controls.TabControl.CloseRect(AtlasPlot.FigureElement page) : ScottPlot.PixelRect
+AtlasPlot.Controls.TabControl.CloseTab(AtlasPlot.FigureElement page) : Boolean
 AtlasPlot.Controls.TabControl.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.TabControl.IsHitTestVisible : override Boolean { get; }
 AtlasPlot.Controls.TabControl.Items : AtlasPlot.Controls.ElementCollection { get; }
 AtlasPlot.Controls.TabControl.Measure() : protected override ScottPlot.PixelSize
+AtlasPlot.Controls.TabControl.OnAdded() : protected override Void
 AtlasPlot.Controls.TabControl.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
 AtlasPlot.Controls.TabControl.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.TabControl.SelectedItem : AtlasPlot.FigureElement { get; set; }
 AtlasPlot.Controls.TabControl.SelectionChanged : event EventHandler
 AtlasPlot.Controls.TabControl.ShowsChild(AtlasPlot.FigureElement child) : protected override Boolean
 AtlasPlot.Controls.TabControl.Style : AtlasPlot.Controls.TabStyle { get; set; }
+AtlasPlot.Controls.TabControl.TabClosed : event EventHandler<AtlasPlot.Controls.TabClosingEventArgs>
+AtlasPlot.Controls.TabControl.TabClosing : event EventHandler<AtlasPlot.Controls.TabClosingEventArgs>
+AtlasPlot.Controls.TabControl.TabMenuOpening : event EventHandler<AtlasPlot.Controls.TabMenuEventArgs>
+AtlasPlot.Controls.TabControl.TabMoved : event EventHandler<AtlasPlot.Controls.TabMovedEventArgs>
 AtlasPlot.Controls.TabControl.TabRect(AtlasPlot.FigureElement page) : ScottPlot.PixelRect
 AtlasPlot.Controls.TabControl.TabStripPlacement : AtlasPlot.Controls.Dock { get; set; }
 AtlasPlot.Controls.TabControl.UnderlinesTab : Boolean { get; set; }
 AtlasPlot.Controls.TabControl.new(params AtlasPlot.Controls.TabItem[] pages)
 AtlasPlot.Controls.TabItem : class AtlasPlot.Controls.StackContainer
+AtlasPlot.Controls.TabItem.CanClose : Boolean { get; set; }
 AtlasPlot.Controls.TabItem.CanScroll : protected override Boolean { get; }
+AtlasPlot.Controls.TabItem.Description : String { get; set; }
 AtlasPlot.Controls.TabItem.DrawsPanel : protected override Boolean { get; }
 AtlasPlot.Controls.TabItem.Header : String { get; set; }
 AtlasPlot.Controls.TabItem.Icon : AtlasPlot.Icons.IconSource { get; set; }
 AtlasPlot.Controls.TabItem.IsEnabled : Boolean { get; set; }
+AtlasPlot.Controls.TabItem.IsModified : Boolean { get; set; }
 AtlasPlot.Controls.TabItem.IsSelected : Boolean { get; set; }
+AtlasPlot.Controls.TabItem.ToolTip : String { get; set; }
 AtlasPlot.Controls.TabItem.new(String header = null, AtlasPlot.FigureElement content = null)
+AtlasPlot.Controls.TabMenuEventArgs : class EventArgs
+AtlasPlot.Controls.TabMenuEventArgs.Item : AtlasPlot.FigureElement { get; }
+AtlasPlot.Controls.TabMenuEventArgs.Items : System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> { get; }
+AtlasPlot.Controls.TabMenuEventArgs.new(AtlasPlot.FigureElement item, System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> items)
+AtlasPlot.Controls.TabMovedEventArgs : class EventArgs
+AtlasPlot.Controls.TabMovedEventArgs.Item : AtlasPlot.FigureElement { get; }
+AtlasPlot.Controls.TabMovedEventArgs.NewIndex : Int32 { get; }
+AtlasPlot.Controls.TabMovedEventArgs.OldIndex : Int32 { get; }
+AtlasPlot.Controls.TabMovedEventArgs.new(AtlasPlot.FigureElement item, Int32 oldIndex, Int32 newIndex)
 AtlasPlot.Controls.TabStyle : class
 AtlasPlot.Controls.TabStyle.AccentColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.BoldSelected : Boolean { get; set; }
 AtlasPlot.Controls.TabStyle.BorderColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TabStyle.Clone() : AtlasPlot.Controls.TabStyle
 AtlasPlot.Controls.TabStyle.CornerRadius : Single { get; set; }
 AtlasPlot.Controls.TabStyle.Dark() : static AtlasPlot.Controls.TabStyle
 AtlasPlot.Controls.TabStyle.DisabledTextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.Documents(Boolean dark = False) : static AtlasPlot.Controls.TabStyle
 AtlasPlot.Controls.TabStyle.FillColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.Flat : Boolean { get; set; }
 AtlasPlot.Controls.TabStyle.FontName : String { get; set; }
 AtlasPlot.Controls.TabStyle.FontSize : Single { get; set; }
 AtlasPlot.Controls.TabStyle.HoverColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TabStyle.Light() : static AtlasPlot.Controls.TabStyle
+AtlasPlot.Controls.TabStyle.MinTabWidth : Single { get; set; }
 AtlasPlot.Controls.TabStyle.PaddingX : Single { get; set; }
 AtlasPlot.Controls.TabStyle.SelectedTextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.StripColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TabStyle.TabHeight : Single { get; set; }
 AtlasPlot.Controls.TabStyle.TextColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TabStyle.new()
