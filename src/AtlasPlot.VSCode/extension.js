@@ -25,8 +25,13 @@ function designerFileOf(file) {
   return file.replace(/\.cs$/i, '.Designer.cs');
 }
 
+// the long, real path of a file (a path may come with short 8.3 names, such as C:\Users\RUNNER~1)
+function realPath(file) {
+  try { return fs.realpathSync.native(file); } catch (e) { return path.resolve(file); }
+}
+
 function samePath(a, b) {
-  return path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+  return realPath(a).toLowerCase() === realPath(b).toLowerCase();
 }
 
 /** A designer file open in a tab, with the exe that draws it. */

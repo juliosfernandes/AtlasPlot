@@ -17,9 +17,10 @@ function copy(from, to) {
 async function main() {
   const root = path.resolve(__dirname, '..');
   const example = path.resolve(root, '..', 'examples', 'AtlasPlot.Examples.Designer');
-  const workspace = path.join(os.tmpdir(), 'atlasplot-vscode-test', 'Example');
+  let workspace = path.join(os.tmpdir(), 'atlasplot-vscode-test', 'Example');
   fs.rmSync(path.dirname(workspace), { recursive: true, force: true });
   copy(example, workspace);
+  workspace = fs.realpathSync.native(workspace);   // the long path (the temporary folder may be given with 8.3 names)
   // a form of Windows Forms: the same suffix, and it stays in the text editor
   fs.writeFileSync(path.join(workspace, 'Form1.Designer.cs'), 'namespace Demo\r\n{\r\n    partial class Form1\r\n    {\r\n        private void InitializeComponent()\r\n        {\r\n            this.Text = "Form1";\r\n        }\r\n    }\r\n}\r\n');
   // a window as large as the screen, with no side bars: room for the page of the designer
