@@ -1,0 +1,104 @@
+{
+  "name": "atlasplot-designer",
+  "displayName": "AtlasPlot Designer",
+  "description": "Edit the views of AtlasPlot (their .Designer.cs files) with the AtlasPlot Designer, inside VS Code.",
+  "version": "0.1.0",
+  "publisher": "juliosfernandes",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/juliosfernandes/AtlasPlot"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "AtlasPlot",
+    "designer",
+    "WinForms",
+    "C#"
+  ],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The designer's preview runs code of the project (its build and its controls)."
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "atlasplot.designer",
+        "displayName": "AtlasPlot Designer",
+        "selector": [
+          {
+            "filenamePattern": "*.Designer.cs"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "atlasplot.openDesigner",
+        "title": "Open in AtlasPlot Designer",
+        "category": "AtlasPlot"
+      },
+      {
+        "command": "atlasplot.designerCommands",
+        "title": "AtlasPlot: Designer Commands"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "atlasplot.openDesigner",
+          "when": "resourceFilename =~ /\\.cs$/",
+          "group": "navigation@20"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "atlasplot.openDesigner",
+          "when": "resourceFilename =~ /\\.cs$/",
+          "group": "1_open@20"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "atlasplot.openDesigner",
+          "when": "resourceFilename =~ /\\.cs$/"
+        },
+        {
+          "command": "atlasplot.designerCommands",
+          "when": "activeCustomEditorId == atlasplot.designer"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AtlasPlot Designer",
+      "properties": {
+        "atlasplot.designerPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "The AtlasPlot.Designer.exe to run (empty: the one in the extension)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node ./test/runTest.js",
+    "package": "vsce package --target win32-x64"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.1"
+  }
+}

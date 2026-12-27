@@ -805,6 +805,17 @@ the exe connects to the named pipe the editor made, sends it the frames (only th
 the state, the edits and the requests to open code, and takes the mouse, the keys, the text typed and the commands. The
 protocol is described at the top of `src/AtlasPlot.Designer/Server/Channel.cs`; `--vscode-selftest` plays the editor.
 
+### In VS Code
+
+The extension **AtlasPlot Designer** (`src/AtlasPlot.VSCode`, the `.vsix` is an artifact of the CI's windows job)
+opens a view in a tab of VS Code. Install it with **Extensions > ... > Install from VSIX**. Then right-click a view's
+`.Designer.cs` or `.cs` file, in the Explorer or on its tab, and choose **Open in AtlasPlot Designer**; a `.Designer.cs`
+of Windows Forms keeps opening as text. Each tab runs its own `AtlasPlot.Designer.exe` (the one in the extension, or
+`atlasplot.designerPath`). Undo, redo, save, revert and hot exit are VS Code's; Ctrl+S, Ctrl+Z, Ctrl+Y, the editing keys
+and F2 and F5 stay with the designer, every other key goes on to VS Code. **AtlasPlot: Designer Commands** opens the
+designer's palette. A double click on a control opens its handler in the code beside, saving that file first if it has
+changes. The extension works only in a trusted workspace: the designer runs code of the project to draw the view.
+
 ## Attributes that guide the designer
 
 A control of yours tells the designer how to show it with attributes, read in the preview's domain; they cost nothing
