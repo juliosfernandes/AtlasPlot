@@ -181,11 +181,90 @@ namespace AtlasPlot.Designer.Code
             return v == null || v.Visibility != System.ComponentModel.DesignerSerializationVisibility.Hidden;
         }
 
-        /// <summary>The [Description] of a member or a type, or null.</summary>
+        /// <summary>
+        /// What a member or a type is: its [Description], else the summary of its comment (///) in the XML file of
+        /// documentation beside its assembly (AtlasPlot.xml, or a project's own when it writes one), on the type that
+        /// declares it or one below; null when neither says.
+        /// </summary>
         public static string DescriptionOf(MemberInfo m)
         {
             var d = (System.ComponentModel.DescriptionAttribute)Attribute.GetCustomAttribute(m, typeof(System.ComponentModel.DescriptionAttribute), true);
-            return d != null && !string.IsNullOrEmpty(d.Description) ? d.Description : null;
+            if (d != null && !string.IsNullOrEmpty(d.Description)) return d.Description;
+            try { return XmlSummary(m); }
+            catch (Exception) { return null; }   // no file, or one that does not read: no description
+        }
+
+        // the summaries of the XML files of documentation read, by assembly (null: none beside it)
+        private static readonly Dictionary<string, Dictionary<string, string>> summaries = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+
+        // the summary of a member in the XML file beside its assembly; a property or an event inherited is looked for on
+        // the types it comes down from
+        private static string XmlSummary(MemberInfo m)
+        {
+            Type t = m as Type;
+            for (Type owner = t ?? m.DeclaringType; owner != null; owner = t != null ? null : owner.BaseType)
+            {
+                Dictionary<string, string> docs = SummariesOf(owner.Assembly);
+                if (docs == null) continue;
+                string id = t != null ? "T:" + Id(t) : (m.MemberType == MemberTypes.Event ? "E:" : m.MemberType == MemberTypes.Method ? "M:" : m.MemberType == MemberTypes.Field ? "F:" : "P:") + Id(owner) + "." + m.Name;
+                string found;
+                if (docs.TryGetValue(id, out found)) return found;
+            }
+            return null;
+        }
+
+        private static string Id(Type t) { return (t.IsGenericType ? t.GetGenericTypeDefinition() : t).FullName.Replace('+', '.'); }
+
+        private static Dictionary<string, string> SummariesOf(Assembly a)
+        {
+            string path;
+            try { path = a.IsDynamic ? null : a.Location; }
+            catch (Exception) { path = null; }
+            string key = string.IsNullOrEmpty(path) ? a.FullName : path;
+            Dictionary<string, string> docs;
+            if (summaries.TryGetValue(key, out docs)) return docs;
+            docs = null;
+            string xml = string.IsNullOrEmpty(path) ? null : System.IO.Path.ChangeExtension(path, ".xml");
+            if (xml != null && System.IO.File.Exists(xml))
+            {
+                docs = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (System.Xml.Linq.XElement member in System.Xml.Linq.XDocument.Load(xml).Descendants("member"))
+                {
+                    var name = (string)member.Attribute("name");
+                    System.Xml.Linq.XElement summary = member.Element("summary");
+                    if (name != null && summary != null) docs[name] = PlainText(summary);
+                }
+            }
+            summaries[key] = docs;
+            return docs;
+        }
+
+        // the text of a summary: <see cref="X"/> as the short name of X, <c>code</c> as its text, the spaces of the lines as one
+        internal static string PlainText(System.Xml.Linq.XElement e)
+        {
+            var b = new System.Text.StringBuilder();
+            foreach (System.Xml.Linq.XNode n in e.Nodes())
+            {
+                var text = n as System.Xml.Linq.XText;
+                if (text != null) { b.Append(text.Value); continue; }
+                var el = n as System.Xml.Linq.XElement;
+                if (el == null) continue;
+                string cref = (string)el.Attribute("cref") ?? (string)el.Attribute("langword") ?? (string)el.Attribute("name");
+                if (el.Name.LocalName == "see" || el.Name.LocalName == "seealso" || el.Name.LocalName == "paramref" || el.Name.LocalName == "typeparamref")
+                {
+                    if (!string.IsNullOrEmpty(el.Value)) b.Append(el.Value);
+                    else if (cref != null)
+                    {
+                        string shortName = cref.Contains(":") ? cref.Substring(cref.IndexOf(':') + 1) : cref;
+                        int paren = shortName.IndexOf('(');
+                        if (paren >= 0) shortName = shortName.Substring(0, paren);
+                        string[] parts = shortName.Split('.');
+                        b.Append(parts.Length >= 2 && char.IsUpper(parts[parts.Length - 1][0]) && (cref.StartsWith("P:") || cref.StartsWith("M:") || cref.StartsWith("E:") || cref.StartsWith("F:")) ? parts[parts.Length - 2] + "." + parts[parts.Length - 1] : parts[parts.Length - 1]);
+                    }
+                }
+                else b.Append(PlainText(el));
+            }
+            return System.Text.RegularExpressions.Regex.Replace(b.ToString(), @"\s+", " ").Trim();
         }
 
         // the groups of the inspector for the properties of AtlasPlot's controls, which carry no [Category]
