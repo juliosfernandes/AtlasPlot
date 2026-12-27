@@ -100,7 +100,9 @@ namespace AtlasPlot.Designer.Ui
             documentTabs.CloseRequested += (s, i) => CloseView(i);
             documentTabs.TabMoved += (s, m) => MoveView(m.Item1, m.Item2);
             documentTabs.MenuOf = TabMenu;
-            documentTabs.MoreActions = MoreTabActions;
+            // at the right end of the tabs, a thin play tries the view (F5), as the button Run of an editor of code
+            documentTabs.Play = () => TryView();
+            documentTabs.PlayToolTip = "Try the view (F5)";
             documentTabs.CornerRadius = 7;   // in the card, whose corners are round
             canvas = new DesignCanvas(session) { ShowsLayoutLines = !settings.HideLayoutLines };
             canvas.SetTheme(settings.DarkPreview);
@@ -825,16 +827,6 @@ namespace AtlasPlot.Designer.Ui
                 MenuItem.Separator(),
                 new MenuItem("Copy Path", () => { if (window != null && path != null) window.ClipboardText = path; }) { IsEnabled = window != null },
                 new MenuItem("Copy Relative Path", () => { if (window != null && path != null) window.ClipboardText = RelativePath(path); }) { IsEnabled = window != null },
-            };
-        }
-
-        // the menu of the button at the right end of the tabs
-        private List<MenuItem> MoreTabActions()
-        {
-            return new List<MenuItem>
-            {
-                new MenuItem("Close All", CloseWhere(i => true)) { IsEnabled = documents.Count > 0 },
-                new MenuItem("Close Saved", CloseWhere(i => !IsDirtyAt(i))) { IsEnabled = documents.Count > 0 },
             };
         }
 

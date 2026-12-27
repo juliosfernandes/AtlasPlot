@@ -69,6 +69,15 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The menu of the button "More actions" at the right end of the strip (null: no button).</summary>
         public Func<List<MenuItem>> MoreActions { get; set; }
 
+        /// <summary>
+        /// What the button at the right end of the strip does when it is a play (a thin triangle, as the button Run of an
+        /// editor of code); null: none. It takes the place of <see cref="MoreActions"/>.
+        /// </summary>
+        public Action Play { get; set; }
+
+        /// <summary>The tip of <see cref="Play"/>.</summary>
+        public string PlayToolTip { get; set; } = "Run"; 
+
         /// <summary>The radius of the top corners of the strip, to fit in a card with round corners (0: square).</summary>
         public float CornerRadius { get; set; }
 
@@ -137,7 +146,9 @@ namespace AtlasPlot.Designer.Ui
         private float TotalWidth() { float t = 0; foreach (float w in Widths()) t += w; return t; }
 
         // the width the tabs have: the strip without the toolbar at its right
-        private float Room { get { return Math.Max(0, LastRect.Width - (MoreActions != null ? MoreWidth + 2 * ToolbarPadding : 0)); } }
+        private bool HasButton { get { return MoreActions != null || Play != null; } }
+
+        private float Room { get { return Math.Max(0, LastRect.Width - (HasButton ? MoreWidth + 2 * ToolbarPadding : 0)); } }
 
         private void ClampScroll()
         {
@@ -166,7 +177,7 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Where the button "More actions" is, in figure pixels (empty without <see cref="MoreActions"/>).</summary>
         public PixelRect MoreRect()
         {
-            if (MoreActions == null) return default(PixelRect);
+            if (!HasButton) return default(PixelRect);
             float cx = LastRect.Right - ToolbarPadding - MoreWidth / 2, cy = LastRect.Top + TabHeight / 2;
             return new PixelRect(cx - MoreWidth / 2, cx + MoreWidth / 2, cy + MoreWidth / 2, cy - MoreWidth / 2);
         }
@@ -236,14 +247,14 @@ namespace AtlasPlot.Designer.Ui
                 }
                 int h = TabAt(p), hc = h >= 0 && In(CloseRect(h), p) ? h : -1;
                 bool strip = p.Y >= LastRect.Top && p.Y <= LastRect.Top + TabHeight && p.X >= LastRect.Left && p.X <= LastRect.Right;
-                bool more = MoreActions != null && In(MoreRect(), p);
+                bool more = HasButton && In(MoreRect(), p);
                 if (h != hover || hc != hoverClose || strip != inStrip || more != hoverMore)
                 {
                     hover = h;
                     hoverClose = hc;
                     inStrip = strip;
                     hoverMore = more;
-                    ToolTip = more ? "More Actions..." : h >= 0 ? (hc >= 0 ? "Close (Ctrl+F4)" : Tabs[h].ToolTip) : null;
+                    ToolTip = more ? (Play != null ? PlayToolTip : "More Actions...") : h >= 0 ? (hc >= 0 ? "Close (Ctrl+F4)" : Tabs[h].ToolTip) : null;
                     Invalidate();
                 }
                 return pressed >= 0 ? InputResult.Primary : InputResult.None;
@@ -254,6 +265,11 @@ namespace AtlasPlot.Designer.Ui
             {
                 List<MenuItem> items = MenuOf(at);
                 if (items != null && items.Count > 0) ContextMenu.Show(Figure, items, new Pixel(button.Pixel.X, LastRect.Top + TabHeight));
+                return InputResult.Done;
+            }
+            if (Play != null && button.Button == MouseButton.Left && button.IsPressed && In(MoreRect(), button.Pixel))
+            {
+                Play();
                 return InputResult.Done;
             }
             if (MoreActions != null && button.Button == MouseButton.Left && button.IsPressed && In(MoreRect(), button.Pixel) && Figure != null)
@@ -350,14 +366,25 @@ namespace AtlasPlot.Designer.Ui
             }
             canvas.Restore();
 
-            // the button "More actions": three dots
-            if (MoreActions != null)
+            // the button at the right end: a play, thin, as the button Run of an editor of code; else three dots
+            if (HasButton)
             {
                 PixelRect m = MoreRect();
                 var box = new SKRect(m.Left, m.Top, m.Right, m.Bottom);
                 if (hoverMore) using (var back = new SKPaint { Color = Sk(ActionHover), IsAntialias = true }) canvas.DrawRoundRect(box, 5, 5, back);
-                using (var dot = new SKPaint { Color = Sk(IconInk), IsAntialias = true })
-                    for (int k = -1; k <= 1; k++) canvas.DrawCircle(box.MidX + k * 4.5f, box.MidY, 1.25f, dot);
+                if (Play != null)
+                    using (var pen = new SKPaint { Color = Sk(IconInk), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.1f, StrokeJoin = SKStrokeJoin.Round })
+                    using (var path = new SKPath())
+                    {
+                        path.MoveTo(box.MidX - 3.5f, box.MidY - 5);
+                        path.LineTo(box.MidX + 4.5f, box.MidY);
+                        path.LineTo(box.MidX - 3.5f, box.MidY + 5);
+                        path.Close();
+                        canvas.DrawPath(path, pen);
+                    }
+                else
+                    using (var dot = new SKPaint { Color = Sk(IconInk), IsAntialias = true })
+                        for (int k = -1; k <= 1; k++) canvas.DrawCircle(box.MidX + k * 4.5f, box.MidY, 1.25f, dot);
             }
             canvas.Restore();
         }

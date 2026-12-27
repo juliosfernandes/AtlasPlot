@@ -247,7 +247,7 @@ namespace AtlasPlot.Designer.Ui
         public static IconSource SetOnly { get { return Icon("<path d='M3 4h14l-5.5 6.5v5l-3 1.5v-6.5z' stroke='" + Blue + "'/>"); } }
 
         /// <summary>Try: the view in a window.</summary>
-        public static IconSource Play { get { return Icon("<path d='M6.5 4.5v11l9-5.5z' stroke='" + Blue + "'/>"); } }
+        public static IconSource Play { get { return Icon("<path d='M7 5v10l8-5z' stroke-width='1.1' stroke-linejoin='round'/>"); } }
 
         /// <summary>The page fitted to the window.</summary>
         public static IconSource Fit { get { return Icon("<path d='M3 7.5V3h4.5M17 7.5V3h-4.5M3 12.5V17h4.5M17 12.5V17h-4.5'/><rect x='7' y='7' width='6' height='6' rx='1' stroke='" + Blue + "'/>"); } }
