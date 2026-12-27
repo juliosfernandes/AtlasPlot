@@ -335,7 +335,8 @@ in its cell, a double click on the name of an event writes its handler or goes t
 (Grid.Row, DockPanel.Dock, the edges of a canvas: the distance in pixels, empty when it is not held by that edge) are the
 first rows of the table, in a band named after the panel. Above the table, the name of the
 control (typed there to rename it) and its type; under it, the description of the row under the mouse or selected: its
-name in bold, then what it is. Each value is edited in its cell. A color is chosen in a color picker (written when its panel closes), a margin or a
+name in bold, then what it is: its [Description], else the summary of its comment (///) in the XML file of documentation
+beside its assembly (AtlasPlot's, or a project's own when the project writes one), then its type and value. Each value is edited in its cell. A color is chosen in a color picker (written when its panel closes), a margin or a
 padding typed in its cell ("8, 4, 8, 4", or one number for the four) or side by side in the rows its arrow
 opens (Left, Top, Right, Bottom; a double click on its name opens them too), a font among those of the system. The line under the properties tells
 what the one under the mouse is: its type, its description, its value in the file.

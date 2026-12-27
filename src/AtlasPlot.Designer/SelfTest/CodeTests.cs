@@ -64,6 +64,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the items of lists", () => Items(Path.Combine(root, "items")));
             Test("the columns of lists", () => Columns(Path.Combine(root, "columns")));
             Test("the palette of commands finds by letters in order", PaletteSearch);
+            Test("the descriptions of the properties from their comments", XmlDescriptions);
             Test("a title bar added to a view", () => TitleBars(Path.Combine(root, "title-bar")));
             Test("the views of the designer itself, open in the designer", OwnViews);
             Test("ribbons and menus", () => Ribbons(Path.Combine(root, "ribbons")));
@@ -1507,6 +1508,21 @@ namespace Demo
             s.BothThemes = false;
             s.Rebuild();
             Check(s.OtherTheme == null, "and not any more");
+        }
+
+        private void XmlDescriptions()
+        {
+            var summary = System.Xml.Linq.XElement.Parse("<summary>\n  The text, as <see cref=\"P:AtlasPlot.Controls.TextBox.Text\"/> and <c>Run()</c>\n  say: <see langword=\"null\"/> for none.\n</summary>");
+            Check(DesignTypes.PlainText(summary) == "The text, as TextBox.Text and Run() say: null for none.", "a summary as plain text: " + DesignTypes.PlainText(summary));
+            string xml = System.IO.Path.ChangeExtension(typeof(AtlasPlot.Controls.TextBlock).Assembly.Location, ".xml");
+            if (File.Exists(xml))
+            {
+                string d = DesignTypes.DescriptionOf(typeof(AtlasPlot.Controls.TextBlock).GetProperty("Text"));
+                Check(!string.IsNullOrEmpty(d), "TextBlock.Text described by its comment: " + d);
+                string inherited = DesignTypes.DescriptionOf(typeof(AtlasPlot.Controls.TextBlock).GetProperty("Margin"));
+                Check(!string.IsNullOrEmpty(inherited), "Margin, from a type below, too: " + inherited);
+            }
+            else Check(true, "no AtlasPlot.xml here: the descriptions are not read");
         }
 
         private void PaletteSearch()
