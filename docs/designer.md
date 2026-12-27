@@ -435,8 +435,8 @@ a property the data does not have. A click on one selects its control.
 Each view opened goes in a tab over the page; the others stay as they were, their changes and undo included, and copy and
 paste work between them. A view open already is shown (read again when it has no changes). The tabs work as in Visual
 Studio Code: the one shown has a line of the accent on its top, a dot marks a view changed and not saved, the cross shows
-on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab,
-Ctrl+PageDown and Ctrl+PageUp go through them; a drag puts one at another place; the wheel scrolls them when they do not
+on the tab shown and under the pointer; a middle click, Ctrl+F4 or Ctrl+W closes a tab, asking to save; Ctrl+Tab goes back
+to the view shown before (again: back here), Ctrl+PageDown and Ctrl+PageUp go through them in their order; a drag puts one at another place; the wheel scrolls them when they do not
 fit (with the arrows at the right end); a right click offers Close, Close Others, Close to the Right, Close Saved, Close All, Copy Path and Copy Relative Path,
 and the thin play at the right end tries the view (F5). Closing the window asks for each view changed. The strip is the
 library's `TabControl` with `TabStyle.Documents` (see the recipe "Tabs of documents" of the cookbook): a program of yours
