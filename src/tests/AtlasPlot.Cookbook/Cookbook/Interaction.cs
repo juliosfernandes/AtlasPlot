@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Overlays;
@@ -15,6 +16,22 @@ namespace AtlasPlot.Cookbook.Pages
     [CookbookCategory(5, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.")]
     public static class Interaction
     {
+        [Recipe("Menus in another language", "The library's own texts (the menus, the tips of its toolbars, the titles of its dialogs, what a screen reader says) are in the language of the program, CultureInfo.CurrentUICulture, or in Localization.Culture. Portuguese comes with it; Localization.Add brings the texts of another language, by their English ones (Localization.Texts lists them). What is not translated stays in English.")]
+        public static void Translation(Figure figure)
+        {
+            Localization.Add("fr", new Dictionary<string, string>
+            {
+                { "Autoscale", "Mise à l'échelle" },
+                { "Autoscale all axes", "Mettre tous les axes à l'échelle" },
+            });
+            Localization.Culture = new System.Globalization.CultureInfo("fr");
+
+            figure.AddAxes2D().Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            Simulate.RightClick(figure.Input, new Pixel(250, 150));
+
+            Localization.Culture = null;   // here only: the other recipes are in the language of the program
+        }
+
         [Recipe("Zoom rectangle", "Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.")]
         public static void ZoomRectangle(Figure figure)
         {

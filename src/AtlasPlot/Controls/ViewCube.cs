@@ -62,7 +62,7 @@ namespace AtlasPlot.Controls
 
         /// <summary>The names on the faces: top, bottom, front (−Y), back (+Y), right (+X), left (−X).</summary>
         public string[] FaceNames { get { return faceNames; } set { SetProperty(ref faceNames, value); } }
-        private string[] faceNames = { "Top", "Bottom", "Front", "Back", "Right", "Left" };
+        private string[] faceNames = { Localization.Get("Top"), Localization.Get("Bottom"), Localization.Get("Front"), Localization.Get("Back"), Localization.Get("Right"), Localization.Get("Left") };
 
         /// <summary>Color of the faces.</summary>
         public Color FaceColor { get { return faceColor; } set { SetProperty(ref faceColor, value); SetByHand("FaceColor"); } }

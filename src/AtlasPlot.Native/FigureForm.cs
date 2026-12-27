@@ -104,8 +104,8 @@ namespace AtlasPlot.Native
             host.ExportRenderer = CreateGlExportRenderer;
             host.Window = this;
             accessible = new NativeAccessible(Handle, host, () => scale);
-            host.MenuItems.Add(new MenuItem("Save image…", SaveImageWithDialog));
-            host.MenuItems.Add(new MenuItem("Copy image", CopyImage));
+            host.MenuItems.Add(new MenuItem(Localization.Get("Save image…"), SaveImageWithDialog));
+            host.MenuItems.Add(new MenuItem(Localization.Get("Copy image"), CopyImage));
             host.SetSize(Math.Max(1, ClientWidth / scale), Math.Max(1, ClientHeight / scale));
             Win32.SetTimer(Handle, new IntPtr(TimerId), 15, IntPtr.Zero);   // animations, the caret, hover effects
             UseFigureTitleBar();   // the figure's own title bar, in the figure's style (UseNativeTitleBar for Windows')
@@ -897,8 +897,8 @@ namespace AtlasPlot.Native
         /// <summary>Asks for a file name and saves the figure at the window's size (at 100% scale): PNG, JPEG, SVG or PDF by the extension.</summary>
         public void SaveImageWithDialog()
         {
-            string path = NativeDialogs.SaveFile(this, "Save image",
-                "PNG image (*.png)|*.png|JPEG image (*.jpg)|*.jpg|SVG vector image (*.svg)|*.svg|PDF document (*.pdf)|*.pdf", "figure.png");
+            string path = NativeDialogs.SaveFile(this, Localization.Get("Save image"),
+                Localization.Get("PNG image") + " (*.png)|*.png|" + Localization.Get("JPEG image") + " (*.jpg)|*.jpg|" + Localization.Get("SVG vector image") + " (*.svg)|*.svg|" + Localization.Get("PDF document") + " (*.pdf)|*.pdf", "figure.png");
             if (path != null) SaveImage(path);
         }
 
@@ -923,7 +923,7 @@ namespace AtlasPlot.Native
         public void ExportAnimationWithDialog(PlayerOverlay overlay)
         {
             if (overlay == null || host.IsExporting) return;
-            string path = NativeDialogs.SaveFile(this, "Export animation", "MP4 video (*.mp4)|*.mp4|Animated GIF (*.gif)|*.gif", "animation.mp4");
+            string path = NativeDialogs.SaveFile(this, Localization.Get("Export animation"), Localization.Get("MP4 video") + " (*.mp4)|*.mp4|" + Localization.Get("Animated GIF") + " (*.gif)|*.gif", "animation.mp4");
             if (path != null) ExportAnimationAsync(overlay, path);
         }
 

@@ -147,7 +147,7 @@ namespace AtlasPlot.Controls
 
         private void Add(AxesToolbarButtons button, FigureIntent mode, string svg, string tip)
         {
-            if ((buttons & button) != 0) items.Add(new Item { Button = button, Mode = mode, Icon = IconSource.FromSvg(svg), Tip = tip });
+            if ((buttons & button) != 0) items.Add(new Item { Button = button, Mode = mode, Icon = IconSource.FromSvg(svg), Tip = Localization.Get(tip) });
         }
 
         /// <inheritdoc/>

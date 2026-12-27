@@ -1890,6 +1890,47 @@ AtlasPlot.Controls.StatusBar.new()
 AtlasPlot.Controls.SuggestionEventArgs : class EventArgs
 AtlasPlot.Controls.SuggestionEventArgs.Suggestion : String { get; }
 AtlasPlot.Controls.SuggestionEventArgs.new(String suggestion)
+AtlasPlot.Controls.TabControl : class AtlasPlot.Controls.Panel, AtlasPlot.IHoverable
+AtlasPlot.Controls.TabControl.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
+AtlasPlot.Controls.TabControl.FocusableByDefault : protected override Boolean { get; }
+AtlasPlot.Controls.TabControl.IsHitTestVisible : override Boolean { get; }
+AtlasPlot.Controls.TabControl.Items : AtlasPlot.Controls.ElementCollection { get; }
+AtlasPlot.Controls.TabControl.Measure() : protected override ScottPlot.PixelSize
+AtlasPlot.Controls.TabControl.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
+AtlasPlot.Controls.TabControl.SelectedIndex : Int32 { get; set; }
+AtlasPlot.Controls.TabControl.SelectedItem : AtlasPlot.FigureElement { get; set; }
+AtlasPlot.Controls.TabControl.SelectionChanged : event EventHandler
+AtlasPlot.Controls.TabControl.ShowsChild(AtlasPlot.FigureElement child) : protected override Boolean
+AtlasPlot.Controls.TabControl.Style : AtlasPlot.Controls.TabStyle { get; set; }
+AtlasPlot.Controls.TabControl.TabRect(AtlasPlot.FigureElement page) : ScottPlot.PixelRect
+AtlasPlot.Controls.TabControl.TabStripPlacement : AtlasPlot.Controls.Dock { get; set; }
+AtlasPlot.Controls.TabControl.UnderlinesTab : Boolean { get; set; }
+AtlasPlot.Controls.TabControl.new(params AtlasPlot.Controls.TabItem[] pages)
+AtlasPlot.Controls.TabItem : class AtlasPlot.Controls.StackContainer
+AtlasPlot.Controls.TabItem.CanScroll : protected override Boolean { get; }
+AtlasPlot.Controls.TabItem.DrawsPanel : protected override Boolean { get; }
+AtlasPlot.Controls.TabItem.Header : String { get; set; }
+AtlasPlot.Controls.TabItem.Icon : AtlasPlot.Icons.IconSource { get; set; }
+AtlasPlot.Controls.TabItem.IsEnabled : Boolean { get; set; }
+AtlasPlot.Controls.TabItem.IsSelected : Boolean { get; set; }
+AtlasPlot.Controls.TabItem.new(String header = null, AtlasPlot.FigureElement content = null)
+AtlasPlot.Controls.TabStyle : class
+AtlasPlot.Controls.TabStyle.AccentColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.BorderColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.Clone() : AtlasPlot.Controls.TabStyle
+AtlasPlot.Controls.TabStyle.CornerRadius : Single { get; set; }
+AtlasPlot.Controls.TabStyle.Dark() : static AtlasPlot.Controls.TabStyle
+AtlasPlot.Controls.TabStyle.DisabledTextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.FillColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.FontName : String { get; set; }
+AtlasPlot.Controls.TabStyle.FontSize : Single { get; set; }
+AtlasPlot.Controls.TabStyle.HoverColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.Light() : static AtlasPlot.Controls.TabStyle
+AtlasPlot.Controls.TabStyle.PaddingX : Single { get; set; }
+AtlasPlot.Controls.TabStyle.SelectedTextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.TabHeight : Single { get; set; }
+AtlasPlot.Controls.TabStyle.TextColor : ScottPlot.Color { get; set; }
+AtlasPlot.Controls.TabStyle.new()
 AtlasPlot.Controls.TextAlignment : enum
 AtlasPlot.Controls.TextAlignment.Center = 1
 AtlasPlot.Controls.TextAlignment.Left = 0
@@ -3004,6 +3045,11 @@ AtlasPlot.ItemPointerEventArgs.IsClick : Boolean { get; }
 AtlasPlot.ItemPointerEventArgs.Modifiers : AtlasPlot.Interactivity.Modifiers { get; }
 AtlasPlot.ItemPointerEventArgs.Pixel : ScottPlot.Pixel { get; }
 AtlasPlot.ItemPointerEventArgs.new(ScottPlot.Pixel pixel, AtlasPlot.HitTestResult hit, AtlasPlot.Interactivity.Modifiers modifiers, Boolean isClick = False)
+AtlasPlot.Localization : static class
+AtlasPlot.Localization.Add(String language, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<String, String>> texts) : static Void
+AtlasPlot.Localization.Culture : static System.Globalization.CultureInfo { get; set; }
+AtlasPlot.Localization.Get(String text) : static String
+AtlasPlot.Localization.Texts : static System.Collections.Generic.IReadOnlyList<String> { get; }
 AtlasPlot.Overlays.RectangleOverlay : class AtlasPlot.FigureElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Overlays.RectangleOverlay.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Overlays.RectangleOverlay.FillColor : ScottPlot.Color { get; set; }

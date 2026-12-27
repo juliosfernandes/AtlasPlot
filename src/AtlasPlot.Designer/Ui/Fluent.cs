@@ -290,6 +290,8 @@ namespace AtlasPlot.Designer.Ui
             { "RibbonButton", "<rect x='3' y='2' width='10' height='12' rx='1.5' s/><rect x='5.5' y='4' width='5' height='5' rx='.8' A/><path d='M5.5 11.5h5' s/>" },
             { "MenuItem", "<rect x='2' y='3' width='12' height='10' rx='1' s/><path d='M4 6h6M4 8.5h8M4 11h5' s/><path d='M11.5 5l1 1-1 1' A/>" },
             { "Ribbon", "<rect x='1' y='2' width='14' height='12' rx='1' s/><path d='M1 5h14M1 10.5h14' s/><rect x='3' y='6.3' width='3' height='3' rx='.5' a/><rect x='7.5' y='6.3' width='3' height='3' rx='.5' A/>" },
+            { "TabControl", "<path d='M1.5 6V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V6' A/><path d='M1.5 6h13v7.5h-13z' s/><path d='M7.5 3.5H12a1 1 0 0 1 1 1V6' s/>" },
+            { "TabItem", "<path d='M1.5 13.5V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V6h7v7.5z' s/><path d='M3.5 4.5h2' A/>" },
             { "SegmentedControl", "<rect x='1' y='4.5' width='14' height='7' rx='3.5' s/><rect x='1.8' y='5.3' width='5.2' height='5.4' rx='2.7' a/><path d='M10.5 6v4' s/>" },
             { "Slider", "<path d='M1.5 8h13' s/><path d='M1.5 8h6' A/><circle cx='8.5' cy='8' r='2.3' a/>" },
             { "StatusBar", "<rect x='1.5' y='2' width='13' height='12' rx='1' s/><rect x='2' y='10.5' width='12' height='3' a o/><path d='M3 12h4' A/>" },
