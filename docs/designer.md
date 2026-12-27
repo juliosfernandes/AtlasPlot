@@ -800,6 +800,11 @@ these for itself:
 
 The designer sees the internals of the library (`InternalsVisibleTo("AtlasPlot.Designer")`), such as its `FigureHost`.
 
+`AtlasPlot.Designer.exe --vscode <pipe>` runs the designer with no window for a code editor (an extension of VS Code):
+the exe connects to the named pipe the editor made, sends it the frames (only the rectangle that changed, compressed),
+the state, the edits and the requests to open code, and takes the mouse, the keys, the text typed and the commands. The
+protocol is described at the top of `src/AtlasPlot.Designer/Server/Channel.cs`; `--vscode-selftest` plays the editor.
+
 ## Attributes that guide the designer
 
 A control of yours tells the designer how to show it with attributes, read in the preview's domain; they cost nothing

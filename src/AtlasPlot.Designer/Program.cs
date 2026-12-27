@@ -22,6 +22,9 @@ namespace AtlasPlot.Designer
             Application.SetCompatibleTextRenderingDefault(false);
             // the native Skia of the designer, before the code of a view makes any icon or measures any text
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(AtlasPlot.Icons.IconSource).TypeHandle);
+            // for a code editor (VS Code): no window, the frames and the input through a named pipe (Server/Channel.cs)
+            if (args.Length >= 2 && args[0] == "--vscode") Environment.Exit(Server.DesignerServer.Run(args[1]));
+            if (args.Length >= 2 && args[0] == "--vscode-selftest") return SelfTest.ServerTests.Run(args[1], args.Length > 2 ? args[2] : null);
             if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.WindowTests.Run(args[1], args.Length > 2 ? args[2] : null);
             if (args.Length >= 4 && args[0] == "--usability") return SelfTest.Usability.Run(args[1], args[2], args[3], args.Length >= 5 ? args[4] : null);
             if (args.Length >= 3 && args[0] == "--screenshots") return SelfTest.Screenshots.Run(args[1], args[2], args.Length > 3 ? args[3] : null, args.Length > 4 ? args[4] : null);
@@ -39,6 +42,7 @@ namespace AtlasPlot.Designer
         private readonly FigureControl figure = new FigureControl { Dock = DockStyle.Fill };
         private readonly TitleBarHost bar = new TitleBarHost();   // AtlasPlot's own title bar: Windows' is white in the dark
         private readonly Timer poll = new Timer { Interval = 1000 };
+        private readonly WindowsDialogs dialogs;
 
         public DesignerForm()
         {
@@ -47,6 +51,7 @@ namespace AtlasPlot.Designer
             Height = 900;
             StartPosition = FormStartPosition.CenterScreen;
             KeyPreview = true;
+            dialogs = new WindowsDialogs(this);
             View = new DesignerView(this, new DesignerSettings());
             figure.Figure.Padding = 0;
             figure.Figure.Theme = Fluent.Theme();
@@ -117,99 +122,25 @@ namespace AtlasPlot.Designer
         // the designer's own window: the view opens in place of the one shown
         public bool OpenView(string path) { return View.Open(path); }
 
-        public string AskOpenFile()
-        {
-            using (var d = new OpenFileDialog { Title = "Open a view", Filter = "Views (*.Designer.cs;*.cs)|*.Designer.cs;*.cs|All files|*.*" })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
-        }
+        public string AskOpenFile() { return dialogs.AskOpenFile(); }
 
-        public string ClipboardText
-        {
-            get
-            {
-                try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
-                catch (Exception) { return null; }
-            }
-            set
-            {
-                try { if (value != null) Clipboard.SetText(value); }
-                catch (Exception) { }
-            }
-        }
+        public string ClipboardText { get { return dialogs.ClipboardText; } set { dialogs.ClipboardText = value; } }
 
-        public string AskFile(string title, string filter)
-        {
-            using (var d = new OpenFileDialog { Title = title, Filter = string.IsNullOrEmpty(filter) ? "All files|*.*" : filter + "|All files|*.*" })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
-        }
+        public string AskFile(string title, string filter) { return dialogs.AskFile(title, filter); }
 
-        public string AskNewFile()
-        {
-            using (var d = new SaveFileDialog { Title = "A new view: the file of its code (MainView.cs)", Filter = "C# files (*.cs)|*.cs", FileName = "MainView.cs", OverwritePrompt = false })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
-        }
+        public string AskNewFile() { return dialogs.AskNewFile(); }
 
-        public string AskFolder(string title, string current)
-        {
-            using (var d = new FolderBrowserDialog { Description = title, SelectedPath = current ?? "" })
-                return d.ShowDialog(this) == DialogResult.OK ? d.SelectedPath : null;
-        }
+        public string AskFolder(string title, string current) { return dialogs.AskFolder(title, current); }
 
-        public string[] AskImages()
-        {
-            using (var d = new OpenFileDialog { Title = "An image for the icon", Filter = "Images (*.svg;*.png;*.jpg;*.ico)|*.svg;*.png;*.jpg;*.jpeg;*.ico;*.bmp;*.gif", Multiselect = false })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileNames : null;
-        }
+        public string[] AskImages() { return dialogs.AskImages(); }
 
-        public string AskProject()
-        {
-            using (var d = new OpenFileDialog { Title = "Open a project", Filter = "C# projects (*.csproj)|*.csproj" })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
-        }
+        public string AskProject() { return dialogs.AskProject(); }
 
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        private struct SHFILEINFO
-        {
-            public IntPtr hIcon;
-            public int iIcon;
-            public uint dwAttributes;
-            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 260)] public string szDisplayName;
-            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 80)] public string szTypeName;
-        }
+        public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return dialogs.ShellIcon(path, folder); }
 
-        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        private static extern IntPtr SHGetFileInfo(string path, uint attributes, ref SHFILEINFO info, uint size, uint flags);
+        public string AskZip(string title) { return dialogs.AskZip(title); }
 
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool DestroyIcon(IntPtr icon);
-
-        // the small icon Windows shows for this kind of file (by its extension: the file need not exist), or for a folder
-        public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder)
-        {
-            const uint GetIcon = 0x100, Small = 0x1, UseAttributes = 0x10, NormalFile = 0x80, FolderAttribute = 0x10;
-            var info = new SHFILEINFO();
-            IntPtr found = SHGetFileInfo(folder ? "folder" : Path.GetFileName(path), folder ? FolderAttribute : NormalFile, ref info, (uint)System.Runtime.InteropServices.Marshal.SizeOf(info), GetIcon | Small | UseAttributes);
-            if (found == IntPtr.Zero || info.hIcon == IntPtr.Zero) return null;
-            try
-            {
-                using (Icon icon = (Icon)System.Drawing.Icon.FromHandle(info.hIcon).Clone())
-                using (Bitmap bitmap = icon.ToBitmap())
-                    return bitmap.ToIconSource();
-            }
-            finally { DestroyIcon(info.hIcon); }
-        }
-
-        public string AskZip(string title)
-        {
-            using (var d = new OpenFileDialog { Title = title, Filter = "Zip files (*.zip)|*.zip" })
-                return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
-        }
-
-        public bool? AskSaveChanges(string file)
-        {
-            DialogResult r = MessageBox.Show(this, "Save the changes to " + file + "?", "AtlasPlot Designer", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            return r == DialogResult.Cancel ? (bool?)null : r == DialogResult.Yes;
-        }
+        public bool? AskSaveChanges(string file) { return dialogs.AskSaveChanges(file); }
 
         public void SetTitle(string title) { if (Text != title) Text = title; }
 
