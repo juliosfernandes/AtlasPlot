@@ -1,4 +1,5 @@
 'use strict';
+// (a trial of the CI: this pull request is closed)
 // The framing of the messages between the extension and AtlasPlot.Designer.exe --vscode (described at the top of
 // src/AtlasPlot.Designer/Server/Channel.cs): 4 bytes the length of the JSON, 4 bytes the length of the binary part
 // (unsigned, little-endian), the JSON in UTF-8, the binary part.
