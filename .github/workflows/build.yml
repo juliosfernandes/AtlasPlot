@@ -169,14 +169,18 @@ jobs:
             if ($e.Length -eq 0) { continue }
             $s = $e.Open(); $m = New-Object IO.MemoryStream; $s.CopyTo($m); $s.Dispose(); $bytes = $m.ToArray()
             $text = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
-            if ($text.Contains("${{ github.workspace }}") -or $text.Contains("runneradmin")) { $paths += $e.FullName }
+            $found = $text.Contains("${{ github.workspace }}") -or $text.Contains("runneradmin") -or $text.Contains("\Users\")
+            # the assemblies of others keep the path where their own build ran (Microsoft's, ScottPlot's from the scottplot workflow)
+            $theirs = $e.Name -match '^(System\.|ScottPlot|SkiaSharp|HarfBuzzSharp|OpenTK|lib)'
+            if ($found -and $theirs) { $m2 = [regex]::Match([Text.Encoding]::ASCII.GetString($bytes), '[A-Z]:\\[^\x00]*\.pdb'); "  note: {0} keeps the path of its build: {1}" -f $e.FullName, $m2.Value }
+            elseif ($found) { $paths += $e.FullName }
           }
           $folders = $zip.Entries | Group-Object { ($_.FullName -split '/')[0..([Math]::Min(2, ($_.FullName -split '/').Count - 2))] -join '/' } |
             ForEach-Object { "  {0,-45} {1,4} files {2,8:N0} KB" -f $_.Name, $_.Count, (($_.Group | Measure-Object Length -Sum).Sum / 1KB) }
           $zip.Dispose()
           "vsix folders:"; $folders
           if ($paths.Count -gt 0) { $paths; throw "paths of the machine that built it in the .vsix" }
-          "no path of the machine that built it"
+          "no path of the machine that built it in the extension's own files"
           $failed = $false
           node test/webview.js
           if ($LASTEXITCODE -ne 0) { $failed = $true }
