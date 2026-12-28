@@ -189,6 +189,7 @@ namespace AtlasPlot.Designer.Code
                 form.FormClosed += (s, e) => windows.Remove(form);
                 windows.Add(form);
                 form.Show();
+                WindowFront.Bring(form.Handle);   // in front of the editor that asked for it, with the keyboard
                 form.Activate();
                 result.Shown = true;
 #endif

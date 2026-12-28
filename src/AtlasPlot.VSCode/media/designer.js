@@ -135,8 +135,20 @@
   const plain = { Delete: 1, Backspace: 1, F2: 1, F5: 1, Escape: 1, Enter: 1, Tab: 1, Home: 1, End: 1, PageUp: 1, PageDown: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
   const byWord = { ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, Backspace: 1, Delete: 1 };   // with Ctrl: a field moves and erases by word
   function altGraph(e) { return !!(e.getModifierState && e.getModifierState('AltGraph')); }
-  // AltGr making a character (Ctrl+Alt on Windows): text, not a shortcut
-  function altGrCharacter(e) { return (altGraph(e) || (e.ctrlKey && e.altKey)) && e.key.length === 1; }
+  // the character each key makes alone, in the keyboard layout of the system (where the browser says it)
+  let layoutMap = null;
+  if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+    const loadLayout = () => navigator.keyboard.getLayoutMap().then((m) => { layoutMap = m; }).catch(() => { layoutMap = null; });
+    loadLayout();
+    if (navigator.keyboard.addEventListener) navigator.keyboard.addEventListener('layoutchange', loadLayout);
+  }
+  // AltGr making a character (Ctrl+Alt on Windows): text, not a shortcut. Ctrl+Alt with a key AltGr makes nothing with
+  // (Ctrl+Alt+K on ABNT2) comes with the key's own character: a shortcut, and no text
+  function altGrCharacter(e) {
+    if (!(altGraph(e) || (e.ctrlKey && e.altKey)) || e.key.length !== 1) return false;
+    const own = (layoutMap && layoutMap.get(e.code)) || (/^Key[A-Z]$/.test(e.code) ? e.code.charAt(3) : /^Digit[0-9]$/.test(e.code) ? e.code.charAt(5) : null);
+    return !own || e.key.toLowerCase() !== own.toLowerCase();
+  }
 
   // the keys the designer keeps; none of them may reach VS Code's own commands
   function designerKey(e) {
@@ -154,8 +166,10 @@
   }
 
   let composed = null;   // the text a composition just gave: the input event that may follow it is not sent again
+  let altUsed = false;   // Alt held with a key the designer took (Alt+Up): its release is not VS Code's (it would focus the menu bar)
   input.addEventListener('keydown', (e) => {
     composed = null;
+    if (e.key === 'Alt') altUsed = false;
     if (e.isComposing || e.keyCode === 229) return;   // a composition: its text comes at its end
     if (altGrCharacter(e)) {
       // its text sent here, the text box kept from typing it too: it is never sent twice
@@ -167,6 +181,7 @@
     if (designerKey(e)) {
       e.preventDefault();
       e.stopPropagation();   // not to VS Code
+      if (e.altKey) altUsed = true;
       vscode.postMessage(key('down', e));
       return;
     }
@@ -184,6 +199,13 @@
   });
   input.addEventListener('keyup', (e) => {
     if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Alt' && altUsed) {
+      altUsed = false;
+      e.preventDefault();
+      e.stopPropagation();   // VS Code never saw the key pressed with it: it would take Alt as pressed alone
+      vscode.postMessage(key('up', e));
+      return;
+    }
     const ctrl = (e.ctrlKey || e.metaKey) && !altGraph(e), alt = e.altKey && !altGraph(e);
     if (designerKey(e) || e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || (!ctrl && !alt && e.key.length === 1)) {
       if (designerKey(e)) e.stopPropagation();

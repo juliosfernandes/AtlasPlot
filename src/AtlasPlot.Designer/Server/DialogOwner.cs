@@ -36,6 +36,8 @@ namespace AtlasPlot.Designer.Server
         /// <summary>Asks <paramref name="dialog"/> over this window, hidden again after.</summary>
         public T Ask<T>(Func<T> dialog)
         {
+            // in front, with the keyboard: the dialog it owns opens there, and Esc and the keys go to it, not to the editor
+            Code.WindowFront.Bring(Handle);
             try { return dialog(); }
             finally { if (form != null && !form.IsDisposed) form.Hide(); }
         }
