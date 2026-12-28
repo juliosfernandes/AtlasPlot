@@ -138,28 +138,26 @@ async function run() {
   // only the test of beforeWrite, many times (ATLASPLOT_BEFOREWRITE_TIMES): to see whether a failure comes back
   const times = Number(process.env.ATLASPLOT_BEFOREWRITE_TIMES || 0);
   if (times > 0) {
+    // the designer alone, the code-behind open in VS Code (not shown): changed, not saved, before each double click
     await alone();
     const code = await vscode.workspace.openTextDocument(behind);
-    await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Two, preview: false });
-    await activate();
-    await sleep(1000);
-    await scan();
     const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
+    log('note  the target: ' + target + ' at ' + JSON.stringify(at(target)) + ', the tab ' + JSON.stringify(d.size));
     for (let i = 1; i <= times; i++) {
       await test('beforeWrite ' + i + ' of ' + times, async () => {
-        const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Two, preview: false });
         const note = '// a note not saved, ' + i;
-        await editor.edit((e) => e.insert(new vscode.Position(0, 0), note + '\r\n'));
-        assert.ok(code.isDirty, 'the code-behind has changes');
+        const change = new vscode.WorkspaceEdit();
+        change.insert(code.uri, new vscode.Position(0, 0), note + '\r\n');
+        assert.ok(await vscode.workspace.applyEdit(change) && code.isDirty, 'the code-behind has changes');
         await activate();
-        await sleep(500);
         await doubleClick(at(target));
         await waitFor(() => !code.isDirty && readText(behind).includes(note) && readText(behind).includes(target + '_'), 15000,
           () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note in the document ' + code.getText().includes(note) + ', note on disk ' + readText(behind).includes(note)
             + ', handler on disk ' + readText(behind).includes(target + '_') + ', version ' + code.version + ')');
+        await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');   // the code openCode showed beside
         await activate();
         await vscode.commands.executeCommand('undo');   // the event taken away again (its method stays in the code)
-        await sleep(500);
+        await sleep(1000);
       });
     }
     log('beforeWrite: ' + (times - failed) + ' of ' + times + ' passed');
