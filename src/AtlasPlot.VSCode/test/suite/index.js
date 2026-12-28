@@ -150,12 +150,15 @@ async function run() {
         change.insert(code.uri, new vscode.Position(0, 0), note + '\r\n');
         assert.ok(await vscode.workspace.applyEdit(change) && code.isDirty, 'the code-behind has changes');
         await activate();
+        await waitFor(() => d.size.width > 900, 10000, 'the designer alone, as wide as when it was scanned');
         await doubleClick(at(target));
         await waitFor(() => !code.isDirty && readText(behind).includes(note) && readText(behind).includes(target + '_'), 15000,
           () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note in the document ' + code.getText().includes(note) + ', note on disk ' + readText(behind).includes(note)
             + ', handler on disk ' + readText(behind).includes(target + '_') + ', version ' + code.version + ')');
+        // the code openCode shows beside (it may come a little after the handler): shown, then closed
+        await waitFor(() => vscode.window.visibleTextEditors.some((e) => e.document.uri.fsPath.toLowerCase() === behind.toLowerCase()), 10000, 'the code shown beside');
         await activate();
-        await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');   // the code openCode showed beside
+        await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');
         await activate();
         await sleep(1000);
         await vscode.commands.executeCommand('undo');   // the event taken away again (its method stays in the code)
