@@ -3,10 +3,11 @@
 #   all       a push (main, ci-test), a change of the library or of anything else, or a change not known
 #   designer  a pull request that changes only the designer, its extension for VS Code, its example or ci/
 #   docs      a pull request that changes only the documentation (docs/, the .md files at the top)
-# A pull request is checked out as its merge commit: its first parent is the base, so HEAD^1..HEAD is the change.
+# A pull request is checked out as its merge commit: its first parent is the base, so HEAD^1..HEAD is the change. A file
+# moved counts in the folder it left too (--no-renames: a deletion there and an addition here).
 set -u
 if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then echo "scope=all"; exit 0; fi
-files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null) || { echo "changed files not known: everything runs" >&2; echo "scope=all"; exit 0; }
+files=$(git diff --name-only --no-renames HEAD^1 HEAD 2>/dev/null) || { echo "changed files not known: everything runs" >&2; echo "scope=all"; exit 0; }
 if [ -z "$files" ]; then echo "scope=all"; exit 0; fi
 echo "changed files:" >&2; echo "$files" | sed 's/^/  /' >&2
 designer=0; other=0
