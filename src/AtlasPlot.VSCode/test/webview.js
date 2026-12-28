@@ -163,6 +163,12 @@ async function run(browser, url, scale) {
   const altGrVscode = (await page.evaluate(() => window.__vscode)).filter((e) => !e.up && e.key === '@');
   check(await texts() === '@' && altGrKeys.length === 0 && altGrVscode.length === 0, 'AltGr+2: @ typed once, no shortcut, not to VS Code' + tag + ': "' + await texts() + '"');
 
+  // the keyboard given back (after a dialog or a window of F5): the hidden text box takes it
+  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => window.postMessage({ type: 'focus' }, '*'));
+  await sleep(50);
+  check(await page.evaluate(() => !!document.activeElement && document.activeElement.id === 'input'), 'focus: the hidden text box takes the keyboard' + tag);
+
   // left Ctrl+Alt+K on ABNT2 (AltGr makes nothing with K): no text, the key goes on to VS Code
   await clear();
   await client.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 3, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 });

@@ -118,6 +118,7 @@
     <Compile Include="Server\DesignerServer.cs" />
     <Compile Include="Server\DialogOwner.cs" />
     <Compile Include="Server\Json.cs" />
+    <Compile Include="Server\RefocusWatch.cs" />
     <Compile Include="Ui\Breadcrumbs.cs" />
     <Compile Include="Ui\CommandPalette.cs" />
     <Compile Include="Ui\DesignCanvas.cs" />

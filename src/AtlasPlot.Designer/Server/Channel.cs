@@ -62,6 +62,7 @@
 //   openCode {path, line}                         a handler was made or asked for: show the code-behind at that line
 //   openView {path}                               the designer asks to open another view
 //   changedOnDisk                                 another program changed the designer file (once for each change)
+//   refocus                                       a dialog or a window of F5 closed: the editor gives the keyboard back to the tab
 //   beforeWrite {id, path}                        the code-behind or the project is about to be changed: the exe waits
 //                                                 for the reply; ok false cancels the edit (as does the pipe closing)
 using System;

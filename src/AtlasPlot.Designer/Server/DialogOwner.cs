@@ -33,13 +33,40 @@ namespace AtlasPlot.Designer.Server
             }
         }
 
+        /// <summary>
+        /// Raised after a dialog closed while it was in front (the keyboard came back to this window): the code editor gives
+        /// the keyboard back to the designer's tab. Not when the person had gone to another window meanwhile.
+        /// </summary>
+        public event EventHandler Closed;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
+
         /// <summary>Asks <paramref name="dialog"/> over this window, hidden again after.</summary>
         public T Ask<T>(Func<T> dialog)
         {
-            // in front, with the keyboard: the dialog it owns opens there, and Esc and the keys go to it, not to the editor
-            Code.WindowFront.Bring(Handle);
+            // in front, with the keyboard: the dialog it owns opens there, and Esc and the keys go to it, not to the editor.
+            // Windows may leave the keyboard on this window rather than the dialog: the dialog is brought in front as soon as
+            // it is there (a timer runs in the dialog's own loop)
+            IntPtr owner = Handle;
+            Code.WindowFront.Bring(owner);
+            int ticks = 0;
+            var timer = new Timer { Interval = 50 };
+            timer.Tick += (s, e) =>
+            {
+                const uint GW_ENABLEDPOPUP = 6;
+                IntPtr popup = GetWindow(owner, GW_ENABLEDPOPUP);
+                if ((popup != IntPtr.Zero && popup != owner && Code.WindowFront.Bring(popup)) || ++ticks >= 40) timer.Stop();
+            };
+            timer.Start();
             try { return dialog(); }
-            finally { if (form != null && !form.IsDisposed) form.Hide(); }
+            finally
+            {
+                timer.Stop();
+                timer.Dispose();
+                bool front = Code.WindowFront.IsMine();   // before hiding this window, which the closed dialog left in front
+                if (form != null && !form.IsDisposed) form.Hide();
+                if (front && Closed != null) Closed(this, EventArgs.Empty);
+            }
         }
 
         public void Dispose()
