@@ -318,6 +318,7 @@ class DesignerEditorProvider {
       throw new Error(reply.error);
     }
     if (document.lastText != null) return document.lastText;
+    if (!document.unsaved) return Buffer.from(await vscode.workspace.fs.readFile(document.uri)).toString('utf8').replace(/^\ufeff/, '');   // no change: the file
     throw new Error('AtlasPlot.Designer is not running');
   }
 

@@ -1886,7 +1886,11 @@ namespace AtlasPlot.Designer.Ui
         private void Run(Action action)
         {
             try { action(); }
-            catch (Exception e) { Say(LiveTree.Message(e)); }
+            catch (Exception e)
+            {
+                Say(LiveTree.Message(e));
+                if (ActionFailed != null) ActionFailed(this, new System.Threading.ThreadExceptionEventArgs(e));
+            }
             if (session.Status != null) Say(session.Status);
         }
 
@@ -2294,6 +2298,9 @@ namespace AtlasPlot.Designer.Ui
         #region Updates
 
         private string said = "";
+
+        /// <summary>An action of the user failed (its message is in the status bar): the exception, for a log.</summary>
+        public event EventHandler<System.Threading.ThreadExceptionEventArgs> ActionFailed;
 
         /// <summary>What the status bar says: what was done last, then what is under the mouse on the page.</summary>
         public string StatusText { get { return string.IsNullOrEmpty(canvas.PointerInfo) ? said : said + "   " + canvas.PointerInfo; } }
