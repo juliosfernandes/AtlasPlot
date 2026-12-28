@@ -1,0 +1,9 @@
+{
+  "name": "drag-reference",
+  "displayName": "Drag reference (temporary test)",
+  "publisher": "test",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.85.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js"
+}
