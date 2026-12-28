@@ -1622,18 +1622,7 @@ namespace AtlasPlot.Designer.Ui
             if (session.Doc == null) return;
             try
             {
-                RedrawIfZoomed();
-                if (session.LoadProjectBuild())
-                {
-                    FillToolbox();
-                    FillProject();
-                    Say("The build of the project was loaded again");
-                }
-                if (session.ViewFilesChanged())
-                {
-                    session.Rebuild();
-                    Say("Drawn again: a view in this one was changed");
-                }
+                Update(canvas.TakeWantedScale());
                 ProjectInfo project = CurrentProject;
                 if (project != null && project.Stamp != projectStamp) { project.Reload(); FillProject(); }
                 if (!ReloadsChangedFile)
@@ -1690,8 +1679,32 @@ namespace AtlasPlot.Designer.Ui
         {
             float scale = canvas.TakeWantedScale();
             if (scale <= 0 || session.Doc == null) return false;
-            session.Redraw(scale);
+            Update(scale);
             return true;
+        }
+
+        // the page brought up to date: a new build of the project, or a view drawn in this one changed, makes everything
+        // again (the toolbox, the outline, the inspector, the code), at the new scale when the zoom changed too; the zoom
+        // alone (scale > 0) draws only the page again
+        private void Update(float scale)
+        {
+            bool zoomed = scale > 0;
+            if (zoomed) session.Scale = scale;
+            bool all = false;
+            if (session.LoadProjectBuild())
+            {
+                all = true;
+                FillToolbox();
+                FillProject();
+                Say("The build of the project was loaded again");
+            }
+            if (session.ViewFilesChanged())
+            {
+                all = true;
+                session.Rebuild();
+                Say("Drawn again: a view in this one was changed");
+            }
+            if (zoomed && !all) session.Redraw(scale);
         }
 
         #endregion
@@ -2543,6 +2556,12 @@ namespace AtlasPlot.Designer.Ui
             foreach (DesignNode c in session.Doc.Components) outline.Items.Add(OutlineItem(c, state.Folded));
             outlineOf = session.FilePath;
             outline.ScrollOffset = state.Scroll;
+            // the selection as it was, its lines selected where they are: a branch folded over one stays folded, and the
+            // outline does not scroll (only a selection that changes opens and scrolls to its line, in OnSelection)
+            bool was = updating;
+            updating = true;
+            try { outline.SelectedItems = session.Selection.Select(n => Find(outline.Items, n)).Where(i => i != null).ToList(); }
+            finally { updating = was; }
             outline.Invalidate();
         }
 
