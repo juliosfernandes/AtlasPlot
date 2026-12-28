@@ -98,6 +98,8 @@ namespace AtlasPlot.Designer.Server
             session.BeforeWrite += (s, e) => { if (!AskBeforeWrite(e.Path)) e.Cancel = true; };
             view.FileChanged += (s, e) => Send(new Dictionary<string, object> { { "type", "changedOnDisk" } });
             view.ActionFailed += (s, e) => Console.Error.WriteLine("AtlasPlot.Designer: an action failed: " + e.Exception);
+            // a dialog or a window of F5 closed: the editor gives the keyboard back to the tab (Windows gives it the window only)
+            owner.Closed += (s, e) => Send(new Dictionary<string, object> { { "type", "refocus" } });
             TextFile.Retried -= LogBusy;   // once, however many servers run in this process (the self-test)
             TextFile.Retried += LogBusy;
 
@@ -107,7 +109,19 @@ namespace AtlasPlot.Designer.Server
             using (var tick = new System.Windows.Forms.Timer { Interval = 15 })
             using (var poll = new System.Windows.Forms.Timer { Interval = 1000 })
             {
-                tick.Tick += (s, e) => { if (closed) return; try { host.Tick(); Frame(); SendState(); } catch (Exception x) { Console.Error.WriteLine("AtlasPlot.Designer: " + x); } };
+                int runWindows = 0;
+                tick.Tick += (s, e) =>
+                {
+                    if (closed) return;
+                    try
+                    {
+                        host.Tick(); Frame(); SendState();
+                        int now = view.Session.Host.RunWindows;
+                        if (now < runWindows) Send(new Dictionary<string, object> { { "type", "refocus" } });
+                        runWindows = now;
+                    }
+                    catch (Exception x) { Console.Error.WriteLine("AtlasPlot.Designer: " + x); }
+                };
                 poll.Tick += (s, e) => { if (closed) return; try { if (view.Session.Doc != null) view.Poll(); } catch (Exception x) { Console.Error.WriteLine("AtlasPlot.Designer: " + x); } };
                 tick.Start();
                 poll.Start();

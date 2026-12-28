@@ -33,13 +33,36 @@ namespace AtlasPlot.Designer.Server
             }
         }
 
+        /// <summary>Raised after a dialog closed: the code editor gives the keyboard back to the designer's tab.</summary>
+        public event EventHandler Closed;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
+
         /// <summary>Asks <paramref name="dialog"/> over this window, hidden again after.</summary>
         public T Ask<T>(Func<T> dialog)
         {
-            // in front, with the keyboard: the dialog it owns opens there, and Esc and the keys go to it, not to the editor
-            Code.WindowFront.Bring(Handle);
+            // in front, with the keyboard: the dialog it owns opens there, and Esc and the keys go to it, not to the editor.
+            // Windows may leave the keyboard on this window rather than the dialog: the dialog is brought in front as soon as
+            // it is there (a timer runs in the dialog's own loop)
+            IntPtr owner = Handle;
+            Code.WindowFront.Bring(owner);
+            int ticks = 0;
+            var timer = new Timer { Interval = 50 };
+            timer.Tick += (s, e) =>
+            {
+                const uint GW_ENABLEDPOPUP = 6;
+                IntPtr popup = GetWindow(owner, GW_ENABLEDPOPUP);
+                if ((popup != IntPtr.Zero && popup != owner && Code.WindowFront.Bring(popup)) || ++ticks >= 40) timer.Stop();
+            };
+            timer.Start();
             try { return dialog(); }
-            finally { if (form != null && !form.IsDisposed) form.Hide(); }
+            finally
+            {
+                timer.Stop();
+                timer.Dispose();
+                if (form != null && !form.IsDisposed) form.Hide();
+                if (Closed != null) Closed(this, EventArgs.Empty);
+            }
         }
 
         public void Dispose()

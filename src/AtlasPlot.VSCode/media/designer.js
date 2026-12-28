@@ -70,6 +70,7 @@
       case 'frame': frames.push(m); drawFrames(); return;
       case 'cursor': canvas.style.cursor = cursors[m.cursor] || 'default'; return;
       case 'opened': message.hidden = true; input.focus(); break;
+      case 'focus': input.focus(); return;   // the keyboard given back after a dialog or a window of the designer
       case 'starting': show('Starting AtlasPlot Designer…', false); break;
       case 'error': show(m.message, true); break;   // an error starting or opening: Restart may cure it
       case 'crashed': show(m.message, true); break;
@@ -128,6 +129,7 @@
 
   // ---- the keyboard: a hidden text box takes the text (dead keys, AltGr, composition) ----
   input.addEventListener('focus', () => vscode.postMessage({ type: 'focus', focused: true }));
+  window.addEventListener('focus', () => { if (document.activeElement !== input) input.focus(); });   // the tab given the keyboard: the text box takes it
   input.addEventListener('blur', () => vscode.postMessage({ type: 'focus', focused: false }));
   canvas.addEventListener('mousedown', () => input.focus());
 

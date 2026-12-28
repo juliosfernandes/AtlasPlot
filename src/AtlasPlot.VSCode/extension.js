@@ -224,8 +224,22 @@ class DesignerEditorProvider {
         vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(realPath(designerFileOf(json.path))), VIEW_TYPE);
         return;
       case 'changedOnDisk': this.changedOnDisk(document); return;
+      case 'refocus': this.refocus(); return;
       case 'beforeWrite': this.beforeWrite(session, json.id, json.path); return;
     }
+  }
+
+  // a dialog or a window of the designer closed: Windows gives VS Code's window back, not the keyboard to the tab. The
+  // designer tab in front (the one shown now, which may be a view the dialog just opened) takes it
+  refocus() {
+    setTimeout(() => {
+      const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+      if (!tab || !(tab.input instanceof vscode.TabInputCustom) || tab.input.viewType !== VIEW_TYPE) return;
+      const document = [...this.documents].find((d) => d.uri.toString() === tab.input.uri.toString());
+      if (!document || !document.panel) return;
+      document.panel.reveal(document.panel.viewColumn, false);
+      this.post(document, { type: 'focus' });
+    }, 300);
   }
 
   edited(document, what) {
