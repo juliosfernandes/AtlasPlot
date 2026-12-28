@@ -33,7 +33,10 @@ namespace AtlasPlot.Designer.Server
             }
         }
 
-        /// <summary>Raised after a dialog closed: the code editor gives the keyboard back to the designer's tab.</summary>
+        /// <summary>
+        /// Raised after a dialog closed while it was in front (the keyboard came back to this window): the code editor gives
+        /// the keyboard back to the designer's tab. Not when the person had gone to another window meanwhile.
+        /// </summary>
         public event EventHandler Closed;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
@@ -60,8 +63,9 @@ namespace AtlasPlot.Designer.Server
             {
                 timer.Stop();
                 timer.Dispose();
+                bool front = Code.WindowFront.IsMine();   // before hiding this window, which the closed dialog left in front
                 if (form != null && !form.IsDisposed) form.Hide();
-                if (Closed != null) Closed(this, EventArgs.Empty);
+                if (front && Closed != null) Closed(this, EventArgs.Empty);
             }
         }
 

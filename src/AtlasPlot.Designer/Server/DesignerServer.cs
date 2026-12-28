@@ -109,16 +109,14 @@ namespace AtlasPlot.Designer.Server
             using (var tick = new System.Windows.Forms.Timer { Interval = 15 })
             using (var poll = new System.Windows.Forms.Timer { Interval = 1000 })
             {
-                int runWindows = 0;
+                var watch = new RefocusWatch();
                 tick.Tick += (s, e) =>
                 {
                     if (closed) return;
                     try
                     {
                         host.Tick(); Frame(); SendState();
-                        int now = view.Session.Host.RunWindows;
-                        if (now < runWindows) Send(new Dictionary<string, object> { { "type", "refocus" } });
-                        runWindows = now;
+                        if (watch.Tick(view.Session.Host.RunWindows, Code.WindowFront.IsMine())) Send(new Dictionary<string, object> { { "type", "refocus" } });
                     }
                     catch (Exception x) { Console.Error.WriteLine("AtlasPlot.Designer: " + x); }
                 };

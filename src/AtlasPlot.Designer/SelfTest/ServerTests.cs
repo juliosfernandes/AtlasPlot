@@ -43,6 +43,18 @@ namespace AtlasPlot.Designer.SelfTest
 
         private static void Note(string what) { Add("note  " + what); }
 
+        // when the editor takes the keyboard back after a window of F5 closed: only if a window of the designer was in front
+        private static void Refocus()
+        {
+            var elsewhere = new Server.RefocusWatch();
+            elsewhere.Tick(1, false);   // the window of F5 open, the person in the terminal of VS Code
+            Check(!elsewhere.Tick(0, false), "a window of F5 closed by a new build while the keyboard was elsewhere: no refocus");
+            var front = new Server.RefocusWatch();
+            front.Tick(1, true);        // the window of F5 in front
+            bool first = front.Tick(0, false), again = front.Tick(0, false);
+            Check(first && !again, "a window of F5 in front, closed: one refocus (" + first + ", then " + again + ")");
+        }
+
         public static int Run(string report, string example)
         {
             Process exe = null;
@@ -53,6 +65,7 @@ namespace AtlasPlot.Designer.SelfTest
             try
             {
                 if (example == null || !Directory.Exists(example)) throw new ArgumentException("the folder of the example project is needed: " + example);
+                Refocus();
                 string folder = Path.Combine(Path.GetTempPath(), "AtlasPlot.Designer.ServerTest");
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
                 Copy(example, folder);

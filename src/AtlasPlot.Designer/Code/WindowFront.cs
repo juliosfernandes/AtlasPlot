@@ -17,6 +17,18 @@ namespace AtlasPlot.Designer.Code
         [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint from, uint to, bool attach);
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 
+        /// <summary>True when the window in front is one of this process (a dialog, a window of F5).</summary>
+        public static bool IsMine()
+        {
+            IntPtr front = GetForegroundWindow();
+            if (front == IntPtr.Zero) return false;
+            uint process;
+            GetWindowThreadProcessId(front, out process);
+            return process == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+        }
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
         /// <summary>Makes <paramref name="window"/> the window in front; true when it is.</summary>
         public static bool Bring(IntPtr window)
         {
