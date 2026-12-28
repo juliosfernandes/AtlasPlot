@@ -334,28 +334,60 @@ namespace AtlasPlot.Designer.SelfTest
         private static bool SelectInOutline(DesignNode n)
         {
             if (n == null) return false;
-            ViewItem item = Find(view.Outline.Items, n);
-            if (item == null) { Problem(n.Field + " is not in the outline"); return false; }
-            view.Outline.ScrollIntoView(item);
+            string field = n.Field;
+            // the outline is made again whenever the page is (an edit, or the poll drawing it sharp at another zoom): its
+            // line is looked for again after each layout and before each click, by the name (the node may be new too)
+            ViewItem found = Find(view.Outline.Items, field);
+            if (found == null) { Problem(field + " is not in the outline"); return false; }
+            Func<ViewItem> line = () =>
+            {
+                ViewItem again = Find(view.Outline.Items, field);
+                if (again != null && !ReferenceEquals(again, found)) { Note("the outline was made again between finding " + field + " and clicking it"); found = again; }
+                return again;
+            };
+            view.Outline.ScrollIntoView(found);
             Layout();
-            PixelRect r = view.Outline.ItemRect(item);
-            if (r.Width <= 0) { Layout(); view.Outline.ScrollIntoView(item); Layout(); r = view.Outline.ItemRect(item); }
+            ViewItem item = line();
+            PixelRect r = item != null ? view.Outline.ItemRect(item) : default(PixelRect);
+            if (r.Width <= 0 && item != null) { view.Outline.ScrollIntoView(item); Layout(); item = line(); r = item != null ? view.Outline.ItemRect(item) : default(PixelRect); }
             if (r.Width <= 0)
             {
-                Shot("outline-" + n.Field + ".png");
-                PixelRect page = On(n);
-                // a person clicks it on the page as well: a problem only when that does not select it either
-                Note(n.Field + ": its line in the outline not found by the test, clicked on the page");
-                if (page.Width <= 0) { Problem(n.Field + " is neither in the outline nor on the page"); return false; }
-                Click(new Pixel(page.Left + 3, page.Top + 3));
-                if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " on the page selected " + (S.Selected != null ? S.Selected.Field : "nothing")); return false; }
+                Shot("outline-" + field + ".png");
+                // a person clicks it on the page as well: where the control itself is on top, not one inside it
+                Note(field + ": its line in the outline not shown (" + (item == null ? "gone from the outline" : "the line there, its place empty") + "), clicked on the page where it is on top");
+                DesignNode now = Node(field) ?? n;
+                Pixel? spot = OwnSpot(now);
+                if (spot == null) { Problem(field + " is not on top anywhere on the page"); return false; }
+                Click(spot.Value);
+                if (S.Selected == null || S.Selected.Field != field) { Problem("a click on " + field + " on the page selected " + (S.Selected != null ? S.Selected.Field : "nothing")); return false; }
                 return true;
             }
             Click(Center(r));
             // a list that was open takes the click that closes it, as everywhere: the line clicked again
-            if (S.Selected == null || S.Selected.Field != n.Field) { Note("the first click on " + n.Field + " in the outline closed what was open"); Click(Center(view.Outline.ItemRect(item))); }
-            if (S.Selected == null || S.Selected.Field != n.Field) { Problem("a click on " + n.Field + " in the outline did not select it (" + (S.Selected != null ? S.Selected.Field : "nothing") + ")"); return false; }
+            if (S.Selected == null || S.Selected.Field != field)
+            {
+                Note("the first click on " + field + " in the outline closed what was open");
+                Layout();
+                item = line();
+                if (item != null) Click(Center(view.Outline.ItemRect(item)));
+            }
+            if (S.Selected == null || S.Selected.Field != field) { Problem("a click on " + field + " in the outline did not select it (" + (S.Selected != null ? S.Selected.Field : "nothing") + ")"); return false; }
             return true;
+        }
+
+        // a pixel of the page where the control itself is the one under the mouse (not a control inside or above it)
+        private static Pixel? OwnSpot(DesignNode n)
+        {
+            PixelRect r = On(n);
+            if (r.Width <= 0 || r.Height <= 0) return null;
+            for (int y = 0; y < 12; y++)
+                for (int x = 0; x < 12; x++)
+                {
+                    var p = new Pixel(r.Left + 2 + (r.Width - 4) * x / 11f, r.Top + 2 + (r.Height - 4) * y / 11f);
+                    DesignNode at = view.Canvas.NodeAt(p);
+                    if (at != null && at.Field == n.Field) return p;
+                }
+            return null;
         }
 
         // a control moved into another panel as a person does without dragging: selected, Ctrl+X, the panel selected, Ctrl+V

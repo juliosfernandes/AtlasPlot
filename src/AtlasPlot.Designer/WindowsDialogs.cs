@@ -39,8 +39,12 @@ namespace AtlasPlot.Designer
         public bool SetClipboardText(string text, out Exception error)
         {
             error = null;
-            if (string.IsNullOrEmpty(text)) return false;
-            try { Clipboard.SetText(text); return true; }
+            try
+            {
+                if (string.IsNullOrEmpty(text)) Clipboard.Clear();   // an empty value: the clipboard emptied, not "in use"
+                else Clipboard.SetText(text);
+                return true;
+            }
             catch (Exception e) { error = e; return false; }
         }
 

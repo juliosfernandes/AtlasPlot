@@ -136,6 +136,12 @@ namespace AtlasPlot.Designer.SelfTest
             if (copyPath != null) copyPath.OnClick();
             said = view.StatusText ?? "";
             Check(copyPath != null && window.Writes == writes + 1 && said.IndexOf("in use by another program", StringComparison.OrdinalIgnoreCase) >= 0, "Copy Path with the clipboard held: said (" + said + ")");
+
+            // an empty value copied (a cell of the inspector with nothing in it): no word of a clipboard in use
+            window.Busy = false;
+            view.ToClipboard("");
+            said = view.StatusText ?? "";
+            Check(said.IndexOf("in use", StringComparison.OrdinalIgnoreCase) < 0, "an empty value copied: not said to be in use (" + said + ")");
         }
 
         // the usual case: cut in a view, pasted in another (in VS Code, two tabs, two processes: only the clipboard of the

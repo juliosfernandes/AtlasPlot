@@ -1715,9 +1715,10 @@ namespace AtlasPlot.Designer.Ui
         public const string ClipboardBusy = "The clipboard is in use by another program";
 
         // a text (a path, a value of the inspector) to the clipboard of the system; when it cannot, the status bar says so
-        private bool ToClipboard(string text)
+        internal bool ToClipboard(string text)
         {
             if (window == null || text == null) return false;
+            if (text.Length == 0) { Say("Nothing to copy: the value is empty"); return false; }
             if (window.SetClipboardText(text)) return true;
             Say(ClipboardBusy + ": nothing copied");
             return false;
