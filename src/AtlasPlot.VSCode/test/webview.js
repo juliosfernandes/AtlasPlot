@@ -122,7 +122,7 @@ async function run(browser, url, scale) {
     const s = await sent(), v = await page.evaluate(() => window.__vscode);
     const main = combo.split('+').pop();
     const toDesigner = s.some((m) => m.type === 'key' && m.kind === 'down' && !['Shift', 'Control', 'Alt'].includes(m.key));
-    const toVscode = v.some((e) => !e.up && !['Shift', 'Control', 'Alt'].includes(e.key));
+    const toVscode = v.some((e) => !e.up && !['Shift', 'Control', 'Alt', 'Unidentified'].includes(e.key));   // Unidentified: the key with no shortcut shown to VS Code with an Alt
     if (designer.includes(combo) && (!toDesigner || toVscode)) wrongDesigner.push(combo + (toDesigner ? '' : ' not sent') + (toVscode ? ' reached VS Code' : ''));
     if (vscodeKeys.includes(combo) && (toDesigner || !toVscode)) wrongVscode.push(combo + (toDesigner ? ' sent to the designer' : '') + (toVscode ? '' : ' did not reach VS Code'));
     void main;
@@ -171,7 +171,7 @@ async function run(browser, url, scale) {
   const ctrlAltK = (await page.evaluate(() => window.__vscode)).filter((e) => !e.up && e.key === 'k');
   check(await texts() === '' && ctrlAltK.length === 1, 'Ctrl+Alt+K: no text, on to VS Code' + tag + ': "' + await texts() + '", ' + ctrlAltK.length + ' to VS Code');
 
-  // Alt+Up taken by the designer: VS Code does not see the Alt let go (it would focus its menu bar); a lone Alt it does
+  // Alt+Up taken by the designer: VS Code must not take the Alt let go as pressed alone (it would focus its menu bar)
   await clear();
   await page.keyboard.down('Alt');
   await page.keyboard.press('ArrowUp');
@@ -183,8 +183,10 @@ async function run(browser, url, scale) {
   await page.keyboard.press('Alt');
   await sleep(20);
   const alone = await page.evaluate(() => window.__vscode);
-  check(!altUp.some((e) => e.up && e.key === 'Alt') && altSent === 'down up' && alone.some((e) => e.up && e.key === 'Alt'),
-    'Alt+Up: the Alt let go kept from VS Code, sent to the designer; Alt alone reaches VS Code' + tag + ': ' + JSON.stringify(altUp) + ' / ' + altSent);
+  const between = altUp.slice(altUp.findIndex((e) => !e.up && e.key === 'Alt') + 1, altUp.findIndex((e) => e.up && e.key === 'Alt'));
+  check(between.some((e) => !e.up && e.key === 'Unidentified' && e.alt) && !altUp.some((e) => e.key === 'ArrowUp') && altSent === 'down up'
+    && !alone.some((e) => e.key !== 'Alt'),
+    'Alt+Up: VS Code sees a key with no shortcut between the Alt pressed and let go (no menu bar), not the arrow; the designer gets the Alt; Alt alone stays alone' + tag + ': ' + JSON.stringify(altUp.map((e) => (e.up ? '^' : '') + e.key)) + ' / ' + altSent);
 
   // a drag that leaves the canvas: the moves go on (captured), no leave before the release
   await clear();

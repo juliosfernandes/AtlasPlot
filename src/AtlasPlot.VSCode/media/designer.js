@@ -166,10 +166,8 @@
   }
 
   let composed = null;   // the text a composition just gave: the input event that may follow it is not sent again
-  let altUsed = false;   // Alt held with a key the designer took (Alt+Up): its release is not VS Code's (it would focus the menu bar)
   input.addEventListener('keydown', (e) => {
     composed = null;
-    if (e.key === 'Alt') altUsed = false;
     if (e.isComposing || e.keyCode === 229) return;   // a composition: its text comes at its end
     if (altGrCharacter(e)) {
       // its text sent here, the text box kept from typing it too: it is never sent twice
@@ -181,7 +179,9 @@
     if (designerKey(e)) {
       e.preventDefault();
       e.stopPropagation();   // not to VS Code
-      if (e.altKey) altUsed = true;
+      // Alt held with it (Alt+Up): VS Code, which sees the Alt, is shown that a key went with it (one with no
+      // shortcut), or it would take the Alt let go as pressed alone and focus its menu bar
+      if (e.altKey) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', code: '', altKey: true, bubbles: true }));
       vscode.postMessage(key('down', e));
       return;
     }
@@ -199,13 +199,6 @@
   });
   input.addEventListener('keyup', (e) => {
     if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Alt' && altUsed) {
-      altUsed = false;
-      e.preventDefault();
-      e.stopPropagation();   // VS Code never saw the key pressed with it: it would take Alt as pressed alone
-      vscode.postMessage(key('up', e));
-      return;
-    }
     const ctrl = (e.ctrlKey || e.metaKey) && !altGraph(e), alt = e.altKey && !altGraph(e);
     if (designerKey(e) || e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || (!ctrl && !alt && e.key.length === 1)) {
       if (designerKey(e)) e.stopPropagation();
