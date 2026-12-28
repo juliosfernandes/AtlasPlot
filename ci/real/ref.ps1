@@ -11,3 +11,4 @@ for ($i = 1; $i -le 10; $i++) {
   Write-Host ("RESULT ref round $i " + ($r -join " | "))
 }
 python ci\real\analyze.py "data\nat-ref-"
+python ci\real\stages.py C:\real\ref-timing.log "data\nat-ref-"

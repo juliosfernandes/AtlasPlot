@@ -277,6 +277,7 @@ static class Drive
                     Wait(w, start + t);
                     double at = w.Elapsed.TotalMilliseconds; Mouse(x, y1, 0);
                     moves.Add(at.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + x + "," + y1);
+                    if (a.Length > 10 && (i == 62 || i == 125 || i == 188)) using (Bitmap shot = Grab(Screen())) shot.Save(prefix + "-at" + i + ".png", ImageFormat.Png);   // the screen during the drag
                 }
                 moveEnd = w.Elapsed.TotalMilliseconds;
                 Thread.Sleep(1200); stop = true; th.Join();
