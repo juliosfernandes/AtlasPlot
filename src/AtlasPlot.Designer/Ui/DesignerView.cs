@@ -2422,8 +2422,12 @@ namespace AtlasPlot.Designer.Ui
             return null;
         }
 
+        /// <summary>How many times the toolbox was filled (for the tests).</summary>
+        internal int ToolboxFilled { get; private set; }
+
         private void FillToolbox()
         {
+            ToolboxFilled++;
             toolbox.Items.Clear();
             string filter = toolboxFilter.Text ?? "";
             // asked of the preview once per view and build (it knows the controls of the project)
