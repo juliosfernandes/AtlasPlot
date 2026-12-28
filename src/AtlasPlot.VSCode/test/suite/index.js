@@ -498,6 +498,19 @@ async function run() {
     await waitFor(async () => !(await text()).includes('"Recuperado"'), 10000, 'reverted');
   });
 
+  await test('a dialog or a window of F5 closed (refocus): the designer tab takes the keyboard back', async () => {
+    await alone();
+    await vscode.commands.executeCommand('workbench.view.explorer');   // the keyboard elsewhere, as after a window of its own
+    await sleep(500);
+    const fromView = provider.fromView;
+    let focused = false;
+    provider.fromView = function (document, m) { if (m && m.type === 'focus' && m.focused) focused = true; return fromView.apply(this, arguments); };
+    try {
+      provider.fromExe(d, d.session, { type: 'refocus' }, Buffer.alloc(0));
+      await waitFor(() => focused, 5000, 'the hidden text box of the tab focused');
+    } finally { provider.fromView = fromView; }
+  });
+
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
     const pid = d.session.process.pid;
     let exit = null;
