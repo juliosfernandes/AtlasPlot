@@ -296,7 +296,10 @@ order among the siblings), Esc (the panel above), F5 (try the view in a window; 
 Controls copied go to the clipboard of Windows as the code of a designer file of their own, so they can be pasted in
 another view, or in a designer open on another view. With them go what is in them, their properties, panel values and
 statements; a name already taken becomes a new one (`button1` → `button2`), in the code that names it too; code that names
-a control not copied is left out, and the handlers are kept only in the same view.
+a control not copied is left out, and the handlers are kept only in the same view. When another program holds the clipboard (Windows
+tries again for about a second), nothing is cut, the status bar says the clipboard is in use, and what was copied before
+is still what Ctrl+V pastes; Copy Path and the copies of the inspector say so too. A window gives the clipboard with
+`IDesignerWindow.ClipboardText` and `SetClipboardText(text)`, which returns false when the text could not be written.
 
 ## A canvas
 

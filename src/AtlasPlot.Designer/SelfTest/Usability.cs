@@ -68,6 +68,34 @@ namespace AtlasPlot.Designer.SelfTest
 
         #region What a person does
 
+        // the step "a control cut in SettingsView and pasted in MainView": what the designer said after Ctrl+X and Ctrl+V,
+        // and the names of what was pasted, kept for the report
+        private static void CutAndPaste(ref string cutSaid, ref string pasteSaid, List<string> pastedNames)
+        {
+            SelectInOutline(Node("methodBox"));
+            Press(AtlasPlot.Interactivity.Key.Character('X'), KeyModifiers.Control);
+            cutSaid = view.StatusText;
+            if (Node("methodBox") != null) { Problem("Ctrl+X left methodBox"); return; }
+            if (!OpenFromProject("MainView.cs")) return;
+            DesignNode target = S.Doc.Root;
+            SelectInOutline(target);
+            int before = S.Doc.Nodes.Count();
+            var had = new HashSet<string>(S.Doc.Nodes.Select(n => n.Field));
+            Press(AtlasPlot.Interactivity.Key.Character('V'), KeyModifiers.Control);
+            pasteSaid = view.StatusText;
+            pastedNames.AddRange(S.Doc.Nodes.Select(n => n.Field).Where(f => !had.Contains(f)));
+            DesignNode pasted = S.Doc.Nodes.FirstOrDefault(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal));
+
+            if (pasted == null) Problem("Ctrl+V in MainView pasted no methodBox (" + (S.Doc.Nodes.Count() - before) + " controls more)");
+            else Note("pasted in MainView as " + pasted.Field + " into " + pasted.Parent.Field + (pasted.Get("Items") != null || pasted.Extra.Any() ? ", with its items" : ""));
+            Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+            if (S.Doc.Nodes.Any(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal))) Problem("Ctrl+Z in MainView left the control pasted");
+            Press(new AtlasPlot.Interactivity.Key("Tab"), KeyModifiers.Control);
+            if (S.Doc == null || S.Doc.ClassName != "SettingsView") Problem("Ctrl+Tab did not go back to SettingsView (" + (S.Doc != null ? S.Doc.ClassName : "none") + ")");
+            Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
+            if (Node("methodBox") == null) Problem("Ctrl+Z in SettingsView did not give methodBox back");
+        }
+
         private static void Layout()
         {
             using (Bitmap b = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height)) { }
@@ -1318,23 +1346,17 @@ namespace AtlasPlot.Designer.SelfTest
 
             Step("a control cut in SettingsView (Ctrl+X) and pasted in MainView (Ctrl+V), then undone in both", () =>
             {
-                SelectInOutline(Node("methodBox"));
-                Press(AtlasPlot.Interactivity.Key.Character('X'), KeyModifiers.Control);
-                if (Node("methodBox") != null) { Problem("Ctrl+X left methodBox"); return; }
-                if (!OpenFromProject("MainView.cs")) return;
-                DesignNode target = S.Doc.Root;
-                SelectInOutline(target);
-                int before = S.Doc.Nodes.Count();
-                Press(AtlasPlot.Interactivity.Key.Character('V'), KeyModifiers.Control);
-                DesignNode pasted = S.Doc.Nodes.FirstOrDefault(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal));
-                if (pasted == null) Problem("Ctrl+V in MainView pasted no methodBox (" + (S.Doc.Nodes.Count() - before) + " controls more)");
-                else Note("pasted in MainView as " + pasted.Field + " into " + pasted.Parent.Field + (pasted.Get("Items") != null || pasted.Extra.Any() ? ", with its items" : ""));
-                Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
-                if (S.Doc.Nodes.Any(n => n.Field.StartsWith("methodBox", StringComparison.Ordinal))) Problem("Ctrl+Z in MainView left the control pasted");
-                Press(new AtlasPlot.Interactivity.Key("Tab"), KeyModifiers.Control);
-                if (S.Doc == null || S.Doc.ClassName != "SettingsView") Problem("Ctrl+Tab did not go back to SettingsView (" + (S.Doc != null ? S.Doc.ClassName : "none") + ")");
-                Press(AtlasPlot.Interactivity.Key.Character('Z'), KeyModifiers.Control);
-                if (Node("methodBox") == null) Problem("Ctrl+Z in SettingsView did not give methodBox back");
+                int p0 = problems;
+                string cutSaid = null, pasteSaid = null;
+                var pastedNames = new List<string>();
+                try { CutAndPaste(ref cutSaid, ref pasteSaid, pastedNames); }
+                finally
+                {
+                    // what the designer said and what it pasted, to tell a clipboard held by another program from the rest
+                    if (problems > p0)
+                        Note("the designer said after Ctrl+X: " + (cutSaid ?? "(not reached)") + "; after Ctrl+V: " + (pasteSaid ?? "(not reached)")
+                            + "; pasted: " + (pastedNames.Count > 0 ? string.Join(", ", pastedNames) : "nothing") + "; now: " + view.StatusText);
+                }
             });
 
             Step("undo everything (Ctrl+Z until nothing is left), redo everything (Ctrl+Y)", () =>

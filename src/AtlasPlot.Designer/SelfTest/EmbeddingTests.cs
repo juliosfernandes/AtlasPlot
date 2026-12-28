@@ -82,7 +82,8 @@ namespace AtlasPlot.Designer.SelfTest
             public bool Busy;
             public int Writes;
             public string Clipboard;
-            public string ClipboardText { get { return Clipboard; } set { Writes++; if (!Busy) Clipboard = value; } }
+            public string ClipboardText { get { return Clipboard; } }
+            public bool SetClipboardText(string text) { Writes++; if (Busy) return false; Clipboard = text; return true; }
             public string AskZip(string title) { return null; }
             public bool? AskSaveChanges(string file) { return false; }
             public void SetTitle(string title) { }

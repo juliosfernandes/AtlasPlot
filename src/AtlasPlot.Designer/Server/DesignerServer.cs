@@ -500,7 +500,16 @@ namespace AtlasPlot.Designer.Server
 
         public string AskFile(string title, string filter) { return owner.Ask(() => dialogs.AskFile(title, filter)); }
 
-        public string ClipboardText { get { return dialogs.ClipboardText; } set { dialogs.ClipboardText = value; } }
+        public string ClipboardText { get { return dialogs.ClipboardText; } }
+
+        // a clipboard another program holds: said in the status bar by the view, and in the log of the editor
+        public bool SetClipboardText(string text)
+        {
+            Exception error;
+            if (dialogs.SetClipboardText(text, out error)) return true;
+            Console.Error.WriteLine("AtlasPlot.Designer: the clipboard could not be written: " + error);
+            return false;
+        }
 
         public string AskZip(string title) { return owner.Ask(() => dialogs.AskZip(title)); }
 

@@ -55,7 +55,13 @@ namespace AtlasPlot.Designer.Ui
         string AskFile(string title, string filter);
 
         /// <summary>The text of the clipboard of the system (null: none, or it cannot be read).</summary>
-        string ClipboardText { get; set; }
+        string ClipboardText { get; }
+
+        /// <summary>
+        /// Puts <paramref name="text"/> on the clipboard of the system: false when it could not (another program holds the
+        /// clipboard), the clipboard then as it was.
+        /// </summary>
+        bool SetClipboardText(string text);
 
         /// <summary>A zip file (of icons), or null.</summary>
         string AskZip(string title);
@@ -253,7 +259,7 @@ namespace AtlasPlot.Designer.Ui
             };
             inspector.IconRequested = p => { if (session.Selected != null) ShowIconPicker(session.Selected, p.Name); };
             inspector.Problem = Say;
-            inspector.CopyText = text => { if (window != null) window.ClipboardText = text; };
+            inspector.CopyText = text => ToClipboard(text);
             inspector.FileRequested = (p, use) =>
             {
                 string file = window.AskFile(p.Name, p.Filter);
@@ -931,8 +937,8 @@ namespace AtlasPlot.Designer.Ui
                 new MenuItem("Close Saved", CloseWhere(i => !IsDirtyAt(i))),
                 new MenuItem("Close All", CloseWhere(i => true)),
                 MenuItem.Separator(),
-                new MenuItem("Copy Path", () => { if (window != null && path != null) window.ClipboardText = path; }) { IsEnabled = window != null },
-                new MenuItem("Copy Relative Path", () => { if (window != null && path != null) window.ClipboardText = RelativePath(path); }) { IsEnabled = window != null },
+                new MenuItem("Copy Path", () => { if (path != null) ToClipboard(path); }) { IsEnabled = window != null },
+                new MenuItem("Copy Relative Path", () => { if (path != null) ToClipboard(RelativePath(path)); }) { IsEnabled = window != null },
             };
         }
 
@@ -1705,27 +1711,40 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Deletes the selected controls.</summary>
         public void DeleteSelected() { Run(() => session.Delete(session.Selection)); }
 
-        /// <summary>Copies the selected controls, to the clipboard of the system (as code), so another view or designer can paste them.</summary>
-        public void CopySelected()
+        /// <summary>What the status bar says when another program holds the clipboard of the system.</summary>
+        public const string ClipboardBusy = "The clipboard is in use by another program";
+
+        // a text (a path, a value of the inspector) to the clipboard of the system; when it cannot, the status bar says so
+        private bool ToClipboard(string text)
         {
-            Run(() =>
-            {
-                string text = session.Copy(session.Selection);
-                if (text == null) { Say("Select controls to copy (not the view nor its root)"); return; }
-                window.ClipboardText = text;
-                Say(session.Status);
-            });
+            if (window == null || text == null) return false;
+            if (window.SetClipboardText(text)) return true;
+            Say(ClipboardBusy + ": nothing copied");
+            return false;
         }
 
-        /// <summary>Copies the selected controls and deletes them.</summary>
+        // the controls selected to the clipboard of the system (as code); when it cannot, the designer's copy stays the one
+        // before and the status bar says so. Null: nothing selected to copy, or not copied
+        private string CopyToClipboard(string verb)
+        {
+            string before = session.Clipboard;
+            string text = session.Copy(session.Selection);
+            if (text == null) { session.Status = null; Say("Select controls to " + verb + " (not the view nor its root)"); return null; }
+            if (window != null && window.SetClipboardText(text)) return text;
+            session.Clipboard = before;   // the copy before is still the one Ctrl+V pastes, here and on the clipboard
+            session.Status = ClipboardBusy + ": nothing " + (verb == "cut" ? "cut" : "copied");
+            return null;
+        }
+
+        /// <summary>Copies the selected controls, to the clipboard of the system (as code), so another view or designer can paste them.</summary>
+        public void CopySelected() { Run(() => CopyToClipboard("copy")); }
+
+        /// <summary>Copies the selected controls and deletes them; nothing is deleted when they could not be copied.</summary>
         public void CutSelected()
         {
             Run(() =>
             {
-                string text = session.Copy(session.Selection);
-                if (text == null) { Say("Select controls to cut (not the view nor its root)"); return; }
-                window.ClipboardText = text;
-                session.Delete(session.Selection);
+                if (CopyToClipboard("cut") != null) session.Delete(session.Selection);
             });
         }
 

@@ -58,6 +58,7 @@ namespace AtlasPlot.Designer.SelfTest
             public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return null; }
             public string AskFile(string title, string filter) { return null; }
             public string ClipboardText { get; set; }
+            public bool SetClipboardText(string text) { ClipboardText = text; return true; }
             public string AskZip(string title) { return null; }
             public bool? AskSaveChanges(string file) { AskedToSave++; return null; }
             public void SetTitle(string title) { }
