@@ -49,6 +49,10 @@ async function run() {
   const uri = vscode.Uri.file(file);
   const api = await vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').activate();
   const provider = api.provider;
+  // every line of the output (api.recent keeps the last ones): the files the designer had to try again, and its errors
+  const output = [];
+  const push = api.recent.push;
+  api.recent.push = function () { output.push(...arguments); return push.apply(this, arguments); };
   const documentOf = () => [...provider.documents].find((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
   let d = null;
   describe = () => {
@@ -511,6 +515,10 @@ async function run() {
     assert.ok(![...provider.documents].length, 'no designer opened');
   });
 
+  const busy = output.filter((l) => / was busy: /.test(l));
+  log('note  files busy, tried again: ' + busy.length + (busy.length ? '\n    ' + busy.join('\n    ') : ''));
+  const errors = output.filter((l) => /an action failed|AtlasPlot\.Designer: System\./.test(l));
+  if (errors.length) log('note  errors of the designer:\n    ' + errors.join('\n    '));
   log('extension: ' + (failed === 0 ? 'all passed' : failed + ' failed'));
   if (failed) throw new Error(failed + ' tests failed');
 }
