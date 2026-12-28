@@ -71,11 +71,11 @@
       case 'cursor': canvas.style.cursor = cursors[m.cursor] || 'default'; return;
       case 'opened': message.hidden = true; input.focus(); break;
       case 'starting': show('Starting AtlasPlot Designer…', false); break;
-      case 'error': show(m.message, false); break;
+      case 'error': show(m.message, true); break;   // an error starting or opening: Restart may cure it
       case 'crashed': show(m.message, true); break;
       default: return;
     }
-    vscode.postMessage({ type: 'log', text: 'shows ' + m.type });
+    vscode.postMessage({ type: 'log', text: 'shows ' + m.type + (message.hidden || restart.hidden ? '' : ' with Restart') });
   });
   restart.addEventListener('click', () => vscode.postMessage({ type: 'restart' }));
 

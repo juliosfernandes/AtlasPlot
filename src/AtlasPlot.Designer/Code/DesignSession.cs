@@ -263,14 +263,25 @@ namespace AtlasPlot.Designer.Code
 
         private ProjectInfo Guarded(ProjectInfo project) { if (project != null) project.BeforeWrite = AskBeforeWrite; return project; }
 
-        // raises BeforeWrite; throws when it is refused
+        // raises BeforeWrite; throws when it is refused. During an edit, the first answer for a file keeps a copy of it as it
+        // is then: what the editor saved on the way is in it, and a failed edit or an undo gives that back, not older bytes
         private void AskBeforeWrite(string path)
         {
-            if (BeforeWrite == null) return;
-            var e = new BeforeWriteEventArgs(path);
-            BeforeWrite(this, e);
-            if (e.Cancel) throw new OperationCanceledException(Path.GetFileName(path) + " may not be changed now");
+            if (BeforeWrite != null)
+            {
+                var e = new BeforeWriteEventArgs(path);
+                BeforeWrite(this, e);
+                if (e.Cancel) throw new OperationCanceledException(Path.GetFileName(path) + " may not be changed now");
+            }
+            if (editFiles != null && path != null)
+            {
+                string full = Path.GetFullPath(path);
+                if (!editFiles.ContainsKey(full)) editFiles[full] = ReadBytes(full);
+            }
         }
+
+        // during an edit: each file the designer was allowed to write, as it was after its first BeforeWrite (null: not there)
+        private Dictionary<string, byte[]> editFiles;
 
         private string NamespaceFor(string path) { return NamespaceFor(path, Project); }
 
@@ -472,17 +483,24 @@ namespace AtlasPlot.Designer.Code
         {
             string before = DesignerFile.Write(Doc);
             string[] selection = SelectionFields();
-            byte[] behindBytes = ReadBytes(Behind != null ? Behind.Path : null);
-            byte[] projectBytes = ReadBytes(Project != null ? Project.Path : null);
-            string behindBefore = ReadBehind();
+            string behindBefore = ReadBehind();   // a code-behind the edit does not ask for is not written: as it is now
+            Dictionary<string, byte[]> files = editFiles = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             try { change(); }
             catch
             {
+                editFiles = null;
                 Doc = DesignerFile.Read(before);
                 SelectFields(selection);
-                RestoreFiles(behindBytes, projectBytes);
+                RestoreFiles(files);
                 try { Rebuild(); } catch (Exception) { }
                 throw;
+            }
+            finally { editFiles = null; }
+            byte[] behindAsked;
+            if (Behind != null && files.TryGetValue(Path.GetFullPath(Behind.Path), out behindAsked))
+            {
+                Encoding unused;
+                behindBefore = behindAsked == null ? null : TextFile.Decode(behindAsked, out unused);
             }
             var step = new UndoStep { Text = before, Selection = selection, What = what };
             if (renamedFrom != null)
@@ -501,26 +519,22 @@ namespace AtlasPlot.Designer.Code
             if (Edited != null) Edited(this, new SessionEditedEventArgs(what));
         }
 
-        // the files a failed edit changed, byte for byte as they were (their encoding and mark too): the code-behind it
-        // made is removed, the project read again
-        private void RestoreFiles(byte[] behindBefore, byte[] projectBefore)
+        // the files a failed edit was allowed to write, byte for byte as they were after their first BeforeWrite (their
+        // encoding and mark too, and what the editor saved then): a file it made is removed, the project read again. A
+        // file it was not allowed to write is left alone
+        private void RestoreFiles(Dictionary<string, byte[]> files)
         {
-            if (Behind != null)
+            foreach (KeyValuePair<string, byte[]> f in files)
                 try
                 {
-                    byte[] behindNow = ReadBytes(Behind.Path);
-                    if (behindBefore != null && (behindNow == null || !behindNow.SequenceEqual(behindBefore))) File.WriteAllBytes(Behind.Path, behindBefore);
-                    else if (behindBefore == null && behindNow != null) File.Delete(Behind.Path);
+                    byte[] now = ReadBytes(f.Key);
+                    if (f.Value != null && (now == null || !now.SequenceEqual(f.Value))) File.WriteAllBytes(f.Key, f.Value);
+                    else if (f.Value == null && now != null) File.Delete(f.Key);
                 }
                 catch (Exception) { }
-            if (Project == null) return;
-            try
-            {
-                byte[] projectNow = ReadBytes(Project.Path);
-                if (projectBefore != null && (projectNow == null || !projectNow.SequenceEqual(projectBefore))) File.WriteAllBytes(Project.Path, projectBefore);
-                Project.Reload();
-            }
-            catch (Exception) { }
+            if (Project != null)
+                try { Project.Reload(); }
+                catch (Exception) { }
         }
 
         // the bytes of a file, or null when it is not there or cannot be read
