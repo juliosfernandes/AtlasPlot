@@ -95,6 +95,13 @@ async function run() {
       if (m) (found[m[1]] = found[m[1]] || []).push({ x, y });
     };
     for (let y = 20; y < h; y += 30) for (let x = 20; x < w; x += 30) await probe(x, y);
+    // finer where the page is (the controls of the view, not the view itself)
+    const hits = Object.keys(found).filter((k) => k !== 'view').reduce((a, k) => a.concat(found[k]), []);
+    if (!hits.length) return;
+    const left = Math.max(2, Math.min(...hits.map((p) => p.x)) - 30), right = Math.min(w - 2, Math.max(...hits.map((p) => p.x)) + 30);
+    const top = Math.max(2, Math.min(...hits.map((p) => p.y)) - 30), bottom = Math.min(h - 2, Math.max(...hits.map((p) => p.y)) + 60);
+    found = {};
+    for (let y = top; y <= bottom; y += 10) for (let x = left; x <= right; x += 10) await probe(x, y);
   };
   const at = (name) => {
     const hits = found[name];
@@ -208,6 +215,8 @@ async function run() {
     send({ type: 'text', text: 'Botao' });
     key('Enter');
     await waitFor(async () => (await text()).includes('private Button gravarBotao;'), 5000, 'the field renamed gravarBotao');
+    await vscode.commands.executeCommand('undo');   // the name back, for the tests after
+    await waitFor(async () => (await text()).includes('private Button saveButton;'), 5000, 'the name undone');
   });
 
   await test('a backup while the palette is open and typed in: it stays open with its text', async () => {

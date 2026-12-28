@@ -24,7 +24,7 @@ function html({ scriptUri, nonce }) {
 <body>
 <canvas id="view"></canvas>
 <textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="AtlasPlot Designer"></textarea>
-<div id="message" hidden><div id="text">Starting AtlasPlot Designer…</div><button id="restart" hidden>Restart</button></div>
+<div id="message"><div id="text">Starting AtlasPlot Designer…</div><button id="restart" hidden>Restart</button></div>
 <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;

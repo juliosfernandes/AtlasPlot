@@ -92,6 +92,11 @@ async function run(browser, url, scale) {
   const at = await page.evaluate(() => [...document.getElementById('view').getContext('2d').getImageData(20, 30, 1, 1).data, ...document.getElementById('view').getContext('2d').getImageData(19, 30, 1, 1).data]);
   check(at[0] === 200 && at[1] === 200 && at[4] === 19, 'the rectangle of the next frame drawn at its place' + tag);
 
+  // the view open: the message over the canvas goes away (the extension says so once the designer opened the view)
+  await page.evaluate(() => window.postMessage({ type: 'opened' }, '*'));
+  await sleep(50);
+  check(await page.evaluate(() => document.getElementById('message').hidden), 'opened: the message goes away' + tag);
+
   // the keys: kept by the designer (sent, not reaching VS Code) or left to VS Code (not sent)
   await page.mouse.click(50, 50);   // the canvas: the hidden text box takes the keyboard
   await clear();
@@ -176,12 +181,14 @@ async function run(browser, url, scale) {
   // the wheel: small steps add up to one step of 100 pixels
   await page.mouse.move(100, 100);
   await clear();
-  for (let i = 0; i < 3; i++) { await page.mouse.wheel({ deltaY: 30 }); await sleep(20); }
+  // the browser gives the wheel in CSS pixels: 30 device pixels are 30 / scale of them; steps short of 100 send nothing
+  const steps = Math.ceil(100 / (30 / scale));
+  for (let i = 0; i < steps - 1; i++) { await page.mouse.wheel({ deltaY: 30 }); await sleep(20); }
   const before = (await sent()).filter((m) => m.type === 'wheel').length;
   await page.mouse.wheel({ deltaY: 30 });
   await sleep(50);
   const after = (await sent()).filter((m) => m.type === 'wheel');
-  check(before === 0 && after.length === 1 && after[0].delta === 1, 'the wheel: three steps of 30 pixels send nothing, the fourth one step down' + tag + ' (' + before + ' then ' + JSON.stringify(after) + ')');
+  check(before === 0 && after.length === 1 && after[0].delta === 1, 'the wheel: ' + (steps - 1) + ' small steps send nothing, the next one step down' + tag + ' (' + before + ' then ' + JSON.stringify(after) + ')');
   await page.close();
 }
 

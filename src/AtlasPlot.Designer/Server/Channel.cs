@@ -40,8 +40,9 @@
 //   undo {id}, redo {id}                          done on the session; ok false when there is nothing to undo or redo
 //   save {id}                                     the text being typed is kept first (an "edited" goes before the reply)
 //   reload {id}                                   the designer file read again
-//   getText {id}                                  reply {text}: the designer file as it would be saved, the text being
-//                                                 typed kept first
+//   getText {id, commit?}                         reply {text}: the designer file as it would be saved. The text being
+//                                                 typed is left as it is, the field keeping the keyboard (a backup made
+//                                                 while the user types); with commit true it is kept first (Save As)
 //   palette                                       the palette of commands opened
 //
 // From the exe to the editor
