@@ -406,7 +406,17 @@ async function run() {
     fs.writeFileSync(file, '\ufeff' + fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/this\.(\w+)\.Content = "[^"]*";/, 'this.$1.Content = "Externo";'));
     await waitFor(() => d.conflict, 10000, 'the conflict seen');
     provider.confirmReplace = async () => true;
-    await vscode.commands.executeCommand('workbench.action.files.save');
+    // the reply of the save and the state after it in one piece of the pipe, as they may come: the state is handled
+    // before the code that waited for the reply goes on
+    const received = d.session.received.bind(d.session);
+    let held = null;
+    d.session.received = (json, binary) => {
+      if (json.type === 'reply' && !held) { held = json; return; }
+      if (held && json.type === 'state') { const r = held; held = { done: true }; received(r); }
+      received(json, binary);
+    };
+    try { await vscode.commands.executeCommand('workbench.action.files.save'); }
+    finally { d.session.received = received; }
     await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
     await sleep(1000);
     assert.ok(readText(file).includes('"Sobre"'), 'the view replaced the file');
