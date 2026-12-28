@@ -1808,6 +1808,13 @@ namespace AtlasPlot.Designer.Ui
         /// </summary>
         public bool HandleShortcut(Key key, KeyModifiers modifiers)
         {
+            bool taken = Shortcut(key, modifiers);
+            if (taken) ribbon.KeyTakenWithAlt();   // Alt held with it (Alt+Up): no key tips when the Alt is let go
+            return taken;
+        }
+
+        private bool Shortcut(Key key, KeyModifiers modifiers)
+        {
             if (key == null) return false;
             bool ctrl = modifiers == KeyModifiers.Control, alt = modifiers == KeyModifiers.Alt, none = modifiers == KeyModifiers.None;
             Func<char, bool> letter = c => key.Equals(Key.Character(c));

@@ -1504,6 +1504,12 @@ namespace AtlasPlot.Controls
             }
         }
 
+        /// <summary>
+        /// A key pressed with Alt was taken before the ribbon saw it (a shortcut of the window): the Alt let go next shows
+        /// no key tips, as for any key pressed with it.
+        /// </summary>
+        internal void KeyTakenWithAlt() { altAlone = false; }
+
         private InputResult OnKey(UserInputProcessor input, IUserAction action)
         {
             var down = action as KeyDown;

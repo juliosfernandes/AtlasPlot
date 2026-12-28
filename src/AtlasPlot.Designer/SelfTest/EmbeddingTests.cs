@@ -67,6 +67,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the control selected inside a folded branch: the branch stays folded", () => SelectedInFolded(Path.Combine(root, "outline-selected")));
             Test("a new build and another zoom in the same poll: everything made again", () => BuildAndZoom(Path.Combine(root, "build-zoom")));
             Test("a control inserted or pasted: its line shown in the outline", () => NewLineShown(Path.Combine(root, "outline-new")));
+            Test("Alt with a shortcut of the designer: no key tips when it is let go", () => AltShortcutNoKeyTips(Path.Combine(root, "alt-keytips")));
         }
 
         // a window of another program: it takes Undo, Redo and Save itself when Takes, and notes what it was asked
@@ -374,6 +375,28 @@ namespace AtlasPlot.Designer.SelfTest
             s.Rename(s.Doc.Find(renamed), "colado");
             Layout(figure);
             Check(Folded(view, panel) && view.Outline.ScrollOffset < 1, "a rename of the control selected: the panel still folded, the outline not scrolled (" + view.Outline.ScrollOffset + ")");
+        }
+
+        // Alt+Up moves the control selected; the Alt let go after it shows no key tips (the window gave the key to the
+        // designer, the ribbon never saw it). Alt alone still shows them
+        private void AltShortcutNoKeyTips(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            s.Selected = s.Doc.Find("cancel");
+            figure.Input.Process(new AtlasPlot.Interactivity.UserActions.KeyDown(Key.Alt));
+            bool moved = view.HandleShortcut(Key.Up, KeyModifiers.Alt);
+            figure.Input.Process(new AtlasPlot.Interactivity.UserActions.KeyUp(Key.Alt));
+            Check(moved && s.Doc.Root.Children[0].Field == "cancel", "Alt+Up: cancel moved up (" + string.Join(", ", s.Doc.Root.Children.Select(c => c.Field)) + ")");
+            Check(!view.Ribbon.ShowKeyTips, "the Alt let go after Alt+Up: no key tips");
+            figure.Input.Process(new AtlasPlot.Interactivity.UserActions.KeyDown(Key.Alt));
+            figure.Input.Process(new AtlasPlot.Interactivity.UserActions.KeyUp(Key.Alt));
+            Check(view.Ribbon.ShowKeyTips, "Alt alone: the key tips shown");
+            view.Ribbon.ShowKeyTips = false;
         }
 
         // the build of the project written again and the zoom changed before the same poll: the toolbox, the outline and the

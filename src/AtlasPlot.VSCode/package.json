@@ -2,7 +2,7 @@
   "name": "atlasplot-designer",
   "displayName": "AtlasPlot Designer",
   "description": "Edit the views of AtlasPlot (their .Designer.cs files) with the AtlasPlot Designer, inside VS Code.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "juliosfernandes",
   "license": "MIT",
   "repository": {
