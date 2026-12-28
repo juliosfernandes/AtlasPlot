@@ -329,7 +329,8 @@ class DesignerEditorProvider {
   }
 
   async revertCustomDocument(document) {
-    const reply = document.session ? await document.session.request('reload') : { ok: false, error: 'AtlasPlot.Designer is not running' };
+    if (document.disposed || !document.session || !document.session.running) return;   // the tab is closing (Revert and Close): nothing left to read again
+    const reply = await document.session.request('reload');
     if (!reply.ok) throw new Error('AtlasPlot Designer could not revert: ' + reply.error);
     document.generation++;
     document.conflict = false;
