@@ -85,6 +85,18 @@ namespace AtlasPlot.Designer.Code
         public event EventHandler SelectionChanged;
 
         /// <summary>
+        /// Raised when the page was drawn again at another scale (<see cref="Redraw"/>): the document is the same, so the
+        /// views keep their outline, inspector and code and draw only the page again.
+        /// </summary>
+        public event EventHandler Redrawn;
+
+        /// <summary>
+        /// Raised when a control's name changes by a rename, its undo or its redo, before <see cref="Changed"/>: a view
+        /// keeps what it notes by name (a branch of the outline folded) under the new name.
+        /// </summary>
+        public event EventHandler<NodeRenamedEventArgs> Renamed;
+
+        /// <summary>
         /// Raised once for each new change done, after the preview was made again: not by undo, redo, the selection, the
         /// zoom, opening or reading the file again, nor by a change that failed.
         /// </summary>
@@ -404,6 +416,13 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Makes the live controls again and tells the views.</summary>
         public void Rebuild()
         {
+            Render();
+            if (Changed != null) Changed(this, EventArgs.Empty);
+        }
+
+        // the live controls made again, and what the preview found of each node
+        private void Render()
+        {
             if (selected != null && selected != Doc.View && !Doc.Nodes.Contains(selected)) selected = selected.Field == "this" ? Doc.View : Doc.Find(selected.Field);
             for (int i = others.Count - 1; i >= 0; i--)
             {
@@ -448,7 +467,6 @@ namespace AtlasPlot.Designer.Code
                 n.Problems.Clear();
                 n.Problems.AddRange(info.Problems);
             }
-            if (Changed != null) Changed(this, EventArgs.Empty);
         }
 
         private string viewStamps;
@@ -468,11 +486,16 @@ namespace AtlasPlot.Designer.Code
             return viewStamps != null && Last != null && Stamps(Last.ViewFiles) != viewStamps;
         }
 
-        /// <summary>The page drawn again at another scale (the zoom changed), without telling the views.</summary>
+        /// <summary>
+        /// The page drawn again at another scale (the zoom changed): <see cref="Redrawn"/> is raised, not
+        /// <see cref="Changed"/>, as nothing in the document changed.
+        /// </summary>
         public void Redraw(float scale)
         {
             Scale = scale;
-            if (Doc != null) Rebuild();
+            if (Doc == null) return;
+            Render();
+            if (Redrawn != null) Redrawn(this, EventArgs.Empty);
         }
 
         #endregion
@@ -517,6 +540,7 @@ namespace AtlasPlot.Designer.Code
             redo.Clear();
             IsDirty = DesignerFile.Write(Doc) != cleanText;
             Status = what;
+            if (renamedFrom != null && Renamed != null) Renamed(this, new NodeRenamedEventArgs(renamedFrom, renamedTo));
             Rebuild();
             if (Edited != null) Edited(this, new SessionEditedEventArgs(what));
         }
@@ -809,6 +833,7 @@ namespace AtlasPlot.Designer.Code
             SelectFields(state.Selection);
             IsDirty = DesignerFile.Write(Doc) != cleanText;
             Status = what;
+            if (state.NameThere != null && Renamed != null) Renamed(this, new NodeRenamedEventArgs(state.NameHere, state.NameThere));
             Rebuild();
             if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
         }
@@ -2237,6 +2262,19 @@ namespace AtlasPlot.Designer.Code
         }
 
         #endregion
+    }
+
+    /// <summary>A control renamed in a <see cref="DesignSession"/> (by a rename, its undo or its redo).</summary>
+    public sealed class NodeRenamedEventArgs : EventArgs
+    {
+        /// <summary>A control named <paramref name="oldName"/> now named <paramref name="newName"/>.</summary>
+        public NodeRenamedEventArgs(string oldName, string newName) { OldName = oldName; NewName = newName; }
+
+        /// <summary>The name it had.</summary>
+        public string OldName { get; private set; }
+
+        /// <summary>The name it has now.</summary>
+        public string NewName { get; private set; }
     }
 
     /// <summary>A change done in a <see cref="DesignSession"/>.</summary>

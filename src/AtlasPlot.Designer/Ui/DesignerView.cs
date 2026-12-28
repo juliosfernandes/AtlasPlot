@@ -141,6 +141,8 @@ namespace AtlasPlot.Designer.Ui
             canvas.SetTheme(settings.DarkPreview);
             Wire();
             session.Changed += (s, e) => { OnChanged(); FillBreadcrumbs(); };
+            session.Redrawn += (s, e) => canvas.Refresh();   // the page alone: the outline, the inspector and the code are as they were
+            session.Renamed += (s, e) => RenameInOutline(e.OldName, e.NewName);
             session.SelectionChanged += (s, e) => { OnSelection(); FillBreadcrumbs(); };
             canvas.NodeActivated += (s, e) => GoToMainEvent(e.Node);
             canvas.MenuRequested += (s, e) => ShowMenu(e.Node, e.At, true);
@@ -1620,18 +1622,7 @@ namespace AtlasPlot.Designer.Ui
             if (session.Doc == null) return;
             try
             {
-                RedrawIfZoomed();
-                if (session.LoadProjectBuild())
-                {
-                    FillToolbox();
-                    FillProject();
-                    Say("The build of the project was loaded again");
-                }
-                if (session.ViewFilesChanged())
-                {
-                    session.Rebuild();
-                    Say("Drawn again: a view in this one was changed");
-                }
+                Update(canvas.TakeWantedScale());
                 ProjectInfo project = CurrentProject;
                 if (project != null && project.Stamp != projectStamp) { project.Reload(); FillProject(); }
                 if (!ReloadsChangedFile)
@@ -1688,8 +1679,32 @@ namespace AtlasPlot.Designer.Ui
         {
             float scale = canvas.TakeWantedScale();
             if (scale <= 0 || session.Doc == null) return false;
-            session.Redraw(scale);
+            Update(scale);
             return true;
+        }
+
+        // the page brought up to date: a new build of the project, or a view drawn in this one changed, makes everything
+        // again (the toolbox, the outline, the inspector, the code), at the new scale when the zoom changed too; the zoom
+        // alone (scale > 0) draws only the page again
+        private void Update(float scale)
+        {
+            bool zoomed = scale > 0;
+            if (zoomed) session.Scale = scale;
+            bool all = false;
+            if (session.LoadProjectBuild())
+            {
+                all = true;
+                FillToolbox();
+                FillProject();
+                Say("The build of the project was loaded again");
+            }
+            if (session.ViewFilesChanged())
+            {
+                all = true;
+                session.Rebuild();
+                Say("Drawn again: a view in this one was changed");
+            }
+            if (zoomed && !all) session.Redraw(scale);
         }
 
         #endregion
@@ -2351,8 +2366,12 @@ namespace AtlasPlot.Designer.Ui
             attached.Children.Clear();
         }
 
+        /// <summary>How many times the outline, the inspector and the code were made again for a change (for the tests).</summary>
+        internal int ViewsFilled { get; private set; }
+
         private void OnChanged()
         {
+            ViewsFilled++;
             FillProblems();
             if (session.Project != null && (openedProject == null || openedProject.Path != session.Project.Path || projectTree.Items.Count == 0))
             {
@@ -2416,8 +2435,12 @@ namespace AtlasPlot.Designer.Ui
             return null;
         }
 
+        /// <summary>How many times the toolbox was filled (for the tests).</summary>
+        internal int ToolboxFilled { get; private set; }
+
         private void FillToolbox()
         {
+            ToolboxFilled++;
             toolbox.Items.Clear();
             string filter = toolboxFilter.Text ?? "";
             // asked of the preview once per view and build (it knows the controls of the project)
@@ -2453,8 +2476,58 @@ namespace AtlasPlot.Designer.Ui
 
         private void outlineFilter_TextChanged(object sender, EventArgs e) { FillOutline(); }
 
+        // what the outline of each view open shows, by its designer file: the branches folded (by name) and how far it is
+        // scrolled; kept when the outline is made again (an edit, undo, another view shown and back)
+        private sealed class OutlineState
+        {
+            public readonly HashSet<string> Folded = new HashSet<string>(StringComparer.Ordinal);
+            public float Scroll;
+        }
+
+        private readonly Dictionary<string, OutlineState> outlineStates = new Dictionary<string, OutlineState>(StringComparer.OrdinalIgnoreCase);
+        private string outlineOf;   // the designer file whose tree the outline shows (null: none, or the filtered list)
+
+        private OutlineState OutlineStateOf(string file)
+        {
+            OutlineState state;
+            if (!outlineStates.TryGetValue(file ?? "", out state)) outlineStates[file ?? ""] = state = new OutlineState();
+            return state;
+        }
+
+        // the branches folded and the scrolling of the outline shown, noted for its view
+        private void KeepOutline()
+        {
+            if (outlineOf == null) return;
+            OutlineState state = OutlineStateOf(outlineOf);
+            state.Folded.Clear();
+            Action<IEnumerable<ViewItem>> walk = null;
+            walk = items =>
+            {
+                foreach (ViewItem i in items)
+                {
+                    var n = i.Tag as DesignNode;
+                    var t = i as TreeViewItem;
+                    if (n != null && t != null && i.Items.Count > 0 && !t.IsExpanded) state.Folded.Add(n.Field);
+                    walk(i.Items);
+                }
+            };
+            walk(outline.Items);
+            state.Scroll = outline.ScrollOffset;
+        }
+
+        // a control renamed (or its rename undone): a branch folded stays folded under its new name
+        private void RenameInOutline(string oldName, string newName)
+        {
+            KeepOutline();
+            outlineOf = null;   // noted: the outline made again next does not note the old names over it
+            OutlineState state = OutlineStateOf(session.FilePath);
+            if (oldName != null && newName != null && state.Folded.Remove(oldName)) state.Folded.Add(newName);
+        }
+
         private void FillOutline()
         {
+            KeepOutline();
+            outlineOf = null;
             outline.Items.Clear();
             FillHistory();
             if (session.Doc == null) return;
@@ -2475,21 +2548,30 @@ namespace AtlasPlot.Designer.Ui
                 outline.Invalidate();
                 return;
             }
-            // the view at the top, holding its root
-            var view = new TreeViewItem(session.Doc.ClassName, "the view") { Tag = session.Doc.View, IsExpanded = true, Icon = Fluent.AtlasView };
-            if (session.Doc.Root != null) view.Items.Add(OutlineItem(session.Doc.Root));
+            // the view at the top, holding its root; the branches folded and the scrolling as they were for this view
+            OutlineState state = OutlineStateOf(session.FilePath);
+            var view = new TreeViewItem(session.Doc.ClassName, "the view") { Tag = session.Doc.View, IsExpanded = !state.Folded.Contains(session.Doc.View.Field), Icon = Fluent.AtlasView };
+            if (session.Doc.Root != null) view.Items.Add(OutlineItem(session.Doc.Root, state.Folded));
             outline.Items.Add(view);
-            foreach (DesignNode c in session.Doc.Components) outline.Items.Add(OutlineItem(c));
+            foreach (DesignNode c in session.Doc.Components) outline.Items.Add(OutlineItem(c, state.Folded));
+            outlineOf = session.FilePath;
+            outline.ScrollOffset = state.Scroll;
+            // the selection as it was, its lines selected where they are: a branch folded over one stays folded, and the
+            // outline does not scroll (only a selection that changes opens and scrolls to its line, in OnSelection)
+            bool was = updating;
+            updating = true;
+            try { outline.SelectedItems = session.Selection.Select(n => Find(outline.Items, n)).Where(i => i != null).ToList(); }
+            finally { updating = was; }
             outline.Invalidate();
         }
 
-        private ViewItem OutlineItem(DesignNode n)
+        private ViewItem OutlineItem(DesignNode n, HashSet<string> folded)
         {
-            var item = new TreeViewItem(n.Field, n.TypeName) { Tag = n, IsExpanded = true };
+            var item = new TreeViewItem(n.Field, n.TypeName) { Tag = n, IsExpanded = !folded.Contains(n.Field) };
             if (n.Info != null) item.Icon = icons.For(n.Info.TypeFullName ?? n.TypeName, n.Info.TypeName ?? n.TypeName, n.Info.Slot != null ? "Layout" : "Controls", n.Info.IsProjectView);
             else if (n.Type != null) item.Icon = icons.For(n.Type);
             if (n.Problems.Count > 0) item.Text += "  ⚠";
-            foreach (DesignNode c in n.Children) item.Items.Add(OutlineItem(c));
+            foreach (DesignNode c in n.Children) item.Items.Add(OutlineItem(c, folded));
             return item;
         }
 

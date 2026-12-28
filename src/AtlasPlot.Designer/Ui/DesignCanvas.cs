@@ -296,6 +296,9 @@ namespace AtlasPlot.Designer.Ui
             layer.Invalidate();
         }
 
+        /// <summary>The drawing of the preview the page shows (for the tests).</summary>
+        internal PreviewResult ShownPreview { get { return pictureOf; } }
+
         /// <summary>The theme of the page (the preview draws it again).</summary>
         public void SetTheme(bool dark)
         {
