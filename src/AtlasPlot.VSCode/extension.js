@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 const { Session } = require('./lib/session');
+const { html } = require('./lib/html');
 
 const VIEW_TYPE = 'atlasplot.designer';
 
@@ -50,6 +51,7 @@ class DesignerDocument {
     this.conflict = false;          // the file changed on disk while there were edits
     this.size = null;
     this.edits = 0;
+    this.viewState = { type: 'starting' };   // what the tab shows: starting, error, crashed or opened; sent again to a view that starts again
     this.commands = Promise.resolve();
     this.disposed = false;
     this.disposeEmitter = new vscode.EventEmitter();
@@ -104,34 +106,17 @@ class DesignerEditorProvider {
 
   html(webview, media) {
     const nonce = require('crypto').randomBytes(16).toString('base64');
-    const script = webview.asWebviewUri(vscode.Uri.joinPath(media, 'designer.js'));
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style nonce="${nonce}">
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--vscode-editor-background); }
-  #view { position: absolute; left: 0; top: 0; display: block; outline: none; touch-action: none; }
-  #input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; overflow: hidden; }
-  #message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-             font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); text-align: center; padding: 24px; }
-  #message[hidden] { display: none; }
-  #message button { font: inherit; padding: 4px 14px; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 0; cursor: pointer; }
-</style>
-</head>
-<body>
-<canvas id="view"></canvas>
-<textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="AtlasPlot Designer"></textarea>
-<div id="message" hidden><div id="text">Starting AtlasPlot Designer…</div><button id="restart" hidden>Restart</button></div>
-<script nonce="${nonce}" src="${script}"></script>
-</body>
-</html>`;
+    return html({ scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(media, 'designer.js')).toString(), nonce });
   }
 
   post(document, message) {
     if (document.panel) document.panel.webview.postMessage(message);
+  }
+
+  // what the tab shows, kept: a hidden tab loses its page, which is told again when it starts again
+  show(document, state) {
+    document.viewState = state;
+    this.post(document, state);
   }
 
   // the exe for the tab: started, then opened when the view tells its size
@@ -139,7 +124,7 @@ class DesignerEditorProvider {
     if (document.disposed) return;
     const exe = this.exePath();
     if (!fs.existsSync(exe)) {
-      this.post(document, { type: 'error', message: 'AtlasPlot.Designer.exe was not found at ' + exe + '. Set atlasplot.designerPath.' });
+      this.show(document, { type: 'error', message: 'AtlasPlot.Designer.exe was not found at ' + exe + '. Set atlasplot.designerPath.' });
       return;
     }
     const session = new Session(exe, (line) => log('[' + path.basename(document.uri.fsPath) + '] ' + line));
@@ -150,13 +135,13 @@ class DesignerEditorProvider {
     session.on('ended', (e) => {
       if (document.session !== session || e.expected || document.disposed) return;
       log('[' + path.basename(document.uri.fsPath) + '] AtlasPlot.Designer ended unexpectedly (code ' + e.code + ')');
-      this.post(document, { type: 'crashed', message: 'AtlasPlot.Designer ended unexpectedly.' });
+      this.show(document, { type: 'crashed', message: 'AtlasPlot.Designer ended unexpectedly.' });
     });
     try { await session.start(); }
     catch (error) {
       document.error = error.message;
       log('[' + path.basename(document.uri.fsPath) + '] ' + error.message);
-      this.post(document, { type: 'error', message: error.message });
+      this.show(document, { type: 'error', message: error.message });
       return;
     }
     if (document.size) this.open(document);
@@ -170,10 +155,10 @@ class DesignerEditorProvider {
     if (document.startText != null) fields.text = document.startText;
     const reply = await session.request('open', fields);
     document.opening = false;
-    if (!reply.ok) { document.error = reply.error; log('[' + path.basename(document.uri.fsPath) + '] not opened: ' + reply.error); this.post(document, { type: 'error', message: 'The view could not be opened: ' + reply.error }); return; }
+    if (!reply.ok) { document.error = reply.error; log('[' + path.basename(document.uri.fsPath) + '] not opened: ' + reply.error); this.show(document, { type: 'error', message: 'The view could not be opened: ' + reply.error }); return; }
     document.opened = true;
     document.generation++;
-    this.post(document, { type: 'opened' });
+    this.show(document, { type: 'opened' });
   }
 
   // a message of the webview
@@ -184,7 +169,13 @@ class DesignerEditorProvider {
         document.size = { width: m.width, height: m.height, scale: m.scale };
         if (!session || !session.running) return;
         if (!document.opened) this.open(document);
-        else { session.send({ type: 'resize', width: m.width, height: m.height, scale: m.scale }); session.send({ type: 'refresh' }); }
+        else session.send({ type: 'resize', width: m.width, height: m.height, scale: m.scale });
+        return;
+      case 'ready':
+        // the page started (first, or back after the tab was hidden): what it shows, and a complete frame (the last
+        // one sent may have been lost with the old page: refresh ends the wait for its ack)
+        this.post(document, document.viewState);
+        if (session && session.running && document.opened) session.send({ type: 'refresh' });
         return;
       case 'ack': document.acks++; if (session) session.send({ type: 'ack', frame: m.frame }); return;
       case 'restart': this.restart(document); return;
@@ -197,7 +188,7 @@ class DesignerEditorProvider {
 
   restart(document) {
     if (document.session) document.session.close();
-    this.post(document, { type: 'starting' });
+    this.show(document, { type: 'starting' });
     this.start(document, document.lastText);
   }
 
@@ -208,10 +199,13 @@ class DesignerEditorProvider {
         document.frames++;
         this.post(document, Object.assign({}, json, { data: new Uint8Array(binary) }));
         return;
-      case 'state':
+      case 'state': {
+        const wasDirty = document.state.dirty;
         document.state = json;
+        if (document.conflict && wasDirty && !json.dirty) this.reloadAfterConflict(document);
         this.post(document, { type: 'cursor', cursor: json.cursor });
         return;
+      }
       case 'edited': this.edited(document, json.what); return;
       case 'command': this.command(document, json.command, json.count || 1); return;
       case 'openCode': this.openCode(json.path, json.line); return;
@@ -273,6 +267,14 @@ class DesignerEditorProvider {
     } catch (e) { vscode.window.showErrorMessage('AtlasPlot Designer: ' + e.message); }
   }
 
+  // the view went back to the file as saved while the file had changed on disk: what is on disk is read
+  async reloadAfterConflict(document) {
+    document.conflict = false;
+    const reply = await document.session.request('reload');
+    if (reply.ok) { document.generation++; this.rememberText(document); }
+    else vscode.window.showErrorMessage('AtlasPlot Designer: ' + path.basename(document.uri.fsPath) + ' could not be read again: ' + reply.error);
+  }
+
   async changedOnDisk(document) {
     if (!document.state.dirty) {
       const reply = await document.session.request('reload');
@@ -298,9 +300,10 @@ class DesignerEditorProvider {
     } catch (e) { session.reply(id, false, e.message); }
   }
 
-  async text(document) {
+  // the text of the view; commit: the text being typed kept first (Save As only: a backup must not stop the typing)
+  async text(document, commit) {
     if (document.session && document.session.running && document.opened) {
-      const reply = await document.session.request('getText');
+      const reply = await document.session.request('getText', commit ? { commit: true } : {});
       if (reply.ok) { document.lastText = reply.text; return reply.text; }
       throw new Error(reply.error);
     }
@@ -321,12 +324,13 @@ class DesignerEditorProvider {
 
   // a copy of the text, the class not renamed
   async saveCustomDocumentAs(document, destination) {
-    const text = await this.text(document);
+    const text = await this.text(document, true);
     await vscode.workspace.fs.writeFile(destination, Buffer.from('\ufeff' + text.replace(/\r?\n/g, '\r\n'), 'utf8'));
   }
 
   async revertCustomDocument(document) {
-    const reply = document.session ? await document.session.request('reload') : { ok: false, error: 'AtlasPlot.Designer is not running' };
+    if (document.disposed || !document.session || !document.session.running) return;   // the tab is closing (Revert and Close): nothing left to read again
+    const reply = await document.session.request('reload');
     if (!reply.ok) throw new Error('AtlasPlot Designer could not revert: ' + reply.error);
     document.generation++;
     document.conflict = false;

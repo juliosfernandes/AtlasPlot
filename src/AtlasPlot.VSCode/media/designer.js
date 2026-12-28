@@ -67,13 +67,15 @@
   window.addEventListener('message', (e) => {
     const m = e.data;
     switch (m.type) {
-      case 'frame': frames.push(m); drawFrames(); break;
-      case 'cursor': canvas.style.cursor = cursors[m.cursor] || 'default'; break;
+      case 'frame': frames.push(m); drawFrames(); return;
+      case 'cursor': canvas.style.cursor = cursors[m.cursor] || 'default'; return;
       case 'opened': message.hidden = true; input.focus(); break;
       case 'starting': show('Starting AtlasPlot Designer…', false); break;
       case 'error': show(m.message, false); break;
       case 'crashed': show(m.message, true); break;
+      default: return;
     }
+    vscode.postMessage({ type: 'log', text: 'shows ' + m.type });
   });
   restart.addEventListener('click', () => vscode.postMessage({ type: 'restart' }));
 
@@ -130,16 +132,21 @@
   canvas.addEventListener('mousedown', () => input.focus());
 
   const arrows = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
-  const plain = { Delete: 1, Backspace: 1, F2: 1, F5: 1, Escape: 1, Enter: 1, Tab: 1, Home: 1, End: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  const plain = { Delete: 1, Backspace: 1, F2: 1, F5: 1, Escape: 1, Enter: 1, Tab: 1, Home: 1, End: 1, PageUp: 1, PageDown: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  const byWord = { ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, Backspace: 1, Delete: 1 };   // with Ctrl: a field moves and erases by word
   function altGraph(e) { return !!(e.getModifierState && e.getModifierState('AltGraph')); }
+  // AltGr making a character (Ctrl+Alt on Windows): text, not a shortcut
+  function altGrCharacter(e) { return (altGraph(e) || (e.ctrlKey && e.altKey)) && e.key.length === 1; }
 
-  // the keys the designer keeps (with Shift too); none of them may reach VS Code's own commands
+  // the keys the designer keeps; none of them may reach VS Code's own commands
   function designerKey(e) {
-    const ctrl = (e.ctrlKey || e.metaKey) && !altGraph(e), alt = e.altKey && !altGraph(e);
-    if (ctrl && !alt) return e.key.length === 1 && 'szycxvdfa'.indexOf(e.key.toLowerCase()) >= 0;
-    if (alt && !ctrl) return !!arrows[e.key];
-    if (!ctrl && !alt) return !!plain[e.key];
-    return false;
+    if (altGrCharacter(e)) return false;
+    const ctrl = e.ctrlKey || e.metaKey, alt = e.altKey, shift = e.shiftKey, k = e.key;
+    if (ctrl && alt) return false;
+    if (ctrl && shift) return k.toLowerCase() === 'z' || !!byWord[k];   // with Ctrl+Shift, only Z (and selecting by word)
+    if (ctrl) return (k.length === 1 && 'szycxvdfa'.indexOf(k.toLowerCase()) >= 0) || !!byWord[k];
+    if (alt) return !shift && !!arrows[k];
+    return !!plain[k];   // with Shift too (Shift+Tab, Shift+F5, selecting)
   }
 
   function key(kind, e) {
@@ -150,6 +157,13 @@
   input.addEventListener('keydown', (e) => {
     composed = null;
     if (e.isComposing || e.keyCode === 229) return;   // a composition: its text comes at its end
+    if (altGrCharacter(e)) {
+      // its text sent here, the text box kept from typing it too: it is never sent twice
+      e.preventDefault();
+      e.stopPropagation();
+      vscode.postMessage({ type: 'text', text: e.key });
+      return;
+    }
     if (designerKey(e)) {
       e.preventDefault();
       e.stopPropagation();   // not to VS Code
@@ -195,5 +209,6 @@
   window.addEventListener('error', (e) => vscode.postMessage({ type: 'log', text: 'error: ' + e.message }));
   vscode.postMessage({ type: 'log', text: 'the view started, ' + document.documentElement.clientWidth + ' x ' + document.documentElement.clientHeight + ' at ' + (window.devicePixelRatio || 1) });
   sendSize();
+  vscode.postMessage({ type: 'ready' });
   input.focus();
 })();

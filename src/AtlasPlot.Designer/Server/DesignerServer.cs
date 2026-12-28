@@ -283,7 +283,7 @@ namespace AtlasPlot.Designer.Server
                         return;
                     case "getText":
                         if (s.Doc == null) { Reply(o, false, "no view open"); return; }
-                        view.CommitEdits();
+                        if (Json.Bool(o, "commit")) view.CommitEdits();   // else the typing goes on untouched (a backup)
                         Reply(o, true, null, new Dictionary<string, object> { { "text", DesignerFile.Write(s.Doc) } });
                         return;
                 }
