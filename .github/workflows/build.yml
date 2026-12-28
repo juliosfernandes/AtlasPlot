@@ -145,8 +145,10 @@ jobs:
         shell: pwsh
         working-directory: src/AtlasPlot.VSCode
         run: |
+          # the designer built again with no symbols: its assemblies keep no path of this machine (the .pdb's)
           if (Test-Path server) { Remove-Item -Recurse -Force server }
-          Copy-Item -Recurse ..\AtlasPlot.Designer\bin\Release server
+          msbuild ..\AtlasPlot.Designer\AtlasPlot.Designer.csproj /p:Configuration=Release /p:DebugType=None /p:DebugSymbols=false "/p:OutDir=$PWD\server\" /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\refasm\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\build"
+          if ($LASTEXITCODE -ne 0) { throw "the designer for the .vsix did not build" }
           foreach ($d in @("x86", "arm64")) { if (Test-Path "server\$d") { Remove-Item -Recurse -Force "server\$d" } }
           Get-ChildItem server -Recurse -Include *.pdb, *.xml | Remove-Item -Force
           npm ci --no-audit --no-fund
@@ -158,6 +160,23 @@ jobs:
           $library = @($names | Where-Object { $_ -match 'Image ?Library|_(16|24|32)x\.(svg|png)$' })
           if ($library.Count -gt 0) { $library; throw "icons of the Visual Studio Image Library in the .vsix" }
           "vsix: {0:N1} MB, {1} files; no icon of the Visual Studio Image Library" -f ((Get-Item atlasplot-designer.vsix).Length / 1MB), $names.Count
+          # no symbols, no tests, no path of the machine that built it; its folders and their sizes
+          $bad = @($names | Where-Object { $_ -match '\.pdb$|\.xml$|(^|/)test/|\.vscode-test|node_modules/' })
+          if ($bad.Count -gt 0) { $bad; throw "symbols, documentation or tests in the .vsix" }
+          $zip = [IO.Compression.ZipFile]::OpenRead("$PWD\atlasplot-designer.vsix")
+          $paths = @()
+          foreach ($e in $zip.Entries) {
+            if ($e.Length -eq 0) { continue }
+            $s = $e.Open(); $m = New-Object IO.MemoryStream; $s.CopyTo($m); $s.Dispose(); $bytes = $m.ToArray()
+            $text = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
+            if ($text.Contains("${{ github.workspace }}") -or $text.Contains("runneradmin")) { $paths += $e.FullName }
+          }
+          $folders = $zip.Entries | Group-Object { ($_.FullName -split '/')[0..([Math]::Min(2, ($_.FullName -split '/').Count - 2))] -join '/' } |
+            ForEach-Object { "  {0,-45} {1,4} files {2,8:N0} KB" -f $_.Name, $_.Count, (($_.Group | Measure-Object Length -Sum).Sum / 1KB) }
+          $zip.Dispose()
+          "vsix folders:"; $folders
+          if ($paths.Count -gt 0) { $paths; throw "paths of the machine that built it in the .vsix" }
+          "no path of the machine that built it"
           $failed = $false
           node test/webview.js
           if ($LASTEXITCODE -ne 0) { $failed = $true }

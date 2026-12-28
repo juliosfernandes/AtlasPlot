@@ -60,6 +60,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a file changed by another program, left to the window", () => ChangedFile(Path.Combine(root, "changed")));
             Test("a text not saved put back (Restore)", () => Restore(Path.Combine(root, "restore")));
             Test("the internals of the library seen by the designer", Internals);
+            Test("the colors of the designer from its window (a code editor's theme)", () => WindowTheme(Path.Combine(root, "window-theme")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
             Test("the outline made again: its branches folded and its scrolling kept", () => OutlineKept(Path.Combine(root, "outline-kept")));
@@ -424,6 +425,43 @@ namespace AtlasPlot.Designer.SelfTest
             Check(view.ToolboxFilled > toolbox, "the toolbox filled again from the new build (" + (view.ToolboxFilled - toolbox) + " times)");
             Check(view.ViewsFilled > filled, "the outline, the inspector and the code filled again (" + (view.ViewsFilled - filled) + " times)");
             Check(view.StatusText != null && view.StatusText.IndexOf("build", StringComparison.OrdinalIgnoreCase) >= 0, "the status bar says the build was loaded again: " + view.StatusText);
+        }
+
+        // the window gives the designer its colors (VS Code's theme): the view, its undo, its changes and the text being typed
+        // are left as they are, the settings of the designer alone too
+        private void WindowTheme(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            string settingsFile = Path.Combine(folder, "settings.txt");
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            Layout(figure);
+            bool mine = Fluent.Dark;
+            string settingsBefore = File.Exists(settingsFile) ? File.ReadAllText(settingsFile) : "";
+            int undos = s.UndoNames.Count;
+            bool dirty = s.IsDirty;
+            string text = DesignerFile.Write(s.Doc);
+            bool typing = view.Canvas.BeginTextEdit(s.Doc.Find("ok"));
+            if (typing) view.Canvas.TextEditor.Text = "Meio";
+            view.WindowDark = !mine;
+            Layout(figure);
+            Check(Fluent.Dark == !mine && figure.Theme != null, "the designer in the colors its window gave (" + (Fluent.Dark ? "dark" : "light") + ")");
+            Check(s.UndoNames.Count == undos && s.IsDirty == dirty && DesignerFile.Write(s.Doc) == text, "the view as it was: no step to undo, not changed");
+            if (typing)
+            {
+                Check(view.Canvas.TextEditor != null && view.Canvas.TextEditor.Text == "Meio", "the text being typed on the page still there");
+                view.Canvas.TextEditor.Text = "Meio texto";
+                view.Canvas.FinishTextEdit(true);
+                Check(s.Doc.Find("ok").Get("Content") == "\"Meio texto\"", "and goes on: " + s.Doc.Find("ok").Get("Content"));
+            }
+            else if (WithNativeSkia) Check(false, "a text typed on the page (F2)");
+            string settingsAfter = File.Exists(settingsFile) ? File.ReadAllText(settingsFile) : "";
+            Check(settingsAfter == settingsBefore, "the settings of the designer alone not written");
+            view.WindowDark = null;
+            Check(Fluent.Dark == mine, "given back to the designer's own choice");
         }
 
         // a designer view in a figure of its own, as another program shows it, laid out at the size of a window

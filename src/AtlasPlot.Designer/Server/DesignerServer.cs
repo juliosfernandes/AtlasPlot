@@ -275,6 +275,7 @@ namespace AtlasPlot.Designer.Server
                     case "key": KeyOf(o); return;
                     case "text": { string t = Json.Str(o, "text"); if (!string.IsNullOrEmpty(t)) host.Send(new TextInput(t)); return; }
                     case "palette": view.OpenPalette(); return;
+                    case "look": view.WindowDark = Json.Str(o, "theme") == "dark" ? true : Json.Str(o, "theme") == "light" ? (bool?)false : null; return;
                     case "undo":
                         if (!s.CanUndo) { Reply(o, false, "nothing to undo"); return; }
                         s.Undo();

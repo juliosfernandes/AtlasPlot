@@ -77,6 +77,10 @@ class DesignerEditorProvider {
     this.forcedBackups = new Map();   // for the tests: a backup to open a file from
     // asks whether to replace a file changed on disk (the tests answer it themselves)
     this.confirmReplace = async (file) => (await vscode.window.showWarningMessage(path.basename(file) + ' was changed on disk. Replace it with the view of the designer?', { modal: true }, 'Replace')) === 'Replace';
+    // the theme of VS Code changed, or the setting: every designer open takes its colors
+    const relook = () => { for (const d of this.documents) this.sendLook(d); };
+    context.subscriptions.push(vscode.window.onDidChangeActiveColorTheme(relook));
+    context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('atlasplot.designerTheme')) relook(); }));
   }
 
   exePath() {
@@ -150,10 +154,24 @@ class DesignerEditorProvider {
     if (document.size) this.open(document);
   }
 
+  // the colors of the designer: as VS Code's theme (high contrast as the light or dark one it is), unless the setting
+  // atlasplot.designerTheme fixes them. The view on the page keeps the theme it was given
+  designerTheme() {
+    const chosen = vscode.workspace.getConfiguration('atlasplot').get('designerTheme') || 'auto';
+    if (chosen === 'light' || chosen === 'dark') return chosen;
+    const kind = vscode.window.activeColorTheme.kind;
+    return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? 'light' : 'dark';
+  }
+
+  sendLook(document) {
+    if (document.session && document.session.running) document.session.send({ type: 'look', theme: this.designerTheme() });
+  }
+
   async open(document) {
     const session = document.session;
     if (!session || !session.running || document.opening) return;
     document.opening = true;
+    this.sendLook(document);
     const fields = Object.assign({ path: document.uri.fsPath }, document.size);
     if (document.startText != null) fields.text = document.startText;
     const reply = await session.request('open', fields);

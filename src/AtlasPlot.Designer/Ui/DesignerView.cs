@@ -363,6 +363,26 @@ namespace AtlasPlot.Designer.Ui
             ApplyLook();
         }
 
+        /// <summary>
+        /// The colors of the designer as its window says (a code editor following its own theme): true dark, false light,
+        /// null back to the designer's own choice. Not written in the settings, so the designer alone keeps its own; the
+        /// button Dark of the ribbon is hidden meanwhile. The view, its undo and the text being typed are left as they are.
+        /// </summary>
+        public bool? WindowDark
+        {
+            get { return windowDark; }
+            set
+            {
+                windowDark = value;
+                darkDesigner.IsVisible = value == null;
+                bool dark = value ?? !settings.LightDesigner;
+                if (dark == Fluent.Dark && Figure != null && Figure.Theme != null) return;
+                Fluent.Dark = dark;
+                ApplyLook();
+            }
+        }
+        private bool? windowDark;
+
         private void ApplyLook()
         {
             if (Figure != null) Figure.Theme = Fluent.Theme();

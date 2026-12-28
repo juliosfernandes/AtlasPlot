@@ -2,7 +2,7 @@
   "name": "atlasplot-designer",
   "displayName": "AtlasPlot Designer",
   "description": "Edit the views of AtlasPlot (their .Designer.cs files) with the AtlasPlot Designer, inside VS Code.",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "publisher": "juliosfernandes",
   "license": "MIT",
   "repository": {
@@ -89,6 +89,13 @@
           "default": "",
           "scope": "machine",
           "description": "The AtlasPlot.Designer.exe to run (empty: the one in the extension)."
+        },
+        "atlasplot.designerTheme": {
+          "type": "string",
+          "enum": ["auto", "light", "dark"],
+          "enumDescriptions": ["As the theme of VS Code (high contrast: the light or dark one it is)", "Always light", "Always dark"],
+          "default": "auto",
+          "description": "The colors of the designer itself (ribbon, panels, lists). The view being edited keeps the theme you give it."
         }
       }
     }

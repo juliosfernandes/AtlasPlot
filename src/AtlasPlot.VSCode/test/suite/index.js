@@ -203,6 +203,21 @@ async function run() {
     await waitFor(() => !tabOf(file).isDirty, 5000, 'the tab as saved');
   });
 
+  await test('the theme of the designer from VS Code: the setting changes its colors, not the view', async () => {
+    await activate();
+    const config = vscode.workspace.getConfiguration('atlasplot');
+    const before = await text();
+    const light = [vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(vscode.window.activeColorTheme.kind);
+    for (const theme of light ? ['dark', 'auto'] : ['light', 'auto']) {   // each one a change of colors
+      const frames = documentOf().frames;
+      await config.update('designerTheme', theme, vscode.ConfigurationTarget.Global);
+      await waitFor(() => documentOf().frames > frames, 10000, 'the designer drawn again in ' + theme);
+    }
+    await sleep(500);
+    assert.ok(!tabOf(file).isDirty, 'the tab not dirty');
+    assert.strictEqual(await text(), before, 'the view as it was');
+  });
+
   await test('the file changed on disk with no edits: read again; an older undo of VS Code leaves the view alone', async () => {
     await activate();
     await typeText(at('saveButton'), 'Antes');
