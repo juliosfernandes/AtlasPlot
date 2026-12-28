@@ -248,7 +248,8 @@ namespace AtlasPlot.Designer.Code
             if (!behind.Exists) AskBeforeWrite(behind.Path);
             if (project != null && !project.IsSdkStyle) AskBeforeWrite(project.Path);
             DesignDocument doc = DesignerFile.Read(ViewTemplates.Text(template, NamespaceFor(path, project), className));
-            File.WriteAllText(path, DesignerFile.Write(doc), new UTF8Encoding(true));
+            string written = DesignerFile.Write(doc);
+            TextFile.Retry(path, () => File.WriteAllText(path, written, new UTF8Encoding(true)));
             behind.CreateIfMissing(doc);
             if (project != null)
             {
@@ -276,11 +277,12 @@ namespace AtlasPlot.Designer.Code
             if (editFiles != null && path != null)
             {
                 string full = Path.GetFullPath(path);
-                if (!editFiles.ContainsKey(full)) editFiles[full] = ReadBytes(full);
+                if (!editFiles.ContainsKey(full)) editFiles[full] = CopyOf(full);   // a file there that cannot be read: the edit stops here
             }
         }
 
-        // during an edit: each file the designer was allowed to write, as it was after its first BeforeWrite (null: not there)
+        // during an edit: each file the designer was allowed to write, as it was after its first BeforeWrite (null: it was
+        // not there, and only then may a failed edit take it away)
         private Dictionary<string, byte[]> editFiles;
 
         private string NamespaceFor(string path) { return NamespaceFor(path, Project); }
@@ -302,7 +304,7 @@ namespace AtlasPlot.Designer.Code
         public void Save()
         {
             string text = DesignerFile.Write(Doc);
-            File.WriteAllText(FilePath, text, new UTF8Encoding(true));
+            TextFile.Retry(FilePath, () => File.WriteAllText(FilePath, text, new UTF8Encoding(true)));
             SavedText = text;
             cleanText = text;
             IsDirty = false;
@@ -527,9 +529,14 @@ namespace AtlasPlot.Designer.Code
             foreach (KeyValuePair<string, byte[]> f in files)
                 try
                 {
-                    byte[] now = ReadBytes(f.Key);
-                    if (f.Value != null && (now == null || !now.SequenceEqual(f.Value))) File.WriteAllBytes(f.Key, f.Value);
-                    else if (f.Value == null && now != null) File.Delete(f.Key);
+                    string path = f.Key;
+                    if (f.Value == null)
+                    {
+                        if (File.Exists(path)) TextFile.Retry(path, () => File.Delete(path));   // made by the edit
+                        continue;
+                    }
+                    byte[] now = ReadBytes(path), was = f.Value;
+                    if (now == null || !now.SequenceEqual(was)) TextFile.Retry(path, () => File.WriteAllBytes(path, was));
                 }
                 catch (Exception) { }
             if (Project != null)
@@ -537,11 +544,23 @@ namespace AtlasPlot.Designer.Code
                 catch (Exception) { }
         }
 
-        // the bytes of a file, or null when it is not there or cannot be read
+        // the bytes of a file, or null when it is not there or cannot be read (tried again for a moment while it is held)
         private static byte[] ReadBytes(string path)
         {
-            try { return path != null && File.Exists(path) ? File.ReadAllBytes(path) : null; }
+            try { return path != null && File.Exists(path) ? TextFile.Retry(path, () => File.ReadAllBytes(path)) : null; }
             catch (Exception) { return null; }
+        }
+
+        // the copy of a file an edit may give back: null only when the file is not there; a file there that cannot be read
+        // (held by another program longer than a moment) stops the edit before anything is written
+        private static byte[] CopyOf(string path)
+        {
+            if (!File.Exists(path)) return null;
+            try { return TextFile.Retry(path, () => File.ReadAllBytes(path)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                throw new IOException(Path.GetFileName(path) + " is in use by another program: nothing was changed (" + e.Message + ")", e);
+            }
         }
 
         // the code-behind as it is on disk, in its own encoding, or null
@@ -1946,7 +1965,8 @@ namespace AtlasPlot.Designer.Code
                     view.DesignHeight = Math.Max(20, (int)Math.Ceiling(shown.Max(i => i.Bottom) - shown.Min(i => i.Top)));
                 }
                 foreach (string f in moved.Where(f => Doc.Locked.Contains(f))) view.Locked.Add(f);
-                File.WriteAllText(made, DesignerFile.Write(view), new UTF8Encoding(true));
+                string madeText = DesignerFile.Write(view);
+                TextFile.Retry(made, () => File.WriteAllText(made, madeText, new UTF8Encoding(true)));
                 // the handlers: copied to the new code-behind
                 var methods = new List<string>();
                 foreach (string handler in view.Nodes.SelectMany(n => n.Events).Select(e => e.Handler).Distinct())
@@ -2162,7 +2182,7 @@ namespace AtlasPlot.Designer.Code
                 {
                     if (!newFile) return;
                     Directory.CreateDirectory(dir);
-                    File.WriteAllBytes(full, bytes);
+                    TextFile.Retry(full, () => File.WriteAllBytes(full, bytes));
                 });
             }
             catch

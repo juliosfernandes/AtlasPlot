@@ -45,6 +45,7 @@ class DesignerDocument {
     this.opened = false;
     this.generation = 0;            // changes when the exe's history is emptied: older edits of VS Code do nothing
     this.lastText = backupText;     // the last text known, to start again after a crash
+    this.unsaved = backupText != null;   // the last text has changes not saved: a backup has them until a state says otherwise
     this.state = {};
     this.frames = 0;                // frames received (for the tests)
     this.acks = 0;

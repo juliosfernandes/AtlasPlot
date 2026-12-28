@@ -60,6 +60,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a view in another, drawn from its designer file", () => NestedView(Path.Combine(root, "project"), Path.Combine(root, "nested")));
             Test("the methods of a code-behind, read once", MethodsReadOnce);
             Test("the code of the user, saved by BeforeWrite, kept by undo and by a failed edit", () => UserCodeKept(Path.Combine(root, "user-code")));
+            Test("a file busy for a moment, or for long, or unreadable when it is asked for", () => BusyFiles(Path.Combine(root, "busy")));
             Test("the tree of the project", () => Tree(Path.Combine(root, "project")));
             Test("attributes that guide the designer", () => Attributes(Path.Combine(root, "attributes")));
             Test("copy, paste, duplicate, several selected", () => CopyPaste(Path.Combine(root, "clipboard")));
@@ -117,6 +118,92 @@ namespace AtlasPlot.Designer.SelfTest
             Check(File.ReadAllText(project.Path).Contains(@"<Folder Include=""Dialogs\"" />") && Directory.Exists(Path.Combine(folder, "Dialogs")), "a new folder, listed in the project while it is empty");
             project.Reload();
             Check(ProjectTree.Build(project).Children.Any(c => c.Name == "Dialogs" && c.Kind == ProjectNodeKind.Folder), "and in the tree");
+        }
+
+        // another program holding a file of the view (an editor saving it, an antivirus): the designer waits a moment, then
+        // gives up before writing anything; it never takes away a file that was there
+        private void BusyFiles(string folder)
+        {
+            // the code-behind held while BeforeWrite answers, let go after `ms` milliseconds (on another thread)
+            Func<string, int, DesignSession> session = (file, ms) =>
+            {
+                var t = new DesignSession();
+                t.Open(file);
+                string behind = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), "UndoView.cs"));
+                t.BeforeWrite += (o, e) =>
+                {
+                    if (e.Path != behind) return;
+                    var held = new FileStream(behind, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                    new System.Threading.Thread(() => { System.Threading.Thread.Sleep(ms); held.Dispose(); }) { IsBackground = true }.Start();
+                };
+                return t;
+            };
+
+            // held 300 ms: the designer waits, and the rename goes through
+            {
+                string file = ProjectFiles(Path.Combine(folder, "short")), behind = Path.Combine(folder, "short", "UndoView.cs");
+                DesignSession s = session(file, 300);
+                string error = null;
+                try { s.Rename(s.Doc.Find("ok"), "okButton"); }
+                catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
+                System.Threading.Thread.Sleep(400);
+                Check(error == null && s.Doc.Find("okButton") != null && TextFile.Read(behind).Contains("this.okButton."), "the code-behind busy for 300 ms: the rename waits and goes through" + (error != null ? " (" + error + ")" : ""));
+            }
+
+            // held 3 s: the edit gives up, saying the file is in use, and nothing changes
+            {
+                string sub = Path.Combine(folder, "long"), file = ProjectFiles(sub), behind = Path.Combine(sub, "UndoView.cs"), csproj = Path.Combine(sub, "Demo.csproj");
+                byte[] behindBytes = File.ReadAllBytes(behind), projectBytes = File.ReadAllBytes(csproj), designerBytes = File.ReadAllBytes(file);
+                DesignSession s = session(file, 3000);
+                string error = null;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); }
+                catch (Exception e) { error = e.Message; }
+                long waited = clock.ElapsedMilliseconds;
+                System.Threading.Thread.Sleep(3200);
+                Check(error != null && error.IndexOf("in use", StringComparison.OrdinalIgnoreCase) >= 0 && File.Exists(behind) && File.ReadAllBytes(behind).SequenceEqual(behindBytes)
+                    && File.ReadAllBytes(csproj).SequenceEqual(projectBytes) && File.ReadAllBytes(file).SequenceEqual(designerBytes) && s.Doc.Find("ok").Events.Count == 0,
+                    "the code-behind busy for 3 s: the edit gives up after " + waited + " ms (" + error + "), every file byte for byte as it was");
+            }
+
+            // held through the failure (FileShare.None), let go after it: the code-behind still there, byte for byte
+            {
+                string sub = Path.Combine(folder, "held"), file = ProjectFiles(sub), behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs"));
+                byte[] before = File.ReadAllBytes(behind);
+                var t = new DesignSession();
+                t.Open(file);
+                FileStream held = null;
+                t.BeforeWrite += (o, e) => { if (e.Path == behind && held == null) held = new FileStream(behind, FileMode.Open, FileAccess.ReadWrite, FileShare.None); };
+                bool failed = false;
+                try { t.Rename(t.Doc.Find("ok"), "okButton"); }
+                catch (Exception) { failed = true; }
+                if (held != null) held.Dispose();
+                Check(failed && File.Exists(behind) && File.ReadAllBytes(behind).SequenceEqual(before), "the code-behind held through the edit, let go after it fails: still there, byte for byte");
+            }
+
+            // the window that lost it: a copy asked for while the file could not be read, the file let go before the
+            // edit gives the files back. Only a file that was not there may be taken away
+            {
+                string sub = Path.Combine(folder, "window"), file = ProjectFiles(sub), behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs"));
+                byte[] before = File.ReadAllBytes(behind);
+                var t = new DesignSession();
+                t.Open(file);
+                var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+                FieldInfo files = typeof(DesignSession).GetField("editFiles", flags);
+                MethodInfo ask = typeof(DesignSession).GetMethod("AskBeforeWrite", flags), restore = typeof(DesignSession).GetMethod("RestoreFiles", flags);
+                object copies = Activator.CreateInstance(files.FieldType, StringComparer.OrdinalIgnoreCase);
+                files.SetValue(t, copies);
+                string asked = null;
+                using (new FileStream(behind, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    try { ask.Invoke(t, new object[] { behind }); asked = "accepted"; }
+                    catch (TargetInvocationException e) { asked = e.InnerException.GetType().Name + ": " + e.InnerException.Message; }
+                }
+                files.SetValue(t, null);
+                restore.Invoke(t, new[] { copies });
+                Check(File.Exists(behind) && File.ReadAllBytes(behind).SequenceEqual(before) && asked.IndexOf("in use", StringComparison.OrdinalIgnoreCase) >= 0,
+                    "a file that could not be read when asked for: the edit stops there (" + asked + "; there after: " + File.Exists(behind) + "); given back, the file is still there, byte for byte");
+            }
         }
 
         // an editor that saves, when BeforeWrite asks, what the user wrote in the file and had not saved: that text stays

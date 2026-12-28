@@ -23,7 +23,7 @@ namespace AtlasPlot.Designer.SelfTest
             form.Show();
             Application.DoEvents();
             DesignerView view = form.View;
-            if (!view.Open(file)) return 1;
+            if (!view.Open(file)) { TestWindow.End(form); return 1; }
             Figure figure = form.FigureControl.Figure;
             DesignNode node = view.Session.Doc.Find(select) ?? view.Session.Doc.Root;
             Action<string> shot = name =>
@@ -123,9 +123,8 @@ namespace AtlasPlot.Designer.SelfTest
             report.AppendLine("Tried: " + (tried == null ? "nothing" : (tried.Shown ? "shown" : "not shown") + (tried.FromBuild ? ", from the build" : ", from the designer file: " + tried.Message)));
             Application.DoEvents();
             view.Session.Host.SaveRunWindow(Path.Combine(folder, "designer-run.png"));
-            view.Session.Host.CloseRunWindows();
             File.AppendAllText(Path.Combine(folder, "preview.txt"), Environment.NewLine + report);
-            form.Close();
+            TestWindow.End(form);
             return result;
         }
     }

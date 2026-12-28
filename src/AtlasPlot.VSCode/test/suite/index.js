@@ -49,6 +49,10 @@ async function run() {
   const uri = vscode.Uri.file(file);
   const api = await vscode.extensions.getExtension('juliosfernandes.atlasplot-designer').activate();
   const provider = api.provider;
+  // every line of the output (api.recent keeps the last ones): the files the designer had to try again, and its errors
+  const output = [];
+  const push = api.recent.push;
+  api.recent.push = function () { output.push(...arguments); return push.apply(this, arguments); };
   const documentOf = () => [...provider.documents].find((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
   let d = null;
   describe = () => {
@@ -459,10 +463,50 @@ async function run() {
     await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
   });
 
+  await test('a tab opened from a backup, the designer gone before its first state: Restart keeps the backup', async () => {
+    await alone();
+    await typeText(at('saveButton'), 'Recuperado');
+    const backup = vscode.Uri.file(path.join(os.tmpdir(), 'atlasplot-vscode-test', 'backup-crash.txt'));
+    const result = await provider.backupCustomDocument(d, { destination: backup });
+    assert.ok(readText(backup.fsPath).includes('"Recuperado"') && !readText(file).includes('"Recuperado"'), 'the backup has the edit, the file not');
+    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    await waitFor(() => !documentOf(), 10000, 'the tab closed');
+    // the designer of the tab ends once it has said hello, before the view is opened: no state was ever received
+    const open = provider.open;
+    let killed = null;
+    provider.open = function (document) {
+      if (!killed && document.uri.fsPath.toLowerCase() === file.toLowerCase()) {
+        killed = document;
+        process.kill(document.session.process.pid);
+        return Promise.resolve();
+      }
+      return open.apply(this, arguments);
+    };
+    const shown = api.recent.length;
+    try {
+      provider.forcedBackups.set(uri.toString(), result.id);
+      await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
+      await waitFor(() => killed && api.recent.slice(shown).some((l) => /view: shows (crashed|error) with Restart/.test(l)), 60000, 'the designer gone, the tab showing Restart');
+    } finally { provider.open = open; }
+    d = documentOf();
+    log('note  before the first state: unsaved ' + d.unsaved + ', state.dirty ' + d.state.dirty);
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
+    assert.ok((await text()).includes('"Recuperado"'), 'the edit of the backup kept after Restart');
+    await provider.revertCustomDocument(d);
+    await waitFor(async () => !(await text()).includes('"Recuperado"'), 10000, 'reverted');
+  });
+
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
     const pid = d.session.process.pid;
+    let exit = null;
+    d.session.process.once('exit', (code, signal) => { exit = { code, signal }; });
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await waitFor(() => { try { process.kill(pid, 0); return false; } catch (e) { return true; } }, 10000, 'the process gone');
+    await waitFor(() => exit, 5000, 'its exit code');
+    log('note  the designer of a view open, its pipe closed: exit code ' + exit.code + (exit.signal ? ', signal ' + exit.signal : ''));
+    assert.strictEqual(exit.code, 0, 'the designer ends by itself with code 0 when the pipe closes, not killed');
     const list = cp.execSync('tasklist /FI "IMAGENAME eq AtlasPlot.Designer.exe" /NH', { encoding: 'utf8' });
     assert.ok(!/AtlasPlot\.Designer\.exe/i.test(list), 'no designer process: ' + list.trim());
   });
@@ -476,6 +520,10 @@ async function run() {
     assert.ok(![...provider.documents].length, 'no designer opened');
   });
 
+  const busy = output.filter((l) => / was busy: /.test(l));
+  log('note  files busy, tried again: ' + busy.length + (busy.length ? '\n    ' + busy.join('\n    ') : ''));
+  const errors = output.filter((l) => /an action failed|AtlasPlot\.Designer: System\./.test(l));
+  if (errors.length) log('note  errors of the designer:\n    ' + errors.join('\n    '));
   log('extension: ' + (failed === 0 ? 'all passed' : failed + ' failed'));
   if (failed) throw new Error(failed + ' tests failed');
 }

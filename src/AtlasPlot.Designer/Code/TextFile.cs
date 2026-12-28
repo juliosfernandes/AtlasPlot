@@ -1,7 +1,9 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace AtlasPlot.Designer.Code
 {
@@ -36,7 +38,56 @@ namespace AtlasPlot.Designer.Code
         /// <summary>The text of a file, and the encoding it is in (with or without its mark, as the file has it).</summary>
         public static string Read(string path, out Encoding encoding)
         {
-            return Decode(File.ReadAllBytes(path), out encoding);
+            return Decode(Retry(path, () => File.ReadAllBytes(path)), out encoding);
+        }
+
+        /// <summary>
+        /// A file was tried again because another program held it for a moment: its path, the tries it took, and whether
+        /// it gave up. For a log (the server writes it to its stderr).
+        /// </summary>
+        public static event Action<string, int, bool> Retried;
+
+        /// <summary>How long a file held by another program is tried again before giving up.</summary>
+        public const int BusyMilliseconds = 1000;
+
+        /// <summary>
+        /// Runs <paramref name="operation"/> on the file <paramref name="path"/>, again with short pauses for about a
+        /// second while another program holds it (a sharing or lock violation); any other error at once.
+        /// </summary>
+        public static T Retry<T>(string path, Func<T> operation)
+        {
+            var clock = Stopwatch.StartNew();
+            for (int tries = 1; ; tries++)
+            {
+                try
+                {
+                    T result = operation();
+                    if (tries > 1 && Retried != null) Retried(path, tries, false);
+                    return result;
+                }
+                catch (IOException e) when (IsBusy(e))
+                {
+                    if (clock.ElapsedMilliseconds >= BusyMilliseconds)
+                    {
+                        if (Retried != null) Retried(path, tries, true);
+                        throw;
+                    }
+                    Thread.Sleep(Math.Min(10 * tries, 50));
+                }
+            }
+        }
+
+        /// <summary>Runs <paramref name="operation"/> as <see cref="Retry{T}"/> does.</summary>
+        public static void Retry(string path, Action operation) { Retry(path, () => { operation(); return 0; }); }
+
+        /// <summary>
+        /// True for an error of a file held by another program: a sharing (0x80070020) or lock (0x80070021) violation on
+        /// Windows; elsewhere (.NET on Linux and macOS, with a lock taken for FileShare.None) EWOULDBLOCK.
+        /// </summary>
+        public static bool IsBusy(IOException e)
+        {
+            return e.HResult == unchecked((int)0x80070020) || e.HResult == unchecked((int)0x80070021)
+                || (Path.DirectorySeparatorChar == '/' && e.HResult == 11);
         }
 
         /// <summary>The text of the bytes of a file, and their encoding.</summary>
@@ -71,7 +122,8 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Writes <paramref name="text"/> in <paramref name="encoding"/>, its mark first when it has one.</summary>
         public static void Write(string path, string text, Encoding encoding)
         {
-            File.WriteAllBytes(path, encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray());
+            byte[] bytes = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+            Retry(path, () => File.WriteAllBytes(path, bytes));
         }
 
         private static bool Starts(byte[] bytes, params byte[] mark)

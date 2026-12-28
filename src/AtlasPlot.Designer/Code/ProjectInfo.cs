@@ -131,7 +131,7 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Reads the .csproj again.</summary>
         public void Reload()
         {
-            xml = XDocument.Load(Path, LoadOptions.PreserveWhitespace);
+            xml = TextFile.Retry(Path, () => XDocument.Load(Path, LoadOptions.PreserveWhitespace));
             ns = xml.Root.Name.Namespace;
             IsSdkStyle = xml.Root.Attribute("Sdk") != null;
             string name = System.IO.Path.GetFileNameWithoutExtension(Path);
@@ -519,7 +519,7 @@ namespace AtlasPlot.Designer.Code
             XNode lastItem = group.Elements().LastOrDefault();
             if (lastItem != null) lastItem.AddAfterSelf(new XText("\n    "), item);
             else group.AddFirst(new XText("\n    "), item);
-            xml.Save(Path, SaveOptions.DisableFormatting);
+            TextFile.Retry(Path, () => xml.Save(Path, SaveOptions.DisableFormatting));
         }
     }
 }
