@@ -138,17 +138,21 @@ async function run() {
   // only the test of beforeWrite, many times (ATLASPLOT_BEFOREWRITE_TIMES): to see whether a failure comes back
   const times = Number(process.env.ATLASPLOT_BEFOREWRITE_TIMES || 0);
   if (times > 0) {
+    await alone();
     const code = await vscode.workspace.openTextDocument(behind);
+    await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Two, preview: false });
+    await activate();
+    await sleep(1000);
+    await scan();
+    const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
     for (let i = 1; i <= times; i++) {
       await test('beforeWrite ' + i + ' of ' + times, async () => {
-        const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+        const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Two, preview: false });
         const note = '// a note not saved, ' + i;
         await editor.edit((e) => e.insert(new vscode.Position(0, 0), note + '\r\n'));
         assert.ok(code.isDirty, 'the code-behind has changes');
         await activate();
-        await sleep(1000);
-        if (i === 1) await scan();
-        const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
+        await sleep(500);
         await doubleClick(at(target));
         await waitFor(() => !code.isDirty && readText(behind).includes(note) && readText(behind).includes(target + '_'), 15000,
           () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note in the document ' + code.getText().includes(note) + ', note on disk ' + readText(behind).includes(note)
