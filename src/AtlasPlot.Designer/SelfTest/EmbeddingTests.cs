@@ -122,11 +122,12 @@ namespace AtlasPlot.Designer.SelfTest
 
             window.Busy = false;
             s.Selected = s.Doc.Root;
-            int count = s.Doc.Nodes.Count();
+            var had = new HashSet<string>(s.Doc.Nodes.Select(n => n.Field));
+            string okContent = s.Doc.Find("ok").Get("Content"), cancelContent = s.Doc.Find("cancel").Get("Content");
             Press(view, 'V', KeyModifiers.Control);
-            List<string> pasted = s.Doc.Nodes.Select(n => n.Field).Where(f => f.StartsWith("ok", StringComparison.Ordinal) && f != "ok").ToList();
-            Check(s.Doc.Nodes.Count() == count + 1 && pasted.Count == 1 && !s.Doc.Nodes.Any(n => n.Field.StartsWith("cancel", StringComparison.Ordinal) && n.Field != "cancel"),
-                "Ctrl+V pastes the copy before (ok), not cancel: " + string.Join(", ", pasted));
+            List<DesignNode> pasted = s.Doc.Nodes.Where(n => !had.Contains(n.Field)).ToList();
+            Check(pasted.Count == 1 && pasted[0].Get("Content") == okContent && okContent != cancelContent,
+                "Ctrl+V pastes the copy before (ok), not cancel: " + string.Join(", ", pasted.Select(n => n.Field + " " + n.Get("Content"))) + " (" + view.StatusText + ")");
 
             // the other copies: Copy Path, Copy Relative Path and the copy of the inspector say so too
             window.Busy = true;
