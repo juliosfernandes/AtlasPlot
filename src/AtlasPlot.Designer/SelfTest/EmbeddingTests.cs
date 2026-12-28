@@ -66,6 +66,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the page drawn at another zoom: the outline, the inspector and the code left as they are", () => ZoomRedraw(Path.Combine(root, "outline-zoom")));
             Test("the control selected inside a folded branch: the branch stays folded", () => SelectedInFolded(Path.Combine(root, "outline-selected")));
             Test("a new build and another zoom in the same poll: everything made again", () => BuildAndZoom(Path.Combine(root, "build-zoom")));
+            Test("a control inserted or pasted: its line shown in the outline", () => NewLineShown(Path.Combine(root, "outline-new")));
         }
 
         // a window of another program: it takes Undo, Redo and Save itself when Takes, and notes what it was asked
@@ -316,6 +317,63 @@ namespace AtlasPlot.Designer.SelfTest
             s.Selected = s.Doc.Find(inside[1]);
             Layout(figure);
             Check(!Folded(view, panel), "another control selected in the branch: " + panel + " opened to show it");
+        }
+
+        // a line in sight in the outline: in its rows, not scrolled away nor under a folded branch
+        private static bool InSight(DesignerView view, string field)
+        {
+            ViewItem line = OutlineLine(view, field);
+            if (line == null) return false;
+            ScottPlot.PixelRect r = view.Outline.ItemRect(line), o = view.Outline.LastRect;
+            float top = Math.Min(r.Top, r.Bottom), bottom = Math.Max(r.Top, r.Bottom), oTop = Math.Min(o.Top, o.Bottom), oBottom = Math.Max(o.Top, o.Bottom);
+            return r.Width > 0 && bottom - top > 0 && top >= oTop - 1 && bottom <= oBottom + 1;
+        }
+
+        // a control inserted or pasted at the end of a long list, or into a folded branch, is selected: the outline scrolls
+        // to its line and opens the branch over it, as for any other new selection
+        private void NewLineShown(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            string panel = Crowd(s);
+            s.Selected = s.Doc.Find("ok");
+            Layout(figure);
+            Func<string, string, string> check = (what, field) =>
+            {
+                Layout(figure);
+                bool selected = s.Selected != null && s.Selected.Field == field;
+                Check(selected && InSight(view, field), what + ": " + field + (selected ? " selected" : " NOT selected") + ", its line " + (InSight(view, field) ? "in sight" : "NOT in sight") + " (scrolled " + view.Outline.ScrollOffset + ")");
+                return field;
+            };
+            Action top = () => { s.Selected = s.Doc.Find("ok"); Layout(figure); view.Outline.ScrollOffset = 0; Layout(figure); };
+            Action fold = () => { ((TreeViewItem)OutlineLine(view, panel)).IsExpanded = false; Layout(figure); };
+
+            top();
+            check("a check box inserted at the end", s.Insert(typeof(CheckBox), s.Doc.Root).Field);
+            top();
+            fold();
+            check("a button inserted into the folded panel", s.Insert(typeof(Button), s.Doc.Find(panel)).Field);
+            string copied = s.Copy(new[] { s.Doc.Find("cancel") });
+            top();
+            s.Paste(copied, s.Doc.Root, -1);
+            check("cancel pasted at the end", s.Selected != null ? s.Selected.Field : "nothing");
+            top();
+            fold();
+            s.Paste(copied, s.Doc.Find(panel), -1);
+            check("cancel pasted into the folded panel", s.Selected != null ? s.Selected.Field : "nothing");
+
+            // a rename is not a new selection, nor an edit of the same one: the outline left where it is
+            string renamed = s.Selected.Field;
+            fold();
+            view.Outline.ScrollOffset = 0;
+            Layout(figure);
+            s.Rename(s.Doc.Find(renamed), "colado");
+            Layout(figure);
+            Check(Folded(view, panel) && view.Outline.ScrollOffset < 1, "a rename of the control selected: the panel still folded, the outline not scrolled (" + view.Outline.ScrollOffset + ")");
         }
 
         // the build of the project written again and the zoom changed before the same poll: the toolbox, the outline and the
