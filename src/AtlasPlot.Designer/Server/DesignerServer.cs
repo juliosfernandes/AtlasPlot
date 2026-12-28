@@ -394,13 +394,13 @@ namespace AtlasPlot.Designer.Server
 
         #region Frames and state
 
-        // a frame, when one is wanted and the last was shown: only the rectangle that changed since the last sent
         // a file another program held for a moment, tried again: written to the stderr, as the editor keeps it in its log
         private static void LogBusy(string path, int tries, bool gaveUp)
         {
             Console.Error.WriteLine("AtlasPlot.Designer: " + path + " was busy: " + (gaveUp ? "given up after " + tries + " tries" : "done at try " + tries));
         }
 
+        // a frame, when one is wanted and the last was shown: only the rectangle that changed since the last sent
         private void Frame()
         {
             if (target == null || awaitingAck || closed || !(wanted || full)) return;
