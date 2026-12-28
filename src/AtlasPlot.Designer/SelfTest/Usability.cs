@@ -409,13 +409,15 @@ namespace AtlasPlot.Designer.SelfTest
             return true;
         }
 
-        private static ViewItem Find(IEnumerable<ViewItem> items, DesignNode n)
+        private static ViewItem Find(IEnumerable<ViewItem> items, DesignNode n) { return Find(items, n.Field); }
+
+        private static ViewItem Find(IEnumerable<ViewItem> items, string field)
         {
             foreach (ViewItem i in items)
             {
                 var d = i.Tag as DesignNode;
-                if (d != null && d.Field == n.Field) return i;
-                ViewItem inner = Find(i.Items, n);
+                if (d != null && d.Field == field) return i;
+                ViewItem inner = Find(i.Items, field);
                 if (inner != null) return inner;
             }
             return null;
