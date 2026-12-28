@@ -161,7 +161,7 @@ jobs:
           if ($library.Count -gt 0) { $library; throw "icons of the Visual Studio Image Library in the .vsix" }
           "vsix: {0:N1} MB, {1} files; no icon of the Visual Studio Image Library" -f ((Get-Item atlasplot-designer.vsix).Length / 1MB), $names.Count
           # no symbols, no tests, no path of the machine that built it; its folders and their sizes
-          $bad = @($names | Where-Object { $_ -match '\.pdb$|\.xml$|(^|/)test/|\.vscode-test|node_modules/' })
+          $bad = @($names | Where-Object { $_ -ne '[Content_Types].xml' -and $_ -match '\.pdb$|\.xml$|(^|/)test/|\.vscode-test|node_modules/' })
           if ($bad.Count -gt 0) { $bad; throw "symbols, documentation or tests in the .vsix" }
           $zip = [IO.Compression.ZipFile]::OpenRead("$PWD\atlasplot-designer.vsix")
           $paths = @()
