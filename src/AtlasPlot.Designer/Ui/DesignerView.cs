@@ -2401,7 +2401,11 @@ namespace AtlasPlot.Designer.Ui
                 IList<DesignNode> all = session.Selection;
                 ViewItem item = Find(outline.Items, n);
                 if (all.Count > 1) outline.SelectedItems = all.Select(x => Find(outline.Items, x)).Where(x => x != null).ToList();
-                else if (item != null && outline.SelectedItem != item) { outline.Select(item); outline.ScrollIntoView(item); }
+                else if (item != null && outline.SelectedItem != item) outline.Select(item);
+                // a new selection (a click, Tab, the search, a control inserted or pasted) is shown: its branch opened, the
+                // outline scrolled to it. The same selection again (the outline made again, a rename) leaves it as it is
+                if (item != null) ShowInOutline(n.Field, item);
+                else if (n == null) outlineShown.Remove(session.FilePath ?? "");
                 bool isView = n != null && n == session.Doc.View;
                 nameBox.Text = isView ? session.Doc.ClassName : n != null ? n.Field : "";
                 nameBox.IsEnabled = n != null && !isView;
@@ -2515,9 +2519,23 @@ namespace AtlasPlot.Designer.Ui
             state.Scroll = outline.ScrollOffset;
         }
 
-        // a control renamed (or its rename undone): a branch folded stays folded under its new name
+        // the control last shown in the outline of each view (by name): a selection that is another one is scrolled to
+        private readonly Dictionary<string, string> outlineShown = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private void ShowInOutline(string field, ViewItem item)
+        {
+            string key = session.FilePath ?? "", shown;
+            if (outlineShown.TryGetValue(key, out shown) && shown == field) return;
+            outlineShown[key] = field;
+            outline.ScrollIntoView(item);
+        }
+
+        // a control renamed (or its rename undone): a branch folded stays folded under its new name, and it is still the
+        // control shown in the outline
         private void RenameInOutline(string oldName, string newName)
         {
+            string shown, key = session.FilePath ?? "";
+            if (oldName != null && newName != null && outlineShown.TryGetValue(key, out shown) && shown == oldName) outlineShown[key] = newName;
             KeepOutline();
             outlineOf = null;   // noted: the outline made again next does not note the old names over it
             OutlineState state = OutlineStateOf(session.FilePath);
