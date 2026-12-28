@@ -427,7 +427,14 @@ namespace AtlasPlot
         public bool IsTabStop { get; set; } = true;
 
         /// <summary>True while it has the keyboard focus.</summary>
-        public bool IsFocused { get { return Figure != null && Figure.Input.KeyboardFocus == this; } }
+        public bool IsFocused
+        {
+            get
+            {
+                Figure figure = Figure;   // once: another thread may take the element out of its figure meanwhile
+                return figure != null && figure.Input.KeyboardFocus == this;
+            }
+        }
 
         // ---- routed events ----
 

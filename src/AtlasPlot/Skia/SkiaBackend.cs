@@ -230,8 +230,13 @@ namespace AtlasPlot.Skia
             return b.Width > 0 && b.Height > 0 ? b : SKRect.Empty;
         }
 
-        // in a window of its own, not in the figure's frame
-        private static bool IsOutside(ElementLayout item) { return item.Element.Figure != null && item.Element.Figure.ShowsOutside(item.Element); }
+        // in a window of its own, not in the figure's frame. The figure read once: another thread may take the element out
+        // between two reads, and the second would be null
+        private static bool IsOutside(ElementLayout item)
+        {
+            Figure figure = item.Element.Figure;
+            return figure != null && figure.ShowsOutside(item.Element);
+        }
 
         private static void DrawBackground(Figure figure, SKCanvas canvas, int width, int height, bool fill, bool title = true)
         {
@@ -346,7 +351,11 @@ namespace AtlasPlot.Skia
 
         private const float RingRoom = 4;
 
-        private static bool ShowsRing(FigureElement e) { return e.Focusable && e.IsFocused && e.Figure.Input.ShowsFocusRing; }
+        private static bool ShowsRing(FigureElement e)
+        {
+            Figure figure = e.Figure;   // once, as in IsOutside
+            return e.Focusable && figure != null && figure.Input.KeyboardFocus == e && figure.Input.ShowsFocusRing;
+        }
 
         private static float Ink(FigureElement e) { return Math.Max(ShowsRing(e) ? RingRoom : 0, e.InkOverflow); }
 
@@ -355,7 +364,9 @@ namespace AtlasPlot.Skia
         {
             PixelRect r = element.FocusRing(rect);
             if (r.Width < 1 || r.Height < 1) return;
-            Color c = element.Figure.Theme != null ? element.Figure.Theme.Text : new Color(36, 36, 36);
+            Figure figure = element.Figure;   // once, as in IsOutside
+            Theme theme = figure != null ? figure.Theme : null;
+            Color c = theme != null ? theme.Text : new Color(36, 36, 36);
             var around = new SKRect(r.Left - 2, r.Top - 2, r.Right + 2, r.Bottom + 2);
             float radius = Math.Min(5, around.Height / 2);
             using (var ring = new SKPaint { IsAntialias = true, Color = new SKColor(c.R, c.G, c.B), Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
