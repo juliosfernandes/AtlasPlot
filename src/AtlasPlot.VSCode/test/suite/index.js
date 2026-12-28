@@ -154,8 +154,10 @@ async function run() {
         await waitFor(() => !code.isDirty && readText(behind).includes(note) && readText(behind).includes(target + '_'), 15000,
           () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note in the document ' + code.getText().includes(note) + ', note on disk ' + readText(behind).includes(note)
             + ', handler on disk ' + readText(behind).includes(target + '_') + ', version ' + code.version + ')');
+        await activate();
         await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');   // the code openCode showed beside
         await activate();
+        await sleep(1000);
         await vscode.commands.executeCommand('undo');   // the event taken away again (its method stays in the code)
         await sleep(1000);
       });
