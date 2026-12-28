@@ -30,11 +30,22 @@ namespace AtlasPlot.Designer
                 try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
                 catch (Exception) { return null; }
             }
-            set
+        }
+
+        /// <summary>
+        /// Puts <paramref name="text"/> on the clipboard of Windows (tried again for about a second by Windows Forms): false,
+        /// with the <paramref name="error"/>, when another program holds the clipboard all that time.
+        /// </summary>
+        public bool SetClipboardText(string text, out Exception error)
+        {
+            error = null;
+            try
             {
-                try { if (value != null) Clipboard.SetText(value); }
-                catch (Exception) { }
+                if (string.IsNullOrEmpty(text)) Clipboard.Clear();   // an empty value: the clipboard emptied, not "in use"
+                else Clipboard.SetText(text);
+                return true;
             }
+            catch (Exception e) { error = e; return false; }
         }
 
         public string AskFile(string title, string filter)

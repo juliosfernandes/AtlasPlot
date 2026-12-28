@@ -124,7 +124,9 @@ namespace AtlasPlot.Designer
 
         public string AskOpenFile() { return dialogs.AskOpenFile(); }
 
-        public string ClipboardText { get { return dialogs.ClipboardText; } set { dialogs.ClipboardText = value; } }
+        public string ClipboardText { get { return dialogs.ClipboardText; } }
+
+        public bool SetClipboardText(string text) { Exception error; return dialogs.SetClipboardText(text, out error); }
 
         public string AskFile(string title, string filter) { return dialogs.AskFile(title, filter); }
 
