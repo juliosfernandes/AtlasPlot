@@ -108,6 +108,16 @@ async function run() {
     if (!hits) throw new Error(name + ' not found under the mouse (found: ' + Object.keys(found).join(', ') + '); the tab ' + JSON.stringify(d.size) + ', the status: ' + d.state.status);
     return { x: hits.reduce((s, p) => s + p.x, 0) / hits.length, y: hits.reduce((s, p) => s + p.y, 0) / hits.length };
   };
+  // the designer alone in the window: the code beside, the other tabs closed (all saved)
+  const alone = async () => {
+    await vscode.commands.executeCommand('workbench.action.files.saveAll');
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');
+    await vscode.commands.executeCommand('workbench.action.closeOtherEditors');
+    await activate();
+    await sleep(1000);
+    await scan();
+  };
   const activate = async () => { await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); await waitFor(() => tabOf(file) && tabOf(file).isActive, 5000, 'the designer tab active'); };
 
   for (const command of ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel'])
@@ -124,6 +134,41 @@ async function run() {
     await scan();
     log('note  found under the mouse: ' + Object.keys(found).map((k) => k + ' x' + found[k].length).join(', '));
   });
+
+  // only the test of beforeWrite, many times (ATLASPLOT_BEFOREWRITE_TIMES): to see whether a failure comes back
+  const times = Number(process.env.ATLASPLOT_BEFOREWRITE_TIMES || 0);
+  if (times > 0) {
+    // the designer alone, the code-behind open in VS Code (not shown): changed, not saved, before each double click
+    await alone();
+    const code = await vscode.workspace.openTextDocument(behind);
+    const target = ['methodBox', 'nameBox', 'stepsBox'].find((n) => found[n]);
+    log('note  the target: ' + target + ' at ' + JSON.stringify(at(target)) + ', the tab ' + JSON.stringify(d.size));
+    for (let i = 1; i <= times; i++) {
+      await test('beforeWrite ' + i + ' of ' + times, async () => {
+        const note = '// a note not saved, ' + i;
+        const change = new vscode.WorkspaceEdit();
+        change.insert(code.uri, new vscode.Position(0, 0), note + '\r\n');
+        assert.ok(await vscode.workspace.applyEdit(change) && code.isDirty, 'the code-behind has changes');
+        await activate();
+        await waitFor(() => d.size.width > 900, 10000, 'the designer alone, as wide as when it was scanned');
+        await doubleClick(at(target));
+        await waitFor(() => !code.isDirty && readText(behind).includes(note) && readText(behind).includes(target + '_'), 15000,
+          () => 'the code-behind saved, then its handler (dirty ' + code.isDirty + ', note in the document ' + code.getText().includes(note) + ', note on disk ' + readText(behind).includes(note)
+            + ', handler on disk ' + readText(behind).includes(target + '_') + ', version ' + code.version + ')');
+        // the code openCode shows beside (it may come a little after the handler): shown, then closed
+        await waitFor(() => vscode.window.visibleTextEditors.some((e) => e.document.uri.fsPath.toLowerCase() === behind.toLowerCase()), 10000, 'the code shown beside');
+        await activate();
+        await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');
+        await activate();
+        await sleep(1000);
+        await vscode.commands.executeCommand('undo');   // the event taken away again (its method stays in the code)
+        await sleep(1000);
+      });
+    }
+    log('beforeWrite: ' + (times - failed) + ' of ' + times + ' passed');
+    if (failed) throw new Error(failed + ' of ' + times + ' failed');
+    return;
+  }
 
   await test('edit a control: the tab is dirty, the view has the text', async () => {
     await typeText(at('saveButton'), 'Gravar');
@@ -337,6 +382,81 @@ async function run() {
     provider.fromView(d, { type: 'restart' });
     await waitFor(() => d.session.running && d.opened && d.session.process.pid !== pid && d.frames > frames, 60000, 'started again');
     await waitFor(() => api.recent.slice(shown).some((l) => /view: shows opened/.test(l)), 10000, 'the tab showing the view');
+  });
+
+  await test('the .cs not saved, a rename, undo: what the user wrote stays in the .cs', async () => {
+    await alone();
+    const code = await vscode.workspace.openTextDocument(behind);
+    const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    await editor.edit((e) => e.insert(new vscode.Position(0, 0), '// written before the rename, not saved\r\n'));
+    await activate();
+    await sleep(1000);
+    await scan();
+    await click(at('cancelButton'));
+    key('F2', { shift: true });
+    await waitFor(() => d.state.typing, 5000, 'the name with the keyboard');
+    send({ type: 'text', text: 'closeButton' });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('private Button closeButton;') && readText(behind).includes('// written before the rename, not saved'), 10000, 'renamed, the .cs saved first');
+    await activate();
+    await vscode.commands.executeCommand('undo');
+    await waitFor(async () => (await text()).includes('private Button cancelButton;'), 10000, 'the rename undone');
+    await sleep(1000);
+    assert.ok(readText(behind).includes('// written before the rename, not saved'), 'the text of the user on disk after undo');
+    assert.ok(code.getText().includes('// written before the rename, not saved'), 'and in the editor');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+  });
+
+  await test('saving over a conflict keeps the undo of VS Code working', async () => {
+    await alone();
+    await typeText(at('saveButton'), 'Sobre');
+    fs.writeFileSync(file, '\ufeff' + fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/this\.(\w+)\.Content = "[^"]*";/, 'this.$1.Content = "Externo";'));
+    await waitFor(() => d.conflict, 10000, 'the conflict seen');
+    provider.confirmReplace = async () => true;
+    // the reply of the save and the state after it in one piece of the pipe, as they may come: the state is handled
+    // before the code that waited for the reply goes on
+    const received = d.session.received.bind(d.session);
+    let held = null;
+    d.session.received = (json, binary) => {
+      if (json.type === 'reply' && !held) { held = json; return; }
+      if (held && json.type === 'state') { const r = held; held = { done: true }; received(r); }
+      received(json, binary);
+    };
+    try { await vscode.commands.executeCommand('workbench.action.files.save'); }
+    finally { d.session.received = received; }
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
+    await sleep(1000);
+    assert.ok(readText(file).includes('"Sobre"'), 'the view replaced the file');
+    await vscode.commands.executeCommand('undo');
+    await waitFor(async () => !(await text()).includes('"Sobre"'), 5000, 'the edit undone after the save (the history of the designer kept)');
+    await vscode.commands.executeCommand('redo');
+    await vscode.commands.executeCommand('workbench.action.files.save');
+  });
+
+  await test('revert after a crash: Restart opens the file, not the edits reverted', async () => {
+    await alone();
+    await typeText(at('saveButton'), 'Descartar');
+    await sleep(1000);   // the last text known has the edit
+    process.kill(d.session.process.pid);
+    await waitFor(() => !d.session.running, 10000, 'the designer gone');
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await waitFor(() => !tabOf(file).isDirty, 5000, 'reverted');
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
+    assert.ok(!(await text()).includes('"Descartar"'), 'the file as on disk, not the edits reverted');
+  });
+
+  await test('a crash while the view opens: the tab offers Restart', async () => {
+    await activate();
+    const shown = api.recent.length;
+    provider.restart(d);
+    await waitFor(() => d.session && d.session.hello && !d.opened, 30000, 'started, not opened yet');
+    process.kill(d.session.process.pid);
+    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows (crashed|error) with Restart/.test(l)), 10000, 'the tab showing Restart');
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
   });
 
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {

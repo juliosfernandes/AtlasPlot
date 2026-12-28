@@ -74,6 +74,8 @@ class DesignerEditorProvider {
     this.onDidChangeCustomDocument = this.editEmitter.event;
     this.documents = new Set();
     this.forcedBackups = new Map();   // for the tests: a backup to open a file from
+    // asks whether to replace a file changed on disk (the tests answer it themselves)
+    this.confirmReplace = async (file) => (await vscode.window.showWarningMessage(path.basename(file) + ' was changed on disk. Replace it with the view of the designer?', { modal: true }, 'Replace')) === 'Replace';
   }
 
   exePath() {
@@ -155,7 +157,13 @@ class DesignerEditorProvider {
     if (document.startText != null) fields.text = document.startText;
     const reply = await session.request('open', fields);
     document.opening = false;
-    if (!reply.ok) { document.error = reply.error; log('[' + path.basename(document.uri.fsPath) + '] not opened: ' + reply.error); this.show(document, { type: 'error', message: 'The view could not be opened: ' + reply.error }); return; }
+    if (!reply.ok) {
+      if (!session.running) return;   // the exe ended while it opened: the tab already offers Restart
+      document.error = reply.error;
+      log('[' + path.basename(document.uri.fsPath) + '] not opened: ' + reply.error);
+      this.show(document, { type: 'error', message: 'The view could not be opened: ' + reply.error });
+      return;
+    }
     document.opened = true;
     document.generation++;
     this.show(document, { type: 'opened' });
@@ -189,7 +197,8 @@ class DesignerEditorProvider {
   restart(document) {
     if (document.session) document.session.close();
     this.show(document, { type: 'starting' });
-    this.start(document, document.lastText);
+    // the last text known only when there were changes not saved; else the file as it is on disk
+    this.start(document, document.unsaved ? document.lastText : null);
   }
 
   // a message of the exe
@@ -202,6 +211,7 @@ class DesignerEditorProvider {
       case 'state': {
         const wasDirty = document.state.dirty;
         document.state = json;
+        document.unsaved = !!json.dirty;   // known after the exe is gone: whether its last text had changes
         if (document.conflict && wasDirty && !json.dirty) this.reloadAfterConflict(document);
         this.post(document, { type: 'cursor', cursor: json.cursor });
         return;
@@ -308,18 +318,20 @@ class DesignerEditorProvider {
       throw new Error(reply.error);
     }
     if (document.lastText != null) return document.lastText;
+    if (!document.unsaved) return Buffer.from(await vscode.workspace.fs.readFile(document.uri)).toString('utf8').replace(/^\ufeff/, '');   // no change: the file
     throw new Error('AtlasPlot.Designer is not running');
   }
 
   async saveCustomDocument(document) {
-    if (document.conflict) {
-      const choice = await vscode.window.showWarningMessage(path.basename(document.uri.fsPath) + ' was changed on disk. Replace it with the view of the designer?', { modal: true }, 'Replace');
-      if (choice !== 'Replace') throw new Error('Not saved: the file changed on disk');
-    }
-    const reply = document.session ? await document.session.request('save') : { ok: false, error: 'AtlasPlot.Designer is not running' };
-    if (!reply.ok) throw new Error('AtlasPlot Designer could not save: ' + reply.error);
+    const conflict = document.conflict;
+    if (conflict && !(await this.confirmReplace(document.uri.fsPath))) throw new Error('Not saved: the file changed on disk');
+    // no conflict from now: the state the exe sends right after its save (not dirty) must not read the file again
     document.conflict = false;
+    const reply = document.session ? await document.session.request('save') : { ok: false, error: 'AtlasPlot.Designer is not running' };
+    if (!reply.ok) { document.conflict = conflict; throw new Error('AtlasPlot Designer could not save: ' + reply.error); }
     document.edits = 0;
+    document.unsaved = false;
+    document.backupText = null;
   }
 
   // a copy of the text, the class not renamed
@@ -329,7 +341,10 @@ class DesignerEditorProvider {
   }
 
   async revertCustomDocument(document) {
-    if (document.disposed || !document.session || !document.session.running) return;   // the tab is closing (Revert and Close): nothing left to read again
+    // the edits are gone: a Restart opens the file as it is on disk
+    document.unsaved = false;
+    document.backupText = null;
+    if (document.disposed || !document.session || !document.session.running) { document.lastText = null; return; }   // closing, or ended: nothing to read again
     const reply = await document.session.request('reload');
     if (!reply.ok) throw new Error('AtlasPlot Designer could not revert: ' + reply.error);
     document.generation++;

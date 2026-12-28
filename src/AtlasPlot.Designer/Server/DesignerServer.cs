@@ -97,6 +97,7 @@ namespace AtlasPlot.Designer.Server
             session.HandlerReady += (s, e) => Send(new Dictionary<string, object> { { "type", "openCode" }, { "path", e.Path }, { "line", e.Line } });
             session.BeforeWrite += (s, e) => { if (!AskBeforeWrite(e.Path)) e.Cancel = true; };
             view.FileChanged += (s, e) => Send(new Dictionary<string, object> { { "type", "changedOnDisk" } });
+            view.ActionFailed += (s, e) => Console.Error.WriteLine("AtlasPlot.Designer: an action failed: " + e.Exception);
 
             Send(new Dictionary<string, object> { { "type", "hello" }, { "protocol", 1 }, { "version", typeof(DesignerServer).Assembly.GetName().Version.ToString() } });
             var reader = new Thread(ReadLoop) { IsBackground = true, Name = "AtlasPlot.Designer pipe" };
