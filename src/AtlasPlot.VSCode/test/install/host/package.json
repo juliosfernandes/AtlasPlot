@@ -1,0 +1,8 @@
+{
+  "name": "atlasplot-designer-install-test",
+  "version": "0.0.1",
+  "publisher": "juliosfernandes",
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./host.js",
+  "activationEvents": []
+}

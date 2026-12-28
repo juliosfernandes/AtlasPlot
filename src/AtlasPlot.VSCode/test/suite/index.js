@@ -182,6 +182,124 @@ async function run() {
     await waitFor(async () => !(await text()).includes('"Backup"'), 10000, 'reverted');
   });
 
+  // a backup while a text is typed (VS Code makes them by itself): the typing goes on
+  const backupNow = async () => provider.backupCustomDocument(d, { destination: vscode.Uri.file(path.join(os.tmpdir(), 'atlasplot-vscode-test', 'backup-' + Date.now() + '.txt')) });
+
+  await test('a backup in the middle of a text typed on the page: the whole text kept', async () => {
+    await activate();
+    await click(at('saveButton'));
+    key('F2');
+    await waitFor(() => d.state.typing, 5000, 'a field with the keyboard');
+    send({ type: 'text', text: 'Meia' });
+    await sleep(2000);
+    await backupNow();
+    send({ type: 'text', text: 'Volta' });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('"MeiaVolta"'), 5000, () => 'MeiaVolta in the view');
+  });
+
+  await test('a backup in the middle of a name typed in the inspector: the whole name kept', async () => {
+    await click(at('saveButton'));
+    key('F2', { shift: true });
+    await waitFor(() => d.state.typing, 5000, 'the name with the keyboard');
+    send({ type: 'text', text: 'gravar' });
+    await sleep(2000);
+    await backupNow();
+    send({ type: 'text', text: 'Botao' });
+    key('Enter');
+    await waitFor(async () => (await text()).includes('private Button gravarBotao;'), 5000, 'the field renamed gravarBotao');
+  });
+
+  await test('a backup while the palette is open and typed in: it stays open with its text', async () => {
+    key('Escape');
+    key('P', { ctrl: true, shift: true });
+    await waitFor(() => d.state.typing, 5000, 'the palette with the keyboard');
+    send({ type: 'text', text: 'lay' });
+    await sleep(2000);
+    await backupNow();
+    await text();
+    const open = d.state.typing;
+    send({ type: 'text', text: 'out' });
+    await text();
+    const after = d.state.typing;
+    key('Escape');
+    assert.ok(open && after, 'the palette kept the keyboard through the backup (' + open + ', ' + after + ')');
+  });
+
+  await test('Save As: a copy of the text, the text being typed included, the class not renamed', async () => {
+    await activate();
+    await click(at('saveButton'));
+    key('F2');
+    await waitFor(() => d.state.typing, 5000, 'a field with the keyboard');
+    send({ type: 'text', text: 'Copia' });
+    const copy = vscode.Uri.file(path.join(workspace, 'Views', 'CopyView.Designer.cs'));
+    const before = readText(file);
+    await provider.saveCustomDocumentAs(d, copy);
+    const written = readText(copy.fsPath);
+    assert.ok(written.includes('"Copia"') && written.includes('partial class SettingsView') && readText(file) === before, 'the copy has the text typed and the class; the file unchanged');
+    fs.unlinkSync(copy.fsPath);
+    await vscode.commands.executeCommand('undo');
+    await waitFor(async () => !(await text()).includes('"Copia"'), 5000, 'undone');
+  });
+
+  await test('openView: the view opened in a tab of its own, then shown again', async () => {
+    const main = path.join(workspace, 'Views', 'MainView.Designer.cs');
+    provider.fromExe(d, d.session, { type: 'openView', path: path.join(workspace, 'Views', 'MainView.cs') });
+    await waitFor(() => tabOf(main) && [...provider.documents].some((x) => x.uri.fsPath.toLowerCase() === main.toLowerCase() && x.frames > 0), 60000, 'MainView in the designer');
+    const count = provider.documents.size;
+    await activate();
+    provider.fromExe(d, d.session, { type: 'openView', path: main });
+    await waitFor(() => tabOf(main).isActive, 10000, 'MainView shown again');
+    assert.strictEqual(provider.documents.size, count, 'no second tab');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await activate();
+  });
+
+  await test('the size changes: resize only, no refresh (a refresh is for a view that starts again)', async () => {
+    await activate();
+    const sentNow = [];
+    const original = d.session.send.bind(d.session);
+    d.session.send = (m) => { sentNow.push(m.type); return original(m); };
+    try {
+      await vscode.commands.executeCommand('workbench.action.toggleSidebarVisibility');
+      await waitFor(() => sentNow.includes('resize'), 10000, 'a resize');
+      await vscode.commands.executeCommand('workbench.action.toggleSidebarVisibility');
+      await sleep(1000);
+    } finally { d.session.send = original; }
+    assert.ok(!sentNow.includes('refresh'), 'sent: ' + sentNow.join(' '));
+  });
+
+  await test('a conflict on disk, then undo back to the saved view: the file read again', async () => {
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.files.save');
+    await waitFor(() => !tabOf(file).isDirty, 10000, 'saved');
+    await typeText(at('saveButton'), 'Conflito');
+    await waitFor(() => tabOf(file).isDirty, 5000, 'dirty');
+    fs.writeFileSync(file, '\ufeff' + fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/this\.(\w+)\.Content = "[^"]*";/, 'this.$1.Content = "DeFora";'));
+    await waitFor(() => d.conflict, 10000, 'the conflict seen');
+    assert.ok(!(await text()).includes('"DeFora"'), 'the view keeps its edit');
+    await vscode.commands.executeCommand('undo');
+    await waitFor(async () => (await text()).includes('"DeFora"'), 10000, 'the file read again once the view is as saved');
+    assert.ok(!d.conflict && !tabOf(file).isDirty, 'no conflict left, not dirty');
+  });
+
+  await test('the designer ends while its tab is hidden: back, the tab says so and Restart starts it again', async () => {
+    await activate();
+    const column = tabOf(file).group.viewColumn;
+    await vscode.window.showTextDocument(vscode.Uri.file(path.join(workspace, 'Form1.Designer.cs')), { viewColumn: column, preview: false });
+    await sleep(500);
+    const pid = d.session.process.pid;
+    process.kill(pid);
+    await waitFor(() => !d.session.running, 10000, 'the designer gone');
+    const shown = api.recent.length;
+    await activate();
+    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows crashed/.test(l)), 10000, 'the tab showing the crash and Restart');
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.session.process.pid !== pid && d.frames > frames, 60000, 'started again');
+    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows opened/.test(l)), 10000, 'the tab showing the view');
+  });
+
   await test('beforeWrite: the code-behind open with changes is saved before the handler goes in', async () => {
     const code = await vscode.workspace.openTextDocument(behind);
     const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Beside, preview: false });

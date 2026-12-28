@@ -159,6 +159,24 @@ namespace AtlasPlot.Designer.SelfTest
             for (int i = 0; i < undone; i++) peer.Request("redo");
             Check(Normal(peer.Text()) == Normal(text), "redo of all of it: the text saved again");
 
+            // getText while a text is typed (an editor's backup): the typing goes on, the whole text is kept
+            peer.Key("Escape");
+            peer.Click(save.Value);
+            peer.Key("F2");
+            peer.Pump(3000, m => Json.Str(m, "type") == "state" && Json.Bool(m, "typing"));
+            peer.Send("text", new Dictionary<string, object> { { "text", "Meta" } });
+            string middle = peer.Text();
+            bool stillTyping = Json.Bool(peer.State, "typing");
+            peer.Send("text", new Dictionary<string, object> { { "text", "de" } });
+            peer.Key("Enter");
+            peer.Pump(5000, m => Json.Str(m, "type") == "edited");
+            Check(stillTyping && !middle.Contains("\"Meta\"") && peer.Text().Contains("this.saveButton.Content = \"Metade\";"),
+                "getText while a text is typed: the field keeps the keyboard, the text before it, the whole text after Enter");
+            r = peer.Request("getText", new Dictionary<string, object> { { "commit", true } });
+            Check(Json.Bool(r, "ok"), "getText with commit");
+            peer.Request("undo");
+            text = peer.Text();
+
             // Ctrl+Z on the page: asked of the editor; in a field: the field's own
             peer.Key("Escape");
             peer.Events.Clear();

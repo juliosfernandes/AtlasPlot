@@ -106,7 +106,7 @@ jobs:
         with:
           node-version: 20
       - name: VS Code extension (package and test)
-        timeout-minutes: 25
+        timeout-minutes: 40
         shell: pwsh
         working-directory: src/AtlasPlot.VSCode
         run: |
@@ -123,7 +123,12 @@ jobs:
           $library = @($names | Where-Object { $_ -match 'Image ?Library|_(16|24|32)x\.(svg|png)$' })
           if ($library.Count -gt 0) { $library; throw "icons of the Visual Studio Image Library in the .vsix" }
           "vsix: {0:N1} MB, {1} files; no icon of the Visual Studio Image Library" -f ((Get-Item atlasplot-designer.vsix).Length / 1MB), $names.Count
+          $failed = $false
+          node test/webview.js
+          if ($LASTEXITCODE -ne 0) { $failed = $true }
           npm test
+          if ($LASTEXITCODE -ne 0) { $failed = $true }
+          if ($failed) { throw "the tests of the extension failed" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
