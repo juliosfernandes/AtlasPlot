@@ -74,6 +74,8 @@ class DesignerEditorProvider {
     this.onDidChangeCustomDocument = this.editEmitter.event;
     this.documents = new Set();
     this.forcedBackups = new Map();   // for the tests: a backup to open a file from
+    // asks whether to replace a file changed on disk (the tests answer it themselves)
+    this.confirmReplace = async (file) => (await vscode.window.showWarningMessage(path.basename(file) + ' was changed on disk. Replace it with the view of the designer?', { modal: true }, 'Replace')) === 'Replace';
   }
 
   exePath() {
@@ -313,8 +315,7 @@ class DesignerEditorProvider {
 
   async saveCustomDocument(document) {
     if (document.conflict) {
-      const choice = await vscode.window.showWarningMessage(path.basename(document.uri.fsPath) + ' was changed on disk. Replace it with the view of the designer?', { modal: true }, 'Replace');
-      if (choice !== 'Replace') throw new Error('Not saved: the file changed on disk');
+      if (!(await this.confirmReplace(document.uri.fsPath))) throw new Error('Not saved: the file changed on disk');
     }
     const reply = document.session ? await document.session.request('save') : { ok: false, error: 'AtlasPlot.Designer is not running' };
     if (!reply.ok) throw new Error('AtlasPlot Designer could not save: ' + reply.error);

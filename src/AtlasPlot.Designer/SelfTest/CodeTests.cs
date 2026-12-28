@@ -59,6 +59,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a new view in a project", () => NewView(Path.Combine(root, "project")));
             Test("a view in another, drawn from its designer file", () => NestedView(Path.Combine(root, "project"), Path.Combine(root, "nested")));
             Test("the methods of a code-behind, read once", MethodsReadOnce);
+            Test("the code of the user, saved by BeforeWrite, kept by undo and by a failed edit", () => UserCodeKept(Path.Combine(root, "user-code")));
             Test("the tree of the project", () => Tree(Path.Combine(root, "project")));
             Test("attributes that guide the designer", () => Attributes(Path.Combine(root, "attributes")));
             Test("copy, paste, duplicate, several selected", () => CopyPaste(Path.Combine(root, "clipboard")));
@@ -116,6 +117,96 @@ namespace AtlasPlot.Designer.SelfTest
             Check(File.ReadAllText(project.Path).Contains(@"<Folder Include=""Dialogs\"" />") && Directory.Exists(Path.Combine(folder, "Dialogs")), "a new folder, listed in the project while it is empty");
             project.Reload();
             Check(ProjectTree.Build(project).Children.Any(c => c.Name == "Dialogs" && c.Kind == ProjectNodeKind.Folder), "and in the tree");
+        }
+
+        // an editor that saves, when BeforeWrite asks, what the user wrote in the file and had not saved: that text stays
+        // on disk whatever the designer undoes, does again or gives back after an edit that failed
+        private void UserCodeKept(string folder)
+        {
+            Func<string, string> read = f => TextFile.Read(f);
+            // a session whose BeforeWrite saves a note of the user in each file the first time it is asked for it
+            Func<string, Dictionary<string, string>, Func<string, bool>, DesignSession> session = (file, notes, accept) =>
+            {
+                var t = new DesignSession();
+                t.Open(file);
+                t.BeforeWrite += (o, e) =>
+                {
+                    if (!accept(e.Path)) { e.Cancel = true; return; }
+                    if (notes.ContainsKey(e.Path) || !File.Exists(e.Path)) return;   // a file to be made has no text of the user
+                    string note = e.Path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ? "<!-- a note of the user -->" : "// a note of the user";
+                    notes[e.Path] = note;
+                    string text = read(e.Path);
+                    File.WriteAllText(e.Path, e.Path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ? text.Replace("</Project>", "  " + note + "\r\n</Project>") : text + "\r\n" + note + "\r\n", new System.Text.UTF8Encoding(true));
+                };
+                return t;
+            };
+
+            // a rename, then undo; then again, with redo
+            foreach (bool redo in new[] { false, true })
+            {
+                string sub = Path.Combine(folder, redo ? "rename-undo-redo" : "rename-undo");
+                string file = ProjectFiles(sub), behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs"));
+                var notes = new Dictionary<string, string>();
+                DesignSession s = session(file, notes, p => true);
+                s.Rename(s.Doc.Find("ok"), "okButton");
+                Check(read(behind).Contains("// a note of the user") && read(behind).Contains("this.okButton."), (redo ? "rename, undo, redo" : "rename, undo") + ": the note saved by BeforeWrite, then the rename");
+                s.Undo();
+                bool afterUndo = read(behind).Contains("// a note of the user") && read(behind).Contains("this.ok.") && !read(behind).Contains("this.okButton.");
+                if (!redo) { Check(afterUndo, "rename, undo: the note of the user still in the code-behind, the name back"); continue; }
+                s.Redo();
+                Check(afterUndo && read(behind).Contains("// a note of the user") && read(behind).Contains("this.okButton."), "rename, undo, redo: the note of the user still in the code-behind, renamed again");
+            }
+
+            // an edit that fails after its BeforeWrite were accepted: the project and the code-behind as the user saved them
+            {
+                string sub = Path.Combine(folder, "failed"), file = ProjectFiles(sub);
+                string behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs")), csproj = Path.GetFullPath(Path.Combine(sub, "Demo.csproj"));
+                var notes = new Dictionary<string, string>();
+                DesignSession s = session(file, notes, p => true);
+                // the code the user saved for the code-behind has a method not finished: the handler cannot go in, and the
+                // edit fails after both files were accepted (the project already written)
+                s.BeforeWrite += (o, e) =>
+                {
+                    if (e.Path != behind || read(behind).Contains("void Half()")) return;
+                    string text = read(behind);
+                    int open = text.IndexOf('{', text.IndexOf("class UndoView", StringComparison.Ordinal));
+                    File.WriteAllText(behind, text.Insert(open + 1, "\r\n        void Half() { if (true) {\r\n"), new System.Text.UTF8Encoding(true));
+                };
+                bool failed = false;
+                try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); }
+                catch (InvalidOperationException) { failed = true; }
+                Check(failed && read(csproj).Contains("<!-- a note of the user -->") && !read(csproj).Contains("UndoView.cs") && read(behind).Contains("// a note of the user") && read(behind).Contains("void Half()") && !read(behind).Contains("ok_Click"),
+                    "an edit that fails after BeforeWrite: the notes of the user kept, the project without what the designer added (failed " + failed + ", project note " + read(csproj).Contains("<!-- a note of the user -->")
+                    + ", project line " + read(csproj).Contains("UndoView.cs") + ", code note " + read(behind).Contains("// a note of the user") + ", handler " + read(behind).Contains("ok_Click") + ")");
+            }
+
+            // the project accepted, the code-behind refused: the project as the user saved it, the code-behind untouched
+            {
+                string sub = Path.Combine(folder, "refused"), file = ProjectFiles(sub);
+                string behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs")), csproj = Path.GetFullPath(Path.Combine(sub, "Demo.csproj"));
+                string behindBefore = read(behind);
+                var notes = new Dictionary<string, string>();
+                DesignSession s = session(file, notes, p => p != behind);
+                bool failed = false;
+                try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); }
+                catch (OperationCanceledException) { failed = true; }
+                Check(failed && read(csproj).Contains("<!-- a note of the user -->") && !read(csproj).Contains("UndoView.cs") && read(behind) == behindBefore,
+                    "the .csproj accepted, the .cs refused: the note of the user in the project kept, without the designer's line; the .cs untouched");
+            }
+
+            // the code-behind accepted (made by the designer), the project refused: the code-behind it made taken away
+            {
+                string sub = Path.Combine(folder, "made"), file = ProjectFiles(sub);
+                string behind = Path.GetFullPath(Path.Combine(sub, "UndoView.cs")), csproj = Path.GetFullPath(Path.Combine(sub, "Demo.csproj"));
+                File.Delete(behind);
+                string projectBefore = read(csproj);
+                var notes = new Dictionary<string, string>();
+                DesignSession s = session(file, notes, p => p != csproj);
+                bool failed = false;
+                try { s.SetHandler(s.Doc.Find("ok"), "Click", "ok_Click"); }
+                catch (OperationCanceledException) { failed = true; }
+                Check(failed && !File.Exists(behind) && read(csproj) == projectBefore, "the .cs accepted (made by the designer), the .csproj refused: the .cs made taken away, the project untouched");
+            }
         }
 
         // the names found in one reading of the text: the same answers as the regular expression of each name

@@ -50,7 +50,7 @@ async function suite(version) {
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(__dirname, 'suite', 'index.js'),
     launchArgs: [p.workspace, '--user-data-dir', p.user, '--extensions-dir', p.extensions, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-gpu'],
-    extensionTestsEnv: { ATLASPLOT_TEST_WORKSPACE: p.workspace },
+    extensionTestsEnv: { ATLASPLOT_TEST_WORKSPACE: p.workspace, ATLASPLOT_BEFOREWRITE_TIMES: process.env.ATLASPLOT_BEFOREWRITE_TIMES || '' },
   });
 }
 
@@ -77,7 +77,8 @@ async function main() {
     try { await suite(version.trim()); } catch (e) { failures.push('VS Code ' + version + ': ' + (e && e.message ? e.message : e)); }
   }
   const vsix = process.env.ATLASPLOT_VSIX || path.join(root, 'atlasplot-designer.vsix');
-  if (fs.existsSync(vsix)) {
+  if (process.env.ATLASPLOT_BEFOREWRITE_TIMES) { /* a run of one test many times: no .vsix */ }
+  else if (fs.existsSync(vsix)) {
     try { await installed(vsix); } catch (e) { failures.push('the .vsix: ' + (e && e.message ? e.message : e)); }
   } else failures.push('no .vsix at ' + vsix + ': run vsce package first');
   if (failures.length) { console.error('failed: ' + failures.join('; ')); process.exit(1); }
