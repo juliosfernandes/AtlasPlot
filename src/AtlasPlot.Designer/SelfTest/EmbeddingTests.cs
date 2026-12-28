@@ -61,6 +61,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a text not saved put back (Restore)", () => Restore(Path.Combine(root, "restore")));
             Test("the internals of the library seen by the designer", Internals);
             Test("the colors of the designer from its window (a code editor's theme)", () => WindowTheme(Path.Combine(root, "window-theme")));
+            Test("the colors from the window: the buttons of the inspector and the icons as in a designer made in them", () => WindowThemeLook(Path.Combine(root, "window-theme-look")));
+            Test("the colors from the window wait while the name or a property is typed", () => WindowThemeWhileTyping(Path.Combine(root, "window-theme-typing")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
             Test("the outline made again: its branches folded and its scrolling kept", () => OutlineKept(Path.Combine(root, "outline-kept")));
@@ -462,6 +464,87 @@ namespace AtlasPlot.Designer.SelfTest
             Check(settingsAfter == settingsBefore, "the settings of the designer alone not written");
             view.WindowDark = null;
             Check(Fluent.Dark == mine, "given back to the designer's own choice");
+        }
+
+        private static string Svg(AtlasPlot.Icons.IconSource icon)
+        {
+            var svg = icon as AtlasPlot.Icons.SvgIcon;
+            return svg != null ? svg.Svg : icon == null ? "none" : icon.GetType().Name;
+        }
+
+        // made dark then given light by its window, and made light then given dark: the buttons of the inspector (with the
+        // tab of the events shown), their icons and those of the breadcrumbs are those of a designer made in the new colors
+        private void WindowThemeLook(string folder)
+        {
+            foreach (bool madeDark in new[] { true, false })
+            {
+                string sub = Path.Combine(folder, madeDark ? "dark" : "light");
+                string file = CodeTests.ProjectFiles(sub);
+                var view = new DesignerView(new HostWindow { Takes = false }, new DesignerSettings(Path.Combine(sub, "settings.txt")) { LightDesigner = !madeDark });
+                var figure = new Figure { Content = view };
+                Layout(figure);
+                Check(view.Open(file), "the view open");
+                DesignSession s = view.Session;
+                s.Selected = s.Doc.Find("ok");
+                view.Inspector.ShowsEvents = true;
+                Layout(figure);
+                string from = madeDark ? "made dark, given light" : "made light, given dark";
+                Check(Fluent.Dark == madeDark, from + ": made in its colors");
+                view.WindowDark = !madeDark;
+                Layout(figure);
+                Check(Fluent.Dark == !madeDark, from + ": in the new colors");
+                var fresh = new PropertyGrid { ByName = view.Inspector.ByName, OnlySet = view.Inspector.OnlySet, ShowsEvents = view.Inspector.ShowsEvents };
+                Button[] now = view.Inspector.ToolButtons, made = fresh.ToolButtons;
+                var wrong = new List<string>();
+                for (int i = 0; i < now.Length; i++)
+                {
+                    if (!now[i].Style.FillColor.Equals(made[i].Style.FillColor) || !now[i].Style.BorderColor.Equals(made[i].Style.BorderColor)
+                        || !now[i].Style.HoverFillColor.Equals(made[i].Style.HoverFillColor) || !now[i].Style.TextColor.Equals(made[i].Style.TextColor))
+                        wrong.Add(now[i].ToolTip + " (style)");
+                    if (Svg(now[i].Icon) != Svg(made[i].Icon)) wrong.Add(now[i].ToolTip + " (icon)");
+                }
+                Check(wrong.Count == 0, from + ": the buttons of the inspector as in a designer made so" + (wrong.Count > 0 ? ": " + string.Join(", ", wrong) : ""));
+                Crumb last = view.Breadcrumbs.Crumbs.LastOrDefault();
+                Check(last != null && Svg(last.Icon) == Svg(Fluent.ControlIcon("Button")), from + ": the icon of the breadcrumbs");
+                view.Inspector.ShowsEvents = false;
+            }
+        }
+
+        // the window gives other colors while the name, then a property, is typed: they wait; the text, the caret and the
+        // keyboard stay, nothing is written; once the field is left the colors come
+        private void WindowThemeWhileTyping(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            s.Selected = s.Doc.Find("ok");
+            Layout(figure);
+            string saved = TextFile.Read(file);
+            int undos = s.UndoNames.Count;
+            foreach (string what in new[] { "name", "Content" })
+            {
+                TextBox box = what == "name" ? view.NameBox : view.Inspector.EditorOf("Content");
+                if (box == null) { Check(false, "the text box of " + what); continue; }
+                string before = box.Text;
+                box.Focus();
+                box.Text = before + "Meio";
+                box.CaretIndex = 2;
+                bool mine = Fluent.Dark;
+                view.WindowDark = !mine;
+                Layout(figure);
+                TextBox still = what == "name" ? view.NameBox : view.Inspector.EditorOf("Content");
+                Check(Fluent.Dark == mine && view.LookWaits, what + " typed: the colors wait");
+                Check(still == box && box.Text == before + "Meio" && box.CaretIndex == 2 && box.IsFocused,
+                    what + " typed: the text, the caret and the keyboard stay (\"" + box.Text + "\", caret " + box.CaretIndex + ", focused " + box.IsFocused + ", same box " + (still == box) + ")");
+                Check(TextFile.Read(file) == saved && !s.IsDirty && s.UndoNames.Count == undos && s.Doc.Find("ok") != null, what + " typed: nothing written");
+                box.Text = before;   // left as it was: nothing to write
+                figure.Input.KeyboardFocus = null;
+                Layout(figure);
+                Check(Fluent.Dark == !mine && !view.LookWaits, what + " left: the colors come");
+                Check(TextFile.Read(file) == saved && !s.IsDirty, what + " left as it was: still nothing written");
+            }
         }
 
         // a designer view in a figure of its own, as another program shows it, laid out at the size of a window
