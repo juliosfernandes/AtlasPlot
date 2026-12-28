@@ -108,6 +108,16 @@ async function run() {
     if (!hits) throw new Error(name + ' not found under the mouse (found: ' + Object.keys(found).join(', ') + '); the tab ' + JSON.stringify(d.size) + ', the status: ' + d.state.status);
     return { x: hits.reduce((s, p) => s + p.x, 0) / hits.length, y: hits.reduce((s, p) => s + p.y, 0) / hits.length };
   };
+  // the designer alone in the window: the code beside, the other tabs closed (all saved)
+  const alone = async () => {
+    await vscode.commands.executeCommand('workbench.action.files.saveAll');
+    await activate();
+    await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');
+    await vscode.commands.executeCommand('workbench.action.closeOtherEditors');
+    await activate();
+    await sleep(1000);
+    await scan();
+  };
   const activate = async () => { await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); await waitFor(() => tabOf(file) && tabOf(file).isActive, 5000, 'the designer tab active'); };
 
   for (const command of ['workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel'])
@@ -368,6 +378,7 @@ async function run() {
   });
 
   await test('the .cs not saved, a rename, undo: what the user wrote stays in the .cs', async () => {
+    await alone();
     const code = await vscode.workspace.openTextDocument(behind);
     const editor = await vscode.window.showTextDocument(code, { viewColumn: vscode.ViewColumn.Beside, preview: false });
     await editor.edit((e) => e.insert(new vscode.Position(0, 0), '// written before the rename, not saved\r\n'));
@@ -390,7 +401,7 @@ async function run() {
   });
 
   await test('saving over a conflict keeps the undo of VS Code working', async () => {
-    await activate();
+    await alone();
     await typeText(at('saveButton'), 'Sobre');
     fs.writeFileSync(file, '\ufeff' + fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/this\.(\w+)\.Content = "[^"]*";/, 'this.$1.Content = "Externo";'));
     await waitFor(() => d.conflict, 10000, 'the conflict seen');
@@ -406,7 +417,7 @@ async function run() {
   });
 
   await test('revert after a crash: Restart opens the file, not the edits reverted', async () => {
-    await activate();
+    await alone();
     await typeText(at('saveButton'), 'Descartar');
     await sleep(1000);   // the last text known has the edit
     process.kill(d.session.process.pid);
