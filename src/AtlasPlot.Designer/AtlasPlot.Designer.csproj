@@ -110,6 +110,7 @@
     <Compile Include="SelfTest\EmbeddingTests.cs" />
     <Compile Include="SelfTest\Screenshots.cs" />
     <Compile Include="SelfTest\ServerTests.cs" />
+    <Compile Include="SelfTest\TestWindow.cs" />
     <Compile Include="SelfTest\Usability.cs" />
     <Compile Include="SelfTest\WindowTests.cs" />
     <Compile Include="Server\Channel.cs" />

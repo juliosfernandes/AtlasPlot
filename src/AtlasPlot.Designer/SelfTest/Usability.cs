@@ -62,7 +62,7 @@ namespace AtlasPlot.Designer.SelfTest
             Lines.Add("");
             Lines.Add("usability: " + actions + " actions of mouse and keyboard, " + problems + " problems, " + fallbacks + " steps done by the code under the window, " + total.Elapsed.TotalSeconds.ToString("0.0") + " s");
             File.WriteAllLines(report, Lines);
-            try { form.View.Session.Host.CloseRunWindows(); } catch (Exception) { }
+            TestWindow.End(form);
             return problems > 0 ? 1 : 0;   // the CI fails on a problem
         }
 

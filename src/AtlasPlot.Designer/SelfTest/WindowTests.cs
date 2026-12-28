@@ -925,7 +925,7 @@ namespace AtlasPlot.Designer.SelfTest
             if (screenshot != null)
                 using (Bitmap shot = figure.ToBitmap(form.FigureControl.Width, form.FigureControl.Height))
                     shot.Save(screenshot, ImageFormat.Png);
-            form.Close();
+            TestWindow.End(form);
         }
     }
 }

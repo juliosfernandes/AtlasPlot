@@ -500,8 +500,13 @@ async function run() {
 
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
     const pid = d.session.process.pid;
+    let exit = null;
+    d.session.process.once('exit', (code, signal) => { exit = { code, signal }; });
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await waitFor(() => { try { process.kill(pid, 0); return false; } catch (e) { return true; } }, 10000, 'the process gone');
+    await waitFor(() => exit, 5000, 'its exit code');
+    log('note  the designer of a view open, its pipe closed: exit code ' + exit.code + (exit.signal ? ', signal ' + exit.signal : ''));
+    assert.strictEqual(exit.code, 0, 'the designer ends by itself with code 0 when the pipe closes, not killed');
     const list = cp.execSync('tasklist /FI "IMAGENAME eq AtlasPlot.Designer.exe" /NH', { encoding: 'utf8' });
     assert.ok(!/AtlasPlot\.Designer\.exe/i.test(list), 'no designer process: ' + list.trim());
   });
