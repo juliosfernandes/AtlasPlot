@@ -472,7 +472,9 @@ this.nameBox.Bind("Text", new Binding("Name"));
 
 **Save in the toolbox…** keeps the controls selected, with their properties, in the group **Mine** of the toolbox: dragged,
 double clicked or placed by a click, they are pasted there. A right click on one takes it out. The box over the outline
-(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them. The arrows of **Undo** and
+(Ctrl+F) shows the controls whose name or type has the text typed, with the panels above them. The outline of each view
+keeps its branches folded and how far it is scrolled through edits, renames, undo and redo, and when another view is shown
+and back; the zoom draws only the page again. The arrows of **Undo** and
 **Redo** list what each step did: a pick undoes, or does again, up to there. With no field typed in, Tab and Shift+Tab
 select the next control of the panel and the one before, Enter the first one inside, Esc the panel above.
 
@@ -785,6 +787,8 @@ are decided by `DesignerView.HandleShortcut(Key, KeyModifiers)`: a window only t
 | `Edited` | once for each new change done, after the preview was made again (not by undo, redo, the selection, the zoom, opening, reading again, or a change that failed) |
 | `HandlerReady` | a handler was made in the code-behind, or the user goes to one: the file and the line of the method |
 | `BeforeWrite` | before the code-behind or the `.csproj` is read to be changed; `Cancel` makes the edit fail as a whole, files included |
+| `Redrawn` | the page was drawn again at another scale (the zoom, the size of the window): nothing in the document changed, so `Changed` is not raised and the outline, the inspector and the code stay as they are |
+| `Renamed` | a control's name changed by a rename, its undo or its redo (old and new name), before `Changed` |
 | `UndoLimit` | how many changes can be undone (200; 0 or less: no limit) |
 
 Several designers can run at once: the settings file is read again before each change, and only the key changed is
