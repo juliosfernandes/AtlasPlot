@@ -1,6 +1,6 @@
 **Home** · [Getting started](getting-started.md) · [Cookbook](cookbook/README.md) · [Figures](figures.md) · [Axes](axes.md) · [Layout](layout.md) · [Plottables](plottables.md) · [Interaction](interaction.md) · [Controls](controls.md) · [Designer](designer.md) · [Designer code](writing-designer-code.md) · [Colors & themes](colors-and-themes.md) · [Rendering & export](rendering.md) · [Architecture](architecture.md)
 
-# AtlasPlot documentation
+# AtlasPlot documentation 
 
 AtlasPlot draws scientific figures with any number of axes (2D, 3D, polar and more) in one control or image. Its
 structure follows matplotlib: a **Figure** holds **Axes**, and each axes holds **plottables**.
