@@ -105,7 +105,7 @@ async function run() {
   };
   const at = (name) => {
     const hits = found[name];
-    if (!hits) throw new Error(name + ' not found under the mouse (found: ' + Object.keys(found).join(', ') + ')');
+    if (!hits) throw new Error(name + ' not found under the mouse (found: ' + Object.keys(found).join(', ') + '); the tab ' + JSON.stringify(d.size) + ', the status: ' + d.state.status);
     return { x: hits.reduce((s, p) => s + p.x, 0) / hits.length, y: hits.reduce((s, p) => s + p.y, 0) / hits.length };
   };
   const activate = async () => { await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); await waitFor(() => tabOf(file) && tabOf(file).isActive, 5000, 'the designer tab active'); };
@@ -266,6 +266,7 @@ async function run() {
 
   await test('the size changes: resize only, no refresh (a refresh is for a view that starts again)', async () => {
     await activate();
+    await sleep(3000);   // a page that starts again after the tab came back sends its size and a refresh: before the spy
     const sentNow = [];
     const original = d.session.send.bind(d.session);
     d.session.send = (m) => { sentNow.push(m.type); return original(m); };
@@ -290,23 +291,6 @@ async function run() {
     await vscode.commands.executeCommand('undo');
     await waitFor(async () => (await text()).includes('"DeFora"'), 10000, 'the file read again once the view is as saved');
     assert.ok(!d.conflict && !tabOf(file).isDirty, 'no conflict left, not dirty');
-  });
-
-  await test('the designer ends while its tab is hidden: back, the tab says so and Restart starts it again', async () => {
-    await activate();
-    const column = tabOf(file).group.viewColumn;
-    await vscode.window.showTextDocument(vscode.Uri.file(path.join(workspace, 'Form1.Designer.cs')), { viewColumn: column, preview: false });
-    await sleep(500);
-    const pid = d.session.process.pid;
-    process.kill(pid);
-    await waitFor(() => !d.session.running, 10000, 'the designer gone');
-    const shown = api.recent.length;
-    await activate();
-    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows crashed/.test(l)), 10000, 'the tab showing the crash and Restart');
-    const frames = d.frames;
-    provider.fromView(d, { type: 'restart' });
-    await waitFor(() => d.session.running && d.opened && d.session.process.pid !== pid && d.frames > frames, 60000, 'started again');
-    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows opened/.test(l)), 10000, 'the tab showing the view');
   });
 
   await test('beforeWrite: the code-behind open with changes is saved before the handler goes in', async () => {
@@ -335,6 +319,23 @@ async function run() {
     await sleep(1000);
     await activate();
     await waitFor(() => d.frames > frames && d.acks > acks, 20000, 'a frame after the tab came back');
+  });
+
+  await test('the designer ends while its tab is hidden: back, the tab says so and Restart starts it again', async () => {
+    await activate();
+    const column = tabOf(file).group.viewColumn;
+    await vscode.window.showTextDocument(vscode.Uri.file(path.join(workspace, 'Form1.Designer.cs')), { viewColumn: column, preview: false });
+    await sleep(500);
+    const pid = d.session.process.pid;
+    process.kill(pid);
+    await waitFor(() => !d.session.running, 10000, 'the designer gone');
+    const shown = api.recent.length;
+    await activate();
+    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows crashed/.test(l)), 10000, 'the tab showing the crash and Restart');
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.session.process.pid !== pid && d.frames > frames, 60000, 'started again');
+    await waitFor(() => api.recent.slice(shown).some((l) => /view: shows opened/.test(l)), 10000, 'the tab showing the view');
   });
 
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
