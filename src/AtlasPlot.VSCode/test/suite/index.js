@@ -459,6 +459,41 @@ async function run() {
     await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
   });
 
+  await test('a tab opened from a backup, the designer gone before its first state: Restart keeps the backup', async () => {
+    await alone();
+    await typeText(at('saveButton'), 'Recuperado');
+    const backup = vscode.Uri.file(path.join(os.tmpdir(), 'atlasplot-vscode-test', 'backup-crash.txt'));
+    const result = await provider.backupCustomDocument(d, { destination: backup });
+    assert.ok(readText(backup.fsPath).includes('"Recuperado"') && !readText(file).includes('"Recuperado"'), 'the backup has the edit, the file not');
+    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    await waitFor(() => !documentOf(), 10000, 'the tab closed');
+    // the designer of the tab ends once it has said hello, before the view is opened: no state was ever received
+    const open = provider.open;
+    let killed = null;
+    provider.open = function (document) {
+      if (!killed && document.uri.fsPath.toLowerCase() === file.toLowerCase()) {
+        killed = document;
+        process.kill(document.session.process.pid);
+        return Promise.resolve();
+      }
+      return open.apply(this, arguments);
+    };
+    const shown = api.recent.length;
+    try {
+      provider.forcedBackups.set(uri.toString(), result.id);
+      await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
+      await waitFor(() => killed && api.recent.slice(shown).some((l) => /view: shows (crashed|error) with Restart/.test(l)), 60000, 'the designer gone, the tab showing Restart');
+    } finally { provider.open = open; }
+    d = documentOf();
+    log('note  before the first state: unsaved ' + d.unsaved + ', state.dirty ' + d.state.dirty);
+    const frames = d.frames;
+    provider.fromView(d, { type: 'restart' });
+    await waitFor(() => d.session.running && d.opened && d.frames > frames, 60000, 'started again');
+    assert.ok((await text()).includes('"Recuperado"'), 'the edit of the backup kept after Restart');
+    await provider.revertCustomDocument(d);
+    await waitFor(async () => !(await text()).includes('"Recuperado"'), 10000, 'reverted');
+  });
+
   await test('close the tabs: no AtlasPlot.Designer.exe is left', async () => {
     const pid = d.session.process.pid;
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');

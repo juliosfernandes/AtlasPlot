@@ -98,6 +98,8 @@ namespace AtlasPlot.Designer.Server
             session.BeforeWrite += (s, e) => { if (!AskBeforeWrite(e.Path)) e.Cancel = true; };
             view.FileChanged += (s, e) => Send(new Dictionary<string, object> { { "type", "changedOnDisk" } });
             view.ActionFailed += (s, e) => Console.Error.WriteLine("AtlasPlot.Designer: an action failed: " + e.Exception);
+            TextFile.Retried -= LogBusy;   // once, however many servers run in this process (the self-test)
+            TextFile.Retried += LogBusy;
 
             Send(new Dictionary<string, object> { { "type", "hello" }, { "protocol", 1 }, { "version", typeof(DesignerServer).Assembly.GetName().Version.ToString() } });
             var reader = new Thread(ReadLoop) { IsBackground = true, Name = "AtlasPlot.Designer pipe" };
@@ -393,6 +395,12 @@ namespace AtlasPlot.Designer.Server
         #region Frames and state
 
         // a frame, when one is wanted and the last was shown: only the rectangle that changed since the last sent
+        // a file another program held for a moment, tried again: written to the stderr, as the editor keeps it in its log
+        private static void LogBusy(string path, int tries, bool gaveUp)
+        {
+            Console.Error.WriteLine("AtlasPlot.Designer: " + path + " was busy: " + (gaveUp ? "given up after " + tries + " tries" : "done at try " + tries));
+        }
+
         private void Frame()
         {
             if (target == null || awaitingAck || closed || !(wanted || full)) return;

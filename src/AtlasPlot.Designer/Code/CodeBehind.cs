@@ -63,7 +63,8 @@ namespace AtlasPlot.Designer.Code
             b.AppendLine("        }");
             b.AppendLine("    }");
             b.AppendLine("}");
-            File.WriteAllText(Path, b.ToString().Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(true));
+            string written = b.ToString().Replace("\r\n", "\n").Replace("\n", "\r\n");
+            TextFile.Retry(Path, () => File.WriteAllText(Path, written, new UTF8Encoding(true)));
             return true;
         }
 

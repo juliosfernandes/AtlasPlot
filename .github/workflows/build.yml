@@ -97,9 +97,11 @@ jobs:
         shell: pwsh
         run: |
           $s = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--vscode-selftest", "$PWD\designer-server.txt", "$PWD\src\examples\AtlasPlot.Examples.Designer" -PassThru
+          $null = $s.Handle   # kept at once: without it ExitCode may come empty once the process has ended
           if (-not $s.WaitForExit(300000)) { Stop-Process -Id $s.Id -Force; if (Test-Path designer-server.txt) { Get-Content designer-server.txt }; throw "the server test hung" }
           Get-Content designer-server.txt
-          if ($s.ExitCode -ne 0) { throw "the server test failed" }
+          if ($null -eq $s.ExitCode) { throw "the server test ended with no exit code known" }
+          if ($s.ExitCode -ne 0) { throw "the server test failed (exit code $($s.ExitCode))" }
       # the extension for VS Code: the designer's build in server/, the .vsix (no icon of the Visual Studio Image
       # Library in it), and its tests in a VS Code of their own on a copy of the example
       - uses: actions/setup-node@v4
@@ -143,9 +145,11 @@ jobs:
           Copy-Item -Recurse -Force src\examples\AtlasPlot.Examples.Designer $proj
           $csproj = Get-ChildItem $proj -Filter *.csproj | Select-Object -First 1
           $u = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--usability", "$PWD\designer-tour.txt", "$PWD\designer-tour", $csproj.FullName, "all" -PassThru
+          $null = $u.Handle   # kept at once: without it ExitCode may come empty once the process has ended
           if (-not $u.WaitForExit(480000)) { Stop-Process -Id $u.Id -Force; if (Test-Path designer-tour.txt) { Get-Content designer-tour.txt }; throw "the test of use hung" }
           Get-Content designer-tour.txt
-          if ($u.ExitCode -ne 0) { throw "the test of use found problems: see the lines PROBLEM" }
+          if ($null -eq $u.ExitCode) { throw "the test of use ended with no exit code known" }
+          if ($u.ExitCode -ne 0) { throw "the test of use failed (exit code $($u.ExitCode)): see the lines PROBLEM" }
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
         shell: pwsh
