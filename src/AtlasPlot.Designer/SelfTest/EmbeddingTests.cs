@@ -62,6 +62,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the internals of the library seen by the designer", Internals);
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
+            Test("the outline made again: its branches folded and its scrolling kept", () => OutlineKept(Path.Combine(root, "outline-kept")));
+            Test("the page drawn at another zoom: the outline, the inspector and the code left as they are", () => ZoomRedraw(Path.Combine(root, "outline-zoom")));
         }
 
         // a window of another program: it takes Undo, Redo and Save itself when Takes, and notes what it was asked
@@ -161,6 +163,106 @@ namespace AtlasPlot.Designer.SelfTest
             b.Session.Selected = b.Session.Doc.Root;
             Press(b, 'V', KeyModifiers.Control);
             Check(b.Session.Doc.Find("cancel") != null, "Ctrl+V in the second: cancel there (" + b.StatusText + ")");
+        }
+
+        private static ViewItem OutlineLine(DesignerView view, string field) { return FindLine(view.Outline.Items, field); }
+
+        private static ViewItem FindLine(IEnumerable<ViewItem> items, string field)
+        {
+            foreach (ViewItem i in items)
+            {
+                var d = i.Tag as DesignNode;
+                if (d != null && d.Field == field) return i;
+                ViewItem inner = FindLine(i.Items, field);
+                if (inner != null) return inner;
+            }
+            return null;
+        }
+
+        private static bool Folded(DesignerView view, string field)
+        {
+            var t = OutlineLine(view, field) as TreeViewItem;
+            return t != null && !t.IsExpanded;
+        }
+
+        // a panel with a few controls in it, and enough controls under it for the outline to scroll
+        private static string Crowd(DesignSession s)
+        {
+            DesignNode panel = s.Insert(typeof(StackPanel), s.Doc.Root);
+            s.Insert(typeof(Button), panel);
+            s.Insert(typeof(Button), panel);
+            for (int i = 0; i < 24; i++) s.Insert(typeof(CheckBox), s.Doc.Root);
+            return panel.Field;
+        }
+
+        // a branch folded, the outline scrolled: an edit, a rename and its undo, another view shown and back keep both
+        private void OutlineKept(string folder)
+        {
+            string first = CodeTests.ProjectFiles(Path.Combine(folder, "a")), second = CodeTests.ProjectFiles(Path.Combine(folder, "b"));
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, Path.Combine(folder, "a"), out figure);
+            Check(view.Open(first), "the view open");
+            DesignSession s = view.Session;
+            string panel = Crowd(s);
+            Layout(figure);
+            var line = OutlineLine(view, panel) as TreeViewItem;
+            line.IsExpanded = false;
+            view.Outline.ScrollOffset = 60;
+            Layout(figure);
+            float scrolled = view.Outline.ScrollOffset;
+            s.Selected = s.Doc.Find("cancel");
+            Check(scrolled > 0, "the outline scrolled (" + scrolled + ")");
+
+            s.SetValue(s.Doc.Find("ok"), "Content", "\"Sim\"");
+            Layout(figure);
+            Check(Folded(view, panel), "an edit: " + panel + " still folded in the outline");
+            Check(Math.Abs(view.Outline.ScrollOffset - scrolled) < 1, "an edit: the outline as far scrolled (" + view.Outline.ScrollOffset + ", was " + scrolled + ")");
+            Check(s.Selected != null && s.Selected.Field == "cancel" && view.Outline.SelectedItem != null && ((DesignNode)view.Outline.SelectedItem.Tag).Field == "cancel", "an edit: cancel still selected, in the outline too");
+
+            s.Rename(s.Doc.Find(panel), "painel");
+            Layout(figure);
+            Check(Folded(view, "painel"), "a rename: the panel folded under its new name");
+            s.Undo();
+            Layout(figure);
+            Check(Folded(view, panel), "the rename undone: folded under its old name");
+            s.Redo();
+            Layout(figure);
+            Check(Folded(view, "painel"), "redone: folded under the new name again");
+
+            // another view, in another tab: its outline its own; back, this one as it was left
+            float here = view.Outline.ScrollOffset;
+            Check(view.Open(second), "a second view open");
+            Layout(figure);
+            Check(!view.Session.Doc.Nodes.Any(n => Folded(view, n.Field)), "the second view: nothing folded in its outline");
+            Check(view.Open(first), "back to the first");
+            Layout(figure);
+            Check(Folded(view, "painel") && Math.Abs(view.Outline.ScrollOffset - here) < 1, "the first view: still folded and as far scrolled (" + view.Outline.ScrollOffset + ", was " + here + ")");
+        }
+
+        // a redraw at another scale draws the page again and nothing else
+        private void ZoomRedraw(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            string panel = Crowd(s);
+            s.Selected = s.Doc.Find("ok");
+            Layout(figure);
+            var line = OutlineLine(view, panel) as TreeViewItem;
+            line.IsExpanded = false;
+            ViewItem root = OutlineLine(view, s.Doc.Root.Field);
+            int filled = view.ViewsFilled;
+            PreviewResult before = s.Last;
+            s.Redraw(s.Scale * 1.5f);
+            Layout(figure);
+            Check(ReferenceEquals(OutlineLine(view, s.Doc.Root.Field), root) && view.Outline.ItemRect(root).Width > 0, "the outline not made again: the root's line the same, in its place");
+            Check(Folded(view, panel), "and " + panel + " still folded");
+            Check(view.ViewsFilled == filled, "the outline, the inspector and the code not filled again (" + (view.ViewsFilled - filled) + " times)");
+            Check(!ReferenceEquals(s.Last, before) && ReferenceEquals(view.Canvas.ShownPreview, s.Last), "the page drawn again, at the new scale (" + (s.Last != null ? s.Last.PixelWidth + " pixels wide" : "none") + ")");
         }
 
         // a designer view in a figure of its own, as another program shows it, laid out at the size of a window
