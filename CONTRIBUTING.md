@@ -21,6 +21,20 @@
   of a few recipes while a 3D view turns or an animation plays, per element and per stage of a 3D axes (the CI prints
   it too, and the browser's frame rate in the Blazor smoke test). Check it before and after a change to the renderer.
 
+## What the CI runs
+
+A push to main (and to ci-test) runs everything. A pull request runs what its change needs (`tools/ci_scope.sh`): the jobs
+`windows`, `linux` and `avalonia-windows` always run and end, and only their steps are skipped.
+
+| The pull request changes | It runs |
+|---|---|
+| `src/AtlasPlot.Designer`, `src/AtlasPlot.VSCode`, the designer's example or `ci/` (and docs) | the build, the designer's self-tests and test of use, the extension in VS Code stable, the unit tests (they read the designer's texts too) and the check of the docs |
+| only `docs/` or `.md` files | the check of the docs |
+| anything else (the library, `tools/`, the workflows), or files it cannot tell | everything |
+
+The extension is tested in VS Code 1.85.0 too on main. The test with a real keyboard and mouse (`ci/real`, a filmed
+VS Code on a Windows runner) runs only by hand: the workflow `real-input`.
+
 ## Documentation
 
 The goal: a reader learns the API from short, runnable examples, and every picture in the docs comes from the code

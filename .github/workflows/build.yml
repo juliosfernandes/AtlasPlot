@@ -18,11 +18,22 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # a pull request is its merge commit: the base is its first parent
+      # what the change needs: all, designer (the designer or its extension alone) or docs (the documentation alone);
+      # the job always runs and ends, its steps are skipped (tools/ci_scope.sh)
+      - name: What this change needs
+        id: scope
+        shell: bash
+        run: bash tools/ci_scope.sh | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@v4
+        if: steps.scope.outputs.scope == 'all'
         with:
           dotnet-version: 8.0.x
       - run: dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
+        if: steps.scope.outputs.scope == 'all'
       - name: Avalonia demo window smoke test
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $failed = $false
@@ -40,14 +51,28 @@ jobs:
       contents: write   # force-pushes the figures of the docs to the docs-images branch
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # a pull request is its merge commit: the base is its first parent
+      # what the change needs: all, designer (the designer or its extension alone) or docs (the documentation alone);
+      # the job always runs and ends, its steps are skipped (tools/ci_scope.sh)
+      - name: What this change needs
+        id: scope
+        shell: bash
+        run: bash tools/ci_scope.sh | tee -a "$GITHUB_OUTPUT"
       - uses: microsoft/setup-msbuild@v2
+        if: steps.scope.outputs.scope != 'docs'
       - uses: NuGet/setup-nuget@v2
+        if: steps.scope.outputs.scope != 'docs'
       - run: nuget restore src/AtlasPlot.sln
+        if: steps.scope.outputs.scope != 'docs'
       # the hosted runner has no .NET Framework 4.6.1 targeting pack; use the official reference assemblies package
       - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
+        if: steps.scope.outputs.scope != 'docs'
       # the VS2017 solution (old-style projects, net461, C# 7.3), as Visual Studio 2017 builds it
       - run: msbuild src/AtlasPlot.sln /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+        if: steps.scope.outputs.scope != 'docs'
       - name: XML documentation of the libraries
+        if: steps.scope.outputs.scope != 'docs'
         shell: pwsh
         run: |
           foreach ($lib in 'AtlasPlot', 'AtlasPlot.OpenGL', 'AtlasPlot.WinForms') {
@@ -55,6 +80,7 @@ jobs:
           }
       # a ribbon above Windows Forms controls: its height, minimized, a gallery opened over the controls under it
       - name: RibbonHost in a window
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process src/examples/AtlasPlot.Examples.RibbonHost/bin/Release/AtlasPlot.Examples.RibbonHost.exe -ArgumentList "--selftest", "$PWD\ribbon-selftest.txt" -Wait -PassThru
@@ -62,6 +88,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "the RibbonHost example failed" }
       # the designer: its reading and writing of code, then its window on a view (clicks, a drop, a drag, a save)
       - name: AtlasPlot.Designer self-test
+        if: steps.scope.outputs.scope != 'docs'
         shell: pwsh
         run: |
           $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--selftest", "$PWD\designer-selftest.txt", "$PWD\designer.png" -Wait -PassThru
@@ -93,6 +120,7 @@ jobs:
       # problem (a control that goes elsewhere than dropped, a text typed that does not stay...) fails the job
       # the designer with no window, as a code editor (VS Code) drives it through a named pipe: the test plays the editor
       - name: AtlasPlot.Designer server for a code editor (self-test)
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 6
         shell: pwsh
         run: |
@@ -105,10 +133,15 @@ jobs:
       # the extension for VS Code: the designer's build in server/, the .vsix (no icon of the Visual Studio Image
       # Library in it), and its tests in a VS Code of their own on a copy of the example
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.scope != 'docs'
         with:
           node-version: 20
       - name: VS Code extension (package and test)
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 40
+        env:
+          # a pull request: VS Code stable; main and ci-test: the oldest version the extension declares too
+          ATLASPLOT_VSCODE_VERSIONS: ${{ github.event_name == 'pull_request' && 'stable' || 'stable,1.85.0' }}
         shell: pwsh
         working-directory: src/AtlasPlot.VSCode
         run: |
@@ -132,12 +165,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failed = $true }
           if ($failed) { throw "the tests of the extension failed" }
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scope.outputs.scope != 'docs'
         with:
           name: atlasplot-designer-vsix
           path: src/AtlasPlot.VSCode/atlasplot-designer.vsix
           if-no-files-found: warn
       - name: AtlasPlot.Designer test of use (a tour of the controls, then views that are there edited)
+        if: steps.scope.outputs.scope != 'docs'
         shell: pwsh
         run: |
           $proj = "$env:RUNNER_TEMP\tour\AtlasPlot.Examples.Designer"
@@ -152,6 +186,7 @@ jobs:
           if ($u.ExitCode -ne 0) { throw "the test of use failed (exit code $($u.ExitCode)): see the lines PROBLEM" }
       # the title bar in place of Windows' on an MDI parent and its children: states, dragged, resized
       - name: TitleBarHost in an MDI application
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process src/examples/AtlasPlot.Examples.Mdi/bin/Release/AtlasPlot.Examples.Mdi.exe -ArgumentList "--selftest", "$PWD\mdi-selftest.txt" -Wait -PassThru
@@ -159,12 +194,14 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "the MDI example failed" }
       # colors, images, fonts and rectangles between System.Drawing and a figure, there and back
       - name: System.Drawing conversions
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process src/examples/AtlasPlot.Examples.DrawingExtensions/bin/Release/AtlasPlot.Examples.DrawingExtensions.exe -ArgumentList "--selftest", "$PWD\drawing-selftest.txt" -Wait -PassThru
           Get-Content drawing-selftest.txt
           if ($p.ExitCode -ne 0) { throw "the DrawingExtensions example failed" }
       - name: Native Skia and HarfBuzz libraries in the demo output
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           foreach ($arch in 'x86', 'x64', 'arm64') {
@@ -173,6 +210,7 @@ jobs:
             }
           }
       - name: Run the demo headless (loads every assembly, renders a PNG with Skia)
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -ArgumentList "$PWD\demo.png" -Wait -PassThru
@@ -183,6 +221,7 @@ jobs:
       # the demo window itself: FigureControl captured from the screen and compared with Skia, first with OpenGL
       # (Mesa's llvmpipe from mesa-dist-win, next to the exe: the runner has no OpenGL 3.3 of its own), then with Skia
       - name: Mesa for Windows (OpenGL on the CPU)
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -193,6 +232,7 @@ jobs:
           Copy-Item -Recurse src/tests/AtlasPlot.Demo/bin/Release/* demo-gl/
           Copy-Item mesa/x/x64/*.dll demo-gl/
       - name: Demo window smoke test
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $failed = $false
@@ -206,6 +246,7 @@ jobs:
           if ($failed) { throw "the demo window smoke test failed" }
       # a combo box's list and a context menu past the edges of a small window, with OpenGL (Mesa), then with Skia
       - name: Popups past the window
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force popups-gl | Out-Null
@@ -221,6 +262,7 @@ jobs:
           if ($failed) { throw "the popups example failed" }
       # controls of AtlasPlot among those of a form: their size, what they open past the form, Tab
       - name: Controls in a Windows Forms window
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -ArgumentList "--selftest", "$PWD\smoke-controlhost.txt" -Wait -PassThru
@@ -228,16 +270,19 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "the control host example failed" }
       # what a screen reader finds in the windows, asked from another process through Active Accessibility
       - name: Screen readers
+        if: steps.scope.outputs.scope == 'all'
         shell: powershell   # .NET Framework, for Accessibility.dll
         run: |
           tools/reader.ps1 -Program src/examples/AtlasPlot.Examples.ControlHost/bin/Release/AtlasPlot.Examples.ControlHost.exe -Expect 'Order'
           tools/reader.ps1 -Program src/tests/AtlasPlot.Demo/bin/Release/AtlasPlot.Demo.exe -Arguments '--native' -Expect 'Chart', '3D chart'
       # the public API of the Windows Forms controls, as the unit tests check that of the other libraries
       - name: Public API of AtlasPlot.WinForms
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: tools/api.ps1
       # a window with a ribbon, a panel and axes at 100% to 200%, with OpenGL (Mesa), then with Skia
       - name: A window at other DPI scales
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dpi-gl | Out-Null
@@ -252,6 +297,7 @@ jobs:
           }
           if ($failed) { throw "the DPI example failed" }
       - name: Native window smoke test (Win32, no Windows Forms)
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $failed = $false
@@ -264,6 +310,7 @@ jobs:
           }
           if ($failed) { throw "the native window smoke test failed" }
       - name: Native window resize profile
+        if: steps.scope.outputs.scope == 'all'
         continue-on-error: true
         timeout-minutes: 6
         shell: pwsh
@@ -271,14 +318,17 @@ jobs:
           $p = Start-Process "demo-gl/AtlasPlot.Demo.exe" -ArgumentList "--native-resize-profile", "$PWD\resize-profile.txt" -Wait -PassThru
           Get-Content resize-profile.txt
       - name: Demo window benchmark (Mesa llvmpipe, no GPU)
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           $p = Start-Process "demo-gl/AtlasPlot.Demo.exe" -ArgumentList "--bench", "$PWD\bench.txt", "10" -Wait -PassThru
           Get-Content bench.txt
           if ($p.ExitCode -ne 0) { throw "the benchmark failed" }
       - name: Render every cookbook recipe
+        if: steps.scope.outputs.scope == 'all'
         run: src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output
       - name: Run the headless example
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           Push-Location src/examples/AtlasPlot.Examples.Headless/bin/Release
@@ -286,8 +336,10 @@ jobs:
           if (-not (Test-Path hello.png) -or -not (Test-Path hello.svg)) { throw "hello.png or hello.svg was not written" }
           Pop-Location
       - name: The pages of the documentation, with the figures just drawn
+        if: steps.scope.outputs.scope == 'all'
         run: python tools/make_docs.py render-output
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.scope == 'all'
         with:
           name: docs
           path: |
@@ -297,7 +349,7 @@ jobs:
             smoke-*.txt
       # the pages show the figures of the branch docs-images: one commit, replaced here, so they are in no history
       - name: Publish the figures of the documentation (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.scope.outputs.scope == 'all'
         shell: bash
         run: |
           cd docs/images
@@ -309,15 +361,18 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" docs-images
       # the NuGet packages, used as a new program would (release.yml publishes them)
       - uses: actions/setup-dotnet@v4
+        if: steps.scope.outputs.scope == 'all'
         with:
           dotnet-version: 8.0.x
       - name: NuGet packages
+        if: steps.scope.outputs.scope == 'all'
         shell: pwsh
         run: |
           nuget/pack.ps1 -Version 0.0.0-ci
           nuget/test.ps1 -Version 0.0.0-ci
       # the core also builds as netstandard2.0 with the dotnet SDK
       - name: Build the netstandard2.0 core
+        if: steps.scope.outputs.scope == 'all'
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
 
@@ -325,33 +380,50 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # a pull request is its merge commit: the base is its first parent
+      # what the change needs: all, designer (the designer or its extension alone) or docs (the documentation alone);
+      # the job always runs and ends, its steps are skipped (tools/ci_scope.sh)
+      - name: What this change needs
+        id: scope
+        shell: bash
+        run: bash tools/ci_scope.sh | tee -a "$GITHUB_OUTPUT"
       - name: The pages of the documentation are those of the sources
         run: python3 tools/make_docs.py --check
       # the figures of the last push to main, to compare with
       - uses: actions/checkout@v4
+        if: steps.scope.outputs.scope != 'docs'
         with:
           ref: docs-images
           path: docs/images
       - uses: actions/setup-dotnet@v4
+        if: steps.scope.outputs.scope != 'docs'
         with:
           dotnet-version: 8.0.x
       - name: Build the netstandard2.0 core
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           dotnet build src/AtlasPlot/AtlasPlot.Standard.csproj -c Release -v:minimal
       - name: Unit tests
+        if: steps.scope.outputs.scope != 'docs'
         run: dotnet test src/tests/AtlasPlot.Tests -c Release --collect "XPlat Code Coverage" --results-directory coverage
       - name: How much of the code the tests run
+        if: steps.scope.outputs.scope != 'docs'
         run: python3 tools/coverage.py coverage >> "$GITHUB_STEP_SUMMARY" && python3 tools/coverage.py coverage
       - name: Render benchmark (ms per frame while turning a 3D view or playing an animation)
+        if: steps.scope.outputs.scope == 'all'
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release
       # a frame that redraws only the controls that changed, against the whole figure; every partial frame of every
       # recipe, while the mouse crosses it, must have the pixels of the whole figure drawn again
       - name: Partial redraws (timing and pixels)
+        if: steps.scope.outputs.scope == 'all'
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- redraw
       - name: Drag and drop, splitters, bindings
+        if: steps.scope.outputs.scope == 'all'
         run: dotnet run --project src/tests/AtlasPlot.Benchmark -c Release -- dragdrop
       # the video export, stage by stage (animation, drawing, reading the pixels, encoding), with the file sizes
       - name: Video export benchmark
+        if: steps.scope.outputs.scope == 'all'
         continue-on-error: true
         run: |
           which ffmpeg || (sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null) || true
@@ -359,13 +431,17 @@ jobs:
       # the OpenGL path on Mesa's software renderer (llvmpipe), headless through EGL: every 3D recipe, compared with
       # the Skia figures of the docs
       - name: Mesa (EGL, llvmpipe)
+        if: steps.scope.outputs.scope == 'all'
         run: sudo apt-get install -y -q libegl1 libegl-mesa0 libgl1-mesa-dri
       - name: Draw the 3D recipes with OpenGL
+        if: steps.scope.outputs.scope == 'all'
         run: dotnet run --project src/tests/AtlasPlot.GLTests -c Release -- gl-output docs/images/cookbook
       - name: Avalonia control, headless (every recipe in a FigureView, gestures)
+        if: steps.scope.outputs.scope == 'all'
         run: dotnet run --project src/tests/AtlasPlot.Avalonia.Tests -c Release -- avalonia-output
       # the Avalonia demo in a real X server (Xvfb): with OpenGL (Mesa llvmpipe through GLX), then with Skia
       - name: Avalonia demo window smoke test
+        if: steps.scope.outputs.scope == 'all'
         run: |
           sudo apt-get install -y -q xvfb libglx-mesa0 libgl1 xclip > /dev/null
           dotnet build src/tests/AtlasPlot.Avalonia.Demo -c Release -v:minimal
@@ -383,15 +459,18 @@ jobs:
           exit $failed
       # the Blazor demo, published for WebAssembly (Skia linked into it) and opened in a headless Chromium
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.scope == 'all'
         with:
           python-version: "3.12"
       - uses: actions/cache@v4
+        if: steps.scope.outputs.scope == 'all'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}
       # tested without AOT and with a quick native link (minutes faster); the site on GitHub Pages is published with
       # AOT and -Oz by the pages jobs
       - name: Blazor demo in a headless browser
+        if: steps.scope.outputs.scope == 'all'
         env:
           QUICK: -p:EmccCompileOptimizationFlag=-O1 -p:EmccLinkOptimizationFlag=-O1
         run: |
@@ -403,12 +482,12 @@ jobs:
           python3 -m playwright install --with-deps chromium > /dev/null
           python3 src/tests/AtlasPlot.Blazor.Demo/smoke.py http://localhost:8000/ blazor.png
       - name: Dump the browser screenshot to the log (base64 PNG)
-        if: always()
+        if: always() && steps.scope.outputs.scope == 'all'
         run: |
           test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
           test -f blazor-phone.png && base64 -w 4000 blazor-phone.png | sed 's/^/BP:/' || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scope.outputs.scope == 'all'
         with:
           name: gl-output
           path: |
