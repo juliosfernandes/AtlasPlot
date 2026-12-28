@@ -919,7 +919,7 @@ namespace AtlasPlot.Designer.Ui
         private bool IsDirtyAt(int i) { return i == shownDocument ? session.IsDirty : documents[i].State != null && documents[i].State.Dirty; }
 
         // the menu of a tab, as an editor of code has it
-        private List<MenuItem> TabMenu(int index)
+        internal List<MenuItem> TabMenu(int index)
         {
             string path = index >= 0 && index < documents.Count ? documents[index].Path : null;
             Func<int> place = () => documents.FindIndex(d => d.Path == path);

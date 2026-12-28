@@ -60,6 +60,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a file changed by another program, left to the window", () => ChangedFile(Path.Combine(root, "changed")));
             Test("a text not saved put back (Restore)", () => Restore(Path.Combine(root, "restore")));
             Test("the internals of the library seen by the designer", Internals);
+            Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
+            Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
         }
 
         // a window of another program: it takes Undo, Redo and Save itself when Takes, and notes what it was asked
@@ -76,12 +78,81 @@ namespace AtlasPlot.Designer.SelfTest
             public string AskProject() { return null; }
             public AtlasPlot.Icons.IconSource ShellIcon(string path, bool folder) { return null; }
             public string AskFile(string title, string filter) { return null; }
-            public string ClipboardText { get; set; }
+            // the clipboard of the system: when Busy, another program holds it, and it keeps what it had
+            public bool Busy;
+            public int Writes;
+            public string Clipboard;
+            public string ClipboardText { get { return Clipboard; } set { Writes++; if (!Busy) Clipboard = value; } }
             public string AskZip(string title) { return null; }
             public bool? AskSaveChanges(string file) { return false; }
             public void SetTitle(string title) { }
             public void Exit() { }
             public bool RunDocumentCommand(DocumentCommand command, int count) { Commands.Add(command + " " + count); return Takes; }
+        }
+
+        // the clipboard held by another program: a cut deletes nothing, a copy and a cut say why, the designer's copy before
+        // (on the clipboard of the system and its own) is what Ctrl+V pastes
+        private void BusyClipboard(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            var window = new HostWindow { Takes = false };
+            Figure figure;
+            DesignerView view = Hosted(window, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            s.Selected = s.Doc.Find("ok");
+            Press(view, 'C', KeyModifiers.Control);
+            string before = window.Clipboard;
+            Check(DesignSession.IsCopied(before) && s.Clipboard == before, "ok copied: on the clipboard of the system and the designer's");
+
+            window.Busy = true;
+            int undos = s.UndoNames.Count;
+            s.Selected = s.Doc.Find("cancel");
+            Press(view, 'X', KeyModifiers.Control);
+            string said = view.StatusText ?? "";
+            Check(s.Doc.Find("cancel") != null && s.UndoNames.Count == undos, "Ctrl+X with the clipboard held: cancel not deleted, no step to undo (" + (s.Doc.Find("cancel") != null ? "there" : "DELETED") + ", " + (s.UndoNames.Count - undos) + " more)");
+            Check(said.IndexOf("in use by another program", StringComparison.OrdinalIgnoreCase) >= 0, "and the status bar says the clipboard is in use: " + said);
+            Check(s.Clipboard == before, "the designer's copy is still ok, not cancel");
+
+            Press(view, 'C', KeyModifiers.Control);
+            said = view.StatusText ?? "";
+            Check(said.IndexOf("in use by another program", StringComparison.OrdinalIgnoreCase) >= 0 && s.Clipboard == before && s.UndoNames.Count == undos,
+                "Ctrl+C with the clipboard held: said (" + said + "), the copy before kept, no step to undo");
+
+            window.Busy = false;
+            s.Selected = s.Doc.Root;
+            int count = s.Doc.Nodes.Count();
+            Press(view, 'V', KeyModifiers.Control);
+            List<string> pasted = s.Doc.Nodes.Select(n => n.Field).Where(f => f.StartsWith("ok", StringComparison.Ordinal) && f != "ok").ToList();
+            Check(s.Doc.Nodes.Count() == count + 1 && pasted.Count == 1 && !s.Doc.Nodes.Any(n => n.Field.StartsWith("cancel", StringComparison.Ordinal) && n.Field != "cancel"),
+                "Ctrl+V pastes the copy before (ok), not cancel: " + string.Join(", ", pasted));
+
+            // the other copies: Copy Path, Copy Relative Path and the copy of the inspector say so too
+            window.Busy = true;
+            int writes = window.Writes;
+            var copyPath = view.TabMenu(0).FirstOrDefault(m => m.Header == "Copy Path");
+            if (copyPath != null) copyPath.OnClick();
+            said = view.StatusText ?? "";
+            Check(copyPath != null && window.Writes == writes + 1 && said.IndexOf("in use by another program", StringComparison.OrdinalIgnoreCase) >= 0, "Copy Path with the clipboard held: said (" + said + ")");
+        }
+
+        // the usual case: cut in a view, pasted in another (in VS Code, two tabs, two processes: only the clipboard of the
+        // system goes from one to the other)
+        private void CutIntoAnotherView(string folder)
+        {
+            string first = CodeTests.ProjectFiles(Path.Combine(folder, "a")), second = CodeTests.ProjectFiles(Path.Combine(folder, "b"));
+            var window = new HostWindow { Takes = false };
+            Figure f1, f2;
+            DesignerView a = Hosted(window, Path.Combine(folder, "a"), out f1), b = Hosted(window, Path.Combine(folder, "b"), out f2);
+            Check(a.Open(first) && b.Open(second), "two views open, in two designers");
+            b.Session.Selected = b.Session.Doc.Find("cancel");
+            b.Session.Delete(b.Session.Selection);   // a place free for the control cut in the other
+            a.Session.Selected = a.Session.Doc.Find("cancel");
+            Press(a, 'X', KeyModifiers.Control);
+            Check(a.Session.Doc.Find("cancel") == null && DesignSession.IsCopied(window.Clipboard), "Ctrl+X in the first: cancel gone, on the clipboard (" + a.StatusText + ")");
+            b.Session.Selected = b.Session.Doc.Root;
+            Press(b, 'V', KeyModifiers.Control);
+            Check(b.Session.Doc.Find("cancel") != null, "Ctrl+V in the second: cancel there (" + b.StatusText + ")");
         }
 
         // a designer view in a figure of its own, as another program shows it, laid out at the size of a window
