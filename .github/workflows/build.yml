@@ -145,9 +145,9 @@ jobs:
         shell: pwsh
         working-directory: src/AtlasPlot.VSCode
         run: |
-          # the designer built again with no symbols: its assemblies keep no path of this machine (the .pdb's)
+          # the designer built again (Rebuild: what the solution built has symbols) with none: its assemblies keep no path of this machine
           if (Test-Path server) { Remove-Item -Recurse -Force server }
-          msbuild ..\AtlasPlot.Designer\AtlasPlot.Designer.csproj /p:Configuration=Release /p:DebugType=None /p:DebugSymbols=false "/p:OutDir=$PWD\server\" /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\refasm\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\build"
+          msbuild ..\AtlasPlot.Designer\AtlasPlot.Designer.csproj /t:Rebuild /p:Configuration=Release /p:DebugType=None /p:DebugSymbols=false "/p:OutDir=$PWD\server\" /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\refasm\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\build"
           if ($LASTEXITCODE -ne 0) { throw "the designer for the .vsix did not build" }
           foreach ($d in @("x86", "arm64")) { if (Test-Path "server\$d") { Remove-Item -Recurse -Force "server\$d" } }
           Get-ChildItem server -Recurse -Include *.pdb, *.xml | Remove-Item -Force
