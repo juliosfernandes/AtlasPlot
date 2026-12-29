@@ -573,7 +573,7 @@ figure.Add(new TextBlock(saved) { FontSize = 11 }, new FigureRect(0.03, 0.55, 0.
 
 ## An editable grid
 
-DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. Its ItemsSource here is a list of objects of the application: each column shows its Binding, and an edited cell is written to the object, converted to the type of its property (a text that is no number is refused, the cell showing the object's value again). CellEditEnding can check a text first or refuse it; CellEditEnded tells it changed (here the total below follows). Columns with IsReadOnly are not edited. The Steps of the second run are being edited.
+DataGrid is a ListBox whose cells can be edited, each column as its type edits: a text (DataGridColumn, DataGridTextColumn) in a field over the cell; a check box (DataGridCheckBoxColumn) with one click or Space; a list (DataGridComboBoxColumn) from its options, here the values of the enum it is bound to; a number (DataGridNumericColumn) as a NumericUpDown edits it, within its Minimum and Maximum, rounded to its DecimalPlaces, ↑ and ↓ a step; a date (DataGridDateColumn) in the calendar of a CalendarDatePicker. A double click on a cell (or Enter on a row) starts the edit; Enter, Tab or a click elsewhere keeps it, Escape does not. Its ItemsSource here is a list of objects of the application: each column shows its Binding, and an edit is written to the object (a value refused shows the object's value again). Each type sorts and is found by its value, and Ctrl+C copies the rows selected. CellEditEnding can check a text first or refuse it; CellEditEnded tells it changed (here the total below follows). Columns with IsReadOnly are not edited. The start of the second run is being chosen.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-data-grid-recipe.png" alt="An editable grid">
 
@@ -582,20 +582,25 @@ DataGrid is a ListBox whose cells can be edited: a double click on a cell (or En
 ```cs
 var runs = new List<SampleRun>
 {
-    new SampleRun("coarse", 400, 0.08), new SampleRun("medium", 1200, 0.02),
-    new SampleRun("fine", 3200, 0.004), new SampleRun("finest", 9000, 0.001),
+    new SampleRun("coarse", 400, 0.08) { Done = true, Method = SampleMethod.Euler, Started = new DateTime(2026, 3, 2) },
+    new SampleRun("medium", 1200, 0.02) { Done = true, Method = SampleMethod.RungeKutta, Started = new DateTime(2026, 3, 9) },
+    new SampleRun("fine", 3200, 0.004) { Method = SampleMethod.Adaptive, Started = new DateTime(2026, 3, 16) },
+    new SampleRun("finest", 9000, 0.001) { Method = SampleMethod.Adaptive, Started = new DateTime(2026, 3, 23) },
 };
 var grid = new DataGrid(
-    new DataGridColumn("Run", 150) { Binding = new Binding("Name"), IsReadOnly = true },
-    new DataGridColumn("Steps", 110, alignRight: true) { Binding = new Binding("Steps") },
-    new DataGridColumn("Error", 110, alignRight: true) { Binding = new Binding("Error") });
+    new DataGridTextColumn("Run", 110) { Binding = new Binding("Name"), IsReadOnly = true },
+    new DataGridCheckBoxColumn("Done", 60) { Binding = new Binding("Done") },
+    new DataGridComboBoxColumn("Method", 120) { Binding = new Binding("Method") },
+    new DataGridNumericColumn("Steps", 90) { Binding = new Binding("Steps"), Minimum = 0, Maximum = 100000, Increment = 100, DecimalPlaces = 0 },
+    new DataGridNumericColumn("Error", 80) { Binding = new Binding("Error"), Minimum = 0, DecimalPlaces = 3 },
+    new DataGridDateColumn("Started", 0) { Binding = new Binding("Started") });
 grid.ItemsSource = runs;
 var total = new TextBlock("Total: " + runs.Sum(r => r.Steps) + " steps");
 grid.CellEditEnded += (s, e) => total.Text = "Total: " + runs.Sum(r => r.Steps) + " steps";   // the objects have the new values
 figure.Add(grid, new FigureRect(0.02, 0.02, 0.96, 0.8));
 figure.Add(total, new FigureRect(0.02, 0.86, 0.96, 0.08));
 Simulate.Move(figure.Input, new Pixel(1, 1));
-grid.BeginEdit(grid.Items[1], 1);
+grid.BeginEdit(grid.Items[1], 5);   // the calendar of the date
 ```
 
 ---
