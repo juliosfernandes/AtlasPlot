@@ -215,6 +215,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The properties of the control selected.</summary>
         public PropertyGrid Inspector { get { return inspector; } }
 
+        // the buttons over the tree of the project: new view, new folder, refresh (for the self-test)
+        internal Button[] ProjectButtons { get { return new[] { newViewButton, newFolderButton, refreshButton }; } }
+
         // the box of the name of the control selected, above the inspector (for the self-test)
         internal TextBox NameBox { get { return nameBox; } }
 

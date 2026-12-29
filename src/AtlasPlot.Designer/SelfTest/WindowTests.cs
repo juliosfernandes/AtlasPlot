@@ -24,7 +24,7 @@ namespace AtlasPlot.Designer.SelfTest
     /// view they made: clicks on the page select, the inspector follows, a double click adds a handler, a drop adds a
     /// control; a picture of the window is saved.
     /// </summary>
-    internal static class WindowTests
+    internal static partial class WindowTests
     {
         private static readonly List<string> Lines = new List<string>();
         private static int failed;
@@ -148,6 +148,8 @@ namespace AtlasPlot.Designer.SelfTest
                 failed += code.Failed;
                 Window(Path.Combine(root, "project", "Views", "MainView.Designer.cs"), screenshot);
                 OpenThroughTheWindow(Path.Combine(root, "open-view"));
+                AllButtons(Path.Combine(root, "buttons"), false);
+                AllButtons(Path.Combine(root, "buttons-single"), true);
                 var embedding = new EmbeddingTests { Echo = code.Echo };
                 embedding.Run(Path.Combine(root, "embedding"));
                 Lines.AddRange(embedding.Lines);
