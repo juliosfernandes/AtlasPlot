@@ -141,6 +141,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, Center(age.LastRect));
             age.SelectAll();
             foreach (char c in "200") input.Process(new TextInput(c.ToString()));
+            figure.Layout(640, 480);   // the message of the age took room: the fields below moved
             Simulate.Click(input, Center(postal.LastRect));
             foreach (char c in "1234-56") input.Process(new TextInput(c.ToString()));
             Simulate.Click(input, Center(name.LastRect));   // the postal code was left: its pattern is checked
