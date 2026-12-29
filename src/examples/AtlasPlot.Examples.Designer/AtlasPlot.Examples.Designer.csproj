@@ -85,6 +85,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="RunsModel.cs" />
     <Compile Include="Views\MainView.Designer.cs">
       <DependentUpon>MainView.cs</DependentUpon>
     </Compile>
@@ -93,6 +94,10 @@
       <DependentUpon>SettingsView.cs</DependentUpon>
     </Compile>
     <Compile Include="Views\SettingsView.cs" />
+    <Compile Include="Views\StageThreeView.Designer.cs">
+      <DependentUpon>StageThreeView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Views\StageThreeView.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
