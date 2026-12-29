@@ -5,7 +5,7 @@ using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(19, "3d-axes", "3D: Axes, ticks and grids", "MATLAB and matplotlib styles, tick direction and length, minor ticks, major and minor grids, box, limits, equal scale, and hidden axes.")]
+    [CookbookCategory(35, "3d-axes", "3D: Axes, ticks and grids", "MATLAB and matplotlib styles, tick direction and length, minor ticks, major and minor grids, box, limits, equal scale, and hidden axes.", Section = "3D plots")]
     public static class AxesRecipes
     {
         [Recipe("MATLAB style", "ApplyStyle(Matlab): outward ticks, a box on the back planes, a light gray grid, no panes.")]
@@ -154,33 +154,26 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(20, "3d-camera", "3D: Camera and views", "Preset views, octants, orthographic (default) or perspective projection, fill the window or a cubic box.")]
+    [CookbookCategory(36, "3d-camera", "3D: Camera and lighting", "Preset views and angles, orthographic (default) or perspective projection, fill the window or a cubic box. One directional light (plot.Lighting) attached to the camera or fixed in the scene, per-surface ambient light, and unlit surfaces.", Section = "3D plots")]
     public static class CameraRecipes
     {
-        [Recipe("Top view (XY)", "SetView(ViewPreset.XY): looking along -Z.")]
-        public static void TopView(Figure figure)
+        [Recipe("Views from any side", "SetView looks along an axis: ViewPreset.XY from above, XZ and YZ from the sides. Camera.Azimuth and Elevation, in degrees, look from anywhere; a negative elevation looks from below.")]
+        public static void Views(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
-            plot.Add.Colorbar(surface);
-            plot.SetView(ViewPreset.XY);
-        }
-
-        [Recipe("Side view (XZ)", "SetView(ViewPreset.XZ): the surface profile.")]
-        public static void SideView(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
-            plot.SetView(ViewPreset.XZ);
-        }
-
-        [Recipe("Octant (azimuth and elevation)", "Camera.Azimuth/Elevation in degrees; a negative elevation looks from below.")]
-        public static void FromBelow(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
-            plot.Camera.Azimuth = 135;
-            plot.Camera.Elevation = -25;
+            GridSpec grid = figure.Grid(2, 2);
+            string[] titles = { "XY: from above", "XZ: a side", "YZ: the other side", "Elevation -25: from below" };
+            var plots = new Plot[4];
+            for (int k = 0; k < 4; k++)
+            {
+                plots[k] = figure.AddAxes3D(grid[k / 2, k % 2]).Plot;
+                plots[k].Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
+                plots[k].Title(titles[k]);
+            }
+            plots[0].SetView(ViewPreset.XY);
+            plots[1].SetView(ViewPreset.XZ);
+            plots[2].SetView(ViewPreset.YZ);
+            plots[3].Camera.Azimuth = 135;
+            plots[3].Camera.Elevation = -25;
         }
 
         [Recipe("Perspective", "Camera.Orthographic = false (FieldOfView in degrees).")]

@@ -207,7 +207,7 @@ var picker = figure.Add(new ColorPicker("Color", Color.FromHex("#16a34a")), new 
 Action apply = () => picked.Icon = icon.WithColor(front, picker.Color).WithColor(back, picker.Color.Darken(0.25));
 picker.ColorChanged += (sender, e) => apply();
 apply();
-foreach (Button button in figure.Elements.OfType<Button>().Where(b => !(b is ColorPicker)))
+foreach (Button button in figure.Elements.OfType<Button>())
     button.Click += (sender, e) => figure.Title = ((Button)sender).Content + ": " + ((SvgIcon)((Button)sender).Icon).Svg.Length + " characters of SVG";
 ```
 
@@ -440,4 +440,4 @@ Simulate.Move(input, new Pixel(save.HorizontalCenter, save.VerticalCenter));
 
 ---
 
-← [Shapes](shapes.md) · [Cookbook index](README.md) · [Ribbon](ribbon.md) →
+← [Controls for a plot](plot-controls.md) · [Cookbook index](README.md) · [Themes and controls of your own](own-controls.md) →

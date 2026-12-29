@@ -17,7 +17,7 @@ using LinePattern = ScottPlot.LinePattern;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(26, "3d-interaction", "3D: Mouse and keyboard", "The figure's mouse bindings are only a starting list: remap buttons, lock rotation, or write your own gestures for a 3D axes (Axes3DResponse), such as dragging data. Each recipe sets up the figure's UserInputProcessor.")]
+    [CookbookPart(81, "3d-interaction", "interaction")]
     public static class MouseAndKeyboard
     {
         [Recipe("Rotate with the left button", "Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.")]
@@ -31,27 +31,6 @@ namespace AtlasPlot.Cookbook.Pages
             input.Bindings.Unbind(FigureIntent.Rotate);                                  // the right drag no longer rotates
             input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // before the zoom rectangle
             Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
-        }
-
-        [Recipe("Click to select", "The left click selects in 3D as in 2D (Ctrl adds, Escape clears) the items of plottables with IsSelectionEnabled (off by default, so surfaces shown for their shape do not light up when clicked); the point under the mouse is highlighted.")]
-        public static void ClickToSelect(Figure figure)
-        {
-            Axes3D axes = figure.AddAxes3D();
-            var rand = new Random(3);
-            Scatter3D cloud = null;
-            for (int k = 0; k < 3; k++)
-            {
-                double[] xs = new double[40], ys = new double[40], zs = new double[40];
-                for (int i = 0; i < 40; i++) { xs[i] = 2 * k + rand.NextDouble(); ys[i] = rand.NextDouble() * 3; zs[i] = rand.NextDouble() * 2; }
-                cloud = axes.Plot.Add.ScatterPoints(xs, ys, zs);
-                cloud.MarkerSize = 9;
-                cloud.LegendText = "group " + (k + 1);
-                cloud.IsSelectionEnabled = true;   // a click selects its points
-            }
-            axes.Plot.Legend.IsVisible = true;
-
-            var input = figure.Input;
-            Simulate.Click(input, axes.GetPixel(new Coordinates3D(cloud.Xs[0], cloud.Ys[0], cloud.Zs[0])));
         }
 
         [Recipe("Lock the rotation", "For a map seen from above, unbind Rotate and bind Pan to the left drag: pan and zoom still work, and the view never tilts.")]

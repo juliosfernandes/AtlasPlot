@@ -8,25 +8,24 @@ Recipes on this page:
 
 - [Menus in another language](#interaction-translation)
 - [Zoom rectangle](#interaction-zoom-rectangle)
-- [Zoomed to the rectangle](#interaction-zoomed-in)
-- [Reset rectangle](#interaction-reset-rectangle)
-- [Selection rectangle](#interaction-selection-rectangle)
 - [Zoom to a rectangle in 3D](#interaction-zoom-rectangle3-d)
 - [Cancel an action](#interaction-cancel-action)
 - [Replace what an intent does](#interaction-replace-default-action)
 - [React after an action](#interaction-after-action)
-- [A button in the figure](#interaction-button-in-figure)
 - [A new intent: a button in the axes](#interaction-new-intent)
 - [An intent that cancels others](#interaction-lock-view)
 - [The gestures and their intents](#interaction-list-bindings)
-- [Zoom, pan and select buttons, for a phone](#interaction-phone-toolbar)
 - [Change which gesture does what](#interaction-rebind)
 - [A drag intent of your own](#interaction-measure-intent)
-- [Zoom one axis with the wheel](#interaction-zoom-one-axis)
-- [Pan one axis](#interaction-pan-one-axis)
-- [Autoscale one axis](#interaction-auto-scale-one-axis)
+- [Zoom, pan and autoscale one axis](#interaction-zoom-one-axis)
 - [Zoom in one direction](#interaction-zoom-one-direction)
 - [Turn gestures off in one axes](#interaction-disable-gestures)
+- [Rotate with the left button](#3d-interaction-left-button-rotates)
+- [Lock the rotation](#3d-interaction-lock-rotation)
+- [Probe the surface from the XY plane](#3d-interaction-xyprobe)
+- [Your own response: click to mark a point](#3d-interaction-click-to-mark)
+- [Drag a vertex up and down](#3d-interaction-vertex-z)
+- [Move objects](#3d-interaction-move-objects)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -58,7 +57,7 @@ Localization.Culture = null;   // here only: the other recipes are in the langua
 
 ## Zoom rectangle
 
-Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.
+Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it. The same drag from right to left draws it red, and releasing resets the view (autoscale).
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-rectangle.png" alt="Zoom rectangle">
 
@@ -71,65 +70,6 @@ axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var input = figure.Input;
 input.Process(new LeftMouseDown(new Pixel(220, 120)));
 input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
-```
-
-<a id="interaction-zoomed-in"></a>
-
-## Zoomed to the rectangle
-
-Releasing the button ends the gesture: the rectangle disappears and the axes shows what was inside it.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoomed-in.png" alt="Zoomed to the rectangle">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoomed-in.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomedIn`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-
-var input = figure.Input;
-input.Process(new LeftMouseDown(new Pixel(220, 120)));
-input.Process(new MouseMove(new Pixel(430, 330)));
-input.Process(new LeftMouseUp(new Pixel(430, 330)));
-```
-
-<a id="interaction-reset-rectangle"></a>
-
-## Reset rectangle
-
-The same drag from right to left draws a red rectangle; releasing it resets the view (autoscale).
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-reset-rectangle.png" alt="Reset rectangle">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-reset-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ResetRectangle`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-
-var input = figure.Input;
-input.Process(new LeftMouseDown(new Pixel(430, 330)));
-input.Process(new MouseMove(new Pixel(220, 120)));
-```
-
-<a id="interaction-selection-rectangle"></a>
-
-## Selection rectangle
-
-With Ctrl held the rectangle selects what is inside it (left to right, blue) or deselects it (right to left, gray), in axes whose items support it.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-selection-rectangle.png" alt="Selection rectangle">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-selection-rectangle.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.SelectionRectangle`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
-
-var input = figure.Input;
-input.Process(new KeyDown(Key.Control));
-input.Process(new LeftMouseDown(new Pixel(250, 150)));
-input.Process(new MouseMove(new Pixel(420, 320)));
 ```
 
 <a id="interaction-zoom-rectangle3-d"></a>
@@ -228,33 +168,6 @@ input.Process(new MouseMove(new Pixel(400, 300)));
 input.Process(new LeftMouseUp(new Pixel(400, 300)));
 ```
 
-<a id="interaction-button-in-figure"></a>
-
-## A button in the figure
-
-Everything in a figure is a FigureElement: axes, overlays and widgets. A Button is placed like an axes, drawn over it, and gets the clicks over it before any gesture.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-button-in-figure.png" alt="A button in the figure">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-button-in-figure.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ButtonInFigure`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-axes.Plot.Axes.SetLimits(40, 90, 0, 4);   // zoomed in
-
-var reset = figure.Add(new Button("Reset view"), new FigureRect(0.8, 0.02, 0.17, 0.07));
-reset.Click += (sender, e) =>
-{
-    axes.AutoScale();
-    axes.Plot.Title("the button reset the view");
-};
-
-var input = figure.Input;
-input.Process(new LeftMouseDown(new Pixel(570, 33)));   // on the button
-input.Process(new LeftMouseUp(new Pixel(570, 33)));
-```
-
 <a id="interaction-new-intent"></a>
 
 ## A new intent: a button in the axes
@@ -341,27 +254,6 @@ var input = figure.Input;
 axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
 ```
 
-<a id="interaction-phone-toolbar"></a>
-
-## Zoom, pan and select buttons, for a phone
-
-An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-phone-toolbar.png" alt="Zoom, pan and select buttons, for a phone">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-phone-toolbar.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PhoneToolbar`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
-points.SelectionChanged += (s, e) => axes.Plot.Title(points.SelectedIndices.Count + " points selected");
-AxesToolbar toolbar = AxesToolbar.AddTo(axes);
-toolbar.ButtonSize = 44;
-
-toolbar.Press(AxesToolbarButtons.Select);   // as a tap on the first button
-Simulate.Drag(figure.Input, axes.GetPixel(-1.2, 1.5), axes.GetPixel(0.8, -0.5));   // a drag across the cloud
-```
-
 <a id="interaction-rebind"></a>
 
 ## Change which gesture does what
@@ -415,11 +307,11 @@ Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
 
 <a id="interaction-zoom-one-axis"></a>
 
-## Zoom one axis with the wheel
+## Zoom, pan and autoscale one axis
 
-The wheel over the data area zooms both axes around the mouse; over an axis (its tick labels or its label) it zooms that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches over the left axis: only Y zoomed in.
+Over an axis (its tick labels or its label) a gesture changes that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right: the wheel zooms it, a middle drag pans it and a middle click fits it to the data. In the data area they change them all. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches of the wheel over the left axis, then a middle drag along the bottom one.
 
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-axis.png" alt="Zoom one axis with the wheel">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-axis.png" alt="Zoom, pan and autoscale one axis">
 
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-zoom-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.ZoomOneAxis`</sub>
 
@@ -433,53 +325,11 @@ Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
 for (int i = 0; i < 3; i++) input.Process(new MouseWheelUp(overLeftAxis));
 axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
-```
 
-<a id="interaction-pan-one-axis"></a>
-
-## Pan one axis
-
-A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down and to the right from the left axis: only Y moved.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-pan-one-axis.png" alt="Pan one axis">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-pan-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.PanOneAxis`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-axes.Plot.Axes.Left.Label.Text = "amplitude";
-
-var input = figure.Input;
-Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-Pixel from = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
-input.Process(new MiddleMouseDown(from));
-// down and to the right: only Y follows, the axis's own direction
-for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X + 15 * k, from.Y + 12 * k)));
-input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
-```
-
-<a id="interaction-auto-scale-one-axis"></a>
-
-## Autoscale one axis
-
-A middle click (or the A key) over an axis, on its tick labels or its label, fits that axis only to the data; anywhere else it fits them all. Here both axes were zoomed in, then a middle click on the left axis: Y shows all the data again, X stays zoomed.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-auto-scale-one-axis.png" alt="Autoscale one axis">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/interaction-auto-scale-one-axis.png) · source: [`Interaction.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Interaction.cs) → `Interaction.AutoScaleOneAxis`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-axes.Plot.Axes.Left.Label.Text = "amplitude";
-axes.Plot.Axes.SetLimits(60, 110, 0.5, 2);
-
-var input = figure.Input;
-Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
-input.Process(new MiddleMouseDown(overLeftAxis));
-input.Process(new MiddleMouseUp(overLeftAxis));
+var overBottomAxis = new Pixel(axes.LastRect.Left + axes.LastRect.Width / 2, axes.LastRect.Bottom - 12);
+input.Process(new MiddleMouseDown(overBottomAxis));
+for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(overBottomAxis.X + 10 * k, overBottomAxis.Y - 10 * k)));   // only X follows
+input.Process(new MiddleMouseUp(new Pixel(overBottomAxis.X + 100, overBottomAxis.Y - 100)));
 ```
 
 <a id="interaction-zoom-one-direction"></a>
@@ -535,6 +385,140 @@ foreach (Axes2D a in new[] { free, locked })
 }
 ```
 
+<a id="3d-interaction-left-button-rotates"></a>
+
+## Rotate with the left button
+
+Bind Rotate to the left drag, first among the left drag's bindings (it takes the drag before the zoom rectangle), and unbind it from the right drag.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-left-button-rotates.png" alt="Rotate with the left button">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-left-button-rotates.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LeftButtonRotates`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 49, 49);
+surface.ShowEdges = true;
+
+var input = figure.Input;
+input.Bindings.Unbind(FigureIntent.Rotate);                                  // the right drag no longer rotates
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // before the zoom rectangle
+Simulate.Drag(input, new Pixel(260, 240), new Pixel(380, 240));
+```
+
+<a id="3d-interaction-lock-rotation"></a>
+
+## Lock the rotation
+
+For a map seen from above, unbind Rotate and bind Pan to the left drag: pan and zoom still work, and the view never tilts.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-lock-rotation.png" alt="Lock the rotation">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-lock-rotation.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.LockRotation`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 80, 80);
+surface.IsLit = false;
+axes.Plot.Add.Colorbar(surface, "z");
+axes.SetView(ViewPreset.XY);
+
+var input = figure.Input;
+input.Bindings.Unbind(FigureIntent.Rotate);
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Pan);
+```
+
+<a id="3d-interaction-xyprobe"></a>
+
+## Probe the surface from the XY plane
+
+Over the XY panel, a cross follows the mouse on that plane, a dashed line rises to the surface and the cross is projected onto the surface as two profiles. Over the surface, the same lines start from the point under the cursor (projected down to the plane) and a box shows its coordinates. Elsewhere, nothing is drawn.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-xyprobe.png" alt="Probe the surface from the XY plane">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-xyprobe.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.XYProbe`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+Func<double, double, double> f = SampleData.Peaks;
+var surface = axes.Plot.Add.Function(f, -3, 3, -3, 3, 49, 49);
+surface.Opacity = 0.75f;                          // the vertical line and the cross show through the surface
+
+var probe = new XYProbe(axes, surface, f);        // adds its (hidden) lines and label to the plot
+axes.Plot.Axes.SetLimits(-3, 3, -3, 3, -8, 9);    // after adding everything: fixed limits, never rescaled
+probe.MoveTo(axes.Plot, 0.6, -1.2, true);         // initial position (for this figure); the mouse moves it
+
+var input = figure.Input;
+input.Responses.Insert(0, probe);
+```
+
+<a id="3d-interaction-click-to-mark"></a>
+
+## Your own response: click to mark a point
+
+An Axes3DResponse is one class with Execute, in the axes' viewport pixels: here a left click on the surface adds a marker and its coordinates at the nearest node.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-mark.png" alt="Your own response: click to mark a point">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-click-to-mark.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.ClickToMark`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 31, 31);
+axes.Plot.Add.Annotation("Left-click the surface to mark points", Alignment.UpperLeft);
+
+var input = figure.Input;
+input.Responses.Insert(0, new ClickToMarkPoint(axes, surface));
+Simulate.Click(input, axes.GetPixel(new Coordinates3D(0, 1.6, SampleData.Peaks(0, 1.6))));
+```
+
+<a id="3d-interaction-vertex-z"></a>
+
+## Drag a vertex up and down
+
+Press on a node with the left button and drag: its z follows the mouse, so the vertex stays under the cursor (along the screen direction of the Z axis). The right button still rotates.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-vertex-z.png" alt="Drag a vertex up and down">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-vertex-z.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.VertexZ`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+var surface = axes.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 21, 21);
+surface.ShowMarkers(MarkerShape.FilledCircle, 5);    // show the nodes you can grab
+surface.ColormapRange = new CoordinateRange(-8, 8);  // colors do not shift while editing
+axes.Plot.Axes.SetLimitsZ(-10, 10);                  // fixed limits: the view does not rescale mid-drag
+axes.Plot.Add.Colorbar(surface, "z");
+
+var input = figure.Input;
+input.Responses.Insert(0, new DragVertexZ(axes, surface));
+```
+
+<a id="3d-interaction-move-objects"></a>
+
+## Move objects
+
+Press on the cube, the pyramid or the sphere with the left button and drag it across the floor: the point you grabbed stays under the cursor. Hold Shift to lift or lower it instead.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-move-objects.png" alt="Move objects">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-interaction-move-objects.png) · source: [`MouseAndKeyboard.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/MouseAndKeyboard.cs) → `MouseAndKeyboard.MoveObjects`</sub>
+
+```cs
+Axes3D axes = figure.AddAxes3D();
+Plot plot = axes.Plot;
+var cube = Shapes3D.Box(plot, new Coordinates3D(-2.2, -1.5, 0), new Coordinates3D(-0.8, -0.1, 1.4), new Color(31, 119, 180));
+var pyramid = Shapes3D.Pyramid(plot, new Coordinates3D(1.6, -1.2, 0), 1.6, 1.8, new Color(255, 127, 14));
+var sphere = plot.Add.Sphere(new Coordinates3D(0.2, 1.8, 0.9), 0.9, 32, 20);
+sphere.SolidColor = new Color(44, 160, 44);
+sphere.ShowEdges = false;
+plot.Axes.SetLimits(-4, 4, -4, 4, 0, 3);
+plot.Axes.EqualScale = true;                       // a cube looks like a cube
+
+var input = figure.Input;
+input.Responses.Insert(0, new DragObjects(axes, cube, pyramid, new[] { sphere }));
+```
+
 ---
 
-← [Polar axes](polar.md) · [Cookbook index](README.md) · [Selection and highlight](selection.md) →
+← [Ribbon](ribbon.md) · [Cookbook index](README.md) · [Selection, dragging and hit tests](selection.md) →

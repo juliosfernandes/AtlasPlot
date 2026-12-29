@@ -50,7 +50,7 @@ Where each axes goes in its figure is its `Placement`:
   of 2D axes, like matplotlib's `sharex`; `axes3d.ShareView(other)` shares the view direction of 3D axes. Moving
   one moves all.
 
-Recipes: [Layout](cookbook/layout.md).
+Recipes: [Layout](cookbook/layout.md), [Panels and docking](cookbook/panels.md).
 
 | matplotlib | AtlasPlot |
 |---|---|

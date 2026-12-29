@@ -9,7 +9,7 @@ using Colormap = ScottPlot.Colormap;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(22, "3d-text", "3D: Text", "A title, annotations in screen coordinates, labels pinned to 3D points, and text lying on planes.")]
+    [CookbookCategory(38, "3d-text", "3D: Text, legend and colorbar", "A title, annotations in screen coordinates, labels pinned to 3D points, and text lying on planes. A legend of the plottables that have a LegendText, and a MATLAB-style colorbar for any IHasColorAxis.", Section = "3D plots")]
     public static class TextRecipes
     {
         [Recipe("Title and corner annotations", "plot.Title and plot.Add.Annotation: positioned in pixels, aligned to a corner or an edge.")]
@@ -57,7 +57,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(23, "3d-legend-colorbar", "3D: Legend and colorbar", "A legend of the plottables that have a LegendText; a MATLAB-style colorbar for any IHasColorAxis.")]
+    [CookbookPart(39, "3d-legend-colorbar", "3d-text")]
     public static class LegendAndColorbar
     {
         [Recipe("Legend", "Legend.IsVisible and Legend.Alignment; the entries come from LegendText.")]
@@ -97,10 +97,10 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(25, "3d-custom", "3D: Custom plottables", "How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.")]
+    [CookbookCategory(42, "3d-custom", "3D: Custom plottables and games", "How to create a new plottable by deriving from Plottable3DBase (the full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs), and a small game made of plottables: a response for the mouse and touch, and a frame update for what moves between frames.", Section = "3D plots")]
     public static class CustomPlottables
     {
-        [Recipe("Quiver3D: magnetic field of a wire", "A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.")]
+        [Recipe("Quiver3D: magnetic field of a wire", "A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable. Its arrows are as long as the vectors, in data units; SizeMode = ArrowSizeMode.Pixels gives them a length on screen instead, the same at any zoom.")]
         public static void WireField(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
@@ -134,67 +134,6 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Camera.Elevation = 40;
         }
 
-        /// <summary>
-        /// Magnetic field of a long straight wire along z carrying <paramref name="current"/>, on the plane z = 0 (in units
-        /// where μ₀ = 1): B = I / (2π r²) (−y, x), |B| = I / (2π r). Points closer than <paramref name="minRadius"/> to the
-        /// wire are left out: the field is singular at r = 0.
-        /// </summary>
-        private static Quiver3D WireField(Plot plot, double current, double minRadius)
-        {
-            var origins = new List<Coordinates3D>();
-            var vectors = new List<Coordinates3D>();
-            for (double x = -2; x <= 2.001; x += 0.25)
-                for (double y = -2; y <= 2.001; y += 0.25)
-                {
-                    double r2 = x * x + y * y;
-                    if (r2 < minRadius * minRadius) continue;   // no arrows inside the minimum radius
-                    double k = current / (2 * Math.PI * r2);
-                    origins.Add(new Coordinates3D(x, y, 0));
-                    vectors.Add(new Coordinates3D(-k * y, k * x, 0));
-                }
-            var quiver = plot.Add.Plottable(new Quiver3D(origins.ToArray(), vectors.ToArray()));
-            quiver.LegendText = "B";
-            quiver.IsHighlightEnabled = true;
-
-            // the excluded core, and the wire
-            var circle = new List<double[]>();
-            for (int k = 0; k <= 72; k++) { double a = 2 * Math.PI * k / 72; circle.Add(new[] { minRadius * Math.Cos(a), minRadius * Math.Sin(a) }); }
-            var core = plot.Add.ScatterLine(circle.ConvertAll(p => p[0]).ToArray(), circle.ConvertAll(p => p[1]).ToArray(), new double[circle.Count], new Color(200, 40, 40));
-            core.LineWidth = 1.5f;
-            core.LegendText = "min r = " + minRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            var wire = plot.Add.ScatterLine(new[] { 0.0, 0.0 }, new[] { 0.0, 0.0 }, new[] { -0.6, 0.6 }, Colors.Red);
-            wire.LineWidth = 4;
-            wire.LegendText = "Wire (I = " + current.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ")";
-
-            plot.Add.Colorbar(quiver, "|B|");
-            plot.Axes.ApplyStyle(AxesStyle.Matlab);
-            plot.Axes.EqualScale = true;
-            plot.Axes.SetLimitsZ(-0.6, 0.6);
-            plot.Legend.IsVisible = true;
-            plot.Legend.Alignment = Alignment.UpperLeft;
-            plot.Camera.Azimuth = -30;
-            plot.Camera.Elevation = 60;
-            return quiver;
-        }
-
-        [Recipe("Field of a wire: arrows in pixels", "Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |B| = I/(2πr). No arrows inside the minimum radius.")]
-        public static void FieldPixels(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-            quiver.SizeMode = ArrowSizeMode.Pixels;
-            quiver.ArrowLengthPx = 18;
-        }
-
-        [Recipe("Field of a wire: arrows in model units", "Quiver3D with SizeMode = Data: length = |B| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.")]
-        public static void FieldData(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-            quiver.SizeMode = ArrowSizeMode.Data;
-            quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |B|max × 0.6 ≈ 0.32 units
-        }
-
         [Recipe("5D bubbles: x, y, z, color and size", "Bubble3D (a user plottable): one lit sphere per sample; color shows one value and volume another. Radii are a fraction of the box, so spheres stay round on axes with different units.")]
         public static void Bubbles(Figure figure)
         {
@@ -225,19 +164,9 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Camera.Azimuth = -40;
             plot.Camera.Elevation = 25;
         }
-
-        [Recipe("Field of a wire: pixels proportional to |B|", "Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the strongest arrow is 28 px and the others |B|/|B|max of that, at any zoom.")]
-        public static void FieldPixelsByMagnitude(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-            quiver.SizeMode = ArrowSizeMode.Pixels;
-            quiver.ArrowLengthPx = 28;
-            quiver.PixelLengthByMagnitude = true;
-        }
     }
 
-    [CookbookCategory(27, "3d-geometry", "3D: Geometry", "Geometry with preserved scale (EqualScale + Cube), without axes: models read from STL files, meshes, and surfaces colored by a scalar field.")]
+    [CookbookPart(31, "3d-geometry", "3d-parametric")]
     public static class Geometry
     {
         [Recipe("Models from STL files", "plot.Add.Stl reads an STL file (binary or text) into a TriSurface3D: flat-shaded faces of one color. Here the body and the wheels of a race car (Kenney's Car Kit, CC0) are two files.")]

@@ -8,7 +8,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(31, "shapes", "Shapes", "Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.")]
+    [CookbookCategory(90, "shapes", "Shapes", "Lines, rectangles, ellipses, diamonds and text boxes that the user draws and edits with the mouse, as in PowerPoint: axes.Shapes holds them, selects them, draws the handles and raises Changing and Changed. The shapes pan and zoom with the axes; the handles are never exported.", Section = "Shapes")]
     public static partial class ShapesPage
     {
         [Recipe("Shapes in an axes", "axes.Shapes adds shapes in data units: lines and arrows, rectangles (square or rounded), ellipses, diamonds and text boxes. A selected shape shows PowerPoint's handles: eight to resize, the round arrow to turn it, a yellow one for the corner radius.")]
@@ -236,7 +236,7 @@ namespace AtlasPlot.Cookbook.Pages
             shapes.Select(link);
         }
 
-        [Recipe("Edit points", "EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents.")]
+        [Recipe("Edit points", "EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents. A right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path.")]
         public static void EditPointsRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -249,21 +249,7 @@ namespace AtlasPlot.Cookbook.Pages
             shapes.EditPoints(box);
             Simulate.Drag(input, axes.GetPixel(7.5, 4.5), axes.GetPixel(8.8, 5.6));   // the top right node
             Simulate.Drag(input, axes.GetPixel(5, 1.5), axes.GetPixel(5, 0.6));       // the bottom segment: a new node
-        }
-
-        [Recipe("The points' context menu", "In the Edit Points mode a right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path. Here the ellipse became a path, its right node was dragged, and a right click on it opened the menu.")]
-        public static void PointsContextMenu(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Axes.SetLimits(0, 10, 0, 6);
-            ShapeLayer shapes = axes.Shapes;
-            EllipseShape ellipse = shapes.AddEllipse(new Coordinates(4, 3), 4, 3);
-            UserInputProcessor input = figure.Input;
-            Simulate.Move(input, new Pixel(1, 1));
-
-            PathShape path = shapes.EditPoints(ellipse);
-            Simulate.Drag(input, axes.GetPixel(6, 3), axes.GetPixel(7.5, 3.4));   // the right node
-            Simulate.RightClick(input, axes.GetPixel(7.5, 3.4));
+            Simulate.RightClick(input, axes.GetPixel(8.8, 5.6));                      // the menu of the first node
         }
 
         [Recipe("The shape gallery", "Besides rectangles, ellipses and diamonds: triangles (isosceles and right), parallelogram, trapezoid, pentagon, hexagon, octagon, star, arc, pie, block arrow and callout, each with its tool. The yellow handles change their geometry: here every shape is selected to show them.")]

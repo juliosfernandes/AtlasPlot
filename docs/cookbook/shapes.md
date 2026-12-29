@@ -20,7 +20,6 @@ Recipes on this page:
 - [Draw a freeform](#shapes-draw-freeform)
 - [Elbow connectors](#shapes-elbow-connectors)
 - [Edit points](#shapes-edit-points-recipe)
-- [The points' context menu](#shapes-points-context-menu)
 - [The shape gallery](#shapes-gallery)
 - [Scribble](#shapes-scribble)
 - [Pictures](#shapes-pictures)
@@ -363,7 +362,7 @@ shapes.Select(link);
 
 ## Edit points
 
-EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents.
+EditPoints (or Edit Points in the context menu, or a double click on an open path) shows the nodes of a shape, which becomes a path: drag a node; drag a segment to add a node there and move it; Ctrl + click a node deletes it. The selected node shows its tangents. A right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-edit-points-recipe.png" alt="Edit points">
 
@@ -380,29 +379,7 @@ Simulate.Move(input, new Pixel(1, 1));
 shapes.EditPoints(box);
 Simulate.Drag(input, axes.GetPixel(7.5, 4.5), axes.GetPixel(8.8, 5.6));   // the top right node
 Simulate.Drag(input, axes.GetPixel(5, 1.5), axes.GetPixel(5, 0.6));       // the bottom segment: a new node
-```
-
-<a id="shapes-points-context-menu"></a>
-
-## The points' context menu
-
-In the Edit Points mode a right click on a node offers Smooth, Straight and Corner points and Delete Point; on a segment, Add Point, Straight or Curved Segment and Open Path. Here the ellipse became a path, its right node was dragged, and a right click on it opened the menu.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-points-context-menu.png" alt="The points' context menu">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/shapes-points-context-menu.png) · source: [`Shapes.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Shapes.cs) → `ShapesPage.PointsContextMenu`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Axes.SetLimits(0, 10, 0, 6);
-ShapeLayer shapes = axes.Shapes;
-EllipseShape ellipse = shapes.AddEllipse(new Coordinates(4, 3), 4, 3);
-UserInputProcessor input = figure.Input;
-Simulate.Move(input, new Pixel(1, 1));
-
-PathShape path = shapes.EditPoints(ellipse);
-Simulate.Drag(input, axes.GetPixel(6, 3), axes.GetPixel(7.5, 3.4));   // the right node
-Simulate.RightClick(input, axes.GetPixel(7.5, 3.4));
+Simulate.RightClick(input, axes.GetPixel(8.8, 5.6));                      // the menu of the first node
 ```
 
 <a id="shapes-gallery"></a>
@@ -602,4 +579,4 @@ Simulate.Click(input, axes.GetPixel(8, 2));
 
 ---
 
-← [3D: Games](3d-games.md) · [Cookbook index](README.md) · [Icons](icons.md) →
+← [Drag and drop](drag-and-drop.md) · [Cookbook index](README.md) · [Animations](animations.md) →

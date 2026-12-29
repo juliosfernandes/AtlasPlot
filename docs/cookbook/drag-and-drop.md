@@ -117,4 +117,4 @@ Simulate.Drag(figure.Input, green.LastRect.Center, new Pixel(plot.Left + plot.Wi
 
 ---
 
-← [Applications](applications.md) · [Cookbook index](README.md)
+← [Selection, dragging and hit tests](selection.md) · [Cookbook index](README.md) · [Shapes](shapes.md) →

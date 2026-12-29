@@ -2,37 +2,19 @@
 
 # 3D: Surfaces z = f(x, y)
 
-Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.
+Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers and holes. ExpressionSurface3D: z = f(x, y) written as text and compiled; the expression, domain and resolution stay editable.
 
 Recipes on this page:
 
-- [Colormap](#3d-surfaces-colormap)
 - [Jet with edges](#3d-surfaces-jet-with-edges)
 - [Solid color](#3d-surfaces-solid-color)
 - [Explicit grid](#3d-surfaces-explicit-grid)
 - [Markers on the nodes](#3d-surfaces-markers)
-- [Transparency](#3d-surfaces-transparency)
-- [Fixed colormap range](#3d-surfaces-colormap-range)
 - [Holes with NaN](#3d-surfaces-holes)
+- [A function typed as text](#3d-expression-sombrero)
+- [The valleys of a typed function](#3d-expression-himmelblau)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
-
-<a id="3d-surfaces-colormap"></a>
-
-## Colormap
-
-Each node is colored by its height through the colormap (Viridis by default).
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap.png" alt="Colormap">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Colormap`</sub>
-
-```cs
-Plot plot = figure.AddAxes3D().Plot;
-var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
-surface.Colormap = new Viridis();
-plot.Add.Colorbar(surface);
-```
 
 <a id="3d-surfaces-jet-with-edges"></a>
 
@@ -113,42 +95,6 @@ surface.ShowMarkers(MarkerShape.FilledCircle, 5);
 surface.MarkerEvery = 2;
 ```
 
-<a id="3d-surfaces-transparency"></a>
-
-## Transparency
-
-Opacity < 1: triangles are sorted back to front every frame.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-transparency.png" alt="Transparency">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-transparency.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.Transparency`</sub>
-
-```cs
-Plot plot = figure.AddAxes3D().Plot;
-var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
-surface.Opacity = 0.55f;
-surface.ShowEdges = true;
-surface.EdgeLineStyle.Color = new Color(0, 0, 0, 90);
-```
-
-<a id="3d-surfaces-colormap-range"></a>
-
-## Fixed colormap range
-
-ColormapRange pins the values of the end colors (handy for comparing figures).
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap-range.png" alt="Fixed colormap range">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-surfaces-colormap-range.png) · source: [`Surfaces.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Surfaces.cs) → `Surfaces.ColormapRange`</sub>
-
-```cs
-Plot plot = figure.AddAxes3D().Plot;
-var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
-surface.Colormap = new Jet();
-surface.ColormapRange = new CoordinateRange(-2, 2);
-plot.Add.Colorbar(surface, "z (clamped at ±2)");
-```
-
 <a id="3d-surfaces-holes"></a>
 
 ## Holes with NaN
@@ -169,6 +115,43 @@ var surface = plot.Add.Function((x, y) =>
 surface.Colormap = new Viridis();
 ```
 
+<a id="3d-expression-sombrero"></a>
+
+## A function typed as text
+
+plot.Add.Expression compiles z = f(x, y) from text (+ - * / ^, sin, exp, abs, sqrt, atan2, sinc, pi...) and samples it over a domain. Expression, the domain and the resolution can be changed later, as from a text box. Here the sombrero, a central peak with decaying rings.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-sombrero.png" alt="A function typed as text">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-sombrero.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Sombrero`</sub>
+
+```cs
+Plot plot = figure.AddAxes3D().Plot;
+ExpressionSurface3D surface = plot.Add.Expression("sinc(sqrt(x^2 + y^2))", -15, 15, -15, 15, 120);
+surface.ShowEdges = false;
+plot.Title(surface.Expression);
+```
+
+<a id="3d-expression-himmelblau"></a>
+
+## The valleys of a typed function
+
+Himmelblau's function, a test of optimizers, has four equal minima. ColormapRange clamps the colors to the low values, where they are.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-himmelblau.png" alt="The valleys of a typed function">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-expression-himmelblau.png) · source: [`Expressions.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Expressions.cs) → `Expressions.Himmelblau`</sub>
+
+```cs
+Plot plot = figure.AddAxes3D().Plot;
+ExpressionSurface3D surface = plot.Add.Expression("(x^2 + y - 11)^2 + (x + y^2 - 7)^2", -5, 5, -5, 5, 80);
+surface.Colormap = new Viridis();
+surface.ColormapRange = new CoordinateRange(0, 200);
+surface.ShowEdges = false;
+plot.Title(surface.Expression);
+plot.Camera.Elevation = 35;
+```
+
 ---
 
-← [3D: Quickstart](3d-quickstart.md) · [Cookbook index](README.md) · [3D: Parametric surfaces](3d-parametric.md) →
+← [Polar axes](polar.md) · [Cookbook index](README.md) · [3D: Parametric surfaces and models](3d-parametric.md) →

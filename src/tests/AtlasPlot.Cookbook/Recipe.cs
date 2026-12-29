@@ -22,6 +22,23 @@ namespace AtlasPlot.Cookbook
         public string Slug { get; private set; }
         public string Title { get; private set; }
         public string Description { get; private set; }
+
+        /// <summary>The heading the page goes under in the index and the README. The pages of a section have consecutive orders.</summary>
+        public string Section { get; set; }
+    }
+
+    /// <summary>
+    /// Marks a class whose recipes go on the page <c>page</c>, after that page's own, in the <c>order</c> of the parts.
+    /// <c>slug</c> starts the names of its figures.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class CookbookPartAttribute : Attribute
+    {
+        public CookbookPartAttribute(int order, string slug, string page) { Order = order; Slug = slug; Page = page; }
+
+        public int Order { get; private set; }
+        public string Slug { get; private set; }
+        public string Page { get; private set; }
     }
 
     /// <summary>
@@ -57,12 +74,15 @@ namespace AtlasPlot.Cookbook
         /// show the figure as it is on screen (ExportOptions.IncludeAllElements).
         /// </summary>
         public bool AsSaved { get; set; }
+
+        /// <summary>The slug of the page that shows it, when it is not the one of its class.</summary>
+        public string Page { get; set; }
     }
 
     /// <summary>One recipe, ready to run.</summary>
     public sealed class Recipe
     {
-        internal Recipe(CookbookCategoryAttribute category, MethodInfo method, RecipeAttribute attribute)
+        internal Recipe(CookbookCategoryAttribute category, string prefix, MethodInfo method, RecipeAttribute attribute)
         {
             Category = category;
             MethodName = method.Name;
@@ -73,13 +93,13 @@ namespace AtlasPlot.Cookbook
             SvgTextAsPaths = attribute.SvgTextAsPaths;
             AsSaved = attribute.AsSaved;
             Build = (Action<Figure>)Delegate.CreateDelegate(typeof(Action<Figure>), method);
-            Slug = category.Slug + "-" + Regex.Replace(method.Name, "(?<=[a-z0-9])([A-Z])", "-$1").ToLowerInvariant();
+            Slug = prefix + "-" + Regex.Replace(method.Name, "(?<=[a-z0-9])([A-Z])", "-$1").ToLowerInvariant();
         }
 
         public CookbookCategoryAttribute Category { get; private set; }
         public string MethodName { get; private set; }
 
-        /// <summary>Figure file and anchor name: "&lt;category slug&gt;-&lt;method name in kebab-case&gt;".</summary>
+        /// <summary>Figure file and anchor name: "&lt;slug of its class&gt;-&lt;method name in kebab-case&gt;".</summary>
         public string Slug { get; private set; }
         public string Title { get; private set; }
         public string Description { get; private set; }
@@ -100,7 +120,7 @@ namespace AtlasPlot.Cookbook
         public override string ToString() { return Category.Title + " / " + Title; }
     }
 
-    /// <summary>All recipes, found by reflection, in page order and then in declaration order.</summary>
+    /// <summary>All recipes, found by reflection, in page order: those of the class of the page, then those of other classes in their order.</summary>
     public static class Recipes
     {
         private static List<Recipe> all;
@@ -110,19 +130,19 @@ namespace AtlasPlot.Cookbook
             get
             {
                 if (all != null) return all;
-                all = new List<Recipe>();
-                var categories = typeof(Recipes).Assembly.GetTypes()
-                    .Select(t => new { Type = t, Category = t.GetCustomAttribute<CookbookCategoryAttribute>() })
-                    .Where(x => x.Category != null)
-                    .OrderBy(x => x.Category.Order);
-                foreach (var c in categories)
-                {
-                    var methods = c.Type.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                        .Select(m => new { Method = m, Recipe = m.GetCustomAttribute<RecipeAttribute>() })
-                        .Where(x => x.Recipe != null)
-                        .OrderBy(x => x.Method.MetadataToken);
-                    foreach (var m in methods) all.Add(new Recipe(c.Category, m.Method, m.Recipe));
-                }
+                var classes = typeof(Recipes).Assembly.GetTypes()
+                    .Select(c => new { Type = c, Category = c.GetCustomAttribute<CookbookCategoryAttribute>(), Part = c.GetCustomAttribute<CookbookPartAttribute>() })
+                    .Where(c => c.Category != null || c.Part != null).ToArray();
+                Dictionary<string, CookbookCategoryAttribute> pages = classes.Where(c => c.Category != null).ToDictionary(c => c.Category.Slug, c => c.Category);
+                all = (from c in classes
+                       let slug = c.Category != null ? c.Category.Slug : c.Part.Slug
+                       let order = c.Category != null ? c.Category.Order : c.Part.Order
+                       from m in c.Type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                       let recipe = m.GetCustomAttribute<RecipeAttribute>()
+                       where recipe != null
+                       let page = pages[recipe.Page ?? (c.Category != null ? slug : c.Part.Page)]
+                       orderby page.Order, page == c.Category ? 0 : 1, order, m.MetadataToken
+                       select new Recipe(page, slug, m, recipe)).ToList();
                 return all;
             }
         }

@@ -385,4 +385,4 @@ figure.Add(bar, DockPlacement.Bottom);
 
 ---
 
-← [Ribbon](ribbon.md) · [Cookbook index](README.md) · [Drag and drop](drag-and-drop.md) →
+← [Animations](animations.md) · [Cookbook index](README.md)

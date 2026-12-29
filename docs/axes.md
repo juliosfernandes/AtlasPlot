@@ -29,21 +29,21 @@ Every axis of an `Axes2D` has the same look, the left and bottom ones and the ri
 scale on `plot.Axes.Right` matches the left. `AlignYAxes = true` keeps the grid lines of the two Y axes on the same
 lines, as MATLAB's `plotyy`: when the axes scale to their data, both get nice limits with the same number of
 intervals.
-See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([3D: Quickstart](cookbook/3d-quickstart.md) and the pages after it).
+See the [Quickstart](cookbook/quickstart.md), [Polar axes](cookbook/polar.md) and 3D recipes ([Surfaces](cookbook/3d-surfaces.md) and the pages after it).
 
 ## Logarithmic axes and dates
 
 A logarithmic axis gives each power of ten the same room: `axes.XScale = AxisScaleType.Log10` and `axes.YScale` in 2D,
 `axes.Plot.Axes.XAxis.Scale` in 3D. The data, the limits, the mouse and the hit tests stay in the units of the data; values of
-zero or less are not drawn. Recipes: [2D](cookbook/2d-plots.md#2d-plots-logarithmic),
-[a linear and a logarithmic Y axis](cookbook/2d-plots.md#2d-plots-linear-and-logarithmic),
+zero or less are not drawn. Recipes: [2D](cookbook/2d-axes.md#2d-plots-logarithmic),
+[a linear and a logarithmic Y axis](cookbook/2d-axes.md#2d-plots-linear-and-logarithmic),
 [3D](cookbook/3d-axes.md#3d-axes-logarithmic-axes).
 
 In 2D, the four axes a plot is made with can be logarithmic, not those added to it. What places each of its points follows the scale
 (scatters, lines, bars, fills, markers, texts, shapes); a heatmap or an image is stretched evenly between its corners. Do not
 take the logarithm of the data yourself as well.
 
-For dates, `axes.Plot.Axes.DateTimeTicksBottom()` in 2D ([recipe](cookbook/2d-plots.md#2d-plots-dates)); in 3D, the numbers of
+For dates, `axes.Plot.Axes.DateTimeTicksBottom()` in 2D ([recipe](cookbook/2d-axes.md#2d-plots-dates)); in 3D, the numbers of
 `DateTime.ToOADate` and a `DateTimeAutomatic` tick generator ([recipe](cookbook/3d-axes.md#3d-axes-date-axis)).
 
 ## Coordinates far from zero

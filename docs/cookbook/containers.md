@@ -362,4 +362,4 @@ toasts.Show("Could not reach the server", ToastKind.Error, 0, "Retry", () => toa
 
 ---
 
-← [Controls and clickable plottables](controls.md) · [Cookbook index](README.md) · [3D: Quickstart](3d-quickstart.md) →
+← [Panels and docking](panels.md) · [Cookbook index](README.md) · [Buttons and inputs](controls.md) →

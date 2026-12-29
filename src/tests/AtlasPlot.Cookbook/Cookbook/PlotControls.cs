@@ -9,7 +9,7 @@ namespace AtlasPlot.Cookbook.Pages
 {
     public static partial class Controls
     {
-        [Recipe("A view cube", "ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view, with the axes centered and fitted again (GoHome does it from code). The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.")]
+        [Recipe("A view cube", "ViewCube.AddTo(axes) puts the navigation cube of CAD programs in the top right corner of a 3D axes. It turns with the view; a click on a face looks straight at it, on an edge or a corner between its faces, and the house goes back to the default view, with the axes centered and fitted again (GoHome does it from code). The camera turns there smoothly (AnimationSeconds). The mouse is on the top front right corner.", Page = "plot-controls")]
         public static void ViewCubeRecipe(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -21,7 +21,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, new Pixel(r.Left + r.Width * 0.6f, r.Top + r.Height * 0.36f));
         }
 
-        [Recipe("A navigation pad", "NavigationPad.AddTo(axes) puts on-screen navigation in a corner of an axes, for a touch screen: the joystick turns a 3D view (pans a 2D one) while it is held, faster the farther it is pushed; the arrows pan; + and − zoom while pressed; the house resets the view. It works with any axes through IRotatable, IPannable, IZoomable and IAutoScalable.")]
+        [Recipe("A navigation pad", "NavigationPad.AddTo(axes) puts on-screen navigation in a corner of an axes, for a touch screen: the joystick turns a 3D view (pans a 2D one) while it is held, faster the farther it is pushed; the arrows pan; + and − zoom while pressed; the house resets the view. It works with any axes through IRotatable, IPannable, IZoomable and IAutoScalable.", Page = "plot-controls")]
         public static void NavigationPadRecipe(Figure figure)
         {
             Axes3D space = figure.AddAxes3D(new FigureRect(0, 0, 0.55, 1));
@@ -32,7 +32,7 @@ namespace AtlasPlot.Cookbook.Pages
             NavigationPad.AddTo(plane);
         }
 
-        [Recipe("An overview navigator", "OverviewNavigator.AddTo(main, overview) draws a window over a small overview plot of the whole data that shows and sets the X range of the main plot, as the range selectors of signal and financial charts do: drag the window, drag its edges, or click beside it. Panning or zooming the main plot moves the window.")]
+        [Recipe("An overview navigator", "OverviewNavigator.AddTo(main, overview) draws a window over a small overview plot of the whole data that shows and sets the X range of the main plot, as the range selectors of signal and financial charts do: drag the window, drag its edges, or click beside it. Panning or zooming the main plot moves the window.", Page = "plot-controls")]
         public static void OverviewNavigatorRecipe(Figure figure)
         {
             var random = new Random(4);
@@ -48,7 +48,7 @@ namespace AtlasPlot.Cookbook.Pages
             OverviewNavigator.AddTo(main, overview);
         }
 
-        [Recipe("A status bar", "StatusBar.AddTo(figure) puts a bar along the bottom of the figure: at the left what is under the mouse (the coordinates in a 2D axes, the point hit in a 3D axes; PointerText to say it your way), at the right the texts of Items, which the application keeps up to date. The mouse is over the plot.")]
+        [Recipe("A status bar", "StatusBar.AddTo(figure) puts a bar along the bottom of the figure: at the left what is under the mouse (the coordinates in a 2D axes, the point hit in a 3D axes; PointerText to say it your way), at the right the texts of Items, which the application keeps up to date. The mouse is over the plot.", Page = "menus")]
         public static void StatusBarRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -62,7 +62,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(260, 180));
         }
 
-        [Recipe("Color range and colormaps", "ColorRangeBar is an interactive colorbar: drag its handles to set the range the colors spread over (the colors hold beyond it), drag between them to move it, double click to reset; RangeChanged tells when, here to set the heatmap's ManualRange. ColormapPicker is a combo box of colormaps shown with their gradients.")]
+        [Recipe("Color range and colormaps", "ColorRangeBar is an interactive colorbar: drag its handles to set the range the colors spread over (the colors hold beyond it), drag between them to move it, double click to reset; RangeChanged tells when, here to set the heatmap's ManualRange. ColormapPicker is a combo box of colormaps shown with their gradients.", Page = "plot-controls")]
         public static void ColorRange(Figure figure)
         {
             var data = new double[60, 80];
@@ -85,7 +85,7 @@ namespace AtlasPlot.Cookbook.Pages
             bar.SetRange(-4, 9);
         }
 
-        [Recipe("A legend view", "LegendView is a legend as a list control for a 2D or 3D axes: a row for each plottable with a legend text, its color, and a check box that shows and hides it; it follows the axes as plottables come and go. PlottableHovered tells which one the mouse is on: here it is drawn thicker. The second series was unchecked; the mouse is on the third.")]
+        [Recipe("A legend view", "LegendView is a legend as a list control for a 2D or 3D axes: a row for each plottable with a legend text, its color, and a check box that shows and hides it; it follows the axes as plottables come and go. PlottableHovered tells which one the mouse is on: here it is drawn thicker. The second series was unchecked; the mouse is on the third. A ListBox of your own does the same with the IsChecked and the Swatch of its items, ItemChecked and ItemHovered.", Page = "plot-controls")]
         public static void LegendViewRecipe(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();

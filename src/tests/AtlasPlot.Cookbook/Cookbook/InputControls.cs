@@ -133,7 +133,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
         }
 
-        [Recipe("An editable grid", "DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.")]
+        [Recipe("An editable grid", "DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.", Page = "lists")]
         public static void DataGridRecipe(Figure figure)
         {
             var grid = new DataGrid(

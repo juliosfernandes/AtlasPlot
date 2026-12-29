@@ -4,8 +4,9 @@
 
 Controls are drawn in the figure, by the same Skia canvas as the plots: they look the same in WinForms, Avalonia,
 the browser and in exported images, and they can sit over a plot, in a panel, or anywhere a placement puts them.
-Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
-[Layout](cookbook/layout.md).
+Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook/controls.md), [Lists, trees and grids](cookbook/lists.md),
+[Menus, bars and panels](cookbook/menus.md), [Controls for a plot](cookbook/plot-controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
+[Panels and docking](cookbook/panels.md), [Themes and controls of your own](cookbook/own-controls.md).
 
 ## What every control has
 
@@ -38,7 +39,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 - **A name for screen readers**: a reader (Narrator, NVDA, the browser's) is told what each control is, its text or label
   and its value, and may press or set it; for an axes, its title, its limits and its data. Name a control that shows only an
   icon with `AutomationProperties.SetName(button, "Zoom in")`; an element of your own describes itself with an
-  `AutomationPeer` ([recipe](cookbook/controls.md#controls-screen-reader)). In a browser the reader is told of the control that
+  `AutomationPeer` ([recipe](cookbook/own-controls.md#controls-screen-reader)). In a browser the reader is told of the control that
   has the keyboard, of messages, and of the axes as a description of the figure; elsewhere it can go through every element.
 - **The language of the program**: the texts the library writes itself (menus, tips, titles of dialogs, what a screen reader
   says) follow `CultureInfo.CurrentUICulture`, or `Localization.Culture`. They are in English and Portuguese; `Localization.Add`
@@ -89,7 +90,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `TabControl` | pages one over the other, chosen by tabs; for documents, tabs that close, show a change and move (`TabStyle.Documents`) | `Items` (`TabItem`: `Header`, `Icon`, `Content`, `CanClose`, `IsModified`, `ToolTip`, `Description`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab`, `CanReorderTabs` | `SelectionChanged`, `TabClosing`, `TabClosed`, `TabMoved`, `TabMenuOpening` | TabControl |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
-| `WrapPanel` | a panel that puts its children one after another and goes on to a new line where the room ends ([recipe](cookbook/layout.md#layout-wrapping)) | `Orientation`, `ItemWidth`, `ItemHeight`, `ItemSpacing`, `LineSpacing` | — | WrapPanel, FlowLayoutPanel |
+| `WrapPanel` | a panel that puts its children one after another and goes on to a new line where the room ends ([recipe](cookbook/panels.md#layout-wrapping)) | `Orientation`, `ItemWidth`, `ItemHeight`, `ItemSpacing`, `LineSpacing` | — | WrapPanel, FlowLayoutPanel |
 | `Canvas` | a panel that puts each child at distances from its edges | `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom` (and `Get…`) | — | Canvas, in WPF and Avalonia; a child held by both edges of a direction, with no size of its own, stretches between them (in Avalonia the left and top win) |
 | `AxesToolbar` | buttons in the corner of an axes, as MATLAB's axes toolbar: select, pan and zoom modes, zoom in and out, restore the view | `Buttons`, `ButtonSize`, `Orientation`, `Mode`, colors | `ButtonClicked` | — |
 | `GridSplitter` | the bar between two columns or rows of a `Grid` that the mouse drags to resize them | `ResizeDirection`, `ResizeBehavior`, `ShowsPreview`, `DragIncrement`, `KeyboardIncrement`, `Style` | `DragStarted`, `DragDelta`, `DragCompleted` | SplitContainer, GridSplitter |

@@ -6,7 +6,7 @@ using Color = ScottPlot.Color;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(18, "3d-fields", "3D: Contours, volumes, vectors and bars", "Lines of equal height, fields given on a 3D grid (isosurfaces and slices), arrows of a vector field, and upright bars.")]
+    [CookbookCategory(34, "3d-fields", "3D: Contours, volumes, vectors and bars", "Lines of equal height, fields given on a 3D grid (isosurfaces and slices), arrows of a vector field, and upright bars.", Section = "3D plots")]
     public static class Fields
     {
         [Recipe("Contours on a surface", "ShowContours draws lines of equal height on the surface, at round values; ContourLevels sets the heights one by one.", Svg = true)]

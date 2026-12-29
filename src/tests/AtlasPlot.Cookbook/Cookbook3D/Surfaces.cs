@@ -8,18 +8,9 @@ using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(13, "3d-surfaces", "3D: Surfaces z = f(x, y)", "Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers, transparency and holes.")]
+    [CookbookCategory(30, "3d-surfaces", "3D: Surfaces z = f(x, y)", "Surface3D: a regular grid in X and Y, with a colormap or a solid color, edges, markers and holes. ExpressionSurface3D: z = f(x, y) written as text and compiled; the expression, domain and resolution stay editable.", Section = "3D plots")]
     public static class Surfaces
     {
-        [Recipe("Colormap", "Each node is colored by its height through the colormap (Viridis by default).")]
-        public static void Colormap(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 50, 50);
-            surface.Colormap = new Viridis();
-            plot.Add.Colorbar(surface);
-        }
-
         [Recipe("Jet with edges", "ShowEdges draws the quad edges; the width is in pixels.")]
         public static void JetWithEdges(Figure figure)
         {
@@ -65,26 +56,6 @@ namespace AtlasPlot.Cookbook.Pages
             surface.EdgeLineStyle.Color = new Color(0, 0, 0, 60);
             surface.ShowMarkers(MarkerShape.FilledCircle, 5);
             surface.MarkerEvery = 2;
-        }
-
-        [Recipe("Transparency", "Opacity < 1: triangles are sorted back to front every frame.")]
-        public static void Transparency(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
-            surface.Opacity = 0.55f;
-            surface.ShowEdges = true;
-            surface.EdgeLineStyle.Color = new Color(0, 0, 0, 90);
-        }
-
-        [Recipe("Fixed colormap range", "ColormapRange pins the values of the end colors (handy for comparing figures).")]
-        public static void ColormapRange(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
-            surface.Colormap = new Jet();
-            surface.ColormapRange = new CoordinateRange(-2, 2);
-            plot.Add.Colorbar(surface, "z (clamped at ±2)");
         }
 
         [Recipe("Holes with NaN", "NaN nodes produce no faces: cut arbitrary holes in the grid.")]
