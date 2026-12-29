@@ -97,6 +97,8 @@ namespace AtlasPlot.Designer.SelfTest
             foreach (ViewItem c in item.Items) foreach (ViewItem d in Flatten(c)) yield return d;
         }
 
+        private static Pixel Center(PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
+
         private static void Click(Figure figure, Pixel at, bool right)
         {
             figure.Input.Process(new MouseMove(at));
@@ -551,6 +553,21 @@ namespace AtlasPlot.Designer.SelfTest
             view.ShowPage(false);
             layout();
             Check(!grid.ShowsEvents && grid.Properties.Length > 0, "and the properties again");
+            // the same by the mouse: a click on the lightning shows the events in the table, the name and the bar stay;
+            // another control selected keeps the events; a click on the wrench brings the properties back
+            Click(figure, Center(grid.EventsButton.LastRect), false);
+            layout();
+            Check(grid.ShowsEvents && grid.EventRowRect("GotFocus").Height > 0, "a click on Events (the lightning): the events in the table");
+            Check(view.InspectorInSight, "a click on Events: the name of the control, the bar and the description still in sight");
+            DesignNode next = s.Doc.Find("go") ?? s.Doc.Root;
+            s.Selected = next;
+            layout();
+            Check(grid.ShowsEvents && view.InspectorInSight && view.NameBox.Text == next.Field, "another control selected: its events, the name " + view.NameBox.Text);
+            s.Selected = s.Doc.Find("note");
+            layout();
+            Click(figure, Center(grid.PropertiesButton.LastRect), false);
+            layout();
+            Check(!grid.ShowsEvents && grid.Properties.Length > 0 && view.InspectorInSight, "a click on the wrench: the properties again");
             PropertyDescription flag = grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Bool && x.Name == "IsEnabled") ?? grid.Properties.FirstOrDefault(x => x.Kind == PropertyKind.Bool);
             if (flag != null)
             {

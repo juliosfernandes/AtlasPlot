@@ -188,6 +188,8 @@ namespace AtlasPlot.Designer.Ui
         internal void Relook() { LookTools(); search.Invalidate(); }
 
         // the buttons of the bar, for the self-test
+        internal Button PropertiesButton { get { return propertiesButton; } }
+        internal Button EventsButton { get { return eventsButton; } }
         internal Button[] ToolButtons { get { return new[] { categorized, alphabetical, propertiesButton, eventsButton, setOnly }; } }
 
         /// <summary>True when the element is one of the editors of the table or its search: what is typed there is still the user's.</summary>

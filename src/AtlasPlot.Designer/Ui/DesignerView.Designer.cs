@@ -91,7 +91,6 @@ namespace AtlasPlot.Designer.Ui
         private GridSplitter outlineSplit;
         private Border selectionCard;
         private DockPanel selection;
-        private SegmentedControl tabs;
         private TextBlock problems;
         private Grid pages;
         private DockPanel propertiesPage;
@@ -105,8 +104,6 @@ namespace AtlasPlot.Designer.Ui
         private TextBlock propertyHelp;
         private TextArea helpText;
         private PropertyGrid inspector;
-        private ScrollViewer eventsPage;
-        private Grid eventRows;
 
         private void InitializeComponent()
         {
@@ -190,7 +187,6 @@ namespace AtlasPlot.Designer.Ui
             this.outlineSplit = new GridSplitter();
             this.selectionCard = new Border();
             this.selection = new DockPanel();
-            this.tabs = new SegmentedControl();
             this.problems = new TextBlock();
             this.pages = new Grid();
             this.propertiesPage = new DockPanel();
@@ -204,8 +200,6 @@ namespace AtlasPlot.Designer.Ui
             this.propertyHelp = new TextBlock();
             this.helpText = new TextArea();
             this.inspector = new PropertyGrid();
-            this.eventsPage = new ScrollViewer();
-            this.eventRows = new Grid();
 
             // rootPanel
             this.rootPanel.Children.Add(this.ribbon);
@@ -671,17 +665,8 @@ namespace AtlasPlot.Designer.Ui
             this.selectionCard.Child = this.selection;
 
             // selection
-            this.selection.Children.Add(this.tabs);
             this.selection.Children.Add(this.problems);
             this.selection.Children.Add(this.pages);
-
-            // tabs
-            this.tabs.Items.AddRange(new[] { "Properties", "Events" });
-            this.tabs.SelectedIndex = 0;
-            this.tabs.IsVisible = false;
-            this.tabs.Margin = new Thickness(0f, 0f, 0f, 8f);
-            DockPanel.SetDock(this.tabs, Dock.Top);
-            this.tabs.SelectionChanged += this.tabs_SelectionChanged;
 
             // problems
             this.problems.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -691,7 +676,6 @@ namespace AtlasPlot.Designer.Ui
 
             // pages
             this.pages.Children.Add(this.propertiesPage);
-            this.pages.Children.Add(this.eventsPage);
 
             // propertiesPage
             this.propertiesPage.Children.Add(this.header);
@@ -754,16 +738,6 @@ namespace AtlasPlot.Designer.Ui
             this.helpText.IsReadOnly = true;
             this.helpText.TextWrapping = TextWrapping.Wrap;
             this.helpText.Height = 54f;
-
-            // eventsPage
-            this.eventsPage.IsVisible = false;
-            this.eventsPage.Content = this.eventRows;
-
-            // eventRows
-            this.eventRows.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
-            this.eventRows.RowSpacing = 4f;
-            this.eventRows.ColumnSpacing = 6f;
-            this.eventRows.Margin = new Thickness(8f, 0f, 8f, 0f);
 
             // DesignerView
             this.Content = this.rootPanel;
