@@ -106,6 +106,7 @@
     <Compile Include="Cookbook\Polar.cs" />
     <Compile Include="Cookbook\Quickstart.cs" />
     <Compile Include="Cookbook\Ribbon.cs" />
+    <Compile Include="Cookbook\SampleRuns.cs" />
     <Compile Include="Cookbook\SampleSettings.cs" />
     <Compile Include="Cookbook\SampleShapes.cs" />
     <Compile Include="Cookbook\Selection.cs" />
