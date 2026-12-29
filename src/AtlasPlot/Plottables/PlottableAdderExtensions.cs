@@ -16,6 +16,19 @@ namespace AtlasPlot
             return Add(add, new Plottables.Scatter2D(xs, ys) { Color = add.GetNextColor() });
         }
 
+        /// <summary>
+        /// Contour lines of zs[i, j] over (xs[i], ys[j]), at the given <paramref name="levels"/> or at round values: thick lines
+        /// with a label, thin ones between them, and the curve under the mouse highlighted, which those of <c>Add.ContourLines</c> do not have.
+        /// </summary>
+        public static Plottables.Contour2D Contour2D(this ScottPlot.PlottableAdder add, double[] xs, double[] ys, double[,] zs, double[] levels = null)
+        {
+            if (add == null) throw new ArgumentNullException(nameof(add));
+            var contour = new Plottables.Contour2D(xs, ys, zs, levels);
+            // the palette's first color, for when the colormap is taken away: it follows a dark theme
+            contour.MajorLineStyle.Color = contour.MinorLineStyle.Color = add.Palette.GetColor(0);
+            return Add(add, contour);
+        }
+
         /// <summary>A button at a place of the data, showing <paramref name="text"/>.</summary>
         public static Plottables.Button2D Button2D(this ScottPlot.PlottableAdder add, string text, double x, double y)
         {

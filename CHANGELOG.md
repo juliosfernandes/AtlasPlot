@@ -9,6 +9,9 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `Contour2D` (`axes.Plot.Add.Contour2D(xs, ys, zs)`): contour lines on 2D axes, thick ones with `MinorPerMajor` thin ones
+  between them, or at the values you choose (`Levels`, `LevelStep`, `MajorLevels`), the value written along the thick lines or
+  those of `LabelLevels`, and the curve under the mouse highlighted with its value.
 - A password field: `TextBox.PasswordChar` hides the text behind that character and `RevealPassword` shows it, for an eye
   button, as in Avalonia. A password is never copied nor cut (keys and menus, in the figure and in the native boxes of Windows
   Forms, Win32, Avalonia and the browser, nor dragged out of them; the program may make a field a password while it is

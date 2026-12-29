@@ -28,7 +28,7 @@ Inside `src/AtlasPlot`, shared building blocks sit at the top and each engine ke
 | `Figure.cs`, `FigureElement.cs`, `Layout/` | `AtlasPlot` | the figure, the base of everything in it, grids, placements, insets |
 | `Axes/` | `AtlasPlot` | `Axes` and its kinds (`Axes2D`, `AxesPolar`, `Axes3D`), linked axes, `figure.Add…` helpers |
 | `Animations/` | `AtlasPlot.Animations` | animations of a whole figure: tracks, `AnimationPlayer`, the `PlayerOverlay` control bar, video export |
-| `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`) |
+| `Plottables/` | `AtlasPlot.Plottables` | AtlasPlot's own 2D plottables, with the mouse capabilities (`Scatter2D`, `Contour2D`) |
 | `Overlays/`, `Controls/` | `AtlasPlot.Overlays`, `AtlasPlot.Controls` | elements drawn over the axes (drag rectangle); controls (`Button`) and panels (`Grid`), called as in Avalonia |
 | `Design/` | `AtlasPlot.Design` | attributes that tell AtlasPlot.Designer how to show a control: `ToolboxGroup`, `ToolboxIcon`, `DesignerCaption`, `DesignerEditor` |
 | `Automation/` | `AtlasPlot.Automation` | what a screen reader is told: `AutomationPeer` (what an element is, its name and value), `AutomationProperties`; each control passes it to its system |

@@ -4071,6 +4071,7 @@ AtlasPlot.Plot3D.Transform3D.new()
 AtlasPlot.PlottableAdderExtensions : static class
 AtlasPlot.PlottableAdderExtensions.Button2D(ScottPlot.PlottableAdder add, AtlasPlot.Icons.IconSource icon, Double x, Double y, String text = "") : static AtlasPlot.Plottables.Button2D
 AtlasPlot.PlottableAdderExtensions.Button2D(ScottPlot.PlottableAdder add, String text, Double x, Double y) : static AtlasPlot.Plottables.Button2D
+AtlasPlot.PlottableAdderExtensions.Contour2D(ScottPlot.PlottableAdder add, Double[] xs, Double[] ys, Double[,] zs, Double[] levels = null) : static AtlasPlot.Plottables.Contour2D
 AtlasPlot.PlottableAdderExtensions.Scatter2D(ScottPlot.PlottableAdder add, Double[] xs, Double[] ys) : static AtlasPlot.Plottables.Scatter2D
 AtlasPlot.Plottables.Button2D : class AtlasPlot.IClickable, AtlasPlot.IHitTestable, AtlasPlot.IHoverable, ScottPlot.IPlottable
 AtlasPlot.Plottables.Button2D.Alignment : ScottPlot.Alignment { get; set; }
@@ -4103,6 +4104,47 @@ AtlasPlot.Plottables.Button2D.Text : String { get; set; }
 AtlasPlot.Plottables.Button2D.Width : Single { get; set; }
 AtlasPlot.Plottables.Button2D.new(AtlasPlot.Icons.IconSource icon, Double x, Double y, String text = "")
 AtlasPlot.Plottables.Button2D.new(String text, Double x, Double y)
+AtlasPlot.Plottables.Contour2D : class AtlasPlot.IHighlightable, AtlasPlot.IHitTestable, ScottPlot.IHasColorAxis, ScottPlot.IPlottable
+AtlasPlot.Plottables.Contour2D.Axes : ScottPlot.IAxes { get; set; }
+AtlasPlot.Plottables.Contour2D.Color : ScottPlot.Color { get; set; }
+AtlasPlot.Plottables.Contour2D.Colormap : ScottPlot.IColormap { get; set; }
+AtlasPlot.Plottables.Contour2D.Curves : System.Collections.Generic.IReadOnlyList<AtlasPlot.Plottables.ContourCurve> { get; }
+AtlasPlot.Plottables.Contour2D.GetAxisLimits() : ScottPlot.AxisLimits
+AtlasPlot.Plottables.Contour2D.GetRange() : ScottPlot.Range
+AtlasPlot.Plottables.Contour2D.Highlight : AtlasPlot.HitTestResult { get; set; }
+AtlasPlot.Plottables.Contour2D.HighlightColor : ScottPlot.Color { get; set; }
+AtlasPlot.Plottables.Contour2D.HighlightLabelStyle : ScottPlot.LabelStyle { get; }
+AtlasPlot.Plottables.Contour2D.HighlightLineWidth : Single { get; set; }
+AtlasPlot.Plottables.Contour2D.HitTest(ScottPlot.Pixel pixel, Single tolerance) : AtlasPlot.HitTestResult
+AtlasPlot.Plottables.Contour2D.IsVisible : Boolean { get; set; }
+AtlasPlot.Plottables.Contour2D.LabelFormatter : Func<Double, String> { get; set; }
+AtlasPlot.Plottables.Contour2D.LabelLevels : Double[] { get; set; }
+AtlasPlot.Plottables.Contour2D.LabelSpacing : Single { get; set; }
+AtlasPlot.Plottables.Contour2D.LabelStyle : ScottPlot.LabelStyle { get; }
+AtlasPlot.Plottables.Contour2D.LabelsInLineColor : Boolean { get; set; }
+AtlasPlot.Plottables.Contour2D.LegendItems : System.Collections.Generic.IEnumerable<ScottPlot.LegendItem> { get; }
+AtlasPlot.Plottables.Contour2D.LegendText : String { get; set; }
+AtlasPlot.Plottables.Contour2D.LevelCount : Int32 { get; set; }
+AtlasPlot.Plottables.Contour2D.LevelStep : Double? { get; set; }
+AtlasPlot.Plottables.Contour2D.Levels : Double[] { get; set; }
+AtlasPlot.Plottables.Contour2D.MajorLevels : Double[] { get; set; }
+AtlasPlot.Plottables.Contour2D.MajorLineStyle : ScottPlot.LineStyle { get; }
+AtlasPlot.Plottables.Contour2D.MinorLineStyle : ScottPlot.LineStyle { get; }
+AtlasPlot.Plottables.Contour2D.MinorPerMajor : Int32 { get; set; }
+AtlasPlot.Plottables.Contour2D.Render(ScottPlot.RenderPack rp) : Void
+AtlasPlot.Plottables.Contour2D.SetData(Double[] xs, Double[] ys, Double[,] zs) : Void
+AtlasPlot.Plottables.Contour2D.ShowHighlightLabel : Boolean { get; set; }
+AtlasPlot.Plottables.Contour2D.ShowLabels : Boolean { get; set; }
+AtlasPlot.Plottables.Contour2D.Xs : Double[] { get; }
+AtlasPlot.Plottables.Contour2D.Ys : Double[] { get; }
+AtlasPlot.Plottables.Contour2D.Zs : Double[,] { get; }
+AtlasPlot.Plottables.Contour2D.new(Double[] xs, Double[] ys, Double[,] zs, Double[] levels = null)
+AtlasPlot.Plottables.ContourCurve : sealed class
+AtlasPlot.Plottables.ContourCurve.IsClosed : Boolean { get; }
+AtlasPlot.Plottables.ContourCurve.IsMajor : Boolean { get; }
+AtlasPlot.Plottables.ContourCurve.Level : Double { get; }
+AtlasPlot.Plottables.ContourCurve.Points : System.Collections.Generic.IReadOnlyList<ScottPlot.Coordinates> { get; }
+AtlasPlot.Plottables.ContourCurve.ToString() : override String
 AtlasPlot.Plottables.DragMode : enum
 AtlasPlot.Plottables.DragMode.Item = 1
 AtlasPlot.Plottables.DragMode.None = 0

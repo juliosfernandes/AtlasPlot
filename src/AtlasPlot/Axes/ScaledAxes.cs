@@ -262,9 +262,11 @@ namespace AtlasPlot
         {
             IEnumerable<double> values = null;
             var own = p as Plottables.Scatter2D;
+            var contour = p as Plottables.Contour2D;
             var scatter = p as ScottPlot.Plottables.Scatter;
             var bars = p as ScottPlot.Plottables.BarPlot;
             if (own != null) values = isX ? own.Xs : own.Ys;
+            else if (contour != null) values = isX ? contour.Xs : contour.Ys;
             else if (scatter != null) values = scatter.Data.GetScatterPoints().Select(c => isX ? c.X * scatter.ScaleX + scatter.OffsetX : c.Y * scatter.ScaleY + scatter.OffsetY);
             else if (bars != null && !isX) values = bars.Bars.Select(b => b.Value);
             double least = double.PositiveInfinity;
