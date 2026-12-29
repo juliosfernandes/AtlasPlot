@@ -98,6 +98,11 @@ namespace AtlasPlot.Tests
             Assert.True(tips["L"].Left >= colors.Right - 7);                               // nor over the text of the button before
             Assert.Equal((lit.Top + lit.Bottom) / 2, tips["L"].MidY, 1);
             Assert.True(tips["Z"].Left >= zoom.Left && tips["Z"].Right <= zoom.Left + 24);   // over the icon
+
+            // under the text of the large button, and above the title of the group
+            float title = ribbon.PartRect(group).Bottom - (ribbon.Style.FontSize + 6) / 2 - 2;
+            Assert.True(tips["C"].Bottom <= title - ribbon.Style.FontSize / 2);
+            Assert.True(tips["C"].Top >= colors.Top + 8 + ribbon.Style.LargeIconSize + ribbon.Style.FontSize);
         }
 
         [Fact]

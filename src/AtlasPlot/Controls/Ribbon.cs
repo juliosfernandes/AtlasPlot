@@ -1625,7 +1625,7 @@ namespace AtlasPlot.Controls
                     RibbonItem item = box.Item;
                     if (item is RibbonSeparator || item is RibbonControl || !item.IsEnabled) continue;
                     SKPoint at = box.Size == RibbonItemSize.Large && !(item is RibbonGallery && !box.Folded)
-                        ? new SKPoint(box.Rect.MidX, box.Rect.Bottom)
+                        ? new SKPoint(box.Rect.MidX, LargeKeyTipY(box.Rect))
                         : new SKPoint(box.Rect.Left + 9, box.Rect.Bottom - 1);
                     var button = item as RibbonButton;
                     // over the icon; with none, before the text and not over it
@@ -1638,6 +1638,15 @@ namespace AtlasPlot.Controls
                     AddTip(item.KeyTip, item.Text, at, act, false, used, before);
                 }
             }
+        }
+
+        // the middle of the key tip of a large button: between its text and the title of the group; where there is no room
+        // for that (along a side, with nothing under the button), over the bottom edge
+        private float LargeKeyTipY(SKRect button)
+        {
+            float half = (Style.FontSize + 4) / 2;
+            float textBottom = button.Top + 8 + Style.LargeIconSize + Style.FontSize * 1.25f;
+            return Math.Min(button.Bottom, Math.Max(textBottom, button.Bottom + 2 - 2 * half) + half);
         }
 
         private void AddTip(string tip, string text, SKPoint at, Action act, bool opens, HashSet<string> used, bool before = false)

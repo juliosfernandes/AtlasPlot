@@ -167,7 +167,8 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
-- The key tip of a ribbon button of medium size with no icon stands before its text instead of over its first letters.
+- The key tip of a ribbon button of medium size with no icon stands before its text instead of over its first letters,
+  and that of a large button no longer touches the title of the group.
 - A theme colors the text, ticks and frame of a colorbar on 2D axes too: on a dark theme they stayed black.
 - A `TextBox` changed by the program while a box of the system edits it (the next row of a list put in it) shows the change:
   `TextEditSession.FieldChanged`, which the controls of Windows Forms, Avalonia, Blazor and the native window handle.
