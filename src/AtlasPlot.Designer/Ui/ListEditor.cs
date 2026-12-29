@@ -49,7 +49,9 @@ namespace AtlasPlot.Designer.Ui
             foreach (CheckBox box in new[] { view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible, view.ThreeState, view.ShowTime }) box.IsCheckedChanged += (s, e) => ColumnChanged();
             // the type of a column and what it shows: the options of the type below it
             view.ColumnType.SelectionChanged += (s, e) => { KindChanged(); ColumnChanged(); };
-            foreach (TextBox box in new TextBox[] { view.ColumnBinding, view.ListItems, view.ListDisplay, view.NumberMinimum, view.NumberMaximum, view.NumberUnit, view.DateFormat }) box.TextChanged += (s, e) => ColumnChanged();
+            foreach (TextBox box in new TextBox[] { view.ColumnBinding, view.ListDisplay, view.NumberMinimum, view.NumberMaximum, view.NumberUnit, view.DateFormat }) box.TextChanged += (s, e) => ColumnChanged();
+            // the options are read again only when their box is typed in: a width changed leaves them as they were written
+            view.ListItems.TextChanged += (s, e) => { if (!updating) optionsTyped = true; ColumnChanged(); };
             view.NumberIncrement.ValueChanged += (s, e) => ColumnChanged();
             view.NumberDecimals.ValueChanged += (s, e) => ColumnChanged();
             view.FromDataButton.Click += (s, e) => AddFromData();
@@ -262,6 +264,7 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private Func<IEnumerable<ColumnSpec>, List<ColumnSpec>> fromData;
+        private bool optionsTyped;
 
         // Add from data: a column per property of the data not shown yet, of its type
         private void AddFromData()
@@ -293,7 +296,8 @@ namespace AtlasPlot.Designer.Ui
         private static double? NumberOf(string text)
         {
             double v;
-            return double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out v) || double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : (double?)null;
+            bool read = double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out v) || double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+            return read && !double.IsNaN(v) && !double.IsInfinity(v) ? v : (double?)null;   // ∞: no limit
         }
 
         // the size of the selected row or column, written as in "Auto,120,2*"
@@ -337,8 +341,12 @@ namespace AtlasPlot.Designer.Ui
             string path = (view.ColumnBinding.Text ?? "").Trim();
             c.BindingPath = path.Length > 0 ? path : null;
             c.IsThreeState = view.ThreeState.IsChecked == true;
-            string options = view.ListItems.Text ?? "";
-            c.Options = options.Trim().Length == 0 ? null : options.Split(',').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
+            if (optionsTyped)
+            {
+                string options = view.ListItems.Text ?? "";
+                c.Options = options.Trim().Length == 0 ? null : options.Split(',').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
+                optionsTyped = false;
+            }
             string display = (view.ListDisplay.Text ?? "").Trim();
             c.DisplayPath = display.Length > 0 ? display : null;
             c.Minimum = NumberOf(view.NumberMinimum.Text);

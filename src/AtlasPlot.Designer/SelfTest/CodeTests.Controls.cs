@@ -104,6 +104,7 @@ namespace Demo
                 new ColumnSpec { Header = "Steps", Kind = "Numeric", AlignRight = true, BindingPath = "Steps", Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = "st" },
                 new ColumnSpec { Header = "Started", Kind = "Date", BindingPath = "Started", ShowTime = true, DateFormat = "yyyy-MM-dd HH:mm" },
                 new ColumnSpec { Header = "Left", Kind = "Numeric", AlignRight = false },
+                new ColumnSpec { Header = "None yet", Kind = "ComboBox", Options = new string[0] },
             };
             foreach (ColumnSpec c in specs)
             {
@@ -111,6 +112,8 @@ namespace Demo
                 ColumnSpec back = ColumnSpec.Read(written);
                 Check(back != null && back.Write("grid") == written, "a " + (c.Kind.Length > 0 ? c.Kind : "text") + " column written and read back: " + written);
             }
+            Check(specs[6].Write("grid").Contains("ItemsSource = new string[0]"), "no options: code that compiles");
+            Check(ColumnSpec.Read("this.grid.Columns.Add(new DataGridNumericColumn(\"A\", 80f, true))") == null, "a typed column with a third argument: not understood, kept as written");
             Check(specs[3].Write("grid") == "this.grid.Columns.Add(new DataGridNumericColumn(\"Steps\") { Binding = new Binding(\"Steps\"), Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = \"st\" })",
                 "a number column: its options, and no alignment of its own: " + specs[3].Write("grid"));
             string file = ProjectFiles(folder);
@@ -448,13 +451,14 @@ namespace Demo
             this.colStarted.HeaderText = ""Started"";
             this.colStarted.Visible = false;
             this.colGo.HeaderText = ""Go"";
+            this.runs.Columns.Add(""colNote"", ""Note"");
             this.Controls.Add(this.runs);");
             WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "GridView");
             DesignNode grid = r.Document.Find("runs");
             Check(grid != null && grid.TypeName == "DataGrid", "a DataGridView: a DataGrid");
             List<ColumnSpec> columns = grid == null ? new List<ColumnSpec>() : grid.Extra.Select(ColumnSpec.Read).Where(c => c != null).ToList();
-            Check(columns.Count == 6, "its six columns: " + (grid == null ? "" : string.Join(" | ", grid.Extra)));
-            if (columns.Count != 6) return;
+            Check(columns.Count == 7 && columns[6].Header == "Note", "its seven columns (one added by its header): " + (grid == null ? "" : string.Join(" | ", grid.Extra)));
+            if (columns.Count != 7) return;
             Check(columns[0].Kind == "" && columns[0].BindingPath == "Name" && columns[0].Width == 0 && columns[0].IsReadOnly, "a text column: its property, filling, read-only");
             Check(columns[1].Kind == "CheckBox" && columns[1].IsThreeState && columns[1].Width == 60 && columns[1].BindingPath == "Done", "a check box column, three states");
             Check(columns[2].Kind == "ComboBox" && columns[2].Options != null && columns[2].Options.SequenceEqual(new[] { "Slow", "Fast" }) && !columns[2].CanUserResize, "a combo box column: its options");

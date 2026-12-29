@@ -36,7 +36,10 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>What the screen reader says of the cell: its kind and its value.</summary>
-        internal virtual string Spoken(string text) { return text ?? ""; }
+        internal virtual string Spoken(string text) { return Localization.Get("text") + ", " + (text ?? ""); }
+
+        /// <summary>A sort begins: what the column looks up for every row is made once here.</summary>
+        internal virtual void BeginSort() { }
 
         /// <summary>
         /// What was typed or chosen, read as this type: the value to write to the object and the text to show; false when it is
@@ -368,15 +371,33 @@ namespace AtlasPlot.Controls
             return Display(ValueOf(item));
         }
 
-        internal override object SortValue(string text, object raw, bool fromSource)
+        // the place of each option, by object and by text, made once a sort (a lookup per row, not a pass over the options)
+        private Dictionary<object, int> placeOf;
+        private Dictionary<string, int> placeOfText;
+
+        internal override void BeginSort()
         {
-            if (ItemsSource == null) return fromSource ? raw : text;   // an enum by its value, a text by itself
+            placeOf = null;
+            placeOfText = null;
+            if (ItemsSource == null) return;
+            placeOf = new Dictionary<object, int>();
+            placeOfText = new Dictionary<string, int>();
             int i = 0;
             foreach (object o in ItemsSource)
             {
-                if (fromSource ? Equals(o, raw) : Display(o) == text) return i;
+                if (o != null && !placeOf.ContainsKey(o)) placeOf[o] = i;
+                string text = Display(o);
+                if (!placeOfText.ContainsKey(text)) placeOfText[text] = i;
                 i++;
             }
+        }
+
+        internal override object SortValue(string text, object raw, bool fromSource)
+        {
+            if (ItemsSource == null) return fromSource ? raw : text;   // an enum by its value, a text by itself
+            if (placeOf == null) BeginSort();
+            int place;
+            if (fromSource ? raw != null && placeOf.TryGetValue(raw, out place) : placeOfText.TryGetValue(text ?? "", out place)) return place;
             return fromSource ? Display(raw) : text;
         }
 

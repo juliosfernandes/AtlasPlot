@@ -155,7 +155,12 @@ namespace AtlasPlot.Controls
                 Figure figure = panel.Figure;
                 if (panel.IsFocused && figure != null) figure.Input.KeyboardFocus = Figure == figure ? this : null;
                 if (figure != null) { figure.Remove(panel); figure.InvalidateFrame(); }
-                if (keep && panel.SelectedDate.HasValue && panel.SelectedDate != start) CommitCell(item, column, type.Format(panel.SelectedDate.Value));
+                if (keep && panel.SelectedDate.HasValue && panel.SelectedDate != start)
+                {
+                    // the date itself, not its text read back: a format that leaves out the day or the year loses nothing
+                    DateTime chosen = type.ShowTime ? panel.SelectedDate.Value : panel.SelectedDate.Value.Date;
+                    CommitCell(item, column, type.Format(chosen), chosen);
+                }
                 Redraw();
             };
             panel.Dismiss = () => finish(true);

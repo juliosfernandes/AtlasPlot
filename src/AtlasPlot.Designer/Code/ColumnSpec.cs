@@ -102,12 +102,12 @@ namespace AtlasPlot.Designer.Code
                     if (IsThreeState) set.Add("IsThreeState = true");
                     break;
                 case "ComboBox":
-                    if (Options != null) set.Add("ItemsSource = new[] { " + string.Join(", ", Options.Select(o => CSharpText.Quote(o ?? ""))) + " }");
+                    if (Options != null) set.Add(Options.Length == 0 ? "ItemsSource = new string[0]" : "ItemsSource = new[] { " + string.Join(", ", Options.Select(o => CSharpText.Quote(o ?? ""))) + " }");
                     if (!string.IsNullOrEmpty(DisplayPath)) set.Add("DisplayMemberBinding = new Binding(" + CSharpText.Quote(DisplayPath) + ")");
                     break;
                 case "Numeric":
-                    if (Minimum.HasValue) set.Add("Minimum = " + Double(Minimum.Value));
-                    if (Maximum.HasValue) set.Add("Maximum = " + Double(Maximum.Value));
+                    if (Minimum.HasValue && !double.IsInfinity(Minimum.Value) && !double.IsNaN(Minimum.Value)) set.Add("Minimum = " + Double(Minimum.Value));
+                    if (Maximum.HasValue && !double.IsInfinity(Maximum.Value) && !double.IsNaN(Maximum.Value)) set.Add("Maximum = " + Double(Maximum.Value));
                     if (Increment != 1) set.Add("Increment = " + Double(Increment));
                     if (DecimalPlaces >= 0) set.Add("DecimalPlaces = " + DecimalPlaces.ToString(CultureInfo.InvariantCulture));
                     if (!string.IsNullOrEmpty(Unit)) set.Add("Unit = " + CSharpText.Quote(Unit));
@@ -148,6 +148,7 @@ namespace AtlasPlot.Designer.Code
                     name = a.Substring(0, colon).Trim();
                     a = a.Substring(colon + 1).Trim();
                 }
+                if (spec.Kind.Length > 0 && (name == "alignRight" || name == "AlignRight")) return null;   // a typed column has no such argument
                 if (!Set(spec, name, a)) return null;
             }
             string rest = s.Substring(close + 1).Trim();
@@ -224,6 +225,7 @@ namespace AtlasPlot.Designer.Code
         // the texts of new[] { "A", "B" } (or new string[] { ... }), or null when it is anything else
         private static string[] Texts(string value)
         {
+            if (Regex.IsMatch(value.Trim(), @"^new\s+string\s*\[\s*0\s*\]$")) return new string[0];
             Match m = Regex.Match(value.Trim(), @"^new\s*(?:string)?\s*\[\s*\]\s*\{(.*)\}$", RegexOptions.Singleline);
             if (!m.Success) return null;
             var texts = new List<string>();

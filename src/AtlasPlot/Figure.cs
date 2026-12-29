@@ -201,10 +201,11 @@ namespace AtlasPlot
         // that draws it for an export (a picture, a video) or that only built it.
 
         [ThreadStatic] private static int drawingForExport;
-        private int showingThread;
-        private bool shownByHost;
+        private int showingThread;   // read and written with Volatile and Interlocked: several threads look at it
+        private int shownByHost;
         private SynchronizationContext showingContext;
         private int frameWantedElsewhere;
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Action> showingThreadWork = new System.Collections.Concurrent.ConcurrentQueue<Action>();
 
         /// <summary>This thread draws for an export while the scope lasts: it never becomes the thread that shows the figure.</summary>
         internal static IDisposable DrawingForExport()
@@ -224,10 +225,23 @@ namespace AtlasPlot
         {
             int id = Thread.CurrentThread.ManagedThreadId;
             SynchronizationContext context = SynchronizationContext.Current;
-            if (id != showingThread) showingContext = context;
-            else if (context != null) showingContext = context;   // a context that came after: used from now on
-            showingThread = id;
-            shownByHost = true;
+            if (id != Volatile.Read(ref showingThread)) Volatile.Write(ref showingContext, context);
+            else if (context != null) Volatile.Write(ref showingContext, context);   // a context that came after: used from now on
+            Volatile.Write(ref showingThread, id);
+            Volatile.Write(ref shownByHost, 1);
+            // what other threads left for this one (a drawing on a render thread: the objects of its rows to listen to)
+            Action work;
+            while (showingThreadWork.TryDequeue(out work)) work();
+        }
+
+        /// <summary>
+        /// From any thread: <paramref name="work"/> done on the thread that shows the figure, at the host's next tick (a frame is
+        /// asked for). Without a host it waits for one.
+        /// </summary>
+        internal void PostToShowingThread(Action work)
+        {
+            showingThreadWork.Enqueue(work);
+            RequestFrameFromAnyThread();
         }
 
         /// <summary>
@@ -237,31 +251,33 @@ namespace AtlasPlot
         internal bool ClaimShowingThread()
         {
             int id = Thread.CurrentThread.ManagedThreadId;
-            if (id == showingThread)
+            int owner = Volatile.Read(ref showingThread);
+            if (id == owner)
             {
-                if (showingContext == null) showingContext = SynchronizationContext.Current;
+                if (Volatile.Read(ref showingContext) == null) Volatile.Write(ref showingContext, SynchronizationContext.Current);
                 return true;
             }
-            if (drawingForExport > 0 || shownByHost) return false;
-            showingContext = SynchronizationContext.Current;
-            showingThread = id;
+            if (drawingForExport > 0 || Volatile.Read(ref shownByHost) == 1) return false;
+            // one thread at a time takes it: two drawing at once before any host, only one wins
+            if (Interlocked.CompareExchange(ref showingThread, id, owner) != owner) return Volatile.Read(ref showingThread) == id;
+            Volatile.Write(ref showingContext, SynchronizationContext.Current);
             return true;
         }
 
         /// <summary>A thread that built the figure: the thread that shows it until one draws it.</summary>
         internal void ClaimShowingThreadIfNone()
         {
-            if (showingThread == 0 && drawingForExport == 0) ClaimShowingThread();
+            if (Volatile.Read(ref showingThread) == 0 && drawingForExport == 0) ClaimShowingThread();
         }
 
         /// <summary>True on the thread that shows the figure (none known yet: true).</summary>
         internal bool OnShowingThread
         {
-            get { return showingThread == 0 ? drawingForExport == 0 : Thread.CurrentThread.ManagedThreadId == showingThread; }
+            get { int owner = Volatile.Read(ref showingThread); return owner == 0 ? drawingForExport == 0 : Thread.CurrentThread.ManagedThreadId == owner; }
         }
 
         /// <summary>The synchronization context of the thread that shows the figure, or null.</summary>
-        internal SynchronizationContext ShowingContext { get { return showingContext; } }
+        internal SynchronizationContext ShowingContext { get { return Volatile.Read(ref showingContext); } }
 
         /// <summary>
         /// From any thread: a frame wanted, asked of the host from its own thread at its next tick (nothing that draws runs here).

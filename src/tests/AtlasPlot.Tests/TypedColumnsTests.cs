@@ -34,6 +34,8 @@ namespace AtlasPlot.Tests
             public double Steps { get; set; }
             public DateTime Started { get; set; }
             public int Locked { get { return 7; } }
+            public int Count { get; set; }
+            public DateTimeOffset Stamp { get; set; }
             public List<Run> Children { get; } = new List<Run>();
         }
 
@@ -301,6 +303,35 @@ namespace AtlasPlot.Tests
             Assert.True(watch.ElapsedMilliseconds < 5000, "opened, scrolled and sorted in " + watch.ElapsedMilliseconds + " ms");
             int read = grid.Items.Count(i => !i.CellsStale);
             Assert.True(read < 200, read + " rows read: only those drawn");
+        }
+        [Fact]
+        public void A_date_offset_property_and_a_whole_number_take_what_their_columns_read()
+        {
+            List<Run> runs = Runs();
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") }, new DataGridDateColumn("Stamp") { Binding = new Binding("Stamp") }, new DataGridNumericColumn("Count") { Binding = new Binding("Count") });
+            grid.ItemsSource = runs;
+            using (new Invariant())
+            {
+                Assert.True(grid.CommitCell(grid.Items[0], 1, "2026-05-04"));
+                Assert.Equal(new DateTime(2026, 5, 4), runs[0].Stamp.DateTime);
+                Assert.True(grid.CommitCell(grid.Items[0], 2, "2.5"));
+                Assert.Equal(3, runs[0].Count);        // rounded as the column rounds, not to even
+            }
+        }
+
+        [Fact]
+        public void A_first_column_of_check_boxes_changes_with_Space()
+        {
+            var runs = Runs();
+            var list = new ListBox();
+            list.Columns.Add(new DataGridCheckBoxColumn("Done") { Binding = new Binding("Done") });
+            list.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+            list.ItemsSource = runs;
+            Figure figure = Laid(list);
+            list.SelectedItem = list.Items[1];
+            list.Focus();
+            figure.Input.Process(new KeyDown(Key.Space));
+            Assert.True(runs[1].Done);
         }
     }
 }

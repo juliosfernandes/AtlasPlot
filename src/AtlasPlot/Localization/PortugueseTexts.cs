@@ -119,6 +119,7 @@ namespace AtlasPlot
                 { "checked", "marcado" },
                 { "not checked", "desmarcado" },
                 { "neither", "indefinido" },
+                { "text", "texto" },
                 { "number", "número" },
                 { "date", "data" },
                 { "{0} of {1}", "{0} de {1}" },

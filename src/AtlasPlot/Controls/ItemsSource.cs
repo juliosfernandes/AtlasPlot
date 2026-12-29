@@ -336,11 +336,11 @@ namespace AtlasPlot.Controls
             // each column's text as its type writes it (a number with its unit, a date, the option chosen, a check box's state)
             string text = columns.Count > 0 && columns[0].Binding != null ? columns[0].CellText(o) : PathReader.Text(owner.DisplayMemberBinding, o) ?? "";
             item.SetCells(text, columns.Skip(1).Select(c => c.Binding == null ? "" : c.CellText(o) ?? "").ToArray());
-            // drawn on another thread (an export): read again, and listened to, when the list's own thread draws it
-            item.CellsStale = !Claim();
-            if (item.CellsStale) return;
-            Watch(item);
-            WatchEmptyChildren(item);
+            item.CellsStale = false;
+            if (Claim()) { Watch(item); WatchEmptyChildren(item); return; }
+            // drawn on a thread that only draws (a render thread, an export): its object listened to on the thread that shows it
+            Figure f = figure;
+            if (f != null) f.PostToShowingThread(() => { if (attached && item.DataSource == this) { Watch(item); WatchEmptyChildren(item); } });
         }
 
         private void Watch(ViewItem item)
@@ -530,11 +530,13 @@ namespace AtlasPlot.Controls
             Figure f = figure;
             if (f == null) return true;
             SynchronizationContext c = f.ShowingContext;
-            if (c == null) { f.RequestFrameFromAnyThread(); return true; }
+            Action apply = () => { if (attached && figure.OnShowingThread) { ApplyPending(); Redraw(); } };
+            // without a context, at the host's next tick, on its thread (a frame drawn on a render thread does not apply it)
+            if (c == null) { f.PostToShowingThread(apply); return true; }
             c.Post(_ =>
             {
-                if (attached && figure.OnShowingThread) { ApplyPending(); Redraw(); }
-                else if (figure != null) figure.RequestFrameFromAnyThread();   // the context of another thread: at the next frame
+                if (attached && figure.OnShowingThread) apply();
+                else if (figure != null) figure.PostToShowingThread(apply);   // the context of another thread: at the host's tick
             }, null);
             return true;
         }
@@ -749,12 +751,13 @@ namespace AtlasPlot.Controls
             if (f == null) return;
             SynchronizationContext c = f.ShowingContext;
             // nothing that would draw is called from here: the window's handlers belong to its own thread
-            if (c == null) { f.RequestFrameFromAnyThread(); return; }
+            Action apply = () => { Figure now = figure; if (attached && now != null && now.OnShowingThread) { ApplyPending(); owner.Invalidate(); now.InvalidateFrame(); } };
+            if (c == null) { f.PostToShowingThread(apply); return; }
             c.Post(_ =>
             {
                 Figure now = figure;
-                if (attached && now.OnShowingThread) { ApplyPending(); owner.Invalidate(); now.InvalidateFrame(); }
-                else if (now != null) now.RequestFrameFromAnyThread();
+                if (attached && now != null && now.OnShowingThread) apply();
+                else if (now != null) now.PostToShowingThread(apply);
             }, null);
         }
 

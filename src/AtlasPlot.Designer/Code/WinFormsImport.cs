@@ -113,6 +113,16 @@ namespace AtlasPlot.Designer.Code
                     if (parent == null) continue;
                     if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null && m.Groups[2].Value == "Columns") parent.Columns.Add(node(p.Substring(5)));
                     else if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null) Attach(parent, node(p.Substring(5)), "");
+                    else if (m.Groups[2].Value == "Columns")
+                    {
+                        // Columns.Add("name", "header"): a text column with that header
+                        List<string> parts = CSharpText.SplitTopLevel(p, ',').Select(x => x.Trim()).ToList();
+                        string header = parts.Count == 2 ? CSharpText.Unquote(parts[1]) : null;
+                        if (header == null) { unknownStatements.Add(s); continue; }
+                        var column = new W { Field = CSharpText.Unquote(parts[0]) ?? "column", Type = "DataGridViewTextBoxColumn" };
+                        column.Props["HeaderText"] = CSharpText.Quote(header);
+                        parent.Columns.Add(column);
+                    }
                     else if (p.StartsWith("\"", StringComparison.Ordinal)) parent.Items.Add(p);
                 }
                 else if ((m = Style.Match(s)).Success)
@@ -481,12 +491,13 @@ namespace AtlasPlot.Designer.Code
                             spec.Kind = "Numeric";
                             spec.AlignRight = true;
                             if (number.Groups[2].Value.Length > 0) spec.DecimalPlaces = int.Parse(number.Groups[2].Value, CultureInfo.InvariantCulture);
+                            if ("PpCc".IndexOf(format[0]) >= 0) Result.Report.Add(c.Field + ": its format " + format + " shows a " + ("Pp".IndexOf(format[0]) >= 0 ? "percent" : "currency") + ": the number column shows the number (set its Unit)");
                         }
                         else if (format != null && (Regex.IsMatch(format, @"^[dDgGfFtTMmYy]$") || format.Contains("yy") || format.Contains("dd")))
                         {
                             spec.Kind = "Date";
                             spec.ShowTime = format == "g" || format == "G" || format == "f" || format == "F" || format.Contains("H") || format.Contains("h");
-                            if (format.Length > 1) spec.DateFormat = format;
+                            if (format != "d" && format != "g") spec.DateFormat = format;   // the culture's short date (and time) is the column's own
                         }
                         break;
                     default:

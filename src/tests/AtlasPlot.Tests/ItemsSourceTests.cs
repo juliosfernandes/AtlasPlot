@@ -465,5 +465,20 @@ namespace AtlasPlot.Tests
             list.ItemsSourceApplyPendingForTests();
             Assert.Equal(new[] { "a", "b" }, list.Items.Select(i => i.Text));
         }
+        [Fact]
+        public void Rows_drawn_on_a_render_thread_are_read_once_and_listened_to_on_the_host_s_thread()
+        {
+            ObservableCollection<Run> runs = Runs(3);
+            var figure = new Figure();
+            DataGrid grid = Grid(runs, figure);
+            var host = new FigureHost(figure);
+            host.Tick();                                         // this thread shows the figure
+            Task.Run(() => { string drawn = grid.Items[1].Values[0]; }).Wait();   // a render thread draws the row
+            Assert.False(grid.Items[1].CellsStale);              // read once, not on every frame
+            host.Tick();                                         // its object listened to here
+            runs[1].Steps = 99;
+            Assert.True(grid.Items[1].CellsStale);
+            Assert.Equal("99", grid.Items[1].Values[0]);
+        }
     }
 }

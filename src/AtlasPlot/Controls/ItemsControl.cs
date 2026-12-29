@@ -901,6 +901,7 @@ namespace AtlasPlot.Controls
             int[] keys = SortKeys;
             if (keys.Length == 0) return items;
             bool[] down = keys.Select(k => Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending).ToArray();
+            foreach (int k in keys) Columns[k].BeginSort();   // what a column looks up for each row, made once
             // the objects of a source by the values of their properties, the others by their texts
             var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => SortKey(item, k)).ToArray() }).ToList();
             keyed.Sort((p, q) =>
@@ -1811,9 +1812,9 @@ namespace AtlasPlot.Controls
                 return;
             }
             int at = ColumnAt(pixel.X), cell = ColumnOf(at);
-            if (at > 0 && cell < Columns.Count && Columns[cell].IsCheckBox)
+            if (at >= 0 && cell < Columns.Count && Columns[cell].IsCheckBox)
             {
-                SKRect box = CheckBoxOf(columns.Left(at), columns.Right(at), RowRect(view.Content, i));
+                SKRect box = at == 0 ? FirstCheckBox(textLeft, RowRect(view.Content, i)) : CheckBoxOf(columns.Left(at), columns.Right(at), RowRect(view.Content, i));
                 box.Inflate(5, 5);
                 if (box.Contains(pixel.X, pixel.Y) && CanEditCell(cell))
                 {
@@ -1942,7 +1943,7 @@ namespace AtlasPlot.Controls
         {
             if (item == null || !item.IsEnabled) return -1;
             if (currentColumn >= 0 && currentColumn < Columns.Count && Columns[currentColumn].IsCheckBox && CanEditCell(currentColumn) && Shown().Contains(currentColumn)) return currentColumn;
-            foreach (int c in Shown()) if (c > 0 && Columns[c].IsCheckBox && CanEditCell(c)) return c;
+            foreach (int c in Shown()) if (c < Columns.Count && Columns[c].IsCheckBox && CanEditCell(c)) return c;
             return -1;
         }
 
@@ -1967,9 +1968,27 @@ namespace AtlasPlot.Controls
             object value = text;
             string shown = text;
             if (type != null && !type.TryRead(text, out value, out shown)) return false;
+            var number = type as DataGridNumericColumn;
+            if (number != null && value is double && item.DataItem != null && IsWhole(number.PropertyType(item.DataItem)))
+            {
+                // a whole number's property: the number rounded as the column rounds (2.5 is 3), not as a conversion would
+                value = Math.Round((double)value, MidpointRounding.AwayFromZero);
+                shown = number.Format((double)value);
+            }
             PutCell(item, column, shown);
             if (item.DataSource != null) item.DataSource.Write(item, column, type == null || type.GetType() == typeof(DataGridColumn) || type is DataGridTextColumn ? (object)text : value);
             return true;
+        }
+
+        private static bool IsWhole(Type type)
+        {
+            if (type == null) return false;
+            switch (Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type))
+            {
+                case TypeCode.Byte: case TypeCode.SByte: case TypeCode.Int16: case TypeCode.UInt16:
+                case TypeCode.Int32: case TypeCode.UInt32: case TypeCode.Int64: case TypeCode.UInt64: return true;
+                default: return false;
+            }
         }
 
         internal static void PutCell(ViewItem item, int column, string text)
@@ -2273,6 +2292,12 @@ namespace AtlasPlot.Controls
             }
         }
 
+        // the box of a first column of check boxes: where its text would start (after the tree's parts)
+        private static SKRect FirstCheckBox(float x, SKRect row)
+        {
+            return SKRect.Create((float)Math.Round(x), (float)Math.Round(row.MidY - 7), 14, 14);
+        }
+
         // the box of a check box column's cell: in the middle of the cell
         private static SKRect CheckBoxOf(float left, float right, SKRect row)
         {
@@ -2357,7 +2382,8 @@ namespace AtlasPlot.Controls
             if (icon != null)
                 icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main, item.IsEnabled);
             text.Color = ControlPainter.Sk(main);
-            DrawCell(canvas, item.Text, x, row.Right - s.PaddingX, row.MidY + middle, false, text);
+            if (Columns.Count > 0 && Columns[0].IsCheckBox) DrawCheckCell(canvas, FirstCheckBox(x, row), DataGridCheckBoxColumn.StateOf(item.Text), item.IsEnabled && CanEditCell(0));   // a first column of check boxes
+            else DrawCell(canvas, item.Text, x, row.Right - s.PaddingX, row.MidY + middle, Columns.Count > 0 && Columns[0].AlignRight, text);
             canvas.Restore();
         }
 
