@@ -1920,6 +1920,7 @@ namespace AtlasPlot.Controls
                 return InputResult.Done;
             }
             if (ctrl && key.Equals(Key.Character('C')) && SelectedItems.Any()) { CopySelection(input); return InputResult.Done; }
+            if (key.Equals(Key.Delete) && ClearsCells && item.IsEnabled && CanClearCell(item, currentColumn)) { CommitCell(item, currentColumn, ""); Redraw(); return InputResult.Done; }
             int box = CheckColumnFor(item);
             if (key.Equals(Key.Space) && !ctrl && box >= 0) { focus = row; ToggleCheckCell(item, box); return InputResult.Done; }
             if (key.Equals(Key.Space) && IsMultiple && item.IsEnabled && (ctrl || !item.IsChecked.HasValue)) { focus = row; Flip(item); return InputResult.Done; }
@@ -1930,7 +1931,19 @@ namespace AtlasPlot.Controls
 
         #region Cells of a type
 
-        private int currentColumn = -1;   // the column last clicked: Space changes its check box
+        internal int currentColumn = -1;   // the column last clicked or edited: Space changes its check box, Delete empties it
+
+        /// <summary>True for a list whose cells the user edits (a grid): Delete empties the current cell of a number, a date or a list.</summary>
+        internal virtual bool ClearsCells { get { return false; } }
+
+        // Delete on the current cell: a number, a date or an option that can be empty, not empty yet
+        private bool CanClearCell(ViewItem item, int column)
+        {
+            if (column < 0 || column >= Columns.Count || !CanEditCell(column)) return false;
+            DataGridColumn type = Columns[column];
+            if (!(type is DataGridNumericColumn || type is DataGridDateColumn || type is DataGridComboBoxColumn)) return false;
+            return type.AcceptsEmpty(item.DataItem) && !string.IsNullOrEmpty(ValueOf(item, column));
+        }
 
         /// <summary>True when the user may change the cells of <paramref name="column"/> (of Columns): it is not read-only.</summary>
         internal virtual bool CanEditCell(int column)
@@ -1968,6 +1981,8 @@ namespace AtlasPlot.Controls
             object value = text;
             string shown = text;
             if (type != null && !type.TryRead(text, out value, out shown)) return false;
+            // empty: written as null where the property takes it; a property of a value type refuses it (the cell keeps its value)
+            if (type != null && value == null && !(type is DataGridCheckBoxColumn) && !type.AcceptsEmpty(item.DataItem)) return false;
             var number = type as DataGridNumericColumn;
             if (number != null && value is double && item.DataItem != null && IsWhole(number.PropertyType(item.DataItem)))
             {

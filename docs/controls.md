@@ -63,7 +63,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   edits it (`Minimum`, `Maximum`, `Increment`, `DecimalPlaces`, `Unit`; ↑ and ↓ a step), a date in the calendar of a
   `CalendarDatePicker` (`ShowTime` for the hour). Each type sorts and is found by its value, aligns as it should and is
   copied as text (Ctrl+C copies the selected rows); `IsReadOnly` holds for each column; Enter, Tab and Escape end an edit as in
-  a text column. A value refused, by the column or by the object, goes back to what the object has. The screen reader says
+  a text column. A number, a date or an option is emptied (the text erased, Delete on the cell, the list's (none)) where the property takes null or in rows of your own; a property of a value type refuses it. A value refused, by the column or by the object, goes back to what the object has. The screen reader says
   each cell's title, kind and value ([recipe](cookbook/lists.md#controls-data-grid-recipe)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
   click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click

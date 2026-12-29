@@ -71,6 +71,8 @@ namespace AtlasPlot.Controls
 
         internal override bool CanEditCell(int column) { return !IsReadOnly && base.CanEditCell(column); }
 
+        internal override bool ClearsCells { get { return true; } }
+
         /// <inheritdoc/>
         protected override void OnItemActivated(ViewItem item, int column)
         {
@@ -95,6 +97,7 @@ namespace AtlasPlot.Controls
             if (cell.Width < 4) return;
             editedItem = item;
             editedColumn = column;
+            currentColumn = column;
             var date = type as DataGridDateColumn;
             if (date != null) { EditDate(item, column, date, cell); return; }
             var list = type as DataGridComboBoxColumn;
@@ -141,8 +144,11 @@ namespace AtlasPlot.Controls
         // keeps the old one, Tab keeps it and goes on, a click elsewhere keeps it
         private void EditDate(ViewItem item, int column, DataGridDateColumn type, PixelRect cell)
         {
+            // the object's own date (the text may leave out the day or the time), else the cell's text
             DateTime d;
-            DateTime? start = type.TryDate(Get(item, column), out d) ? d : (DateTime?)null;
+            object own = item.DataSource != null ? type.ValueOf(item.DataItem) : null;
+            DateTime? start = own is DateTime ? (DateTime)own : own is DateTimeOffset ? ((DateTimeOffset)own).LocalDateTime
+                : type.TryDate(Get(item, column), out d) ? d : (DateTime?)null;
             var panel = new Calendar(start) { ShowTime = type.ShowTime, DisplayDateStart = type.DisplayDateStart, DisplayDateEnd = type.DisplayDateEnd, Opener = this };
             calendar = panel;
             bool done = false;
@@ -158,7 +164,8 @@ namespace AtlasPlot.Controls
                 if (keep && panel.SelectedDate.HasValue && panel.SelectedDate != start)
                 {
                     // the date itself, not its text read back: a format that leaves out the day or the year loses nothing
-                    DateTime chosen = type.ShowTime ? panel.SelectedDate.Value : panel.SelectedDate.Value.Date;
+                    // a day clicked keeps the time the object had (the calendar keeps it), shown or not
+                    DateTime chosen = panel.SelectedDate.Value;
                     CommitCell(item, column, type.Format(chosen), chosen);
                 }
                 Redraw();
@@ -170,6 +177,7 @@ namespace AtlasPlot.Controls
             panel.BeforeKey = key =>
             {
                 if (key.Equals(Key.Enter)) { finish(true); return true; }
+                if (key.Equals(Key.Delete) && type.AcceptsEmpty(item.DataItem)) { panel.SelectedDate = null; finish(false); CommitCell(item, column, ""); Redraw(); return true; }   // no date
                 if (key.Name == "Tab") { Figure f = Figure; finish(true); if (f != null) f.Input.MoveFocus((f.Input.Keys.Modifiers & Modifiers.Shift) == 0); return true; }
                 return false;
             };
@@ -183,13 +191,24 @@ namespace AtlasPlot.Controls
         private void EditChoice(ViewItem item, int column, DataGridComboBoxColumn type, PixelRect cell)
         {
             string now = Get(item, column) ?? "";
+            bool fromSource = item.DataSource != null;
+            object chosen = fromSource ? type.ValueOf(item.DataItem) : null;
             List<object> options = type.Options(item.DataItem);
             if (options.Count == 0 && type.ItemsSource == null) { editedItem = null; return; }
+            // the option chosen is found by its object (two options may have the same text), by its text in rows of your own
+            Func<object, bool> isChosen = o => fromSource ? Equals(o, chosen) : type.Display(o) == now;
             var items = options.Select(o =>
             {
                 string text = type.Display(o);
-                return new MenuItem(text, () => { editedItem = null; if (text != now) CommitCell(item, column, text, o); Redraw(); }) { IsChecked = text == now };
+                bool on = isChosen(o);
+                return new MenuItem(text, () => { editedItem = null; if (!on) CommitCell(item, column, text, o); Redraw(); }) { IsChecked = on };
             }).ToList();
+            // an empty option where the cell can be empty: none chosen
+            if (type.AcceptsEmpty(item.DataItem))
+            {
+                bool empty = fromSource ? chosen == null : now.Length == 0;
+                items.Insert(0, new MenuItem(Localization.Get("(none)"), () => { editedItem = null; if (!empty) CommitCell(item, column, ""); Redraw(); }) { IsChecked = empty });
+            }
             MenuStyle look = MenuStyle.Light().Clone();
             look.MinWidth = cell.Width;
             var menu = new ContextMenu(items, look)
