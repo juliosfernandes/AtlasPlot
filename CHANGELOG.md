@@ -16,6 +16,26 @@ The first version to be published. Compared with the code of earlier commits:
 - `Contour2D` (`axes.Plot.Add.Contour2D(xs, ys, zs)`): contour lines on 2D axes, thick ones with `MinorPerMajor` thin ones
   between them, or at the values you choose (`Levels`, `LevelStep`, `MajorLevels`), the value written along the thick lines or
   those of `LabelLevels`, and the curve under the mouse highlighted with its value.
+- A password field: `TextBox.PasswordChar` hides the text behind that character and `RevealPassword` shows it, for an eye
+  button, as in Avalonia. A password is never copied nor cut (keys and menus, in the figure and in the native boxes of Windows
+  Forms, Win32, Avalonia and the browser, nor dragged out of them; the program may make a field a password while it is
+  edited), a screen reader is told it is protected but not its text
+  (`AutomationPeer.IsPassword`), and Ctrl with the arrows jumps to its ends. In the designer a Text written on a password field
+  is a problem (the password would be in the code); a TextBox with `PasswordChar` or `UseSystemPasswordChar` is imported as
+  one, its Text left out.
+- `WrapPanel`: children one after another, on to a new line where the room ends, as Avalonia's: `Orientation`, `ItemWidth`,
+  `ItemHeight`, `ItemSpacing`, `LineSpacing`. Its height is that of the lines it makes in the width it gets; when that width
+  changes, the figure lays itself out once more (the other panels are measured as before). It wraps in the room its parent
+  offers, so one that is not stretched grows back when the window does, and a `WrapPanel` in a `WrapPanel` wraps in its line. In the designer a drop between two
+  of its controls, or at the end of a line where it wraps, shows where it goes, controls are reordered by dragging, and it is
+  in Change to and Put in (a StackPanel's `Spacing` becomes its `ItemSpacing`); a FlowLayoutPanel that wraps becomes a
+  `WrapPanel`, one that does not a `StackPanel`.
+- `Image`: a picture in a panel, as Avalonia's: `Source` takes any `IconSource` (left as it is, so other controls can show it
+  too), `Stretch` (`None`, `Fill`, `Uniform`, `UniformToFill`) and `StretchDirection` (`UpOnly`, `DownOnly`, `Both`) say how
+  it fills its room. With no size it is the size of its picture; given only a width or a height, the other keeps the
+  picture's proportions (with `Fill` too), and a `MaxWidth` or `MaxHeight` that holds one side scales both. A missing or broken picture takes no room. The designer has it in its toolbox, with the icon picker
+  for `Source` (a picture dropped on it or double clicked in the project is its `Source`) and an outline with its name while
+  it has none; a PictureBox of Windows Forms becomes an `Image`, its `SizeMode` a `Stretch`.
 - `TabControl` with `TabItem`: pages one over the other, chosen by tabs along any edge (`TabStripPlacement`), as boxes joined
   to the page or underlined (`UnderlinesTab`). Tabs that do not fit scroll.
   For documents, as an editor of code (`TabStyle.Documents`): a tab with `CanClose` closes by its cross, the middle button or

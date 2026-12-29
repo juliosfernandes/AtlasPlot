@@ -296,6 +296,33 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Signal(SampleData.Sin(100));
         }
 
+        [Recipe("Pictures (Image)", "Image shows a picture in a panel, as Avalonia's Image: Source takes any IconSource (an SVG, a PNG, a resource, a drawing) and is not changed, so the same icon can be on a button too. Stretch says how it fills its room: Uniform (the default) as large as fits, Fill stretched, UniformToFill covering and cut, None at its own size; StretchDirection lets it only grow (UpOnly) or only shrink (DownOnly). With neither Width nor Height it is the size of its picture; with only one, the other follows the picture's proportions (the last one has only a Width of 120). Each room is outlined.")]
+        public static void Pictures(Figure figure)
+        {
+            IconSource weather = Asset("icon-weather.svg");
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), RowDefinitions = new RowDefinitions("Auto,120,Auto,120"), ColumnSpacing = 16, RowSpacing = 6, Margin = new Thickness(16) };
+            figure.Content = grid;
+            var rooms = new[]
+            {
+                new Image(weather), new Image(weather) { Stretch = Stretch.Fill }, new Image(weather) { Stretch = Stretch.UniformToFill }, new Image(weather) { Stretch = Stretch.None },
+                new Image(weather) { StretchDirection = StretchDirection.DownOnly }, new Image(weather) { StretchDirection = StretchDirection.UpOnly, Width = 40 },
+                new Image(weather) { Stretch = Stretch.UniformToFill, StretchDirection = StretchDirection.DownOnly }, new Image(weather) { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            };
+            string[] names = { "Uniform", "Fill", "UniformToFill", "None", "DownOnly", "UpOnly, Width 40", "UniformToFill, Down", "only Width = 120" };
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                int row = i / 4 * 2, column = i % 4;
+                var label = new TextBlock(names[i]);
+                Grid.SetRow(label, row);
+                Grid.SetColumn(label, column);
+                var room = new Border { BorderBrush = new Color(148, 163, 184), BorderThickness = 1, Child = rooms[i] };
+                Grid.SetRow(room, row + 1);
+                Grid.SetColumn(room, column);
+                grid.Children.Add(label);
+                grid.Children.Add(room);
+            }
+        }
+
         [Recipe("Icons in a toolbar and in menus", "ShapeToolbar.SetIcon replaces the drawn picture of a tool or a command with an icon of yours (here the delete command shows the trash icon), and MenuItem.SetIcon puts one before a menu item's text.")]
         public static void IconsInToolbarAndMenus(Figure figure)
         {

@@ -4,6 +4,7 @@ using System.Linq;
 using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
+using AtlasPlot.Icons;
 using Color = ScottPlot.Color;
 using Pixel = ScottPlot.Pixel;
 
@@ -56,6 +57,43 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new TextInput("e"));
             Simulate.Key(input, Key.Down, Center(search.LastRect));
             Simulate.Key(input, Key.Down, Center(search.LastRect));
+        }
+
+        [Recipe("A password field", "TextBox.PasswordChar hides what is typed behind that character; RevealPassword shows it as it is, for an eye button. A password field cannot be copied or cut, a screen reader is not told its text, and Ctrl with the arrows jumps to its ends, not to its words. Here two fields; the eye of the second was clicked, so it shows its text.")]
+        public static void PasswordRecipe(Figure figure)
+        {
+            IconSource eye = IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'>"
+                + "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/></svg>");
+            var user = new TextBox("User", "ana");
+            var password = new TextBox("Password") { PasswordChar = '\u25CF' };
+            var pin = new TextBox("PIN") { PasswordChar = '*' };
+            var show = new Button(eye) { ToolTip = "Show the PIN" };
+            show.Click += (s, e) => pin.RevealPassword = !pin.RevealPassword;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Add(pin);
+            row.Add(show);
+            var signIn = new Button("Sign in") { IsEnabled = false };
+            var status = new TextBlock("");
+            signIn.Click += (s, e) => status.Text = "Signed in as " + user.Text;   // the program reads Text: never shown
+            EventHandler filled = (s, e) => signIn.IsEnabled = user.Text.Length > 0 && password.Text.Length > 0 && pin.Text.Length == 4;
+            user.TextChanged += filled;
+            password.TextChanged += filled;
+            pin.TextChanged += filled;
+            var form = new StackPanel { Spacing = 8, Margin = new Thickness(16), Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
+            form.Add(user);
+            form.Add(password);
+            form.Add(row);
+            form.Add(signIn);
+            form.Add(status);
+            figure.Content = form;
+
+            var input = figure.Input;
+            figure.Layout(640, 480);
+            Simulate.Click(input, Center(password.LastRect));
+            foreach (char c in "s3cret!") input.Process(new TextInput(c.ToString()));
+            Simulate.Click(input, Center(pin.LastRect));
+            foreach (char c in "4721") input.Process(new TextInput(c.ToString()));
+            Simulate.Click(input, Center(show.LastRect));
         }
 
         [Recipe("Chips", "ChipGroup shows chips (tags, filters) that flow in rows: a click selects or unselects one (SelectionMode), the × of a removable one removes it; SelectionChanged and ChipRemoved tell what happened. Here filters with colored dots select which series show, and removable tags below.")]

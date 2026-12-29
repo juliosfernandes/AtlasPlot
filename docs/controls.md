@@ -68,7 +68,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
 | `Knob` | a rotary value | `Minimum`, `Maximum`, `Value`, `DefaultValue` | `ValueChanged` | knob, dial |
 | `NumericUpDown` | a number with arrows up and down, or typed | `Minimum`, `Maximum`, `Value`, `Increment`, `FormatString`, `Unit` | `ValueChanged` | NumericUpDown, `<input type=number>` |
-| `TextBox` | a line of text (edited by the system's text box) | `Text`, `PlaceholderText`, `MaxLength`, `SelectionStart`, `SelectionEnd` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
+| `TextBox` | a line of text (edited by the system's text box) | `Text`, `PlaceholderText`, `MaxLength`, `SelectionStart`, `SelectionEnd`, `PasswordChar`, `RevealPassword` | `TextChanged`, `Submitted`, `GotFocus`, `LostFocus` | TextBox, `<input>` |
 | `TextArea` | text of many lines, or a log (`IsReadOnly`) | `Text`, `TextWrapping`, `AppendLine`, `MaxLineCount`, `AcceptsTab`, `Undo`, `Redo` | `TextChanged` | multiline TextBox, `<textarea>` |
 | `AutoCompleteBox` | a text field with suggestions | `ItemsSource`, `SuggestionProvider` | `SelectionChanged` | AutoCompleteBox, `<datalist>` |
 | `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
@@ -80,6 +80,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
 | `TextBlock` | a line of text | `Text`, `TextAlignment`, `FontWeight`, `Foreground` | — | Label |
+| `Image` | a picture: SVG, PNG, a resource or a drawing ([recipe](cookbook/icons.md#icons-pictures)) | `Source`, `Stretch`, `StretchDirection` | — | Image, PictureBox, `<img>` |
 | `ContextMenu`, `Menu` | drawn menus; the context menu is one | `Items` (`MenuItem`, `Separator`) | `Closed` | ContextMenu, MenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group: tiles or a list, items to choose or to run | `Command`, `Size`, `Kind`, `IsChecked`, `Items` (`OnClick`, `Category`, `ContextMenu`), `ItemLayout`, `PopupPlacement`, `SelectedIndex` | `Click`, `SelectionChanged`, `ItemMenuOpening` | RibbonButton, RibbonSplitButton, RibbonGallery |
@@ -89,6 +90,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `TabControl` | pages one over the other, chosen by tabs; for documents, tabs that close, show a change and move (`TabStyle.Documents`) | `Items` (`TabItem`: `Header`, `Icon`, `Content`, `CanClose`, `IsModified`, `ToolTip`, `Description`), `SelectedIndex`, `SelectedItem`, `TabStripPlacement`, `UnderlinesTab`, `CanReorderTabs` | `SelectionChanged`, `TabClosing`, `TabClosed`, `TabMoved`, `TabMenuOpening` | TabControl |
 | `ScrollViewer`, `GroupBox`, `Expander` | containers that stack controls, or hold one `Content` | `Children`, `Content`, `Header`, `IsExpanded`, `Group` | `Expanded`, `Collapsed` | ScrollViewer, GroupBox, Expander |
 | `StackPanel`, `DockPanel`, `Grid`, `Border` | panels that lay out what is in them ([Layout](layout.md)) | `Children`, `Spacing`, `LastChildFill`, `RowDefinitions`, `ColumnDefinitions` (with `MinWidth`, `MaxWidth`, `ActualWidth`), `Child` | — | the same, in WPF and Avalonia |
+| `WrapPanel` | a panel that puts its children one after another and goes on to a new line where the room ends ([recipe](cookbook/panels.md#layout-wrapping)) | `Orientation`, `ItemWidth`, `ItemHeight`, `ItemSpacing`, `LineSpacing` | — | WrapPanel, FlowLayoutPanel |
 | `Canvas` | a panel that puts each child at distances from its edges | `Canvas.SetLeft`, `SetTop`, `SetRight`, `SetBottom` (and `Get…`) | — | Canvas, in WPF and Avalonia; a child held by both edges of a direction, with no size of its own, stretches between them (in Avalonia the left and top win) |
 | `AxesToolbar` | buttons in the corner of an axes, as MATLAB's axes toolbar: select, pan and zoom modes, zoom in and out, restore the view | `Buttons`, `ButtonSize`, `Orientation`, `Mode`, colors | `ButtonClicked` | — |
 | `GridSplitter` | the bar between two columns or rows of a `Grid` that the mouse drags to resize them | `ResizeDirection`, `ResizeBehavior`, `ShowsPreview`, `DragIncrement`, `KeyboardIncrement`, `Style` | `DragStarted`, `DragDelta`, `DragCompleted` | SplitContainer, GridSplitter |
@@ -1110,6 +1112,7 @@ to change:
 | `Border.BorderThickness` and `CornerRadius` are numbers | a `Thickness` and a `CornerRadius` |
 | `Style` objects (`ControlStyle`, `SliderStyle`...), `figure.Theme` | styles and themes |
 | `TextArea` | a `TextBox` with `AcceptsReturn = true` |
+| `Image.Source`: an `IconSource` (`IconSource.FromSvgFile`, `FromResource`, `FromImage`) | an `IImage`: `new Bitmap(path)`, or an `SvgImage` of Avalonia.Svg |
 | `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude") { Source = model })` or XAML |
 | `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
 | the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |

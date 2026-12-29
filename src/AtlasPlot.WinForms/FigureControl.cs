@@ -644,19 +644,35 @@ namespace AtlasPlot.WinForms
                 ForeColor = System.Drawing.Color.FromArgb(fore.R, fore.G, fore.B),
                 BackColor = System.Drawing.Color.FromArgb(back.R, back.G, back.B),   // a Windows text box is opaque
             };
+            // a password: hidden as the field hides it, never copied or cut (keys and menu), even shown; the program may make
+            // the field one, or no longer one, while it is edited
+            bool password = false;
+            var noMenu = new ContextMenuStrip();
+            Action showPassword = () =>
+            {
+                password = session.IsPassword;
+                if (box.PasswordChar != session.MaskChar) box.PasswordChar = session.MaskChar;
+                box.ContextMenuStrip = password ? noMenu : null;
+            };
+            showPassword();
+            box.Disposed += (s, e) => noMenu.Dispose();
             box.TextChanged += (s, e) => session.SetText(box.Text);
-            // the program changed the field (the next row of a list): the box shows it, after the event that did it
+            // the program changed the field (the next row of a list), or shows or hides the password: the box shows it,
+            // after the event that did it
             session.FieldChanged += (s, e) => BeginInvoke((Action)(() =>
             {
                 if (nativeSession != session || nativeBox != box || box.IsDisposed) return;
                 string now = session.Text ?? "";
                 if (box.Text != now) box.Text = now;
+                showPassword();
                 box.Select(Math.Min(session.SelectionStart, box.TextLength), session.SelectionLength);
             }));
             box.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Tab) e.IsInputKey = true; };   // Tab moves in the figure, not in the form
             box.KeyDown += (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
+                if (password && ((e.Control && (e.KeyCode == Keys.C || e.KeyCode == Keys.X || e.KeyCode == Keys.Insert)) || (e.Shift && e.KeyCode == Keys.Delete)))
+                    e.SuppressKeyPress = e.Handled = true;   // not copied, not cut
+                else if (e.KeyCode == Keys.Enter) { session.Submit(); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Up && session.SendKey(Key.Up)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Down && session.SendKey(Key.Down)) e.SuppressKeyPress = e.Handled = true;
                 else if (e.KeyCode == Keys.Escape) { if (!session.SendKey(Key.Escape)) session.End(); e.SuppressKeyPress = true; }

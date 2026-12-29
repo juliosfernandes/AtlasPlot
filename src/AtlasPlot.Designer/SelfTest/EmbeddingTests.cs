@@ -63,6 +63,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the colors of the designer from its window (a code editor's theme)", () => WindowTheme(Path.Combine(root, "window-theme")));
             Test("the colors from the window: the buttons of the inspector and the icons as in a designer made in them", () => WindowThemeLook(Path.Combine(root, "window-theme-look")));
             Test("the colors from the window wait while the name or a property is typed", () => WindowThemeWhileTyping(Path.Combine(root, "window-theme-typing")));
+            Test("a picture dropped on an image, or double clicked in the project, is its Source", () => PictureOfImage(Path.Combine(root, "image-source")));
+            Test("a drop in a WrapPanel: between two controls, at the end of a line where it wraps, and a control dragged to the front", () => WrapDrops(Path.Combine(root, "wrap-drops")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
             Test("the outline made again: its branches folded and its scrolling kept", () => OutlineKept(Path.Combine(root, "outline-kept")));
@@ -464,6 +466,105 @@ namespace AtlasPlot.Designer.SelfTest
             Check(settingsAfter == settingsBefore, "the settings of the designer alone not written");
             view.WindowDark = null;
             Check(Fluent.Dark == mine, "given back to the designer's own choice");
+        }
+
+        private void WrapDrops(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            DesignNode wrap = s.Insert(typeof(WrapPanel), s.Doc.Root, 0);
+            s.SetValue(wrap, "Width", 250f);
+            var items = new List<DesignNode>();
+            for (int i = 0; i < 5; i++)
+            {
+                DesignNode b = s.Insert(typeof(Button), wrap);
+                s.SetValue(b, "Width", 100f);
+                s.SetValue(b, "Height", 30f);
+                items.Add(b);
+            }
+            Layout(figure);
+            Layout(figure);
+            DesignCanvas canvas = view.Canvas;
+            Func<DesignNode, ScottPlot.PixelRect> rect = n => canvas.RectOf(n);
+            ScottPlot.PixelRect r0 = rect(items[0]), r1 = rect(items[1]), r2 = rect(items[2]);
+            Check(r2.Top > r1.Bottom - 1 && Math.Abs(r2.Left - r0.Left) < 1, "two in a line, the third on the next");
+            Func<float, float, DesignNode, DropTarget> at = (x, y, moving) => canvas.DropAt(new ScottPlot.Pixel(x, y), moving);
+            DropTarget between = at(r1.Left + 5, (r1.Top + r1.Bottom) / 2, null);
+            Check(between != null && between.Parent == wrap && between.Index == 1 && Math.Abs(between.Mark.Left - r1.Left) < 6 && between.Mark.Height > 0,
+                "between the first two: before the second, a line at its left " + (between == null ? "" : between.Index + " " + between.Mark));
+            DropTarget end = at(r1.Right - 5, (r1.Top + r1.Bottom) / 2, null);
+            Check(end != null && end.Index == 2 && Math.Abs(end.Mark.Left - r1.Right) < 6 && end.Mark.Bottom <= r2.Top + 1,
+                "at the end of the first line, where it wraps: after the second, the line along the first line " + (end == null ? "" : end.Index + " " + end.Mark));
+            DropTarget next = at(r2.Left + 5, (r2.Top + r2.Bottom) / 2, null);
+            Check(next != null && next.Index == 2 && next.Mark.Top >= r1.Bottom - 1, "at the start of the second line: the same place, its line on the second line");
+            ScottPlot.PixelRect last = rect(items[4]);
+            DropTarget front = at(r0.Left + 5, (r0.Top + r0.Bottom) / 2, items[4]);
+            Check(front != null && front.Parent == wrap && front.Index == 0, "the last dragged to before the first");
+            if (front != null) s.Move(items[4], front.Parent, front.Index);
+            Check(wrap.Children[0] == items[4] && last.Width > 0, "moved first");
+
+            // one control a line: all start at the same left, each on its own line
+            Func<int, ScottPlot.PixelRect> kid = i => rect(wrap.Children[i]);
+            Func<ScottPlot.PixelRect, float> midY = r => (r.Top + r.Bottom) / 2, midX = r => (r.Left + r.Right) / 2;
+            s.SetValue(wrap, "Width", 120f);
+            Layout(figure);
+            Layout(figure);
+            DropTarget t = at(kid(1).Left + 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 1 && t.Mark.Top >= kid(0).Bottom - 1, "one a line: before the second, on its line " + (t == null ? "" : t.Index + " " + t.Mark));
+            t = at(kid(1).Right - 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 2, "one a line: after the second " + (t == null ? "" : t.Index.ToString()));
+            s.SetValue(wrap, "Orientation", Orientation.Vertical);
+            s.SetValue(wrap, "Width", 600f);
+            s.SetValue(wrap, "Height", 50f);
+            Layout(figure);
+            Layout(figure);
+            Check(kid(1).Left >= kid(0).Right - 1 && Math.Abs(kid(1).Top - kid(0).Top) < 1, "down, one a column");
+            t = at(midX(kid(1)), kid(1).Top + 5, null);
+            Check(t != null && t.Index == 1, "one a column: above the second " + (t == null ? "" : t.Index.ToString()));
+            t = at(midX(kid(1)), kid(1).Bottom - 5, null);
+            Check(t != null && t.Index == 2, "one a column: below the second " + (t == null ? "" : t.Index.ToString()));
+            // margins: one on a new line starts right of the first, one lower on the same line
+            s.SetValue(wrap, "Orientation", Orientation.Horizontal);
+            s.SetValue(wrap, "Width", 250f);
+            s.SetValue(wrap, "Height", 300f);
+            s.SetValue(wrap.Children[1], "Margin", new Thickness(60, 0, 0, 0));
+            s.SetValue(wrap.Children[2], "Width", 80f);
+            s.SetValue(wrap.Children[2], "Margin", new Thickness(0, 10, 0, 0));
+            Layout(figure);
+            Layout(figure);
+            Check(kid(1).Top >= kid(0).Bottom - 1 && kid(1).Left > kid(0).Left + 50 && kid(2).Left >= kid(1).Right - 1, "margins: the second on a new line, right of the first; the third beside it");
+            t = at(kid(1).Left + 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 1, "margins: before the second " + (t == null ? "" : t.Index.ToString()));
+            t = at(kid(2).Left + 5, midY(kid(2)), null);
+            Check(t != null && t.Index == 2, "margins: between the second and the third " + (t == null ? "" : t.Index.ToString()));
+            t = at(kid(0).Right - 5, midY(kid(0)), null);
+            Check(t != null && t.Index == 1 && t.Mark.Bottom <= kid(1).Top + 1, "margins: at the end of the first line " + (t == null ? "" : t.Index + " " + t.Mark));
+        }
+
+        private void PictureOfImage(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            string svg = Path.Combine(folder, "sun.svg");
+            File.WriteAllText(svg, "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='24'><circle cx='16' cy='12' r='8' fill='orange'/></svg>");
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            DesignNode image = s.Insert(typeof(AtlasPlot.Controls.Image), s.Doc.Root);
+            view.SetIconFromFile(image, svg);
+            Check(image.Get("Source") != null && image.Get("Source").Contains("sun.svg") && image.Get("Icon") == null, "dropped on it: its Source " + image.Get("Source"));
+            s.Undo();
+            image = s.Doc.Find(image.Field);   // an undo makes the nodes again
+            Check(image.Get("Source") == null, "undone");
+            s.Selected = image;
+            view.OpenProjectItem(new ProjectNode { Name = "sun.svg", Kind = ProjectNodeKind.Image, FullPath = svg, RelativePath = "sun.svg" });
+            Check(image.Get("Source") != null && image.Get("Source").Contains("sun.svg"), "double clicked in the project: its Source; said " + view.StatusText);
+            DesignNode button = s.Doc.Find("ok");
+            view.SetIconFromFile(button, svg);
+            Check(button.Get("Icon") != null && button.Get("Source") == null, "a button keeps its Icon");
         }
 
         private static string Svg(AtlasPlot.Icons.IconSource icon)

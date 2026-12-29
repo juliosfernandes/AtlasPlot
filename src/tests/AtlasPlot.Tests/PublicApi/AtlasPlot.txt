@@ -209,6 +209,7 @@ AtlasPlot.Automation.AutomationPeer.HasKeyboardFocus() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.Invoke() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.IsEnabled() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.IsKeyboardFocusable() : virtual Boolean
+AtlasPlot.Automation.AutomationPeer.IsPassword : virtual Boolean { get; }
 AtlasPlot.Automation.AutomationPeer.IsReadOnly : virtual Boolean { get; }
 AtlasPlot.Automation.AutomationPeer.Owner : AtlasPlot.FigureElement { get; }
 AtlasPlot.Automation.AutomationPeer.SetFocus() : virtual Void
@@ -1048,6 +1049,16 @@ AtlasPlot.Controls.HoverPanel.new(String title = null, AtlasPlot.Controls.PanelI
 AtlasPlot.Controls.IValueConverter : interface
 AtlasPlot.Controls.IValueConverter.Convert(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
 AtlasPlot.Controls.IValueConverter.ConvertBack(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
+AtlasPlot.Controls.Image : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.Skia.ISkiaRenderable
+AtlasPlot.Controls.Image.DefaultZIndex : protected override Int32 { get; }
+AtlasPlot.Controls.Image.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.Image.PictureRect(ScottPlot.PixelRect room) : ScottPlot.PixelRect
+AtlasPlot.Controls.Image.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
+AtlasPlot.Controls.Image.Source : AtlasPlot.Icons.IconSource { get; set; }
+AtlasPlot.Controls.Image.Stretch : AtlasPlot.Icons.Stretch { get; set; }
+AtlasPlot.Controls.Image.StretchDirection : AtlasPlot.Icons.StretchDirection { get; set; }
+AtlasPlot.Controls.Image.new()
+AtlasPlot.Controls.Image.new(AtlasPlot.Icons.IconSource source)
 AtlasPlot.Controls.InspectorEditorEventArgs : class EventArgs
 AtlasPlot.Controls.InspectorEditorEventArgs.CanWrite : Boolean { get; }
 AtlasPlot.Controls.InspectorEditorEventArgs.Editor : AtlasPlot.FigureElement { get; set; }
@@ -2024,9 +2035,11 @@ AtlasPlot.Controls.TextBox.IsPointerOver : Boolean { get; }
 AtlasPlot.Controls.TextBox.Label : String { get; set; }
 AtlasPlot.Controls.TextBox.LabelColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TextBox.MaxLength : Int32 { get; set; }
+AtlasPlot.Controls.TextBox.PasswordChar : Char { get; set; }
 AtlasPlot.Controls.TextBox.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.TextBox.Redo() : Void
 AtlasPlot.Controls.TextBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
+AtlasPlot.Controls.TextBox.RevealPassword : Boolean { get; set; }
 AtlasPlot.Controls.TextBox.Select(Int32 start, Int32 length) : Void
 AtlasPlot.Controls.TextBox.SelectAll() : Void
 AtlasPlot.Controls.TextBox.SelectedText : String { get; }
@@ -2051,8 +2064,12 @@ AtlasPlot.Controls.TextEditSession.FieldChanged : event EventHandler
 AtlasPlot.Controls.TextEditSession.FontName : String { get; }
 AtlasPlot.Controls.TextEditSession.FontSize : Single { get; }
 AtlasPlot.Controls.TextEditSession.IsActive : Boolean { get; }
+AtlasPlot.Controls.TextEditSession.IsPassword : Boolean { get; }
+AtlasPlot.Controls.TextEditSession.MaskChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.MoveFocus(Boolean forward) : Boolean
+AtlasPlot.Controls.TextEditSession.PasswordChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.Rect : ScottPlot.PixelRect { get; }
+AtlasPlot.Controls.TextEditSession.RevealPassword : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.SelectionLength : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SelectionStart : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SendKey(AtlasPlot.Interactivity.Key key) : Boolean
@@ -2361,6 +2378,15 @@ AtlasPlot.Controls.WidgetTheme.Dark = 1
 AtlasPlot.Controls.WidgetTheme.Light = 0
 AtlasPlot.Controls.WidgetThemeExtensions : static class
 AtlasPlot.Controls.WidgetThemeExtensions.ApplyWidgetTheme(AtlasPlot.Figure figure, AtlasPlot.Controls.WidgetTheme theme) : static Void
+AtlasPlot.Controls.WrapPanel : class AtlasPlot.Controls.Panel
+AtlasPlot.Controls.WrapPanel.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
+AtlasPlot.Controls.WrapPanel.ItemHeight : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.ItemSpacing : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.ItemWidth : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.LineSpacing : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.Measure() : protected override ScottPlot.PixelSize
+AtlasPlot.Controls.WrapPanel.Orientation : AtlasPlot.Controls.Orientation { get; set; }
+AtlasPlot.Controls.WrapPanel.new()
 AtlasPlot.CoordinateSystem : enum
 AtlasPlot.CoordinateSystem.Cartesian2D = 0
 AtlasPlot.CoordinateSystem.Cartesian3D = 2
@@ -2639,6 +2665,10 @@ AtlasPlot.Icons.Stretch.Fill = 1
 AtlasPlot.Icons.Stretch.None = 0
 AtlasPlot.Icons.Stretch.Uniform = 2
 AtlasPlot.Icons.Stretch.UniformToFill = 3
+AtlasPlot.Icons.StretchDirection : enum
+AtlasPlot.Icons.StretchDirection.Both = 2
+AtlasPlot.Icons.StretchDirection.DownOnly = 1
+AtlasPlot.Icons.StretchDirection.UpOnly = 0
 AtlasPlot.Icons.SvgIcon : sealed class AtlasPlot.Icons.IconSource
 AtlasPlot.Icons.SvgIcon.AspectRatio : override Single { get; }
 AtlasPlot.Icons.SvgIcon.NaturalSize : override SkiaSharp.SKSize { get; }
