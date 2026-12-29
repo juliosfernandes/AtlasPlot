@@ -72,6 +72,21 @@ namespace Demo
             Check(s.FindProblems().Any(p => p.Field == tree.Field && p.Text.Contains("ChildrenPath") && p.Text.Contains("Kids")), "children at a path the objects do not have: a problem");
             s.SetValue(tree, "ChildrenPath", "Children");
             Check(!s.FindProblems().Any(p => p.Field == tree.Field), "the right path: none");
+            DesignNode studies = s.Insert(typeof(AtlasPlot.Controls.TreeView), s.Doc.Root);
+            s.SetColumns(studies, new List<ColumnSpec> { new ColumnSpec { Header = "Title", BindingPath = "Title" }, new ColumnSpec { Header = "Steps", BindingPath = "Steps" } });
+            s.Bind(studies, "ItemsSource", "Studies");
+            s.SetValue(studies, "ChildrenPath", "Children");
+            Check(s.ItemProperties(studies).Any(x => x.StartsWith("Steps|", StringComparison.Ordinal)) && s.ItemProperties(studies).Any(x => x.StartsWith("Title|", StringComparison.Ordinal)),
+                "a tree of two classes offers what both have: " + string.Join(", ", s.ItemProperties(studies)));
+            Check(!s.FindProblems().Any(p => p.Field == studies.Field), "a column of the children's class is no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            DesignNode combo = s.Insert(typeof(AtlasPlot.Controls.ComboBox), s.Doc.Root);
+            s.Bind(combo, "ItemsSource", "Runs");
+            s.SetDisplayMember(combo, "Name");
+            Check(DesignerFile.Write(s.Doc).Contains("this." + combo.Field + ".DisplayMemberBinding = new Binding(\"Name\");") && s.DisplayMemberOf(combo) == "Name", "what the options show, written and read");
+            s.SetDisplayMember(combo, "Nope");
+            Check(s.FindProblems().Any(p => p.Field == combo.Field && p.Text.Contains("Nope")), "showing a property the objects do not have is a problem");
+            s.SetDisplayMember(combo, null);
+            Check(s.DisplayMemberOf(combo) == null, "back to ToString()");
             s.Save();
             var again = new DesignSession();
             again.Open(file);

@@ -1480,17 +1480,26 @@ namespace AtlasPlot.Designer.Ui
                 if (ofObjects.Length > 0)
                 {
                     string[][] parts = ofObjects.Select(x => x.Split('|')).ToArray();
+                    string[][] ofAll = session.ItemProperties(n).Select(x => x.Split('|')).ToArray();   // in a tree, the children's too
                     List<ColumnSpec> columns = DesignSession.HasColumns(n) ? session.ColumnsOf(n) : new List<ColumnSpec>();
                     var shows = new List<MenuItem>();
                     for (int c = 0; c < columns.Count; c++)
                     {
                         int column = c;
                         string now = columns[c].BindingPath;
-                        var choices = parts.Where(x => x.Length < 4 || x[3].Length == 0).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.SetColumnBinding(n, column, x[0]))) { IsChecked = now == x[0] }).ToList();
+                        var choices = ofAll.Where(x => x.Length < 4 || x[3].Length == 0).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.SetColumnBinding(n, column, x[0]))) { IsChecked = now == x[0] }).ToList();
                         if (now != null) { choices.Add(MenuItem.Separator()); choices.Add(new MenuItem("Nothing", () => Run(() => session.SetColumnBinding(n, column, null)))); }
                         shows.Add(MenuItem.Submenu((columns[c].Header.Length > 0 ? columns[c].Header : "Column " + (c + 1)) + (now != null ? " → " + now : ""), choices.ToArray()));
                     }
                     if (shows.Count > 0) items.Add(MenuItem.Submenu("Columns show", shows.ToArray()));
+                    // without columns: what each row or option shows (its DisplayMemberBinding)
+                    if (columns.Count == 0)
+                    {
+                        string display = session.DisplayMemberOf(n);
+                        var texts = ofAll.Where(x => x.Length < 4 || x[3].Length == 0).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.SetDisplayMember(n, x[0]))) { IsChecked = display == x[0] }).ToList();
+                        if (display != null) { texts.Add(MenuItem.Separator()); texts.Add(new MenuItem("Its text (ToString)", () => Run(() => session.SetDisplayMember(n, null)))); }
+                        if (texts.Count > 0) items.Add(MenuItem.Submenu("Items show" + (display != null ? " → " + display : ""), texts.ToArray()));
+                    }
                     if (n.TypeName.EndsWith("TreeView", StringComparison.Ordinal))
                     {
                         string children = n.Get("ChildrenPath") != null ? CSharpText.Unquote(n.Get("ChildrenPath")) : null;

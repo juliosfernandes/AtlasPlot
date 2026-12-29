@@ -166,21 +166,44 @@ namespace AtlasPlot.Controls
             }
             set
             {
-                if (choices == null) { SelectedIndex = value == null ? -1 : Items.IndexOf(value as string); return; }
-                int i = -1;
-                for (int k = 0; k < choices.Objects.Count && i < 0; k++) if (Equals(choices.Objects[k], value)) i = k;
-                SelectedIndex = i;
+                int i = IndexOfValue(value);
+                if (i >= 0) SelectedIndex = i;   // one that is not there leaves the choice as it is (one is always chosen)
+                wantedValue = i < 0 && value != null ? value : null;   // chosen when its object comes (a binding made before ItemsSource)
             }
         }
 
-        // the texts of the source, the object chosen still chosen
-        private void ShowChoices(List<string> texts, int index)
+        // the texts of the source, the object chosen still chosen; when it is gone, SelectionChanged says what is chosen now
+        private void ShowChoices(List<string> texts, int index, bool chosenGone)
         {
             Items.Clear();
             Items.AddRange(texts);
-            if (index >= 0) SelectedIndex = index; else if (selected >= Items.Count) SelectedIndex = Items.Count - 1;
+            if (index < 0 && wantedValue != null)
+            {
+                int w = IndexOfValue(wantedValue);
+                if (w >= 0) { index = w; wantedValue = null; }
+            }
+            int target = index >= 0 ? index : Math.Max(0, Math.Min(selected, texts.Count - 1));
+            applyingSource = true;
+            try
+            {
+                if (target != selected) SelectedIndex = target;
+                else if (chosenGone) RaiseChanged(SelectionChanged);
+            }
+            finally { applyingSource = false; }
             Invalidate();
         }
+
+        // the index of an object of ItemsSource (without one: of a text), or -1
+        private int IndexOfValue(object value)
+        {
+            if (value == null) return -1;
+            if (choices == null) return Items.IndexOf(value as string);
+            for (int k = 0; k < choices.Objects.Count; k++) if (Equals(choices.Objects[k], value)) return k;
+            return -1;
+        }
+
+        private object wantedValue;
+        private bool applyingSource;
 
         #endregion
 
@@ -209,6 +232,7 @@ namespace AtlasPlot.Controls
             {
                 int v = Math.Max(0, Math.Min(Items.Count - 1, value));
                 if (v == selected) return;
+                if (!applyingSource) wantedValue = null;
                 selected = v;
                 RaiseChanged(SelectionChanged);
             }
@@ -287,7 +311,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
-            if (choices != null) choices.ApplyPending();   // a change on another thread with nobody to post it to
+            if (choices != null) { choices.ApplyPending(); choices.Check(Items.Count); }   // a change on another thread with nobody to post it to
             RadioStyle s = Style.In(AppliedTheme);
             Arrange(rect);
             if (!IsEnabled) canvas.SaveLayer(new SKPaint { Color = new SKColor(255, 255, 255, 115) });

@@ -402,9 +402,11 @@ event, the form's own events and title.
 With the data type of the view set, the task **Bind** of a `ListBox`, `TreeView`, `DataGrid`, `ComboBox`, `SegmentedControl`
 or `RadioGroup` offers its collections for **ItemsSource** and its properties for **SelectedValue**. **Columns show** then
 offers, for each column, the properties of what the collection holds (`Binding = new Binding("Steps")` in the file), and a
-tree's **Children** the collections of its objects (`ChildrenPath`). The page shows three sample rows (or two options) where
-the data will be: they are never written. A column, or a `ChildrenPath`, that names a property the objects do not have is
-a problem of the tab **Problems**.
+tree's **Children** the collections of its objects (`ChildrenPath`); in a tree whose children are of another class, the
+properties of every level. Without columns (a list, a combo box, segments, radio buttons), **Items show** chooses what each
+row or option shows (`DisplayMemberBinding = new Binding("Name")`). The page shows three sample rows (or two options) where
+the data will be, each value of the type of its property: they are never written. A column, a `ChildrenPath` or an
+**Items show** that names a property the objects do not have is a problem of the tab **Problems**.
 
 ## Context menus
 

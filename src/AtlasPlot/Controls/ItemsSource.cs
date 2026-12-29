@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -14,16 +15,17 @@ namespace AtlasPlot.Controls
     /// <summary>Reads and writes the path of a binding on an object of any type: the properties found once per type and path.</summary>
     internal static class PathReader
     {
-        private static readonly Dictionary<string, PropertyInfo[]> found = new Dictionary<string, PropertyInfo[]>();
+        private static readonly Dictionary<Type, Dictionary<string, PropertyInfo[]>> found = new Dictionary<Type, Dictionary<string, PropertyInfo[]>>();
 
         // the properties along the path from type, or null when one is missing
         private static PropertyInfo[] Chain(Type type, string path)
         {
-            string key = type.AssemblyQualifiedName + "|" + path;
             lock (found)
             {
+                Dictionary<string, PropertyInfo[]> ofType;
+                if (!found.TryGetValue(type, out ofType)) found[type] = ofType = new Dictionary<string, PropertyInfo[]>();
                 PropertyInfo[] chain;
-                if (found.TryGetValue(key, out chain)) return chain;
+                if (ofType.TryGetValue(path, out chain)) return chain;
                 string[] parts = path.Split('.');
                 chain = new PropertyInfo[parts.Length];
                 Type t = type;
@@ -33,7 +35,7 @@ namespace AtlasPlot.Controls
                     if (p == null || p.GetIndexParameters().Length > 0) chain = null;
                     else { chain[i] = p; t = p.PropertyType; }
                 }
-                found[key] = chain;
+                ofType[path] = chain;
                 return chain;
             }
         }
@@ -138,30 +140,75 @@ namespace AtlasPlot.Controls
     }
 
     /// <summary>
+    /// Passes the events of a collection or an object on to a source that may be gone: a collection that lives longer than
+    /// the window it was shown in does not keep the window, and lets go at its next event.
+    /// </summary>
+    internal sealed class WeakRelay
+    {
+        private readonly WeakReference<IItemsSourceListener> target;
+
+        public WeakRelay(IItemsSourceListener listener) { target = new WeakReference<IItemsSourceListener>(listener); }
+
+        public void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            IItemsSourceListener t;
+            if (target.TryGetTarget(out t)) t.CollectionChanged(sender, e);
+            else { var c = sender as INotifyCollectionChanged; if (c != null) c.CollectionChanged -= OnCollectionChanged; }
+        }
+
+        public void OnPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            IItemsSourceListener t;
+            if (target.TryGetTarget(out t)) t.PropertyChanged(sender, e);
+            else { var n = sender as INotifyPropertyChanged; if (n != null) n.PropertyChanged -= OnPropertyChanged; }
+        }
+    }
+
+    internal interface IItemsSourceListener
+    {
+        void CollectionChanged(object sender, NotifyCollectionChangedEventArgs e);
+        void PropertyChanged(object sender, PropertyChangedEventArgs e);
+    }
+
+    /// <summary>
     /// The rows an <see cref="ItemsControl"/> makes of its <see cref="ItemsControl.ItemsSource"/>: an item per object, its
     /// texts read when it is first drawn and again when the object says a property changed; the rows inserted, removed,
     /// moved and replaced as the collection says; in a tree, the children of a node read when it opens. A change that comes on
-    /// another thread is posted to the thread that shows the list, where the rows are made again from the collection as it
-    /// is then: they never change on another thread.
+    /// another thread is applied on the thread that shows the list (posted to its context, else as the next frame makes the
+    /// rows): the rows are made again from the collection as it is then, and the objects that changed are read again. The
+    /// rows never change on another thread.
     /// </summary>
-    internal sealed class ItemsSourceView
+    internal sealed class ItemsSourceView : IItemsSourceListener
     {
         private readonly ItemsControl owner;
         private readonly IEnumerable source;
-        private readonly Dictionary<INotifyCollectionChanged, ViewItem> collections = new Dictionary<INotifyCollectionChanged, ViewItem>();   // each with the node it holds the children of (null: the top)
+        private readonly WeakRelay relay;
+        private readonly Dictionary<INotifyCollectionChanged, ViewItem> collections = new Dictionary<INotifyCollectionChanged, ViewItem>(new SameCollection());   // each with the node it holds the children of (null: the top)
+        private readonly Dictionary<ViewItem, object> childrenOf = new Dictionary<ViewItem, object>();   // the collection each loaded node's children were read from
         private readonly Dictionary<object, List<ViewItem>> watched = new Dictionary<object, List<ViewItem>>(SameObject.Instance);
+        private readonly ConcurrentQueue<Tuple<object, string>> changedElsewhere = new ConcurrentQueue<Tuple<object, string>>();
         private SynchronizationContext context;
         private int thread = -1;
         private bool attached;
-        private int pending;   // 1: a change came on another thread and the rows are made again on ours
+        private int pending;   // 1: a change came on another thread and waits for ours
+
+        private sealed class SameCollection : IEqualityComparer<INotifyCollectionChanged>
+        {
+            public bool Equals(INotifyCollectionChanged x, INotifyCollectionChanged y) { return ReferenceEquals(x, y); }
+            public int GetHashCode(INotifyCollectionChanged o) { return RuntimeHelpers.GetHashCode(o); }
+        }
 
         public ItemsSourceView(ItemsControl owner, IEnumerable source)
         {
             this.owner = owner;
             this.source = source;
+            relay = new WeakRelay(this);
         }
 
         public IEnumerable Source { get { return source; } }
+
+        // the thread that shows the list (any, while it is in no figure)
+        private bool OnOwnThread { get { return !attached || Thread.CurrentThread.ManagedThreadId == thread; } }
 
         /// <summary>The rows made of the top of the source, in its order.</summary>
         public void Build()
@@ -179,6 +226,15 @@ namespace AtlasPlot.Controls
             thread = Thread.CurrentThread.ManagedThreadId;
             Listen(source as INotifyCollectionChanged, null);
             Reconcile(owner.Items, source, null);   // what changed while nobody listened
+            // the branches read before: listened to, and made to follow what changed meanwhile
+            foreach (KeyValuePair<ViewItem, object> c in childrenOf.ToList())
+            {
+                if (!childrenOf.ContainsKey(c.Key)) continue;   // gone with a branch above it
+                Listen(c.Value as INotifyCollectionChanged, c.Key);
+                var children = c.Value as IEnumerable;
+                if (children != null) Reconcile(c.Key.Items, children, c.Key);
+            }
+            foreach (ViewItem item in owner.AllItemsMade()) item.CellsStale = true;   // read again, and listened to, when shown
         }
 
         /// <summary>The control left its figure, or has another source: every event let go.</summary>
@@ -186,18 +242,34 @@ namespace AtlasPlot.Controls
         {
             if (!attached && collections.Count == 0 && watched.Count == 0) return;
             attached = false;
-            foreach (INotifyCollectionChanged c in collections.Keys) c.CollectionChanged -= OnCollectionChanged;
+            foreach (INotifyCollectionChanged c in collections.Keys) c.CollectionChanged -= relay.OnCollectionChanged;
             collections.Clear();
-            foreach (object o in watched.Keys) { var n = o as INotifyPropertyChanged; if (n != null) n.PropertyChanged -= OnPropertyChanged; }
+            foreach (object o in watched.Keys) { var n = o as INotifyPropertyChanged; if (n != null) n.PropertyChanged -= relay.OnPropertyChanged; }
             watched.Clear();
+            Tuple<object, string> ignored;
+            while (changedElsewhere.TryDequeue(out ignored)) { }
+            Interlocked.Exchange(ref pending, 0);
             foreach (ViewItem item in owner.AllItemsMade()) item.CellsStale = true;   // read again, listened again, when shown
         }
 
         private void Listen(INotifyCollectionChanged collection, ViewItem parent)
         {
-            if (collection == null || !attached || collections.ContainsKey(collection)) return;
+            if (collection == null || !attached) return;
+            ViewItem had;
+            if (collections.TryGetValue(collection, out had))
+            {
+                if (had == parent) return;
+                collections[collection] = parent;   // the same collection under another node now
+                return;
+            }
             collections[collection] = parent;
-            collection.CollectionChanged += OnCollectionChanged;
+            collection.CollectionChanged += relay.OnCollectionChanged;
+        }
+
+        private void Unlisten(INotifyCollectionChanged collection)
+        {
+            if (collection == null || !collections.Remove(collection)) return;
+            collection.CollectionChanged -= relay.OnCollectionChanged;
         }
 
         private static List<object> Objects(IEnumerable e)
@@ -219,13 +291,21 @@ namespace AtlasPlot.Controls
             return item;
         }
 
+        // the collection of children of a node's object, or null (none, or its object is above it already)
+        private object ChildrenCollection(ViewItem item)
+        {
+            string path = owner.ChildrenPathOrNull;
+            if (string.IsNullOrEmpty(path) || item.DataItem == null || IsAncestor(item.ParentItem, item.DataItem)) return null;
+            object value;
+            if (!PathReader.TryRead(item.DataItem, path, out value) || !(value is IEnumerable) || value is string) return null;
+            return value;
+        }
+
         // a node of a tree may have children: its collection is not empty (counted when it is a collection, else read when it opens)
         private bool MayHaveChildren(ViewItem item)
         {
-            string path = owner.ChildrenPathOrNull;
-            if (string.IsNullOrEmpty(path) || item.DataItem == null || IsAncestor(item.ParentItem, item.DataItem)) return false;
-            object value;
-            if (!PathReader.TryRead(item.DataItem, path, out value) || !(value is IEnumerable) || value is string) return false;
+            object value = ChildrenCollection(item);
+            if (value == null) return false;
             var counted = value as ICollection;
             return counted == null || counted.Count > 0;
         }
@@ -240,12 +320,15 @@ namespace AtlasPlot.Controls
         /// <summary>The texts of an item, read from its object (and the object listened to while the control is in a figure).</summary>
         public void Fill(ViewItem item)
         {
-            item.CellsStale = false;
             object o = item.DataItem;
             List<DataGridColumn> columns = owner.Columns;
             Binding first = columns.Count > 0 ? columns[0].Binding ?? owner.DisplayMemberBinding : owner.DisplayMemberBinding;
             item.SetCells(PathReader.Text(first, o) ?? "", columns.Skip(1).Select(c => c.Binding == null ? "" : PathReader.Text(c.Binding, o) ?? "").ToArray());
+            // drawn on another thread (an export): read again, and listened to, when the list's own thread draws it
+            item.CellsStale = !OnOwnThread;
+            if (item.CellsStale) return;
             Watch(item);
+            WatchEmptyChildren(item);
         }
 
         private void Watch(ViewItem item)
@@ -256,27 +339,36 @@ namespace AtlasPlot.Controls
             if (!watched.TryGetValue(n, out items))
             {
                 watched[n] = items = new List<ViewItem>(1);
-                n.PropertyChanged += OnPropertyChanged;
+                n.PropertyChanged += relay.OnPropertyChanged;
             }
             if (!items.Contains(item)) items.Add(item);
         }
 
+        // a node with no children yet whose collection says when it gets some: listened to as it is drawn
+        private void WatchEmptyChildren(ViewItem item)
+        {
+            if (!attached || item.ChildrenPending || childrenOf.ContainsKey(item) || string.IsNullOrEmpty(owner.ChildrenPathOrNull)) return;
+            var collection = ChildrenCollection(item) as INotifyCollectionChanged;
+            if (collection == null) return;
+            childrenOf[item] = collection;
+            Listen(collection, item);
+        }
+
+        // a row and the rows under it left the list: their objects and collections let go
         private void Unwatch(ViewItem item)
         {
-            foreach (ViewItem i in Descendants(item))
+            var gone = new HashSet<ViewItem>(Descendants(item));
+            foreach (ViewItem i in gone)
             {
+                childrenOf.Remove(i);
                 List<ViewItem> items;
                 if (i.DataItem == null || !watched.TryGetValue(i.DataItem, out items)) continue;
                 items.Remove(i);
                 if (items.Count > 0) continue;
                 watched.Remove(i.DataItem);
-                ((INotifyPropertyChanged)i.DataItem).PropertyChanged -= OnPropertyChanged;
+                ((INotifyPropertyChanged)i.DataItem).PropertyChanged -= relay.OnPropertyChanged;
             }
-            foreach (KeyValuePair<INotifyCollectionChanged, ViewItem> c in collections.Where(c => c.Value != null && Descendants(item).Contains(c.Value)).ToList())
-            {
-                c.Key.CollectionChanged -= OnCollectionChanged;
-                collections.Remove(c.Key);
-            }
+            foreach (INotifyCollectionChanged c in collections.Where(c => c.Value != null && gone.Contains(c.Value)).Select(c => c.Key).ToList()) Unlisten(c);
         }
 
         private static IEnumerable<ViewItem> Descendants(ViewItem item)
@@ -314,22 +406,31 @@ namespace AtlasPlot.Controls
         {
             if (!node.ChildrenPending) return;
             node.ChildrenPending = false;
-            object value;
-            string path = owner.ChildrenPathOrNull;
-            if (string.IsNullOrEmpty(path) || !PathReader.TryRead(node.DataItem, path, out value)) return;
-            var children = value as IEnumerable;
-            if (children == null || value is string) return;
+            object value = ChildrenCollection(node);
+            if (value == null) return;
             node.Items.Clear();
-            foreach (object o in children) node.Items.Add(Make(o, node));
-            Listen(children as INotifyCollectionChanged, node);
+            foreach (object o in (IEnumerable)value) node.Items.Add(Make(o, node));
+            childrenOf[node] = value;
+            Listen(value as INotifyCollectionChanged, node);
             ViewItem.Changed();
         }
 
-        /// <summary>Called as the rows are made: a change from another thread is applied first.</summary>
+        /// <summary>Called as the rows are made: a change from another thread is applied first (on the list's own thread only).</summary>
         public void ApplyPending()
         {
-            if (Interlocked.Exchange(ref pending, 0) == 0) return;
+            if (!attached || !OnOwnThread || Interlocked.Exchange(ref pending, 0) == 0) return;
+            var objects = new List<Tuple<object, string>>();
+            Tuple<object, string> p;
+            while (changedElsewhere.TryDequeue(out p)) objects.Add(p);
             Resync();
+            foreach (Tuple<object, string> o in objects) ObjectChanged(o.Item1, o.Item2);
+        }
+
+        /// <summary>Everything read again: the collections (a list that changed without saying so) and the texts.</summary>
+        public void Refresh()
+        {
+            if (OnOwnThread) Resync();
+            foreach (ViewItem item in owner.AllItemsMade()) item.CellsStale = true;
         }
 
         // everything again from the collections as they are: the same objects keep their rows (selection, open branches)
@@ -338,12 +439,15 @@ namespace AtlasPlot.Controls
             try
             {
                 Reconcile(owner.Items, source, null);
-                foreach (KeyValuePair<INotifyCollectionChanged, ViewItem> c in collections.Where(c => c.Value != null).ToList())
-                    if (c.Value.DataSource == this) Reconcile(c.Value.Items, (IEnumerable)c.Key, c.Value);
+                foreach (KeyValuePair<ViewItem, object> c in childrenOf.ToList())
+                {
+                    var children = c.Value as IEnumerable;
+                    if (children != null && childrenOf.ContainsKey(c.Key) && c.Key.DataSource == this) Reconcile(c.Key.Items, children, c.Key);
+                }
             }
-            catch (InvalidOperationException)
+            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException || e is IndexOutOfRangeException)
             {
-                // the other thread changed the collection while it was read: again on the next frame
+                // the other thread changed a collection while it was read: again on the next frame
                 Interlocked.Exchange(ref pending, 1);
                 Redraw();
             }
@@ -373,6 +477,7 @@ namespace AtlasPlot.Controls
             var kept = new HashSet<ViewItem>(made);
             List<ViewItem> gone = rows.Where(r => !kept.Contains(r)).ToList();
             if (gone.Count == 0 && made.Count == rows.Count && made.SequenceEqual(rows)) return;
+            Changing();
             rows.Clear();
             rows.AddRange(made);
             Removed(gone);
@@ -385,6 +490,9 @@ namespace AtlasPlot.Controls
             foreach (ViewItem g in gone) Unwatch(g);
             owner.ItemsGone(gone);
         }
+
+        // the rows are about to change: the control notes the row it had the keyboard on
+        private void Changing() { owner.SourceRowsChanging(); }
 
         private void Changed()
         {
@@ -399,22 +507,21 @@ namespace AtlasPlot.Controls
             if (figure != null) figure.InvalidateFrame();
         }
 
-        // another thread: the rows are made again on the thread of the list
-        private bool Elsewhere()
+        // another thread: the change waits for the list's thread (posted to its context, else the next frame made)
+        private bool Elsewhere(object changedObject, string property)
         {
             if (Thread.CurrentThread.ManagedThreadId == thread) return false;
-            Interlocked.Exchange(ref pending, 1);
+            if (changedObject != null) changedElsewhere.Enqueue(Tuple.Create(changedObject, property));
+            if (Interlocked.Exchange(ref pending, 1) == 1) return true;   // posted already
             SynchronizationContext c = context;
-            // on the list's thread (a context that runs elsewhere, as a pool's, leaves it to the next frame)
-            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) ApplyPending(); }, null);
-            Figure figure = owner.Figure;
-            if (figure != null) figure.InvalidateFrame();   // else applied as the next frame makes the rows
+            // nothing that would draw is called from here: the window's handlers belong to its own thread
+            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) { ApplyPending(); Redraw(); } }, null);
             return true;
         }
 
-        private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        void IItemsSourceListener.CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            if (!attached || Elsewhere()) return;
+            if (!attached || Elsewhere(null, null)) return;
             var collection = sender as INotifyCollectionChanged;
             ViewItem parent;
             if (collection == null || !collections.TryGetValue(collection, out parent)) return;
@@ -426,7 +533,6 @@ namespace AtlasPlot.Controls
         // what the collection says changed, applied to the rows of it alone; false when they do not match (made again then)
         private bool Apply(List<ViewItem> rows, NotifyCollectionChangedEventArgs e, ViewItem parent)
         {
-            if (rows.Any(r => r.DataSource != this)) return false;
             IList added = e.NewItems, removed = e.OldItems;
             switch (e.Action)
             {
@@ -434,6 +540,7 @@ namespace AtlasPlot.Controls
                 {
                     int at = e.NewStartingIndex < 0 ? rows.Count : e.NewStartingIndex;
                     if (added == null || at > rows.Count) return false;
+                    Changing();
                     rows.InsertRange(at, added.Cast<object>().Select(o => Make(o, parent)));
                     break;
                 }
@@ -442,6 +549,7 @@ namespace AtlasPlot.Controls
                     int at = e.OldStartingIndex;
                     if (removed == null || at < 0 || at + removed.Count > rows.Count) return false;
                     for (int i = 0; i < removed.Count; i++) if (!ReferenceEquals(rows[at + i].DataItem, removed[i])) return false;
+                    Changing();
                     List<ViewItem> gone = rows.GetRange(at, removed.Count);
                     rows.RemoveRange(at, removed.Count);
                     Removed(gone);
@@ -451,10 +559,11 @@ namespace AtlasPlot.Controls
                 {
                     int at = e.OldStartingIndex;
                     if (removed == null || added == null || removed.Count != added.Count || at < 0 || at + removed.Count > rows.Count) return false;
+                    for (int i = 0; i < added.Count; i++) if (!ReferenceEquals(rows[at + i].DataItem, removed[i])) return false;
+                    Changing();
                     var gone = new List<ViewItem>();
                     for (int i = 0; i < added.Count; i++)
                     {
-                        if (!ReferenceEquals(rows[at + i].DataItem, removed[i])) return false;
                         gone.Add(rows[at + i]);
                         rows[at + i] = Make(added[i], parent);
                     }
@@ -467,6 +576,7 @@ namespace AtlasPlot.Controls
                     if (n == 0 || from < 0 || to < 0 || from + n > rows.Count || to + n > rows.Count) return false;
                     List<ViewItem> moving = rows.GetRange(from, n);
                     if (moving.Where((r, i) => !ReferenceEquals(r.DataItem, removed[i])).Any()) return false;
+                    Changing();
                     rows.RemoveRange(from, n);
                     rows.InsertRange(to, moving);
                     break;
@@ -478,28 +588,45 @@ namespace AtlasPlot.Controls
             return true;
         }
 
-        private void OnPropertyChanged(object sender, PropertyChangedEventArgs e)
+        void IItemsSourceListener.PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (!attached || Elsewhere()) return;
+            if (!attached || Elsewhere(sender, e.PropertyName)) return;
+            ObjectChanged(sender, e.PropertyName);
+        }
+
+        // an object said a property changed: its rows read again when drawn; in a tree, its children followed if they are another collection
+        private void ObjectChanged(object sender, string property)
+        {
             List<ViewItem> items;
             if (sender == null || !watched.TryGetValue(sender, out items)) return;
             string children = owner.ChildrenPathOrNull;
+            bool aboutChildren = !string.IsNullOrEmpty(children) && (string.IsNullOrEmpty(property) || children.Split('.')[0] == property);
             foreach (ViewItem item in items.ToList())
             {
                 item.CellsStale = true;   // only its texts, read again when drawn
-                // its children are another collection now
-                if (!string.IsNullOrEmpty(children) && (string.IsNullOrEmpty(e.PropertyName) || children.Split('.')[0] == e.PropertyName))
-                {
-                    foreach (ViewItem child in item.Items.ToList()) Unwatch(child);
-                    List<ViewItem> before = item.Items.ToList();
-                    item.Items.Clear();
-                    owner.ItemsGone(before);
-                    item.ChildrenPending = MayHaveChildren(item);
-                    if (item.IsExpanded) LoadChildren(item);
-                    ViewItem.Changed();
-                }
+                if (aboutChildren) ChildrenMayHaveChanged(item);
             }
             Redraw();
+        }
+
+        // the property of the children was set: nothing to do when it is the same collection (its own events tell), else
+        // the rows follow the new one, those of the objects in both kept (their selection and open branches)
+        private void ChildrenMayHaveChanged(ViewItem item)
+        {
+            object now = ChildrenCollection(item);
+            if (item.ChildrenPending) { item.ChildrenPending = MayHaveChildren(item); ViewItem.Changed(); return; }   // not read yet
+            object before;
+            childrenOf.TryGetValue(item, out before);
+            if (ReferenceEquals(now, before) && (now != null || item.Items.Count == 0)) return;
+            Unlisten(before as INotifyCollectionChanged);
+            childrenOf.Remove(item);
+            if (now != null)
+            {
+                childrenOf[item] = now;
+                Listen(now as INotifyCollectionChanged, item);
+            }
+            Reconcile(item.Items, (IEnumerable)now ?? new object[0], item);
+            ViewItem.Changed();
         }
     }
 
@@ -507,26 +634,30 @@ namespace AtlasPlot.Controls
     /// The texts a control of choices (a combo box, segments, radio buttons) makes of its ItemsSource, one per object, made
     /// again as the collection or an object changes; a change on another thread is applied on the thread of the control.
     /// </summary>
-    internal sealed class ChoiceSource
+    internal sealed class ChoiceSource : IItemsSourceListener
     {
         private readonly Control owner;
         private readonly IEnumerable source;
         private readonly Func<Binding> display;
-        private readonly Action<List<string>, int> show;   // the new texts and the index to select (-1: none)
+        private readonly Action<List<string>, int, bool> show;   // the new texts, the index to select (-1: none) and whether the object chosen is gone
         private readonly Func<int> selected;
+        private readonly WeakRelay relay;
         private readonly List<object> objects = new List<object>();
         private readonly List<INotifyPropertyChanged> watched = new List<INotifyPropertyChanged>();
         private SynchronizationContext context;
         private int thread = -1;
         private bool attached;
+        private int pendingElsewhere;
+        private int shownCount = -1;
 
-        public ChoiceSource(Control owner, IEnumerable source, Func<Binding> display, Func<int> selected, Action<List<string>, int> show)
+        public ChoiceSource(Control owner, IEnumerable source, Func<Binding> display, Func<int> selected, Action<List<string>, int, bool> show)
         {
             this.owner = owner;
             this.source = source;
             this.display = display;
             this.selected = selected;
             this.show = show;
+            relay = new WeakRelay(this);
         }
 
         public IEnumerable Source { get { return source; } }
@@ -534,21 +665,37 @@ namespace AtlasPlot.Controls
         /// <summary>The object behind each text.</summary>
         public IList<object> Objects { get { return objects; } }
 
+        private bool OnOwnThread { get { return !attached || Thread.CurrentThread.ManagedThreadId == thread; } }
+
+        /// <summary>Throws when the texts were changed by the application while the source makes them.</summary>
+        public void Check(int count)
+        {
+            if (shownCount >= 0 && count != shownCount)
+                throw new InvalidOperationException("Items has options of its own while ItemsSource is set: Items and ItemsSource do not go together");
+        }
+
         /// <summary>The texts made again from the source, the object selected staying selected.</summary>
         public void Build()
         {
+            if (!OnOwnThread) return;
             int at = selected();
             object was = at >= 0 && at < objects.Count ? objects[at] : null;
             List<object> now;
             try { now = source.Cast<object>().ToList(); }
-            catch (InvalidOperationException) { return; }   // changed while read on another thread: its event comes next
-            foreach (INotifyPropertyChanged n in watched) n.PropertyChanged -= OnPropertyChanged;
+            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException || e is IndexOutOfRangeException)
+            {
+                Interlocked.Exchange(ref pendingElsewhere, 1);   // changed while read on another thread: again at the next frame
+                return;
+            }
+            foreach (INotifyPropertyChanged n in watched) n.PropertyChanged -= relay.OnPropertyChanged;
             watched.Clear();
             objects.Clear();
             objects.AddRange(now);
-            if (attached) foreach (INotifyPropertyChanged n in now.OfType<INotifyPropertyChanged>().Distinct()) { n.PropertyChanged += OnPropertyChanged; watched.Add(n); }
+            if (attached) foreach (INotifyPropertyChanged n in now.OfType<INotifyPropertyChanged>().Distinct()) { n.PropertyChanged += relay.OnPropertyChanged; watched.Add(n); }
             int index = was == null ? -1 : objects.FindIndex(o => ReferenceEquals(o, was));
-            show(objects.Select(o => PathReader.Text(display(), o) ?? "").ToList(), index);
+            shownCount = -1;
+            show(objects.Select(o => PathReader.Text(display(), o) ?? "").ToList(), index, was != null && index < 0);
+            shownCount = objects.Count;
         }
 
         public void Attach()
@@ -558,7 +705,7 @@ namespace AtlasPlot.Controls
             context = SynchronizationContext.Current;
             thread = Thread.CurrentThread.ManagedThreadId;
             var c = source as INotifyCollectionChanged;
-            if (c != null) c.CollectionChanged += OnCollectionChanged;
+            if (c != null) c.CollectionChanged += relay.OnCollectionChanged;
             Build();
         }
 
@@ -567,31 +714,29 @@ namespace AtlasPlot.Controls
             if (!attached) return;
             attached = false;
             var c = source as INotifyCollectionChanged;
-            if (c != null) c.CollectionChanged -= OnCollectionChanged;
-            foreach (INotifyPropertyChanged n in watched) n.PropertyChanged -= OnPropertyChanged;
+            if (c != null) c.CollectionChanged -= relay.OnCollectionChanged;
+            foreach (INotifyPropertyChanged n in watched) n.PropertyChanged -= relay.OnPropertyChanged;
             watched.Clear();
+            Interlocked.Exchange(ref pendingElsewhere, 0);
         }
 
         private void Later()
         {
             if (Thread.CurrentThread.ManagedThreadId == thread) { Build(); owner.Invalidate(); return; }
+            if (Interlocked.Exchange(ref pendingElsewhere, 1) == 1) return;   // posted already
             SynchronizationContext c = context;
-            pendingElsewhere = 1;
-            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) { ApplyPending(); owner.Invalidate(); } }, null);
-            Figure figure = owner.Figure;
-            if (figure != null) figure.InvalidateFrame();
+            // nothing that would draw is called from here: the window's handlers belong to its own thread
+            if (c != null) c.Post(_ => { if (attached && Thread.CurrentThread.ManagedThreadId == thread) { ApplyPending(); owner.Invalidate(); Figure f = owner.Figure; if (f != null) f.InvalidateFrame(); } }, null);
         }
 
-        private int pendingElsewhere;
-
-        /// <summary>A change from another thread with no context to post to: applied when the control is drawn.</summary>
+        /// <summary>A change from another thread with no context to post to: applied when the control is drawn (on its own thread).</summary>
         public void ApplyPending()
         {
-            if (Interlocked.Exchange(ref pendingElsewhere, 0) == 1) Build();
+            if (attached && OnOwnThread && Interlocked.Exchange(ref pendingElsewhere, 0) == 1) Build();
         }
 
-        private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) { if (attached) Later(); }
+        void IItemsSourceListener.CollectionChanged(object sender, NotifyCollectionChangedEventArgs e) { if (attached) Later(); }
 
-        private void OnPropertyChanged(object sender, PropertyChangedEventArgs e) { if (attached) Later(); }
+        void IItemsSourceListener.PropertyChanged(object sender, PropertyChangedEventArgs e) { if (attached) Later(); }
     }
 }
