@@ -86,6 +86,8 @@ ControlStyle pill = ControlStyle.Accent(new Color(22, 163, 74));   // green, as 
 pill.CornerRadius = 100;
 figure.Add(new Button("Pill") { Style = pill }, new FigureRect(0.37, 0.18, 0.25, 0.09));
 figure.Add(new Button("Disabled") { Style = ControlStyle.Accent(), IsEnabled = false }, new FigureRect(0.68, 0.18, 0.25, 0.09));
+foreach (Button button in figure.Elements.OfType<Button>())
+    button.Click += (sender, e) => axes.Plot.Title(((Button)sender).Content + " clicked");
 
 var input = figure.Input;
 Simulate.Move(input, new Pixel(318, 50));                    // over "Dark"
@@ -370,8 +372,8 @@ input.ContextMenuRequested += (sender, menu) =>
         new MenuItem("Red", () => line.Color = new Color(220, 38, 38)),
         new MenuItem("Green", () => line.Color = new Color(22, 163, 74))));
     menu.Items.Add(MenuItem.Separator());
-    menu.Items.Add(new MenuItem("Copy image", null) { InputGesture = "Ctrl+C" });
-    menu.Items.Add(new MenuItem("Delete", null) { InputGesture = "Del", IsEnabled = false });
+    menu.Items.Add(new MenuItem("Thicker", () => line.LineWidth++));
+    menu.Items.Add(new MenuItem("Thinner", () => line.LineWidth--) { IsEnabled = line.LineWidth > 1 });
 };
 
 Simulate.RightClick(input, new Pixel(200, 140));
@@ -401,10 +403,12 @@ line.LineWidth = 1 + 2 * width.SelectedIndex;
 var color = new ColorPicker("Color", new Color(37, 99, 235));
 color.ColorChanged += (sender, e) => { line.Color = color.Color; axes.Invalidate(); };
 line.Color = color.Color;
+var date = new CalendarDatePicker(new DateTime(2026, 3, 14)) { CustomDateFormatString = "yyyy-MM-dd" };
+date.SelectedDateChanged += (sender, e) => { axes.Plot.Title(string.Format("Measured on {0:yyyy-MM-dd}", date.SelectedDate)); axes.Invalidate(); };
 var fit = new Button("Fit");
 fit.Click += (sender, e) => { axes.Plot.Axes.AutoScale(); axes.Invalidate(); };
 toolbar.Children.Add(width);
-toolbar.Children.Add(new CalendarDatePicker(new DateTime(2026, 3, 14)) { CustomDateFormatString = "yyyy-MM-dd" });
+toolbar.Children.Add(date);
 toolbar.Children.Add(color);
 toolbar.Children.Add(fit);
 
@@ -456,6 +460,8 @@ var note = new TextBlock("Held by the right and bottom edges");
 Canvas.SetRight(note, 16);
 Canvas.SetBottom(note, 56);
 var slider = new Slider();   // held by the left and right edges, no width: it stretches
+slider.ValueChanged += (sender, e) => note.Text = "Speed: " + slider.Value.ToString("0") + " %";
+run.Click += (sender, e) => { slider.Value = 100; title.Text = "Running"; };
 Canvas.SetLeft(slider, 16);
 Canvas.SetRight(slider, 16);
 Canvas.SetBottom(slider, 16);
@@ -470,36 +476,41 @@ figure.Content = canvas;
 
 ## A menu bar and a dropdown
 
-Menu draws a bar of menus (File, Edit, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.
+Menu draws a bar of menus (File, Line, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bar-and-dropdown.png" alt="A menu bar and a dropdown">
 
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bar-and-dropdown.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarAndDropdown`</sub>
 
 ```cs
+var axes = new Axes2D();
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+line.LegendText = "Signal";
 var bar = new Menu(
     MenuItem.Submenu("File",
-        new MenuItem("New", null) { InputGesture = "Ctrl+N" },
-        new MenuItem("Open…", null) { InputGesture = "Ctrl+O" },
-        MenuItem.Separator(),
-        MenuItem.Submenu("Export", new MenuItem("PNG", null), new MenuItem("SVG", null), new MenuItem("PDF", null))),
-    MenuItem.Submenu("Edit", new MenuItem("Undo", null) { InputGesture = "Ctrl+Z" }, new MenuItem("Redo", null) { InputGesture = "Ctrl+Y", IsEnabled = false }),
+        MenuItem.Submenu("Export",
+            new MenuItem("PNG", () => SampleData.Save(figure, "PNG")),
+            new MenuItem("SVG", () => SampleData.Save(figure, "SVG")),
+            new MenuItem("PDF", () => SampleData.Save(figure, "PDF")))),
+    MenuItem.Submenu("Line", new MenuItem("Thicker", () => line.LineWidth++), new MenuItem("Thinner", () => line.LineWidth = Math.Max(1, line.LineWidth - 1))),
     MenuItem.Submenu("View",
-        MenuItem.Check("Grid", true, null),
-        MenuItem.Check("Legend", false, null),
+        MenuItem.Check("Grid", true, on => axes.Plot.Grid.IsVisible = on),
+        MenuItem.Check("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }),
         MenuItem.Separator(),
-        new MenuItem("Autoscale", null) { InputGesture = "Home" }),
-    MenuItem.Submenu("Help", new MenuItem("About", null)));
+        new MenuItem("Autoscale", () => axes.AutoScale())),
+    MenuItem.Submenu("Help", new MenuItem("About", () => Dialog.Show(figure, "About", "A menu bar drawn in the figure.", "Close"))));
 figure.Add(bar, DockPlacement.Top);
+figure.Add(axes);
 
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-var colormap = new DropDownButton("Colormap", new MenuItem("Viridis", null), new MenuItem("Turbo", null), new MenuItem("Gray", null))
+var color = new DropDownButton("Color",
+    new MenuItem("Blue", () => line.Color = new Color(37, 99, 235)),
+    new MenuItem("Red", () => line.Color = new Color(220, 38, 38)),
+    new MenuItem("Green", () => line.Color = new Color(22, 163, 74)))
 {
     Style = ControlStyle.Accent(),
     MenuStyle = MenuStyle.Accent(),
 };
-figure.Add(colormap, new FigureRect(0.76, 0.12, 0.2, 0.075));
+figure.Add(color, new FigureRect(0.76, 0.12, 0.2, 0.075));
 
 var input = figure.Input;
 input.Process(new MouseMove(new Pixel(1, 1)));   // lays the figure out
@@ -518,21 +529,27 @@ A Menu follows the side it is docked on: along the bottom its menus open above i
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-menu-bars-on-sides.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.MenuBarsOnSides`</sub>
 
 ```cs
+var axes = new Axes2D();
+double[] ys = SampleData.Sin(40, amplitude: 3);
+Action<Action> plot = add => { axes.Plot.Clear(); add(); axes.AutoScale(); };   // one plottable in place of another
+plot(() => axes.Plot.Add.Signal(ys));
+
 var side = new Menu(
-    MenuItem.Submenu("File", new MenuItem("Open…", null), new MenuItem("Save", null)),
+    MenuItem.Submenu("File", new MenuItem("Save", () => SampleData.Save(figure))),
     MenuItem.Submenu("View",
-        new MenuItem("Grid", null) { IsChecked = true },
-        new MenuItem("Legend", null) { IsChecked = false },
-        MenuItem.Submenu("Theme", new MenuItem("Light", null), new MenuItem("Dark", null))),
-    MenuItem.Submenu("Tools", new MenuItem("Measure", null)),
-    MenuItem.Submenu("Help", new MenuItem("About", null)));
+        MenuItem.Check("Grid", true, on => axes.Plot.Grid.IsVisible = on),
+        new MenuItem("Autoscale", () => axes.AutoScale()),
+        MenuItem.Submenu("Theme", new MenuItem("Light", () => figure.Theme = Theme.Light()), new MenuItem("Dark", () => figure.Theme = Theme.Dark()))),
+    MenuItem.Submenu("Help", new MenuItem("About", () => Dialog.Show(figure, "About", "Menu bars on two sides.", "Close"))));
 figure.Add(side, DockPlacement.Left);
 var bottom = new Menu(
-    MenuItem.Submenu("Data", new MenuItem("Import…", null), new MenuItem("Export…", null)),
-    MenuItem.Submenu("Plot", new MenuItem("Line", null), new MenuItem("Bars", null), new MenuItem("Scatter", null)));
+    MenuItem.Submenu("Plot",
+        new MenuItem("Line", () => plot(() => axes.Plot.Add.Signal(ys))),
+        new MenuItem("Bars", () => plot(() => axes.Plot.Add.Bars(ys))),
+        new MenuItem("Points", () => plot(() => axes.Plot.Add.ScatterPoints(ScottPlot.Generate.Consecutive(ys.Length), ys)))),
+    MenuItem.Submenu("Zoom", new MenuItem("In", () => axes.Plot.Axes.ZoomIn(1.25, 1.25)), new MenuItem("Out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25))));
 figure.Add(bottom, DockPlacement.Bottom);
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+figure.Add(axes);
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 side.OpenMenu(1);
@@ -589,23 +606,30 @@ PanelStyle presets: Dark (here with dark controls, behind a Tune icon, opening u
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2, phase: Math.PI / 2));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 2, phase: Math.PI / 2)).LegendText = "Cosine";
+line.LegendText = "Sine";
+line.LineWidth = 3;
 
 var dark = new HoverPanel("Display", PanelIcon.Tune) { Style = PanelStyle.Dark(), ButtonStyle = ControlStyle.Dark() };
 figure.Add(dark, AnchorPlacement.BottomLeft(36, 36));
 ToggleStyle toggle = ToggleStyle.Ios(new Color(96, 165, 250));
 toggle.LabelColor = new Color(243, 244, 246);
 toggle.TrackOffColor = new Color(75, 85, 99);
-dark.Add(new ToggleSwitch("Legend", true) { Style = toggle });
-dark.Add(new ToggleSwitch("Crosshair") { Style = toggle });
-dark.Add(new Slider("Opacity", 0, 1, 0.8) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
+axes.Plot.ShowLegend();
+var legend = dark.Add(new ToggleSwitch("Legend", true) { Style = toggle });
+legend.IsCheckedChanged += (sender, e) => { if (legend.IsChecked == true) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); };
+var grid = dark.Add(new ToggleSwitch("Grid", true) { Style = toggle });
+grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+var opacity = dark.Add(new Slider("Opacity", 0, 1, 0.8) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
 
 var glass = new HoverPanel("Colors", PanelIcon.Palette) { Style = PanelStyle.Glass(170) };
 figure.Add(glass, AnchorPlacement.TopRight(36, 36));
-glass.Add(new ToggleSwitch("Dark theme") { Style = ToggleStyle.Material() });
-glass.Add(new Slider("Hue", 0, 360, 220) { Style = SliderStyle.Material(), ValueFormat = "0°" });
-glass.Add(new Slider("Saturation", 0, 1, 0.6) { Style = SliderStyle.Minimal(), ValueFormat = "0%" });
+var hue = glass.Add(new Slider("Hue", 0, 360, 220) { Style = SliderStyle.Material(), ValueFormat = "0°" });
+var saturation = glass.Add(new Slider("Saturation", 0, 1, 0.6) { Style = SliderStyle.Minimal(), ValueFormat = "0%" });
+Action paint = () => line.Color = Color.FromHSL((float)hue.Value / 360, (float)saturation.Value, 0.45f, (float)opacity.Value);
+foreach (Slider slider in new[] { opacity, hue, saturation }) slider.ValueChanged += (sender, e) => paint();
+paint();
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 dark.Open();
@@ -628,7 +652,9 @@ var data = new double[60, 80];
 for (int r = 0; r < 60; r++)
     for (int c = 0; c < 80; c++)
         data[r, c] = Math.Sin(c / 9.0) * Math.Cos(r / 7.0) + 0.5 * Math.Sin((r + c) / 5.0);
-axes.Plot.Add.Heatmap(data);
+var heatmap = axes.Plot.Add.Heatmap(data);
+var colorbar = axes.Plot.Add.ColorBar(heatmap);
+colorbar.IsVisible = false;
 axes.Plot.Axes.Margins(0, 0);
 
 var panel = new HoverPanel("Layers", PanelIcon.Tune) { Style = PanelStyle.FrostedDark(), ButtonStyle = ControlStyle.Dark() };
@@ -636,18 +662,18 @@ figure.Add(panel, AnchorPlacement.TopRight(36, 36));
 ToggleStyle toggle = ToggleStyle.Ios();
 toggle.LabelColor = new Color(243, 244, 246);
 toggle.TrackOffColor = new Color(255, 255, 255, 60);
-panel.Add(new ToggleSwitch("Contours", true) { Style = toggle });
-panel.Add(new ToggleSwitch("Colorbar") { Style = toggle });
-panel.Add(new Slider("Opacity", 0, 1, 0.7) { Style = SliderStyle.Dark(), ValueFormat = "0%" });
+panel.Add(new ToggleSwitch("Heatmap", true) { Style = toggle }).IsCheckedChanged += (sender, e) => heatmap.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+panel.Add(new ToggleSwitch("Colorbar") { Style = toggle }).IsCheckedChanged += (sender, e) => colorbar.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+panel.Add(new Slider("Opacity", 0, 1, 1) { Style = SliderStyle.Dark(), ValueFormat = "0%" }).ValueChanged += (sender, e) => heatmap.Opacity = ((Slider)sender).Value;
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 panel.Open();
 ContextMenu.Show(figure, new[]
 {
-    new MenuItem("Autoscale", null) { InputGesture = "Home" },
-    MenuItem.Check("Interpolate", true, null),
+    new MenuItem("Autoscale", () => axes.AutoScale()),
+    MenuItem.Check("Interpolate", false, on => heatmap.Smooth = on),
     MenuItem.Separator(),
-    new MenuItem("Save image…", null) { InputGesture = "Ctrl+S" },
+    new MenuItem("Save image", () => SampleData.Save(figure)),
 }, new Pixel(70, 160), MenuStyle.Frosted());
 ```
 
@@ -1214,11 +1240,16 @@ for (int r = 0; r < 30; r++)
 var heatmap = axes.Plot.Add.Heatmap(data);
 axes.Plot.Axes.Margins(0, 0);
 
-var tool = new SegmentedControl("Pan", "Zoom", "Select");
-tool.SelectionChanged += (sender, e) => figure.Title = "Tool: " + tool.SelectedItem;
+var tool = new SegmentedControl("Zoom", "Pan", "None");   // what a left drag does
+FigureIntent[] drags = { FigureIntent.ZoomToRectangle, FigureIntent.Pan, new FigureIntent("Nothing") };
+tool.SelectionChanged += (sender, e) => figure.Input.DragMode = drags[tool.SelectedIndex];
 figure.Add(tool, new FigureRect(0.02, 0.01, 0.42, 0.08));
-figure.Add(new SegmentedControl("2D", "3D") { Style = SegmentedStyle.Accent() }, new FigureRect(0.47, 0.01, 0.2, 0.08));
-figure.Add(new SegmentedControl("Day", "Week", "Month") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 }, new FigureRect(0.7, 0.01, 0.28, 0.08));
+var frame = new SegmentedControl("Axes", "Bare") { Style = SegmentedStyle.Accent() };
+frame.SelectionChanged += (sender, e) => { foreach (ScottPlot.IAxis axis in axes.Plot.Axes.GetAxes()) axis.IsVisible = frame.SelectedIndex == 0; };
+figure.Add(frame, new FigureRect(0.47, 0.01, 0.2, 0.08));
+var part = new SegmentedControl("Left", "All", "Right") { Style = SegmentedStyle.Outline(), SelectedIndex = 1 };
+part.SelectionChanged += (sender, e) => axes.Plot.Axes.SetLimitsX(part.SelectedIndex == 2 ? 20 : 0, part.SelectedIndex == 0 ? 20 : 40);
+figure.Add(part, new FigureRect(0.7, 0.01, 0.28, 0.08));
 
 var colormap = new ComboBox("Viridis", "Turbo", "Inferno", "Balance");
 colormap.SelectionChanged += (sender, e) =>
@@ -1240,7 +1271,7 @@ figure.Add(interpolation, new FigureRect(0.7, 0.62, 0.28, 0.2));
 var input = figure.Input;
 Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
 ScottPlot.PixelRect t = tool.LastRect;
-Simulate.Click(input, new Pixel(t.Left + 3 + 1.5f * (t.Width - 6) / 3, (t.Top + t.Bottom) / 2));   // "Zoom"
+Simulate.Click(input, new Pixel(t.Left + 3 + 1.5f * (t.Width - 6) / 3, (t.Top + t.Bottom) / 2));   // "Pan"
 ScottPlot.PixelRect i = interpolation.LastRect;
 Simulate.Click(input, new Pixel(i.Left + 12, i.Top + 28 + 14));                                    // "Smooth"
 Simulate.Click(input, Center(colormap.LastRect));                                                  // opens the combo box
@@ -1303,18 +1334,18 @@ AddTab splits a HoverPanel into tabs: the controls added after it go in that tab
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
 
 var panel = new HoverPanel("Settings");
 figure.Add(panel, AnchorPlacement.TopRight(36, 36));
 panel.AddTab("Line");
 var width = panel.Add(new Slider("Width", 0.5, 6, 2));
 width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
-panel.Add(new ToggleSwitch("Markers"));
+panel.Add(new ToggleSwitch("Markers")).IsCheckedChanged += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsChecked == true ? 6 : 0;
 panel.AddTab("Axes");
 panel.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
-panel.Add(new SegmentedControl("Linear", "Log"));
-panel.Add(new NumericUpDown("Ticks", 5, 2, 12, 1));
+panel.Add(new SegmentedControl("Linear", "Log")).SelectionChanged += (sender, e) => axes.YScale = ((SegmentedControl)sender).SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear;
+panel.Add(new NumericUpDown("Top", 8, 2, 20, 1)).ValueChanged += (sender, e) => axes.Plot.Axes.SetLimitsY(0.5, ((NumericUpDown)sender).Value);
 panel.AddTab("Colors");
 panel.Add(new ColorPicker("Line", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
 
@@ -1440,17 +1471,29 @@ figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and
 ```cs
 figure.Background = Theme.Dark().Background;
 var table = new TableLayout(new[] { TableSize.Auto, TableSize.Pixels(240) }, Enumerable.Repeat(TableSize.Auto, 7).ToArray()) { Padding = 16, RowSpacing = 10 };
-string[] labels = { "Grid", "Width", "Mode", "Color", "Name", "Units", "Export" };
-FigureElement[] controls =
-{
-    new ToggleSwitch(null, true),
-    new Slider(null, 0, 10, 4) { ToolTip = "The line width, in pixels" },
-    new SegmentedControl("Line", "Area", "Bars"),
-    new ColorPicker(null, new Color(96, 165, 250)),
-    new TextBox(null, "Pressure"),
-    new ComboBox("SI", "Imperial"),
-    new Button("Export…") { IsEnabled = false, ToolTip = "Nothing to export yet" },
-};
+Axes2D axes = figure.AddAxes2D(new FigureRect(0.54, 0, 0.46, 0.8));
+axes.Plot.DataBackground.Color = Theme.Dark().Surface;
+axes.Plot.Axes.Color(Theme.Dark().Text);
+axes.Plot.Grid.MajorLineColor = Theme.Dark().Border;
+axes.Plot.Grid.MinorLineColor = Theme.Dark().Border.WithAlpha((byte)110);
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
+line.LineWidth = 4;
+
+var grid = new ToggleSwitch(null, true);
+grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+var width = new Slider(null, 1, 10, 4) { ToolTip = "The line width, in pixels" };
+width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
+var pattern = new SegmentedControl("Solid", "Dash", "Dot");
+pattern.SelectionChanged += (sender, e) => line.LinePattern = patterns[pattern.SelectedIndex];
+var color = new ColorPicker(null, line.Color);
+color.ColorChanged += (sender, e) => line.Color = color.Color;
+var name = new TextBox(null, "Pressure");
+name.TextChanged += (sender, e) => axes.Plot.Title(name.Text);
+var unit = new ComboBox("Pascal", "Bar") { SelectedIndex = 0 };
+unit.SelectionChanged += (sender, e) => axes.Plot.Axes.Left.Label.Text = unit.SelectedItem;
+string[] labels = { "Grid", "Width", "Line", "Color", "Name", "Unit", "Export" };
+FigureElement[] controls = { grid, width, pattern, color, name, unit, new Button("Export…") { IsEnabled = false, ToolTip = "Nothing to export yet" } };
 for (int r = 0; r < labels.Length; r++)
 {
     figure.Add(new TextBlock(labels[r]), table.Cell(r, 0, vertical: CellAlignment.Center));
@@ -1499,9 +1542,22 @@ A screen reader (Narrator, NVDA, the browser's) is told of every control and axe
 
 ```cs
 var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
+var speed = new Slider("Speed", 0, 10, 4);
+var progress = new ProgressBar("Simulation", 0);
+bool playing = false;
+double step = speed.Value / 10;
+speed.ValueChanged += (sender, e) => step = speed.Value / 10;
+play.Click += (sender, e) => { progress.Value = 0; playing = true; };
+figure.OnEachFrame(time =>
+{
+    if (playing) progress.Value = Math.Min(100, progress.Value + step);
+    playing = playing && progress.Value < 100;
+    return playing;
+});
 var panel = new StackPanel { Spacing = 12, Margin = 40 };
 panel.Children.Add(play);
-panel.Children.Add(new Slider("Speed", 0, 10, 4));
+panel.Children.Add(speed);
+panel.Children.Add(progress);
 figure.Content = panel;
 
 AutomationProperties.SetName(play, "Play");   // it shows only an icon
@@ -1658,6 +1714,8 @@ var picker = new CalendarDatePicker(new DateTime(2026, 12, 15, 9, 30, 0)) { Show
 figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
 var calendar = new AtlasPlot.Controls.Calendar(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
 figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
+picker.SelectedDateChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd HH:mm}", picker.SelectedDate);
+calendar.SelectedDatesChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd}", calendar.SelectedDate);
 Simulate.Move(figure.Input, new Pixel(1, 1));
 Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
 ```

@@ -40,7 +40,8 @@ A Ribbon docked along the top (DockPlacement.Top) takes its height from the figu
 var ribbon = new Ribbon();
 figure.Add(ribbon, DockPlacement.Top);
 Axes2D axes = figure.AddAxes2D();
-var sine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var sine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
+sine.LegendText = "Signal";
 
 var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
 var zoomIn = new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon) { Shortcut = "Ctrl+Up" };
@@ -49,8 +50,7 @@ var fit = new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon) { 
 var undo = new FigureCommand("Undo", null, UndoIcon) { Shortcut = "Ctrl+Z", CanExecute = false };
 var redo = new FigureCommand("Redo", null, RedoIcon) { Shortcut = "Ctrl+Y", CanExecute = false };
 
-ribbon.ApplicationMenu.Add(new MenuItem("Open…", null).SetIcon(Asset("icon-folder.svg")));
-ribbon.ApplicationMenu.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
+ribbon.ApplicationMenu.Add(new MenuItem("Save", () => SampleData.Save(figure)).SetIcon(Asset("icon-save.svg")));
 ribbon.QuickAccess.Add(undo);
 ribbon.QuickAccess.Add(redo);
 
@@ -61,17 +61,21 @@ view.AddMedium(zoomIn);
 view.AddMedium(zoomOut);
 view.AddMedium(grid);
 RibbonGroup line = home.AddGroup("Line", LineIcon);
-line.AddSplit(new FigureCommand("Line", null, LineIcon), RibbonItemSize.Large,
-    new MenuItem("Solid", null), new MenuItem("Dashed", null), new MenuItem("Dotted", null));
+line.AddSplit(new FigureCommand("Line", () => sine.IsVisible = !sine.IsVisible, LineIcon), RibbonItemSize.Large,
+    new MenuItem("Solid", () => sine.LinePattern = ScottPlot.LinePattern.Solid),
+    new MenuItem("Dashed", () => sine.LinePattern = ScottPlot.LinePattern.Dashed),
+    new MenuItem("Dotted", () => sine.LinePattern = ScottPlot.LinePattern.Dotted));
 var width = line.AddControl(new NumericUpDown(null, 1.5, 0.5, 8) { Style = Compact(), Increment = 0.5 }, 90, "Width");
 width.ValueChanged += (sender, e) => sine.LineWidth = (float)width.Value;
 var scale = line.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 90, "Scale");
-line.Launcher = () => { };
+scale.SelectionChanged += (sender, e) => { axes.YScale = scale.SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear; axes.AutoScale(); };
+line.Launcher = () => Dialog.Show(figure, "Line", "A dialog with every setting of the line goes here.", "Close");
 RibbonGroup show = home.AddGroup("Show");
 show.Add(new RibbonButton(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon), RibbonItemSize.Large));
-show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new MenuItem("PNG", null), new MenuItem("SVG", null));
-ribbon.AddTab("Insert");
-ribbon.AddTab("View");
+show.AddDropDown("Export", ImageIcon, RibbonItemSize.Large, new MenuItem("PNG", () => SampleData.Save(figure)), new MenuItem("SVG", () => SampleData.Save(figure, "SVG")));
+RibbonGroup theme = ribbon.AddTab("Theme").AddGroup("Theme");
+theme.AddLarge(new FigureCommand("Light", () => figure.Theme = Theme.Light(), PaletteIcon));
+theme.AddLarge(new FigureCommand("Dark", () => figure.Theme = Theme.Dark(), PaletteIcon));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 Simulate.Move(figure.Input, new Pixel(70, 40));
@@ -123,27 +127,28 @@ When there is not room for every group, the ribbon shrinks them one step at a ti
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+double[] ys = SampleData.Sin(40, amplitude: 3);
+var line = axes.Plot.Add.Signal(ys);
+line.LegendText = "Signal";
 var ribbon = new Ribbon();
 figure.Add(ribbon, AnchorPlacement.TopLeft(230, ribbon.DesiredSize.Height, 10));   // 230 pixels on any screen
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
 view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
-view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
-view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+view.AddMedium(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
 view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
 RibbonGroup plots = home.AddGroup("Plots", LineIcon);
-plots.AddLarge("Line", LineIcon);
-plots.AddLarge("Bars", BarsIcon);
-plots.AddLarge("Image", ImageIcon);
+plots.AddLarge(new FigureCommand("Line", () => line.IsVisible = !line.IsVisible, LineIcon));
+plots.AddLarge(new FigureCommand("Bars", () => axes.Plot.Add.Bars(ys), BarsIcon));
+plots.AddLarge(new FigureCommand("Image", () => SampleData.Save(figure), ImageIcon));
 RibbonGroup style = home.AddGroup("Style", PaletteIcon);
 style.ReductionPriority = 1;
-style.AddLarge("Colors", PaletteIcon);
-style.AddLarge("Legend", LegendIcon);
-style.AddMedium("Light theme");
-style.AddMedium("Dark theme");
-ribbon.AddTab("View");
+style.AddLarge(new FigureCommand("Red", () => line.Color = ScottPlot.Colors.Red, PaletteIcon));
+style.AddLarge(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon));
+style.AddMedium(new FigureCommand("Light theme", () => figure.Theme = Theme.Light()));
+style.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark()));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGroup(style);
@@ -161,27 +166,28 @@ When even folded the groups do not fit, those on the right go behind a » button
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+double[] ys = SampleData.Sin(40, amplitude: 3);
+var line = axes.Plot.Add.Signal(ys);
+line.LegendText = "Signal";
 var ribbon = new Ribbon();
 figure.Add(ribbon, AnchorPlacement.TopLeft(150, ribbon.DesiredSize.Height, 10));
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
 view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
-view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
-view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
+view.AddMedium(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
 view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
 RibbonGroup plots = home.AddGroup("Plots", LineIcon);
-plots.AddLarge("Line", LineIcon);
-plots.AddLarge("Bars", BarsIcon);
-plots.AddLarge("Image", ImageIcon);
+plots.AddLarge(new FigureCommand("Line", () => line.IsVisible = !line.IsVisible, LineIcon));
+plots.AddLarge(new FigureCommand("Bars", () => axes.Plot.Add.Bars(ys), BarsIcon));
+plots.AddLarge(new FigureCommand("Image", () => SampleData.Save(figure), ImageIcon));
 RibbonGroup style = home.AddGroup("Style", PaletteIcon);
 style.ReductionPriority = 1;
-style.AddLarge("Colors", PaletteIcon);
-style.AddLarge("Legend", LegendIcon);
-style.AddMedium("Light theme");
-style.AddMedium("Dark theme");
-ribbon.AddTab("View");
+style.AddLarge(new FigureCommand("Red", () => line.Color = ScottPlot.Colors.Red, PaletteIcon));
+style.AddLarge(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon));
+style.AddMedium(new FigureCommand("Light theme", () => figure.Theme = Theme.Light()));
+style.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark()));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenOverflow();
@@ -281,7 +287,7 @@ ribbon.OpenGallery(gallery);
 
 ## Controls of several rows
 
-AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a knob under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.
+AddControl puts any control of the figure in a ribbon group. It takes one row by default; rows: 2 or rows: 3 (RibbonControl.Rows) makes it higher, up to the whole height of the group, as a large button. A panel of three rows holds a layout of your own: here a list, a Grid of labels and boxes, and a slider under a one row combo box. They work the same in a minimized ribbon, whose groups open over the figure.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-tall-controls.png" alt="Controls of several rows">
 
@@ -291,7 +297,11 @@ AddControl puts any control of the figure in a ribbon group. It takes one row by
 var ribbon = new Ribbon();
 figure.Add(ribbon, DockPlacement.Top);
 Axes2D axes = figure.AddAxes2D();
-var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+double[] ys = new double[200];
+var line = axes.Plot.Add.Signal(ys);
+double phase = 0, offset = 4, amplitude = 3;
+Action fill = () => { double[] fresh = SampleData.Sin(200, amplitude, phase); for (int i = 0; i < 200; i++) ys[i] = fresh[i] + offset; axes.Invalidate(); };
+fill();
 RibbonTab home = ribbon.AddTab("Home");
 
 var patterns = new ListBox();
@@ -307,19 +317,28 @@ string[] names = { "Width", "Phase", "Offset" };
 for (int i = 0; i < names.Length; i++)
 {
     var name = new TextBlock(names[i]) { FontSize = 12 };
-    var box = new NumericUpDown(null, i == 0 ? 1.5 : 0, 0, 8) { Style = Compact(), Increment = 0.5 };
+    var box = new NumericUpDown(null, i == 0 ? 1.5 : i == 1 ? phase : offset, 0, 8) { Style = Compact(), Increment = 0.5 };
     Grid.SetRow(name, i);
     Grid.SetRow(box, i);
     Grid.SetColumn(box, 1);
     grid.Add(name);
     grid.Add(box);
-    if (i == 0) box.ValueChanged += (sender, e) => { line.LineWidth = (float)box.Value; axes.Invalidate(); };
+    int field = i;
+    box.ValueChanged += (sender, e) =>
+    {
+        if (field == 0) line.LineWidth = (float)box.Value;
+        else if (field == 1) phase = box.Value;
+        else offset = box.Value;
+        fill();
+    };
 }
 home.AddGroup("Line").AddControl(grid, 150, rows: 3);
 
 RibbonGroup scale = home.AddGroup("Scale");
-scale.AddControl(new ComboBox("Linear", "Log") { Style = Compact() }, 110);
-scale.AddControl(new Slider(null, 0, 100, 40), 110, rows: 2);
+var kind = scale.AddControl(new ComboBox("Linear", "Log") { Style = Compact(), SelectedIndex = 0 }, 110);
+kind.SelectionChanged += (sender, e) => { axes.YScale = kind.SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear; axes.AutoScale(); };
+var height = scale.AddControl(new Slider(null, 0, 3.5, amplitude), 110, rows: 2);
+height.ValueChanged += (sender, e) => { amplitude = height.Value; fill(); };
 ```
 
 <a id="ribbon-disabled-items"></a>
@@ -336,9 +355,9 @@ Set IsEnabled to false on a ribbon button, a gallery or one item of a gallery, o
 var ribbon = new Ribbon();
 figure.Add(ribbon, DockPlacement.Top);
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-var save = new FigureCommand("Save", () => { }, Asset("icon-save.svg")) { CanExecute = false, Shortcut = "Ctrl+S" };
+var save = new FigureCommand("Save", () => SampleData.Save(figure), Asset("icon-save.svg")) { CanExecute = false, Shortcut = "Ctrl+S" };
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup file = home.AddGroup("File");
 file.AddLarge(save);
@@ -350,7 +369,9 @@ foreach (bool enabled in new[] { true, false })
     RibbonGallery gallery = home.AddGroup(enabled ? "One item disabled" : "Disabled").AddGallery("Color", PaletteIcon);
     gallery.VisibleItems = 3;
     gallery.IsEnabled = enabled;
-    foreach (Color color in new[] { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74) })
+    Color[] colors = { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74) };
+    gallery.SelectionChanged += (sender, e) => line.Color = colors[gallery.SelectedIndex];
+    foreach (Color color in colors)
     {
         Color c = color;
         gallery.Add(c.ToHex(), (canvas, rect) =>
@@ -381,7 +402,8 @@ var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 axes.Plot.Title("Right click a script");
 
 RibbonTab tab = ribbon.AddTab("Automate");
-tab.AddGroup("Scripts").AddLarge(new FigureCommand("New", () => { }) { Icon = ScriptIcon });
+var create = new FigureCommand("New") { Icon = ScriptIcon };
+tab.AddGroup("Scripts").AddLarge(create);
 RibbonGallery scripts = tab.AddGroup("Script gallery").AddGallery("Scripts", ScriptIcon);
 scripts.ItemLayout = GalleryLayout.List;
 
@@ -399,6 +421,8 @@ add("Samples", "Hide the grid", () => axes.Plot.Grid.IsVisible = false);
 add("Samples", "Show the grid", () => axes.Plot.Grid.IsVisible = true);
 add("Samples", "Fit the axes to the data", () => axes.Plot.Axes.AutoScale());
 add("Samples", "Zoom out", () => axes.Plot.Axes.ZoomOut(1.5, 1.5));
+int count = 0;
+create.Execute = () => { float width = 1 + ++count; add("My recent scripts", "Line of width " + width, () => line.LineWidth = width); };
 
 scripts.ItemMenuOpening += (sender, e) =>
 {
@@ -425,19 +449,20 @@ A tab with a RibbonContextualGroup shows only while the group's IsVisible is set
 var ribbon = new Ribbon();
 figure.Add(ribbon, DockPlacement.Top);
 Axes3D axes = figure.AddAxes3D();
-axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 40, 40);
+var sines = axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3, 40, 40);
+sines.ShowEdges = false;
 
-ribbon.ApplicationMenu.Add(new MenuItem("Save", null));
+ribbon.ApplicationMenu.Add(new MenuItem("Save", () => SampleData.Save(figure)));
 RibbonGroup view = ribbon.AddTab("Home").AddGroup("View");
-view.AddLarge(new FigureCommand("Reset", null, FitIcon));
-view.AddLarge(new FigureCommand("Grid", null, GridIcon));
-ribbon.AddTab("Insert").AddGroup("Plots").AddLarge("Surface", CubeIcon);
+view.AddLarge(new FigureCommand("Fit", () => axes.AutoScale(), FitIcon));
+view.AddLarge(new FigureCommand("Top", () => axes.Plot.SetView(ViewPreset.XY), GridIcon));
+ribbon.AddTab("Insert").AddGroup("Plots").AddLarge(new FigureCommand("Sphere", () => axes.Plot.Add.Sphere(new Coordinates3D(0, 0, 0), 1, 32, 16), CubeIcon));
 var tools = new RibbonContextualGroup("Surface tools", new Color(217, 119, 6)) { IsVisible = true };
 RibbonGroup surface = ribbon.AddTab("Surface", tools).AddGroup("Surface");
-surface.AddLarge(new FigureCommand("Colors", null, PaletteIcon));
-surface.AddLarge(FigureCommand.Toggle("Wireframe", false, on => { }, GridIcon));
-surface.AddMedium("Smooth");
-surface.AddMedium("Flat");
+surface.AddLarge(new FigureCommand("Colors", () => sines.Colormap = new ScottPlot.Colormaps.Turbo(), PaletteIcon));
+surface.AddLarge(FigureCommand.Toggle("Edges", false, on => sines.ShowEdges = on, GridIcon));
+surface.AddMedium(new FigureCommand("Lit", () => sines.IsLit = true));
+surface.AddMedium(new FigureCommand("Unlit", () => sines.IsLit = false));
 figure.ApplyWidgetTheme(WidgetTheme.Dark);
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
@@ -525,22 +550,29 @@ Any panel (a FloatingWindow, a Dialog, a ScrollViewer, a GroupBox) docks childre
 
 ```cs
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+double[] ys = SampleData.Sin(200, amplitude: 3);
+var signal = axes.Plot.Add.Signal(ys);
+signal.LegendText = "Signal";
+Color[] colors = { new Color(37, 99, 235), new Color(220, 38, 38) };
 var window = new FloatingWindow("Line tools", 40, 30, 340, 0);
 var bar = new Menu(
-    MenuItem.Submenu("File", new MenuItem("Open…", null), new MenuItem("Save", null)),
-    MenuItem.Submenu("View", new MenuItem("Grid", null) { IsChecked = true }, new MenuItem("Legend", null)));
+    MenuItem.Submenu("File", new MenuItem("Save", () => SampleData.Save(figure))),
+    MenuItem.Submenu("View",
+        MenuItem.Check("Grid", true, on => axes.Plot.Grid.IsVisible = on),
+        MenuItem.Check("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); })));
 window.Add(bar, Dock.Top);
 var ribbon = new Ribbon();
 RibbonGroup line = ribbon.AddTab("Line").AddGroup("Style");
-line.AddLarge("Line", LineIcon);
-line.AddLarge("Bars", BarsIcon);
-line.AddMedium("Light theme");
-line.AddMedium("Dark theme");
-ribbon.AddTab("Colors");
+line.AddLarge(new FigureCommand("Solid", () => signal.LinePattern = ScottPlot.LinePattern.Solid, LineIcon));
+line.AddLarge(new FigureCommand("Dashed", () => signal.LinePattern = ScottPlot.LinePattern.Dashed, LineIcon));
+line.AddMedium(new FigureCommand("Light theme", () => figure.Theme = Theme.Light()));
+line.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark()));
+RibbonGroup paints = ribbon.AddTab("Colors").AddGroup("Line");
+paints.AddLarge(new FigureCommand("Blue", () => signal.Color = colors[0], PaletteIcon));
+paints.AddLarge(new FigureCommand("Red", () => signal.Color = colors[1], PaletteIcon));
 window.Add(ribbon, Dock.Top);
-window.Add(new Slider("Width", 0.5, 8, 1.5));
-window.Add(new ToggleSwitch("Markers"));
+window.Add(new Slider("Width", 0.5, 8, 1.5)).ValueChanged += (sender, e) => signal.LineWidth = (float)((Slider)sender).Value;
+window.Add(new ToggleSwitch("Markers")).IsCheckedChanged += (sender, e) => signal.MarkerSize = ((ToggleSwitch)sender).IsChecked == true ? 6 : 0;
 figure.Add(window);
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
@@ -561,7 +593,7 @@ RibbonGallery.Orientation chooses how a gallery's items stand in the ribbon: Hor
 var ribbon = new Ribbon();
 figure.Add(ribbon, DockPlacement.Top);
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 RibbonTab home = ribbon.AddTab("Home");
 Color[] swatches = { new Color(37, 99, 235), new Color(220, 38, 38), new Color(22, 163, 74), new Color(217, 119, 6), new Color(147, 51, 234) };
 string[] names = { "Blue", "Red", "Green", "Amber", "Violet" };
@@ -579,6 +611,7 @@ foreach (Orientation orientation in new[] { Orientation.Horizontal, Orientation.
         });
     }
     gallery.SelectedIndex = 0;
+    gallery.SelectionChanged += (sender, e) => line.Color = swatches[gallery.SelectedIndex];
 }
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ```
@@ -597,15 +630,15 @@ IsMinimized (a double click on a tab, or the arrow at the right) leaves only the
 var ribbon = new Ribbon { IsMinimized = true, Style = RibbonStyle.Office() };
 figure.Add(ribbon, DockPlacement.Top);
 Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
 RibbonTab home = ribbon.AddTab("Home");
 RibbonGroup view = home.AddGroup("View");
 view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
-view.AddMedium(new FigureCommand("Zoom in", null, ZoomInIcon));
-view.AddMedium(new FigureCommand("Zoom out", null, ZoomOutIcon));
-home.AddGroup("Plots").AddLarge("Line", LineIcon);
-ribbon.AddTab("View");
+view.AddMedium(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
+view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
+home.AddGroup("Plots").AddLarge(new FigureCommand("Line", () => line.IsVisible = !line.IsVisible, LineIcon));
+ribbon.AddTab("Export").AddGroup("Image").AddLarge(new FigureCommand("Save", () => SampleData.Save(figure), ImageIcon));
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 Simulate.Click(figure.Input, new Pixel(30, 12));   // the Home tab
@@ -635,7 +668,14 @@ ribbon.Tabs.Add(home);
 figure.Add(ribbon, DockPlacement.Top);
 var status = new StatusBar();
 figure.Add(status, DockPlacement.Bottom);
-figure.AddAxes2D().Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+Axes2D axes = figure.AddAxes2D();
+axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+Action[] actions = { () => axes.AutoScale(), () => axes.Plot.Axes.ZoomIn(1.25, 1.25), () => axes.Plot.Axes.ZoomOut(1.25, 1.25) };
+for (int i = 0; i < actions.Length; i++)
+{
+    Action run = actions[i];
+    ((RibbonButton)view.Items[i]).Click += (sender, e) => run();
+}
 figure.Layout(720, 360);
 
 ScottPlot.PixelRect frame = ribbon.PartRect(view);

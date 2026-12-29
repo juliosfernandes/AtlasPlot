@@ -171,8 +171,12 @@ namespace AtlasPlot.Cookbook.Pages
             double[] ys = SampleData.Sin(200, amplitude: 3);
             axes.Plot.Add.Signal(ys);
 
-            figure.Add(new SegmentedControl("Pan", "Zoom", "Select"), AnchorPlacement.TopLeft(margin: 6));
-            figure.Add(new Button("Export") { Style = ControlStyle.Accent() }, AnchorPlacement.TopRight(margin: 6));
+            var tool = new SegmentedControl("Zoom", "Pan");   // what a left drag does
+            tool.SelectionChanged += (sender, e) => figure.Input.DragMode = tool.SelectedIndex == 1 ? AtlasPlot.Interactivity.FigureIntent.Pan : null;
+            figure.Add(tool, AnchorPlacement.TopLeft(margin: 6));
+            var export = new Button("Export") { Style = ControlStyle.Accent() };
+            export.Click += (sender, e) => SampleData.Save(figure);
+            figure.Add(export, AnchorPlacement.TopRight(margin: 6));
             var reset = new Button("Reset");
             reset.Click += (sender, e) => axes.Plot.Axes.AutoScale();
             var beside = AnchorPlacement.TopRight(margin: 6);
@@ -202,7 +206,7 @@ namespace AtlasPlot.Cookbook.Pages
             var frequency = new NumericUpDown(null, 1, 0.5, 6, 0.5) { Unit = " Hz" };
             var color = new ColorPicker(null, line.Color);
             var grid = new ToggleSwitch(null, true);
-            var style = new SegmentedControl("Line", "Steps");
+            var style = new SegmentedControl("Line", "Points");
             Action update = () =>
             {
                 for (int i = 0; i < ys.Length; i++) ys[i] = amplitude.Value * Math.Sin(i * 0.05 * frequency.Value);
@@ -211,6 +215,11 @@ namespace AtlasPlot.Cookbook.Pages
             frequency.ValueChanged += (sender, e) => update();
             color.ColorChanged += (sender, e) => line.Color = color.Color;
             grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+            style.SelectionChanged += (sender, e) =>
+            {
+                line.LineWidth = style.SelectedIndex == 0 ? 2 : 0;
+                line.MaximumMarkerSize = style.SelectedIndex == 0 ? 0 : 5;
+            };
             update();
 
             string[] labels = { "Amplitude", "Frequency", "Color", "Grid", "Style" };
@@ -224,7 +233,7 @@ namespace AtlasPlot.Cookbook.Pages
             }
         }
 
-        [Recipe("A tree of panels", "Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment.")]
+        [Recipe("A tree of panels", "Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment. The form works: its fields draw the two channels again.")]
         public static void TreeOfPanels(Figure figure)
         {
             var bar = new Border { Background = new Color(30, 41, 59), Padding = new Thickness(14, 8) };
@@ -233,7 +242,10 @@ namespace AtlasPlot.Cookbook.Pages
 
             // a form: the labels as wide as they want, the fields what is left
             var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 10, RowSpacing = 8 };
-            FigureElement[] fields = { new TextBox(null, "Signal 1"), new ComboBox("Sine", "Square") { SelectedIndex = 0 }, new NumericUpDown(null, 200) { Maximum = 1000 } };
+            var name = new TextBox(null, "Signal 1");
+            var shape = new ComboBox("Sine", "Square") { SelectedIndex = 0 };
+            var points = new NumericUpDown(null, 200, 10, 1000, 10);
+            FigureElement[] fields = { name, shape, points };
             string[] labels = { "Name", "Shape", "Points" };
             for (int row = 0; row < fields.Length; row++)
             {
@@ -246,8 +258,11 @@ namespace AtlasPlot.Cookbook.Pages
             }
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(new Button("Reset"));
-            buttons.Children.Add(new Button("Apply") { Style = ControlStyle.Accent() });
+            var reset = new Button("Reset");
+            reset.Click += (sender, e) => { name.Text = "Signal 1"; shape.SelectedIndex = 0; points.Value = 200; };
+            var fit = new Button("Fit") { Style = ControlStyle.Accent() };
+            buttons.Children.Add(reset);
+            buttons.Children.Add(fit);
 
             var settings = new StackPanel { Spacing = 14 };
             settings.Children.Add(form);
@@ -261,13 +276,31 @@ namespace AtlasPlot.Cookbook.Pages
 
             // the plots: the first takes twice the room of the second
             var plots = new Grid { RowDefinitions = new RowDefinitions("2*,*"), RowSpacing = 6, Margin = new Thickness(0, 12, 12, 12) };
+            Axes2D[] channels = { new Axes2D(), new Axes2D() };
             for (int row = 0; row < 2; row++)
             {
-                var axes = new Axes2D();
-                axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3 - 2 * row, phase: row));
-                Grid.SetRow(axes, row);
-                plots.Children.Add(axes);
+                Grid.SetRow(channels[row], row);
+                plots.Children.Add(channels[row]);
             }
+
+            // the fields draw the channels again as they change
+            Action draw = () =>
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    double height = 3 - 2 * k;
+                    double[] ys = SampleData.Sin((int)points.Value, amplitude: height, phase: k);
+                    if (shape.SelectedItem == "Square") ys = ys.Select(y => height * Math.Sign(y)).ToArray();
+                    channels[k].Plot.Clear();
+                    channels[k].Plot.Add.Signal(ys, 200.0 / ys.Length);   // the same width with any number of points
+                }
+                channels[0].Plot.Title(name.Text);
+            };
+            name.TextChanged += (sender, e) => draw();
+            shape.SelectionChanged += (sender, e) => draw();
+            points.ValueChanged += (sender, e) => draw();
+            fit.Click += (sender, e) => { foreach (Axes2D axes in channels) axes.AutoScale(); };
+            draw();
 
             var root = new DockPanel();
             root.Children.Add(bar);
@@ -287,6 +320,7 @@ namespace AtlasPlot.Cookbook.Pages
             var axes = new Axes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var log = new TextBlock("Messages: a pane under the plot") { Margin = new Thickness(8) };
+            tree.SelectionChanged += (sender, e) => log.Text = "Selected: " + string.Join(", ", tree.SelectedItems);
 
             // the columns: the tree (at least 120 pixels), the splitter, the rest
             var root = new Grid { ColumnDefinitions = new ColumnDefinitions("220,6,*") };
@@ -357,13 +391,16 @@ namespace AtlasPlot.Cookbook.Pages
             var side = new ScrollViewer();
             figure.Add(side, new DockPlacement(Dock.Left, 170));
             side.Add(new TextBlock("Side panel") { FontWeight = FontWeight.Bold });
-            side.Add(new ToggleSwitch("Grid", true));
-            side.Add(new Slider("Width", 0.5, 6, 2));
+            var grid = side.Add(new ToggleSwitch("Grid", true));
+            var width = side.Add(new Slider("Width", 0.5, 6, 2));
             figure.Add(new TextBlock("  Status: ready (docked along the bottom)"), new DockPlacement(Dock.Bottom, 26));
             figure.Title = "The axes take what is left";
 
             Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            line.LineWidth = 2;
+            grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+            width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
         }
 
         [Recipe("Two Y axes with aligned grids", "A right axis (plot.Axes.Right, or an added one) for a second scale gets the same look as the left one: ticks inside, the same fonts and the minor grid. AlignYAxes keeps the grid lines of both Y axes on the same lines, as MATLAB's plotyy: when the axes scale to their data, each gets nice limits (1, 2, 2.5 or 5 × a power of ten per step) with the same number of intervals, wasting the least room.")]

@@ -50,11 +50,19 @@ namespace AtlasPlot.Cookbook.Pages
         public static void KeyboardFocus(Figure figure)
         {
             var dialog = new Dialog("New signal", null, "Create", "Cancel");
-            dialog.Add(new TextBox("Name", "Signal 1"));
-            dialog.Add(new ComboBox("Sine", "Square", "Noise"));
+            var name = dialog.Add(new TextBox("Name", "Signal 1"));
+            var shape = dialog.Add(new ComboBox("Sine", "Square", "Noise") { SelectedIndex = 0 });
             var amplitude = dialog.Add(new Slider("Amplitude", 0, 4, 2) { TickFrequency = 0.5, IsSnapToTickEnabled = true });
-            dialog.Add(new ToggleSwitch("Show markers"));
-            dialog.Closed += (sender, e) => { if (dialog.Result == "Create") figure.Title = "Created, amplitude " + amplitude.Value; };
+            var markers = dialog.Add(new ToggleSwitch("Show markers"));
+            dialog.Closed += (sender, e) =>
+            {
+                if (dialog.Result != "Create") return;
+                double[] ys = shape.SelectedItem == "Noise" ? SampleData.RandomNormal(1, 100, std: amplitude.Value) : SampleData.Sin(100, amplitude.Value);
+                if (shape.SelectedItem == "Square") ys = ys.Select(y => amplitude.Value * Math.Sign(y)).ToArray();
+                Axes2D axes = figure.AddAxes2D();
+                axes.Plot.Add.Signal(ys).MaximumMarkerSize = markers.IsChecked == true ? 8 : 0;
+                axes.Plot.Title(name.Text);
+            };
             dialog.Show(figure);
 
             for (int i = 0; i < 3; i++) figure.Input.Process(new KeyDown(new Key("Tab")));
@@ -78,6 +86,7 @@ namespace AtlasPlot.Cookbook.Pages
         {
             var button = new Button("Open") { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var log = new TextBlock("Change a property") { Margin = new Thickness(12) };
+            button.Click += (sender, e) => log.Text = button.Content + " clicked";
             var inspector = new FigureInspector { IsTreeVisible = false, SelectedObject = button };
             inspector.EditorRequested += (sender, e) =>
             {
@@ -115,15 +124,20 @@ namespace AtlasPlot.Cookbook.Pages
 
             var side = figure.Add(new ScrollViewer(), new DockPlacement(Dock.Left, 220));
             side.Add(new TextBlock("Signal") { FontWeight = FontWeight.Bold });
-            side.Add(new Slider("Width", 0.5, 6, 2.5));
-            side.Add(new ComboBox("Linear", "Logarithmic"));
-            side.Add(new TextBox(null, "Pressure"));
-            side.Add(new RadioGroup("Volts", "Amperes"));
-            side.Add(new ProgressBar("Loading", 60));
-            side.Add(new Button("Delete") { Style = ControlStyle.Accent(new Color(220, 38, 38)) });
+            var width = side.Add(new Slider("Width", 0.5, 6, 2.5));
+            var scale = side.Add(new ComboBox("Linear", "Logarithmic") { SelectedIndex = 0 });
+            var name = side.Add(new TextBox(null, "Pressure"));
+            var unit = side.Add(new RadioGroup("Volts", "Amperes"));
+            var strength = side.Add(new ProgressBar("Width", 40));
+            var delete = side.Add(new Button("Hide the line") { Style = ControlStyle.Accent(new Color(220, 38, 38)) });
             GridSpec grid = figure.Grid(2, 1);
             Axes2D axes = figure.AddAxes2D(grid[0, 0]);
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
+            width.ValueChanged += (sender, e) => { line.LineWidth = (float)width.Value; strength.Value = 100 * width.Value / 6; };
+            scale.SelectionChanged += (sender, e) => { axes.YScale = scale.SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear; axes.AutoScale(); };
+            name.TextChanged += (sender, e) => axes.Plot.Title(name.Text);
+            unit.SelectionChanged += (sender, e) => axes.Plot.Axes.Left.Label.Text = unit.SelectedIndex == 1 ? "Amperes" : "Volts";
+            delete.Click += (sender, e) => { line.IsVisible = !line.IsVisible; delete.Content = line.IsVisible ? "Hide the line" : "Show the line"; };
             axes.Plot.Axes.Bottom.Label.Text = "Time (s)";
             Axes3D surface = figure.AddAxes3D(grid[1, 0]);
             surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
