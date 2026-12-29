@@ -189,7 +189,7 @@ namespace AtlasPlot.Controls
     }
 
     /// <summary>A column of a <see cref="ListBox"/> or a <see cref="TreeView"/>.</summary>
-    public class DataGridColumn
+    public partial class DataGridColumn
     {
         /// <summary>A column titled <paramref name="header"/>, <paramref name="width"/> pixels wide (0: what is left).</summary>
         public DataGridColumn(string header, float width = 0, bool alignRight = false)

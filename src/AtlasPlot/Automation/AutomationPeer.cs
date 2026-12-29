@@ -415,7 +415,8 @@ namespace AtlasPlot.Automation
             if (selected.Count == 0) return "";
             if (selected.Count > 1) return Localization.Format("{0} selected", items.SelectedItems.Count());
             ViewItem item = selected[0];
-            string text = string.Join(", ", new[] { item.Text }.Concat(item.Values ?? new string[0]).Where(s => !string.IsNullOrEmpty(s)));
+            // with columns, each cell with its title, its kind and its value ("Done: check box, checked")
+            string text = items.SpokenRow(item) ?? string.Join(", ", new[] { item.Text }.Concat(item.Values ?? new string[0]).Where(s => !string.IsNullOrEmpty(s)));
             if (item.IsChecked.HasValue) text += ", " + Localization.Get(item.IsChecked.Value ? "checked" : "not checked");
             int index = items.Items.IndexOf(item);
             return index < 0 ? text : text + ", " + Localization.Format("{0} of {1}", index + 1, items.Items.Count);

@@ -46,7 +46,15 @@ namespace AtlasPlot.Designer.Ui
             foreach (string i in items) list.Items.Add(new ListBoxItem(i));
             view.ColumnWidth.ValueChanged += (s, e) => ColumnChanged();
             view.ColumnMinWidth.ValueChanged += (s, e) => ColumnChanged();
-            foreach (CheckBox box in new[] { view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible }) box.IsCheckedChanged += (s, e) => ColumnChanged();
+            foreach (CheckBox box in new[] { view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible, view.ThreeState, view.ShowTime }) box.IsCheckedChanged += (s, e) => ColumnChanged();
+            // the type of a column and what it shows: the options of the type below it
+            view.ColumnType.SelectionChanged += (s, e) => { KindChanged(); ColumnChanged(); };
+            foreach (TextBox box in new TextBox[] { view.ColumnBinding, view.ListDisplay, view.NumberMinimum, view.NumberMaximum, view.NumberUnit, view.DateFormat }) box.TextChanged += (s, e) => ColumnChanged();
+            // the options are read again only when their box is typed in: a width changed leaves them as they were written
+            view.ListItems.TextChanged += (s, e) => { if (!updating) optionsTyped = true; ColumnChanged(); };
+            view.NumberIncrement.ValueChanged += (s, e) => ColumnChanged();
+            view.NumberDecimals.ValueChanged += (s, e) => ColumnChanged();
+            view.FromDataButton.Click += (s, e) => AddFromData();
             list.SelectionChanged += (s, e) => ShowSelected();
             text.TextChanged += (s, e) =>
             {
@@ -69,9 +77,14 @@ namespace AtlasPlot.Designer.Ui
         public List<ColumnSpec> Columns { get { return list.Items.Select(i => ((ColumnSpec)i.Tag).Clone()).ToList(); } }
 
         /// <summary>Shows the editor of the columns of a list; <paramref name="done"/> gets them when it is closed with OK.</summary>
-        public static ListEditor ShowColumns(Figure figure, string message, IEnumerable<ColumnSpec> columns, Action<List<ColumnSpec>> done)
+        public static ListEditor ShowColumns(Figure figure, string message, IEnumerable<ColumnSpec> columns, Action<List<ColumnSpec>> done,
+            IEnumerable<string> properties = null, Func<IEnumerable<ColumnSpec>, List<ColumnSpec>> fromData = null)
         {
             var editor = new ListEditor(ListEditorKind.Columns, new string[0]);
+            editor.fromData = fromData;
+            editor.view.FromDataButton.IsVisible = fromData != null;
+            editor.view.ColumnBinding.ItemsSource.Clear();
+            if (properties != null) editor.view.ColumnBinding.ItemsSource.AddRange(properties);
             foreach (ColumnSpec c in columns) editor.list.Items.Add(new ListBoxItem(c.Header) { Tag = c.Clone() });
             editor.Build("Columns", message, l => done(editor.Columns));
             editor.text.PlaceholderText = "Header";
@@ -204,7 +217,7 @@ namespace AtlasPlot.Designer.Ui
                 text.IsEnabled = item != null;
                 sizeKind.IsEnabled = item != null;
                 sizeValue.IsEnabled = item != null;
-                foreach (Control c in new Control[] { view.ColumnWidth, view.ColumnMinWidth, view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible }) c.IsEnabled = item != null;
+                foreach (Control c in new Control[] { view.ColumnWidth, view.ColumnMinWidth, view.AlignRight, view.ReadOnly, view.Resizable, view.ColumnVisible, view.ColumnType, view.ColumnBinding }) c.IsEnabled = item != null;
                 foreach (TextBox c in cells) c.IsEnabled = item != null;
                 if (item == null) { text.Text = ""; return; }
                 if (kind == ListEditorKind.Texts) { text.Text = item.Text ?? ""; return; }
@@ -225,6 +238,19 @@ namespace AtlasPlot.Designer.Ui
                     view.ReadOnly.IsChecked = c.IsReadOnly;
                     view.Resizable.IsChecked = c.CanUserResize;
                     view.ColumnVisible.IsChecked = c.IsVisible;
+                    view.ColumnType.SelectedIndex = Math.Max(0, Array.IndexOf(ColumnSpec.Kinds, c.Kind ?? ""));
+                    view.ColumnBinding.Text = c.BindingPath ?? "";
+                    view.ThreeState.IsChecked = c.IsThreeState;
+                    view.ListItems.Text = c.Options == null ? "" : string.Join(", ", c.Options);
+                    view.ListDisplay.Text = c.DisplayPath ?? "";
+                    view.NumberMinimum.Text = NumberText(c.Minimum);
+                    view.NumberMaximum.Text = NumberText(c.Maximum);
+                    view.NumberIncrement.Value = c.Increment;
+                    view.NumberDecimals.Value = c.DecimalPlaces;
+                    view.NumberUnit.Text = c.Unit ?? "";
+                    view.ShowTime.IsChecked = c.ShowTime;
+                    view.DateFormat.Text = c.DateFormat ?? "";
+                    KindChanged();
                     return;
                 }
                 GridLength g;
@@ -235,6 +261,43 @@ namespace AtlasPlot.Designer.Ui
                 sizeValue.IsEnabled = g.GridUnitType != GridUnitType.Auto;
             }
             finally { updating = false; }
+        }
+
+        private Func<IEnumerable<ColumnSpec>, List<ColumnSpec>> fromData;
+        private bool optionsTyped;
+
+        // Add from data: a column per property of the data not shown yet, of its type
+        private void AddFromData()
+        {
+            if (fromData == null) return;
+            List<ColumnSpec> made = fromData(Columns);
+            foreach (ColumnSpec c in made) list.Items.Add(new ListBoxItem(c.Header) { Tag = c });
+            if (made.Count > 0) list.Select(list.Items[list.Items.Count - made.Count]);
+            list.Invalidate();
+        }
+
+        // the options of the type chosen shown, those of the others hidden
+        private void KindChanged()
+        {
+            string k = KindChosen;
+            view.CheckOptions.IsVisible = k == "CheckBox";
+            view.ListOptions.IsVisible = k == "ComboBox";
+            view.NumberOptions.IsVisible = k == "Numeric";
+            view.DateOptions.IsVisible = k == "Date";
+        }
+
+        private string KindChosen
+        {
+            get { int i = view.ColumnType.SelectedIndex; return i >= 0 && i < ColumnSpec.Kinds.Length ? ColumnSpec.Kinds[i] : ""; }
+        }
+
+        private static string NumberText(double? v) { return v.HasValue ? v.Value.ToString("R", CultureInfo.CurrentCulture) : ""; }
+
+        private static double? NumberOf(string text)
+        {
+            double v;
+            bool read = double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out v) || double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+            return read && !double.IsNaN(v) && !double.IsInfinity(v) ? v : (double?)null;   // ∞: no limit
         }
 
         // the size of the selected row or column, written as in "Auto,120,2*"
@@ -265,7 +328,57 @@ namespace AtlasPlot.Designer.Ui
             c.IsReadOnly = view.ReadOnly.IsChecked == true;
             c.CanUserResize = view.Resizable.IsChecked == true;
             c.IsVisible = view.ColumnVisible.IsChecked == true;
+            string kindNow = KindChosen;
+            if (kindNow != c.Kind && (kindNow == "Numeric" || c.Kind == "Numeric"))
+            {
+                // a number aligns to the right by itself, the others to the left
+                c.AlignRight = kindNow == "Numeric";
+                updating = true;
+                try { view.AlignRight.IsChecked = c.AlignRight; }
+                finally { updating = false; }
+            }
+            c.Kind = kindNow;
+            string path = (view.ColumnBinding.Text ?? "").Trim();
+            c.BindingPath = path.Length > 0 ? path : null;
+            c.IsThreeState = view.ThreeState.IsChecked == true;
+            if (optionsTyped)
+            {
+                string options = view.ListItems.Text ?? "";
+                c.Options = options.Trim().Length == 0 ? null : options.Split(',').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
+                optionsTyped = false;
+            }
+            string display = (view.ListDisplay.Text ?? "").Trim();
+            c.DisplayPath = display.Length > 0 ? display : null;
+            c.Minimum = NumberOf(view.NumberMinimum.Text);
+            c.Maximum = NumberOf(view.NumberMaximum.Text);
+            c.Increment = view.NumberIncrement.Value;
+            c.DecimalPlaces = (int)Math.Round(view.NumberDecimals.Value);
+            string unit = (view.NumberUnit.Text ?? "").Trim();
+            c.Unit = unit.Length > 0 ? unit : null;
+            c.ShowTime = view.ShowTime.IsChecked == true;
+            string format = (view.DateFormat.Text ?? "").Trim();
+            c.DateFormat = format.Length > 0 ? format : null;
         }
+
+        /// <summary>For the self-test: the type of the column selected chosen (a kind of <see cref="ColumnSpec.Kinds"/>) and the property it shows.</summary>
+        public void SetColumnKind(string kind, string bindingPath)
+        {
+            view.ColumnType.SelectedIndex = Math.Max(0, Array.IndexOf(ColumnSpec.Kinds, kind ?? ""));
+            view.ColumnBinding.Text = bindingPath ?? "";
+        }
+
+        /// <summary>For the self-test: the options of a number column typed.</summary>
+        public void SetNumberOptions(string minimum, string maximum, double increment, int decimals, string unit)
+        {
+            view.NumberMinimum.Text = minimum ?? "";
+            view.NumberMaximum.Text = maximum ?? "";
+            view.NumberIncrement.Value = increment;
+            view.NumberDecimals.Value = decimals;
+            view.NumberUnit.Text = unit ?? "";
+        }
+
+        /// <summary>For the self-test: Add from data, as its button does.</summary>
+        public void PressFromData() { AddFromData(); }
 
         /// <summary>For the self-test: the switches and widths of the column selected, as typed and clicked.</summary>
         public void SetColumn(float width, float minWidth, bool alignRight, bool readOnly, bool resizable, bool visible)

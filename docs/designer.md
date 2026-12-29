@@ -391,6 +391,7 @@ new view goes, and makes it:
 | `MenuStrip`, `ToolStripMenuItem` | a `Menu` and its `MenuItem`s |
 | `ToolStrip`, `StatusStrip` | a `StackPanel` of buttons and texts, docked |
 | `Label`, `Button`, `TextBox`, `CheckBox`, `RadioButton`, `ComboBox`, `ListBox`, `NumericUpDown`, `TrackBar`, `ProgressBar`, `DateTimePicker`, `TreeView`, `DataGridView`, `GroupBox`, `Panel` | their equivalents, with their texts (the `&` left out), values, items and tab order |
+| the columns of a `DataGridView` | columns of their type: text, check box (`ThreeState`), list (its `Items`, `DisplayMember`), a number or a date where the cell style formats one (`N2`, `d`), with the header, `DataPropertyName`, width, filling, read-only, resizable and visible; a button, link or image column becomes a text column |
 
 The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedChanged` → `IsCheckedChanged`,
 `SelectedIndexChanged` → `SelectionChanged`...) get empty methods in the new code-behind, to fill with what the old ones
@@ -532,9 +533,14 @@ grid; **Add title bar** for the view; then **Select** the panel above,
 **Size to content** and **Delete**. A right click on a control selects it and opens the same menu with **Cut**,
 **Copy**, **Paste** and **Duplicate** first.
 
-**Edit columns…** lists the columns with **Add**, **Remove**, **Up** and **Down**; the one selected has its header, its
-width (0: it fills what is left), its minimum, and switches for **Align right**, **Read-only**, **Resizable** and
-**Visible**. OK writes a `Columns.Add(new DataGridColumn(...))` each, where they were or before the items. On the page,
+**Edit columns…** lists the columns with **Add**, **Remove**, **Up** and **Down**; the one selected has its type (a
+text, a check box, a list, a number, a date), the property of each object it shows, the options of its type (three
+states; the options of a list and what each shows; the range, step, decimal places and unit of a number; the time and
+format of a date), its header, its width (0: it fills what is left), its minimum, and switches for **Align right**,
+**Read-only**, **Resizable** and **Visible**. With the data type of the view set, **From data** adds a column per property
+of the objects not shown yet, of the property's type (a check box for a `bool`, three states for a `bool?`, a number, a
+date, a list of an enum's values). OK writes a `Columns.Add(new DataGrid…Column(...))` each, where they were or before the
+items; the sample rows of the page show each column's type. On the page,
 the line at the right of a header of the list selected can be dragged: the column gets the width up to it, snapping to
 the lines of the columns of other lists, of grids and to the edges of controls (Alt: no snapping).
 

@@ -2312,6 +2312,35 @@ namespace AtlasPlot.Designer.Code
             return found.ToArray();
         }
 
+        /// <summary>
+        /// The columns the data of <paramref name="node"/> makes (its ItemsSource's objects, every level of a tree): one per
+        /// property not shown yet, of the type of the property (a check box for a bool, a number, a date, a list for an enum).
+        /// </summary>
+        public List<ColumnSpec> ColumnsFromData(DesignNode node, IEnumerable<ColumnSpec> have = null)
+        {
+            var made = new List<ColumnSpec>();
+            var shown = new HashSet<string>((have ?? ColumnsOf(node)).Where(c => !string.IsNullOrEmpty(c.BindingPath)).Select(c => c.BindingPath));
+            string element = ElementTypeOf(node);
+            string children = node != null && node.Get("ChildrenPath") != null ? CSharpText.Unquote(node.Get("ChildrenPath")) : null;
+            var seen = new HashSet<string>();
+            while (element != null && element != "System.Object" && seen.Add(element))
+            {
+                string[] props = Host.DataProperties(element, FilePath) ?? new string[0];
+                string[] kinds = Host.ColumnKinds(element, FilePath) ?? new string[0];
+                foreach (string[] k in kinds.Select(x => x.Split('|')))
+                {
+                    string[] p = props.Select(x => x.Split('|')).FirstOrDefault(x => x[0] == k[0]);
+                    if (p != null && p.Length > 3 && p[3].Length > 0) continue;   // a collection: the children, not a column
+                    if (!shown.Add(k[0])) continue;
+                    made.Add(ColumnSpec.FromProperty(k[0], k[1], k.Length > 2 && k[2] == "true"));
+                }
+                if (children == null) break;
+                string[] child = props.Select(x => x.Split('|')).FirstOrDefault(x => x[0] == children.Split('.')[0]);
+                element = child != null && child.Length > 3 && child[3].Length > 0 ? child[3] : null;
+            }
+            return made;
+        }
+
         /// <summary>The path the rows of <paramref name="node"/> show when they have no columns (its DisplayMemberBinding), or null.</summary>
         public string DisplayMemberOf(DesignNode node)
         {

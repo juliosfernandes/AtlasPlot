@@ -330,6 +330,8 @@ namespace AtlasPlot.Controls
         // for tests: what the rows would do before the next frame
         internal void ItemsSourceApplyPendingForTests() { SyncSource(); }
 
+        internal PixelRect CellRectForTests(ViewItem item, int column) { return VisibleCell(item, column); }
+
         // the rows are those of the source: a change from another thread first; items of the application are refused
         private void SyncSource()
         {
@@ -654,9 +656,9 @@ namespace AtlasPlot.Controls
             set
             {
                 string text = string.IsNullOrEmpty(value) ? null : value;
-                filter = text == null ? null : (Func<ViewItem, bool>)(item =>
-                    (item.Text ?? "").IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0
-                    || item.Values.Any(v => (v ?? "").IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0));
+                // each cell as its column's type reads it: 12 finds 12.00 m, "true" the checked boxes
+                filter = text == null ? null : (Func<ViewItem, bool>)(item => Enumerable.Range(0, item.Values.Length + 1).Any(c =>
+                    c < Columns.Count ? Columns[c].Matches(ValueOf(item, c), text) : (ValueOf(item, c) ?? "").IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0));
                 filterText = text;
                 RefreshFilter();
             }
@@ -870,7 +872,7 @@ namespace AtlasPlot.Controls
         }
 
         // the text of an item in a column of Columns (0: its own text)
-        private static string ValueOf(ViewItem item, int column)
+        internal static string ValueOf(ViewItem item, int column)
         {
             if (column == 0) return item.Text;
             return column - 1 < item.Values.Length ? item.Values[column - 1] : null;
@@ -882,14 +884,26 @@ namespace AtlasPlot.Controls
         // the rows are made one by one (a tree, sorted, filtered), not read from Items as they are
         private bool UsesRows { get { return IsTree || SortKeys.Length > 0 || Filter != null; } }
 
+        // what a cell sorts by: the value of its type (the object's own value for a source, else its text read as the type)
+        private CellKey SortKey(ViewItem item, int k)
+        {
+            DataGridColumn column = k < Columns.Count ? Columns[k] : null;
+            bool fromSource = item.DataSource != null;
+            object raw = fromSource ? item.DataSource.RawValue(item, k) : null;
+            if (column == null) return fromSource ? CellKey.Of(raw) : new CellKey(ValueOf(item, k));
+            object value = column.SortValue(fromSource ? null : ValueOf(item, k), raw, fromSource);
+            return value is string ? new CellKey((string)value) : CellKey.Of(value);
+        }
+
         // items in the order the sort asks: blanks, then numbers, then texts
         private IEnumerable<ViewItem> Sorted(IList<ViewItem> items)
         {
             int[] keys = SortKeys;
             if (keys.Length == 0) return items;
             bool[] down = keys.Select(k => Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending).ToArray();
+            foreach (int k in keys) Columns[k].BeginSort();   // what a column looks up for each row, made once
             // the objects of a source by the values of their properties, the others by their texts
-            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => item.DataSource != null ? CellKey.Of(item.DataSource.RawValue(item, k)) : new CellKey(ValueOf(item, k))).ToArray() }).ToList();
+            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => SortKey(item, k)).ToArray() }).ToList();
             keyed.Sort((p, q) =>
             {
                 for (int k = 0; k < keys.Length; k++)
@@ -1797,6 +1811,23 @@ namespace AtlasPlot.Controls
                 SetChecked(item, !item.IsChecked.Value);
                 return;
             }
+            int at = ColumnAt(pixel.X), cell = ColumnOf(at);
+            if (at >= 0 && cell < Columns.Count && Columns[cell].IsCheckBox)
+            {
+                SKRect box = at == 0 ? FirstCheckBox(textLeft, RowRect(view.Content, i)) : CheckBoxOf(columns.Left(at), columns.Right(at), RowRect(view.Content, i));
+                box.Inflate(5, 5);
+                if (box.Contains(pixel.X, pixel.Y) && CanEditCell(cell))
+                {
+                    // one click: the box changes, and the row is the current one (as Avalonia's)
+                    focusShown = false;
+                    if (!item.IsSelected) Select(i, Modifiers.None);
+                    currentColumn = cell;
+                    ToggleCheckCell(item, cell);
+                    lastClicked = null;
+                    return;
+                }
+            }
+            if (at >= 0) currentColumn = cell;
             focusShown = false;
             Select(i, input.Keys.Modifiers);
             bool twice = item == lastClicked && (time - lastClickTime).TotalMilliseconds < 450;
@@ -1888,11 +1919,110 @@ namespace AtlasPlot.Controls
                 Clamp();
                 return InputResult.Done;
             }
+            if (ctrl && key.Equals(Key.Character('C')) && SelectedItems.Any()) { CopySelection(input); return InputResult.Done; }
+            int box = CheckColumnFor(item);
+            if (key.Equals(Key.Space) && !ctrl && box >= 0) { focus = row; ToggleCheckCell(item, box); return InputResult.Done; }
             if (key.Equals(Key.Space) && IsMultiple && item.IsEnabled && (ctrl || !item.IsChecked.HasValue)) { focus = row; Flip(item); return InputResult.Done; }
             if (key.Equals(Key.Space) && item.IsChecked.HasValue && item.IsEnabled) { SetChecked(item, !item.IsChecked.Value); return InputResult.Done; }
             if (key.Equals(Key.Enter)) { OnItemActivated(item, -1); return InputResult.Done; }
             return InputResult.None;
         }
+
+        #region Cells of a type
+
+        private int currentColumn = -1;   // the column last clicked: Space changes its check box
+
+        /// <summary>True when the user may change the cells of <paramref name="column"/> (of Columns): it is not read-only.</summary>
+        internal virtual bool CanEditCell(int column)
+        {
+            return column >= 0 && column < Columns.Count && !Columns[column].IsReadOnly;
+        }
+
+        // the check box column Space changes on a row: the one last clicked, else the first that can change; -1 when none
+        private int CheckColumnFor(ViewItem item)
+        {
+            if (item == null || !item.IsEnabled) return -1;
+            if (currentColumn >= 0 && currentColumn < Columns.Count && Columns[currentColumn].IsCheckBox && CanEditCell(currentColumn) && Shown().Contains(currentColumn)) return currentColumn;
+            foreach (int c in Shown()) if (c < Columns.Count && Columns[c].IsCheckBox && CanEditCell(c)) return c;
+            return -1;
+        }
+
+        /// <summary>The check box of a cell changed by the user: the next state, kept as a cell edit (and written to the object).</summary>
+        internal void ToggleCheckCell(ViewItem item, int column)
+        {
+            var check = Columns[column] as DataGridCheckBoxColumn;
+            if (check == null || !item.IsEnabled || !CanEditCell(column)) return;
+            bool? next = check.Next(DataGridCheckBoxColumn.StateOf(ValueOf(item, column)), item.DataItem);
+            CommitCell(item, column, DataGridCheckBoxColumn.TextOf(next));
+            Redraw();
+        }
+
+        /// <summary>
+        /// A cell changed by the user to <paramref name="text"/> (as its column reads it): kept, and written to the object of a
+        /// source (which then shows what it has: a value it refused goes back). False when the column refuses the text.
+        /// A grid raises its CellEditEnding and CellEditEnded around it.
+        /// </summary>
+        internal virtual bool CommitCell(ViewItem item, int column, string text)
+        {
+            DataGridColumn type = column < Columns.Count ? Columns[column] : null;
+            object value = text;
+            string shown = text;
+            if (type != null && !type.TryRead(text, out value, out shown)) return false;
+            var number = type as DataGridNumericColumn;
+            if (number != null && value is double && item.DataItem != null && IsWhole(number.PropertyType(item.DataItem)))
+            {
+                // a whole number's property: the number rounded as the column rounds (2.5 is 3), not as a conversion would
+                value = Math.Round((double)value, MidpointRounding.AwayFromZero);
+                shown = number.Format((double)value);
+            }
+            PutCell(item, column, shown);
+            if (item.DataSource != null) item.DataSource.Write(item, column, type == null || type.GetType() == typeof(DataGridColumn) || type is DataGridTextColumn ? (object)text : value);
+            return true;
+        }
+
+        private static bool IsWhole(Type type)
+        {
+            if (type == null) return false;
+            switch (Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type))
+            {
+                case TypeCode.Byte: case TypeCode.SByte: case TypeCode.Int16: case TypeCode.UInt16:
+                case TypeCode.Int32: case TypeCode.UInt32: case TypeCode.Int64: case TypeCode.UInt64: return true;
+                default: return false;
+            }
+        }
+
+        internal static void PutCell(ViewItem item, int column, string text)
+        {
+            if (column == 0) { item.Text = text; return; }
+            if (column - 1 >= item.Values.Length)
+            {
+                var values = new string[column];
+                Array.Copy(item.Values, values, item.Values.Length);
+                item.Values = values;
+            }
+            item.Values[column - 1] = text;
+        }
+
+        // Ctrl+C: the selected rows as text, a line each, the shown columns separated by tabs (a check box as True, False or "")
+        private void CopySelection(UserInputProcessor input)
+        {
+            int[] order = Columns.Count == 0 ? new[] { 0 } : Shown();
+            var selected = new HashSet<ViewItem>(SelectedItems);
+            IEnumerable<ViewItem> inOrder = Enumerable.Range(0, RowCount).Select(r => RowOf(r).Item).Where(selected.Contains);
+            string text = string.Join(Environment.NewLine, inOrder.Select(item => string.Join("\t", order.Select(c => (ValueOf(item, c) ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace("\r", "")))));
+            input.Clipboard.SetText(text);
+        }
+
+        /// <summary>What the screen reader says of a row: each shown cell with its column's title, kind and value.</summary>
+        internal string SpokenRow(ViewItem item)
+        {
+            if (Columns.Count == 0) return null;
+            return string.Join(", ", Shown().Select(c => new { c, text = ValueOf(item, c) })
+                .Where(x => Columns[x.c].IsCheckBox || !string.IsNullOrEmpty(x.text))
+                .Select(x => (string.IsNullOrEmpty(Columns[x.c].Header) ? "" : Columns[x.c].Header + ": ") + Columns[x.c].Spoken(x.text)));
+        }
+
+        #endregion
 
         void IHoverable.OnPointerEntered(ItemPointerEventArgs e) { IsPointerOver = true; }
 
@@ -2155,7 +2285,43 @@ namespace AtlasPlot.Controls
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
             int[] order = Shown();
             for (int c = Math.Max(1, from); c < to && c < order.Length && columns.Left(c) < end; c++)
-                DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, Columns[order[c]].AlignRight, text);
+            {
+                DataGridColumn column = Columns[order[c]];
+                if (column.IsCheckBox) DrawCheckCell(canvas, CheckBoxOf(columns.Left(c), columns.Right(c), row), DataGridCheckBoxColumn.StateOf(ValueOf(item, order[c])), item.IsEnabled && CanEditCell(order[c]));
+                else DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, column.AlignRight, text);
+            }
+        }
+
+        // the box of a first column of check boxes: where its text would start (after the tree's parts)
+        private static SKRect FirstCheckBox(float x, SKRect row)
+        {
+            return SKRect.Create((float)Math.Round(x), (float)Math.Round(row.MidY - 7), 14, 14);
+        }
+
+        // the box of a check box column's cell: in the middle of the cell
+        private static SKRect CheckBoxOf(float left, float right, SKRect row)
+        {
+            const float size = 14;
+            float x = (float)Math.Round((left + right) / 2 - size / 2), y = (float)Math.Round(row.MidY - size / 2);
+            return SKRect.Create(x, y, size, size);
+        }
+
+        // a check box of a cell: checked, not checked, or neither (a dash)
+        private void DrawCheckCell(SKCanvas canvas, SKRect box, bool? state, bool enabled)
+        {
+            ListStyle s = Style;
+            Color color = enabled ? s.CheckColor : s.DisabledTextColor;
+            if (state == true)
+            {
+                using (SKPaint fill = ControlPainter.Fill(color)) canvas.DrawRoundRect(box, 3, 3, fill);
+                ControlPainter.DrawCheck(canvas, box, new Color(255, 255, 255), 1.8f);
+                return;
+            }
+            SKRect inner = box;
+            inner.Inflate(-0.75f, -0.75f);
+            using (SKPaint border = ControlPainter.Stroke(enabled ? s.CheckBorderColor : s.DisabledTextColor, 1.5f)) canvas.DrawRoundRect(inner, 3, 3, border);
+            if (state == null)
+                using (SKPaint dash = ControlPainter.Stroke(color, 2)) canvas.DrawLine(box.Left + 4, box.MidY, box.Right - 4, box.MidY, dash);
         }
 
         private void DrawFirstCell(SKCanvas canvas, SKRect row, int i, bool selected, SKPaint text, float middle)
@@ -2216,7 +2382,8 @@ namespace AtlasPlot.Controls
             if (icon != null)
                 icon.Draw(canvas, SKRect.Create(x - s.IconSize - s.PaddingX * 0.6f, row.MidY - s.IconSize / 2, s.IconSize, s.IconSize), main, item.IsEnabled);
             text.Color = ControlPainter.Sk(main);
-            DrawCell(canvas, item.Text, x, row.Right - s.PaddingX, row.MidY + middle, false, text);
+            if (Columns.Count > 0 && Columns[0].IsCheckBox) DrawCheckCell(canvas, FirstCheckBox(x, row), DataGridCheckBoxColumn.StateOf(item.Text), item.IsEnabled && CanEditCell(0));   // a first column of check boxes
+            else DrawCell(canvas, item.Text, x, row.Right - s.PaddingX, row.MidY + middle, Columns.Count > 0 && Columns[0].AlignRight, text);
             canvas.Restore();
         }
 

@@ -238,7 +238,7 @@ namespace AtlasPlot
             FigureElement element = options != null ? options.Element : null;
             if (element == null) return PrimitiveExtensions.Edges(0, 0, width, height);
             if (!System.Linq.Enumerable.Contains(figure.Elements, element)) throw new ArgumentException("the element is not in this figure", nameof(options));
-            figure.Layout(width, height);
+            using (Figure.DrawingForExport()) figure.Layout(width, height);
             PixelRect r = element.LastRect;
             float left = (float)Math.Floor(Math.Max(0, r.Left)), top = (float)Math.Floor(Math.Max(0, r.Top));
             float right = (float)Math.Ceiling(Math.Min(width, r.Right)), bottom = (float)Math.Ceiling(Math.Min(height, r.Bottom));
@@ -252,7 +252,7 @@ namespace AtlasPlot
             canvas.ClipRect(SKRect.Create(region.Width, region.Height));
             canvas.Translate(-region.Left, -region.Top);
             System.Threading.Interlocked.Increment(ref figure.Saving);
-            try { SkiaBackend.Render(figure, canvas, width, height, options); }
+            try { using (Figure.DrawingForExport()) SkiaBackend.Render(figure, canvas, width, height, options); }
             finally { System.Threading.Interlocked.Decrement(ref figure.Saving); }
             canvas.Restore();
         }

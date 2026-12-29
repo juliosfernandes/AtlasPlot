@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AtlasPlot.Designer.Code;
+using AtlasPlot.Designer.Ui;
 
 namespace AtlasPlot.Designer.SelfTest
 {
@@ -91,6 +92,70 @@ namespace Demo
             var again = new DesignSession();
             again.Open(file);
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again");
+        }
+
+        private void TypedColumns(string folder)
+        {
+            var specs = new[]
+            {
+                new ColumnSpec { Header = "Name", Kind = "Text", BindingPath = "Name" },
+                new ColumnSpec { Header = "Done", Kind = "CheckBox", Width = 70, BindingPath = "Reviewed", IsThreeState = true },
+                new ColumnSpec { Header = "Speed", Kind = "ComboBox", BindingPath = "Speed", Options = new[] { "Slow", "Fast" }, DisplayPath = "Name" },
+                new ColumnSpec { Header = "Steps", Kind = "Numeric", AlignRight = true, BindingPath = "Steps", Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = "st" },
+                new ColumnSpec { Header = "Started", Kind = "Date", BindingPath = "Started", ShowTime = true, DateFormat = "yyyy-MM-dd HH:mm" },
+                new ColumnSpec { Header = "Left", Kind = "Numeric", AlignRight = false },
+                new ColumnSpec { Header = "None yet", Kind = "ComboBox", Options = new string[0] },
+            };
+            foreach (ColumnSpec c in specs)
+            {
+                string written = c.Write("grid");
+                ColumnSpec back = ColumnSpec.Read(written);
+                Check(back != null && back.Write("grid") == written, "a " + (c.Kind.Length > 0 ? c.Kind : "text") + " column written and read back: " + written);
+            }
+            Check(specs[6].Write("grid").Contains("ItemsSource = new string[0]"), "no options: code that compiles");
+            Check(ColumnSpec.Read("this.grid.Columns.Add(new DataGridNumericColumn(\"A\", 80f, true))") == null, "a typed column with a third argument: not understood, kept as written");
+            Check(specs[3].Write("grid") == "this.grid.Columns.Add(new DataGridNumericColumn(\"Steps\") { Binding = new Binding(\"Steps\"), Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = \"st\" })",
+                "a number column: its options, and no alignment of its own: " + specs[3].Write("grid"));
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetDataType(typeof(SampleRunsModel).FullName);
+            DesignNode grid = s.Insert(typeof(AtlasPlot.Controls.DataGrid), s.Doc.Root);
+            s.Bind(grid, "ItemsSource", "Runs");
+            List<ColumnSpec> made = s.ColumnsFromData(grid);
+            Func<string, string> kindOf = name => made.Where(c => c.BindingPath == name).Select(c => c.Kind + (c.IsThreeState ? "3" : "")).FirstOrDefault();
+            Check(kindOf("Name") == "" && kindOf("Steps") == "Numeric" && kindOf("Done") == "CheckBox" && kindOf("Reviewed") == "CheckBox3" && kindOf("Speed") == "ComboBox" && kindOf("Started") == "Date" && kindOf("Children") == null,
+                "Add from data: a column of the right type per property: " + string.Join(", ", made.Select(c => c.BindingPath + ":" + c.Kind)));
+            s.SetColumns(grid, made);
+            string first = DesignerFile.Write(s.Doc);
+            Check(DesignerFile.Write(DesignerFile.Read(first)) == first && s.ColumnsAreSimple(grid), "the columns from data read back the same, all of them in the editor");
+        }
+
+        private void TypedColumnsEditor(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetDataType(typeof(SampleRunsModel).FullName);
+            DesignNode grid = s.Insert(typeof(AtlasPlot.Controls.DataGrid), s.Doc.Root);
+            s.Bind(grid, "ItemsSource", "Runs");
+            List<ColumnSpec> made = s.ColumnsFromData(grid);
+            // the editor: Add from data, a column's type and property changed, OK
+            var figure = new Figure();
+            figure.Input.SetSize(900, 700);
+            List<ColumnSpec> edited = null;
+            ListEditor editor = ListEditor.ShowColumns(figure, null, new ColumnSpec[0], l => edited = l, new[] { "Name", "Steps" }, have => s.ColumnsFromData(grid, have));
+            editor.PressFromData();
+            editor.SelectAt(0);
+            editor.SetColumnKind("Numeric", "Steps");
+            editor.SetNumberOptions("0", "", 2, 0, "x");
+            editor.Dialog.Close("OK");
+            Check(edited != null && edited.Count == made.Count && edited[0].Kind == "Numeric" && edited[0].BindingPath == "Steps" && edited[0].AlignRight && edited[0].Minimum == 0 && !edited[0].Maximum.HasValue && edited[0].Increment == 2 && edited[0].DecimalPlaces == 0 && edited[0].Unit == "x",
+                "the editor of columns: from data, then a type, a property and its options");
+            s.SetColumns(grid, edited);
+            string text = DesignerFile.Write(s.Doc);
+            Check(text.Contains("new DataGridCheckBoxColumn(\"Reviewed\", 70f) { Binding = new Binding(\"Reviewed\"), IsThreeState = true }") && text.Contains("new DataGridDateColumn(\"Started\""), "written: " + text);
+            Check(DesignerFile.Write(DesignerFile.Read(text)) == text && s.ColumnsAreSimple(grid), "read back the same, all of it in the editor");
         }
 
         private void ExtractedMenus(string folder)
@@ -339,6 +404,68 @@ namespace Demo
     }
 }
 ";
+        }
+
+        private void GridColumnsImported()
+        {
+            string form = NewControlsForm(
+                @"            this.runs = new System.Windows.Forms.DataGridView();
+            this.colName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colDone = new System.Windows.Forms.DataGridViewCheckBoxColumn();
+            this.colSpeed = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.colSteps = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStarted = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colGo = new System.Windows.Forms.DataGridViewButtonColumn();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();",
+                @"        private System.Windows.Forms.DataGridView runs;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colName;
+        private System.Windows.Forms.DataGridViewCheckBoxColumn colDone;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colSpeed;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSteps;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStarted;
+        private System.Windows.Forms.DataGridViewButtonColumn colGo;",
+                @"            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle1.Format = ""N2"";
+            dataGridViewCellStyle2.Format = ""d"";
+            this.runs.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] { this.colName, this.colDone, this.colSpeed, this.colSteps, this.colStarted, this.colGo });
+            this.runs.Location = new System.Drawing.Point(10, 10);
+            this.runs.Name = ""runs"";
+            this.runs.Size = new System.Drawing.Size(380, 200);
+            this.colName.HeaderText = ""Name"";
+            this.colName.DataPropertyName = ""Name"";
+            this.colName.Name = ""colName"";
+            this.colName.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
+            this.colName.ReadOnly = true;
+            this.colDone.HeaderText = ""Done"";
+            this.colDone.DataPropertyName = ""Done"";
+            this.colDone.ThreeState = true;
+            this.colDone.Width = 60;
+            this.colSpeed.HeaderText = ""Speed"";
+            this.colSpeed.Items.AddRange(new object[] { ""Slow"", ""Fast"" });
+            this.colSpeed.Resizable = System.Windows.Forms.DataGridViewTriState.False;
+            this.colSteps.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colSteps.HeaderText = ""Steps"";
+            this.colSteps.MinimumWidth = 50;
+            this.colStarted.DefaultCellStyle = dataGridViewCellStyle2;
+            this.colStarted.HeaderText = ""Started"";
+            this.colStarted.Visible = false;
+            this.colGo.HeaderText = ""Go"";
+            this.runs.Columns.Add(""colNote"", ""Note"");
+            this.Controls.Add(this.runs);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "GridView");
+            DesignNode grid = r.Document.Find("runs");
+            Check(grid != null && grid.TypeName == "DataGrid", "a DataGridView: a DataGrid");
+            List<ColumnSpec> columns = grid == null ? new List<ColumnSpec>() : grid.Extra.Select(ColumnSpec.Read).Where(c => c != null).ToList();
+            Check(columns.Count == 7 && columns[6].Header == "Note", "its seven columns (one added by its header): " + (grid == null ? "" : string.Join(" | ", grid.Extra)));
+            if (columns.Count != 7) return;
+            Check(columns[0].Kind == "" && columns[0].BindingPath == "Name" && columns[0].Width == 0 && columns[0].IsReadOnly, "a text column: its property, filling, read-only");
+            Check(columns[1].Kind == "CheckBox" && columns[1].IsThreeState && columns[1].Width == 60 && columns[1].BindingPath == "Done", "a check box column, three states");
+            Check(columns[2].Kind == "ComboBox" && columns[2].Options != null && columns[2].Options.SequenceEqual(new[] { "Slow", "Fast" }) && !columns[2].CanUserResize, "a combo box column: its options");
+            Check(columns[3].Kind == "Numeric" && columns[3].DecimalPlaces == 2 && columns[3].AlignRight && columns[3].MinWidth == 50, "N2: a number column, two decimals");
+            Check(columns[4].Kind == "Date" && !columns[4].IsVisible, "d: a date column, hidden as it was");
+            Check(columns[5].Kind == "" && r.Report.Any(x => x.Contains("colGo") && x.Contains("text column")), "a button column: a text column, reported");
+            Check(!r.Report.Any(x => x.Contains("dataGridViewCellStyle") || x.Contains("colName")), "the cell styles and columns understood: " + string.Join(" | ", r.Report));
         }
 
         private void NewControlsImported()

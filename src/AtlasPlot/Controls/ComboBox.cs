@@ -127,6 +127,8 @@ namespace AtlasPlot.Controls
         }
 
         private object wantedValue;
+
+        internal void ItemsSourceApplyPendingForTests() { if (choices != null) choices.ApplyPending(); }
         private bool applyingSource;
 
         #endregion

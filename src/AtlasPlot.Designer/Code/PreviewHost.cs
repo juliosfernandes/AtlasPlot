@@ -89,6 +89,13 @@ namespace AtlasPlot.Designer.Code
             catch (Exception) { Recycle(); return Worker.DataProperties(typeName, designerPath); }
         }
 
+        /// <summary>The column each property of a type makes, "Name|kind|writable"; null when the type is not found.</summary>
+        public string[] ColumnKinds(string typeName, string designerPath)
+        {
+            try { return Worker.ColumnKinds(typeName, designerPath); }
+            catch (Exception) { Recycle(); return Worker.ColumnKinds(typeName, designerPath); }
+        }
+
         /// <summary>The controls of the toolbox.</summary>
         public ToolboxEntry[] Toolbox(string designerText, string designerPath)
         {

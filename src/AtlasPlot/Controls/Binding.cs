@@ -134,6 +134,9 @@ namespace AtlasPlot.Controls
                 return true;
             }
             if (type.IsInstanceOfType(value)) { result = value; return true; }
+            // a date and a date with its offset: one into the other (DateTimeOffset is no IConvertible)
+            if (plain == typeof(DateTimeOffset) && value is DateTime) { result = new DateTimeOffset((DateTime)value); return true; }
+            if (plain == typeof(DateTime) && value is DateTimeOffset) { result = ((DateTimeOffset)value).LocalDateTime; return true; }
             try
             {
                 if (plain == typeof(string))

@@ -419,6 +419,7 @@ namespace AtlasPlot.Interactivity
         /// </summary>
         internal bool Tick()
         {
+            figure.ShownByHost();   // this is the thread that shows the figure
             if (IsExporting) return false;
             Automation.Watch();
             bool redraw = false;
@@ -438,6 +439,7 @@ namespace AtlasPlot.Interactivity
                 redraw |= framesWanted && figure.FrameUpdates.Count > 0;
                 foreach (IHostTick element in figure.Elements.OfType<IHostTick>().ToArray()) element.OnHostTick(clock.Elapsed.TotalSeconds);
             }
+            redraw |= figure.TakeFrameWantedElsewhere();   // a change on another thread asked for a frame
             if (redraw) RedrawAll();
             return redraw;
         }
@@ -530,6 +532,7 @@ namespace AtlasPlot.Interactivity
             {
                 try
                 {
+                    using (Figure.DrawingForExport())
                     player.Export(path, Math.Max(2, width), Math.Max(2, height), f =>
                     {
                         // cancelled: the drawing stops here, the encoder closes, and the file is deleted below
