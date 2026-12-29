@@ -263,7 +263,7 @@ namespace AtlasPlot.Cookbook.Pages
         public static void ScatterColor(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            double[] xs = SampleData.RandomNormal(1, 800), ys = SampleData.RandomNormal(2, 800);
+            double[] xs = SampleData.RandomNormal(1, 400), ys = SampleData.RandomNormal(2, 400);
             var distance = new double[xs.Length];
             for (int i = 0; i < xs.Length; i++) distance[i] = Math.Sqrt(xs[i] * xs[i] + ys[i] * ys[i]);
 
