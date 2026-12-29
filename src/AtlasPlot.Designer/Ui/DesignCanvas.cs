@@ -490,50 +490,22 @@ namespace AtlasPlot.Designer.Ui
         private int WrapIndex(NodeInfo panel, List<DesignNode> kids, Pixel p, out PixelRect mark)
         {
             bool across = panel.WrapOrientation == 1;
-            PixelRect room = RectInView(panel);
-            // the lines: children shown in order, a new line where one starts before the one before it
-            var lines = new List<List<int>>();
-            NodeInfo before = null;
+            // the children shown, on the lines the panel itself made (the same calculation as the library's)
+            var shown = new List<int>();
+            var rects = new List<PixelRect>();
+            var lines = new List<int>();
             for (int i = 0; i < kids.Count; i++)
             {
                 NodeInfo k = InfoOf(kids[i]);
                 if (!Shown(k)) continue;
-                if (before == null || (across ? k.Left < before.Left : k.Top < before.Top)) lines.Add(new List<int>());
-                lines[lines.Count - 1].Add(i);
-                before = k;
+                shown.Add(i);
+                rects.Add(new PixelRect(k.Left, k.Right, k.Bottom, k.Top));
+                lines.Add(k.WrapLine);
             }
-            if (lines.Count == 0)
-            {
-                float at = across ? room.Left + 2 : room.Top + 2;
-                mark = ToCanvas(across ? new PixelRect(at - 1.5f, at + 1.5f, room.Bottom, room.Top) : new PixelRect(room.Left, room.Right, at + 1.5f, at - 1.5f));
-                return kids.Count;
-            }
-            float q = across ? p.Y : p.X, u = across ? p.X : p.Y;
-            for (int l = 0; l < lines.Count; l++)
-            {
-                List<int> line = lines[l];
-                float start = line.Min(i => across ? InfoOf(kids[i]).Top : InfoOf(kids[i]).Left);
-                float end = line.Max(i => across ? InfoOf(kids[i]).Bottom : InfoOf(kids[i]).Right);
-                float next = l + 1 < lines.Count ? lines[l + 1].Min(i => across ? InfoOf(kids[i]).Top : InfoOf(kids[i]).Left) : float.MaxValue;
-                if (q >= (end + next) / 2 && l + 1 < lines.Count) continue;
-                foreach (int i in line)
-                {
-                    NodeInfo k = InfoOf(kids[i]);
-                    float middle = across ? (k.Left + k.Right) / 2 : (k.Top + k.Bottom) / 2;
-                    if (u < middle)
-                    {
-                        float edge = (across ? k.Left : k.Top) - 1;
-                        mark = ToCanvas(across ? new PixelRect(edge - 1.5f, edge + 1.5f, end, start) : new PixelRect(start, end, edge + 1.5f, edge - 1.5f));
-                        return i;
-                    }
-                }
-                NodeInfo last = InfoOf(kids[line[line.Count - 1]]);
-                float after = (across ? last.Right : last.Bottom) + 1;
-                mark = ToCanvas(across ? new PixelRect(after - 1.5f, after + 1.5f, end, start) : new PixelRect(start, end, after + 1.5f, after - 1.5f));
-                return line[line.Count - 1] + 1;
-            }
-            mark = default(PixelRect);
-            return kids.Count;
+            Pixel from, to;
+            int at = AtlasPlot.Controls.WrapPanel.DropIndex(rects, lines, across, p, RectInView(panel), out from, out to);
+            mark = ToCanvas(across ? new PixelRect(from.X - 1.5f, from.X + 1.5f, to.Y, from.Y) : new PixelRect(from.X, to.X, from.Y + 1.5f, from.Y - 1.5f));
+            return at < shown.Count ? shown[at] : shown.Count > 0 ? shown[shown.Count - 1] + 1 : kids.Count;
         }
 
         // pixels of the canvas along the edges of the control that fills a DockPanel where a drop docks into the panel

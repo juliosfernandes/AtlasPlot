@@ -94,6 +94,9 @@ namespace AtlasPlot.Designer.Code
         /// <summary>For a WrapPanel: 0 its lines go down (vertical), 1 across; -1 for anything else.</summary>
         public int WrapOrientation = -1;
 
+        /// <summary>For a child of a WrapPanel: the line the panel put it on, from 0; -1 for anything else.</summary>
+        public int WrapLine = -1;
+
         /// <summary>For a Grid: the start and end of each column and row, in pixels of the view; null for other nodes.</summary>
         public float[] GridColumns, GridRows;
 

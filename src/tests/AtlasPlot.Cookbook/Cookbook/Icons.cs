@@ -272,7 +272,7 @@ namespace AtlasPlot.Cookbook.Pages
                 new Image(weather) { StretchDirection = StretchDirection.DownOnly }, new Image(weather) { StretchDirection = StretchDirection.UpOnly, Width = 40 },
                 new Image(weather) { Stretch = Stretch.UniformToFill, StretchDirection = StretchDirection.DownOnly }, new Image(weather) { Width = 120, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
-            string[] names = { "Uniform", "Fill", "UniformToFill", "None", "DownOnly", "UpOnly, Width 40", "UniformToFill, DownOnly", "only Width = 120" };
+            string[] names = { "Uniform", "Fill", "UniformToFill", "None", "DownOnly", "UpOnly, Width 40", "UniformToFill, Down", "only Width = 120" };
             for (int i = 0; i < rooms.Length; i++)
             {
                 int row = i / 4 * 2, column = i % 4;

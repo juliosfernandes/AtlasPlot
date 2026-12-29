@@ -1,3 +1,4 @@
+using System.Linq;
 using AtlasPlot.Controls;
 using Xunit;
 
@@ -85,20 +86,68 @@ namespace AtlasPlot.Tests
             Assert.Equal(50, c.LastRect.Left - a.LastRect.Left, 1); // the third in the next column
         }
 
+        // where a drop goes, as the designer asks: the children's rectangles and the lines the panel put them on
+        private static int Drop(WrapPanel wrap, float x, float y, out ScottPlot.Pixel from, out ScottPlot.Pixel to)
+        {
+            var rects = wrap.Children.Select(c => c.LastRect).ToList();
+            var lines = wrap.Children.Select(c => wrap.LineOf(c)).ToList();
+            return WrapPanel.DropIndex(rects, lines, wrap.Orientation == Orientation.Horizontal, new ScottPlot.Pixel(x, y), wrap.LastRect, out from, out to);
+        }
+
+        private static WrapPanel Laid(Orientation orientation, float width, float height, params Border[] children)
+        {
+            var wrap = new WrapPanel { Orientation = orientation };
+            foreach (Border b in children) wrap.Children.Add(b);
+            var figure = new Figure();
+            figure.Add(wrap, new PixelPlacement(new ScottPlot.PixelRect(0, width, height, 0)));
+            figure.Layout(400, 300);
+            return wrap;
+        }
+
         [Fact]
         public void A_drop_goes_between_two_children_or_at_the_end_of_a_line()
         {
-            var wrap = new WrapPanel();
-            for (int i = 0; i < 3; i++) wrap.Children.Add(Box(100, 20));
-            var figure = new Figure();
-            figure.Add(wrap, new PixelPlacement(new ScottPlot.PixelRect(0, 250, 300, 0)));
-            figure.Layout(400, 300);
+            WrapPanel wrap = Laid(Orientation.Horizontal, 250, 300, Box(100, 20), Box(100, 20), Box(100, 20));
             ScottPlot.Pixel from, to;
-            Assert.Equal(1, wrap.DropIndex(new ScottPlot.Pixel(80, 10), out from, out to));
+            Assert.Equal(1, Drop(wrap, 80, 10, out from, out to));
             Assert.Equal(100, from.X, 1);
-            Assert.Equal(2, wrap.DropIndex(new ScottPlot.Pixel(220, 10), out from, out to));   // after the last of the first line
-            Assert.Equal(200, from.X, 1); Assert.Equal(0, from.Y, 1);
-            Assert.Equal(3, wrap.DropIndex(new ScottPlot.Pixel(150, 30), out from, out to));   // after the one on the second line
+            Assert.Equal(2, Drop(wrap, 220, 10, out from, out to));   // after the last of the first line
+            Assert.Equal(201, from.X, 1); Assert.Equal(0, from.Y, 1);
+            Assert.Equal(3, Drop(wrap, 150, 30, out from, out to));   // after the one on the second line
+            Assert.Equal(0, WrapPanel.DropIndex(new ScottPlot.PixelRect[0], new int[0], true, new ScottPlot.Pixel(5, 5), wrap.LastRect, out from, out to));
+        }
+
+        [Fact]
+        public void A_drop_with_one_child_a_line_across_and_down()
+        {
+            // every child starts at the same left: each its own line all the same
+            WrapPanel wrap = Laid(Orientation.Horizontal, 150, 300, Box(100, 20), Box(100, 20), Box(100, 20));
+            ScottPlot.Pixel from, to;
+            Assert.Equal(new[] { 0, 1, 2 }, wrap.Children.Select(c => wrap.LineOf(c)).ToArray());
+            Assert.Equal(1, Drop(wrap, 20, 25, out from, out to));    // before the second, on its line
+            Assert.Equal(20, from.Y, 1);
+            Assert.Equal(2, Drop(wrap, 90, 30, out from, out to));    // after the second, at the end of its line
+            Assert.Equal(3, Drop(wrap, 90, 55, out from, out to));
+            WrapPanel down = Laid(Orientation.Vertical, 300, 30, Box(60, 20), Box(60, 20), Box(60, 20));
+            Assert.Equal(new[] { 0, 1, 2 }, down.Children.Select(c => down.LineOf(c)).ToArray());
+            Assert.Equal(1, Drop(down, 65, 5, out from, out to));     // the second column, above its child
+            Assert.Equal(2, Drop(down, 70, 15, out from, out to));    // below it
+            Assert.Equal(2, Drop(down, 125, 5, out from, out to));
+        }
+
+        [Fact]
+        public void A_drop_among_children_with_different_margins()
+        {
+            Border a = Box(100, 20), b = Box(100, 20), c = Box(80, 20);
+            b.Margin = new Thickness(70, 0, 0, 0);   // on a new line, yet further right than a: not a line of its own
+            c.Margin = new Thickness(0, 12, 0, 0);   // lower than b, on the same line
+            WrapPanel wrap = Laid(Orientation.Horizontal, 260, 300, a, b, c);
+            Assert.Equal(new[] { 0, 1, 1 }, wrap.Children.Select(x => wrap.LineOf(x)).ToArray());
+            ScottPlot.Pixel from, to;
+            Assert.Equal(1, Drop(wrap, 30, 30, out from, out to));    // the second line, before b
+            Assert.Equal(2, Drop(wrap, 200, 30, out from, out to));   // between b and c
+            Assert.Equal(3, Drop(wrap, 255, 30, out from, out to));
+            Assert.Equal(1, Drop(wrap, 150, 5, out from, out to));    // the end of the first line
         }
     }
 }

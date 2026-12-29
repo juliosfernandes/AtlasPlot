@@ -416,7 +416,6 @@ namespace AtlasPlot.Designer.Code
                 return n;
             }
 
-            // a PictureBox: an Image, its SizeMode as a Stretch; its picture (in the resources of the form) is chosen again
             // a TextBox with PasswordChar or UseSystemPasswordChar: a password field, with no text written in the view
             private bool Password(DesignNode n, W c)
             {
@@ -430,6 +429,7 @@ namespace AtlasPlot.Designer.Code
                 return true;
             }
 
+            // a PictureBox: an Image, its SizeMode as a Stretch; its picture (in the resources of the form) is chosen again
             private void Picture(DesignNode n, W c)
             {
                 string mode = Prop(c, "SizeMode") ?? "";

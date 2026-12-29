@@ -166,6 +166,9 @@ namespace AtlasPlot.Controls
         // the room along its lines it was offered last, before its alignment (NaN: never laid out)
         private float lastRoom = float.NaN;
 
+        // the line each child went on at the last layout
+        private readonly Dictionary<FigureElement, int> lineOf = new Dictionary<FigureElement, int>();
+
         // the room it is offered along its lines: what its parent gave it, before its alignment shrank it to its measure
         private float Offered(PixelRect rect)
         {
@@ -239,8 +242,12 @@ namespace AtlasPlot.Controls
                 if (measuredOther && Figure != null && Figure.LayoutPass != 0) Figure.LayoutAgain = true;
             }
             float at = Across ? rect.Top : rect.Left;
+            lineOf.Clear();
+            int number = 0;
             foreach (Tuple<List<FigureElement>, float, float> line in Lines(room))
             {
+                foreach (FigureElement c in line.Item1) lineOf[c] = number;
+                number++;
                 float x = Across ? rect.Left : rect.Top;
                 foreach (FigureElement c in line.Item1)
                 {
@@ -264,46 +271,73 @@ namespace AtlasPlot.Controls
             finally { lastRoom = before; }
         }
 
-        // where a child dropped at pixel goes among the children shown: the index before which it goes (the number shown: at
-        // the end), and the line between two children, or at the end of a line, that marks it (from, to), also where a line wraps
-        internal int DropIndex(Pixel pixel, out Pixel from, out Pixel to)
+        /// <summary>The line it put <paramref name="child"/> on at its last layout, from 0; -1 for one it did not place.</summary>
+        internal int LineOf(FigureElement child)
         {
-            PixelRect rect = LastRect;
-            List<FigureElement> shown = VisibleChildren.ToList();
-            from = to = new Pixel(rect.Left, rect.Top);
-            if (shown.Count == 0) { to = Across ? new Pixel(rect.Left, rect.Bottom) : new Pixel(rect.Right, rect.Top); return 0; }
-            float p = Across ? pixel.Y : pixel.X, q = Across ? pixel.X : pixel.Y;
-            int index = 0;
-            foreach (Tuple<List<FigureElement>, float, float> line in Lines(Across ? rect.Width : rect.Height))
+            int line;
+            return lineOf.TryGetValue(child, out line) ? line : -1;
+        }
+
+        /// <summary>
+        /// Where something dropped at <paramref name="pointer"/> goes among children of a WrapPanel: the index before which
+        /// it goes (<c>rects.Count</c>: after the last), and the segment (<paramref name="from"/>, <paramref name="to"/>) that
+        /// marks it, between two children or at the end of a line where it wraps. <paramref name="rects"/> are the children
+        /// shown, in order, and <paramref name="lines"/> the line each is on (<see cref="LineOf"/>); <paramref name="room"/>
+        /// is the panel's rectangle, for a panel with no children. The designer drops with it.
+        /// </summary>
+        internal static int DropIndex(IList<PixelRect> rects, IList<int> lines, bool across, Pixel pointer, PixelRect room, out Pixel from, out Pixel to)
+        {
+            if (rects.Count == 0)
             {
-                FigureElement first = line.Item1[0], last = line.Item1[line.Item1.Count - 1];
-                float start = Across ? first.LastRect.Top - first.Margin.Top : first.LastRect.Left - first.Margin.Left;
-                float end = Across ? last.LastRect.Bottom + last.Margin.Bottom : last.LastRect.Right + last.Margin.Right;
-                foreach (FigureElement c in line.Item1) end = Math.Max(end, Across ? c.LastRect.Bottom + c.Margin.Bottom : c.LastRect.Right + c.Margin.Right);
-                bool lastLine = index + line.Item1.Count == shown.Count;
-                if (p <= end + LineSpacing / 2 || lastLine)
-                {
-                    for (int i = 0; i < line.Item1.Count; i++)
-                    {
-                        PixelRect r = line.Item1[i].LastRect;
-                        float middle = Across ? (r.Left + r.Right) / 2 : (r.Top + r.Bottom) / 2;
-                        if (q < middle)
-                        {
-                            float edge = (Across ? r.Left - line.Item1[i].Margin.Left : r.Top - line.Item1[i].Margin.Top) - (i > 0 ? ItemSpacing / 2 : 0);
-                            from = Across ? new Pixel(edge, start) : new Pixel(start, edge);
-                            to = Across ? new Pixel(edge, end) : new Pixel(end, edge);
-                            return index + i;
-                        }
-                    }
-                    PixelRect after = last.LastRect;
-                    float edgeAfter = Across ? after.Right + last.Margin.Right : after.Bottom + last.Margin.Bottom;
-                    from = Across ? new Pixel(edgeAfter, start) : new Pixel(start, edgeAfter);
-                    to = Across ? new Pixel(edgeAfter, end) : new Pixel(end, edgeAfter);
-                    return index + line.Item1.Count;
-                }
-                index += line.Item1.Count;
+                float at = across ? room.Left + 2 : room.Top + 2;
+                from = new Pixel(across ? at : room.Left, across ? room.Top : at);
+                to = new Pixel(across ? at : room.Right, across ? room.Bottom : at);
+                return 0;
             }
-            return shown.Count;
+            // the lines as the panel made them: runs of the same line number
+            var runs = new List<int[]>();   // first and last index of each line
+            for (int i = 0; i < rects.Count; i++)
+            {
+                if (i == 0 || lines[i] != lines[i - 1]) runs.Add(new[] { i, i });
+                else runs[runs.Count - 1][1] = i;
+            }
+            float q = across ? pointer.Y : pointer.X, u = across ? pointer.X : pointer.Y;
+            for (int l = 0; l < runs.Count; l++)
+            {
+                int first = runs[l][0], last = runs[l][1];
+                float start = float.MaxValue, end = float.MinValue;
+                for (int i = first; i <= last; i++)
+                {
+                    start = Math.Min(start, across ? rects[i].Top : rects[i].Left);
+                    end = Math.Max(end, across ? rects[i].Bottom : rects[i].Right);
+                }
+                if (l + 1 < runs.Count)
+                {
+                    int f = runs[l + 1][0], g = runs[l + 1][1];
+                    float next = float.MaxValue;
+                    for (int i = f; i <= g; i++) next = Math.Min(next, across ? rects[i].Top : rects[i].Left);
+                    if (q >= (end + next) / 2) continue;   // nearer the next line
+                }
+                for (int i = first; i <= last; i++)
+                {
+                    PixelRect r = rects[i];
+                    float lo = across ? r.Left : r.Top, hi = across ? r.Right : r.Bottom;
+                    if (u < (lo + hi) / 2)
+                    {
+                        // halfway between it and the one before on the line, or just before the first
+                        float edge = i > first ? ((across ? rects[i - 1].Right : rects[i - 1].Bottom) + lo) / 2 : lo - 1;
+                        from = across ? new Pixel(edge, start) : new Pixel(start, edge);
+                        to = across ? new Pixel(edge, end) : new Pixel(end, edge);
+                        return i;
+                    }
+                }
+                float after = (across ? rects[last].Right : rects[last].Bottom) + 1;
+                from = across ? new Pixel(after, start) : new Pixel(start, after);
+                to = across ? new Pixel(after, end) : new Pixel(end, after);
+                return last + 1;
+            }
+            from = to = new Pixel(room.Left, room.Top);
+            return rects.Count;   // not reached: the last line takes every pointer
         }
     }
 

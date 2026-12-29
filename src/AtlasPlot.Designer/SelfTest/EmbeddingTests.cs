@@ -505,6 +505,43 @@ namespace AtlasPlot.Designer.SelfTest
             Check(front != null && front.Parent == wrap && front.Index == 0, "the last dragged to before the first");
             if (front != null) s.Move(items[4], front.Parent, front.Index);
             Check(wrap.Children[0] == items[4] && last.Width > 0, "moved first");
+
+            // one control a line: all start at the same left, each on its own line
+            Func<int, ScottPlot.PixelRect> kid = i => rect(wrap.Children[i]);
+            Func<ScottPlot.PixelRect, float> midY = r => (r.Top + r.Bottom) / 2, midX = r => (r.Left + r.Right) / 2;
+            s.SetValue(wrap, "Width", 120f);
+            Layout(figure);
+            Layout(figure);
+            DropTarget t = at(kid(1).Left + 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 1 && t.Mark.Top >= kid(0).Bottom - 1, "one a line: before the second, on its line " + (t == null ? "" : t.Index + " " + t.Mark));
+            t = at(kid(1).Right - 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 2, "one a line: after the second " + (t == null ? "" : t.Index.ToString()));
+            s.SetValue(wrap, "Orientation", Orientation.Vertical);
+            s.SetValue(wrap, "Width", 600f);
+            s.SetValue(wrap, "Height", 50f);
+            Layout(figure);
+            Layout(figure);
+            Check(kid(1).Left >= kid(0).Right - 1 && Math.Abs(kid(1).Top - kid(0).Top) < 1, "down, one a column");
+            t = at(midX(kid(1)), kid(1).Top + 5, null);
+            Check(t != null && t.Index == 1, "one a column: above the second " + (t == null ? "" : t.Index.ToString()));
+            t = at(midX(kid(1)), kid(1).Bottom - 5, null);
+            Check(t != null && t.Index == 2, "one a column: below the second " + (t == null ? "" : t.Index.ToString()));
+            // margins: one on a new line starts right of the first, one lower on the same line
+            s.SetValue(wrap, "Orientation", Orientation.Horizontal);
+            s.SetValue(wrap, "Width", 250f);
+            s.SetValue(wrap, "Height", 300f);
+            s.SetValue(wrap.Children[1], "Margin", new Thickness(60, 0, 0, 0));
+            s.SetValue(wrap.Children[2], "Width", 80f);
+            s.SetValue(wrap.Children[2], "Margin", new Thickness(0, 10, 0, 0));
+            Layout(figure);
+            Layout(figure);
+            Check(kid(1).Top >= kid(0).Bottom - 1 && kid(1).Left > kid(0).Left + 50 && kid(2).Left >= kid(1).Right - 1, "margins: the second on a new line, right of the first; the third beside it");
+            t = at(kid(1).Left + 5, midY(kid(1)), null);
+            Check(t != null && t.Index == 1, "margins: before the second " + (t == null ? "" : t.Index.ToString()));
+            t = at(kid(2).Left + 5, midY(kid(2)), null);
+            Check(t != null && t.Index == 2, "margins: between the second and the third " + (t == null ? "" : t.Index.ToString()));
+            t = at(kid(0).Right - 5, midY(kid(0)), null);
+            Check(t != null && t.Index == 1 && t.Mark.Bottom <= kid(1).Top + 1, "margins: at the end of the first line " + (t == null ? "" : t.Index + " " + t.Mark));
         }
 
         private void PictureOfImage(string folder)
