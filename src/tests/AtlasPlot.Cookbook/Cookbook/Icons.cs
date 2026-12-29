@@ -25,15 +25,21 @@ namespace AtlasPlot.Cookbook.Pages
         public static void IconsOnButtons(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
-            figure.Add(new Button(Asset("icon-save.svg"), "Save"), new FigureRect(0.06, 0.06, 0.2, 0.09));
-            figure.Add(new Button(Asset("icon-folder.svg"), "Open") { Style = ControlStyle.Dark() }, new FigureRect(0.29, 0.06, 0.2, 0.09));
-            figure.Add(new Button(Asset("icon-trash.svg"), "Delete") { Style = ControlStyle.Outline(), IconPlacement = IconPlacement.Right },
+            Button save = figure.Add(new Button(Asset("icon-save.svg"), "Save"), new FigureRect(0.06, 0.06, 0.2, 0.09));
+            save.Click += (sender, e) => SampleData.Save(figure);
+            Button hide = figure.Add(new Button(Asset("icon-trash.svg"), "Hide") { Style = ControlStyle.Dark() }, new FigureRect(0.29, 0.06, 0.2, 0.09));
+            hide.Click += (sender, e) => line.IsVisible = false;
+            Button show = figure.Add(new Button(Asset("icon-folder.svg"), "Show") { Style = ControlStyle.Outline(), IconPlacement = IconPlacement.Right },
                 new FigureRect(0.52, 0.06, 0.2, 0.09));
-            figure.Add(new Button(Asset("icon-play.svg")) { Style = ControlStyle.Accent() }, new FigureRect(0.75, 0.06, 0.09, 0.09));
-            figure.Add(new Button(Asset("icon-gear.svg"), "Settings") { IconPlacement = IconPlacement.Top, IconSize = 22 },
+            show.Click += (sender, e) => line.IsVisible = true;
+            int shift = 0;
+            Button next = figure.Add(new Button(Asset("icon-play.svg")) { Style = ControlStyle.Accent(), ToolTip = "Move the wave" }, new FigureRect(0.75, 0.06, 0.09, 0.09));
+            next.Click += (sender, e) => line.Data.XOffset = shift = (shift + 10) % 100;
+            Button grid = figure.Add(new Button(Asset("icon-gear.svg"), "Grid") { IconPlacement = IconPlacement.Top, IconSize = 22 },
                 new FigureRect(0.06, 0.18, 0.2, 0.16));
+            grid.Click += (sender, e) => axes.Plot.Grid.IsVisible = !axes.Plot.Grid.IsVisible;
             figure.Add(new Button(Asset("icon-save.svg"), "Disabled") { IsEnabled = false }, new FigureRect(0.29, 0.18, 0.2, 0.09));
 
             // an icon drawn by code: the canvas, the rectangle to fill and the color to use
@@ -45,12 +51,13 @@ namespace AtlasPlot.Cookbook.Pages
                     canvas.DrawCircle(r.MidX, r.MidY, r.Width * 0.18f, ring);
                 }
             });
-            figure.Add(new Button(target, "Aim") { Style = ControlStyle.Accent(new Color(22, 163, 74)) }, new FigureRect(0.52, 0.18, 0.2, 0.09));
+            Button center = figure.Add(new Button(target, "Center") { Style = ControlStyle.Accent(new Color(22, 163, 74)) }, new FigureRect(0.52, 0.18, 0.2, 0.09));
+            center.Click += (sender, e) => axes.AutoScale();
 
-            Simulate.Move(figure.Input, new Pixel(222, 50));   // over "Open"
+            Simulate.Move(figure.Input, new Pixel(222, 50));   // over "Hide"
         }
 
-        [Recipe("Icons of disabled controls", "Set IsEnabled to false and the icon turns gray with the text, as in Windows Forms: there is no second picture to supply. The icon's own colors (fills, gradients, the pixels of a PNG) become soft grays around the style's DisabledTextColor, so they suit light and dark styles, and currentColor takes that color. It works the same on buttons, menus, lists, toolbars and the ribbon, and the icon stays a vector drawing in an exported SVG. Above, enabled; below, disabled; the last column is a PNG image. IconSource.Draw has an overload with an enabled argument for controls of your own.")]
+        [Recipe("Icons of disabled controls", "Set IsEnabled to false and the icon turns gray with the text, as in Windows Forms: there is no second picture to supply. The icon's own colors (fills, gradients, the pixels of a PNG) become soft grays around the style's DisabledTextColor, so they suit light and dark styles, and currentColor takes that color. It works the same on buttons, menus, lists, toolbars and the ribbon, and the icon stays a vector drawing in an exported SVG. Above, enabled; below, disabled (a click on one enables the one below it); the last column is a PNG image. IconSource.Draw has an overload with an enabled argument for controls of your own.")]
         public static void DisabledIcons(Figure figure)
         {
             IconSource weather = Asset("icon-weather.svg");
@@ -69,14 +76,21 @@ namespace AtlasPlot.Cookbook.Pages
                     png = IconSource.FromStream(data.AsStream(), "weather.png");
             }
 
+            var buttons = new Button[2, 4];
             for (int row = 0; row < 2; row++)
             {
                 bool enabled = row == 0;
                 double y = 0.12 + 0.4 * row;
-                figure.Add(new Button(weather, "Weather") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.04, y, 0.21, 0.3));
-                figure.Add(new Button(chart, "Chart") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.28, y, 0.21, 0.3));
-                figure.Add(new Button(chart, "Dark") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled, Style = ControlStyle.Dark() }, new FigureRect(0.52, y, 0.21, 0.3));
-                figure.Add(new Button(png, "PNG") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.76, y, 0.21, 0.3));
+                buttons[row, 0] = figure.Add(new Button(weather, "Weather") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.04, y, 0.21, 0.3));
+                buttons[row, 1] = figure.Add(new Button(chart, "Chart") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.28, y, 0.21, 0.3));
+                buttons[row, 2] = figure.Add(new Button(chart, "Dark") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled, Style = ControlStyle.Dark() }, new FigureRect(0.52, y, 0.21, 0.3));
+                buttons[row, 3] = figure.Add(new Button(png, "PNG") { IconPlacement = IconPlacement.Top, IconSize = 56, IsEnabled = enabled }, new FigureRect(0.76, y, 0.21, 0.3));
+            }
+            for (int column = 0; column < 4; column++)
+            {
+                Button below = buttons[1, column];
+                buttons[0, column].Click += (sender, e) => below.IsEnabled = !below.IsEnabled;   // a click enables the one below, or disables it again
+                below.Click += (sender, e) => below.IsEnabled = false;
             }
         }
 
@@ -94,6 +108,7 @@ namespace AtlasPlot.Cookbook.Pages
                 Style = ControlStyle.Accent(new Color(220, 38, 38)),
                 Alignment = ScottPlot.Alignment.LowerCenter,
             };
+            peak.Clicked += (sender, e) => axes.Plot.Axes.SetLimits(0, 4, 3, 6);   // zooms to it
             axes.Plot.Add.Plottable(peak);
 
             ShapeLayer shapes = axes.Shapes;
@@ -118,9 +133,12 @@ namespace AtlasPlot.Cookbook.Pages
 
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            figure.Add(new Button(icon, "Approved"), new FigureRect(0.06, 0.06, 0.22, 0.09));
-            figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.31, 0.06, 0.09, 0.09));
-            figure.Add(new Button(icon, "Done") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
+            Button approve = figure.Add(new Button(icon, "Approve"), new FigureRect(0.06, 0.06, 0.22, 0.09));
+            approve.Click += (sender, e) => axes.Plot.Title("Approved");
+            Button grid = figure.Add(new Button(icon) { Style = ControlStyle.Dark(), ToolTip = "Grid" }, new FigureRect(0.31, 0.06, 0.09, 0.09));
+            grid.Click += (sender, e) => axes.Plot.Grid.IsVisible = !axes.Plot.Grid.IsVisible;
+            Button fit = figure.Add(new Button(icon, "Fit") { IconPlacement = IconPlacement.Top, IconSize = 32 }, new FigureRect(0.43, 0.06, 0.18, 0.2));
+            fit.Click += (sender, e) => axes.AutoScale();
         }
 
         [Recipe("An SVG icon in other colors (WithColor, WithStyle)", "SvgIcon.WithColor gives a copy of an icon with one of its colors replaced, however the SVG spells it, in fills, strokes, gradients and style sheets; WithStyle gives a copy with CSS rules of yours added, to restyle, recolor or hide parts by tag, .class or #id. The icon itself does not change, and SvgIcon.Svg of the copy is its SVG text, ready to be saved. Pick a color: the first button's icon takes it.")]
@@ -150,9 +168,11 @@ namespace AtlasPlot.Cookbook.Pages
             Action apply = () => picked.Icon = icon.WithColor(front, picker.Color).WithColor(back, picker.Color.Darken(0.25));
             picker.ColorChanged += (sender, e) => apply();
             apply();
+            foreach (Button button in figure.Elements.OfType<Button>().Where(b => !(b is ColorPicker)))
+                button.Click += (sender, e) => figure.Title = ((Button)sender).Content + ": " + ((SvgIcon)((Button)sender).Icon).Svg.Length + " characters of SVG";
         }
 
-        [Recipe("A badge on an icon (WithOverlay)", "IconSource.WithOverlay draws an icon over another, as a badge: a plus for New, a warning, a check. Any icons go together (SVG, images, code), at the corner or side and the size you say, and the result is an icon as any other: for buttons, ribbons, menus and shapes, turning gray when disabled. The combo box and the slider change the badge of the first button.")]
+        [Recipe("A badge on an icon (WithOverlay)", "IconSource.WithOverlay draws an icon over another, as a badge: a plus for New, a warning, a check. Any icons go together (SVG, images, code), at the corner or side and the size you say, and the result is an icon as any other: for buttons, ribbons, menus and shapes, turning gray when disabled. The combo box and the slider change the badge of the first button, and a click on Not saved or Ready changes its own.")]
         public static void IconBadges(Figure figure)
         {
             IconSource folder = Asset("icon-folder.svg"), save = Asset("icon-save.svg"), gear = Asset("icon-gear.svg");
@@ -162,9 +182,9 @@ namespace AtlasPlot.Cookbook.Pages
             IconSource plus = badge("#16a34a", "M12 7v10M7 12h10"), warning = badge("#dc2626", "M12 6.5v6M12 17v.1"), check = badge("#2563eb", "M7.5 12.5l3 3 6-6.5");
 
             var first = figure.Add(new Button(folder.WithOverlay(plus), "New") { IconPlacement = IconPlacement.Top, IconSize = 52 }, new FigureRect(0.05, 0.05, 0.28, 0.28));
-            figure.Add(new Button(save.WithOverlay(warning), "Not saved") { IconPlacement = IconPlacement.Top, IconSize = 52 }, new FigureRect(0.36, 0.05, 0.28, 0.28));
+            var unsaved = figure.Add(new Button(save.WithOverlay(warning), "Not saved") { IconPlacement = IconPlacement.Top, IconSize = 52 }, new FigureRect(0.36, 0.05, 0.28, 0.28));
             figure.Add(new Button(save.WithOverlay(warning), "Disabled") { IconPlacement = IconPlacement.Top, IconSize = 52, IsEnabled = false }, new FigureRect(0.67, 0.05, 0.28, 0.28));
-            figure.Add(new Button(gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f), "Ready") { IconPlacement = IconPlacement.Top, IconSize = 52, Style = ControlStyle.Dark() }, new FigureRect(0.05, 0.36, 0.28, 0.28));
+            var ready = figure.Add(new Button(gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f), "Ready") { IconPlacement = IconPlacement.Top, IconSize = 52, Style = ControlStyle.Dark() }, new FigureRect(0.05, 0.36, 0.28, 0.28));
 
             var corners = new[] { ScottPlot.Alignment.LowerRight, ScottPlot.Alignment.UpperRight, ScottPlot.Alignment.UpperLeft, ScottPlot.Alignment.LowerLeft };
             var corner = figure.Add(new ComboBox(corners.Select(c => c.ToString()).ToArray()) { SelectedIndex = 0 }, new FigureRect(0.05, 0.7, 0.35, 0.1));
@@ -172,6 +192,16 @@ namespace AtlasPlot.Cookbook.Pages
             Action apply = () => first.Icon = folder.WithOverlay(plus, corners[Math.Max(0, corner.SelectedIndex)], (float)size.Value);
             corner.SelectionChanged += (sender, e) => apply();
             size.ValueChanged += (sender, e) => apply();
+            int added = 0;
+            first.Click += (sender, e) => first.Content = "New (" + ++added + ")";
+            unsaved.Click += (sender, e) => { unsaved.Icon = save.WithOverlay(check); unsaved.Content = "Saved"; };
+            bool isReady = true;
+            ready.Click += (sender, e) =>
+            {
+                isReady = !isReady;
+                ready.Icon = isReady ? gear.WithOverlay(check, ScottPlot.Alignment.UpperRight, 0.45f) : gear;
+                ready.Content = isReady ? "Ready" : "Not ready";
+            };
         }
 
         [Recipe("SVG icons with gradients, symbols and clip paths", "The icons of designers and of icon sets use more than plain colors. IconSource.FromSvg draws linear and radial gradients (fill=\"url(#id)\", in the shape's box or in user space, with gradientTransform, spreadMethod, stop-opacity, and stops taken from another gradient through href), a color after url(...) for when the reference is missing, use of shapes and of symbols (fitted into the use's width and height), clip-path, stroke-dasharray, embedded images (data: URLs), nested svg elements, and every CSS color: #rgb, #rrggbbaa, rgb() and hsl() with percentages, and the names. Here one such icon, on buttons and large.")]
@@ -199,9 +229,13 @@ namespace AtlasPlot.Cookbook.Pages
 
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            figure.Add(new Button(icon, "Night mode"), new FigureRect(0.06, 0.06, 0.26, 0.1));
-            figure.Add(new Button(icon) { Style = ControlStyle.Dark() }, new FigureRect(0.35, 0.06, 0.1, 0.1));
-            figure.Add(new Button(icon, "Large") { IconPlacement = IconPlacement.Top, IconSize = 96 }, new FigureRect(0.48, 0.06, 0.3, 0.42));
+            Button night = figure.Add(new Button(icon, "Night mode"), new FigureRect(0.06, 0.06, 0.26, 0.1));
+            bool dark = false;
+            night.Click += (sender, e) => { dark = !dark; figure.Theme = dark ? Theme.Dark() : Theme.Light(); };
+            Button grid = figure.Add(new Button(icon) { Style = ControlStyle.Dark(), ToolTip = "Grid" }, new FigureRect(0.35, 0.06, 0.1, 0.1));
+            grid.Click += (sender, e) => axes.Plot.Grid.IsVisible = !axes.Plot.Grid.IsVisible;
+            Button large = figure.Add(new Button(icon, "Large") { IconPlacement = IconPlacement.Top, IconSize = 96 }, new FigureRect(0.48, 0.06, 0.3, 0.42));
+            large.Click += (sender, e) => { large.IconSize = large.IconSize == 96 ? 48 : 96; large.Content = large.IconSize == 96 ? "Large" : "Small"; };
         }
 
         [Recipe("SVG drawings with text, markers, patterns, masks and filters", "Beyond icons, IconSource.FromSvg draws what diagrams and illustrations use: text and tspan (font family, size, weight, style, text-anchor, x, y, dx, dy), markers at the vertices of lines and paths (arrow heads turned with orient=\"auto\"), pattern fills, masks (luminance and mask-type: alpha), the opacity of a group as one layer, and filters: feGaussianBlur, feOffset, feDropShadow, feFlood, feMerge, feComposite, feBlend and feColorMatrix. Here a small diagram drawn from one SVG text.")]
@@ -230,7 +264,8 @@ namespace AtlasPlot.Cookbook.Pages
                 + "<text x='206' y='156' font-family='sans-serif' font-size='13' fill='#78350f'>fading out</text>"
                 + "</svg>";
             IconSource picture = IconSource.FromSvg(diagram);
-            figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline() }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+            Button drawing = figure.Add(new Button(picture) { IconSize = 240, Style = ControlStyle.Outline(), ToolTip = "Larger or smaller" }, new FigureRect(0.1, 0.1, 0.8, 0.8));
+            drawing.Click += (sender, e) => drawing.IconSize = drawing.IconSize == 240 ? 340 : 240;
         }
 
         [Recipe("PNG icons at their own size (Stretch)", "IconSource.Stretch says how an icon fills the room a control gives it, as Avalonia's Stretch: Uniform (the default) scales it to fit, keeping its proportions; None draws an image at its own size, as Avalonia: its pixels in the figure's units, so a pixel of the PNG on a pixel of the screen at 100 %, sharp, centered and cut at the room; Fill stretches it; UniformToFill covers the room and is cut. Here a 16 × 16 pixel image on buttons of 40 units: scaled (blurred), at its own size, stretched and covering. Set IconSize to the image's size for the control to make room for exactly that.")]
@@ -254,7 +289,8 @@ namespace AtlasPlot.Cookbook.Pages
             {
                 IconSource icon = IconSource.FromImage(house);
                 icon.Stretch = stretch;
-                panel.Add(new Button(icon, stretch.ToString()) { IconSize = 40, IconPlacement = IconPlacement.Top });
+                Button button = panel.Add(new Button(icon, stretch.ToString()) { IconSize = 40, IconPlacement = IconPlacement.Top });
+                button.Click += (sender, e) => button.IconSize = button.IconSize == 40 ? 16 : 40;   // the image's own size, and back
             }
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(100));
@@ -272,13 +308,14 @@ namespace AtlasPlot.Cookbook.Pages
                 + "<path d='M3 4h18v12H10l-5 4v-4H3z'/></svg>"));
             axes.Shapes.AddRectangle(new Coordinates(6, 2), 2.4, 1.6);
 
+            string saved = axes.Shapes.ToJson();   // what Save keeps and Open brings back
             UserInputProcessor input = figure.Input;
             input.ContextMenuRequested += (sender, menu) =>
             {
                 menu.Items.Add(MenuItem.Separator());
-                menu.Items.Add(new MenuItem("Open...", null).SetIcon(Asset("icon-folder.svg")));
-                menu.Items.Add(new MenuItem("Save", null) { InputGesture = "Ctrl+S" }.SetIcon(Asset("icon-save.svg")));
-                menu.Items.Add(new MenuItem("Settings", null).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
+                menu.Items.Add(new MenuItem("Open", () => axes.Shapes.LoadJson(saved)).SetIcon(Asset("icon-folder.svg")));
+                menu.Items.Add(new MenuItem("Save", () => saved = axes.Shapes.ToJson()).SetIcon(Asset("icon-save.svg")));
+                menu.Items.Add(new MenuItem("Grid", () => axes.Plot.Grid.IsVisible = !axes.Plot.Grid.IsVisible).SetIcon(Asset("icon-gear.svg"), new Color(37, 99, 235)));
             };
             Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
             Simulate.RightClick(input, axes.GetPixel(4.5, 4.5));

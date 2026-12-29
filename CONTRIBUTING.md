@@ -57,16 +57,18 @@ next to it.
    copy-pasteable. Take data from `SampleData` rather than generating it inline, and simulate the mouse and keyboard with `Simulate`. Aim for under 15 lines.
 3. **One idea per recipe.** Its title names the task ("Logarithmic axis"), its description says what the reader learns
    in one or two sentences.
-4. **Never paste code into a page by hand.** Recipes are copied by `tools/make_docs.py`; complete programs go in
+4. **What a recipe shows works.** The recipes run live in the demos: a button, a menu item, a slider or a list in one does what it
+   says, or it is disabled or left out. A test (`RecipeActionTests`) finds those that do nothing.
+5. **Never paste code into a page by hand.** Recipes are copied by `tools/make_docs.py`; complete programs go in
    `src/examples` and into a page with `<!-- include: path -->` ... `<!-- /include -->`.
-5. **Guides explain, recipes show.** A guide links to the recipes for each idea instead of repeating their code.
-6. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit. The
+6. **Guides explain, recipes show.** A guide links to the recipes for each idea instead of repeating their code.
+7. **Every public member has an XML comment** that says what it does and, where useful, its default value and unit. The
    libraries do not build otherwise: a missing comment, a parameter without its `param` tag or a broken `cref` is an
    error. An override or an interface implementation can take its comment from there with `<inheritdoc/>`.
-7. **Everything renders to SVG.** A plottable or decoration draws only through the Skia canvas it is given (no
+8. **Everything renders to SVG.** A plottable or decoration draws only through the Skia canvas it is given (no
    GPU-only path, no raster shortcuts for shapes), so SVG export keeps working. Mark recipes whose SVG is worth
    linking with `Svg = true`.
-8. **Say how it compares to matplotlib** where a reader would look for it: guides end with a matplotlib → AtlasPlot
+9. **Say how it compares to matplotlib** where a reader would look for it: guides end with a matplotlib → AtlasPlot
    table.
 
 ### Adding a recipe

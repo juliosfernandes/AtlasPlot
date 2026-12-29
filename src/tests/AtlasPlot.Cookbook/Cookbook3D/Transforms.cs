@@ -106,7 +106,7 @@ namespace AtlasPlot.Cookbook.Pages
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Speed(overlay));
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Loop(player));
             overlay.SettingsMenu.Add(new Animations.MenuToggle("Show ground", () => ground.IsVisible, v => ground.IsVisible = v));
-            overlay.SettingsMenu.Add(new Animations.MenuChoice("Camera", new[] { "Animation", "Free" }, 0, i => { }));
+            overlay.SettingsMenu.Add(new Animations.MenuChoice("Projection", new[] { "Perspective", "Orthographic" }, axes.Plot.Camera.Orthographic ? 1 : 0, i => axes.Plot.Camera.Orthographic = i == 1));
             overlay.SettingsMenu.Add(new Animations.MenuSeparator());
             overlay.SettingsMenu.Add(Animations.PlayerMenuItems.Export(overlay, "Export video…"));
             overlay.SettingsMenu.Add(new Animations.MenuAction("Reset view", player.ResetCameraOffset) { IsEnabled = false });
