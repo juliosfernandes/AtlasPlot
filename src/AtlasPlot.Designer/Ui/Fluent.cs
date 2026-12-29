@@ -266,6 +266,7 @@ namespace AtlasPlot.Designer.Ui
             { "StackPanel", "<rect x='2.5' y='2' width='11' height='3' rx='.8' s/><rect x='2.5' y='6.5' width='11' height='3' rx='.8' A/><rect x='2.5' y='11' width='11' height='3' rx='.8' s/>" },
             { "AutoCompleteBox", "<rect x='1.5' y='2' width='13' height='4.5' rx='1' s/><rect x='1.5' y='7.5' width='13' height='6.5' rx='1' s/><path d='M3.5 10h6M3.5 12h4' A/>" },
             { "Button", "<rect x='1.5' y='4' width='13' height='8' rx='2' a/><path d='M5 8h6' w/>" },
+            { "Image", "<rect x='1.5' y='2.5' width='13' height='11' rx='1.2' s/><circle cx='5.5' cy='6' r='1.3' A/><path d='M2.5 12.5l4-4 2.5 2.5 2-2 2.5 2.5' A/>" },
             { "Calendar", "<rect x='2' y='3' width='12' height='11' rx='1.2' s/><path d='M2 6h12' s/><path d='M5 1.8v2.4M11 1.8v2.4' s/><rect x='4' y='8' width='2' height='2' a/><path d='M8 9h1M11 9h1M5 12h1M8 12h1' s/>" },
             { "CalendarDatePicker", "<rect x='1.5' y='4' width='13' height='8' rx='1' s/><rect x='9' y='5.8' width='4' height='4.4' rx='.6' A/><path d='M9 7.2h4' A/>" },
             { "CheckBox", "<rect x='2.5' y='2.5' width='11' height='11' rx='2' a/><path d='M5 8.2l2 2 4-4.2' w/>" },

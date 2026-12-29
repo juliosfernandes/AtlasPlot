@@ -34,6 +34,17 @@ namespace AtlasPlot.Icons
         UniformToFill,
     }
 
+    /// <summary>Which way an <see cref="Controls.Image"/> may be scaled to fill its room, as Avalonia's StretchDirection.</summary>
+    public enum StretchDirection
+    {
+        /// <summary>Only made larger than its own size.</summary>
+        UpOnly,
+        /// <summary>Only made smaller than its own size.</summary>
+        DownOnly,
+        /// <summary>Larger or smaller (the default).</summary>
+        Both,
+    }
+
     /// <summary>
     /// A picture for a button, a menu item, a toolbar or a shape: an SVG drawing (<see cref="FromSvg"/>, a file, or a
     /// resource embedded in an assembly), an image, or code that draws. It is drawn fitted into a rectangle, keeping its
@@ -76,11 +87,14 @@ namespace AtlasPlot.Icons
         /// control: <paramref name="color"/> is then the control's disabled text color, and the icon's own colors become
         /// grays around it, with little contrast.
         /// </summary>
-        public void Draw(SKCanvas canvas, SKRect rect, Color color, bool enabled)
+        public void Draw(SKCanvas canvas, SKRect rect, Color color, bool enabled) { Draw(canvas, rect, color, enabled, Stretch); }
+
+        // drawn as stretch says, whatever the icon's own Stretch (a control that decides it, as Image, leaves the icon as it is)
+        internal void Draw(SKCanvas canvas, SKRect rect, Color color, bool enabled, Stretch stretch)
         {
             if (canvas == null || rect.Width <= 0 || rect.Height <= 0) return;
             bool cut;
-            SKRect fitted = Place(canvas, rect, out cut);
+            SKRect fitted = Place(canvas, rect, stretch, out cut);
             if (fitted.Width <= 0 || fitted.Height <= 0) return;
             if (cut)
             {
@@ -94,13 +108,13 @@ namespace AtlasPlot.Icons
         }
 
         // where the icon goes in rect, as Stretch says; cut: it goes past rect
-        private SKRect Place(SKCanvas canvas, SKRect rect, out bool cut)
+        private SKRect Place(SKCanvas canvas, SKRect rect, Stretch stretch, out bool cut)
         {
             cut = false;
             float aspect = AspectRatio > 0 ? AspectRatio : 1;
             float w = rect.Width, h = rect.Height;
             SKSize natural = NaturalSize;
-            switch (Stretch)
+            switch (stretch)
             {
                 case Stretch.Fill:
                     return rect;

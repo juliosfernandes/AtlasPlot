@@ -21,6 +21,7 @@ namespace AtlasPlot.Designer.Ui
         private static readonly Dictionary<string, string[]> Alternatives = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             { "TextBlock", new[] { "TextBlock", "Label", "Text" } },
+            { "Image", new[] { "Image", "PictureBox", "Picture" } },
             { "TextArea", new[] { "TextArea", "RichTextBox", "MultilineTextBox", "TextBox" } },
             { "NumericUpDown", new[] { "NumericUpDown", "NumericUpDownControl", "DomainUpDown", "SpinButton" } },
             { "ToggleSwitch", new[] { "ToggleSwitch", "ToggleButton", "CheckBox" } },

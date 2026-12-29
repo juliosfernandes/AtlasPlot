@@ -79,6 +79,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
 | `TextBlock` | a line of text | `Text`, `TextAlignment`, `FontWeight`, `Foreground` | — | Label |
+| `Image` | a picture: SVG, PNG, a resource or a drawing ([recipe](cookbook/icons.md#icons-pictures)) | `Source`, `Stretch`, `StretchDirection` | — | Image, PictureBox, `<img>` |
 | `ContextMenu`, `Menu` | drawn menus; the context menu is one | `Items` (`MenuItem`, `Separator`) | `Closed` | ContextMenu, MenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group: tiles or a list, items to choose or to run | `Command`, `Size`, `Kind`, `IsChecked`, `Items` (`OnClick`, `Category`, `ContextMenu`), `ItemLayout`, `PopupPlacement`, `SelectedIndex` | `Click`, `SelectionChanged`, `ItemMenuOpening` | RibbonButton, RibbonSplitButton, RibbonGallery |
@@ -1109,6 +1110,7 @@ to change:
 | `Border.BorderThickness` and `CornerRadius` are numbers | a `Thickness` and a `CornerRadius` |
 | `Style` objects (`ControlStyle`, `SliderStyle`...), `figure.Theme` | styles and themes |
 | `TextArea` | a `TextBox` with `AcceptsReturn = true` |
+| `Image.Source`: an `IconSource` (`IconSource.FromSvgFile`, `FromResource`, `FromImage`) | an `IImage`: `new Bitmap(path)`, or an `SvgImage` of Avalonia.Svg |
 | `slider.Bind(model, m => m.Amplitude)` | `slider.Bind(Slider.ValueProperty, new Binding("Amplitude") { Source = model })` or XAML |
 | `label.Bind(l => l.Text, new Binding("Name"))`, the property named in code | `label.Bind(TextBlock.TextProperty, new Binding("Name"))`; `Binding`, `DataContext`, `Mode` and the rest are the same (`Avalonia.Data`) |
 | the default mode: both ways for a property with a `…Changed` event | both ways for the properties declared so (`Text`, `Value`, `IsChecked`...) |

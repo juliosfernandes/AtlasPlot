@@ -1048,6 +1048,16 @@ AtlasPlot.Controls.HoverPanel.new(String title = null, AtlasPlot.Controls.PanelI
 AtlasPlot.Controls.IValueConverter : interface
 AtlasPlot.Controls.IValueConverter.Convert(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
 AtlasPlot.Controls.IValueConverter.ConvertBack(Object value, Type targetType, Object parameter, System.Globalization.CultureInfo culture) : Object
+AtlasPlot.Controls.Image : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.Skia.ISkiaRenderable
+AtlasPlot.Controls.Image.DefaultZIndex : protected override Int32 { get; }
+AtlasPlot.Controls.Image.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.Image.PictureRect(ScottPlot.PixelRect room) : ScottPlot.PixelRect
+AtlasPlot.Controls.Image.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
+AtlasPlot.Controls.Image.Source : AtlasPlot.Icons.IconSource { get; set; }
+AtlasPlot.Controls.Image.Stretch : AtlasPlot.Icons.Stretch { get; set; }
+AtlasPlot.Controls.Image.StretchDirection : AtlasPlot.Icons.StretchDirection { get; set; }
+AtlasPlot.Controls.Image.new()
+AtlasPlot.Controls.Image.new(AtlasPlot.Icons.IconSource source)
 AtlasPlot.Controls.InspectorEditorEventArgs : class EventArgs
 AtlasPlot.Controls.InspectorEditorEventArgs.CanWrite : Boolean { get; }
 AtlasPlot.Controls.InspectorEditorEventArgs.Editor : AtlasPlot.FigureElement { get; set; }
@@ -2639,6 +2649,10 @@ AtlasPlot.Icons.Stretch.Fill = 1
 AtlasPlot.Icons.Stretch.None = 0
 AtlasPlot.Icons.Stretch.Uniform = 2
 AtlasPlot.Icons.Stretch.UniformToFill = 3
+AtlasPlot.Icons.StretchDirection : enum
+AtlasPlot.Icons.StretchDirection.Both = 2
+AtlasPlot.Icons.StretchDirection.DownOnly = 1
+AtlasPlot.Icons.StretchDirection.UpOnly = 0
 AtlasPlot.Icons.SvgIcon : sealed class AtlasPlot.Icons.IconSource
 AtlasPlot.Icons.SvgIcon.AspectRatio : override Single { get; }
 AtlasPlot.Icons.SvgIcon.NaturalSize : override SkiaSharp.SKSize { get; }

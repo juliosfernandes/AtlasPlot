@@ -107,6 +107,7 @@
     <Compile Include="Code\WinFormsImport.cs" />
     <Compile Include="Code\WindowFront.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="SelfTest\CodeTests.Controls.cs" />
     <Compile Include="SelfTest\CodeTests.cs" />
     <Compile Include="SelfTest\EmbeddingTests.cs" />
     <Compile Include="SelfTest\Screenshots.cs" />

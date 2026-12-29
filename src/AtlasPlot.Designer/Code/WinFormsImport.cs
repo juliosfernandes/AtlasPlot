@@ -325,7 +325,9 @@ namespace AtlasPlot.Designer.Code
                         break;
                 }
                 // what every control has
-                if (size != null && c.Type != "MenuStrip" && c.Type != "ToolStrip" && c.Type != "StatusStrip")
+                // (a PictureBox of AutoSize is the size of its picture)
+                bool ownSize = c.Type == "PictureBox" && (Prop(c, "SizeMode") ?? "").EndsWith("AutoSize", StringComparison.Ordinal);
+                if (size != null && !ownSize && c.Type != "MenuStrip" && c.Type != "ToolStrip" && c.Type != "StatusStrip")
                 {
                     n.Set("Width", size[0].ToString(inv) + "f");
                     n.Set("Height", size[1].ToString(inv) + "f");
@@ -347,7 +349,7 @@ namespace AtlasPlot.Designer.Code
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
                 "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
-                "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle",
+                "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image",
             };
 
             // a control that holds nothing: its equivalent, its text, values and events
@@ -369,7 +371,7 @@ namespace AtlasPlot.Designer.Code
                     case "DateTimePicker": case "MonthCalendar": type = "CalendarDatePicker"; break;
                     case "TreeView": type = "TreeView"; break;
                     case "DataGridView": type = "DataGrid"; break;
-                    case "PictureBox": type = "Border"; Result.Report.Add(c.Field + ": a PictureBox became an empty border: give it an image or an icon"); break;
+                    case "PictureBox": type = "Image"; break;
                     default:
                         DesignNode unknown = Make(field, "TextBlock");
                         unknown.Set("Text", CSharpText.Quote("[" + c.Field + ": " + c.Type + "]"));
@@ -383,6 +385,7 @@ namespace AtlasPlot.Designer.Code
                     case "Button": case "CheckBox": case "RadioButton": Text(n, "Content", c); break;
                     case "TextBlock": case "TextBox": case "TextArea": Text(n, "Text", c); break;
                 }
+                if (type == "Image") Picture(n, c);
                 if (Prop(c, "Checked") == "true") n.Set("IsChecked", "true");
                 if (Prop(c, "ReadOnly") == "true") n.Set("IsReadOnly", "true");
                 foreach (string v in new[] { "Minimum", "Maximum", "Value" })
@@ -397,6 +400,29 @@ namespace AtlasPlot.Designer.Code
                 if (selected != null && Regex.IsMatch(selected, @"^\d+$") && (type == "ComboBox" || type == "ListBox")) n.Set("SelectedIndex", selected);
                 Events(n, c, type);
                 return n;
+            }
+
+            // a PictureBox: an Image, its SizeMode as a Stretch; its picture (in the resources of the form) is chosen again
+            private void Picture(DesignNode n, W c)
+            {
+                string mode = Prop(c, "SizeMode") ?? "";
+                mode = mode.Substring(mode.LastIndexOf('.') + 1);
+                switch (mode)
+                {
+                    case "StretchImage": n.Set("Stretch", "AtlasPlot.Icons.Stretch.Fill"); break;
+                    case "Zoom": break;   // Uniform, the default
+                    case "AutoSize":
+                        // the size of its picture (no Width nor Height)
+                        n.Set("Stretch", "AtlasPlot.Icons.Stretch.None");
+                        break;
+                    case "CenterImage": n.Set("Stretch", "AtlasPlot.Icons.Stretch.None"); break;
+                    default:
+                        // Normal: at its own size, cut; a PictureBox puts it at its top left, an Image in its middle
+                        n.Set("Stretch", "AtlasPlot.Icons.Stretch.None");
+                        Result.Report.Add(c.Field + ": its picture is at its own size, in the middle of the image (in the PictureBox, at its top left)");
+                        break;
+                }
+                if (c.Props.ContainsKey("Image")) Result.Report.Add(c.Field + ": the picture of the PictureBox is in the resources of the form: choose it again (Source)");
             }
 
             // a TableLayoutPanel: a Grid of its column and row styles, each control in its cell

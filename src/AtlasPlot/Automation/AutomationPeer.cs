@@ -129,7 +129,7 @@ namespace AtlasPlot.Automation
             if (e is StatusBar) return AutomationControlType.StatusBar;
             if (e is TitleBar) return AutomationControlType.TitleBar;
             if (e is Toasts) return AutomationControlType.ToolTip;
-            if (e is Axes) return AutomationControlType.Image;
+            if (e is Axes || e is Controls.Image) return AutomationControlType.Image;
             return string.IsNullOrEmpty(Owner.AutomationName) ? AutomationControlType.None : AutomationControlType.Custom;
         }
 

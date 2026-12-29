@@ -144,6 +144,14 @@ namespace AtlasPlot
                 : desired != null ? desired.DesiredSize : this is Axes ? new ScottPlot.PixelSize(320, 240) : new ScottPlot.PixelSize(120, 32);
             float w = Limit(float.IsNaN(Width) ? size.Width : Width, MinWidth, MaxWidth);
             float h = Limit(float.IsNaN(Height) ? size.Height : Height, MinHeight, MaxHeight);
+            // a picture given one side only: the other follows its proportions
+            var keeps = this as IKeepsAspectRatio;
+            float ratio = keeps != null ? keeps.WantedAspectRatio : 0;
+            if (ratio > 0 && float.IsNaN(Width) != float.IsNaN(Height))
+            {
+                if (float.IsNaN(Height)) h = Limit(w / ratio, MinHeight, MaxHeight);
+                else w = Limit(h * ratio, MinWidth, MaxWidth);
+            }
             wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + Margin.Top + Margin.Bottom);
             wantedPass = pass;
             return wantedSize;

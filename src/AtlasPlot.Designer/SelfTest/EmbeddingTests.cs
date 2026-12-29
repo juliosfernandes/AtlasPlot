@@ -63,6 +63,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the colors of the designer from its window (a code editor's theme)", () => WindowTheme(Path.Combine(root, "window-theme")));
             Test("the colors from the window: the buttons of the inspector and the icons as in a designer made in them", () => WindowThemeLook(Path.Combine(root, "window-theme-look")));
             Test("the colors from the window wait while the name or a property is typed", () => WindowThemeWhileTyping(Path.Combine(root, "window-theme-typing")));
+            Test("a picture dropped on an image, or double clicked in the project, is its Source", () => PictureOfImage(Path.Combine(root, "image-source")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
             Test("the outline made again: its branches folded and its scrolling kept", () => OutlineKept(Path.Combine(root, "outline-kept")));
@@ -464,6 +465,28 @@ namespace AtlasPlot.Designer.SelfTest
             Check(settingsAfter == settingsBefore, "the settings of the designer alone not written");
             view.WindowDark = null;
             Check(Fluent.Dark == mine, "given back to the designer's own choice");
+        }
+
+        private void PictureOfImage(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            string svg = Path.Combine(folder, "sun.svg");
+            File.WriteAllText(svg, "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='24'><circle cx='16' cy='12' r='8' fill='orange'/></svg>");
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            DesignNode image = s.Insert(typeof(AtlasPlot.Controls.Image), s.Doc.Root);
+            view.SetIconFromFile(image, svg);
+            Check(image.Get("Source") != null && image.Get("Source").Contains("sun.svg") && image.Get("Icon") == null, "dropped on it: its Source " + image.Get("Source"));
+            s.Undo();
+            Check(image.Get("Source") == null, "undone");
+            s.Selected = image;
+            view.OpenProjectItem(new ProjectNode { Name = "sun.svg", Kind = ProjectNodeKind.Image, FullPath = svg, RelativePath = "sun.svg" });
+            Check(image.Get("Source") != null && image.Get("Source").Contains("sun.svg"), "double clicked in the project: its Source; said " + view.StatusText);
+            DesignNode button = s.Doc.Find("ok");
+            view.SetIconFromFile(button, svg);
+            Check(button.Get("Icon") != null && button.Get("Source") == null, "a button keeps its Icon");
         }
 
         private static string Svg(AtlasPlot.Icons.IconSource icon)

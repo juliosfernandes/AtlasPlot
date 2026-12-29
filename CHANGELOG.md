@@ -9,6 +9,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `Image`: a picture in a panel, as Avalonia's: `Source` takes any `IconSource` (left as it is, so other controls can show it
+  too), `Stretch` (`None`, `Fill`, `Uniform`, `UniformToFill`) and `StretchDirection` (`UpOnly`, `DownOnly`, `Both`) say how
+  it fills its room. With no size it is the size of its picture; given only a width or a height, the other keeps the
+  picture's proportions. A missing or broken picture takes no room. The designer has it in its toolbox, with the icon picker
+  for `Source` (a picture dropped on it or double clicked in the project is its `Source`) and an outline with its name while
+  it has none; a PictureBox of Windows Forms becomes an `Image`, its `SizeMode` a `Stretch`.
 - `TabControl` with `TabItem`: pages one over the other, chosen by tabs along any edge (`TabStripPlacement`), as boxes joined
   to the page or underlined (`UnderlinesTab`). Tabs that do not fit scroll.
   For documents, as an editor of code (`TabStyle.Documents`): a tab with `CanClose` closes by its cross, the middle button or

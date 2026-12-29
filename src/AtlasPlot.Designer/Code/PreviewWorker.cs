@@ -122,7 +122,7 @@ namespace AtlasPlot.Designer.Code
                 // the groups with nothing in them yet are shown, to drop items in
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
                 sampled.Clear();
-                foreach (DesignNode n in doc.Nodes) SampleData(n.Live);
+                foreach (DesignNode n in doc.Nodes) SampleData(n.Live, n.Field);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
                 Draw(figure, request, result);
@@ -308,10 +308,25 @@ namespace AtlasPlot.Designer.Code
         // the controls given samples to be seen: their items are not theirs
         private readonly HashSet<object> sampled = new HashSet<object>();
 
-        private void SampleData(object live)
+        private void SampleData(object live, string field)
         {
             try
             {
+                // an image with no picture: an outline with its name, to see it, select it and drop on it (never written)
+                var image = live as AtlasPlot.Controls.Image;
+                if (image != null && image.Source == null)
+                {
+                    string name = field ?? "image";
+                    image.Source = IconSource.FromDrawing((c, r, color) =>
+                    {
+                        using (var line = new SkiaSharp.SKPaint { IsAntialias = true, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 1, Color = new SkiaSharp.SKColor(128, 128, 128), PathEffect = SkiaSharp.SKPathEffect.CreateDash(new[] { 4f, 3f }, 0) })
+                            c.DrawRect(new SkiaSharp.SKRect(r.Left + 0.5f, r.Top + 0.5f, r.Right - 0.5f, r.Bottom - 0.5f), line);
+                        using (var text = new SkiaSharp.SKPaint { IsAntialias = true, Color = new SkiaSharp.SKColor(128, 128, 128), TextSize = Math.Min(12, r.Height / 3), TextAlign = SkiaSharp.SKTextAlign.Center })
+                            c.DrawText(name, r.MidX, r.MidY + text.TextSize / 3, text);
+                    }, 1.5f);
+                    sampled.Add(live);
+                    return;
+                }
                 var axes2 = live as Axes2D;
                 if (axes2 != null && !axes2.Plot.GetPlottables().Any())
                 {
@@ -578,6 +593,8 @@ namespace AtlasPlot.Designer.Code
             object value;
             try { value = p.GetValue(n.Live); }
             catch (Exception) { return null; }
+            // the outline of an image with no picture is the page's, not its Source
+            if (p.Name == "Source" && n.Live is AtlasPlot.Controls.Image && sampled.Contains(n.Live)) value = null;
             names.Added.Clear();
             var d = new PropertyDescription
             {
