@@ -680,13 +680,16 @@ AtlasPlot.Controls.ColumnSortingEventArgs.KeepsOthers : Boolean { get; set; }
 AtlasPlot.Controls.ColumnSortingEventArgs.new(AtlasPlot.Controls.DataGridColumn column, System.ComponentModel.ListSortDirection? direction)
 AtlasPlot.Controls.ComboBox : class AtlasPlot.Controls.DropDownButton
 AtlasPlot.Controls.ComboBox.DesiredSize : override ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.ComboBox.DisplayMemberBinding : AtlasPlot.Controls.Binding { get; set; }
 AtlasPlot.Controls.ComboBox.Items : System.Collections.Generic.List<String> { get; }
+AtlasPlot.Controls.ComboBox.ItemsSource : System.Collections.IEnumerable { get; set; }
 AtlasPlot.Controls.ComboBox.OnKey(AtlasPlot.Interactivity.Key key) : protected override AtlasPlot.Interactivity.InputResult
 AtlasPlot.Controls.ComboBox.OnOpening() : protected override Void
 AtlasPlot.Controls.ComboBox.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.ComboBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : override Void
 AtlasPlot.Controls.ComboBox.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.ComboBox.SelectedItem : String { get; set; }
+AtlasPlot.Controls.ComboBox.SelectedValue : Object { get; set; }
 AtlasPlot.Controls.ComboBox.SelectionChanged : event EventHandler
 AtlasPlot.Controls.ComboBox.TextIndent : protected virtual Single { get; }
 AtlasPlot.Controls.ComboBox.new(params String[] options)
@@ -767,6 +770,7 @@ AtlasPlot.Controls.DataGrid.OnScrolled() : protected override Void
 AtlasPlot.Controls.DataGrid.new(params AtlasPlot.Controls.DataGridColumn[] columns)
 AtlasPlot.Controls.DataGridColumn : class
 AtlasPlot.Controls.DataGridColumn.AlignRight : Boolean { get; set; }
+AtlasPlot.Controls.DataGridColumn.Binding : AtlasPlot.Controls.Binding { get; set; }
 AtlasPlot.Controls.DataGridColumn.CanUserReorder : Boolean { get; set; }
 AtlasPlot.Controls.DataGridColumn.CanUserResize : Boolean { get; set; }
 AtlasPlot.Controls.DataGridColumn.CanUserSort : Boolean { get; set; }
@@ -1093,6 +1097,7 @@ AtlasPlot.Controls.ItemsControl.ColumnResized : event EventHandler
 AtlasPlot.Controls.ItemsControl.ColumnVisibilityChanged : event EventHandler
 AtlasPlot.Controls.ItemsControl.Columns : System.Collections.Generic.List<AtlasPlot.Controls.DataGridColumn> { get; }
 AtlasPlot.Controls.ItemsControl.DefaultZIndex : protected override Int32 { get; }
+AtlasPlot.Controls.ItemsControl.DisplayMemberBinding : AtlasPlot.Controls.Binding { get; set; }
 AtlasPlot.Controls.ItemsControl.DraggedItemsFormat : static readonly String
 AtlasPlot.Controls.ItemsControl.Filter : Func<AtlasPlot.Controls.ViewItem, Boolean> { get; set; }
 AtlasPlot.Controls.ItemsControl.FilterText : String { get; set; }
@@ -1115,6 +1120,7 @@ AtlasPlot.Controls.ItemsControl.ItemRect(AtlasPlot.Controls.ViewItem item) : Sco
 AtlasPlot.Controls.ItemsControl.Items : System.Collections.Generic.List<AtlasPlot.Controls.ViewItem> { get; }
 AtlasPlot.Controls.ItemsControl.ItemsDragEffects : AtlasPlot.Interactivity.DragDropEffects { get; set; }
 AtlasPlot.Controls.ItemsControl.ItemsDropped : event EventHandler<AtlasPlot.Controls.ItemsDroppedEventArgs>
+AtlasPlot.Controls.ItemsControl.ItemsSource : System.Collections.IEnumerable { get; set; }
 AtlasPlot.Controls.ItemsControl.OnDragLeave() : protected override Void
 AtlasPlot.Controls.ItemsControl.OnDragOver(AtlasPlot.Interactivity.DragEventArgs e) : protected override Void
 AtlasPlot.Controls.ItemsControl.OnDrop(AtlasPlot.Interactivity.DragEventArgs e) : protected override Void
@@ -1123,6 +1129,7 @@ AtlasPlot.Controls.ItemsControl.OnItemActivated(AtlasPlot.Controls.ViewItem item
 AtlasPlot.Controls.ItemsControl.OnScrolled() : protected virtual Void
 AtlasPlot.Controls.ItemsControl.OpenColumnMenu(ScottPlot.Pixel at) : Void
 AtlasPlot.Controls.ItemsControl.RefreshFilter() : Void
+AtlasPlot.Controls.ItemsControl.RefreshItemsSource() : Void
 AtlasPlot.Controls.ItemsControl.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : virtual Void
 AtlasPlot.Controls.ItemsControl.ResetColumns() : Void
 AtlasPlot.Controls.ItemsControl.RestoreColumnLayout(String layout) : Boolean
@@ -1135,6 +1142,7 @@ AtlasPlot.Controls.ItemsControl.SelectAll() : Void
 AtlasPlot.Controls.ItemsControl.SelectRange(AtlasPlot.Controls.ViewItem from, AtlasPlot.Controls.ViewItem to, Boolean add = False) : Void
 AtlasPlot.Controls.ItemsControl.SelectedItem : AtlasPlot.Controls.ViewItem { get; set; }
 AtlasPlot.Controls.ItemsControl.SelectedItems : System.Collections.Generic.IEnumerable<AtlasPlot.Controls.ViewItem> { get; set; }
+AtlasPlot.Controls.ItemsControl.SelectedValue : Object { get; set; }
 AtlasPlot.Controls.ItemsControl.SelectionChanged : event EventHandler<AtlasPlot.Controls.SelectionChangedEventArgs>
 AtlasPlot.Controls.ItemsControl.SelectionMode : AtlasPlot.Controls.SelectionMode { get; set; }
 AtlasPlot.Controls.ItemsControl.SetChecked(AtlasPlot.Controls.ViewItem item, Boolean isChecked) : Void
@@ -1446,12 +1454,15 @@ AtlasPlot.Controls.RadioButton.new(String content = null)
 AtlasPlot.Controls.RadioGroup : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.RadioGroup.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.RadioGroup.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.RadioGroup.DisplayMemberBinding : AtlasPlot.Controls.Binding { get; set; }
 AtlasPlot.Controls.RadioGroup.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.RadioGroup.Items : System.Collections.Generic.List<String> { get; }
+AtlasPlot.Controls.RadioGroup.ItemsSource : System.Collections.IEnumerable { get; set; }
 AtlasPlot.Controls.RadioGroup.Orientation : AtlasPlot.Controls.Orientation { get; set; }
 AtlasPlot.Controls.RadioGroup.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.RadioGroup.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.RadioGroup.SelectedItem : String { get; }
+AtlasPlot.Controls.RadioGroup.SelectedValue : Object { get; set; }
 AtlasPlot.Controls.RadioGroup.SelectionChanged : event EventHandler
 AtlasPlot.Controls.RadioGroup.Style : AtlasPlot.Controls.RadioStyle { get; set; }
 AtlasPlot.Controls.RadioGroup.new(params String[] options)
@@ -1691,11 +1702,14 @@ AtlasPlot.Controls.ScrollViewer.new()
 AtlasPlot.Controls.SegmentedControl : class AtlasPlot.Controls.Control, AtlasPlot.IDesiredSize, AtlasPlot.IHoverable, AtlasPlot.Interactivity.IInputElement, AtlasPlot.Skia.ISkiaRenderable
 AtlasPlot.Controls.SegmentedControl.DefaultZIndex : protected override Int32 { get; }
 AtlasPlot.Controls.SegmentedControl.DesiredSize : ScottPlot.PixelSize { get; }
+AtlasPlot.Controls.SegmentedControl.DisplayMemberBinding : AtlasPlot.Controls.Binding { get; set; }
 AtlasPlot.Controls.SegmentedControl.FocusableByDefault : protected override Boolean { get; }
 AtlasPlot.Controls.SegmentedControl.Items : System.Collections.Generic.List<String> { get; }
+AtlasPlot.Controls.SegmentedControl.ItemsSource : System.Collections.IEnumerable { get; set; }
 AtlasPlot.Controls.SegmentedControl.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.SegmentedControl.SelectedIndex : Int32 { get; set; }
 AtlasPlot.Controls.SegmentedControl.SelectedItem : String { get; }
+AtlasPlot.Controls.SegmentedControl.SelectedValue : Object { get; set; }
 AtlasPlot.Controls.SegmentedControl.SelectionChanged : event EventHandler
 AtlasPlot.Controls.SegmentedControl.Style : AtlasPlot.Controls.SegmentedStyle { get; set; }
 AtlasPlot.Controls.SegmentedControl.new(params String[] options)
@@ -2312,6 +2326,7 @@ AtlasPlot.Controls.TreeExpanderKind.Chevron = 0
 AtlasPlot.Controls.TreeExpanderKind.PlusMinus = 1
 AtlasPlot.Controls.TreeView : class AtlasPlot.Controls.ItemsControl
 AtlasPlot.Controls.TreeView.Add(String text, params String[] values) : AtlasPlot.Controls.ViewItem
+AtlasPlot.Controls.TreeView.ChildrenPath : String { get; set; }
 AtlasPlot.Controls.TreeView.Expand(AtlasPlot.Controls.ViewItem item, Boolean expand = True) : Void
 AtlasPlot.Controls.TreeView.ExpandAll(Boolean expand = True) : Void
 AtlasPlot.Controls.TreeView.ExpanderKind : AtlasPlot.Controls.TreeExpanderKind { get; set; }

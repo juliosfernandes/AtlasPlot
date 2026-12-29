@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using AtlasPlot.Animations;
 using AtlasPlot.Interactivity;
@@ -125,6 +126,85 @@ namespace AtlasPlot.Controls
         /// <summary>The texts of the segments.</summary>
         public List<string> Items { get; private set; }
 
+        #region ItemsSource
+
+        private ChoiceSource choices;
+        private Binding displayMember;
+        private bool listensToAttach;
+
+        /// <summary>
+        /// The objects it offers, as Avalonia's ItemsSource: an option per object, its text from <see cref="DisplayMemberBinding"/>
+        /// (null: its ToString()). A live collection (<c>INotifyCollectionChanged</c>) and objects that say a property
+        /// changed are followed, the object chosen staying chosen; a change on another thread is shown on the thread of the
+        /// figure. The object chosen is <see cref="SelectedValue"/>. <see cref="Items"/> holds the texts made of it: options of
+        /// your own and an ItemsSource do not go together.
+        /// </summary>
+        public System.Collections.IEnumerable ItemsSource
+        {
+            get { return choices != null ? choices.Source : null; }
+            set
+            {
+                if (ReferenceEquals(value, ItemsSource)) return;
+                if (value != null && choices == null && Items.Count > 0)
+                    throw new InvalidOperationException("Items has options of its own: Items and ItemsSource do not go together (clear Items first)");
+                if (!listensToAttach)
+                {
+                    listensToAttach = true;
+                    AttachedChanged += (s, e) =>
+                    {
+                        if (choices == null) return;
+                        if (Figure != null) choices.Attach(); else choices.Detach();
+                    };
+                }
+                if (choices != null) choices.Detach();
+                Items.Clear();
+                choices = value == null ? null : new ChoiceSource(this, value, () => displayMember, () => SelectedIndex, ShowChoices);
+                if (choices != null)
+                {
+                    choices.Build();
+                    if (Figure != null) choices.Attach();
+                }
+                RaisePropertyChanged(nameof(ItemsSource));
+                Invalidate();
+            }
+        }
+
+        /// <summary>What an option shows of its object of <see cref="ItemsSource"/>, as Avalonia's DisplayMemberBinding (null: the object's ToString()).</summary>
+        public Binding DisplayMemberBinding
+        {
+            get { return displayMember; }
+            set { displayMember = value; if (choices != null) choices.Build(); RaisePropertyChanged(nameof(DisplayMemberBinding)); Invalidate(); }
+        }
+
+        /// <summary>The object of <see cref="ItemsSource"/> chosen (without one: the text chosen); setting it chooses that object. A binding to it goes both ways.</summary>
+        public object SelectedValue
+        {
+            get
+            {
+                int i = SelectedIndex;
+                if (choices == null) return SelectedItem;
+                return i >= 0 && i < choices.Objects.Count ? choices.Objects[i] : null;
+            }
+            set
+            {
+                if (choices == null) { SelectedIndex = value == null ? -1 : Items.IndexOf(value as string); return; }
+                int i = -1;
+                for (int k = 0; k < choices.Objects.Count && i < 0; k++) if (Equals(choices.Objects[k], value)) i = k;
+                SelectedIndex = i;
+            }
+        }
+
+        // the texts of the source, the object chosen still chosen
+        private void ShowChoices(List<string> texts, int index)
+        {
+            Items.Clear();
+            Items.AddRange(texts);
+            if (index >= 0) SelectedIndex = index; else if (selected >= Items.Count) SelectedIndex = Items.Count - 1;
+            Invalidate();
+        }
+
+        #endregion
+
         /// <summary>The look.</summary>
         public SegmentedStyle Style { get { return style; } set { SetProperty(ref style, value); SetByHand("Style"); } }
         private SegmentedStyle style = SegmentedStyle.Light();
@@ -224,6 +304,7 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         public void Render(SKCanvas canvas, PixelRect rect, SkiaRenderOptions options)
         {
+            if (choices != null) choices.ApplyPending();   // a change on another thread with nobody to post it to
             SegmentedStyle s = Style;
             if (Items.Count == 0) return;
             var box = new SKRect(rect.Left + 0.5f, rect.Top + 0.5f, rect.Right - 0.5f, rect.Bottom - 0.5f);

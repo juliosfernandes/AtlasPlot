@@ -143,6 +143,7 @@ namespace AtlasPlot.Controls
             if (editing != null) editing(this, args);
             if (args.Cancel) return;
             Put(item, column, args.NewText);
+            if (item.DataSource != null) item.DataSource.Write(item, column, args.NewText);   // into the object; shown as it then has it
             EventHandler<CellEditEventArgs> edited = CellEditEnded;
             if (edited != null) edited(this, args);
         }

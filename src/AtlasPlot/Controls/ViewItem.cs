@@ -19,10 +19,40 @@ namespace AtlasPlot.Controls
         }
 
         /// <summary>The text of the first column.</summary>
-        public string Text { get; set; }
+        public string Text
+        {
+            get { if (CellsStale && DataSource != null) DataSource.Fill(this); return text; }
+            set { text = value; }
+        }
+        private string text;
 
         /// <summary>The texts of the other columns, in order.</summary>
-        public string[] Values { get; set; }
+        public string[] Values
+        {
+            get { if (CellsStale && DataSource != null) DataSource.Fill(this); return values; }
+            set { values = value; }
+        }
+        private string[] values;
+
+        // made of an object of an ItemsSource: the object, the source, the node above it, whether its texts are to be read
+        // (when it is drawn) and whether its children are (when it opens)
+        internal object DataItem;
+        internal ItemsSourceView DataSource;
+        internal ViewItem ParentItem;
+        internal bool CellsStale;
+        internal bool ChildrenPending;
+
+        /// <summary>True when it has children, or may have (an object whose children are read when it opens).</summary>
+        internal bool HasChildren { get { return Items.Count > 0 || ChildrenPending; } }
+
+        internal void SetCells(string first, string[] others)
+        {
+            text = first;
+            values = others ?? new string[0];
+        }
+
+        /// <summary>Something changed in a tree made of a source (children read, rows moved): the rows are made again.</summary>
+        internal static void Changed() { System.Threading.Interlocked.Increment(ref structure); }
 
         /// <summary>Null: no check box. True or false: a check box, which a click flips.</summary>
         public bool? IsChecked { get; set; }
@@ -85,8 +115,13 @@ namespace AtlasPlot.Controls
         /// </summary>
         public virtual ViewItem Clone()
         {
+            if (CellsStale && DataSource != null) DataSource.Fill(this);
             var copy = (ViewItem)MemberwiseClone();
             copy.Values = Values == null ? null : (string[])Values.Clone();
+            copy.DataItem = null;   // a copy is the application's: no longer a row of a source
+            copy.DataSource = null;
+            copy.ParentItem = null;
+            copy.CellsStale = copy.ChildrenPending = false;
             copy.Items = Items.Select(child => child.Clone()).ToList();
             copy.IsSelected = false;
             return copy;
@@ -213,6 +248,14 @@ namespace AtlasPlot.Controls
 
         /// <summary>True when a <see cref="DataGrid"/> does not edit this column.</summary>
         public bool IsReadOnly { get; set; }
+
+        /// <summary>
+        /// What the column shows of each object of <see cref="ItemsControl.ItemsSource"/>, as Avalonia's DataGridBoundColumn:
+        /// <c>new DataGridColumn("Steps") { Binding = new Binding("Steps") }</c>, with its <c>StringFormat</c> and <c>Converter</c>.
+        /// A cell is empty where the object has no such property; an edited cell of a <see cref="DataGrid"/> is written to the
+        /// object (unless the binding goes one way or converts).
+        /// </summary>
+        public Binding Binding { get; set; }
     }
 
     /// <summary>When a scroll bar shows.</summary>

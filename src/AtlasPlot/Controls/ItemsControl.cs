@@ -176,6 +176,136 @@ namespace AtlasPlot.Controls
         public int FrozenColumnCount { get { return frozenColumns; } set { SetProperty(ref frozenColumns, Math.Max(0, value)); } }
         private int frozenColumns;
 
+        #region ItemsSource
+
+        private ItemsSourceView dataView;
+        private Binding displayMember;
+        private bool listensToAttach;
+        private int checkedCount = -1;
+
+        /// <summary>
+        /// The objects it shows, as Avalonia's ItemsSource: any collection, a row per object (a node per object in a tree, its
+        /// children at <see cref="TreeView.ChildrenPath"/>). Each column shows its <see cref="DataGridColumn.Binding"/>; with no
+        /// columns, <see cref="DisplayMemberBinding"/> or the object's ToString(). An <c>ObservableCollection</c> (any
+        /// <c>INotifyCollectionChanged</c>) inserts, removes, moves and replaces only the rows it changed, and an object that
+        /// raises <c>INotifyPropertyChanged</c> is read again when its row is drawn: the selection, the scrolling, the order and
+        /// the open branches stay. The texts of a row are read when it is first drawn, so a hundred thousand rows open at once.
+        /// A collection changed on another thread is shown as it is then on the thread of the figure (posted to its
+        /// <c>SynchronizationContext</c>, or at the next frame); the rows never change on another thread.
+        /// <see cref="ItemsControl.SelectedItem"/> stays the row: the object is <see cref="SelectedValue"/>. <see cref="Items"/>
+        /// holds the rows made of it; items of your own and an ItemsSource do not go together.
+        /// </summary>
+        public System.Collections.IEnumerable ItemsSource
+        {
+            get { return dataView != null ? dataView.Source : null; }
+            set
+            {
+                if (ReferenceEquals(value, ItemsSource)) return;
+                if (value != null && Items.Any(i => dataView == null || i.DataSource != dataView))
+                    throw new InvalidOperationException("Items has items of its own: Items and ItemsSource do not go together (clear Items first)");
+                if (!listensToAttach)
+                {
+                    listensToAttach = true;
+                    AttachedChanged += (s, e) =>
+                    {
+                        if (dataView == null) return;
+                        if (Figure != null) dataView.Attach(); else dataView.Detach();
+                    };
+                }
+                if (dataView != null) dataView.Detach();
+                var before = Items.ToList();
+                Items.Clear();
+                if (before.Any(i => i.IsSelected)) ItemsGone(before);
+                dataView = value == null ? null : new ItemsSourceView(this, value);
+                if (dataView != null)
+                {
+                    dataView.Build();
+                    if (Figure != null) dataView.Attach();
+                }
+                checkedCount = -1;
+                RaisePropertyChanged(nameof(ItemsSource));
+                Invalidate();
+            }
+        }
+
+        /// <summary>What the rows of an <see cref="ItemsSource"/> show when there are no columns (or in the first one, when its column has no binding), as Avalonia's DisplayMemberBinding. Null: the object's ToString().</summary>
+        public Binding DisplayMemberBinding
+        {
+            get { return displayMember; }
+            set { displayMember = value; RefreshItemsSource(); RaisePropertyChanged(nameof(DisplayMemberBinding)); }
+        }
+
+        /// <summary>
+        /// The object of the selected row (its first, with several): of the <see cref="ItemsSource"/>, or the
+        /// <see cref="ViewItem.Tag"/> of an item of your own. Setting it selects the row of that object (null, or one not shown:
+        /// none). A binding to it goes both ways.
+        /// </summary>
+        public object SelectedValue
+        {
+            get
+            {
+                ViewItem item = SelectedItem;
+                return item == null ? null : item.DataSource != null ? item.DataItem : item.Tag;
+            }
+            set
+            {
+                if (Equals(SelectedValue, value) && (value != null || SelectedItem == null)) return;
+                SelectedItem = value == null ? null : AllItems.FirstOrDefault(i => Equals(i.DataSource != null ? i.DataItem : i.Tag, value));
+            }
+        }
+
+        /// <summary>Reads every row of the <see cref="ItemsSource"/> again (after its objects changed without saying so, or a column's binding did).</summary>
+        public void RefreshItemsSource()
+        {
+            foreach (ViewItem item in AllItems) if (item.DataSource != null) item.CellsStale = true;
+            Invalidate();
+        }
+
+        // a new row for an object of the source
+        internal ViewItem MakeItem() { return IsTree ? (ViewItem)new TreeViewItem() : new ListBoxItem(); }
+
+        // where the children of an object are (a tree's ChildrenPath)
+        internal virtual string ChildrenPathOrNull { get { return null; } }
+
+        internal IEnumerable<ViewItem> AllItemsMade() { return AllItems.Where(i => i.DataSource != null).ToList(); }
+
+        // rows taken out by the source: no longer selected, nor the anchor of a range
+        internal void ItemsGone(List<ViewItem> gone)
+        {
+            var all = new HashSet<ViewItem>(gone.SelectMany(g => new[] { g }.Concat(Descendants(g))));
+            if (anchor != null && all.Contains(anchor)) anchor = null;
+            if (all.Any(i => i.IsSelected)) ChangeSelection(() => { foreach (ViewItem i in all) if (i.IsSelected) Mark(i, false); });
+            rowsStale = selectionStale = widestStale = true;
+        }
+
+        private static IEnumerable<ViewItem> Descendants(ViewItem item)
+        {
+            foreach (ViewItem child in item.Items)
+            {
+                yield return child;
+                foreach (ViewItem d in Descendants(child)) yield return d;
+            }
+        }
+
+        // for tests: the rows as shown, in their order
+        internal List<ViewItem> ShownItemsForTests() { EnsureRows(); return Enumerable.Range(0, RowCount).Select(i => RowOf(i).Item).ToList(); }
+
+        // for tests: what the rows would do before the next frame
+        internal void ItemsSourceApplyPendingForTests() { SyncSource(); }
+
+        // the rows are those of the source: a change from another thread first; items of the application are refused
+        private void SyncSource()
+        {
+            if (dataView == null) return;
+            dataView.ApplyPending();
+            if (checkedCount == Items.Count) return;
+            if (Items.Any(i => i.DataSource != dataView))
+                throw new InvalidOperationException("Items has items of its own while ItemsSource is set: Items and ItemsSource do not go together");
+            checkedCount = Items.Count;
+        }
+
+        #endregion
+
         /// <summary>Every item, children included (depth first).</summary>
         public IEnumerable<ViewItem> AllItems
         {
@@ -719,7 +849,8 @@ namespace AtlasPlot.Controls
             int[] keys = SortKeys;
             if (keys.Length == 0) return items;
             bool[] down = keys.Select(k => Columns[k].SortDirection == System.ComponentModel.ListSortDirection.Descending).ToArray();
-            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => new CellKey(ValueOf(item, k))).ToArray() }).ToList();
+            // the objects of a source by the values of their properties, the others by their texts
+            var keyed = items.Select((item, i) => new { item, i, key = keys.Select(k => item.DataSource != null ? CellKey.Of(item.DataSource.RawValue(item, k)) : new CellKey(ValueOf(item, k))).ToArray() }).ToList();
             keyed.Sort((p, q) =>
             {
                 for (int k = 0; k < keys.Length; k++)
@@ -882,6 +1013,7 @@ namespace AtlasPlot.Controls
         // the rows of a tree are made again only when something changed
         private void EnsureRows()
         {
+            SyncSource();
             int structure = ViewItem.Structure, content = ContentVersion;
             string sort = string.Join(",", SortKeys.Select(k => k + ":" + Columns[k].SortDirection)) + "|" + FilterVersion;
             if (UsesRows && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content || builtSort != sort))
@@ -911,6 +1043,7 @@ namespace AtlasPlot.Controls
             rows.Add(new Row { Item = item, Depth = depth, Parent = parent, IsLast = isLast });
             if (!IsTree) return;
             bool matched = inMatch || Filter == null || Filter(item);
+            if (item.IsExpanded && item.ChildrenPending && item.DataSource != null) item.DataSource.LoadChildren(item);   // read as it opens
             if (!item.IsExpanded && matched) return;
             List<ViewItem> children = Sorted(matched ? item.Items : item.Items.Where(Shows).ToList()).ToList();
             for (int i = 0; i < children.Count; i++) AddRows(children[i], depth + 1, row, i == children.Count - 1, matched);
@@ -924,6 +1057,8 @@ namespace AtlasPlot.Controls
             if (Filter == null) return true;
             bool known;
             if (shows != null && shows.TryGetValue(item, out known)) return known;
+            // a node of a source not read yet: read, to find what is under it (a cycle stops where it comes back)
+            if (IsTree && item.ChildrenPending && item.DataSource != null) item.DataSource.LoadChildren(item);
             bool result = Filter(item) || (IsTree && item.Items.Any(Shows));
             if (shows != null) shows[item] = result;
             return result;
@@ -1604,7 +1739,7 @@ namespace AtlasPlot.Controls
             ColumnLayout columns = Arrange(view);
             Parts(FirstCell(columns, RowRect(view.Content, i)), i, out expander, out check, out textLeft);
             bool inFirst = ColumnAt(pixel.X) == 0;   // the parts may reach under the next column, or out of sight
-            if (inFirst && IsTree && item.Items.Count > 0 && expander.Contains(pixel.X, pixel.Y))
+            if (inFirst && IsTree && item.HasChildren && expander.Contains(pixel.X, pixel.Y))
             {
                 Toggle(item);
                 return;
@@ -1646,7 +1781,7 @@ namespace AtlasPlot.Controls
         {
             EventHandler<ViewItemEventArgs> handler = ItemActivated;
             if (handler != null) handler(this, new ViewItemEventArgs(item));
-            else if (IsTree && item.Items.Count > 0) Toggle(item);   // a double click opens a node, unless the application says otherwise
+            else if (IsTree && item.HasChildren) Toggle(item);   // a double click opens a node, unless the application says otherwise
         }
 
         private void ClearSelection(ViewItem except)
@@ -1690,10 +1825,10 @@ namespace AtlasPlot.Controls
                 if (next < RowCount) ScrollToRow(next);
                 return InputResult.Done;
             }
-            if (IsTree && key.Equals(Key.Right) && item.Items.Count > 0 && !item.IsExpanded) { Toggle(item); return InputResult.Done; }
+            if (IsTree && key.Equals(Key.Right) && item.HasChildren && !item.IsExpanded) { Toggle(item); return InputResult.Done; }
             if (IsTree && key.Equals(Key.Left))
             {
-                if (item.IsExpanded && item.Items.Count > 0) Toggle(item);
+                if (item.IsExpanded && item.HasChildren) Toggle(item);
                 else
                 {
                     // to the parent
@@ -1928,7 +2063,7 @@ namespace AtlasPlot.Controls
             float top = row.Top - 1, bottom = row.Bottom + 1, middle = (float)Math.Floor(row.MidY) + 0.5f;
             float x = ExpanderX(row, node.Depth);
             // the lines stop at the expander
-            float gap = node.Item.Items.Count == 0 ? 0 : Expander == TreeExpanderKind.PlusMinus ? 4.5f : 7;
+            float gap = !node.Item.HasChildren ? 0 : Expander == TreeExpanderKind.PlusMinus ? 4.5f : 7;
             using (var line = new SKPaint { Color = ControlPainter.Sk(Style.TreeLineColor), StrokeWidth = 1 })
             {
                 if (i > 0) canvas.DrawLine(x, top, x, gap > 0 ? middle - gap : middle + 0.5f, line);
@@ -1989,7 +2124,7 @@ namespace AtlasPlot.Controls
             canvas.Save();
             canvas.ClipRect(row);
             if (IsTree && DrawsTreeLines && s.TreeLineColor.A > 0) DrawTreeLines(canvas, row, i);
-            if (IsTree && item.Items.Count > 0 && Expander == TreeExpanderKind.PlusMinus)
+            if (IsTree && item.HasChildren && Expander == TreeExpanderKind.PlusMinus)
                 using (SKPaint line = ControlPainter.Stroke(s.ExpanderColor, 1))
                 {
                     // on the pixels' centers, so the thin lines are sharp
@@ -1999,7 +2134,7 @@ namespace AtlasPlot.Controls
                     canvas.DrawLine(cx - 2.5f, cy, cx + 2.5f, cy, line);
                     if (!item.IsExpanded) canvas.DrawLine(cx, cy - 2.5f, cx, cy + 2.5f, line);
                 }
-            else if (IsTree && item.Items.Count > 0)
+            else if (IsTree && item.HasChildren)
                 using (SKPaint arrow = ControlPainter.Stroke(s.ExpanderColor, 1.6f))
                 using (var path = new SKPath())
                 {
@@ -2098,6 +2233,28 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected override bool IsTree { get { return true; } }
 
+        /// <summary>
+        /// Where the children of each object of <see cref="ItemsControl.ItemsSource"/> are: the name (or dotted path) of a
+        /// property that holds a collection, such as "Children". They are read when their node opens; an object that is
+        /// above itself shows no children there, so a cycle in the data does not go on for ever. The columns are the same at
+        /// every level, a cell empty where a class has no such property.
+        /// </summary>
+        public string ChildrenPath
+        {
+            get { return childrenPath; }
+            set
+            {
+                if (childrenPath == value) return;
+                childrenPath = value;
+                System.Collections.IEnumerable source = ItemsSource;
+                if (source != null) { ItemsSource = null; ItemsSource = source; }   // the nodes made again
+                RaisePropertyChanged(nameof(ChildrenPath));
+            }
+        }
+        private string childrenPath;
+
+        internal override string ChildrenPathOrNull { get { return childrenPath; } }
+
         /// <summary>What opens and closes a node: an arrow (default), or a box with + and −.</summary>
         public TreeExpanderKind ExpanderKind { get { return expanderKind; } set { SetProperty(ref expanderKind, value); } }
         private TreeExpanderKind expanderKind = TreeExpanderKind.Chevron;
@@ -2134,7 +2291,7 @@ namespace AtlasPlot.Controls
         /// <summary>Expands every node (or collapses them).</summary>
         public void ExpandAll(bool expand = true)
         {
-            foreach (ViewItem item in AllItems) if (item.Items.Count > 0) item.IsExpanded = expand;
+            foreach (ViewItem item in AllItems) if (item.HasChildren) item.IsExpanded = expand;
             Redraw();
         }
 

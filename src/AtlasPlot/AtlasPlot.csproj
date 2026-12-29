@@ -135,6 +135,7 @@
     <Compile Include="Controls\InspectedMembers.cs" />
     <Compile Include="Controls\ItemsControl.cs" />
     <Compile Include="Controls\ItemsControlDragDrop.cs" />
+    <Compile Include="Controls\ItemsSource.cs" />
     <Compile Include="Controls\Knob.cs" />
     <Compile Include="Controls\LayoutTypes.cs" />
     <Compile Include="Controls\LegendView.cs" />
