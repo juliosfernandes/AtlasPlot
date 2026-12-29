@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.OpenGL/AtlasPlot.OpenGL.Standard.csproj (in 208 ms).
+  Restored /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.Native/AtlasPlot.Native.Standard.csproj (in 471 ms).
+  Restored /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.Avalonia/AtlasPlot.Avalonia.csproj (in 2.98 sec).
+  Restored /home/runner/work/AtlasPlot/AtlasPlot/src/tests/AtlasPlot.Tests/AtlasPlot.Tests.csproj (in 2.99 sec).
+  1 of 5 projects are up-to-date for restore.
+  AtlasPlot.Standard -> /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot/bin.std/Debug/AtlasPlot.dll
+  AtlasPlot.OpenGL.Standard -> /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.OpenGL/bin.std/Debug/AtlasPlot.OpenGL.dll
+  AtlasPlot.Native.Standard -> /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.Native/bin.std/Debug/AtlasPlot.Native.dll
+  AtlasPlot.Avalonia -> /home/runner/work/AtlasPlot/AtlasPlot/src/AtlasPlot.Avalonia/bin/Debug/netstandard2.0/AtlasPlot.Avalonia.dll
+  AtlasPlot.Tests -> /home/runner/work/AtlasPlot/AtlasPlot/src/tests/AtlasPlot.Tests/bin/Debug/net8.0/AtlasPlot.Tests.dll
+Test run for /home/runner/work/AtlasPlot/AtlasPlot/src/tests/AtlasPlot.Tests/bin/Debug/net8.0/AtlasPlot.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   215, Skipped:     0, Total:   215, Duration: 2 s - AtlasPlot.Tests.dll (net8.0)
