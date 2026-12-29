@@ -1689,10 +1689,19 @@ show.Click += (s, e) => pin.RevealPassword = !pin.RevealPassword;
 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
 row.Add(pin);
 row.Add(show);
+var signIn = new Button("Sign in") { IsEnabled = false };
+var status = new TextBlock("");
+signIn.Click += (s, e) => status.Text = "Signed in as " + user.Text;   // the program reads Text: never shown
+EventHandler filled = (s, e) => signIn.IsEnabled = user.Text.Length > 0 && password.Text.Length > 0 && pin.Text.Length == 4;
+user.TextChanged += filled;
+password.TextChanged += filled;
+pin.TextChanged += filled;
 var form = new StackPanel { Spacing = 8, Margin = new Thickness(16), Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
 form.Add(user);
 form.Add(password);
 form.Add(row);
+form.Add(signIn);
+form.Add(status);
 figure.Content = form;
 
 var input = figure.Input;

@@ -312,9 +312,16 @@ namespace AtlasPlot.Cookbook.Pages
         [Recipe("Controls that wrap (WrapPanel)", "WrapPanel puts its children one after another and goes on to a new line where the room ends, as Avalonia's: here tags and tiles in a card that is narrower than the figure. ItemSpacing is the space between two children of a line and LineSpacing between lines; ItemWidth and ItemHeight give every child the same room (the tiles), and Orientation.Vertical makes columns instead of lines. Its height is that of the lines it makes in the width it gets, so a panel below it (the plot) starts right after them.")]
         public static void Wrapping(Figure figure)
         {
+            var axes = new Axes2D { Height = 160 };
+            axes.Plot.Add.Signal(SampleData.Sin(200));
             string[] names = { "sine", "square", "triangle", "sawtooth", "noise", "chirp", "pulse", "envelope", "filter", "FFT", "spectrum", "phase" };
             var tags = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-            foreach (string name in names) tags.Children.Add(new Button(name) { Style = ControlStyle.Outline() });
+            foreach (string name in names)
+            {
+                var tag = new Button(name) { Style = ControlStyle.Outline() };
+                tag.Click += (sender, e) => axes.Plot.Title(name);   // a tag chosen names the plot
+                tags.Children.Add(tag);
+            }
             var tiles = new WrapPanel { ItemWidth = 96, ItemHeight = 56, ItemSpacing = 8, LineSpacing = 8 };
             var colors = new[] { new Color(37, 99, 235), new Color(22, 163, 74), new Color(234, 88, 12), new Color(147, 51, 234), new Color(225, 29, 72) };
             for (int i = 0; i < 5; i++)
@@ -324,8 +331,6 @@ namespace AtlasPlot.Cookbook.Pages
             stack.Children.Add(tags);
             stack.Children.Add(new TextBlock("Channels") { FontWeight = FontWeight.Bold });
             stack.Children.Add(tiles);
-            var axes = new Axes2D { Height = 160 };
-            axes.Plot.Add.Signal(SampleData.Sin(200));
             stack.Children.Add(axes);
             figure.Content = stack;
         }

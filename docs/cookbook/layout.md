@@ -434,9 +434,16 @@ WrapPanel puts its children one after another and goes on to a new line where th
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/layout-wrapping.png) · source: [`Layout.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Layout.cs) → `Layout.Wrapping`</sub>
 
 ```cs
+var axes = new Axes2D { Height = 160 };
+axes.Plot.Add.Signal(SampleData.Sin(200));
 string[] names = { "sine", "square", "triangle", "sawtooth", "noise", "chirp", "pulse", "envelope", "filter", "FFT", "spectrum", "phase" };
 var tags = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-foreach (string name in names) tags.Children.Add(new Button(name) { Style = ControlStyle.Outline() });
+foreach (string name in names)
+{
+    var tag = new Button(name) { Style = ControlStyle.Outline() };
+    tag.Click += (sender, e) => axes.Plot.Title(name);   // a tag chosen names the plot
+    tags.Children.Add(tag);
+}
 var tiles = new WrapPanel { ItemWidth = 96, ItemHeight = 56, ItemSpacing = 8, LineSpacing = 8 };
 var colors = new[] { new Color(37, 99, 235), new Color(22, 163, 74), new Color(234, 88, 12), new Color(147, 51, 234), new Color(225, 29, 72) };
 for (int i = 0; i < 5; i++)
@@ -446,8 +453,6 @@ stack.Children.Add(new TextBlock("Tags") { FontWeight = FontWeight.Bold });
 stack.Children.Add(tags);
 stack.Children.Add(new TextBlock("Channels") { FontWeight = FontWeight.Bold });
 stack.Children.Add(tiles);
-var axes = new Axes2D { Height = 160 };
-axes.Plot.Add.Signal(SampleData.Sin(200));
 stack.Children.Add(axes);
 figure.Content = stack;
 ```
