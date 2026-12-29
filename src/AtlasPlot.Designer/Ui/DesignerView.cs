@@ -218,6 +218,22 @@ namespace AtlasPlot.Designer.Ui
         // the box of the name of the control selected, above the inspector (for the self-test)
         internal TextBox NameBox { get { return nameBox; } }
 
+        // true when the name of the control, the bar of the inspector (its buttons) and the description under it are on screen:
+        // every panel they are in shown, and each laid out with a height (for the self-test)
+        internal bool InspectorInSight
+        {
+            get
+            {
+                foreach (FigureElement e in new FigureElement[] { nameBox, inspector.ToolButtons[2], inspector.ToolButtons[3], helpText, inspector })
+                {
+                    if (e.LastRect.Height <= 0) return false;
+                    for (FigureElement x = e; x != null; x = x.Parent) if (!x.IsVisible) return false;
+                }
+                for (FigureElement x = inspector; x != null; x = x.Parent) if (!x.IsVisible) return false;
+                return true;
+            }
+        }
+
         /// <summary>Shows only the controls of the toolbox whose name has <paramref name="text"/>.</summary>
         public void FilterToolbox(string text) { toolboxFilter.Text = text ?? ""; FillToolbox(); }
 
@@ -245,7 +261,6 @@ namespace AtlasPlot.Designer.Ui
             // under the properties: what the one under the mouse, or edited, is
             // the description under the table, as Visual Studio's: the name in bold, then what it is
             inspector.HelpChanged += (s, e) => { propertyHelp.Text = inspector.HelpTitle ?? ""; helpText.Text = inspector.HelpText ?? ""; propertyHelp.ToolTip = inspector.Help; };
-            inspector.ShowsEventsChanged += (s, e) => tabs.SelectedIndex = inspector.ShowsEvents ? 1 : 0;
             inspector.EventCommit = (ev, handler) => { DesignNode n = session.Selected; if (n != null && !updating) Run(() => session.SetHandler(n, ev, handler)); };
             inspector.EventGoTo = ev => GoToEvent(session.Selected, ev);
             inspector.Names = () => gridNames = session.Doc.Resolver();
@@ -338,12 +353,6 @@ namespace AtlasPlot.Designer.Ui
         }
 
         private void outline_ItemsDropped(object sender, ItemsDroppedEventArgs e) { OnOutlineDrop(sender, e); }
-
-        private void tabs_SelectionChanged(object sender, EventArgs e)
-        {
-            propertiesPage.IsVisible = tabs.SelectedIndex == 0;
-            eventsPage.IsVisible = tabs.SelectedIndex == 1;
-        }
 
         private void nameBox_Submitted(object sender, EventArgs e) { RenameSelected(); }
 
@@ -2353,9 +2362,6 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Shows the properties (false) or the events (true) of the selected control, in the same table.</summary>
         public void ShowPage(bool events)
         {
-            tabs.SelectedIndex = events ? 1 : 0;
-            propertiesPage.IsVisible = true;
-            eventsPage.IsVisible = false;
             inspector.ShowsEvents = events;
         }
 
@@ -2424,7 +2430,6 @@ namespace AtlasPlot.Designer.Ui
         {
             inspector.Show(null);
             inspector.ShowEvents(null, null);
-            eventRows.Children.Clear();
             attached.Children.Clear();
         }
 
@@ -2756,36 +2761,6 @@ namespace AtlasPlot.Designer.Ui
             // the events in the table of the inspector, with the handlers the file gives them
             inspector.ShowEvents(n != null && session.Selected == n ? session.Last.Events : new EventDescription[0],
                 n == null ? null : n.Events.GroupBy(x => x.Name).ToDictionary(g => g.Key, g => g.First().Handler));
-            eventRows.Children.Clear();
-            var lines = new RowDefinitions();
-            if (n != null && session.Selected == n)
-                foreach (EventDescription e in session.Last.Events)
-                {
-                    string ev = e.Name;
-                    int row = lines.Count;
-                    lines.Add(new RowDefinition(GridLength.Auto));
-                    var name = new TextBlock(e.Name) { VerticalAlignment = VerticalAlignment.Center };
-                    DesignEvent had = n.Events.FirstOrDefault(x => x.Name == e.Name);
-                    var box = new TextBox { Text = had != null ? had.Handler : "", PlaceholderText = "" };
-                    var add = new Button("+") { ToolTip = "A handler " + DesignSession.HandlerName(n, ev) + " in " + (session.Behind != null ? Path.GetFileName(session.Behind.Path) : "the code-behind") };
-                    EventHandler commit = (s, a) =>
-                    {
-                        string handler = box.Text.Trim();
-                        string current = had != null ? had.Handler : "";
-                        if (updating || handler == current) return;
-                        Run(() => session.SetHandler(n, ev, handler));
-                    };
-                    box.Submitted += commit;
-                    box.LostFocus += commit;
-                    add.Click += (s, a) => Run(() => session.SetHandler(n, ev, had != null ? had.Handler : DesignSession.HandlerName(n, ev)));
-                    Grid.SetRow(name, row);
-                    Grid.SetRow(box, row);
-                    Grid.SetColumn(box, 1);
-                    Grid.SetRow(add, row);
-                    Grid.SetColumn(add, 2);
-                    eventRows.Children.AddRange(new FigureElement[] { name, box, add });
-                }
-            eventRows.RowDefinitions = lines;
         }
 
         #endregion

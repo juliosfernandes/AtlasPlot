@@ -489,7 +489,11 @@ namespace AtlasPlot.Designer.SelfTest
         // clicked, the text typed, Enter
         private static bool Property(string name, string value)
         {
-            if (view.Inspector.ShowsEvents) { Count(); view.ShowPage(false); }
+            if (view.Inspector.ShowsEvents)
+            {
+                Click(Center(view.Inspector.PropertiesButton.LastRect));   // the wrench
+                if (view.Inspector.ShowsEvents) { Problem("a click on the wrench did not bring the properties back"); Count(); view.ShowPage(false); }
+            }
             Click(Center(Field<TextBox>(view.Inspector, "search").LastRect));
             Press(AtlasPlot.Interactivity.Key.Character('A'), KeyModifiers.Control);
             Type(name);
@@ -827,6 +831,25 @@ namespace AtlasPlot.Designer.SelfTest
                     if (click != null) click.Invoke();
                 }
                 Note("the code-behind has a handler: " + (Node(b.Field) != null && Node(b.Field).Events.Any(e => e.Name == "Click")));
+            });
+
+            Step("the events in the inspector: a click on its lightning, the handler of Click seen, a click on the wrench", () =>
+            {
+                DesignNode b = Last("Button");
+                if (b == null) return;
+                SelectInOutline(b);
+                Layout();
+                Click(Center(view.Inspector.EventsButton.LastRect));
+                Layout();
+                if (!view.Inspector.ShowsEvents) { Problem("a click on the lightning did not show the events"); return; }
+                if (!view.InspectorInSight) Problem("a click on the lightning hid the name of the control or the bar of the inspector");
+                PixelRect click = view.Inspector.EventRowRect("Click");
+                if (click.Height <= 0) Problem("the events shown have no row Click in sight");
+                else Note("the row Click: " + (Node(b.Field).Events.FirstOrDefault(e => e.Name == "Click") != null ? Node(b.Field).Events.First(e => e.Name == "Click").Handler : "no handler"));
+                Click(Center(view.Inspector.PropertiesButton.LastRect));
+                Layout();
+                if (view.Inspector.ShowsEvents || !view.InspectorInSight) Problem("a click on the wrench did not bring the properties back in sight");
+                else Note("the properties again, the name " + view.NameBox.Text);
             });
 
             Step("the palette: Ctrl+Shift+P, \"layout lines\", Enter", () =>
