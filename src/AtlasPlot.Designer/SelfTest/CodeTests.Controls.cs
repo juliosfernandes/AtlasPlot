@@ -416,7 +416,13 @@ namespace Demo
                 Check(example == null || AtlasPlot.Controls.TextBox.PatternError(regex, example, null) == null, "the pattern ready " + preset[0] + " matches its example " + example);
             }
             foreach (string[] preset in PropertyGrid.AllowedPresets)
-                Check(AtlasPlot.Controls.TextBox.AllowedTest(preset[1])('0') == preset[1].Contains("0-9"), "the set ready " + preset[0] + " reads as written");
+            {
+                Func<char, bool> test = AtlasPlot.Controls.TextBox.AllowedTest(preset[1]);
+                // each character written in the set (other than a range's dash) is let in
+                bool all = preset[1].Where((c, i) => !(c == '-' && i > 0 && i < preset[1].Length - 1)).All(test);
+                Check(all && test('0') == preset[1].Contains("0-9"), "the set ready " + preset[0] + " reads as written: " + preset[1]);
+            }
+            Check(AtlasPlot.Controls.TextBox.AllowedTest("0-9() +-")('-') && AtlasPlot.Controls.TextBox.AllowedTest("0-9() +-")(' '), "the phone's dash and space can be typed");
             string file = ProjectFiles(folder);
             var s = new DesignSession();
             s.Open(file);

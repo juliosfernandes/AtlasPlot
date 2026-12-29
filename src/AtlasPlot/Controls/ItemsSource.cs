@@ -352,8 +352,8 @@ namespace AtlasPlot.Controls
             // each column's text as its type writes it (a number with its unit, a date, the option chosen, a check box's state)
             string text = columns.Count > 0 && columns[0].Binding != null ? columns[0].CellText(o) : PathReader.Text(owner.DisplayMemberBinding, o) ?? "";
             item.SetCells(text, columns.Skip(1).Select(c => c.Binding == null ? "" : c.CellText(o) ?? "").ToArray());
+            item.CellsStale = false;   // read: what the errors below look at reads it no more
             if (o is INotifyDataErrorInfo || item.SourceErrors != null) ReadSourceErrors(item);
-            item.CellsStale = false;
             if (Claim()) { Watch(item); WatchEmptyChildren(item); return; }
             // drawn on a thread that only draws (a render thread, an export): its object listened to on the thread that shows it
             Figure f = figure;
@@ -495,9 +495,10 @@ namespace AtlasPlot.Controls
                 if (found == null) found = new Dictionary<int, string>();
                 found[c] = message;
             }
-            bool had = item.HasCellErrors;
+            Dictionary<int, string> before = item.SourceErrors;
+            bool same = (before == null || before.Count == 0) ? found == null : found != null && before.Count == found.Count && before.All(kv => { string v; return found.TryGetValue(kv.Key, out v) && v == kv.Value; });
             item.SourceErrors = found;
-            if (had != item.HasCellErrors || found != null) owner.CellErrorsChanged();
+            if (!same) owner.CellErrorsChanged(item);   // told only when they changed
         }
 
         /// <summary>The children of a node, read from its object when it opens (or when a filter looks into it).</summary>

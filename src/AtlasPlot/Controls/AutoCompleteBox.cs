@@ -78,7 +78,7 @@ namespace AtlasPlot.Controls
         protected override float TextIndentLeft { get { return 20; } }
 
         /// <inheritdoc/>
-        protected override float TextIndentRight { get { return string.IsNullOrEmpty(Text) ? 0 : 18; } }
+        protected override float TextIndentRight { get { return (string.IsNullOrEmpty(Text) ? 0 : 18) + base.TextIndentRight; } }
 
         private void Update()
         {

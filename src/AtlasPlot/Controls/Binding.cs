@@ -255,6 +255,20 @@ namespace AtlasPlot.Controls
         private Timer delay;
         private readonly Control control;   // the control whose errors its errors are (null: the target is no control)
         private INotifyDataErrorInfo errorSource;   // the owner of the property, when it tells its errors itself
+        private readonly ErrorsRelay errorsRelay;     // heard through it: a source that lives long does not keep the window
+
+        // passes the errors of a source on to a binding that may be gone (then lets go of the source at its next event)
+        private sealed class ErrorsRelay
+        {
+            private readonly WeakReference<BindingExpression> to;
+            public ErrorsRelay(BindingExpression b) { to = new WeakReference<BindingExpression>(b); }
+            public void On(object sender, DataErrorsChangedEventArgs e)
+            {
+                BindingExpression b;
+                if (to.TryGetTarget(out b)) b.OnSourceErrorsChanged(sender, e);
+                else { var source = sender as INotifyDataErrorInfo; if (source != null) source.ErrorsChanged -= On; }
+            }
+        }
         private readonly object refusedSlot = new object();   // a text that did not convert, a setter that threw
         private readonly object rulesSlot = new object();     // the data annotations, or the INotifyDataErrorInfo, of the property
 
@@ -280,6 +294,7 @@ namespace AtlasPlot.Controls
             }
             control = target as Control;
             if (control != null) control.Bindings.Add(this);
+            errorsRelay = new ErrorsRelay(this);
             Rebind();
             if (mode == BindingMode.OneWayToSource) UpdateSource();
         }
@@ -301,6 +316,8 @@ namespace AtlasPlot.Controls
             if (path != null) path.Dispose();
             path = new PathObserver(root, binding.Path, OnSourceChanged, target != null, !removed);
             if (mode != BindingMode.OneWayToSource) UpdateTarget();
+            // the rules of the new source counted at once (an empty field shows them once it is touched)
+            if (mode == BindingMode.TwoWay || mode == BindingMode.OneWayToSource) CheckRules();
         }
 
         private object FindRoot()
@@ -328,7 +345,7 @@ namespace AtlasPlot.Controls
             if (disposed) return;
             removed = target.Figure == null;
             if (path != null) path.Listen(!removed);
-            if (removed && errorSource != null) { errorSource.ErrorsChanged -= OnSourceErrorsChanged; errorSource = null; }   // listened to again when back
+            if (removed && errorSource != null) { errorSource.ErrorsChanged -= errorsRelay.On; errorSource = null; }   // listened to again when back
             if (!removed) Rebind();
         }
 
@@ -493,13 +510,13 @@ namespace AtlasPlot.Controls
             if (path == null) return;
             var now = path.Owner as INotifyDataErrorInfo;
             if (ReferenceEquals(now, errorSource)) return;
-            if (errorSource != null) errorSource.ErrorsChanged -= OnSourceErrorsChanged;
+            if (errorSource != null) errorSource.ErrorsChanged -= errorsRelay.On;
             errorSource = now;
-            if (errorSource != null && !removed) errorSource.ErrorsChanged += OnSourceErrorsChanged;
-            if (control != null && control.ValidationOrNull != null) ReadSourceErrors();
+            if (errorSource != null && !removed) errorSource.ErrorsChanged += errorsRelay.On;
+            if (control != null) ReadSourceErrors();
         }
 
-        private void OnSourceErrorsChanged(object sender, DataErrorsChangedEventArgs e)
+        internal void OnSourceErrorsChanged(object sender, DataErrorsChangedEventArgs e)
         {
             if (disposed || control == null) return;
             PropertyInfo property = path == null ? null : path.Property;
@@ -539,7 +556,7 @@ namespace AtlasPlot.Controls
                 control.Bindings.Remove(this);
                 if (control.ValidationOrNull != null) { control.ValidationOrNull.Set(refusedSlot, null); control.ValidationOrNull.Set(rulesSlot, null); }
             }
-            if (errorSource != null) { errorSource.ErrorsChanged -= OnSourceErrorsChanged; errorSource = null; }
+            if (errorSource != null) { errorSource.ErrorsChanged -= errorsRelay.On; errorSource = null; }
             if (path != null) path.Dispose();
             if (stopTarget != null) stopTarget();
             if (delay != null) delay.Dispose();
@@ -623,7 +640,6 @@ namespace AtlasPlot.Controls
             changed();
         }
 
-        /// <summary>The type of the last property (or of the root, for an empty path); null when the path cannot be followed.</summary>
         /// <summary>The object that owns the last property of the path (the one written), or null.</summary>
         public object Owner
         {
@@ -638,6 +654,7 @@ namespace AtlasPlot.Controls
         /// <summary>The last property of the path, or null.</summary>
         public PropertyInfo Property { get { return names.Length == 0 ? null : properties[names.Length - 1]; } }
 
+        /// <summary>The type of the last property (or of the root, for an empty path); null when the path cannot be followed.</summary>
         public Type ValueType
         {
             get

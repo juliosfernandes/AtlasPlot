@@ -216,6 +216,7 @@ namespace AtlasPlot.Controls
                 var before = Items.ToList();
                 Items.Clear();
                 if (before.Any(i => i.IsSelected)) ItemsGone(before);
+                if (errorRows.Count > 0) { errorRows.Clear(); CellErrorsChanged(); }   // the rows of the old source, and their errors, are gone
                 dataView = value == null ? null : new ItemsSourceView(this, value);
                 if (dataView != null)
                 {
@@ -313,6 +314,7 @@ namespace AtlasPlot.Controls
             if (anchor != null && all.Contains(anchor)) anchor = null;
             if (all.Any(i => i.IsSelected)) ChangeSelection(() => { foreach (ViewItem i in all) if (i.IsSelected) Mark(i, false); });
             rowsStale = selectionStale = widestStale = true;
+            if (errorRows.Count > 0 && errorRows.RemoveWhere(all.Contains) > 0) CellErrorsChanged();   // their errors went with them
         }
 
         private static IEnumerable<ViewItem> Descendants(ViewItem item)
@@ -1068,6 +1070,13 @@ namespace AtlasPlot.Controls
         {
             SyncSource();
             int structure = ViewItem.Structure, content = ContentVersion;
+            // rows of your own taken out of Items: their errors went with them
+            if (errorRows.Count > 0 && structure != errorsStructure)
+            {
+                errorsStructure = structure;
+                var still = new HashSet<ViewItem>(AllItems);
+                if (errorRows.RemoveWhere(i => !still.Contains(i)) > 0) CellErrorsChanged();
+            }
             string sort = string.Join(",", SortKeys.Select(k => k + ":" + Columns[k].SortDirection)) + "|" + FilterVersion;
             if (UsesRows && (rowsStale || builtCount != Items.Count || builtStructure != structure || builtContent != content || builtSort != sort))
             {
@@ -2034,7 +2043,9 @@ namespace AtlasPlot.Controls
 
         #region Errors of cells
 
-        private int cellErrorRows;   // rows with an error now (shown or not drawn)
+        private readonly HashSet<ViewItem> errorRows = new HashSet<ViewItem>();   // the rows with an error now (drawn or not)
+        private int errorsStructure = -1;
+        private int cellErrorRows { get { return errorRows.Count; } }
 
         /// <summary>The error of an edit of a cell (null: none), shown with a border, an icon and a tip.</summary>
         internal void SetEditError(ViewItem item, int column, string message)
@@ -2050,7 +2061,7 @@ namespace AtlasPlot.Controls
                 if (item.EditErrors.TryGetValue(column, out had) && had == message) return;
                 item.EditErrors[column] = message;
             }
-            CellErrorsChanged();
+            CellErrorsChanged(item);
         }
 
         // a value of the object changed: the errors of edits of that property (all of them, for a change of any) are no longer true
@@ -2059,16 +2070,30 @@ namespace AtlasPlot.Controls
             if (item.EditErrors == null || item.EditErrors.Count == 0) return;
             List<int> gone = item.EditErrors.Keys.Where(c => string.IsNullOrEmpty(property) || (c < Columns.Count && Columns[c].Binding != null && Columns[c].Binding.Path == property)).ToList();
             foreach (int c in gone) item.EditErrors.Remove(c);
-            if (gone.Count > 0) CellErrorsChanged();
+            if (gone.Count > 0) CellErrorsChanged(item);
         }
 
-        // the errors of cells changed: counted, drawn, and the figure and the containers told
+        // the errors of a row changed: counted, drawn, and the figure and the containers told (on the thread that shows the
+        // figure: an object read on a render thread tells it there)
+        internal void CellErrorsChanged(ViewItem item)
+        {
+            Figure figure = Figure;
+            if (figure != null && !figure.OnShowingThread) { figure.PostToShowingThread(() => CellErrorsChanged(item)); return; }
+            bool had = errorRows.Contains(item), has = item.HasCellErrors;
+            if (has) errorRows.Add(item); else errorRows.Remove(item);
+            if (had == has && !has) return;
+            CellErrorsChanged();
+        }
+
         internal void CellErrorsChanged()
         {
-            cellErrorRows = AllItemsMade().Count(i => i.HasCellErrors);
+            Figure figure = Figure;
+            if (figure != null && !figure.OnShowingThread) { figure.PostToShowingThread(CellErrorsChanged); return; }
             OnErrorsChanged();
             Redraw();
         }
+
+        internal override bool HasShownErrors { get { return base.HasShownErrors || errorRows.Count > 0; } }
 
         internal override bool HasAnyErrors { get { return base.HasAnyErrors || cellErrorRows > 0; } }
 
@@ -2100,7 +2125,7 @@ namespace AtlasPlot.Controls
             cell = default(PixelRect);
             messages = null;
             key = null;
-            if (cellErrorRows == 0) return false;
+            if (errorRows.Count == 0) return false;
             ViewItem item = null;
             int column = -1;
             if (!keyboard)
@@ -2445,17 +2470,18 @@ namespace AtlasPlot.Controls
             ListStyle s = Style;
             ViewItem item = RowOf(i).Item;
             bool selected = item.IsSelected && ShowsSelection;
-            if (from == 0 && to > 0 && item.HasCellErrors && item.CellError(0) != null) DrawCellError(canvas, FirstCell(columns, row), Columns.Count > 0 && Columns[0].AlignRight);
             if (from == 0 && to > 0) DrawFirstCell(canvas, FirstCell(columns, row), i, selected, text, middle);
+            if (from == 0 && to > 0 && item.HasCellErrors && item.CellError(0) != null) DrawCellError(canvas, FirstCell(columns, row), Columns.Count > 0 && Columns[0].AlignRight);
             text.Color = ControlPainter.Sk(!item.IsEnabled ? s.DisabledTextColor : selected ? s.SelectedTextColor : s.SecondaryTextColor);
             int[] order = Shown();
             for (int c = Math.Max(1, from); c < to && c < order.Length && columns.Left(c) < end; c++)
             {
                 DataGridColumn column = Columns[order[c]];
-                if (item.HasCellErrors && item.CellError(order[c]) != null)
-                    DrawCellError(canvas, new SKRect(columns.Left(c), row.Top, Math.Min(columns.Right(c), end), row.Bottom), column.AlignRight);
+                bool wrong = item.HasCellErrors && item.CellError(order[c]) != null;
+                float inLeft = wrong && column.AlignRight ? 20 : 0, inRight = wrong && !column.AlignRight ? 20 : 0;   // the text keeps clear of the icon
                 if (column.IsCheckBox) DrawCheckCell(canvas, CheckBoxOf(columns.Left(c), columns.Right(c), row), DataGridCheckBoxColumn.StateOf(ValueOf(item, order[c])), item.IsEnabled && CanEditCell(order[c]));
-                else DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX, columns.Right(c) - s.PaddingX, row.MidY + middle, column.AlignRight, text);
+                else DrawCell(canvas, ValueOf(item, order[c]), columns.Left(c) + s.PaddingX + inLeft, columns.Right(c) - s.PaddingX - inRight, row.MidY + middle, column.AlignRight, text);
+                if (wrong) DrawCellError(canvas, new SKRect(columns.Left(c), row.Top, Math.Min(columns.Right(c), end), row.Bottom), column.AlignRight);
             }
         }
 

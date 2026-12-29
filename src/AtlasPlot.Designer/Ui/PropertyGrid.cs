@@ -962,7 +962,7 @@ namespace AtlasPlot.Designer.Ui
             new[] { "Digits, sign and decimal point", "0-9.,-" },
             new[] { "Letters (a-z, A-Z)", "a-zA-Z" },
             new[] { "Hexadecimal", "0-9a-fA-F" },
-            new[] { "Digits and phone signs", "0-9()- +" },
+            new[] { "Digits and phone signs", "0-9() +-" },
         };
 
         // a pattern: typed, or one of those ready (with its message); below, a text to test it with, and what it gives

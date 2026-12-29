@@ -171,6 +171,7 @@ namespace AtlasPlot.Controls
             string mismatch = PatternError(patternRegex, text, patternMessage);
             if (mismatch != null) errors.Add(mismatch);
             Validation.Set(ownChecks, errors);
+            Validation.OwnChecked(errors.Count > 0);
         }
 
         #endregion
@@ -417,9 +418,10 @@ namespace AtlasPlot.Controls
 
         private void Insert(string s, bool typing = false)
         {
+            string typed = s;
             s = Allowed(s);   // typed or pasted: only the characters the field lets in
             int start = Math.Min(caret, anchor), length = Math.Abs(caret - anchor);
-            if (s.Length == 0 && length == 0) return;
+            if (s.Length == 0 && (length == 0 || typed.Length > 0)) return;   // all of it left out: the selection stays
             string next = text.Remove(start, length).Insert(start, s);
             if (MaxLength > 0 && next.Length > MaxLength) return;
             if (next == text) { caret = anchor = start + s.Length; return; }
@@ -431,6 +433,7 @@ namespace AtlasPlot.Controls
             text = next;
             caret = anchor = start + s.Length;
             typedTo = typing ? caret : -1;
+            if (ValidationOrNull != null) ValidationOrNull.Edited();   // typed: its pattern waits until it is left
             RaiseChanged(TextChanged);
             CheckOwn();
         }

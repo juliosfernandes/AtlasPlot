@@ -122,6 +122,24 @@ namespace AtlasPlot.Controls
 
         public IEnumerable<object> Errors { get { return slots.SelectMany(s => s.Value); } }
 
+        // its own checks (a pattern) while it is typed: shown once it was left after the edit, or at each letter once one showed
+        private bool editedSinceLeft, ownShownOnce;
+
+        /// <summary>The text was edited in the control (its own checks wait until it is left, unless one already showed).</summary>
+        public void Edited() { if (owner.IsFocused) editedSinceLeft = true; }
+
+        /// <summary>The control was left: its own checks show.</summary>
+        public void Left()
+        {
+            bool changed = editedSinceLeft || !touched;
+            editedSinceLeft = false;
+            touched = true;
+            if (owner.OwnChecks != null && Of(owner.OwnChecks).Any()) ownShownOnce = true;   // shown: the next letters show theirs at once
+            if (changed) owner.OnErrorsChanged();
+        }
+
+        private bool OwnShown { get { return touched && (!editedSinceLeft || ownShownOnce); } }
+
         public bool HasErrors { get { return slots.Any(s => s.Value.Count > 0); } }
 
         /// <summary>The errors of one origin, replaced (null or none: none).</summary>
@@ -155,9 +173,18 @@ namespace AtlasPlot.Controls
             get
             {
                 if (!touched && owner.IsEmptyForValidation) return new List<string>();
-                return slots.Where(s => touched || !ReferenceEquals(s.Key, owner.OwnChecks)).SelectMany(s => s.Value)
+                bool own = OwnShown;
+                List<string> shown = slots.Where(s => own || !ReferenceEquals(s.Key, owner.OwnChecks)).SelectMany(s => s.Value)
                     .Select(DataValidationErrors.MessageOf).Where(m => !string.IsNullOrEmpty(m)).Distinct().ToList();
+                return shown;
             }
+        }
+
+        /// <summary>Its own errors (a pattern) were set: once one shows, the next letters show theirs at once; valid again, they wait again.</summary>
+        public void OwnChecked(bool any)
+        {
+            if (!any) ownShownOnce = false;
+            else if (OwnShown) ownShownOnce = true;
         }
     }
 
@@ -229,7 +256,7 @@ namespace AtlasPlot.Controls
             float radius = control.ErrorCornerRadius;
             SKRect border = new SKRect(box.Left + 0.75f, box.Top + 0.75f, box.Right - 0.75f, box.Bottom - 0.75f);
             using (SKPaint line = ControlPainter.Stroke(red, 1.5f)) canvas.DrawRoundRect(border, radius, radius, line);
-            if (control.ErrorDisplay == ErrorDisplay.Tip)
+            if (control.ErrorsInTip)
             {
                 DrawIcon(canvas, IconRect(box, control.ErrorIconAtLeft), red);
                 return;
@@ -237,10 +264,11 @@ namespace AtlasPlot.Controls
             using (SKPaint paint = MessagePaint(control, red))
             {
                 SKFontMetrics m = paint.FontMetrics;
-                float y = box.Bottom + Gap - m.Ascent, line = m.Descent - m.Ascent + 1;
+                float y = box.Bottom + Gap - m.Ascent, line = m.Descent - m.Ascent + 1, end = box.Bottom + band + 0.5f;
                 foreach (string message in shown)
                     foreach (string text in Wrap(message, paint, box.Width))
                     {
+                        if (y + m.Descent > end) return;   // never past the room it was given
                         canvas.DrawText(text, box.Left, y, paint);
                         y += line;
                     }
@@ -284,6 +312,9 @@ namespace AtlasPlot.Controls
             foreach (Control c in figure.ErrorElements)
             {
                 if (c.Figure != figure || !c.IsVisible) continue;
+                // only those that show a tip: a list (its cells), or a field whose errors are in a tip
+                bool tips = c is ItemsControl || (c.ErrorsInTip && c.ValidationOrNull != null && c.ValidationOrNull.Shown.Count > 0);
+                if (!tips) continue;
                 int r = c.IsFocused ? 2 : c.LastRect.Contains(mouse.X, mouse.Y) ? 1 : 0;
                 if (r > rank) { rank = r; best = c; }
             }
@@ -297,7 +328,7 @@ namespace AtlasPlot.Controls
                 key = cell;
                 return true;
             }
-            if (best.ErrorDisplay != ErrorDisplay.Tip || best.ValidationOrNull == null) return false;
+            if (!best.ErrorsInTip || best.ValidationOrNull == null) return false;
             messages = best.ValidationOrNull.Shown;
             if (messages.Count == 0) return false;
             target = best.LastRect;

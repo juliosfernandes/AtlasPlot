@@ -134,7 +134,12 @@ namespace AtlasPlot
         private int wantedPass;
 
         /// <summary>The height of the messages of its errors below it, in the last layout (see <see cref="Controls.Control.ErrorDisplay"/>).</summary>
-        internal float ErrorBandHeight { get; private set; }
+        internal float ErrorBandHeight { get; set; }
+
+        /// <summary>The room its container gave its messages when it measured it (in the layout pass <see cref="ReservedBandPass"/>).</summary>
+        internal float ReservedBand { get; private set; }
+
+        internal int ReservedBandPass { get; private set; }
 
         /// <summary>The size it wants with its margin: its width and height, or its desired size, within its limits.</summary>
         internal ScottPlot.PixelSize WantedSize()
@@ -148,9 +153,12 @@ namespace AtlasPlot
             float w = Limit(float.IsNaN(Width) ? size.Width : Width, MinWidth, MaxWidth);
             float h = Limit(float.IsNaN(Height) ? size.Height : Height, MinHeight, MaxHeight);
             // the messages of its errors below it: room of their own (the box keeps its height)
+            // measured at the width it will have: its own, the room it was given last when it stretches, else the one it wants
             var checkedControl = this as Controls.Control;
-            float band = checkedControl == null ? 0 : checkedControl.ErrorBand(w);
-            ErrorBandHeight = band;
+            float bandWidth = !float.IsNaN(Width) ? w : HorizontalAlignment == Controls.HorizontalAlignment.Stretch && !float.IsNaN(OfferedWidth) ? Limit(OfferedWidth, MinWidth, MaxWidth) : w;
+            float band = checkedControl == null ? 0 : checkedControl.ErrorBand(bandWidth);
+            ReservedBand = band;
+            ReservedBandPass = pass;
             // a picture given one side only: the other follows its proportions
             var keeps = this as IKeepsAspectRatio;
             float ratio = keeps != null ? keeps.WantedAspectRatio : 0;

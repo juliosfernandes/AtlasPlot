@@ -217,8 +217,9 @@ namespace AtlasPlot.Tests
             var figure = new Figure { Content = panel };
             int changes = 0;
             panel.HasErrorsChanged += (s, e) => changes++;
-            Assert.True(panel.HasErrors);                              // the required code, not shown yet
+            Assert.False(panel.HasErrors);                             // the errors not shown yet do not count: OK runs Validate
             Assert.False(panel.Validate());
+            Assert.True(panel.HasErrors);
             Assert.Equal(new[] { "A name is needed" }, name.ValidationOrNull.Shown.ToArray());
             Assert.True(name.IsFocused);
             code.Text = "x";
@@ -273,6 +274,48 @@ namespace AtlasPlot.Tests
             Assert.Equal("Not a good name", grid.Items[0].CellError(0));
             Assert.Null(grid.Items[1].CellError(0));
             Assert.True(grid.HasAnyErrors);
+        }
+        [Fact]
+        public void The_panels_above_follow_a_control_in_error_that_goes()
+        {
+            var outer = new StackPanel();
+            var inner = new StackPanel();
+            var box = new TextBox();
+            inner.Children.Add(box);
+            outer.Children.Add(inner);
+            var figure = new Figure { Content = outer };
+            DataValidationErrors.SetError(box, new Exception("wrong"));
+            Assert.True(outer.HasErrors);
+            inner.Children.Remove(box);
+            Assert.False(inner.HasErrors);
+            Assert.False(outer.HasErrors);
+        }
+
+        [Fact]
+        public void A_row_of_your_own_with_an_error_counts()
+        {
+            var grid = new DataGrid(new DataGridColumn("Name"), new DataGridNumericColumn("Steps"));
+            grid.Items.Add(new ListBoxItem("a", "3"));
+            Assert.False(grid.CommitCell(grid.Items[0], 1, "abc"));
+            Assert.True(grid.HasShownErrors);
+            Assert.True(grid.CommitCell(grid.Items[0], 1, "4"));
+            Assert.False(grid.HasShownErrors);
+            Assert.False(grid.CommitCell(grid.Items[0], 1, "abc"));
+            grid.Items.Clear();
+            grid.ShownItemsForTests();
+            Assert.False(grid.HasShownErrors);                         // gone with its row
+        }
+
+        [Fact]
+        public void A_paste_left_out_entirely_keeps_the_selection()
+        {
+            var box = new TextBox { AllowedCharacters = "0-9", Text = "123" };
+            var figure = new Figure();
+            figure.Add(box, new PixelPlacement(new ScottPlot.PixelRect(0, 200, 30, 0)));
+            box.Focus();
+            box.SelectAll();
+            figure.Input.Process(new TextInput("abc"));
+            Assert.Equal("123", box.Text);
         }
     }
 }

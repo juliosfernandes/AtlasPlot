@@ -39,13 +39,22 @@ namespace AtlasPlot
         }
 
         // a child was added, removed or moved
-        internal virtual void OnChildrenChanged() { RefreshHasErrors(); }
+        internal virtual void OnChildrenChanged()
+        {
+            // a control in error came or went: this container and those above it
+            for (FigureElement e = this; e != null; e = e.RoutingParent)
+            {
+                var container = e as ContainerElement;
+                if (container != null) container.RefreshHasErrors();
+            }
+        }
 
         #region Errors of the controls in it
 
         /// <summary>
-        /// True while a control in it (at any depth) has an error (<see cref="Controls.DataValidationErrors"/>), shown or not
-        /// yet: bind a button's IsEnabled to its opposite, so OK waits for a form without errors.
+        /// True while a control in it (at any depth) shows an error (<see cref="Controls.DataValidationErrors"/>): bind a
+        /// button's IsEnabled to its opposite, so OK waits for the errors shown to be put right. An error not shown yet (an
+        /// empty required field not touched) does not count: OK then runs <see cref="Validate"/>, which shows it.
         /// </summary>
         public bool HasErrors { get { return hasErrors; } }
         private bool hasErrors;
@@ -70,7 +79,7 @@ namespace AtlasPlot
             foreach (FigureElement e in Descendants())
             {
                 var c = e as Controls.Control;
-                if (c != null && c.HasAnyErrors) { now = true; break; }
+                if (c != null && c.HasShownErrors) { now = true; break; }
             }
             if (now == hasErrors) return;
             hasErrors = now;
@@ -89,13 +98,22 @@ namespace AtlasPlot
             foreach (FigureElement e in Descendants().ToList())
             {
                 var c = e as Controls.Control;
-                if (c == null || !c.IsVisible) continue;
+                if (c == null || !c.IsVisible || !IsShownNow(c)) continue;   // a page of tabs not chosen: not checked
                 c.ValidateNow();
                 if (first == null && c.HasAnyErrors) first = c;
             }
             RefreshHasErrors();
             if (first != null) first.Focus();
             return first == null;
+        }
+
+        // laid out and visible in the last layout of its figure (not in a hidden page, a collapsed panel)
+        private static bool IsShownNow(FigureElement e)
+        {
+            Figure f = e.Figure;
+            if (f == null) return true;
+            foreach (ElementLayout l in f.LastLayout) if (l.Element == e) return true;
+            return f.LastLayout.Count == 0;
         }
 
         #endregion

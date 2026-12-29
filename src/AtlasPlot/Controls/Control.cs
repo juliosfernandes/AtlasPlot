@@ -49,6 +49,15 @@ namespace AtlasPlot.Controls
         /// <summary>True while it has an error (a list: also one of its cells).</summary>
         internal virtual bool HasAnyErrors { get { return validation != null && validation.HasErrors; } }
 
+        /// <summary>True while it shows an error (a list: also one of its cells): what a panel's HasErrors counts.</summary>
+        internal virtual bool HasShownErrors { get { return validation != null && validation.Shown.Count > 0; } }
+
+        /// <summary>No room below it for its messages (a fixed place): they show in a tip, with an icon, as <see cref="Controls.ErrorDisplay.Tip"/>.</summary>
+        internal bool MessageHasNoRoom;
+
+        /// <summary>Its errors show as a tip with an icon: chosen so, or no room below it.</summary>
+        internal bool ErrorsInTip { get { return ErrorDisplay == ErrorDisplay.Tip || MessageHasNoRoom; } }
+
         /// <summary>True while it holds no value (an empty field): no error shows before the user has been in it and left.</summary>
         internal virtual bool IsEmptyForValidation { get { return false; } }
 
@@ -71,15 +80,15 @@ namespace AtlasPlot.Controls
         /// <summary>The user was in it and left: its errors show.</summary>
         internal void LeftByFocus()
         {
-            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Touched = true;
+            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Left();
         }
 
         /// <summary>Everything about its value checked now and shown (the check of a whole form).</summary>
         internal void ValidateNow()
         {
-            foreach (BindingExpression b in Bindings.ToList()) b.Validate();
+            foreach (BindingExpression b in Bindings.ToList()) if (b.Mode == BindingMode.TwoWay || b.Mode == BindingMode.OneWayToSource) b.Validate();
             CheckOwn();
-            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Touched = true;
+            if (validation != null || OwnChecks != null || Bindings.Count > 0) Validation.Left();   // shown now, as if left
         }
 
         /// <summary>Its errors changed, or the way they show: drawn and laid out again, its containers told.</summary>

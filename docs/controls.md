@@ -80,7 +80,8 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   an icon (at the left of a text at the right), the message in a tip on pointing at it or with the keyboard, inside the figure
   and never over the cell: an edit refused keeps the object's value and says so (Enter leaves the field open with the
   message, Escape goes back to the object's value, Tab or a click elsewhere closes it). A panel's `HasErrors` (and
-  `HasErrorsChanged`) tells whether a control in it has an error, for the `IsEnabled` of an OK button; `Validate()` checks
+  `HasErrorsChanged`) tells whether a control in it shows an error, for the `IsEnabled` of an OK button (one not shown yet, as
+  an empty required field never touched, does not count: OK runs `Validate()`, which shows it); `Validate()` checks
   everything, shows it and gives the keyboard to the first control in error. A screen reader hears the messages
   ([recipe](cookbook/controls.md#controls-validated-form-recipe)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right

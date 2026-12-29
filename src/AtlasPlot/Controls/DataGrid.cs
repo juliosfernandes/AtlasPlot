@@ -253,6 +253,7 @@ namespace AtlasPlot.Controls
             ViewItem item = editedItem;
             int column = editedColumn;
             if (field == null || item == null) { EndEdit(true); return; }
+            SetEditError(item, column, null);   // what an earlier try said is not what this one says
             if (field.Text != editedText && !CommitCell(item, column, field.Text) && item.EditErrors != null && item.EditErrors.ContainsKey(column))
             {
                 DataValidationErrors.SetErrors(field, new object[] { item.EditErrors[column] });

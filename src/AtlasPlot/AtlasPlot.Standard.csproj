@@ -31,6 +31,8 @@
   <ItemGroup>
     <!-- Vector3/Vector4/Matrix4x4: part of netstandard2.1, a package for netstandard2.0 (in-box on net461) -->
     <PackageReference Include="System.Numerics.Vectors" Version="4.5.0" />
+    <!-- the data annotations (Required, Range, Validator) the bindings check: in netstandard2.0, a package -->
+    <PackageReference Include="System.ComponentModel.Annotations" Version="4.7.0" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="2.88.9" />
     <Reference Include="ScottPlot">
