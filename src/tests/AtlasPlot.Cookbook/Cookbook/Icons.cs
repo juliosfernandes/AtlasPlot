@@ -12,7 +12,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(32, "icons", "Icons", "An IconSource is a picture for a button, a menu item, a toolbar or a shape: an SVG drawing (SVG text, a file, or a resource embedded in the assembly), an image, or code that draws. It is fitted into its place keeping its proportions, and takes the control's text color where the SVG says currentColor, so one icon follows every style and state.")]
+    [CookbookCategory(64, "icons", "Icons", "An IconSource is a picture for a button, a menu item, a toolbar or a shape: an SVG drawing (SVG text, a file, or a resource embedded in the assembly), an image, or code that draws. It is fitted into its place keeping its proportions, and takes the control's text color where the SVG says currentColor, so one icon follows every style and state.", Section = "Controls")]
     public static class IconsPage
     {
         // the SVG files of the cookbook's Assets folder are embedded resources (Build Action = Embedded Resource)
@@ -168,7 +168,7 @@ namespace AtlasPlot.Cookbook.Pages
             Action apply = () => picked.Icon = icon.WithColor(front, picker.Color).WithColor(back, picker.Color.Darken(0.25));
             picker.ColorChanged += (sender, e) => apply();
             apply();
-            foreach (Button button in figure.Elements.OfType<Button>().Where(b => !(b is ColorPicker)))
+            foreach (Button button in figure.Elements.OfType<Button>())
                 button.Click += (sender, e) => figure.Title = ((Button)sender).Content + ": " + ((SvgIcon)((Button)sender).Icon).Svg.Length + " characters of SVG";
         }
 

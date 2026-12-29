@@ -4,7 +4,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(2, "2d-plots", "2D plots", "The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines, error bars, dates and logarithmic axes.")]
+    [CookbookCategory(20, "2d-plots", "2D plots", "The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines and error bars, and markers that show more variables.", Section = "2D plots")]
     public static class Plots2D
     {
         [Recipe("Lines with a legend", "Add.Scatter draws points and the line through them, Add.ScatterLine the line alone. LegendText names each in the legend.")]
@@ -178,7 +178,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Line(1, 2, 6, 11.8).LinePattern = ScottPlot.LinePattern.Dotted;
         }
 
-        [Recipe("Dates on the X axis", "The X values are dates as numbers (DateTime.ToOADate); DateTimeTicksBottom labels the axis with dates that follow the zoom.")]
+        [Recipe("Dates on the X axis", "The X values are dates as numbers (DateTime.ToOADate); DateTimeTicksBottom labels the axis with dates that follow the zoom.", Page = "2d-axes")]
         public static void Dates(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -190,7 +190,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.DateTimeTicksBottom();
         }
 
-        [Recipe("Logarithmic axes", "XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.", Svg = true)]
+        [Recipe("Logarithmic axes", "XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.", Svg = true, Page = "2d-axes")]
         public static void Logarithmic(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -203,7 +203,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.YLabel("gain");
         }
 
-        [Recipe("A linear and a logarithmic Y axis", "SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.")]
+        [Recipe("A linear and a logarithmic Y axis", "SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.", Page = "2d-axes")]
         public static void LinearAndLogarithmic(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();

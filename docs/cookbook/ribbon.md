@@ -9,7 +9,6 @@ Recipes on this page:
 - [A ribbon](#ribbon-ribbon-recipe)
 - [Commands everywhere](#ribbon-commands)
 - [A narrow ribbon](#ribbon-narrow-ribbon)
-- [Groups with no room](#ribbon-groups-with-no-room)
 - [Galleries](#ribbon-galleries)
 - [Where a gallery opens](#ribbon-gallery-places)
 - [Controls of several rows](#ribbon-tall-controls)
@@ -18,7 +17,6 @@ Recipes on this page:
 - [Contextual tabs, key tips and a dark ribbon](#ribbon-contextual-and-key-tips)
 - [A ribbon at the bottom](#ribbon-bottom-ribbon)
 - [A ribbon on the side](#ribbon-side-ribbon)
-- [A minimized ribbon on the right](#ribbon-minimized-side-ribbon)
 - [A ribbon and a menu bar in a window](#ribbon-ribbon-in-window)
 - [Gallery orientation](#ribbon-gallery-orientation)
 - [A minimized ribbon](#ribbon-minimized-ribbon)
@@ -120,7 +118,7 @@ ContextMenu.Show(figure, new[] { new MenuItem(grid), new MenuItem(fit), new Menu
 
 ## A narrow ribbon
 
-When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.
+When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does. When even folded the groups do not fit, those on the right go behind a » button that lists them (OpenOverflow opens it from code).
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-narrow-ribbon.png" alt="A narrow ribbon">
 
@@ -154,46 +152,6 @@ style.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark(
 
 Simulate.Move(figure.Input, new Pixel(1, 1));
 ribbon.OpenGroup(style);
-```
-
-<a id="ribbon-groups-with-no-room"></a>
-
-## Groups with no room
-
-When even folded the groups do not fit, those on the right go behind a » button at the end of the groups; it lists them (also its tooltip), and a choice opens the group below the ribbon. OpenOverflow opens that list as a click on the button does. Here a ribbon 150 pixels wide: only View fits.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-groups-with-no-room.png" alt="Groups with no room">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-groups-with-no-room.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.GroupsWithNoRoom`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-double[] ys = SampleData.Sin(40, amplitude: 3);
-var line = axes.Plot.Add.Signal(ys);
-line.LegendText = "Signal";
-axes.Plot.HideLegend();   // until it is asked for
-var ribbon = new Ribbon();
-figure.Add(ribbon, AnchorPlacement.TopLeft(150, ribbon.DesiredSize.Height, 10));
-
-RibbonTab home = ribbon.AddTab("Home");
-RibbonGroup view = home.AddGroup("View");
-view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
-view.AddMedium(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
-view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
-view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
-RibbonGroup plots = home.AddGroup("Plots", LineIcon);
-plots.AddLarge(new FigureCommand("Line", () => line.IsVisible = !line.IsVisible, LineIcon));
-plots.AddLarge(new FigureCommand("Bars", () => axes.Plot.Add.Bars(ys), BarsIcon));
-plots.AddLarge(new FigureCommand("Image", () => SampleData.Save(figure), ImageIcon));
-RibbonGroup style = home.AddGroup("Style", PaletteIcon);
-style.ReductionPriority = 1;
-style.AddLarge(new FigureCommand("Red", () => line.Color = ScottPlot.Colors.Red, PaletteIcon));
-style.AddLarge(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon));
-style.AddMedium(new FigureCommand("Light theme", () => figure.Theme = Theme.Light()));
-style.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark()));
-
-Simulate.Move(figure.Input, new Pixel(1, 1));
-ribbon.OpenOverflow();
 ```
 
 <a id="ribbon-galleries"></a>
@@ -518,29 +476,6 @@ if (ribbon.LastRect.Height < 420) ribbon.OpenGroup(ribbon.Tabs[0].Groups[2]);
 Simulate.Move(figure.Input, new Pixel(ribbon.LastRect.Left + 32, ribbon.LastRect.Top + 110));   // over the Insert tab
 ```
 
-<a id="ribbon-minimized-side-ribbon"></a>
-
-## A minimized ribbon on the right
-
-A minimized ribbon on a side is only its rail; a click on a tab opens the tab's panel over the figure, toward it, until something is chosen or the mouse clicks elsewhere. The arrow at the bottom of the rail (or a double click on a tab) restores it.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-side-ribbon.png" alt="A minimized ribbon on the right">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-side-ribbon.png) · source: [`Ribbon.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Ribbon.cs) → `RibbonPage.MinimizedSideRibbon`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-RibbonGallery gallery;
-Ribbon ribbon = SampleRibbon(axes, out gallery);
-ribbon.IsMinimized = true;
-ribbon.Style = RibbonStyle.Office();
-figure.Add(ribbon, DockPlacement.Right);
-
-Simulate.Move(figure.Input, new Pixel(1, 1));
-Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRect.Top + 70));   // the Home tab
-```
-
 <a id="ribbon-ribbon-in-window"></a>
 
 ## A ribbon and a menu bar in a window
@@ -624,7 +559,7 @@ Simulate.Move(figure.Input, new Pixel(1, 1));
 
 ## A minimized ribbon
 
-IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.
+IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened. On a side of the figure (DockPlacement.Left or Right) a minimized ribbon is only its rail of icons, and a tab opens beside it.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/ribbon-minimized-ribbon.png" alt="A minimized ribbon">
 
@@ -692,4 +627,4 @@ status.Items.Add("Under the mouse: " + (under != null ? under.Text : "nothing"))
 
 ---
 
-← [Icons](icons.md) · [Cookbook index](README.md) · [Applications](applications.md) →
+← [Themes and controls of your own](own-controls.md) · [Cookbook index](README.md) · [Mouse and keyboard](interaction.md) →

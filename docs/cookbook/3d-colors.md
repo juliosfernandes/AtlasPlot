@@ -165,4 +165,4 @@ plot.Legend.IsVisible = true;
 
 ---
 
-← [3D: Legend and colorbar](3d-legend-colorbar.md) · [Cookbook index](README.md) · [3D: Custom plottables](3d-custom.md) →
+← [3D: Text, legend and colorbar](3d-text.md) · [Cookbook index](README.md) · [3D: Moving and rotating](3d-transform.md) →

@@ -57,12 +57,12 @@ distance in pixels, the data coordinates, the mouse pixel and a `Tag` for anythi
 such as which handle of a shape was hit. The axes picks the nearest hit (the topmost on a tie) among the plottables
 that can take the action and hands that same result to `Select`, `BeginDrag` and `Highlight`, so the plottable never
 tests twice. Your code sees it too: `e.Hit` in the interaction events and `menu.Hit` in the context menu, and
-`axes.HitTest(pixel)` asks directly. Recipes: [Hit tests](cookbook/hit-tests.md).
+`axes.HitTest(pixel)` asks directly. Recipes: [Selection, dragging and hit tests](cookbook/selection.md).
 
 Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); `Contour2D` is
 hit-testable and highlights the curve under the mouse (`Index` is its place in `Curves`); the 3D
 plottables are hit-testable, selectable and highlight under the mouse, and `Scatter3D` also selects regions.
-Recipes: [Selection and highlight](cookbook/selection.md), [Dragging](cookbook/dragging.md).
+Recipes: [Selection, dragging and hit tests](cookbook/selection.md).
 
 ## Drawing a part of the data
 

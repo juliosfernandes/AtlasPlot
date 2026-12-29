@@ -5,7 +5,7 @@ using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(12, "3d-quickstart", "3D: Quickstart", "The simplest plots: a surface, a line, a point cloud, and several things together.")]
+    [CookbookPart(11, "3d-quickstart", "quickstart")]
     public static class Quickstart3D
     {
         [Recipe("Surface from a function", "plot.Add.Function samples z = f(x, y) on a regular grid and colors it by height.")]

@@ -6,7 +6,7 @@ using Alignment = ScottPlot.Alignment;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(17, "3d-auto", "3D: Points: grid, Delaunay or line", "AutoPlot3D takes plain (x, y, z) points and decides how to draw them: a grid surface, a Delaunay surface or a line. Kind says which, Reason says why.")]
+    [CookbookPart(32, "3d-auto", "3d-trisurface")]
     public static class AutoPoints
     {
         [Recipe("Points that form a grid", "The points come in any order (here shuffled), but every (x, y) of a 30 × 25 grid appears once: AutoPlot3D draws a grid surface.")]
@@ -26,7 +26,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
         }
 
-        [Recipe("Scattered measurements", "Random (x, y) positions of a surface z = f(x, y): AutoPlot3D triangulates them with Delaunay.")]
+        [Recipe("Scattered measurements", "Random (x, y) positions of a surface z = f(x, y): AutoPlot3D triangulates them with Delaunay. So does a grid with some points missing: it is no longer complete, and larger triangles bridge the gap.")]
         public static void Scattered(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;
@@ -42,26 +42,6 @@ namespace AtlasPlot.Cookbook.Pages
                 zs[i] = SampleData.Peaks(xs[i], ys[i]);
             }
             var auto = plot.Add.Auto(xs, ys, zs);
-            plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
-        }
-
-        [Recipe("A grid with missing points", "Remove some points from a grid (here a round patch) and it is no longer complete: AutoPlot3D falls back to Delaunay, whose larger triangles bridge the gap.")]
-        public static void IncompleteGrid(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var xs = new List<double>();
-            var ys = new List<double>();
-            var zs = new List<double>();
-            for (int i = 0; i < 25; i++)
-                for (int j = 0; j < 25; j++)
-                {
-                    double x = -3 + 6.0 * i / 24, y = -3 + 6.0 * j / 24;
-                    if (x * x + (y - 1) * (y - 1) < 0.8) continue;   // a hole in the data
-                    xs.Add(x);
-                    ys.Add(y);
-                    zs.Add(SampleData.Peaks(x, y));
-                }
-            var auto = plot.Add.Auto(xs.ToArray(), ys.ToArray(), zs.ToArray());
             plot.Add.Annotation(auto.Kind + ": " + auto.Reason, Alignment.UpperLeft);
         }
 

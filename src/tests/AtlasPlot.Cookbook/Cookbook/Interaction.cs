@@ -13,7 +13,7 @@ namespace AtlasPlot.Cookbook.Pages
 {
     // These recipes feed mouse actions to the figure's UserInputProcessor by hand, as a control does, so the docs can
     // show each step. In an application the control (FigureControl) owns the processor and passes it the real mouse.
-    [CookbookCategory(5, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.")]
+    [CookbookCategory(80, "interaction", "Mouse and keyboard", "One UserInputProcessor per figure turns mouse and keyboard actions into intents (pan, zoom, rotate, zoom to a rectangle, select, ...) for the axes under the mouse. Every step can be intercepted or replaced.", Section = "Interaction")]
     public static class Interaction
     {
         [Recipe("Menus in another language", "The library's own texts (the menus, the tips of its toolbars, the titles of its dialogs, what a screen reader says) are in the language of the program, CultureInfo.CurrentUICulture, or in Localization.Culture. Portuguese comes with it; Localization.Add brings the texts of another language, by their English ones (Localization.Texts lists them). What is not translated stays in English.")]
@@ -32,7 +32,7 @@ namespace AtlasPlot.Cookbook.Pages
             Localization.Culture = null;   // here only: the other recipes are in the language of the program
         }
 
-        [Recipe("Zoom rectangle", "Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it.")]
+        [Recipe("Zoom rectangle", "Drag with the left button from left to right: a translucent green rectangle follows the mouse, and releasing zooms to it. The same drag from right to left draws it red, and releasing resets the view (autoscale).")]
         public static void ZoomRectangle(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -41,41 +41,6 @@ namespace AtlasPlot.Cookbook.Pages
             var input = figure.Input;
             input.Process(new LeftMouseDown(new Pixel(220, 120)));
             input.Process(new MouseMove(new Pixel(430, 330)));   // still dragging: the rectangle is shown
-        }
-
-        [Recipe("Zoomed to the rectangle", "Releasing the button ends the gesture: the rectangle disappears and the axes shows what was inside it.")]
-        public static void ZoomedIn(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-
-            var input = figure.Input;
-            input.Process(new LeftMouseDown(new Pixel(220, 120)));
-            input.Process(new MouseMove(new Pixel(430, 330)));
-            input.Process(new LeftMouseUp(new Pixel(430, 330)));
-        }
-
-        [Recipe("Reset rectangle", "The same drag from right to left draws a red rectangle; releasing it resets the view (autoscale).")]
-        public static void ResetRectangle(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-
-            var input = figure.Input;
-            input.Process(new LeftMouseDown(new Pixel(430, 330)));
-            input.Process(new MouseMove(new Pixel(220, 120)));
-        }
-
-        [Recipe("Selection rectangle", "With Ctrl held the rectangle selects what is inside it (left to right, blue) or deselects it (right to left, gray), in axes whose items support it.")]
-        public static void SelectionRectangle(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
-
-            var input = figure.Input;
-            input.Process(new KeyDown(Key.Control));
-            input.Process(new LeftMouseDown(new Pixel(250, 150)));
-            input.Process(new MouseMove(new Pixel(420, 320)));
         }
 
         [Recipe("Zoom to a rectangle in 3D", "In a 3D axes the rectangle zoom centers the view on the rectangle and fits its larger side to the view.")]
@@ -142,25 +107,6 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new LeftMouseUp(new Pixel(400, 300)));
         }
     
-        [Recipe("A button in the figure", "Everything in a figure is a FigureElement: axes, overlays and widgets. A Button is placed like an axes, drawn over it, and gets the clicks over it before any gesture.")]
-        public static void ButtonInFigure(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            axes.Plot.Axes.SetLimits(40, 90, 0, 4);   // zoomed in
-
-            var reset = figure.Add(new Button("Reset view"), new FigureRect(0.8, 0.02, 0.17, 0.07));
-            reset.Click += (sender, e) =>
-            {
-                axes.AutoScale();
-                axes.Plot.Title("the button reset the view");
-            };
-
-            var input = figure.Input;
-            input.Process(new LeftMouseDown(new Pixel(570, 33)));   // on the button
-            input.Process(new LeftMouseUp(new Pixel(570, 33)));
-        }
-
         [Recipe("A new intent: a button in the axes", "An application can add intents. Here PressButton is bound to the left click, before selection: its action hit-tests a rectangle drawn with ScottPlot and counts the clicks on it. A click elsewhere changes nothing, so it goes on to the next binding and selects as usual.")]
         public static void NewIntent(Figure figure)
         {
@@ -223,7 +169,7 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Add.Annotation(string.Join("\n", input.Bindings.Select(binding => binding.ToString())));
         }
 
-        [Recipe("Zoom, pan and select buttons, for a phone", "An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.")]
+        [Recipe("Zoom, pan and select buttons, for a phone", "An AxesToolbar puts buttons in the corner of the axes, as MATLAB's axes toolbar: select, pan and zoom to a rectangle are modes, what a drag does with the mouse and with one finger (UserInputProcessor.DragMode), shown pressed while on and turned off by a second press; the house fits the view to the data. On a phone a finger alone cannot hold Ctrl or a second button, so the modes give it every drag; two fingers still pinch and pan. ButtonSize 44 makes the buttons as large as a fingertip. Here the select mode is on and a drag selected the points in its rectangle.", Page = "plot-controls")]
         public static void PhoneToolbar(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -271,7 +217,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Drag(input, axes.GetPixel(20, 0), axes.GetPixel(45, 1.5), Key.Shift);
         }
 
-        [Recipe("Zoom one axis with the wheel", "The wheel over the data area zooms both axes around the mouse; over an axis (its tick labels or its label) it zooms that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches over the left axis: only Y zoomed in.")]
+        [Recipe("Zoom, pan and autoscale one axis", "Over an axis (its tick labels or its label) a gesture changes that axis only, as MATLAB and many plotting tools do, also a second Y axis on the right: the wheel zooms it, a middle drag pans it and a middle click fits it to the data. In the data area they change them all. PartAt tells which part of an axes is under a pixel: the data area, the tick labels or the label of an axis (and which axis), the title, or a margin. Here three notches of the wheel over the left axis, then a middle drag along the bottom one.")]
         public static void ZoomOneAxis(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -283,37 +229,11 @@ namespace AtlasPlot.Cookbook.Pages
             Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
             for (int i = 0; i < 3; i++) input.Process(new MouseWheelUp(overLeftAxis));
             axes.Plot.Title("wheel over: " + axes.PartAt(overLeftAxis));
-        }
 
-        [Recipe("Pan one axis", "A pan (middle drag) begun over an axis, on its tick labels or its label, moves that axis only, along its own direction; begun in the data area it moves them all. Here a drag down and to the right from the left axis: only Y moved.")]
-        public static void PanOneAxis(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            axes.Plot.Axes.Left.Label.Text = "amplitude";
-
-            var input = figure.Input;
-            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-            Pixel from = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
-            input.Process(new MiddleMouseDown(from));
-            // down and to the right: only Y follows, the axis's own direction
-            for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(from.X + 15 * k, from.Y + 12 * k)));
-            input.Process(new MiddleMouseUp(new Pixel(from.X + 150, from.Y + 120)));
-        }
-
-        [Recipe("Autoscale one axis", "A middle click (or the A key) over an axis, on its tick labels or its label, fits that axis only to the data; anywhere else it fits them all. Here both axes were zoomed in, then a middle click on the left axis: Y shows all the data again, X stays zoomed.")]
-        public static void AutoScaleOneAxis(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            axes.Plot.Axes.Left.Label.Text = "amplitude";
-            axes.Plot.Axes.SetLimits(60, 110, 0.5, 2);
-
-            var input = figure.Input;
-            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-            Pixel overLeftAxis = new Pixel(axes.LastRect.Left + 32, axes.LastRect.Top + axes.LastRect.Height / 2);
-            input.Process(new MiddleMouseDown(overLeftAxis));
-            input.Process(new MiddleMouseUp(overLeftAxis));
+            var overBottomAxis = new Pixel(axes.LastRect.Left + axes.LastRect.Width / 2, axes.LastRect.Bottom - 12);
+            input.Process(new MiddleMouseDown(overBottomAxis));
+            for (int k = 1; k <= 10; k++) input.Process(new MouseMove(new Pixel(overBottomAxis.X + 10 * k, overBottomAxis.Y - 10 * k)));   // only X follows
+            input.Process(new MiddleMouseUp(new Pixel(overBottomAxis.X + 100, overBottomAxis.Y - 100)));
         }
 
         [Recipe("Zoom in one direction", "A zoom rectangle drawn almost straight up or down (the same x within a few pixels) takes the whole width of the data area and zooms Y only; drawn almost level, it takes the whole height and zooms X only.")]

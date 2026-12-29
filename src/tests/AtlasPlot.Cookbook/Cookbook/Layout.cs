@@ -7,7 +7,7 @@ using Colors = ScottPlot.Colors;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(3, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.")]
+    [CookbookCategory(50, "layout", "Layout", "Several axes in one figure: grids of subplots, cells that span rows or columns, axes in any rectangle, and insets drawn over other axes.", Section = "Layout and containers")]
     public static class Layout
     {
         [Recipe("A grid of subplots", "Subplots(rows, columns) creates one 2D axes per cell, like matplotlib's plt.subplots, and returns them as [row, column].", Svg = true)]
@@ -54,25 +54,6 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D inset = figure.AddInset2D(main, 0.55, 0.1, 0.4, 0.35);
             inset.Plot.Add.Signal(SampleData.Sin(500, amplitude: 3));
             inset.Plot.Axes.SetLimits(100, 150, 1.5, 3.2);
-        }
-
-        [Recipe("3D and 2D in one figure", "Axes of any kind share a figure: a 3D surface next to a 2D cut through it, and a 2D inset drawn over the 3D view.", Svg = true)]
-        public static void Mixed3D2D(Figure figure)
-        {
-            GridSpec grid = figure.Grid(1, 2);
-            Axes3D surface = figure.AddAxes3D(grid[0, 0]);
-            surface.Plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 40, 40);
-
-            double[] xs = SampleData.Linspace(-3, 3, 121);
-            double[] cut = new double[xs.Length];
-            for (int i = 0; i < xs.Length; i++) cut[i] = SampleData.Peaks(xs[i], 0);
-
-            Axes2D profile = figure.AddAxes2D(grid[0, 1]);
-            profile.Plot.Add.Scatter(xs, cut).MarkerSize = 0;
-            profile.Plot.Title("cut at y = 0");
-
-            Axes2D inset = figure.AddInset2D(surface, 0.62, 0.02, 0.36, 0.3);
-            inset.Plot.Add.Bars(new double[] { 3, 5, 2 });
         }
 
         [Recipe("Light and heavy plots in one figure", "The controls draw again only what changed: panning one axes, or a button lighting up, leaves the others as they are, so heavy and light plots can share a figure. AtlasPlot does not watch your data: after changing it, call Invalidate() on that axes alone.")]
@@ -162,7 +143,7 @@ namespace AtlasPlot.Cookbook.Pages
             front.Plot.Title("z-order 1, drawn on top");
         }
     
-        [Recipe("Anchored controls", "An AnchorPlacement holds an element at given distances from edges, as WinForms anchors do: held at one edge of a direction it keeps its size, at both it stretches, at neither it is centered. Here the tool selector stays in the top left and the buttons in the top right at their own size (IDesiredSize), the slider stretches along the bottom, and the axes fills what is left. Resize the figure and nothing stretches that should not.")]
+        [Recipe("Anchored controls", "An AnchorPlacement holds an element at given distances from edges, as WinForms anchors do: held at one edge of a direction it keeps its size, at both it stretches, at neither it is centered. Here the tool selector stays in the top left and the buttons in the top right at their own size (IDesiredSize), the slider stretches along the bottom, and the axes fills what is left. Resize the figure and nothing stretches that should not.", Page = "panels")]
         public static void AnchoredControls(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
@@ -187,7 +168,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(amplitude, AnchorPlacement.Bottom(36, 6));
         }
 
-        [Recipe("A table layout", "A TableLayout sizes its columns and rows each its own way: Auto (as large as their elements want), Pixels, a Fraction of the region, or a Star share of what is left. Elements go in cells, which may span rows and columns, and fill them or sit aligned at their desired size. Here a form: a column of labels (Auto), a column of controls (200 pixels), and the plot in a Star column spanning every row.")]
+        [Recipe("A table layout", "A TableLayout sizes its columns and rows each its own way: Auto (as large as their elements want), Pixels, a Fraction of the region, or a Star share of what is left. Elements go in cells, which may span rows and columns, and fill them or sit aligned at their desired size. Here a form: a column of labels (Auto), a column of controls (200 pixels), and the plot in a Star column spanning every row.", Page = "panels")]
         public static void TableForm(Figure figure)
         {
             var table = new TableLayout(
@@ -233,7 +214,7 @@ namespace AtlasPlot.Cookbook.Pages
             }
         }
 
-        [Recipe("A tree of panels", "Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment. The form works: its fields draw the two channels again.")]
+        [Recipe("A tree of panels", "Panels place what is in them, and a panel in a panel makes the tree of a user interface, as in WPF and Avalonia: figure.Content is its root and fills the figure. DockPanel puts its children along its sides and gives the last one the rest, Grid has rows and columns (Auto, pixels, or shares as 2*), StackPanel puts one after another, and Border frames one. Every element, an axes too, has Margin, Width, Height, their Min and Max, HorizontalAlignment and VerticalAlignment. The form works: its fields draw the two channels again.", Page = "panels")]
         public static void TreeOfPanels(Figure figure)
         {
             var bar = new Border { Background = new Color(30, 41, 59), Padding = new Thickness(14, 8) };
@@ -309,7 +290,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Content = root;
         }
 
-        [Recipe("Panes resized with a GridSplitter", "A GridSplitter is the bar between two columns (or rows) of a Grid that the mouse drags, as in Avalonia: in a column of its own (\"220,6,*\"), it resizes the columns before and after it, within their MinWidth and MaxWidth; a column in pixels gets its new width, two shares stay shares with new weights. ResizeDirection is Columns or Rows (or decided by its shape), ResizeBehavior says which columns it resizes, the arrow keys move it and Esc undoes a drag. ShowsPreview shows a line and resizes when the button goes up. Here the left pane was made 80 pixels wider and the bottom one 40 pixels taller.")]
+        [Recipe("Panes resized with a GridSplitter", "A GridSplitter is the bar between two columns (or rows) of a Grid that the mouse drags, as in Avalonia: in a column of its own (\"220,6,*\"), it resizes the columns before and after it, within their MinWidth and MaxWidth; a column in pixels gets its new width, two shares stay shares with new weights. ResizeDirection is Columns or Rows (or decided by its shape), ResizeBehavior says which columns it resizes, the arrow keys move it and Esc undoes a drag. ShowsPreview shows a line and resizes when the button goes up. Here the left pane was made 80 pixels wider and the bottom one 40 pixels taller.", Page = "panels")]
         public static void Splitters(Figure figure)
         {
             var tree = new TreeView();
@@ -349,7 +330,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Drag(figure.Input, r, new ScottPlot.Pixel(r.X, r.Y - 40));
         }
 
-        [Recipe("The look of a splitter", "GridSplitter.Style is its look: the color and the thickness of the line, others under the mouse and while it is dragged, solid or dashed, the grip in its middle (dots, lines, a bar or none) and the bar behind it. The mouse takes the whole bar, however thin the line is: its size is its column's, or Thickness when the column is Auto. SplitterStyle has presets: Light, Dark and Thin. Here, from the left: the default, Thin with the mouse over it, a dashed line with a handle, and a colored bar with lines.")]
+        [Recipe("The look of a splitter", "GridSplitter.Style is its look: the color and the thickness of the line, others under the mouse and while it is dragged, solid or dashed, the grip in its middle (dots, lines, a bar or none) and the bar behind it. The mouse takes the whole bar, however thin the line is: its size is its column's, or Thickness when the column is Auto. SplitterStyle has presets: Light, Dark and Thin. Here, from the left: the default, Thin with the mouse over it, a dashed line with a handle, and a colored bar with lines.", Page = "panels")]
         public static void SplitterStyles(Figure figure)
         {
             var dashed = new SplitterStyle
@@ -383,7 +364,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, splitters[1].LastRect.Center);
         }
 
-        [Recipe("Docked elements", "A DockPlacement keeps an element along one side of the figure and takes that strip from it, as WinForms' Dock and WPF's DockPanel: the title, the axes and every other placement share what is left, so nothing covers a plot. Docked elements take their strips in the order they were added, each as thick as given or as the element wants. Here a toolbar row along the top, a side panel on the left and a status line along the bottom.")]
+        [Recipe("Docked elements", "A DockPlacement keeps an element along one side of the figure and takes that strip from it, as WinForms' Dock and WPF's DockPanel: the title, the axes and every other placement share what is left, so nothing covers a plot. Docked elements take their strips in the order they were added, each as thick as given or as the element wants. Here a toolbar row along the top, a side panel on the left and a status line along the bottom.", Page = "panels")]
         public static void Docked(Figure figure)
         {
             var top = new TextBlock("  Toolbar (docked along the top)") { FontWeight = FontWeight.Bold };
@@ -403,7 +384,7 @@ namespace AtlasPlot.Cookbook.Pages
             width.ValueChanged += (sender, e) => line.LineWidth = (float)width.Value;
         }
 
-        [Recipe("Two Y axes with aligned grids", "A right axis (plot.Axes.Right, or an added one) for a second scale gets the same look as the left one: ticks inside, the same fonts and the minor grid. AlignYAxes keeps the grid lines of both Y axes on the same lines, as MATLAB's plotyy: when the axes scale to their data, each gets nice limits (1, 2, 2.5 or 5 × a power of ten per step) with the same number of intervals, wasting the least room.")]
+        [Recipe("Two Y axes with aligned grids", "A right axis (plot.Axes.Right, or an added one) for a second scale gets the same look as the left one: ticks inside, the same fonts and the minor grid. AlignYAxes keeps the grid lines of both Y axes on the same lines, as MATLAB's plotyy: when the axes scale to their data, each gets nice limits (1, 2, 2.5 or 5 × a power of ten per step) with the same number of intervals, wasting the least room. A zoom to a rectangle, as here, or with the wheel changes both axes alike: their lines stay together, with round labels on both.", Page = "2d-axes")]
         public static void TwoYAxes(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -413,40 +394,11 @@ namespace AtlasPlot.Cookbook.Pages
             axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
             axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
             axes.AlignYAxes = true;
-        }
 
-        [Recipe("Two Y axes after a zoom", "A zoom to a rectangle zooms both Y axes, then aligns them again: each gets nice limits around what the rectangle covered, with the same number of intervals, so the grid (minor lines included) still serves both. Here a left drag zoomed into the middle of the data.")]
-        public static void TwoYAxesZoomed(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            var temperature = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 12).Select(v => v + 21).ToArray());
-            var pressure = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 35, phase: 1.3).Select(v => v + 1013).ToArray());
-            pressure.Axes.YAxis = axes.Plot.Axes.Right;
-            axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
-            axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
-            axes.AlignYAxes = true;
-
+            // a zoom keeps them aligned
             var input = figure.Input;
             Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
             Simulate.Drag(input, axes.GetPixel(60, 28), axes.GetPixel(140, 14));
-        }
-
-        [Recipe("Two Y axes after the wheel", "Zooming with the wheel (or pinching, or panning) changes both Y axes alike, so their lines stay together; the ticks follow the zoom: both axes take the same multiple or fraction of their step, a nice step on each, so the labels stay readable and round (on both axes whenever their lines allow it). Here the wheel zoomed out twelve notches.")]
-        public static void TwoYAxesWheel(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            var temperature = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 12).Select(v => v + 21).ToArray());
-            var pressure = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 35, phase: 1.3).Select(v => v + 1013).ToArray());
-            pressure.Axes.YAxis = axes.Plot.Axes.Right;
-            axes.Plot.Axes.Left.Label.Text = "temperature (°C)";
-            axes.Plot.Axes.Right.Label.Text = "pressure (hPa)";
-            axes.AlignYAxes = true;
-
-            var input = figure.Input;
-            Simulate.Move(input, new ScottPlot.Pixel(1, 1));   // lays the figure out
-            ScottPlot.Pixel center = axes.GetPixel(100, 21);
-            Simulate.Move(input, center);
-            for (int i = 0; i < 12; i++) input.Process(new AtlasPlot.Interactivity.UserActions.MouseWheelDown(center));
         }
     }
 }

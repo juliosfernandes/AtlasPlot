@@ -8,7 +8,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(34, "applications", "Applications", "A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.")]
+    [CookbookCategory(110, "applications", "Applications", "A figure as the whole window of an application: the keyboard, a theme for everything, data binding and text of many lines.", Section = "Applications")]
     public static class Applications
     {
         [Recipe("A whole application", "A figure can be the whole window of a tool: a ribbon docked along the top, a status bar along the bottom, a panel of settings on the left, and the plot in what is left. The settings are bound to an object of the application, and each command is written once for its button and its shortcut. Show the figure in a FigureForm (AtlasPlot.Native), a FigureControl (WinForms) or a FigureView (Avalonia, Blazor): the code is the same.")]

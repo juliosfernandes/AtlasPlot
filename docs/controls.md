@@ -4,8 +4,9 @@
 
 Controls are drawn in the figure, by the same Skia canvas as the plots: they look the same in WinForms, Avalonia,
 the browser and in exported images, and they can sit over a plot, in a panel, or anywhere a placement puts them.
-Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
-[Layout](cookbook/layout.md).
+Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook/controls.md), [Lists, trees and grids](cookbook/lists.md),
+[Menus, bars and panels](cookbook/menus.md), [Controls for a plot](cookbook/plot-controls.md), [Containers](cookbook/containers.md), [Ribbon](cookbook/ribbon.md),
+[Panels and docking](cookbook/panels.md), [Themes and controls of your own](cookbook/own-controls.md).
 
 ## What every control has
 
@@ -38,7 +39,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 - **A name for screen readers**: a reader (Narrator, NVDA, the browser's) is told what each control is, its text or label
   and its value, and may press or set it; for an axes, its title, its limits and its data. Name a control that shows only an
   icon with `AutomationProperties.SetName(button, "Zoom in")`; an element of your own describes itself with an
-  `AutomationPeer` ([recipe](cookbook/controls.md#controls-screen-reader)). In a browser the reader is told of the control that
+  `AutomationPeer` ([recipe](cookbook/own-controls.md#controls-screen-reader)). In a browser the reader is told of the control that
   has the keyboard, of messages, and of the axes as a description of the figure; elsewhere it can go through every element.
 - **The language of the program**: the texts the library writes itself (menus, tips, titles of dialogs, what a screen reader
   says) follow `CultureInfo.CurrentUICulture`, or `Localization.Culture`. They are in English and Portuguese; `Localization.Add`
