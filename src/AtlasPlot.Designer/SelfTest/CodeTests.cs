@@ -2614,6 +2614,19 @@ namespace Demo.Views
 
         /// <summary>The run chosen.</summary>
         public SampleRunItem Chosen { get; set; }
+
+        /// <summary>Studies, each with its runs: a tree of two classes.</summary>
+        public System.Collections.Generic.List<SampleStudyItem> Studies { get; } = new System.Collections.Generic.List<SampleStudyItem>();
+    }
+
+    /// <summary>A study of runs, for the designer's tests of ItemsSource.</summary>
+    public class SampleStudyItem
+    {
+        /// <summary>A title.</summary>
+        public string Title { get; set; }
+
+        /// <summary>Its runs.</summary>
+        public System.Collections.Generic.List<SampleRunItem> Children { get; } = new System.Collections.Generic.List<SampleRunItem>();
     }
 
     /// <summary>A run, for the designer's tests of ItemsSource.</summary>
