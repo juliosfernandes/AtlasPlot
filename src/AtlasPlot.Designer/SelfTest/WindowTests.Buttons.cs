@@ -128,6 +128,8 @@ namespace AtlasPlot.Designer.SelfTest
                 layout();
                 return figure.Elements.OfType<ContextMenu>().Any() ? "the menu still open after " + item.Header : null;
             };
+            // two controls in the panel at least, to move one (with one view alone the window undid nothing)
+            Action twoChildren = () => { if (s.Doc.Root.Children.Count < 2) { s.Selected = s.Doc.Find("ok"); view.DuplicateSelected(); } };
             Action ensureUndo = () => { if (!s.CanUndo) s.SetValue(s.Doc.Find("ok"), "Width", 90f); };
             Action ensureRedo = () => { ensureUndo(); if (!s.CanRedo) s.Undo(); };
 
@@ -141,7 +143,7 @@ namespace AtlasPlot.Designer.SelfTest
                     Verify = () => single ? command("Save 1") : !s.IsDirty && File.ReadAllText(file).Contains("77f") ? null : "not saved (dirty " + s.IsDirty + ")",
                 },
                 ["Home/Open a project"] = new ButtonCheck { Verify = () => view.ProjectTreeView.Items.Count > 0 ? said("Project Demo.csproj") : "the tree of the project is empty" },
-                ["Home/Recent"] = new ButtonCheck { Verify = () => window.Opened.LastOrDefault() == second ? null : "the recent view not opened" },
+                ["Home/Recent"] = new ButtonCheck { Before = () => window.Opened.Clear(), Verify = () => window.Opened.Count == 1 && settings.RecentFiles.Contains(window.Opened[0]) ? null : "no recent view opened (" + string.Join(", ", window.Opened) + ")" },
                 ["Home/Paste"] = new ButtonCheck
                 {
                     Before = () => { s.Selected = s.Doc.Find("ok"); view.CopySelected(); before = count(); },
@@ -198,12 +200,12 @@ namespace AtlasPlot.Designer.SelfTest
                 },
                 ["Home/Move up"] = new ButtonCheck
                 {
-                    Before = () => { picked = lastChild(); s.Selected = picked; index = s.Doc.Root.Children.IndexOf(picked); },
+                    Before = () => { twoChildren(); picked = lastChild(); s.Selected = picked; index = s.Doc.Root.Children.IndexOf(picked); },
                     Verify = () => s.Doc.Root.Children.FindIndex(n => n.Field == picked.Field) == index - 1 ? null : "not moved up",
                 },
                 ["Home/Move down"] = new ButtonCheck
                 {
-                    Before = () => { picked = s.Doc.Root.Children[0]; s.Selected = picked; },
+                    Before = () => { twoChildren(); picked = s.Doc.Root.Children[0]; s.Selected = picked; },
                     Verify = () => s.Doc.Root.Children.FindIndex(n => n.Field == picked.Field) == 1 ? null : "not moved down",
                 },
                 ["Home/Toolbox"] = new ButtonCheck { Toggle = true, Verify = () => !view.IsLeftPanelVisible ? null : "the toolbox still shown" },
