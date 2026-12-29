@@ -93,6 +93,10 @@
       <DependentUpon>SettingsView.cs</DependentUpon>
     </Compile>
     <Compile Include="Views\SettingsView.cs" />
+    <Compile Include="Views\StageTwoView.Designer.cs">
+      <DependentUpon>StageTwoView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Views\StageTwoView.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
