@@ -1472,7 +1472,6 @@ figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and
 figure.Background = Theme.Dark().Background;
 var table = new TableLayout(new[] { TableSize.Auto, TableSize.Pixels(240) }, Enumerable.Repeat(TableSize.Auto, 7).ToArray()) { Padding = 16, RowSpacing = 10 };
 Axes2D axes = figure.AddAxes2D(new FigureRect(0.54, 0, 0.46, 0.8));
-axes.Plot.FigureBackground.Color = Theme.Dark().Background;
 axes.Plot.DataBackground.Color = Theme.Dark().Surface;
 axes.Plot.Axes.Color(Theme.Dark().Text);
 var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
@@ -1544,10 +1543,12 @@ var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
 var speed = new Slider("Speed", 0, 10, 4);
 var progress = new ProgressBar("Simulation", 0);
 bool playing = false;
+double step = speed.Value / 10;
+speed.ValueChanged += (sender, e) => step = speed.Value / 10;
 play.Click += (sender, e) => { progress.Value = 0; playing = true; };
 figure.OnEachFrame(time =>
 {
-    if (playing) progress.Value = Math.Min(100, progress.Value + speed.Value / 10);
+    if (playing) progress.Value = Math.Min(100, progress.Value + step);
     playing = playing && progress.Value < 100;
     return playing;
 });

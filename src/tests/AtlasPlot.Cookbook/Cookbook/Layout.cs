@@ -206,7 +206,7 @@ namespace AtlasPlot.Cookbook.Pages
             var frequency = new NumericUpDown(null, 1, 0.5, 6, 0.5) { Unit = " Hz" };
             var color = new ColorPicker(null, line.Color);
             var grid = new ToggleSwitch(null, true);
-            var style = new SegmentedControl("Line", "Steps");
+            var style = new SegmentedControl("Line", "Points");
             Action update = () =>
             {
                 for (int i = 0; i < ys.Length; i++) ys[i] = amplitude.Value * Math.Sin(i * 0.05 * frequency.Value);
@@ -215,6 +215,11 @@ namespace AtlasPlot.Cookbook.Pages
             frequency.ValueChanged += (sender, e) => update();
             color.ColorChanged += (sender, e) => line.Color = color.Color;
             grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
+            style.SelectionChanged += (sender, e) =>
+            {
+                line.LineWidth = style.SelectedIndex == 0 ? 2 : 0;
+                line.MaximumMarkerSize = style.SelectedIndex == 0 ? 0 : 5;
+            };
             update();
 
             string[] labels = { "Amplitude", "Frequency", "Color", "Grid", "Style" };
