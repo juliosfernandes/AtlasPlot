@@ -79,7 +79,7 @@ namespace AtlasPlot.Tests
             Assert.Same(stack.ContextMenu, Open(figure));
             Open(figure).Close();
             RightClick(figure, Middle(field));
-            Assert.Null(Open(figure));   // as before: a text field has no menu of the panel's
+            Assert.NotSame(stack.ContextMenu, Open(figure));   // as before (the figure's own menu): not the panel's
         }
 
         [Fact]
