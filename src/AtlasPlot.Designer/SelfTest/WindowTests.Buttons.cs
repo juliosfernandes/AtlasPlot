@@ -291,6 +291,22 @@ namespace AtlasPlot.Designer.SelfTest
                         tryClick(name, () => { main(); layout(); string m = clickMenuItem(); if (m != null) Check(false, mode + name + ": " + m); }, c);
                         continue;
                     }
+                    if (name == "Home/New view")
+                    {
+                        PixelRect r0 = rect();
+                        var p0 = new Pixel((r0.Left + r0.Right) / 2, r0.Top + 10);
+                        Lines.Add("note  " + mode + "before New view: rect " + r0 + ", part there " + ribbon.PartAt(p0) + ", element there " + figure.ElementAt(p0)
+                            + ", held " + figure.Input.IsHeld + ", drag " + (figure.Input.DragSession != null) + ", tab " + ribbon.SelectedTab.Header + ", minimized " + ribbon.IsMinimized
+                            + ", popup " + ribbon.IsPopupOpen + ", focus " + figure.Input.KeyboardFocus + ", enabled " + item.IsEnabled + ", input enabled " + figure.Input.IsEnabled);
+                        int calls = 0;
+                        EventHandler counter = (o, e) => calls++;
+                        button.Click += counter;
+                        figure.Input.Process(new LeftMouseDown(p0));
+                        Lines.Add("note  " + mode + "after the press: held " + figure.Input.IsHeld + ", calls " + calls);
+                        figure.Input.Process(new LeftMouseUp(p0));
+                        Lines.Add("note  " + mode + "after the release: calls " + calls + ", said " + view.StatusText);
+                        button.Click -= counter;
+                    }
                     tryClick(name, main, c);
                     if (c.Menu != null)
                     {
