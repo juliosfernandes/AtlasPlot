@@ -520,6 +520,7 @@ namespace AtlasPlot.Designer.SelfTest
             view.SetIconFromFile(image, svg);
             Check(image.Get("Source") != null && image.Get("Source").Contains("sun.svg") && image.Get("Icon") == null, "dropped on it: its Source " + image.Get("Source"));
             s.Undo();
+            image = s.Doc.Find(image.Field);   // an undo makes the nodes again
             Check(image.Get("Source") == null, "undone");
             s.Selected = image;
             view.OpenProjectItem(new ProjectNode { Name = "sun.svg", Kind = ProjectNodeKind.Image, FullPath = svg, RelativePath = "sun.svg" });
