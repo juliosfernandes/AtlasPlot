@@ -45,6 +45,25 @@ namespace Demo
             return file;
         }
 
+        private void PolarAxes(string folder)
+        {
+            List<Type> toolbox = DesignTypes.Toolbox(new[] { typeof(AtlasPlot.FigureElement).Assembly });
+            Check(toolbox.Contains(typeof(AtlasPlot.AxesPolar)) && DesignTypes.ToolboxGroupOf(typeof(AtlasPlot.AxesPolar)) == "Plots", "AxesPolar in the toolbox, with the plots");
+            string file = DrawingView(folder, "PolarView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode polar = s.Insert(typeof(AtlasPlot.AxesPolar), s.Doc.Root);
+            s.SetPlotCall(polar, "Title", "Wind");
+            s.SetPlotCall(polar, "ShowLegend", "", true);
+            string text = DesignerFile.Write(s.Doc);
+            Check(polar.Field == "axesPolar1" && text.Contains("this.axesPolar1 = new AxesPolar();") && text.Contains("this.axesPolar1.Plot.Title(\"Wind\");")
+                && text.Contains("this.axesPolar1.Plot.ShowLegend();") && !text.Contains("sample"), "inserted with a title and a legend, no sample written");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.PlotText(again.Doc.Find("axesPolar1"), "Title") == "Wind", "saved and read again");
+        }
+
         private void ContextMenus(string folder)
         {
             string file = DrawingView(folder, "MenuView");

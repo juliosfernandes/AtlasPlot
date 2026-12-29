@@ -1474,7 +1474,7 @@ namespace AtlasPlot.Designer.Ui
             }
             // axes: their title and labels typed on the page, log scales, the legend
             string typeName = n.Info != null ? n.Info.TypeName : null;
-            if (typeName == "Axes2D" || typeName == "Axes3D")
+            if (typeName == "Axes2D" || typeName == "Axes3D" || typeName == "AxesPolar")
             {
                 Func<string, string, MenuItem> text = (header, method) => new MenuItem(header + "…", () =>
                     canvas.BeginTextEdit(n, n.Field + "." + method, session.PlotText(n, method) ?? "", t => session.SetPlotCall(n, method, t.Length == 0 ? null : t)));
@@ -1489,6 +1489,9 @@ namespace AtlasPlot.Designer.Ui
                         bool log = (n.Get(property) ?? "").EndsWith("Log10", StringComparison.Ordinal);
                         items.Add(new MenuItem("Log scale " + axis, () => Run(() => session.SetValue(n, property, log ? AxisScaleType.Linear : AxisScaleType.Log10))) { IsChecked = log });
                     }
+                }
+                if (typeName == "Axes2D" || typeName == "AxesPolar")
+                {
                     bool legend = session.HasPlotCall(n, "ShowLegend");
                     items.Add(new MenuItem("Legend", () => Run(() => session.SetPlotCall(n, "ShowLegend", legend ? null : "", true))) { IsChecked = legend });
                 }

@@ -397,10 +397,19 @@ The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedCh
 do. A list shows what was not taken as it was: a control with no equivalent (a text marks its place), a property, an
 event, the form's own events and title.
 
+## Context menus
+
+The task **Add context menu** of a control (or a panel, an axes, the view) gives it a `ContextMenu` with one item: a
+component of the file (`this.ok.ContextMenu = this.contextMenu1;`), shown in the outline inside its control, after what the
+control holds, since it takes no place in the layout. While the menu or one of its items is selected, the page shows it open
+below its control: its items are selected, renamed and dropped on there as those of a `Menu`, and **Add item** adds one. The
+task **Edit context menu** of the control selects it. A copy, a paste or a deletion of the control takes its menu along (a
+pasted control gets a menu of its own), undo brings both back, and a ContextMenuStrip of an imported form becomes one.
+
 ## Plots
 
-`Axes2D` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
-curves, a surface), so the view looks as it will; nothing of it is written in the file. A `SegmentedControl` or a `ChipGroup` with no items shows two
+`Axes2D`, `AxesPolar` and `Axes3D` from the group **Plots** of the toolbox show data made up for the page when they have none (two
+curves, a rose, a surface), so the view looks as it will; nothing of it is written in the file. A `SegmentedControl` or a `ChipGroup` with no items shows two
 samples, so that it can be seen (its items stay empty), and an `Expander` selected, or a control in it, is shown open (the
 file keeps its `IsExpanded`).
 
@@ -409,8 +418,8 @@ axes) and `AxesToolbar` (an `Axes2D`). Dropped on a plot, or beside it, one goes
 or the only one of its kind in the view; with none, the status bar says which plot to put first. The file makes it with
 that plot, after it: `this.viewCube1 = new ViewCube(this.axes3D1);`. Its row **Axes** of the inspector (group **Made with**)
 chooses another plot of the view; a plot renamed is followed, and a plot taken out is a problem of the tab **Problems**. The tasks of axes give them a
-**Title**, an **X label** and a **Y label** typed on the page, **Log scale X** and **Log scale Y**, and a **Legend**,
-written as calls on their plot:
+**Title**, an **X label** and a **Y label** typed on the page, **Log scale X** and **Log scale Y**, and a **Legend** (a
+polar axes has the title and the legend), written as calls on their plot:
 
 ```cs
 this.signal.Plot.Title("Signal");

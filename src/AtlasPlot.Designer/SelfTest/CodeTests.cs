@@ -107,6 +107,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a WrapPanel: inserted with controls, saved and read again, copied, a panel changed to it, controls put in it", () => Wraps(Path.Combine(root, "wraps")));
             Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
             Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));
+            Test("AxesPolar: in the toolbox with the plots, its title and legend, saved and read again", () => PolarAxes(Path.Combine(root, "polar")));
         }
 
         private void Tree(string folder)

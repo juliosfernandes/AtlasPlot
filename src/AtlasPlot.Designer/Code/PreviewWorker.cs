@@ -328,6 +328,17 @@ namespace AtlasPlot.Designer.Code
                     sampled.Add(live);
                     return;
                 }
+                // a polar axes holds its polar axis only: a rose, at a radius of 1
+                var polar = live as AxesPolar;
+                if (polar != null && polar.Plot.GetPlottables().All(p => p == polar.PolarAxis))
+                {
+                    double[] degrees = Enumerable.Range(0, 361).Select(i => (double)i).ToArray();
+                    double[] radii = degrees.Select(d => 0.5 + 0.5 * Math.Cos(3 * d * Math.PI / 180)).ToArray();
+                    polar.SetRadius(1, 4, 12);
+                    polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees)).LegendText = "sample: rose";
+                    polar.AutoScale();
+                    return;
+                }
                 var axes2 = live as Axes2D;
                 if (axes2 != null && !axes2.Plot.GetPlottables().Any())
                 {

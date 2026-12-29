@@ -1,4 +1,5 @@
 using System;
+using AtlasPlot.Controls;
 
 namespace AtlasPlot.Cookbook.Pages
 {
@@ -34,6 +35,35 @@ namespace AtlasPlot.Cookbook.Pages
             AxesPolar polar = figure.AddAxesPolar(grid[0, 1]);
             polar.SetRadius(3, circles: 3);
             polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
+        }
+
+        [Recipe("A polar axes in a view", "AxesPolar is an element like a button: here in a panel of a view, beside the controls that drive it, as the designer writes it when one is dropped from the Plots group of its toolbox (its title and legend are tasks there). The slider sets the petals of the rose.")]
+        public static void InAView(Figure figure)
+        {
+            var polar = new AxesPolar();
+            polar.SetRadius(1, circles: 4);
+            polar.Plot.Title("Rose");
+            polar.Plot.ShowLegend();
+            ScottPlot.Plottables.Scatter line = null;
+            Action<int> draw = petals =>
+            {
+                double[] degrees = SampleData.Linspace(0, 360, 721);
+                double[] radii = new double[degrees.Length];
+                for (int i = 0; i < degrees.Length; i++) radii[i] = Math.Abs(Math.Cos(petals / 2.0 * degrees[i] * Math.PI / 180));
+                if (line != null) polar.Plot.Remove(line);
+                line = polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
+                line.LegendText = petals + " petals";
+            };
+            draw(6);
+
+            var petalsSlider = new Slider("Petals", 2, 12, 6) { IsSnapToTickEnabled = true, TickFrequency = 1 };
+            petalsSlider.ValueChanged += (s, e) => draw((int)petalsSlider.Value);
+            var side = new StackPanel { Width = 180, Margin = new Thickness(12) };
+            side.Children.Add(petalsSlider);
+            var root = new DockPanel();
+            root.Children.Add(side);
+            root.Children.Add(polar);
+            figure.Content = root;
         }
     }
 }

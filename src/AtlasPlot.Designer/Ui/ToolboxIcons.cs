@@ -49,6 +49,7 @@ namespace AtlasPlot.Designer.Ui
             { "RadioGroup", new[] { "RadioGroup", "RadioButtonList", "RadioButton" } },
             { "FigurePresenter", new[] { "FigurePresenter", "Chart", "Image" } },
             { "Axes2D", new[] { "Axes2D", "LineChart", "Chart" } },
+            { "AxesPolar", new[] { "AxesPolar", "PolarChart", "Radar" } },
             { "Axes3D", new[] { "Axes3D", "Chart3D", "3DChart", "Cube" } },
             { "AxesToolbar", new[] { "AxesToolbar", "ToolBar", "ToolStrip" } },
             { "ShapeToolbar", new[] { "ShapeToolbar", "ToolBar", "ToolStrip" } },

@@ -2,7 +2,7 @@
 
 # Cookbook
 
-325 recipes in 35 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
+326 recipes in 35 categories. Every figure is rendered by the exact code shown on its page: the render tests run every recipe on each commit and `tools/make_docs.py` builds these pages, so code and pictures never drift apart.
 
 - [Quickstart](quickstart.md) — The smallest figures: what every AtlasPlot program starts with.
 - [2D plots](2d-plots.md) — The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines, error bars, dates and logarithmic axes.
@@ -73,7 +73,7 @@
 ## [Polar axes](polar.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-in-aview"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-aview.png" width="250" alt="A polar axes in a view"><br><sub>A polar axes in a view</sub></a></td></tr>
 </table>
 
 ## [Mouse and keyboard](interaction.md)

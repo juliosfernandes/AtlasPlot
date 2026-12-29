@@ -64,6 +64,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the colors from the window: the buttons of the inspector and the icons as in a designer made in them", () => WindowThemeLook(Path.Combine(root, "window-theme-look")));
             Test("the colors from the window wait while the name or a property is typed", () => WindowThemeWhileTyping(Path.Combine(root, "window-theme-typing")));
             Test("a picture dropped on an image, or double clicked in the project, is its Source", () => PictureOfImage(Path.Combine(root, "image-source")));
+            Test("a polar axes on the page: drawn with its sample, the tasks of its title and legend", () => PolarOnPage(Path.Combine(root, "polar-page")));
             Test("a context menu: its task, in the outline inside its control, shown open below it with its items on the page", () => ContextMenuOnPage(Path.Combine(root, "context-menu")));
             Test("a drop in a WrapPanel: between two controls, at the end of a line where it wraps, and a control dragged to the front", () => WrapDrops(Path.Combine(root, "wrap-drops")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
@@ -543,6 +544,26 @@ namespace AtlasPlot.Designer.SelfTest
             Check(t != null && t.Index == 2, "margins: between the second and the third " + (t == null ? "" : t.Index.ToString()));
             t = at(kid(0).Right - 5, midY(kid(0)), null);
             Check(t != null && t.Index == 1 && t.Mark.Bottom <= kid(1).Top + 1, "margins: at the end of the first line " + (t == null ? "" : t.Index + " " + t.Mark));
+        }
+
+        private void PolarOnPage(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            DesignNode polar = s.Insert(typeof(AxesPolar), s.Doc.Root);
+            s.SetValue(polar, "Height", 200f);
+            Layout(figure);
+            Layout(figure);
+            ScottPlot.PixelRect r = view.Canvas.RectOf(polar);
+            Check(r.Width > 50 && r.Height > 50 && polar.Info != null && polar.Info.TypeName == "AxesPolar", "drawn on the page: " + r);
+            List<string> tasks = view.MenuOf(polar, false).Select(i => i.Header).ToList();
+            Check(tasks.Contains("Title…") && tasks.Contains("Legend") && !tasks.Contains("X label…") && !tasks.Any(t => t != null && t.StartsWith("Log scale", StringComparison.Ordinal)),
+                "its tasks: title and legend: " + string.Join(", ", tasks));
+            view.MenuOf(polar, false).First(i => i.Header == "Legend").Invoke();
+            Check(s.HasPlotCall(polar, "ShowLegend") && !DesignerFile.Write(s.Doc).Contains("sample"), "the legend on, the sample not written");
         }
 
         private void ContextMenuOnPage(string folder)

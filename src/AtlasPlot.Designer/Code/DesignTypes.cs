@@ -169,7 +169,7 @@ namespace AtlasPlot.Designer.Code
         private static bool IsOffered(Type t)
         {
             string ns = t.Namespace ?? "";
-            if (ns == "AtlasPlot") return t.Name == "Axes2D" || t.Name == "Axes3D";
+            if (ns == "AtlasPlot") return t.Name == "Axes2D" || t.Name == "Axes3D" || t.Name == "AxesPolar";
             if (ns != "AtlasPlot.Controls" || NotOffered.Contains(t.Name) || typeof(ContextMenu).IsAssignableFrom(t)) return false;
             if (t.Name.EndsWith("Item", StringComparison.Ordinal)) return false;
             return !t.Name.StartsWith("Ribbon", StringComparison.Ordinal) || t.Name == "Ribbon";

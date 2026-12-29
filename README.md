@@ -79,7 +79,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 [Cookbook](docs/cookbook/README.md) (every recipe with its figure and code) and the guides.
 
 <!-- cookbook:begin -->
-325 recipes in 35 categories. Click a figure to see its code.
+326 recipes in 35 categories. Click a figure to see its code.
 
 **[Quickstart](docs/cookbook/quickstart.md)**
 
@@ -110,7 +110,7 @@ Start with the [documentation](docs/README.md): [Getting started](docs/getting-s
 **[Polar axes](docs/cookbook/polar.md)**
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="200" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="200" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="200" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="200" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td><td align="center" valign="top"><a href="docs/cookbook/polar.md#polar-in-aview"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-aview.png" width="200" alt="A polar axes in a view"><br><sub>A polar axes in a view</sub></a></td></tr>
 </table>
 
 **[Mouse and keyboard](docs/cookbook/interaction.md)**

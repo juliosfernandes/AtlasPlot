@@ -9,6 +9,8 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- The designer offers `AxesPolar` in the group Plots of its toolbox, with its icon, a rose drawn on the page while it has
+  no data (never written in the file), and the tasks Title and Legend.
 - `ContextMenu` on every element, as in Avalonia: a right click, the menu key or Shift+F10 (then beside the element that has
   the keyboard) opens it. A control with none passes the click to the first panel around it that has one; an axes with none
   keeps its own menu, a text field what it had. Its items take the element's `DataContext`: `MenuItem.Bind`,

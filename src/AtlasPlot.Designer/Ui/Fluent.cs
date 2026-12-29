@@ -304,6 +304,7 @@ namespace AtlasPlot.Designer.Ui
             { "ToggleSwitch", "<rect x='1.5' y='4.5' width='13' height='7' rx='3.5' a/><circle cx='11' cy='8' r='2.2' w/>" },
             { "TreeView", "<path d='M3.5 3v9.5H7M3.5 7.5H7' s/><rect x='2' y='1.8' width='3' height='2.4' rx='.5' a/><rect x='7.5' y='6.3' width='6.5' height='2.4' rx='.5' s/><rect x='7.5' y='11.3' width='6.5' height='2.4' rx='.5' A/>" },
             { "Axes2D", "<path d='M2.5 1.5v12h12' s/><path d='M4 11l3-4 2.5 2 4.5-6' A/>" },
+            { "AxesPolar", "<circle cx='8' cy='8' r='6' s/><circle cx='8' cy='8' r='3' s/><path d='M8 2v12M2 8h12' s/><path d='M8 8l4-3.5' A/>" },
             { "Axes3D", "<path d='M8 2.5l5.5 3v6L8 14.5l-5.5-3v-6z' s/><path d='M2.5 5.5L8 8.5l5.5-3M8 8.5v6' A/>" },
             { "FigurePresenter", "<rect x='1.5' y='2.5' width='13' height='11' rx='1' s/><path d='M4 11l2.5-3 2 1.5L12 5.5' A/>" },
         };
