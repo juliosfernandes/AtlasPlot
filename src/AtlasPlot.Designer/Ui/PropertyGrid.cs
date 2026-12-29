@@ -882,6 +882,8 @@ namespace AtlasPlot.Designer.Ui
                     return TextEditor(p, p.FileCode ?? p.ValueCode ?? "", "(C# code)", text => text.Length == 0 ? p.DefaultCode : text);
                 case PropertyKind.Text:
                     if (p.Name == "FontName" || p.Name == "FontFamily") return FontEditor(p);
+                    if (p.Name == "Pattern" && p.TypeName == "String") return PatternEditor(p);
+                    if (p.Name == "AllowedCharacters" && p.TypeName == "String") return AllowedCharactersEditor(p);
                     return TextEditor(p, p.ValueText ?? "", "", text => CSharpText.Quote(text));
                 case PropertyKind.Integer:
                     return TextEditor(p, p.ValueText, "0", text =>
@@ -936,6 +938,86 @@ namespace AtlasPlot.Designer.Ui
             box.Submitted += commit;
             box.LostFocus += commit;
             return box;
+        }
+
+        /// <summary>Patterns ready to use for a TextBox: name, regular expression, message.</summary>
+        internal static readonly string[][] PatternPresets =
+        {
+            new[] { "Whole number", @"-?\d+", "A whole number" },
+            new[] { "Decimal number", @"-?\d+([.,]\d+)?", "A number, as 12.5" },
+            new[] { "Postal code (Brazil)", @"\d{5}-\d{3}", "Write it as 12345-678" },
+            new[] { "CPF", @"\d{3}\.\d{3}\.\d{3}-\d{2}", "Write it as 123.456.789-01" },
+            new[] { "Phone (Brazil)", @"\(\d{2}\) \d{4,5}-\d{4}", "Write it as (11) 91234-5678" },
+            new[] { "E-mail", @"[^@\s]+@[^@\s]+\.[^@\s]+", "An e-mail address, as ana@example.com" },
+            new[] { "Date (dd/mm/yyyy)", @"(0[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])/\d{4}", "A date, as 31/12/2026" },
+            new[] { "Time (hh:mm)", @"([01]\d|2[0-3]):[0-5]\d", "A time, as 09:30" },
+            new[] { "Letters only", @"\p{L}+", "Letters only" },
+            new[] { "Color (#RRGGBB)", @"#[0-9A-Fa-f]{6}", "A color, as #1E90FF" },
+        };
+
+        /// <summary>Sets of characters ready to use for AllowedCharacters: name, set.</summary>
+        internal static readonly string[][] AllowedPresets =
+        {
+            new[] { "Digits", "0-9" },
+            new[] { "Digits, sign and decimal point", "0-9.,-" },
+            new[] { "Letters (a-z, A-Z)", "a-zA-Z" },
+            new[] { "Hexadecimal", "0-9a-fA-F" },
+            new[] { "Digits and phone signs", "0-9()- +" },
+        };
+
+        // a pattern: typed, or one of those ready (with its message); below, a text to test it with, and what it gives
+        private FigureElement PatternEditor(PropertyDescription p)
+        {
+            var box = (TextBox)TextEditor(p, p.ValueText ?? "", "(a regular expression)", text => text.Length == 0 ? (p.DefaultCode ?? "null") : CSharpText.Quote(text));
+            var ready = new DropDownButton("Ready") { ToolTip = "Patterns ready to use, with their message" };
+            foreach (string[] preset in PatternPresets)
+            {
+                string[] chosen = preset;
+                ready.MenuItems.Add(new MenuItem(chosen[0] + "   " + chosen[1], () =>
+                {
+                    Send(p, CSharpText.Quote(chosen[1]));
+                    Send(new PropertyDescription { Name = "PatternMessage", Kind = PropertyKind.Text, TypeName = "String" }, CSharpText.Quote(chosen[2]));
+                }));
+            }
+            var test = new TextBox { PlaceholderText = "Test a text", ToolTip = "A text to test the pattern with" };
+            var result = new TextBlock("");
+            EventHandler check = (s, e) =>
+            {
+                string pattern = (box.Text ?? "").Trim();
+                if (pattern.Length == 0) { result.Text = ""; return; }
+                try
+                {
+                    string error = TextBox.PatternError(TextBox.MakePattern(pattern), test.Text, null);
+                    result.Text = string.IsNullOrEmpty(test.Text) ? "" : error == null ? "✓ matches" : "✗ " + error;
+                }
+                catch (ArgumentException x) { result.Text = "✗ " + x.Message; }
+            };
+            test.TextChanged += check;
+            box.TextChanged += check;
+            var top = new DockPanel();
+            DockPanel.SetDock(ready, Dock.Right);
+            top.Children.Add(ready);
+            top.Children.Add(box);
+            var panel = new StackPanel { Spacing = 3 };
+            panel.Children.AddRange(new FigureElement[] { top, test, result });
+            return panel;
+        }
+
+        // the characters a field lets in: typed ("0-9.,-"), or one of the sets ready
+        private FigureElement AllowedCharactersEditor(PropertyDescription p)
+        {
+            var box = (TextBox)TextEditor(p, p.ValueText ?? "", "(any)", text => text.Length == 0 ? (p.DefaultCode ?? "null") : CSharpText.Quote(text));
+            var ready = new DropDownButton("Ready") { ToolTip = "Sets of characters ready to use" };
+            foreach (string[] preset in AllowedPresets)
+            {
+                string[] chosen = preset;
+                ready.MenuItems.Add(new MenuItem(chosen[0] + "   " + chosen[1], () => Send(p, CSharpText.Quote(chosen[1]))));
+            }
+            var row = new DockPanel();
+            DockPanel.SetDock(ready, Dock.Right);
+            row.Children.Add(ready);
+            row.Children.Add(box);
+            return row;
         }
 
         // a color: the box of a ColorPicker, its panel to choose it (written when the panel closes), or a code typed

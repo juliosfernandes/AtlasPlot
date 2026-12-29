@@ -105,6 +105,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("an image: inserted, its picture, saved and read again, copied, pasted, undone", () => Pictures(Path.Combine(root, "pictures")));
             Test("controls of Windows Forms made the new controls (PictureBox, FlowLayoutPanel)", NewControlsImported);
             Test("the columns of a DataGridView made columns of their type", GridColumnsImported);
+            Test("the Mask of a MaskedTextBox made a Pattern", MaskImported);
+            Test("patterns in the designer: those ready, a wrong one in Problems", () => PatternsInDesigner(Path.Combine(root, "patterns")));
             Test("a WrapPanel: inserted with controls, saved and read again, copied, a panel changed to it, controls put in it", () => Wraps(Path.Combine(root, "wraps")));
             Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
             Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));

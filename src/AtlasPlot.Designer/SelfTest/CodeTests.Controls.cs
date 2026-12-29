@@ -406,6 +406,56 @@ namespace Demo
 ";
         }
 
+        private void PatternsInDesigner(string folder)
+        {
+            foreach (string[] preset in PropertyGrid.PatternPresets)
+            {
+                System.Text.RegularExpressions.Regex regex = AtlasPlot.Controls.TextBox.MakePattern(preset[1]);
+                int at = preset[2].LastIndexOf(" as ", StringComparison.Ordinal);
+                string example = at < 0 ? null : preset[2].Substring(at + 4);
+                Check(example == null || AtlasPlot.Controls.TextBox.PatternError(regex, example, null) == null, "the pattern ready " + preset[0] + " matches its example " + example);
+            }
+            foreach (string[] preset in PropertyGrid.AllowedPresets)
+                Check(AtlasPlot.Controls.TextBox.AllowedTest(preset[1])('0') == preset[1].Contains("0-9"), "the set ready " + preset[0] + " reads as written");
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode box = s.Insert(typeof(AtlasPlot.Controls.TextBox), s.Doc.Root);
+            s.SetValue(box, "Pattern", "(unclosed");
+            Check(s.FindProblems().Any(p => p.Field == box.Field && p.Text.Contains("Pattern is not a regular expression")), "a pattern that is no regular expression: a problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            s.SetValue(box, "Pattern", @"\d{5}-\d{3}");
+            s.SetCode(box, "IsRequired", "true", box.Field + " is required");
+            Check(!s.FindProblems().Any(p => p.Field == box.Field) && DesignerFile.Write(s.Doc).Contains("this." + box.Field + ".IsRequired = true;"), "a good one: none, and the switches written: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)) + " " + DesignerFile.Write(s.Doc));
+        }
+
+        private void MaskImported()
+        {
+            string form = NewControlsForm(
+                @"            this.cep = new System.Windows.Forms.MaskedTextBox();
+            this.plate = new System.Windows.Forms.MaskedTextBox();",
+                @"        private System.Windows.Forms.MaskedTextBox cep;
+        private System.Windows.Forms.MaskedTextBox plate;",
+                @"            this.cep.Location = new System.Drawing.Point(10, 10);
+            this.cep.Mask = ""00000-000"";
+            this.cep.Name = ""cep"";
+            this.plate.Location = new System.Drawing.Point(10, 40);
+            this.plate.Mask = "">LLL-0A00"";
+            this.plate.Name = ""plate"";
+            this.Controls.Add(this.cep);
+            this.Controls.Add(this.plate);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "MaskView");
+            DesignNode cep = r.Document.Find("cep"), plate = r.Document.Find("plate");
+            string pattern = cep == null ? null : CSharpText.Unquote(cep.Get("Pattern"));
+            Check(cep != null && cep.TypeName == "TextBox" && pattern != null, "a MaskedTextBox: a TextBox with a Pattern");
+            if (pattern == null) return;
+            System.Text.RegularExpressions.Regex regex = AtlasPlot.Controls.TextBox.MakePattern(pattern);
+            Check(AtlasPlot.Controls.TextBox.PatternError(regex, "12345-678", null) == null && AtlasPlot.Controls.TextBox.PatternError(regex, "1234-5678", null) != null, "its pattern takes the form of the mask: " + pattern);
+            Check(cep.Get("PatternMessage") == "\"Write it as 00000-000\"" && cep.Get("AllowedCharacters") == "\"0-9-\"", "its message, and digits and the dash to type: " + cep.Get("PatternMessage") + " " + cep.Get("AllowedCharacters"));
+            string platePattern = CSharpText.Unquote(plate.Get("Pattern"));
+            Check(AtlasPlot.Controls.TextBox.PatternError(AtlasPlot.Controls.TextBox.MakePattern(platePattern), "ABC-1D23", null) == null && plate.Get("AllowedCharacters") == null, "letters and digits: a pattern, any character to type");
+            Check(r.Report.Any(x => x.Contains("plate") && x.Contains("capitals")) && !r.Report.Any(x => x.Contains("Mask left out")), "the change to capitals reported, the mask understood: " + string.Join(" | ", r.Report));
+        }
+
         private void GridColumnsImported()
         {
             string form = NewControlsForm(

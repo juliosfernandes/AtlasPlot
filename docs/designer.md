@@ -351,7 +351,11 @@ control (typed there to rename it) and its type; under it, the description of th
 name in bold, then what it is: its [Description], else the summary of its comment (///) in the XML file of documentation
 beside its assembly (AtlasPlot's, or a project's own when the project writes one), then its type and value. Each value is edited in its cell. A color is chosen in a color picker (written when its panel closes), a margin or a
 padding typed in its cell ("8, 4, 8, 4", or one number for the four) or side by side in the rows its arrow
-opens (Left, Top, Right, Bottom; a double click on its name opens them too), a font among those of the system. The line under the properties tells
+opens (Left, Top, Right, Bottom; a double click on its name opens them too), a font among those of the system. The
+**Pattern** of a text field is typed or taken from those **Ready** (a whole or decimal number, a postal code, a CPF, a phone,
+an e-mail, a date, a time, letters, a color), which set its **PatternMessage** too; a box under it tests a text and tells
+whether it matches. **AllowedCharacters** has its sets ready too (digits, a number, letters, hexadecimal); **IsRequired** is a
+switch. The line under the properties tells
 what the one under the mouse is: its type, its description, its value in the file.
 
 ## Several controls
@@ -391,6 +395,7 @@ new view goes, and makes it:
 | `MenuStrip`, `ToolStripMenuItem` | a `Menu` and its `MenuItem`s |
 | `ToolStrip`, `StatusStrip` | a `StackPanel` of buttons and texts, docked |
 | `Label`, `Button`, `TextBox`, `CheckBox`, `RadioButton`, `ComboBox`, `ListBox`, `NumericUpDown`, `TrackBar`, `ProgressBar`, `DateTimePicker`, `TreeView`, `DataGridView`, `GroupBox`, `Panel` | their equivalents, with their texts (the `&` left out), values, items and tab order |
+| a `MaskedTextBox` | a `TextBox` whose `Pattern` has the form of its `Mask` (`00000-000`: `\d\d\d\d\d-\d\d\d`), with a `PatternMessage` that shows it and, for a mask of digits, the `AllowedCharacters`; what has no equivalent (the change to capitals, the separators of the culture) is reported |
 | the columns of a `DataGridView` | columns of their type: text, check box (`ThreeState`), list (its `Items`, `DisplayMember`), a number or a date where the cell style formats one (`N2`, `d`), with the header, `DataPropertyName`, width, filling, read-only, resizable and visible; a button, link or image column becomes a text column |
 
 The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedChanged` → `IsCheckedChanged`,
@@ -452,7 +457,7 @@ code-behind, another control.
 The tab **Problems** beside the toolbox lists, after every change, what may be wrong: what the preview could not do,
 controls in the same cell of a grid, a handler not in the code-behind, a group of a ribbon with nothing in it, a button
 with no text nor icon, an image from outside the project, a control drawn outside the view or larger than it, a binding to
-a property the data does not have. A click on one selects its control.
+a property the data does not have, a Pattern that is no regular expression. A click on one selects its control.
 
 ## Tabs and preview sizes
 
