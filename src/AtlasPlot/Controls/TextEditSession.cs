@@ -57,6 +57,18 @@ namespace AtlasPlot.Controls
         /// <summary>The caret position when the editing started (also the start of the selection).</summary>
         public int SelectionStart { get { return Math.Min(Field.CaretIndex, Field.SelectionAnchor); } }
 
+        /// <summary>
+        /// True for a password (<see cref="TextBox.PasswordChar"/>): the box hides it with <see cref="PasswordChar"/>, lets it be
+        /// neither copied nor cut (its menu too), and keeps it out of what it tells or writes anywhere else.
+        /// </summary>
+        public bool IsPassword { get { lock (host.Sync) return Field.IsPassword; } }
+
+        /// <summary>
+        /// The character that hides each one of the text now, '\0' to show it (not a password, or
+        /// <see cref="TextBox.RevealPassword"/>). It may change while the box edits: <see cref="FieldChanged"/> tells it.
+        /// </summary>
+        public char PasswordChar { get { lock (host.Sync) return Field.MaskChar; } }
+
         /// <summary>The length of the selection when the editing started.</summary>
         public int SelectionLength { get { return Math.Abs(Field.CaretIndex - Field.SelectionAnchor); } }
 
@@ -74,8 +86,8 @@ namespace AtlasPlot.Controls
 
         /// <summary>
         /// Raised when the program changed the field's text or selection while the native box edits it (a list that puts the
-        /// next row in the field, say): the box takes <see cref="Text"/>, <see cref="SelectionStart"/> and <see cref="SelectionLength"/>
-        /// again. It may come on any thread, the lock of the figure held: the box is changed on its own thread later.
+        /// next row in the field, say), or whether it hides a password: the box takes <see cref="Text"/>, <see cref="SelectionStart"/>,
+        /// <see cref="SelectionLength"/> and <see cref="PasswordChar"/> again. It may come on any thread, the lock of the figure held: the box is changed on its own thread later.
         /// </summary>
         public event EventHandler FieldChanged;
 

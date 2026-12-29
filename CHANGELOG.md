@@ -9,6 +9,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- A password field: `TextBox.PasswordChar` hides the text behind that character and `RevealPassword` shows it, for an eye
+  button, as in Avalonia. A password is never copied nor cut (keys and menus, in the figure and in the native boxes of Windows
+  Forms, Win32, Avalonia and the browser), a screen reader is told it is protected but not its text
+  (`AutomationPeer.IsPassword`), and Ctrl with the arrows jumps to its ends. In the designer a Text written on a password field
+  is a problem (the password would be in the code); a TextBox with `PasswordChar` or `UseSystemPasswordChar` is imported as
+  one, its Text left out.
 - `WrapPanel`: children one after another, on to a new line where the room ends, as Avalonia's: `Orientation`, `ItemWidth`,
   `ItemHeight`, `ItemSpacing`, `LineSpacing`. Its height is that of the lines it makes in the width it gets; when that width
   changes, the figure lays itself out once more (the other panels are measured as before). In the designer a drop between two

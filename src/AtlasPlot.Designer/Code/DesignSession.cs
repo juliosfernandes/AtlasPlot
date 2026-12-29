@@ -2069,6 +2069,10 @@ namespace AtlasPlot.Designer.Code
                 if (kind == "RibbonGroup" && n.Children.Count == 0) list.Add(new DesignProblem(n.Field, "the group " + n.Field + " has nothing in it: Office leaves it out"));
                 if ((type == "Button" || type == "ToggleButton") && n.Get("Content") == null && n.Get("Icon") == null)
                     list.Add(new DesignProblem(n.Field, n.Field + " has no text nor icon: nothing tells what it does, nor a screen reader"));
+                // a password written in the view: it would be in the code, and in the program built
+                string passwordChar = n.Get("PasswordChar"), passwordText = n.Get("Text");
+                if (passwordChar != null && passwordChar != "'\\0'" && !string.IsNullOrEmpty(passwordText) && passwordText != "\"\"" && passwordText != "null")
+                    list.Add(new DesignProblem(n.Field, n.Field + " is a password field with a Text: the password would be in the code; leave Text empty"));
                 foreach (DesignProperty p in n.Properties)
                 {
                     Match path = Regex.Match(p.Code ?? "", @"From(?:Svg|Image)?File\(\s*@?""([^""]+)""");

@@ -124,6 +124,31 @@ namespace Demo
             Check(s.Doc.Find("ok").Parent == s.Doc.Root, "undone");
         }
 
+        private void Passwords(string folder)
+        {
+            string file = DrawingView(folder, "PasswordView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode box = s.Insert(typeof(AtlasPlot.Controls.TextBox), s.Doc.Root);
+            s.SetValue(box, "PasswordChar", '*');
+            Check(box.Get("PasswordChar") == "'*'", "PasswordChar written as a char: " + box.Get("PasswordChar"));
+            Check(s.Host.Describe(box.Field, s.FilePath).Properties.Select(p => p.Name).Intersect(new[] { "PasswordChar", "RevealPassword" }).Count() == 2,
+                "its properties in the inspector");
+            Check(!s.FindProblems().Any(x => x.Text.Contains("password")), "an empty password field is no problem");
+            s.SetValue(box, "Text", "hunter2");
+            Check(s.FindProblems().Any(x => x.Field == box.Field && x.Text.Contains("password field with a Text")), "a Text on a password field: a problem");
+            s.Undo();
+            Check(!s.FindProblems().Any(x => x.Text.Contains("password")), "undone, no problem");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.Doc.Find(box.Field).Get("PasswordChar") == "'*'", "saved and read again");
+            List<DesignNode> pasted = s.Paste(s.Copy(new[] { s.Doc.Find(box.Field) }), s.Doc.Root);   // an undo made the nodes again
+            Check(pasted.Count == 1 && pasted[0].Get("PasswordChar") == "'*'", "copied and pasted");
+            s.Undo();
+            Check(s.Doc.Nodes.Count(n => n.TypeName == "TextBox") == 1, "the paste undone");
+        }
+
         // a form with the controls of Windows Forms that became new controls
         private static string NewControlsForm(string controls, string fields, string settings)
         {
@@ -157,7 +182,10 @@ namespace Demo
             this.tiles = new System.Windows.Forms.FlowLayoutPanel();
             this.row = new System.Windows.Forms.FlowLayoutPanel();
             this.column = new System.Windows.Forms.FlowLayoutPanel();
-            this.first = new System.Windows.Forms.Button();",
+            this.first = new System.Windows.Forms.Button();
+            this.pin = new System.Windows.Forms.TextBox();
+            this.secret = new System.Windows.Forms.TextBox();
+            this.plain = new System.Windows.Forms.TextBox();",
                 @"        private System.Windows.Forms.PictureBox logo;
         private System.Windows.Forms.PictureBox photo;
         private System.Windows.Forms.PictureBox thumb;
@@ -165,7 +193,10 @@ namespace Demo
         private System.Windows.Forms.FlowLayoutPanel tiles;
         private System.Windows.Forms.FlowLayoutPanel row;
         private System.Windows.Forms.FlowLayoutPanel column;
-        private System.Windows.Forms.Button first;",
+        private System.Windows.Forms.Button first;
+        private System.Windows.Forms.TextBox pin;
+        private System.Windows.Forms.TextBox secret;
+        private System.Windows.Forms.TextBox plain;",
                 @"            this.logo.Image = ((System.Drawing.Image)(resources.GetObject(""logo.Image"")));
             this.logo.Location = new System.Drawing.Point(10, 10);
             this.logo.Name = ""logo"";
@@ -202,7 +233,20 @@ namespace Demo
             this.Controls.Add(this.icon);
             this.Controls.Add(this.tiles);
             this.Controls.Add(this.row);
-            this.Controls.Add(this.column);");
+            this.Controls.Add(this.column);
+            this.pin.Location = new System.Drawing.Point(330, 10);
+            this.pin.Name = ""pin"";
+            this.pin.PasswordChar = '*';
+            this.pin.Text = ""1234"";
+            this.secret.Location = new System.Drawing.Point(330, 40);
+            this.secret.Name = ""secret"";
+            this.secret.UseSystemPasswordChar = true;
+            this.plain.Location = new System.Drawing.Point(330, 70);
+            this.plain.Name = ""plain"";
+            this.plain.Text = ""hello"";
+            this.Controls.Add(this.pin);
+            this.Controls.Add(this.secret);
+            this.Controls.Add(this.plain);");
             WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "NewView");
             DesignDocument d = r.Document;
             Func<string, DesignNode> f = name => d.Find(name);
@@ -217,6 +261,11 @@ namespace Demo
             Check(f("column").TypeName == "WrapPanel" && f("column").Get("Orientation") == "Orientation.Vertical", "TopDown: a WrapPanel down");
             Check(r.Report.Any(x => x.Contains("logo") && x.Contains("resources")) && !r.Report.Any(x => x.Contains("SizeMode left out") || x.Contains("WrapContents left out")),
                 "its picture in the resources reported, SizeMode understood: " + string.Join(" | ", r.Report));
+            Check(f("pin").TypeName == "TextBox" && f("pin").Get("PasswordChar") == "'*'" && f("pin").Get("Text") == null, "PasswordChar: a password field, its Text left out");
+            Check(f("secret").Get("PasswordChar") == "'\\u25CF'", "UseSystemPasswordChar: a dot: " + f("secret").Get("PasswordChar"));
+            Check(f("plain").Get("PasswordChar") == null && f("plain").Get("Text") == "\"hello\"", "a plain TextBox keeps its text");
+            Check(r.Report.Any(x => x.Contains("pin") && x.Contains("password")) && !r.Report.Any(x => x.Contains("PasswordChar left out") || x.Contains("UseSystemPasswordChar left out")),
+                "the password's Text reported: " + string.Join(" | ", r.Report));
             string text = DesignerFile.Write(d);
             Check(text == DesignerFile.Write(DesignerFile.Read(text)), "a designer file read back the same");
         }

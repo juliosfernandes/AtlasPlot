@@ -360,7 +360,7 @@ namespace AtlasPlot.Designer.Code
             private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
-                "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "UseVisualStyleBackColor", "FormattingEnabled",
+                "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "PasswordChar", "UseSystemPasswordChar", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
                 "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
@@ -396,7 +396,8 @@ namespace AtlasPlot.Designer.Code
                 switch (type)
                 {
                     case "Button": case "CheckBox": case "RadioButton": Text(n, "Content", c); break;
-                    case "TextBlock": case "TextBox": case "TextArea": Text(n, "Text", c); break;
+                    case "TextBlock": case "TextArea": Text(n, "Text", c); break;
+                    case "TextBox": if (!Password(n, c)) Text(n, "Text", c); break;
                 }
                 if (type == "Image") Picture(n, c);
                 if (Prop(c, "Checked") == "true") n.Set("IsChecked", "true");
@@ -416,6 +417,19 @@ namespace AtlasPlot.Designer.Code
             }
 
             // a PictureBox: an Image, its SizeMode as a Stretch; its picture (in the resources of the form) is chosen again
+            // a TextBox with PasswordChar or UseSystemPasswordChar: a password field, with no text written in the view
+            private bool Password(DesignNode n, W c)
+            {
+                string mark = Prop(c, "PasswordChar");
+                bool system = Prop(c, "UseSystemPasswordChar") == "true";
+                Match ch = Regex.Match(mark ?? "", @"^'(\\?.)'$");
+                if (!system && (!ch.Success || ch.Groups[1].Value == "\\0")) return false;
+                n.Set("PasswordChar", system || ch.Groups[1].Value.StartsWith("\\") ? "'\\u25CF'" : mark);
+                if (!string.IsNullOrEmpty(Prop(c, "Text")) && Prop(c, "Text") != "\"\"")
+                    Result.Report.Add(c.Field + ": a password field: its Text is left out (it would be in the code)");
+                return true;
+            }
+
             private void Picture(DesignNode n, W c)
             {
                 string mode = Prop(c, "SizeMode") ?? "";

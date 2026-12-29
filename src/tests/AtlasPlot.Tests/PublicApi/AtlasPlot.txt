@@ -209,6 +209,7 @@ AtlasPlot.Automation.AutomationPeer.HasKeyboardFocus() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.Invoke() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.IsEnabled() : virtual Boolean
 AtlasPlot.Automation.AutomationPeer.IsKeyboardFocusable() : virtual Boolean
+AtlasPlot.Automation.AutomationPeer.IsPassword : virtual Boolean { get; }
 AtlasPlot.Automation.AutomationPeer.IsReadOnly : virtual Boolean { get; }
 AtlasPlot.Automation.AutomationPeer.Owner : AtlasPlot.FigureElement { get; }
 AtlasPlot.Automation.AutomationPeer.SetFocus() : virtual Void
@@ -2034,9 +2035,11 @@ AtlasPlot.Controls.TextBox.IsPointerOver : Boolean { get; }
 AtlasPlot.Controls.TextBox.Label : String { get; set; }
 AtlasPlot.Controls.TextBox.LabelColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.TextBox.MaxLength : Int32 { get; set; }
+AtlasPlot.Controls.TextBox.PasswordChar : Char { get; set; }
 AtlasPlot.Controls.TextBox.PlaceholderText : String { get; set; }
 AtlasPlot.Controls.TextBox.Redo() : Void
 AtlasPlot.Controls.TextBox.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
+AtlasPlot.Controls.TextBox.RevealPassword : Boolean { get; set; }
 AtlasPlot.Controls.TextBox.Select(Int32 start, Int32 length) : Void
 AtlasPlot.Controls.TextBox.SelectAll() : Void
 AtlasPlot.Controls.TextBox.SelectedText : String { get; }
@@ -2061,7 +2064,9 @@ AtlasPlot.Controls.TextEditSession.FieldChanged : event EventHandler
 AtlasPlot.Controls.TextEditSession.FontName : String { get; }
 AtlasPlot.Controls.TextEditSession.FontSize : Single { get; }
 AtlasPlot.Controls.TextEditSession.IsActive : Boolean { get; }
+AtlasPlot.Controls.TextEditSession.IsPassword : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.MoveFocus(Boolean forward) : Boolean
+AtlasPlot.Controls.TextEditSession.PasswordChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.Rect : ScottPlot.PixelRect { get; }
 AtlasPlot.Controls.TextEditSession.SelectionLength : Int32 { get; }
 AtlasPlot.Controls.TextEditSession.SelectionStart : Int32 { get; }

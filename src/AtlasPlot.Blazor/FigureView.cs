@@ -378,10 +378,11 @@ namespace AtlasPlot.Blazor
             ScottPlot.Color fore = session.TextColor, back = session.BackgroundColor;
             float h = (float)Math.Ceiling(session.FontSize * 1.5);
             Invoke("beginEdit", textInput, r.Left, (r.Top + r.Bottom) / 2 - h / 2, Math.Max(10, r.Width), h, session.Text, session.FontName,
-                session.FontSize, session.Bold, Css(fore), Css(back.WithAlpha(255)), session.SelectionStart, session.SelectionLength);
+                session.FontSize, session.Bold, Css(fore), Css(back.WithAlpha(255)), session.SelectionStart, session.SelectionLength,
+                session.IsPassword, session.PasswordChar != '\0');
             session.Ended += (s, e) => { if (nativeSession == session) { nativeSession = null; Invoke("endEdit", textInput); } };
             // the program changed the field (the next row of a list): the input shows it
-            session.FieldChanged += (s, e) => { if (nativeSession == session) Invoke("setEdit", textInput, session.Text, session.SelectionStart, session.SelectionLength); };
+            session.FieldChanged += (s, e) => { if (nativeSession == session) Invoke("setEdit", textInput, session.Text, session.SelectionStart, session.SelectionLength, session.PasswordChar != '\0'); };
         }
 
         private static string RectKey(ScottPlot.PixelRect r) { return r.Left + "," + r.Top + "," + r.Width + "," + r.Height; }

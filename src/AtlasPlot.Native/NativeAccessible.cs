@@ -202,6 +202,7 @@ namespace AtlasPlot.Native
                 if (p.IsKeyboardFocusable()) s |= 0x100000;
                 if (p.HasKeyboardFocus()) s |= 0x4;
                 if (p.IsReadOnly && p.GetValue() != null) s |= 0x40;
+                if (p.IsPassword) s |= 0x20000000;   // STATE_SYSTEM_PROTECTED
                 return s;
             }, 0x100000);
         }

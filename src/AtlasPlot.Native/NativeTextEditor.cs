@@ -27,6 +27,8 @@ namespace AtlasPlot.Native
         private readonly Win32.WndProc subclass;   // kept alive: Windows calls it
         private IntPtr hwnd, previousProc;
         private bool changing;
+        private readonly bool password;
+        private const uint EM_SETPASSWORDCHAR = 0x00CC, WM_CUT = 0x0300, WM_COPY = 0x0301, WM_CONTEXTMENU = 0x007B;
 
         public NativeTextEditor(FigureForm owner, TextEditSession session)
         {
@@ -53,6 +55,9 @@ namespace AtlasPlot.Native
             };
             SetFormat(4, format);   // SCF_ALL
             SetFormat(0, format);   // SCF_DEFAULT, for what is typed
+            // a password: hidden as the field hides it; never copied or cut (Proc)
+            password = session.IsPassword;
+            if (password) Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.PasswordChar), IntPtr.Zero);
             Win32.SetWindowText(hwnd, session.Text ?? "");
             Win32.SendMessage(hwnd, EM_SETEVENTMASK, IntPtr.Zero, new IntPtr(1));   // ENM_CHANGE
             subclass = Proc;
@@ -68,6 +73,7 @@ namespace AtlasPlot.Native
         /// <summary>The field's text and selection, changed by the program, shown in the box.</summary>
         public void ShowField()
         {
+            if (password) Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.PasswordChar), IntPtr.Zero);
             string text = session.Text ?? "";
             Win32.SetWindowText(hwnd, text);
             int start = Math.Min(session.SelectionStart, text.Length);
@@ -105,6 +111,14 @@ namespace AtlasPlot.Native
         {
             try
             {
+                // a password: no copy, no cut, no menu that offers them
+                if (password && (msg == WM_COPY || msg == WM_CUT || msg == WM_CONTEXTMENU)) return IntPtr.Zero;
+                if (password && msg == Win32.WM_KEYDOWN)
+                {
+                    bool ctrl = Win32.GetKeyState(Win32.VK_CONTROL) < 0, shift = Win32.GetKeyState(Win32.VK_SHIFT) < 0;
+                    int vk = (int)wParam;
+                    if ((ctrl && (vk == 'C' || vk == 'X' || vk == 0x2D)) || (shift && vk == 0x2E)) return IntPtr.Zero;   // Ctrl+C, Ctrl+X, Ctrl+Insert, Shift+Delete
+                }
                 switch (msg)
                 {
                     case Win32.WM_KEYDOWN:

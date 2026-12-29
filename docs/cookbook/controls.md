@@ -51,6 +51,7 @@ Recipes on this page:
 - [A control the designer understands](#controls-designer-attributes)
 - [Knobs and gauges](#controls-knobs-and-gauges)
 - [A search box](#controls-search-box-recipe)
+- [A password field](#controls-password-recipe)
 - [Chips](#controls-chips-recipe)
 - [A date picker](#controls-date-picker-recipe)
 - [An editable grid](#controls-data-grid-recipe)
@@ -1609,6 +1610,42 @@ input.Process(new TextInput("t"));
 input.Process(new TextInput("e"));
 Simulate.Key(input, Key.Down, Center(search.LastRect));
 Simulate.Key(input, Key.Down, Center(search.LastRect));
+```
+
+<a id="controls-password-recipe"></a>
+
+## A password field
+
+TextBox.PasswordChar hides what is typed behind that character; RevealPassword shows it as it is, for an eye button. A password field cannot be copied or cut, a screen reader is not told its text, and Ctrl with the arrows jumps to its ends, not to its words. Here two fields; the eye of the second was clicked, so it shows its text.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-password-recipe.png" alt="A password field">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-password-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.PasswordRecipe`</sub>
+
+```cs
+IconSource eye = IconSource.FromSvg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'>"
+    + "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/></svg>");
+var user = new TextBox("User", "ana");
+var password = new TextBox("Password") { PasswordChar = '\u25CF' };
+var pin = new TextBox("PIN") { PasswordChar = '*' };
+var show = new Button(eye) { ToolTip = "Show the PIN" };
+show.Click += (s, e) => pin.RevealPassword = !pin.RevealPassword;
+var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+row.Add(pin);
+row.Add(show);
+var form = new StackPanel { Spacing = 8, Margin = new Thickness(16), Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
+form.Add(user);
+form.Add(password);
+form.Add(row);
+figure.Content = form;
+
+var input = figure.Input;
+figure.Layout(640, 480);
+Simulate.Click(input, Center(password.LastRect));
+foreach (char c in "s3cret!") input.Process(new TextInput(c.ToString()));
+Simulate.Click(input, Center(pin.LastRect));
+foreach (char c in "4721") input.Process(new TextInput(c.ToString()));
+Simulate.Click(input, Center(show.LastRect));
 ```
 
 <a id="controls-chips-recipe"></a>

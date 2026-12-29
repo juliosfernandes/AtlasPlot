@@ -345,13 +345,25 @@ namespace AtlasPlot.Avalonia
             box.Resources["TextControlBackgroundPointerOver"] = box.Background;
             box.Resources["TextControlBackgroundFocused"] = box.Background;
             box.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(0);
+            // a password: hidden as the field hides it, never copied or cut (keys and menu), even shown
+            bool password = session.IsPassword;
+            if (password)
+            {
+                box.PasswordChar = session.PasswordChar == '\0' ? '\u25CF' : session.PasswordChar;
+                box.RevealPassword = session.PasswordChar == '\0';
+                box.ContextFlyout = null;
+                box.ContextMenu = null;
+                box.CopyingToClipboard += (s, e) => e.Handled = true;
+                box.CuttingToClipboard += (s, e) => e.Handled = true;
+            }
             box.TextChanged += (s, e) => session.SetText(box.Text);
-            // the program changed the field (the next row of a list): the box shows it
+            // the program changed the field (the next row of a list), or shows or hides the password: the box shows it
             session.FieldChanged += (s, e) => Dispatcher.UIThread.Post(() =>
             {
                 if (!session.IsActive) return;
                 string now = session.Text ?? "";
                 if (box.Text != now) box.Text = now;
+                if (password) box.RevealPassword = session.PasswordChar == '\0';
                 box.SelectionStart = Math.Min(session.SelectionStart, now.Length);
                 box.SelectionEnd = Math.Min(session.SelectionStart + session.SelectionLength, now.Length);
             });
