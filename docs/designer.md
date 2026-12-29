@@ -823,6 +823,13 @@ and F2 and F5 stay with the designer, every other key goes on to VS Code. **Atla
 designer's palette. A double click on a control opens its handler in the code beside, saving that file first if it has
 changes. The extension works only in a trusted workspace: the designer runs code of the project to draw the view.
 
+The designer takes the colors of VS Code's theme, light or dark (a high contrast theme: the light or dark one it is), and
+changes with it while the tab is open. The setting **AtlasPlot Designer: Designer Theme** (`atlasplot.designerTheme`) fixes
+them: `auto` (the default), `light` or `dark`. It is the designer's own look (ribbon, panels, lists); the theme of the view
+on the page stays the one you give it, and changing the colors changes nothing in the view, its undo or a text being typed.
+The designer run alone keeps its own choice (the button **Dark** of the ribbon). A window of your own that hosts
+`DesignerView` gives it its colors with `DesignerView.WindowDark` (null: the designer's own choice).
+
 ## Attributes that guide the designer
 
 A control of yours tells the designer how to show it with attributes, read in the preview's domain; they cost nothing

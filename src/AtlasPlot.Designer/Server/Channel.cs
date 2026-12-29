@@ -44,6 +44,7 @@
 //                                                 typed is left as it is, the field keeping the keyboard (a backup made
 //                                                 while the user types); with commit true it is kept first (Save As)
 //   palette                                       the palette of commands opened
+//   look {theme}                                  the colors of the designer: dark or light (the editor's theme), else its own
 //
 // From the exe to the editor
 //   hello {protocol: 1, version}                  the first message

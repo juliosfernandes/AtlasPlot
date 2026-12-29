@@ -56,6 +56,11 @@ The first version to be published. Compared with the code of earlier commits:
   back the code-behind and the project byte for byte; an undo that cannot write the code-behind changes nothing and can
   be done again; an icon imported in an edit that is refused or fails leaves no file.
 - The designer's window has AtlasPlot's title bar, in its colors, dark or light with it.
+- The designer in VS Code: the extension **AtlasPlot Designer** (a `.vsix`) opens a view's `.Designer.cs` in a tab, each with
+  its own `AtlasPlot.Designer.exe --vscode`. Undo, redo, save, revert and hot exit are VS Code's; the keys, the clipboard of
+  Windows, dead keys and AltGr work as in the designer's window; its dialogs and the window of F5 open in front, and the
+  keyboard comes back to the tab when they close. Its colors follow VS Code's theme (`atlasplot.designerTheme`: auto, light
+  or dark); the view being edited keeps its own theme. `DesignerView.WindowDark` gives the designer its colors from its window.
 - The inspector of the designer is a table as Visual Studio's grid of properties: groups in bands that fold, two
   columns with lines and a line that moves, values edited in their cells, in bold when set, Categorized and Alphabetical,
   a double click flipping a choice, Reset and Copy on a right click.

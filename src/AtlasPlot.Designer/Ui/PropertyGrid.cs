@@ -184,6 +184,36 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>Raised when <see cref="Help"/> changes.</summary>
         public event EventHandler HelpChanged;
 
+        /// <summary>The buttons of the bar again, in the colors and icons of the theme now (it changed).</summary>
+        internal void Relook() { LookTools(); search.Invalidate(); }
+
+        // the buttons of the bar, for the self-test
+        internal Button[] ToolButtons { get { return new[] { categorized, alphabetical, propertiesButton, eventsButton, setOnly }; } }
+
+        /// <summary>True when the element is one of the editors of the table or its search: what is typed there is still the user's.</summary>
+        internal bool Holds(FigureElement e)
+        {
+            for (FigureElement x = e; x != null; x = x.Parent)
+                if (x == rows || x == search) return true;
+            return false;
+        }
+
+        // the text box of a property in the table, for the self-test (null: none)
+        internal TextBox EditorOf(string property)
+        {
+            var open = new Stack<FigureElement>();
+            open.Push(rows);
+            while (open.Count > 0)
+            {
+                FigureElement e = open.Pop();
+                var box = e as TextBox;
+                if (box != null && box.ToolTip != null && box.ToolTip.StartsWith(property + ": ", StringComparison.Ordinal)) return box;
+                var c = e as ContainerElement;
+                if (c != null) foreach (FigureElement child in c.Children) open.Push(child);
+            }
+            return null;
+        }
+
         // the buttons of the bar: the one of the order shown pressed, as Visual Studio's
         private void LookTools()
         {

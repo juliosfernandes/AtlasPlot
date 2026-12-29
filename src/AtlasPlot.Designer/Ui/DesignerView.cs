@@ -215,6 +215,9 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The properties of the control selected.</summary>
         public PropertyGrid Inspector { get { return inspector; } }
 
+        // the box of the name of the control selected, above the inspector (for the self-test)
+        internal TextBox NameBox { get { return nameBox; } }
+
         /// <summary>Shows only the controls of the toolbox whose name has <paramref name="text"/>.</summary>
         public void FilterToolbox(string text) { toolboxFilter.Text = text ?? ""; FillToolbox(); }
 
@@ -363,6 +366,55 @@ namespace AtlasPlot.Designer.Ui
             ApplyLook();
         }
 
+        /// <summary>
+        /// The colors of the designer as its window says (a code editor following its own theme): true dark, false light,
+        /// null back to the designer's own choice. Not written in the settings, so the designer alone keeps its own; the
+        /// button Dark of the ribbon is hidden meanwhile. The view, its undo and the text being typed are left as they are.
+        /// </summary>
+        public bool? WindowDark
+        {
+            get { return windowDark; }
+            set
+            {
+                windowDark = value;
+                darkDesigner.IsVisible = value == null;
+                LookFromWindow();
+            }
+        }
+        private bool? windowDark;
+        private FigureElement lookWaitsFor;
+
+        // the colors the window gave: at once, or once the user leaves the name or a field of the inspector being typed in (making
+        // the inspector again would take the text, the caret and the keyboard from it; the text is not written by this)
+        private void LookFromWindow()
+        {
+            bool dark = windowDark ?? !settings.LightDesigner;
+            if (dark == Fluent.Dark && Figure != null && Figure.Theme != null) return;
+            FigureElement typing = Figure != null ? Figure.Input.KeyboardFocus as FigureElement : null;
+            if (typing != null && (typing == nameBox || inspector.Holds(typing)))
+            {
+                if (lookWaitsFor != typing)
+                {
+                    if (lookWaitsFor != null) lookWaitsFor.LostFocus -= LookAfterTyping;
+                    lookWaitsFor = typing;
+                    typing.LostFocus += LookAfterTyping;   // after its own handler, which writes what was typed
+                }
+                return;
+            }
+            Fluent.Dark = dark;
+            ApplyLook();
+        }
+
+        private void LookAfterTyping(object sender, EventArgs e)
+        {
+            if (lookWaitsFor != null) lookWaitsFor.LostFocus -= LookAfterTyping;
+            lookWaitsFor = null;
+            LookFromWindow();
+        }
+
+        /// <summary>True while colors given by the window wait for the user to leave a field being typed in.</summary>
+        internal bool LookWaits { get { return lookWaitsFor != null; } }
+
         private void ApplyLook()
         {
             if (Figure != null) Figure.Theme = Fluent.Theme();
@@ -374,6 +426,7 @@ namespace AtlasPlot.Designer.Ui
             foreach (Button b in new[] { newViewButton, newFolderButton, refreshButton }) b.Icon = Fluent.ForTheme(b.Icon);
             darkDesigner.Icon = Fluent.Dark ? Fluent.Moon : Fluent.Light;
             LookInspector();
+            inspector.Relook();
             LookTabs();
             if (LookChanged != null) LookChanged(this, EventArgs.Empty);
             darkDesigner.IsChecked = Fluent.Dark;
@@ -387,6 +440,8 @@ namespace AtlasPlot.Designer.Ui
             FillProject();
             FillOutline();
             OnSelection();
+            FillBreadcrumbs();   // their icons
+            FillDocumentBar();   // the icons of the tabs of the views
             Invalidate();
             if (Figure != null) Figure.Invalidate();
         }
