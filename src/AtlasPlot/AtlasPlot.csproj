@@ -121,6 +121,7 @@
     <Compile Include="Controls\Control.cs" />
     <Compile Include="Controls\ControlStyle.cs" />
     <Compile Include="Controls\DataGrid.cs" />
+    <Compile Include="Controls\DataGridColumns.cs" />
     <Compile Include="Controls\Dialog.cs" />
     <Compile Include="Controls\DropDownButton.cs" />
     <Compile Include="Controls\ElementCollection.cs" />

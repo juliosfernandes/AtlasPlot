@@ -87,6 +87,9 @@ namespace AtlasPlot.Controls
         /// <summary>Closes the panel, set by the picker that opened it; null for one placed in a figure.</summary>
         internal Action Dismiss { get; set; }
 
+        /// <summary>A key, for the element that opened the calendar first (a grid: Enter and Tab end the edit): true when it took it.</summary>
+        internal Func<Key, bool> BeforeKey { get; set; }
+
         bool IPopup.IsPopup { get { return Dismiss != null; } }
 
         Pixel IPopup.PopupAnchor { get { PixelRect r = (Opener ?? this).LastRect; return new Pixel(r.Left, r.Top); } }
@@ -163,6 +166,7 @@ namespace AtlasPlot.Controls
             var key = action as KeyDown;
             if (key != null)
             {
+                if (BeforeKey != null && BeforeKey(key.Key)) return InputResult.Done;   // its opener's own keys first
                 if (key.Key.Equals(Key.Escape)) { var h = CloseRequested; if (h != null) h(this, EventArgs.Empty); return InputResult.Done; }
                 if (key.Key.Equals(Key.Left)) { SelectedDate = value.AddDays(-1); return InputResult.Done; }
                 if (key.Key.Equals(Key.Right)) { SelectedDate = value.AddDays(1); return InputResult.Done; }

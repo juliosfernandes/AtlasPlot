@@ -9,6 +9,14 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- Columns of a type in `ListBox`, `TreeView` and `DataGrid`: `DataGridTextColumn` and `DataGridCheckBoxColumn` (as in
+  Avalonia, with `IsThreeState` and `bool?`), `DataGridComboBoxColumn` (as in WPF: `ItemsSource`, `DisplayMemberBinding`, an
+  enum's values by itself), `DataGridNumericColumn` (`Minimum`, `Maximum`, `Increment`, `DecimalPlaces`, `Unit`, edited as a
+  `NumericUpDown`) and `DataGridDateColumn` (the calendar of a `CalendarDatePicker`, `ShowTime`). A check box changes with one
+  click or Space; each type sorts, is found and aligns by its value; Ctrl+C copies the selected rows as text; a value refused
+  goes back to the object's; the screen reader says each cell's kind and value.
+- A list or a choice made of an `ItemsSource` follows its collection on the thread that shows the figure (that of the
+  control hosting it), wherever the figure was built; a picture or a video drawn on another thread never takes it.
 - `ItemsSource`, as in Avalonia, on `ListBox`, `TreeView`, `DataGrid`, `ComboBox`, `SegmentedControl` and `RadioGroup`: a row
   (or option) per object of any collection, each column showing its `DataGridColumn.Binding` (else `DisplayMemberBinding` or
   `ToString()`). A live collection changes only its rows and an object that says a property changed is read again, the

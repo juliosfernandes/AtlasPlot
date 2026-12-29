@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using AtlasPlot.Interactivity;
 using Color = ScottPlot.Color;
+using Pixel = ScottPlot.Pixel;
 using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Controls
@@ -57,47 +60,45 @@ namespace AtlasPlot.Controls
         public event EventHandler<CellEditEventArgs> CellEditEnded;
 
         /// <summary>True while a cell is being edited.</summary>
-        public bool IsEditing { get { return editor != null; } }
+        public bool IsEditing { get { return editor != null || calendar != null || choices != null; } }
 
-        private static string Get(ViewItem item, int column)
-        {
-            if (column == 0) return item.Text;
-            return column - 1 < item.Values.Length ? item.Values[column - 1] : null;
-        }
-
-        private static void Put(ViewItem item, int column, string text)
-        {
-            if (column == 0) { item.Text = text; return; }
-            if (column - 1 >= item.Values.Length)
-            {
-                var values = new string[column];
-                Array.Copy(item.Values, values, item.Values.Length);
-                item.Values = values;
-            }
-            item.Values[column - 1] = text;
-        }
+        private static string Get(ViewItem item, int column) { return ValueOf(item, column); }
 
         private bool Editable(int column)
         {
             return !IsReadOnly && column >= 0 && (Columns.Count == 0 ? column == 0 : column < Columns.Count && !Columns[column].IsReadOnly);
         }
 
+        internal override bool CanEditCell(int column) { return !IsReadOnly && base.CanEditCell(column); }
+
         /// <inheritdoc/>
         protected override void OnItemActivated(ViewItem item, int column)
         {
-            if (column < 0) for (int c = 0; c < Math.Max(1, Columns.Count); c++) if (Editable(c)) { column = c; break; }
-            if (item != null && item.IsEnabled && Editable(column)) BeginEdit(item, column);
+            // Enter: the first column that edits (a check box changes with a click or Space, not here)
+            if (column < 0) for (int c = 0; c < Math.Max(1, Columns.Count); c++) if (Editable(c) && !(c < Columns.Count && Columns[c].IsCheckBox)) { column = c; break; }
+            if (item != null && item.IsEnabled && Editable(column) && !(column < Columns.Count && Columns[column].IsCheckBox)) BeginEdit(item, column);
             else base.OnItemActivated(item, column);
         }
 
-        /// <summary>Starts editing <paramref name="item"/>'s cell in <paramref name="column"/>.</summary>
+        /// <summary>
+        /// Starts editing <paramref name="item"/>'s cell in <paramref name="column"/>, as its column's type edits: a text field (a
+        /// number with ↑ and ↓ a step), the calendar of a date, the options of a list; a check box changes at once.
+        /// </summary>
         public void BeginEdit(ViewItem item, int column)
         {
-            if (Figure == null || !Editable(column)) return;
+            if (Figure == null || !Editable(column) || item == null) return;
             EndEdit(true);
-            ScrollIntoView(item, column < Columns.Count ? Columns[column] : null);
+            DataGridColumn type = column < Columns.Count ? Columns[column] : null;
+            if (type != null && type.IsCheckBox) { ToggleCheckCell(item, column); return; }
+            ScrollIntoView(item, type);
             PixelRect cell = VisibleCell(item, column);
             if (cell.Width < 4) return;
+            editedItem = item;
+            editedColumn = column;
+            var date = type as DataGridDateColumn;
+            if (date != null) { EditDate(item, column, date, cell); return; }
+            var list = type as DataGridComboBoxColumn;
+            if (list != null) { EditChoice(item, column, list, cell); return; }
             var style = ControlStyle.Light();
             style.CornerRadius = 4;
             // the colors of the grid, whatever its look
@@ -108,9 +109,10 @@ namespace AtlasPlot.Controls
             style.ShadowColor = Color.FromARGB(0);
             style.FontName = Style.FontName;
             style.FontSize = Style.FontSize;
-            editedItem = item;
-            editedColumn = column;
-            editor = new InPlaceEditor(this, Get(item, column) ?? "", true) { Style = style };
+            var number = type as DataGridNumericColumn;
+            editedText = number != null ? number.EditText(Get(item, column)) : Get(item, column) ?? "";
+            editor = new InPlaceEditor(this, editedText, true) { Style = style };
+            if (number != null) editor.Step = direction => StepNumber(number, direction);   // as a NumericUpDown: ↑ and ↓
             editor.Cancelled += (s, e) => EndEdit(false);
             editor.Submitted += (s, e) => EndEdit(true);
             editor.LostFocus += (s, e) => EndEdit(true);
@@ -118,6 +120,107 @@ namespace AtlasPlot.Controls
             Figure.Layout(Figure.Input.Width, Figure.Input.Height);
             editor.Focus();
             editor.Select(0, editor.Text.Length);
+        }
+
+        private string editedText;   // what the text field began with
+        private Calendar calendar;
+        private ContextMenu choices;
+
+        // ↑ and ↓ in a number's field: a step from what is typed, within the column's range
+        private void StepNumber(DataGridNumericColumn number, int direction)
+        {
+            if (editor == null) return;
+            double now;
+            if (!number.TryNumber(editor.Text, out now)) number.TryNumber(editedText, out now);
+            double next = number.Limit(now + direction * number.Increment);
+            editor.Text = next.ToString("G12", System.Globalization.CultureInfo.CurrentCulture);
+            editor.Select(0, editor.Text.Length);
+        }
+
+        // a date: the calendar of a CalendarDatePicker beside the cell; a day clicked (with no time) or Enter keeps it, Escape
+        // keeps the old one, Tab keeps it and goes on, a click elsewhere keeps it
+        private void EditDate(ViewItem item, int column, DataGridDateColumn type, PixelRect cell)
+        {
+            DateTime d;
+            DateTime? start = type.TryDate(Get(item, column), out d) ? d : (DateTime?)null;
+            var panel = new Calendar(start) { ShowTime = type.ShowTime, DisplayDateStart = type.DisplayDateStart, DisplayDateEnd = type.DisplayDateEnd, Opener = this };
+            calendar = panel;
+            bool done = false;
+            Action<bool> finish = keep =>
+            {
+                if (done) return;
+                done = true;
+                if (calendar == panel) calendar = null;
+                editedItem = null;
+                Figure figure = panel.Figure;
+                if (panel.IsFocused && figure != null) figure.Input.KeyboardFocus = Figure == figure ? this : null;
+                if (figure != null) { figure.Remove(panel); figure.InvalidateFrame(); }
+                if (keep && panel.SelectedDate.HasValue && panel.SelectedDate != start) CommitCell(item, column, type.Format(panel.SelectedDate.Value));
+                Redraw();
+            };
+            panel.Dismiss = () => finish(true);
+            panel.DayChosen += (s, e) => { if (!type.ShowTime) finish(true); };
+            panel.CloseRequested += (s, e) => finish(false);
+            panel.LostFocus += (s, e) => finish(true);
+            panel.BeforeKey = key =>
+            {
+                if (key.Equals(Key.Enter)) { finish(true); return true; }
+                if (key.Name == "Tab") { Figure f = Figure; finish(true); if (f != null) f.Input.MoveFocus((f.Input.Keys.Modifiers & Modifiers.Shift) == 0); return true; }
+                return false;
+            };
+            Figure.Add(panel, new PixelPlacement(PopupPlacement.Beside(Figure, cell, panel.DesiredSize, false)));
+            Figure.Input.KeyboardFocus = panel;
+            Figure.Layout(Figure.Input.Width, Figure.Input.Height);
+            Figure.InvalidateFrame();
+        }
+
+        // an option: the column's options in a menu below the cell, the one chosen checked; Escape or a click elsewhere keeps it
+        private void EditChoice(ViewItem item, int column, DataGridComboBoxColumn type, PixelRect cell)
+        {
+            string now = Get(item, column) ?? "";
+            List<object> options = type.Options(item.DataItem);
+            if (options.Count == 0 && type.ItemsSource == null) { editedItem = null; return; }
+            var items = options.Select(o =>
+            {
+                string text = type.Display(o);
+                return new MenuItem(text, () => { editedItem = null; if (text != now) CommitCell(item, column, text, o); Redraw(); }) { IsChecked = text == now };
+            }).ToList();
+            MenuStyle look = MenuStyle.Light().Clone();
+            look.MinWidth = cell.Width;
+            var menu = new ContextMenu(items, look)
+            {
+                Anchor = new Pixel(cell.Left, cell.Bottom + 2),
+                FlipTop = cell.Top - 2,
+                Opener = this,
+            };
+            choices = menu;
+            menu.Closed += (s, e) => { if (choices == menu) { choices = null; editedItem = null; } };
+            menu.Show(Figure);
+            menu.PointAtChecked();
+        }
+
+        internal override bool CommitCell(ViewItem item, int column, string text) { return CommitCell(item, column, text, null); }
+
+        // a cell edit kept unless CellEditEnding refuses it, then written (an option chosen: its object, whatever its text)
+        private bool CommitCell(ViewItem item, int column, string text, object option)
+        {
+            string old = Get(item, column) ?? "";
+            var args = new CellEditEventArgs(item, column, old, text);
+            EventHandler<CellEditEventArgs> editing = CellEditEnding;
+            if (editing != null) editing(this, args);
+            if (args.Cancel) return false;
+            bool kept = option != null && args.NewText == text ? CommitOption(item, column, text, option) : base.CommitCell(item, column, args.NewText);
+            if (!kept) return false;   // refused by the column: the cell keeps what it had
+            EventHandler<CellEditEventArgs> edited = CellEditEnded;
+            if (edited != null) edited(this, args);
+            return true;
+        }
+
+        private static bool CommitOption(ViewItem item, int column, string text, object option)
+        {
+            PutCell(item, column, text);
+            if (item.DataSource != null) item.DataSource.Write(item, column, option);
+            return true;
         }
 
         /// <summary>Ends the editing and keeps the text, unless <see cref="CellEditEnding"/> refuses it.</summary>
@@ -128,24 +231,18 @@ namespace AtlasPlot.Controls
 
         private void EndEdit(bool keep)
         {
+            if (calendar != null) { Calendar panel = calendar; calendar = null; if (panel.Dismiss != null && keep) panel.Dismiss(); else if (panel.Figure != null) panel.Figure.Remove(panel); }
+            if (choices != null) { ContextMenu menu = choices; choices = null; menu.Close(); }
             TextBox field = editor;
             if (field == null) return;
             editor = null;
             ViewItem item = editedItem;
             int column = editedColumn;
+            editedItem = null;
             if (field.IsFocused) { field.Unfocus(); Focus(); }   // Enter: the keyboard goes back to the grid
             if (field.Figure != null) field.Figure.Remove(field);
-            if (!keep || item == null) return;
-            string old = Get(item, column) ?? "";
-            if (old == field.Text) return;
-            var args = new CellEditEventArgs(item, column, old, field.Text);
-            EventHandler<CellEditEventArgs> editing = CellEditEnding;
-            if (editing != null) editing(this, args);
-            if (args.Cancel) return;
-            Put(item, column, args.NewText);
-            if (item.DataSource != null) item.DataSource.Write(item, column, args.NewText);   // into the object; shown as it then has it
-            EventHandler<CellEditEventArgs> edited = CellEditEnded;
-            if (edited != null) edited(this, args);
+            if (!keep || item == null || field.Text == editedText) return;
+            CommitCell(item, column, field.Text);   // refused (not a number): the cell keeps what it had
         }
 
         /// <inheritdoc/>

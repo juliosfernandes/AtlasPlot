@@ -768,6 +768,9 @@ AtlasPlot.Controls.DataGrid.IsReadOnly : Boolean { get; set; }
 AtlasPlot.Controls.DataGrid.OnItemActivated(AtlasPlot.Controls.ViewItem item, Int32 column) : protected override Void
 AtlasPlot.Controls.DataGrid.OnScrolled() : protected override Void
 AtlasPlot.Controls.DataGrid.new(params AtlasPlot.Controls.DataGridColumn[] columns)
+AtlasPlot.Controls.DataGridCheckBoxColumn : class AtlasPlot.Controls.DataGridColumn
+AtlasPlot.Controls.DataGridCheckBoxColumn.IsThreeState : Boolean { get; set; }
+AtlasPlot.Controls.DataGridCheckBoxColumn.new(String header, Single width = 0)
 AtlasPlot.Controls.DataGridColumn : class
 AtlasPlot.Controls.DataGridColumn.AlignRight : Boolean { get; set; }
 AtlasPlot.Controls.DataGridColumn.Binding : AtlasPlot.Controls.Binding { get; set; }
@@ -782,11 +785,30 @@ AtlasPlot.Controls.DataGridColumn.MinWidth : Single { get; set; }
 AtlasPlot.Controls.DataGridColumn.SortDirection : System.ComponentModel.ListSortDirection? { get; set; }
 AtlasPlot.Controls.DataGridColumn.Width : Single { get; set; }
 AtlasPlot.Controls.DataGridColumn.new(String header, Single width = 0, Boolean alignRight = False)
+AtlasPlot.Controls.DataGridComboBoxColumn : class AtlasPlot.Controls.DataGridColumn
+AtlasPlot.Controls.DataGridComboBoxColumn.DisplayMemberBinding : AtlasPlot.Controls.Binding { get; set; }
+AtlasPlot.Controls.DataGridComboBoxColumn.ItemsSource : System.Collections.IEnumerable { get; set; }
+AtlasPlot.Controls.DataGridComboBoxColumn.new(String header, Single width = 0)
+AtlasPlot.Controls.DataGridDateColumn : class AtlasPlot.Controls.DataGridColumn
+AtlasPlot.Controls.DataGridDateColumn.CustomDateFormatString : String { get; set; }
+AtlasPlot.Controls.DataGridDateColumn.DisplayDateEnd : DateTime? { get; set; }
+AtlasPlot.Controls.DataGridDateColumn.DisplayDateStart : DateTime? { get; set; }
+AtlasPlot.Controls.DataGridDateColumn.ShowTime : Boolean { get; set; }
+AtlasPlot.Controls.DataGridDateColumn.new(String header, Single width = 0)
 AtlasPlot.Controls.DataGridHeadersVisibility : enum
 AtlasPlot.Controls.DataGridHeadersVisibility.All = 3
 AtlasPlot.Controls.DataGridHeadersVisibility.Column = 1
 AtlasPlot.Controls.DataGridHeadersVisibility.None = 0
 AtlasPlot.Controls.DataGridHeadersVisibility.Row = 2
+AtlasPlot.Controls.DataGridNumericColumn : class AtlasPlot.Controls.DataGridColumn
+AtlasPlot.Controls.DataGridNumericColumn.DecimalPlaces : Int32 { get; set; }
+AtlasPlot.Controls.DataGridNumericColumn.Increment : Double { get; set; }
+AtlasPlot.Controls.DataGridNumericColumn.Maximum : Double { get; set; }
+AtlasPlot.Controls.DataGridNumericColumn.Minimum : Double { get; set; }
+AtlasPlot.Controls.DataGridNumericColumn.Unit : String { get; set; }
+AtlasPlot.Controls.DataGridNumericColumn.new(String header, Single width = 0)
+AtlasPlot.Controls.DataGridTextColumn : class AtlasPlot.Controls.DataGridColumn
+AtlasPlot.Controls.DataGridTextColumn.new(String header, Single width = 0)
 AtlasPlot.Controls.Dialog : class AtlasPlot.Controls.StackContainer
 AtlasPlot.Controls.Dialog.BackdropColor : ScottPlot.Color { get; set; }
 AtlasPlot.Controls.Dialog.ButtonStyle : AtlasPlot.Controls.ControlStyle { get; set; }

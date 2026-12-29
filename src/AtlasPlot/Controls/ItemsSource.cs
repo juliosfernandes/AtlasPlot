@@ -333,8 +333,9 @@ namespace AtlasPlot.Controls
         {
             object o = item.DataItem;
             List<DataGridColumn> columns = owner.Columns;
-            Binding first = columns.Count > 0 ? columns[0].Binding ?? owner.DisplayMemberBinding : owner.DisplayMemberBinding;
-            item.SetCells(PathReader.Text(first, o) ?? "", columns.Skip(1).Select(c => c.Binding == null ? "" : PathReader.Text(c.Binding, o) ?? "").ToArray());
+            // each column's text as its type writes it (a number with its unit, a date, the option chosen, a check box's state)
+            string text = columns.Count > 0 && columns[0].Binding != null ? columns[0].CellText(o) : PathReader.Text(owner.DisplayMemberBinding, o) ?? "";
+            item.SetCells(text, columns.Skip(1).Select(c => c.Binding == null ? "" : c.CellText(o) ?? "").ToArray());
             // drawn on another thread (an export): read again, and listened to, when the list's own thread draws it
             item.CellsStale = !Claim();
             if (item.CellsStale) return;
@@ -401,8 +402,8 @@ namespace AtlasPlot.Controls
             return PathReader.TryValue(binding, item.DataItem, out value) ? value : null;
         }
 
-        /// <summary>A cell edited in a grid: written to the object through its column's binding; false when it cannot be.</summary>
-        public bool Write(ViewItem item, int column, string text)
+        /// <summary>A cell edited (a text, or the value its column read): written to the object through its column's binding; false when it cannot be.</summary>
+        public bool Write(ViewItem item, int column, object text)
         {
             List<DataGridColumn> columns = owner.Columns;
             Binding binding = column < columns.Count ? columns[column].Binding : null;
