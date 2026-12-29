@@ -334,8 +334,10 @@ namespace AtlasPlot.Designer.Code
                 {
                     double[] degrees = Enumerable.Range(0, 361).Select(i => (double)i).ToArray();
                     double[] radii = degrees.Select(d => 0.5 + 0.5 * Math.Cos(3 * d * Math.PI / 180)).ToArray();
-                    polar.SetRadius(1, 4, 12);
-                    polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees)).LegendText = "sample: rose";
+                    // as large as its circles (a radius the file set is kept)
+                    double outer = polar.PolarAxis.Circles.Count > 0 ? polar.PolarAxis.Circles.Max(c => c.Radius) : 1;
+                    if (!(outer > 0)) outer = 1;
+                    polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii.Select(r => r * outer).ToArray(), degrees)).LegendText = "sample: rose";
                     polar.AutoScale();
                     return;
                 }
@@ -403,7 +405,9 @@ namespace AtlasPlot.Designer.Code
             int w = Math.Max(1, request.Width), h = Math.Max(1, request.Height);
             figure.Input.SetSize(w, h);
             figure.Layout(w, h);
-            menu.Open(element, default(ScottPlot.Pixel), true);
+            // the view's own menu: at its top left, as a right click there (below the whole view it would not be seen)
+            if (owner == doc.View) menu.Open(element, new ScottPlot.Pixel(element.LastRect.Left + 16, element.LastRect.Top + 16), false);
+            else menu.Open(element, default(ScottPlot.Pixel), true);
         }
 
         // the ribbon or the menu bar a part is drawn by, from the nodes above it

@@ -117,6 +117,8 @@ namespace AtlasPlot.Native
             try
             {
                 // a password: no copy, no cut, no menu that offers them
+                // the field's ContextMenu (a right click, the menu key, Shift+F10), not the box's
+                if (msg == WM_CONTEXTMENU && session.HasContextMenu) { session.OpenContextMenu(); return IntPtr.Zero; }
                 if (password && (msg == WM_COPY || msg == WM_CUT || msg == WM_CONTEXTMENU)) return IntPtr.Zero;
                 // nor read by another program or thread (Windows refuses that only for its Edit class); Text() is on this one
                 if (password && (msg == WM_GETTEXT || msg == EM_GETSELTEXT || msg == EM_STREAMOUT || msg == EM_GETTEXTRANGE || msg == EM_GETTEXTEX)

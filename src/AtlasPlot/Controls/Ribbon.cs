@@ -1554,7 +1554,7 @@ namespace AtlasPlot.Controls
                 SetKeyTips(0);
                 return InputResult.Redraw;
             }
-            if (key.Name == "F10") { SetKeyTips(1); return InputResult.Done; }
+            if (key.Name == "F10" && input.Keys.Modifiers == Modifiers.None) { SetKeyTips(1); return InputResult.Done; }   // Shift+F10: a context menu
             if (key.Equals(Key.Escape) && popup != PopupKind.None) { ClosePopup(); return InputResult.Done; }
             if (BindsShortcuts && !key.IsModifier)
             {

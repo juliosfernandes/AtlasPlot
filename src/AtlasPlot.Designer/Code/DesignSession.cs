@@ -1303,7 +1303,7 @@ namespace AtlasPlot.Designer.Code
                 }
                 // statements of others that named them would not compile: they go too
                 var gone = new HashSet<string>(tops.Concat(menus).SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
-                foreach (DesignNode n in Doc.Nodes)
+                foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))   // the view too (its ContextMenu)
                 {
                     n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g)));
                     n.Extra.RemoveAll(x => gone.Any(g => Mentions(x, g)));
@@ -1625,6 +1625,7 @@ namespace AtlasPlot.Designer.Code
             List<DesignNode> pasted = frag.Root != null ? frag.Root.Children.ToList() : new List<DesignNode>();
             if (pasted.Count == 0) return pasted;
             string kind = KindOfTypeName(pasted[0].TypeName);
+            if (kind == "ContextMenu") return PasteComponents(frag, pasted);   // menus copied alone: components again
             while (target != null && !(DesignTypes.Accepts(target, kind, target.Children.Count + pasted.Count - 1) || (DesignTypes.Accepts(target, kind, 0) && target.Children.Count == 0 && pasted.Count == 1))) target = target.Parent;
             if (target == null) throw new InvalidOperationException("no panel here can hold " + Names(pasted));
             DesignNode into = target;
@@ -1660,6 +1661,32 @@ namespace AtlasPlot.Designer.Code
                     if (index < 0 || index > into.Children.Count) into.Children.Add(p);
                     else into.Children.Insert(index++, p);
                 }
+                selected = pasted[0];
+                others.Clear();
+                others.AddRange(pasted.Skip(1));
+            });
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return pasted;
+        }
+
+        // context menus copied alone (from the outline): pasted as components, under new names where theirs are taken
+        private List<DesignNode> PasteComponents(DesignDocument frag, List<DesignNode> pasted)
+        {
+            Edit("Pasted " + Names(pasted), () =>
+            {
+                var taken = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
+                List<DesignNode> coming = pasted.SelectMany(p => p.SelfAndDescendants()).ToList();
+                var names = new Dictionary<string, string>();
+                foreach (DesignNode n in coming)
+                {
+                    string name = taken.Contains(n.Field) ? FreeName(n.TypeName, taken) : n.Field;
+                    taken.Add(name);
+                    names[n.Field] = name;
+                }
+                foreach (DesignNode n in coming) n.Field = names[n.Field];
+                foreach (string u in frag.Usings) if (!Doc.Usings.Contains(u)) Doc.Usings.Add(u);
+                foreach (DesignNode p in pasted) { p.Parent = null; Doc.Components.Add(p); }
                 selected = pasted[0];
                 others.Clear();
                 others.AddRange(pasted.Skip(1));
@@ -1833,7 +1860,7 @@ namespace AtlasPlot.Designer.Code
             string old = node.Field;
             Edit("Renamed " + old + " to " + name, () =>
             {
-                foreach (DesignNode n in Doc.Nodes)
+                foreach (DesignNode n in new[] { Doc.View }.Concat(Doc.Nodes))   // the view too (its ContextMenu)
                 {
                     foreach (DesignProperty p in n.Properties) p.Code = CSharpText.RenameIdentifier(p.Code, old, name);
                     n.ConstructorArguments = CSharpText.RenameIdentifier(n.ConstructorArguments ?? "", old, name);   // new ViewCube(this.axes3D1)

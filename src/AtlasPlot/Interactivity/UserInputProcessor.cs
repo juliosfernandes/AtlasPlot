@@ -722,6 +722,7 @@ namespace AtlasPlot.Interactivity
         }
 
         private FigureElement menuPressedOn;   // the element whose ContextMenu a right press is over
+        private Pixel menuPressedAt;
 
         // the menu key or Shift+F10: the context menu of what has the keyboard, beside it
         private bool OpenMenuFromKeyboard(IUserAction action)
@@ -750,17 +751,21 @@ namespace AtlasPlot.Interactivity
             var button = action as IMouseButtonAction;
             if (button == null || button.Button != MouseButton.Right || captured != null) return false;
             FigureElement under = TopmostAt(mouse.Pixel);
-            FigureElement owner = under != null ? under.ContextMenuOwner : null;
+            FigureElement owner = under != null ? under.ContextMenuOwnerAt(mouse.Pixel) : null;
             if (owner is Axes) owner = null;
             if (button.IsPressed)
             {
                 menuPressedOn = owner;
+                menuPressedAt = mouse.Pixel;
                 return owner != null;
             }
-            bool open = owner != null && owner == menuPressedOn;
+            // a click: released over the same, not dragged
+            bool open = owner != null && owner == menuPressedOn && menuPressedAt.DistanceFrom(mouse.Pixel) <= DragThreshold;
+            bool took = menuPressedOn != null;
             menuPressedOn = null;
-            if (open) owner.ContextMenu.Open(owner, mouse.Pixel, false);
-            return open;
+            if (!open) return took;   // a right press it took: its release too
+            owner.ContextMenu.Open(owner, mouse.Pixel, false);
+            return true;
         }
 
         private bool ProcessAction(IUserAction action)
@@ -773,11 +778,9 @@ namespace AtlasPlot.Interactivity
                 var element = KeyboardFocus as FigureElement;
                 bool exclusive = KeyboardFocus != null && (element == null || element.TakesAllKeys);
                 Controls.ContextMenu menu = OpenMenu;
-                if (menu != null && !exclusive)
-                {
-                    InputResult own = ((IInputElement)menu).Execute(this, action);
-                    if (own.Handled) return own.NeedsRedraw;
-                }
+                InputResult first = menu != null ? ((IInputElement)menu).Execute(this, action) : InputResult.None;   // an open menu has the keys first, also over a text field
+                if (first.Handled) return first.NeedsRedraw;
+                if (menu != null && !exclusive) { }   // the menu had them (a field that takes all keys gets those it left)
                 else if (exclusive)
                 {
                     InputResult own = KeyboardFocus.Execute(this, action);

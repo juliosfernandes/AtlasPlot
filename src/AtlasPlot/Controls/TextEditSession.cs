@@ -112,6 +112,22 @@ namespace AtlasPlot.Controls
             host.RequestRedraw();
         }
 
+        /// <summary>True when the field has a <see cref="FigureElement.ContextMenu"/>: the box shows it (<see cref="OpenContextMenu"/>), not its own menu.</summary>
+        public bool HasContextMenu { get { lock (host.Sync) return Field.ContextMenu != null; } }
+
+        /// <summary>A right click, the menu key or Shift+F10 in the native box: the field's ContextMenu opens below it.</summary>
+        public void OpenContextMenu()
+        {
+            if (!IsActive) return;
+            lock (host.Sync)
+            {
+                ContextMenu menu = Field.ContextMenu;
+                if (menu == null || Field.Figure == null) return;
+                menu.Open(Field, default(ScottPlot.Pixel), true);
+            }
+            host.RequestRedraw();
+        }
+
         /// <summary>
         /// A key the native box does not need (↑ and ↓ in a one-line box, Escape before <see cref="End"/>): the field may use it
         /// (a search box moves through its suggestions, a cell of a grid takes back what was typed). Returns true when it did, so the box can ignore the key.

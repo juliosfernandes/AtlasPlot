@@ -308,18 +308,25 @@ namespace AtlasPlot
         /// The element whose <see cref="ContextMenu"/> a right click on this one opens: itself, or the first container
         /// around it with one; null where an axes or a text field, which have menus of their own, comes first.
         /// </summary>
-        internal FigureElement ContextMenuOwner
+        internal FigureElement ContextMenuOwner { get { return ContextMenuOwnerAt(null); } }
+
+        /// <summary>
+        /// The same, for a right click at <paramref name="pixel"/>: none where an element on the way has a menu of its own
+        /// there (a tab, the header of a list, an embedded figure).
+        /// </summary>
+        internal FigureElement ContextMenuOwnerAt(ScottPlot.Pixel? pixel)
         {
-            get
+            for (FigureElement e = this; e != null; e = e.RoutingParent)
             {
-                for (FigureElement e = this; e != null; e = e.RoutingParent)
-                {
-                    if (e.ContextMenu != null) return e;
-                    if (e is Axes || e is Controls.TextBox || e is Controls.TextArea || e is Controls.ContextMenu) return null;
-                }
-                return null;
+                if (e.ContextMenu != null) return e;
+                if (e is Axes || e is Controls.TextBox || e is Controls.TextArea || e is Controls.ContextMenu || e is Controls.FigurePresenter) return null;
+                if (pixel.HasValue && e.HasOwnMenuAt(pixel.Value)) return null;
             }
+            return null;
         }
+
+        /// <summary>True where a right click at <paramref name="pixel"/> opens a menu of its own (a tab's, a column header's).</summary>
+        internal virtual bool HasOwnMenuAt(ScottPlot.Pixel pixel) { return false; }
 
         private object dataContext;
         private bool dataContextSet;

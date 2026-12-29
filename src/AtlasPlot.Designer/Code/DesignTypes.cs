@@ -90,7 +90,8 @@ namespace AtlasPlot.Designer.Code
 
         /// <summary>
         /// What a node of <paramref name="type"/> is, for what may hold it: "Element" (a control or panel), "RibbonTab",
-        /// "RibbonGroup", "RibbonItem", "MenuItem" or "TabItem" (a page of a TabControl); null for anything else.
+        /// "RibbonGroup", "RibbonItem", "MenuItem", "TabItem" (a page of a TabControl) or "ContextMenu" (a component of the
+        /// file, set as a control's ContextMenu); null for anything else.
         /// </summary>
         public static string KindOf(Type type)
         {
@@ -100,6 +101,7 @@ namespace AtlasPlot.Designer.Code
             if (typeof(RibbonItem).IsAssignableFrom(type)) return "RibbonItem";
             if (typeof(TabItem).IsAssignableFrom(type)) return "TabItem";
             if (typeof(MenuItem).IsAssignableFrom(type)) return "MenuItem";
+            if (typeof(ContextMenu).IsAssignableFrom(type)) return "ContextMenu";   // a component, held by no panel
             return typeof(FigureElement).IsAssignableFrom(type) ? "Element" : null;
         }
 
@@ -131,7 +133,10 @@ namespace AtlasPlot.Designer.Code
         /// <summary>The kind of a node of the document, as the preview described it (a control when it has not).</summary>
         public static string KindOf(DesignNode node)
         {
-            return node != null && node.Info != null && node.Info.Kind != null ? node.Info.Kind : "Element";
+            if (node == null) return "Element";
+            if (node.Info != null && node.Info.Kind != null) return node.Info.Kind;
+            if (node.Type != null) return KindOf(node.Type) ?? "Element";
+            return node.TypeName == "ContextMenu" || node.TypeName.EndsWith(".ContextMenu", StringComparison.Ordinal) ? "ContextMenu" : "Element";   // not described yet
         }
 
         /// <summary>True if a node of <paramref name="type"/> can take one more child, having <paramref name="count"/>.</summary>

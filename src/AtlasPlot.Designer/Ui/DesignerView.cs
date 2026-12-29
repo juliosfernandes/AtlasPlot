@@ -2681,6 +2681,8 @@ namespace AtlasPlot.Designer.Ui
             OutlineState state = OutlineStateOf(session.FilePath);
             var view = new TreeViewItem(session.Doc.ClassName, "the view") { Tag = session.Doc.View, IsExpanded = !state.Folded.Contains(session.Doc.View.Field), Icon = Fluent.AtlasView };
             if (session.Doc.Root != null) view.Items.Add(OutlineItem(session.Doc.Root, state.Folded));
+            DesignNode viewMenu = session.ContextMenuOf(session.Doc.View);
+            if (viewMenu != null && session.OwnerOfMenu(viewMenu) == session.Doc.View) view.Items.Add(OutlineItem(viewMenu, state.Folded));   // the view's own
             outline.Items.Add(view);
             // the components at the end; a context menu inside its control instead
             foreach (DesignNode c in session.Doc.Components.Where(c => session.OwnerOfMenu(c) == null)) outline.Items.Add(OutlineItem(c, state.Folded));

@@ -353,11 +353,13 @@ namespace AtlasPlot.Avalonia
                 password = session.IsPassword;
                 box.PasswordChar = session.PasswordChar;
                 box.RevealPassword = session.RevealPassword;
-                // no menu that copies; a plain field gets back the theme's
-                if (password) { box.ContextFlyout = null; box.ContextMenu = null; }
+                // no menu that copies, nor the theme's where the field has its own; a plain field gets back the theme's
+                if (password || session.HasContextMenu) { box.ContextFlyout = null; box.ContextMenu = null; }
                 else { box.ClearValue(Control.ContextFlyoutProperty); box.ClearValue(Control.ContextMenuProperty); }
             };
             showPassword();
+            // a right click, the menu key or Shift+F10: the field's ContextMenu
+            box.ContextRequested += (s, e) => { if (session.HasContextMenu) { e.Handled = true; session.OpenContextMenu(); } };
             box.CopyingToClipboard += (s, e) => { if (password) e.Handled = true; };
             box.CuttingToClipboard += (s, e) => { if (password) e.Handled = true; };
             box.TextChanged += (s, e) => session.SetText(box.Text);

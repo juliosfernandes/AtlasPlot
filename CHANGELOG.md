@@ -14,7 +14,10 @@ The first version to be published. Compared with the code of earlier commits:
 - `ContextMenu` on every element, as in Avalonia: a right click, the menu key or Shift+F10 (then beside the element that has
   the keyboard) opens it. A control with none passes the click to the first panel around it that has one; an axes with none
   keeps its own menu, a text field what it had. Its items take the element's `DataContext`: `MenuItem.Bind`,
-  `MenuItem.DataContext`, and a `Command` bound to any `ICommand`, run with `CommandParameter`. `Key.Apps` is the menu key.
+  `MenuItem.DataContext`, and a `Command` bound to any `ICommand`, run with `CommandParameter`; a submenu's items take their
+  item's. `Key.Apps` is the menu key. A tab, the header of a list with a column menu and an embedded figure keep their own
+  right click, and a right drag opens nothing. A text field with a menu shows it while the system's box edits it too (in
+  Windows Forms, Win32, Avalonia and the browser), instead of the box's own.
   In the designer, the task Add context menu gives a control one, shown in the outline inside it and open below it on the page
   while it or one of its items is selected; copy, paste, delete and undo take it along. A ContextMenuStrip of Windows Forms
   becomes a `ContextMenu`.

@@ -1319,6 +1319,8 @@ namespace AtlasPlot.Controls
             return new SKRect(box.Right - Style.Inset - h, box.Top, box.Right - Style.Inset, bottom);
         }
 
+        internal override bool HasOwnMenuAt(Pixel pixel) { return ShowsColumnMenu && InHeader(pixel); }
+
         private bool InHeader(Pixel p)
         {
             if (HeaderHeight <= 0) return false;

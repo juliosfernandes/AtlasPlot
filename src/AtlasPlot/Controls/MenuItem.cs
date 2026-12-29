@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AtlasPlot.Interactivity;
 
 namespace AtlasPlot.Controls
@@ -125,12 +126,14 @@ namespace AtlasPlot.Controls
         /// </summary>
         public object DataContext
         {
-            get { return dataContextSet ? dataContext : menu != null ? menu.DataContext : null; }
+            get { return dataContextSet ? dataContext : parentItem != null ? parentItem.DataContext : menu != null ? menu.DataContext : null; }
             set { dataContext = value; dataContextSet = true; }
         }
         private object dataContext;
         private bool dataContextSet;
         private ContextMenu menu;
+        private MenuItem parentItem;   // the item whose submenu it is, while its menu is open
+        private bool commandBound;     // its Command came from a binding: taken back when the menu closes
 
         /// <summary>What a command bound to it (an <c>ICommand</c> of the data context) is given when it runs and asked whether it can.</summary>
         public object CommandParameter { get; set; }
@@ -142,7 +145,8 @@ namespace AtlasPlot.Controls
         /// Ties its property <paramref name="property"/> ("Header", "IsEnabled", "IsChecked", "Command"...) to a value
         /// of its <see cref="DataContext"/>, read each time its menu opens and while it is open, as a binding of a control:
         /// <c>item.Bind("Command", new Binding("Save"))</c>. A <c>Command</c> bound to any <c>ICommand</c> runs it with
-        /// <see cref="CommandParameter"/> and is enabled as it says.
+        /// <see cref="CommandParameter"/> and is enabled as it says. The values go one way, from the source (a check mark
+        /// clicked is told by <see cref="Click"/>), and the source is the data context or <see cref="Binding.Source"/>.
         /// </summary>
         public void Bind(string property, Binding binding)
         {
@@ -160,14 +164,16 @@ namespace AtlasPlot.Controls
         }
 
         // its menu opened: the bindings read from the data context, for as long as it is open
-        internal void Attach(ContextMenu opened)
+        internal void Attach(ContextMenu opened, MenuItem parent = null)
         {
             Detach();
             menu = opened;
+            parentItem = parent;
             if (bindings != null)
             {
                 bound = new List<BindingExpression>();
-                foreach (KeyValuePair<string, Binding> b in bindings)
+                // the command last: it asks whether it can run with the parameter already bound
+                foreach (KeyValuePair<string, Binding> b in bindings.OrderBy(x => x.Key == "Command" ? 1 : 0))
                 {
                     Binding binding = b.Value.Copy();
                     object source = DataContext;
@@ -177,7 +183,7 @@ namespace AtlasPlot.Controls
                     bound.Add(new BindingExpression(null, binding, p.Name == "Command" ? typeof(object) : p.PropertyType, () => p.GetValue(this, null), v => Set(p, v), null));
                 }
             }
-            if (items != null) foreach (MenuItem item in items) item.Attach(opened);
+            if (items != null) foreach (MenuItem item in items) item.Attach(opened, this);
         }
 
         // its menu closed: the bindings let go of the data context, and of the commands they gave
@@ -187,6 +193,9 @@ namespace AtlasPlot.Controls
             bound = null;
             if (unhook != null) unhook();
             unhook = null;
+            if (commandBound) { Command = null; commandBound = false; }
+            menu = null;
+            parentItem = null;
             if (items != null) foreach (MenuItem item in items) item.Detach();
         }
 
@@ -197,6 +206,7 @@ namespace AtlasPlot.Controls
                 // any ICommand: run through a FigureCommand of its own, with the parameter
                 var any = value as System.Windows.Input.ICommand;
                 Command = value as FigureCommand ?? (any != null ? CommandOf(any) : null);
+                commandBound = true;
                 return;
             }
             object converted;

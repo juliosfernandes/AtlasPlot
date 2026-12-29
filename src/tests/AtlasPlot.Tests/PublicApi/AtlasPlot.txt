@@ -2067,10 +2067,12 @@ AtlasPlot.Controls.TextEditSession.Field : AtlasPlot.Controls.TextBox { get; }
 AtlasPlot.Controls.TextEditSession.FieldChanged : event EventHandler
 AtlasPlot.Controls.TextEditSession.FontName : String { get; }
 AtlasPlot.Controls.TextEditSession.FontSize : Single { get; }
+AtlasPlot.Controls.TextEditSession.HasContextMenu : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.IsActive : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.IsPassword : Boolean { get; }
 AtlasPlot.Controls.TextEditSession.MaskChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.MoveFocus(Boolean forward) : Boolean
+AtlasPlot.Controls.TextEditSession.OpenContextMenu() : Void
 AtlasPlot.Controls.TextEditSession.PasswordChar : Char { get; }
 AtlasPlot.Controls.TextEditSession.Rect : ScottPlot.PixelRect { get; }
 AtlasPlot.Controls.TextEditSession.RevealPassword : Boolean { get; }

@@ -175,6 +175,7 @@ namespace AtlasPlot.Controls
         {
             if (figure == null) throw new ArgumentNullException(nameof(figure));
             foreach (ContextMenu other in figure.Elements.OfType<ContextMenu>().ToArray()) other.Close();
+            foreach (MenuItem item in Items) item.Attach(this);   // the items' bindings: their texts before the panel is measured
             levels.Clear();
             pressedItem = null;
             arrangedFor = default(PixelRect);
@@ -195,7 +196,6 @@ namespace AtlasPlot.Controls
             Close();   // open already: once more, for this owner
             if (!IsSetByHand("Style") && figure.Input != null) styleValue = figure.Input.ContextMenuStyle;
             Opener = owner;
-            foreach (MenuItem item in Items) item.Attach(this);   // their texts before the panel is measured
             if (fromKeyboard)
             {
                 PixelRect r = owner.LastRect;
@@ -218,6 +218,7 @@ namespace AtlasPlot.Controls
             if (figure == null) return;
             foreach (MenuItem item in Items) item.Detach();
             figure.Remove(this);
+            Opener = null;   // nor the control, nor its data, kept by a menu that stays
             levels.Clear();
             figure.InvalidateFrame();
             RaiseChanged(Closed);

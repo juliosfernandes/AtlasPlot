@@ -500,6 +500,8 @@ namespace AtlasPlot.Controls
 
         #region Input
 
+        internal override bool HasOwnMenuAt(Pixel pixel) { return PartAt(pixel) >= 0; }
+
         private int PartAt(Pixel p)
         {
             Tabs t = Place(LastRect);

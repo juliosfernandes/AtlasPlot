@@ -104,6 +104,23 @@ namespace Demo
             Check(s.Doc.Find("copyMenu") != null && s.ContextMenuOf(s.Doc.Find("okCopy")) != null, "the delete undone: the menu back");
             s.Delete(s.Doc.Find("copyMenu"));
             Check(s.Doc.Find("okCopy").Get("ContextMenu") == null, "the menu deleted: the control has none");
+
+            // copied alone, a menu is pasted as a component, never into a panel
+            DesignNode first = s.Doc.Find("contextMenu1");
+            List<DesignNode> alone = s.Paste(s.Copy(new[] { first }), s.Doc.Root);
+            Check(alone.Count == 1 && alone[0].Parent == null && s.Doc.Components.Contains(alone[0]) && alone[0].Field != "contextMenu1"
+                && !s.Doc.Root.SelfAndDescendants().Any(n => n.TypeName == "ContextMenu"), "a menu copied alone: pasted as a component " + alone[0].Field);
+            bool refused = false;
+            try { s.Move(new[] { alone[0] }, s.Doc.Root); } catch (InvalidOperationException) { refused = true; }
+            Check(refused && alone[0].Parent == null, "a menu is not moved into a panel");
+
+            // the view's own menu: renamed and deleted with the view's statement
+            DesignNode viewMenu = s.AddContextMenu(s.Doc.View);
+            Check(s.Doc.View.Get("ContextMenu") == "this." + viewMenu.Field && s.OwnerOfMenu(viewMenu) == s.Doc.View, "the view's own menu");
+            s.Rename(viewMenu, "viewMenu");
+            Check(s.Doc.View.Get("ContextMenu") == "this.viewMenu" && DesignerFile.Write(s.Doc).Contains("this.ContextMenu = this.viewMenu;"), "renamed: the view names it");
+            s.Delete(s.Doc.Find("viewMenu"));
+            Check(s.Doc.View.Get("ContextMenu") == null && !DesignerFile.Write(s.Doc).Contains("viewMenu"), "deleted: the view's statement too");
         }
 
         private void Pictures(string folder)

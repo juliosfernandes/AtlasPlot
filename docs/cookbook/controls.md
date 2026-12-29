@@ -417,7 +417,9 @@ for (int i = 0; i < names.Length; i++)
         Hide = new FigureCommand(null, () => signal.IsVisible = false),
         ShowOnly = new FigureCommand(null, () => signals.ForEach(s => s.IsVisible = s == signal)),
     };
-    side.Children.Add(new Button(names[i]) { DataContext = data, ContextMenu = menu });
+    var button = new Button(names[i]) { DataContext = data, ContextMenu = menu };
+    button.Click += (sender, e) => signals.ForEach(s => s.LineWidth = s == signal ? 3 : 1);   // a click marks its series
+    side.Children.Add(button);
 }
 var root = new DockPanel();
 root.Children.Add(side);
