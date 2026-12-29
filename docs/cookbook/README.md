@@ -73,7 +73,7 @@
 ## [Polar axes](polar.md)
 
 <table>
-<tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-in-aview"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-aview.png" width="250" alt="A polar axes in a view"><br><sub>A polar axes in a view</sub></a></td></tr>
+<tr><td align="center" valign="top"><a href="polar.md#polar-rose"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-rose.png" width="250" alt="A polar curve"><br><sub>A polar curve</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-side-by-side"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-side-by-side.png" width="250" alt="Polar and Cartesian side by side"><br><sub>Polar and Cartesian side by side</sub></a></td><td align="center" valign="top"><a href="polar.md#polar-in-view"><img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-view.png" width="250" alt="A polar axes in a view"><br><sub>A polar axes in a view</sub></a></td></tr>
 </table>
 
 ## [Mouse and keyboard](interaction.md)

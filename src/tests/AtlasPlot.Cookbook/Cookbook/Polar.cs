@@ -38,7 +38,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
 
         [Recipe("A polar axes in a view", "AxesPolar is an element like a button: here in a panel of a view, beside the controls that drive it, as the designer writes it when one is dropped from the Plots group of its toolbox (its title and legend are tasks there). The slider sets the petals of the rose.")]
-        public static void InAView(Figure figure)
+        public static void InView(Figure figure)
         {
             var polar = new AxesPolar();
             polar.SetRadius(1, circles: 4);

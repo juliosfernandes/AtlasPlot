@@ -8,7 +8,7 @@ Recipes on this page:
 
 - [A polar curve](#polar-rose)
 - [Polar and Cartesian side by side](#polar-side-by-side)
-- [A polar axes in a view](#polar-in-aview)
+- [A polar axes in a view](#polar-in-view)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -59,15 +59,15 @@ polar.SetRadius(3, circles: 3);
 polar.Plot.Add.ScatterLine(polar.ToCoordinates(radii, degrees));
 ```
 
-<a id="polar-in-aview"></a>
+<a id="polar-in-view"></a>
 
 ## A polar axes in a view
 
 AxesPolar is an element like a button: here in a panel of a view, beside the controls that drive it, as the designer writes it when one is dropped from the Plots group of its toolbox (its title and legend are tasks there). The slider sets the petals of the rose.
 
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-aview.png" alt="A polar axes in a view">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-view.png" alt="A polar axes in a view">
 
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-aview.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.InAView`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/polar-in-view.png) · source: [`Polar.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Polar.cs) → `Polar.InView`</sub>
 
 ```cs
 var polar = new AxesPolar();
