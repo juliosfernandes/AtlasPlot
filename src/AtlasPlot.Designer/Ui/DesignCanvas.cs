@@ -433,7 +433,13 @@ namespace AtlasPlot.Designer.Ui
             NodeInfo e = InfoOf(n);
             var target = new DropTarget { Parent = n, Mark = Shown(e) ? ToCanvas(RectInView(e)) : default(PixelRect) };
             Pixel p = ToView(canvas);
-            if (e != null && e.StackOrientation >= 0 && Shown(e))
+            if (e != null && e.WrapOrientation >= 0 && Shown(e))
+            {
+                List<DesignNode> kids = n.Children.Where(c => c != moving).ToList();
+                int index = WrapIndex(e, kids, p, out target.Mark);
+                target.Index = moving != null && moving.Parent == n ? IndexWith(n, kids, index, moving) : index;
+            }
+            else if (e != null && e.StackOrientation >= 0 && Shown(e))
             {
                 bool across = e.StackOrientation == 1;
                 List<DesignNode> kids = n.Children.Where(c => c != moving).ToList();
@@ -477,6 +483,29 @@ namespace AtlasPlot.Designer.Ui
                 target.Mark = ToCanvas(new PixelRect(cols[target.Column * 2], cols[target.Column * 2 + 1], rows[target.Row * 2 + 1], rows[target.Row * 2]));
             }
             return target;
+        }
+
+        // where a drop at p goes among the children of a WrapPanel: in the line under p (the last below them), before the first
+        // child whose middle is past p, else at the end of that line, where it wraps; the mark is a line at that place
+        private int WrapIndex(NodeInfo panel, List<DesignNode> kids, Pixel p, out PixelRect mark)
+        {
+            bool across = panel.WrapOrientation == 1;
+            // the children shown, on the lines the panel itself made (the same calculation as the library's)
+            var shown = new List<int>();
+            var rects = new List<PixelRect>();
+            var lines = new List<int>();
+            for (int i = 0; i < kids.Count; i++)
+            {
+                NodeInfo k = InfoOf(kids[i]);
+                if (!Shown(k)) continue;
+                shown.Add(i);
+                rects.Add(new PixelRect(k.Left, k.Right, k.Bottom, k.Top));
+                lines.Add(k.WrapLine);
+            }
+            Pixel from, to;
+            int at = AtlasPlot.Controls.WrapPanel.DropIndex(rects, lines, across, p, RectInView(panel), out from, out to);
+            mark = ToCanvas(across ? new PixelRect(from.X - 1.5f, from.X + 1.5f, to.Y, from.Y) : new PixelRect(from.X, to.X, from.Y + 1.5f, from.Y - 1.5f));
+            return at < shown.Count ? shown[at] : shown.Count > 0 ? shown[shown.Count - 1] + 1 : kids.Count;
         }
 
         // pixels of the canvas along the edges of the control that fills a DockPanel where a drop docks into the panel

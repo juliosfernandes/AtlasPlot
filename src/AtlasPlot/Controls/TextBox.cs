@@ -156,6 +156,27 @@ namespace AtlasPlot.Controls
         // a change by the program while a box of the system edits it: the box shows it
         private void TellSession() { TextEditSession s = Session; if (s != null) s.OnFieldChanged(); }
 
+        /// <summary>
+        /// The character shown for each character of the text, for a password ('\0', the default: the text itself), as
+        /// Avalonia's. While it is set, the text cannot be copied or cut, a screen reader is not told it, Ctrl with the arrows
+        /// goes to the start or the end (it does not show where words end), and the box of the system that edits it hides it too.
+        /// </summary>
+        public char PasswordChar { get { return passwordChar; } set { SetProperty(ref passwordChar, value); TellSession(); } }
+        private char passwordChar;
+
+        /// <summary>True: a password (<see cref="PasswordChar"/>) is shown as it is, for an eye button; it still cannot be copied.</summary>
+        public bool RevealPassword { get { return revealPassword; } set { SetProperty(ref revealPassword, value); TellSession(); } }
+        private bool revealPassword;
+
+        /// <summary>True for a password field (<see cref="PasswordChar"/> set), shown or not.</summary>
+        internal bool IsPassword { get { return PasswordChar != '\0'; } }
+
+        // the character that hides each one of the text now ('\0': none)
+        internal char MaskChar { get { return IsPassword && !RevealPassword ? PasswordChar : '\0'; } }
+
+        // the text as drawn and measured: one mask character for each character of the text
+        private string Shown { get { char m = MaskChar; return m == '\0' ? text : new string(m, text.Length); } }
+
         /// <summary>Where the caret is, in characters.</summary>
         public int CaretIndex { get { return caret; } set { caret = anchor = Math.Max(0, Math.Min(text.Length, value)); Invalidate(); } }
 
@@ -250,7 +271,7 @@ namespace AtlasPlot.Controls
 
         private SKPaint Paint() { return ControlPainter.Text(Style.FontName, Style.FontSize, Style.Bold, Style.TextColor); }
 
-        private float XOf(SKPaint paint, int index) { return paint.MeasureText(text.Substring(0, Math.Max(0, Math.Min(text.Length, index)))); }
+        private float XOf(SKPaint paint, int index) { return paint.MeasureText(Shown.Substring(0, Math.Max(0, Math.Min(text.Length, index)))); }
 
         private int IndexAt(float x)
         {
@@ -273,7 +294,7 @@ namespace AtlasPlot.Controls
             SKRect area = TextArea(Box(LastRect));
             using (SKPaint paint = Paint())
             {
-                float x = XOf(paint, caret), width = paint.MeasureText(text);
+                float x = XOf(paint, caret), width = paint.MeasureText(Shown);
                 if (x - scroll > area.Width - 2) scroll = x - area.Width + 2;
                 if (x - scroll < 0) scroll = x;
                 scroll = Math.Max(0, Math.Min(scroll, Math.Max(0, width - area.Width + 2)));
@@ -316,6 +337,8 @@ namespace AtlasPlot.Controls
 
         private int WordJump(int from, int direction)
         {
+            // a password does not show where its words end: the start or the end
+            if (IsPassword) return direction < 0 ? 0 : text.Length;
             int i = from;
             if (direction < 0)
             {
@@ -394,7 +417,7 @@ namespace AtlasPlot.Controls
             else if (ctrl && k.Equals(Key.Character('Y'))) Redo();
             else if (ctrl && (k.Equals(Key.Character('C')) || k.Equals(Key.Character('X'))))
             {
-                if (caret == anchor) return InputResult.Consumed;
+                if (caret == anchor || IsPassword) return InputResult.Consumed;   // a password is not copied
                 input.Clipboard.SetText(SelectedText);
                 if (k.Equals(Key.Character('X'))) Insert("");
             }
@@ -466,7 +489,7 @@ namespace AtlasPlot.Controls
                             canvas.DrawRect(new SKRect(a, area.MidY - s.FontSize * 0.75f, b, area.MidY + s.FontSize * 0.75f), sel);
                     }
                     paint.Color = ControlPainter.Sk(IsEnabled ? s.TextColor : s.DisabledTextColor);
-                    ControlPainter.DrawTextMiddle(canvas, text, x0, area.MidY, paint);
+                    ControlPainter.DrawTextMiddle(canvas, Shown, x0, area.MidY, paint);
                 }
             }
             canvas.Restore();

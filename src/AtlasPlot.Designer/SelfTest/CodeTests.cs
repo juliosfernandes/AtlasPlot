@@ -14,7 +14,7 @@ namespace AtlasPlot.Designer.SelfTest
     /// project made for the test, controls added, set, renamed and undone, icons from files and resources, and files
     /// written by hand read and written again without losing what the designer does not understand.
     /// </summary>
-    public sealed class CodeTests
+    public sealed partial class CodeTests
     {
         private readonly List<string> lines = new List<string>();
         private int failed;
@@ -102,6 +102,10 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a panel changed, controls put in a panel and taken out", () => ChangeAndWrap(Path.Combine(root, "change-wrap")));
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
+            Test("an image: inserted, its picture, saved and read again, copied, pasted, undone", () => Pictures(Path.Combine(root, "pictures")));
+            Test("controls of Windows Forms made the new controls (PictureBox, FlowLayoutPanel)", NewControlsImported);
+            Test("a WrapPanel: inserted with controls, saved and read again, copied, a panel changed to it, controls put in it", () => Wraps(Path.Combine(root, "wraps")));
+            Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
         }
 
         private void Tree(string folder)

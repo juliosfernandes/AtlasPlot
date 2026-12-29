@@ -149,6 +149,7 @@ namespace AtlasPlot.WinForms
                         if (peer.IsKeyboardFocusable()) s |= AccessibleStates.Focusable;
                         if (peer.HasKeyboardFocus()) s |= AccessibleStates.Focused;
                         if (peer.IsReadOnly && peer.GetValue() != null) s |= AccessibleStates.ReadOnly;
+                        if (peer.IsPassword) s |= AccessibleStates.Protected;
                         return s;
                     });
                 }

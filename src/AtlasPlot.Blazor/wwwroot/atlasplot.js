@@ -94,6 +94,10 @@ export function initText(element, input, view) {
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); view.invokeMethodAsync('OnNativeKey', e.key); }
     });
     input.addEventListener('keyup', e => e.stopPropagation());
+    // a password is never copied or cut, even shown (a password input already refuses)
+    // nor dragged out of it (shown, it is an input of text)
+    for (const type of ['copy', 'cut', 'dragstart']) input.addEventListener(type, e => { if (input._password) e.preventDefault(); });
+    input.addEventListener('contextmenu', e => { if (input._password) e.preventDefault(); });
     input.addEventListener('input', () => { if (editing) view.invokeMethodAsync('OnNativeText', input.value); });
     input.addEventListener('blur', () => { if (editing) view.invokeMethodAsync('OnNativeEnd'); });
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mouseup', 'mousemove', 'touchstart', 'touchmove', 'wheel'])
@@ -134,8 +138,12 @@ function place(input, x, y, w, h) {
 
 export function setTextRects(element, rects) { element._textRects = rects; }
 
-export function beginEdit(input, x, y, w, h, text, font, size, bold, color, background, start, length) {
+export function beginEdit(input, x, y, w, h, text, font, size, bold, color, background, start, length, password, hidden) {
     if (!input) return;
+    // a password: the browser's password input (hidden, or shown for an eye button), never copied or cut
+    input._password = !!password;
+    input.type = password && hidden ? 'password' : 'text';
+    input.autocomplete = password ? 'current-password' : 'off';
     input._scale = size < 16 ? size / 16 : 1;
     place(input, x, y, w, h);
     Object.assign(input.style, {
@@ -151,8 +159,12 @@ export function beginEdit(input, x, y, w, h, text, font, size, bold, color, back
 export function moveEdit(input, x, y, w, h) { if (input) place(input, x, y, w, h); }
 
 // the program changed the field while it is edited: the input shows its text and selection
-export function setEdit(input, text, start, length) {
+export function setEdit(input, text, start, length, password, hidden) {
     if (!input) return;
+    // the program may make the field a password, or no longer one, or show or hide it, while it is edited
+    input._password = !!password;
+    input.type = password && hidden ? 'password' : 'text';
+    input.autocomplete = password ? 'current-password' : 'off';
     if (input.value !== text) input.value = text;
     try { input.setSelectionRange(start, start + length); } catch (e) { }
 }
@@ -161,6 +173,8 @@ export function endEdit(input) {
     if (!input) return;
     input._setEditing(false);
     const focused = document.activeElement === input;
+    // nothing of a password stays in the page
+    if (input._password) { input.value = ''; input.type = 'text'; input._password = false; }
     input._scale = 1;
     Object.assign(input.style, { left: '0px', top: '0px', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', transform: 'none' });
     if (focused) input.parentElement.focus({ preventScroll: true });   // back to the view: its keys work again

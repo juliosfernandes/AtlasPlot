@@ -129,7 +129,7 @@ namespace AtlasPlot.Automation
             if (e is StatusBar) return AutomationControlType.StatusBar;
             if (e is TitleBar) return AutomationControlType.TitleBar;
             if (e is Toasts) return AutomationControlType.ToolTip;
-            if (e is Axes) return AutomationControlType.Image;
+            if (e is Axes || e is Controls.Image) return AutomationControlType.Image;
             return string.IsNullOrEmpty(Owner.AutomationName) ? AutomationControlType.None : AutomationControlType.Custom;
         }
 
@@ -237,7 +237,7 @@ namespace AtlasPlot.Automation
             var number = e as NumericUpDown;
             if (number != null) return Text(number.Value, number.FormatString, number.Unit);
             var box = e as TextBox;
-            if (box != null) return box.Text;
+            if (box != null) return box.IsPassword ? null : box.Text;   // a password is never told
             var area = e as TextArea;
             if (area != null) return area.Text;
             var progress = e as ProgressBar;
@@ -306,6 +306,9 @@ namespace AtlasPlot.Automation
             else return false;
             return true;
         }
+
+        /// <summary>True for a password field (<see cref="TextBox.PasswordChar"/>): its value is not told (<see cref="GetValue"/> is null).</summary>
+        public virtual bool IsPassword { get { var box = Owner as TextBox; return box != null && box.IsPassword; } }
 
         /// <summary>True when <see cref="SetValue"/> does nothing.</summary>
         public virtual bool IsReadOnly

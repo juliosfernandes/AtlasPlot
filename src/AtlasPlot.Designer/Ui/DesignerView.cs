@@ -1409,6 +1409,15 @@ namespace AtlasPlot.Designer.Ui
                         add("Grid", typeof(Grid), null), add("Border", typeof(Border), null)));
                     break;
             }
+            // a picture: its image chosen (embedded in the project), how it fills its room
+            if (IsImage(n))
+            {
+                items.Add(new MenuItem("Choose image…", () => ShowIconPicker(n, "Source")));
+                string stretchNow = n.Get("Stretch");
+                string shownStretch = stretchNow != null ? stretchNow.Substring(stretchNow.LastIndexOf('.') + 1) : "Uniform";
+                items.Add(MenuItem.Submenu("Stretch", Enum.GetNames(typeof(AtlasPlot.Icons.Stretch)).Select(name => new MenuItem(name, () => Run(() =>
+                    session.SetValue(n, "Stretch", Enum.Parse(typeof(AtlasPlot.Icons.Stretch), name)))) { IsChecked = name == shownStretch }).ToArray()));
+            }
             if (n.Info != null && n.Info.GridRowLengths != null && n.Info.GridColumnLengths != null)
             {
                 string[] rows = n.Info.GridRowLengths, columns = n.Info.GridColumnLengths;
@@ -1499,7 +1508,7 @@ namespace AtlasPlot.Designer.Ui
             bool element = !isView && (n == session.Doc.Root || n.Info == null || n.Info.Kind == null || n.Info.Kind == "Element");
             if (element)
             {
-                Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
+                Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(WrapPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
                 string slot = n.Slot;
                 bool isPanel = slot == "Children" || slot == "Child" || slot == "Content" || slot == "Stack";
                 if (isPanel)
@@ -2113,8 +2122,29 @@ namespace AtlasPlot.Designer.Ui
             if (session.Status != null) session.Rebuild();
         }
 
-        private void SetIconFromFile(DesignNode node, string file, string property = "Icon")
+        private static bool IsImage(DesignNode n)
         {
+            if (n == null) return false;
+            if (n.Type != null) return typeof(AtlasPlot.Controls.Image).IsAssignableFrom(n.Type);
+            return n.Info != null && n.Info.TypeName == "Image";
+        }
+
+        // the property that takes a picture dropped on a control or double clicked in the project: an Image's Source, else Icon
+        private static string IconPropertyOf(DesignNode n)
+        {
+            Type t = n == null ? null : n.Type;
+            if (t == null) return IsImage(n) ? "Source" : "Icon";
+            foreach (string name in new[] { "Source", "Icon" })
+            {
+                System.Reflection.PropertyInfo p = t.GetProperty(name);
+                if (p != null && p.CanWrite && typeof(AtlasPlot.Icons.IconSource).IsAssignableFrom(p.PropertyType)) return name;
+            }
+            return "Icon";
+        }
+
+        internal void SetIconFromFile(DesignNode node, string file, string property = null)
+        {
+            property = property ?? IconPropertyOf(node);
             if (session.Project == null) { Say("No project found above the file: the image cannot be embedded"); return; }
             Run(() =>
             {
@@ -2205,7 +2235,7 @@ namespace AtlasPlot.Designer.Ui
                 ?? root.SelfAndDescendants().FirstOrDefault(n => n.IsContainer && n.Children.Any(c => c.Children.Contains(selected))) ?? root;
         }
 
-        private void OpenProjectItem(ProjectNode node)
+        internal void OpenProjectItem(ProjectNode node)
         {
             if (node == null) return;
             switch (node.Kind)
@@ -2219,7 +2249,8 @@ namespace AtlasPlot.Designer.Ui
                     return;
                 case ProjectNodeKind.Image:
                     DesignNode n = session.Selected;
-                    if (n != null && session.Host.Describe(n.Field, session.FilePath).Properties.Any(p => p.Name == "Icon" && p.Kind == PropertyKind.Icon)) Run(() => session.SetIcon(n, "Icon", new ProjectImage { FullPath = node.FullPath, RelativePath = node.RelativePath }));
+                    string iconProperty = IconPropertyOf(n);
+                    if (n != null && session.Host.Describe(n.Field, session.FilePath).Properties.Any(p => p.Name == iconProperty && p.Kind == PropertyKind.Icon)) Run(() => session.SetIcon(n, iconProperty, new ProjectImage { FullPath = node.FullPath, RelativePath = node.RelativePath }));
                     else Say("Select a control with an icon, then double click the image (or drag it to the control)");
                     return;
             }

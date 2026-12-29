@@ -345,13 +345,29 @@ namespace AtlasPlot.Avalonia
             box.Resources["TextControlBackgroundPointerOver"] = box.Background;
             box.Resources["TextControlBackgroundFocused"] = box.Background;
             box.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(0);
+            // a password: hidden as the field hides it, never copied or cut (keys and menu), even shown
+            // (re-read when the program changes the field: it may make it a password, or no longer one, while it is edited)
+            bool password = false;
+            Action showPassword = () =>
+            {
+                password = session.IsPassword;
+                box.PasswordChar = session.PasswordChar;
+                box.RevealPassword = session.RevealPassword;
+                // no menu that copies; a plain field gets back the theme's
+                if (password) { box.ContextFlyout = null; box.ContextMenu = null; }
+                else { box.ClearValue(Control.ContextFlyoutProperty); box.ClearValue(Control.ContextMenuProperty); }
+            };
+            showPassword();
+            box.CopyingToClipboard += (s, e) => { if (password) e.Handled = true; };
+            box.CuttingToClipboard += (s, e) => { if (password) e.Handled = true; };
             box.TextChanged += (s, e) => session.SetText(box.Text);
-            // the program changed the field (the next row of a list): the box shows it
+            // the program changed the field (the next row of a list), or shows or hides the password: the box shows it
             session.FieldChanged += (s, e) => Dispatcher.UIThread.Post(() =>
             {
                 if (!session.IsActive) return;
                 string now = session.Text ?? "";
                 if (box.Text != now) box.Text = now;
+                showPassword();
                 box.SelectionStart = Math.Min(session.SelectionStart, now.Length);
                 box.SelectionEnd = Math.Min(session.SelectionStart + session.SelectionLength, now.Length);
             });

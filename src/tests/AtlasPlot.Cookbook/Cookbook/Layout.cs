@@ -309,6 +309,32 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Content = root;
         }
 
+        [Recipe("Controls that wrap (WrapPanel)", "WrapPanel puts its children one after another and goes on to a new line where the room ends, as Avalonia's: here tags and tiles in a card that is narrower than the figure. ItemSpacing is the space between two children of a line and LineSpacing between lines; ItemWidth and ItemHeight give every child the same room (the tiles), and Orientation.Vertical makes columns instead of lines. Its height is that of the lines it makes in the width it gets, so a panel below it (the plot) starts right after them.")]
+        public static void Wrapping(Figure figure)
+        {
+            var axes = new Axes2D { Height = 160 };
+            axes.Plot.Add.Signal(SampleData.Sin(200));
+            string[] names = { "sine", "square", "triangle", "sawtooth", "noise", "chirp", "pulse", "envelope", "filter", "FFT", "spectrum", "phase" };
+            var tags = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
+            foreach (string name in names)
+            {
+                var tag = new Button(name) { Style = ControlStyle.Outline() };
+                tag.Click += (sender, e) => axes.Plot.Title(name);   // a tag chosen names the plot
+                tags.Children.Add(tag);
+            }
+            var tiles = new WrapPanel { ItemWidth = 96, ItemHeight = 56, ItemSpacing = 8, LineSpacing = 8 };
+            var colors = new[] { new Color(37, 99, 235), new Color(22, 163, 74), new Color(234, 88, 12), new Color(147, 51, 234), new Color(225, 29, 72) };
+            for (int i = 0; i < 5; i++)
+                tiles.Children.Add(new Border { Background = colors[i], CornerRadius = 6, Child = new TextBlock("Channel " + (i + 1)) { Foreground = Colors.White, TextAlignment = TextAlignment.Center } });
+            var stack = new StackPanel { Spacing = 14, Margin = 12, Width = 420, HorizontalAlignment = HorizontalAlignment.Left };
+            stack.Children.Add(new TextBlock("Tags") { FontWeight = FontWeight.Bold });
+            stack.Children.Add(tags);
+            stack.Children.Add(new TextBlock("Channels") { FontWeight = FontWeight.Bold });
+            stack.Children.Add(tiles);
+            stack.Children.Add(axes);
+            figure.Content = stack;
+        }
+
         [Recipe("Panes resized with a GridSplitter", "A GridSplitter is the bar between two columns (or rows) of a Grid that the mouse drags, as in Avalonia: in a column of its own (\"220,6,*\"), it resizes the columns before and after it, within their MinWidth and MaxWidth; a column in pixels gets its new width, two shares stay shares with new weights. ResizeDirection is Columns or Rows (or decided by its shape), ResizeBehavior says which columns it resizes, the arrow keys move it and Esc undoes a drag. ShowsPreview shows a line and resizes when the button goes up. Here the left pane was made 80 pixels wider and the bottom one 40 pixels taller.")]
         public static void Splitters(Figure figure)
         {

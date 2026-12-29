@@ -49,6 +49,13 @@ namespace AtlasPlot
         ScottPlot.PixelSize DesiredSize { get; }
     }
 
+    // an element whose wanted size keeps a proportion (a picture): given only its width, its height follows, and back
+    internal interface IKeepsAspectRatio
+    {
+        // width over height; 0: none (each side on its own)
+        float WantedAspectRatio { get; }
+    }
+
     /// <summary>
     /// A rectangle given as fractions of the figure's axes area (0 to 1, from its top-left corner), like matplotlib's
     /// <c>fig.add_axes([left, bottom, width, height])</c> but measured from the top.

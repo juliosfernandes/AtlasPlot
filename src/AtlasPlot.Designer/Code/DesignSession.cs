@@ -1082,7 +1082,7 @@ namespace AtlasPlot.Designer.Code
         /// <summary>
         /// Makes a control (the root too) a control of another type of AtlasPlot: its name, its controls and what the new
         /// type also has are kept (properties, events); what its controls kept for the old panel (Grid.Row, DockPanel.Dock,
-        /// the edges of a canvas) goes. Grid ↔ StackPanel ↔ DockPanel ↔ Canvas, and Border, ScrollViewer, GroupBox for one.
+        /// the edges of a canvas) goes. Grid ↔ StackPanel ↔ WrapPanel ↔ DockPanel ↔ Canvas, and Border, ScrollViewer, GroupBox for one.
         /// </summary>
         public void ChangeType(DesignNode node, Type type)
         {
@@ -1096,10 +1096,13 @@ namespace AtlasPlot.Designer.Code
             string old = node.TypeName.Substring(node.TypeName.LastIndexOf('.') + 1);
             Edit("Changed " + node.Field + " to a " + type.Name, () =>
             {
+                // the spacing of a stack is that between the items of a wrap, and back
+                string spacing = old == "StackPanel" && type == typeof(WrapPanel) ? node.Get("Spacing") : old == "WrapPanel" && type == typeof(StackPanel) ? node.Get("ItemSpacing") : null;
                 node.TypeName = entry.TypeCode;
                 node.Type = type;
                 node.Slot = slot;
                 node.ConstructorArguments = "";
+                if (spacing != null) node.Set(type == typeof(WrapPanel) ? "ItemSpacing" : "Spacing", spacing);
                 node.Properties.RemoveAll(p => type.GetProperty(p.Name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance) == null);
                 node.Events.RemoveAll(e => type.GetEvent(e.Name) == null);
                 foreach (DesignNode child in node.Children)
@@ -2066,6 +2069,10 @@ namespace AtlasPlot.Designer.Code
                 if (kind == "RibbonGroup" && n.Children.Count == 0) list.Add(new DesignProblem(n.Field, "the group " + n.Field + " has nothing in it: Office leaves it out"));
                 if ((type == "Button" || type == "ToggleButton") && n.Get("Content") == null && n.Get("Icon") == null)
                     list.Add(new DesignProblem(n.Field, n.Field + " has no text nor icon: nothing tells what it does, nor a screen reader"));
+                // a password written in the view: it would be in the code, and in the program built
+                string passwordChar = n.Get("PasswordChar"), passwordText = n.Get("Text");
+                if (passwordChar != null && passwordChar != "'\\0'" && !string.IsNullOrEmpty(passwordText) && passwordText != "\"\"" && passwordText != "null")
+                    list.Add(new DesignProblem(n.Field, n.Field + " is a password field with a Text: the password would be in the code; leave Text empty"));
                 foreach (DesignProperty p in n.Properties)
                 {
                     Match path = Regex.Match(p.Code ?? "", @"From(?:Svg|Image)?File\(\s*@?""([^""]+)""");
