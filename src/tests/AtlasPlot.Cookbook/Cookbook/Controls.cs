@@ -1139,6 +1139,8 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D(new FigureRect(0.54, 0, 0.46, 0.8));
             axes.Plot.DataBackground.Color = Theme.Dark().Surface;
             axes.Plot.Axes.Color(Theme.Dark().Text);
+            axes.Plot.Grid.MajorLineColor = Theme.Dark().Border;
+            axes.Plot.Grid.MinorLineColor = Theme.Dark().Border.WithAlpha((byte)110);
             var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
             line.LineWidth = 4;
