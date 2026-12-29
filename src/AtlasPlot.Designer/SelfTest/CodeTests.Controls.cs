@@ -45,6 +45,49 @@ namespace Demo
             return file;
         }
 
+        private void ExtractedMenus(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode okMenu = s.AddContextMenu(s.Doc.Find("ok"));
+            s.SetHandler(okMenu.Children[0], "Click", "copy_Click");
+            DesignNode shared = s.AddContextMenu(s.Doc.Find("cancel"));
+            s.SetCode(s.Doc.Root, "ContextMenu", "this." + shared.Field);   // the panel that stays has it too
+            s.Save();
+            List<string> report = s.ExtractView(new[] { s.Doc.Find("ok"), s.Doc.Find("cancel") }, Path.Combine(folder, "MenusView.cs"));
+            string made = Path.Combine(folder, "MenusView.Designer.cs"), madeBehind = Path.Combine(folder, "MenusView.cs");
+            DesignDocument view = DesignerFile.Read(File.ReadAllText(made));
+            Check(view.Components.Any(c => c.Field == okMenu.Field) && view.Components.Any(c => c.Field == shared.Field)
+                && view.Find("ok").Get("ContextMenu") == "this." + okMenu.Field && view.Find(okMenu.Children[0].Field).Events.Any(e => e.Handler == "copy_Click"),
+                "the new view has both menus, with their items and handlers");
+            Check(File.ReadAllText(madeBehind).Contains("void copy_Click("), "the item's handler copied to the new code-behind");
+            Check(s.Doc.Find(okMenu.Field) == null && s.Doc.Find(shared.Field) != null && s.Doc.Root.Get("ContextMenu") == "this." + shared.Field,
+                "here: the menu only the moved control had is gone, the shared one stays");
+            Check(!report.Any(r => r.Contains(shared.Field)), "nothing to do by hand for the menus: " + string.Join(" | ", report));
+            string errors = Compile(made, madeBehind);
+            Check(errors == null || errors.Length == 0, "the new view compiles: " + errors);
+        }
+
+        // the errors of compiling a view and its code-behind against the library, "" when none; null where no compiler is at hand
+        private static string Compile(params string[] files)
+        {
+#if NETCORE
+            return null;
+#else
+            using (var provider = new Microsoft.CSharp.CSharpCodeProvider())
+            {
+                var options = new System.CodeDom.Compiler.CompilerParameters { GenerateInMemory = true, GenerateExecutable = false };
+                foreach (System.Reflection.Assembly a in new[] { typeof(AtlasPlot.FigureElement).Assembly, typeof(ScottPlot.Plot).Assembly, typeof(SkiaSharp.SKCanvas).Assembly, typeof(object).Assembly, typeof(System.Linq.Enumerable).Assembly })
+                    options.ReferencedAssemblies.Add(a.Location);
+                string facade = Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "Facades", "netstandard.dll");
+                if (File.Exists(facade)) options.ReferencedAssemblies.Add(facade);
+                System.CodeDom.Compiler.CompilerResults r = provider.CompileAssemblyFromFile(options, files);
+                return string.Join(" | ", r.Errors.Cast<System.CodeDom.Compiler.CompilerError>().Where(e => !e.IsWarning).Select(e => Path.GetFileName(e.FileName) + "(" + e.Line + "): " + e.ErrorText));
+            }
+#endif
+        }
+
         private void PolarAxes(string folder)
         {
             List<Type> toolbox = DesignTypes.Toolbox(new[] { typeof(AtlasPlot.FigureElement).Assembly });

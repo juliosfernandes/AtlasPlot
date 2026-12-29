@@ -17,9 +17,13 @@ The first version to be published. Compared with the code of earlier commits:
   `MenuItem.DataContext`, and a `Command` bound to any `ICommand`, run with `CommandParameter`; a submenu's items take their
   item's. `Key.Apps` is the menu key. A tab, the header of a list with a column menu and an embedded figure keep their own
   right click, and a right drag opens nothing. A text field with a menu shows it while the system's box edits it too (in
-  Windows Forms, Win32, Avalonia and the browser), instead of the box's own.
+  Windows Forms, Win32, Avalonia and the browser), instead of the box's own. A chosen item runs with its command, its
+  parameter and its data context, which the menu lets go of only afterwards; `ContextMenu.PlacementTarget` tells which
+  control opened a menu that several share. A right click on a list, a tree or a grid chooses the row under the mouse
+  first (a row already in the selection keeps it), and from the keyboard the menu opens by the current row.
   In the designer, the task Add context menu gives a control one, shown in the outline inside it and open below it on the page
-  while it or one of its items is selected; copy, paste, delete and undo take it along. A ContextMenuStrip of Windows Forms
+  while it or one of its items is selected; copy, paste, delete and undo take it along, and a view made of controls takes
+  their menus (a copy of one that a control left behind also has). A ContextMenuStrip of Windows Forms
   becomes a `ContextMenu`.
 - `Scatter2D` shows a third and a fourth variable: `SizeValues` as the size of the markers, by area or by diameter
   (`SizeScale`, `SizeRange`; `Add.SizeLegend` draws the scale), and `ColorValues` as their color (`Colormap`,

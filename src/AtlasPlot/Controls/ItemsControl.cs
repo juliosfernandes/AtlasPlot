@@ -1018,6 +1018,34 @@ namespace AtlasPlot.Controls
             offsetX = Math.Max(0, view.Content.Width > 0 ? Math.Min(view.MaxX, offsetX) : offsetX);
         }
 
+        /// <summary>
+        /// A right click at <paramref name="p"/> before a context menu opens: the row under it becomes the current one and is
+        /// selected, unless it is in the selection already (several stay selected); outside the rows nothing changes.
+        /// </summary>
+        internal void SelectForMenu(Pixel p)
+        {
+            int i = RowAt(p);
+            if (i < 0) return;
+            ViewItem item = RowOf(i).Item;
+            focus = i;
+            if (!item.IsSelected) Select(item);
+            Invalidate();
+        }
+
+        /// <summary>Where a context menu opened from the keyboard goes: below the current row (or the first selected), else below the list.</summary>
+        internal PixelRect MenuAnchor
+        {
+            get
+            {
+                int i = focus >= 0 && focus < RowCount ? focus : -1;
+                for (int k = 0; i < 0 && k < RowCount; k++) if (RowOf(k).Item.IsSelected) i = k;
+                if (i < 0) return LastRect;
+                SKRect content = Measure(LastRect).Content, r = RowRect(content, i);
+                if (r.Bottom < content.Top || r.Top > content.Bottom) return LastRect;   // scrolled out of sight
+                return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+            }
+        }
+
         private int RowAt(Pixel p)
         {
             SKRect content = Measure(LastRect).Content;

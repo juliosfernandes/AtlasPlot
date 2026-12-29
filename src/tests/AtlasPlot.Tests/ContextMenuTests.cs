@@ -166,6 +166,143 @@ namespace AtlasPlot.Tests
             Assert.Equal("text", field.Text);
         }
 
+        private sealed class Actions
+        {
+            public string Name { get { return "row 7"; } }
+            public Relay Rename { get; } = new Relay();
+            public FigureCommand Delete { get; private set; }
+            public int Deleted;
+            public Actions() { Delete = new FigureCommand("Delete", () => Deleted++); }
+        }
+
+        // a button whose menu has: an ICommand bound, a FigureCommand bound, a Click that reads the data context, a check mark;
+        // and the same four in a submenu
+        private static Button Menued(Actions data, Action<string> heard)
+        {
+            Func<string, MenuItem[]> four = suffix =>
+            {
+                var rename = new MenuItem("Rename" + suffix) { CommandParameter = 42 };
+                rename.Bind("Command", new Binding("Rename"));
+                var delete = new MenuItem("Delete" + suffix);
+                delete.Bind("Command", new Binding("Delete"));
+                var show = new MenuItem("Show" + suffix);
+                show.Click += (sender, e) => heard(((Actions)((MenuItem)sender).DataContext).Name + " via " + ((MenuItem)sender).Header);
+                var check = new MenuItem("Check" + suffix) { IsChecked = false };
+                check.Click += (sender, e) => heard("checked " + ((MenuItem)sender).IsChecked);
+                return new[] { rename, delete, show, check };
+            };
+            var items = four("").ToList();
+            items.Add(MenuItem.Submenu("More", four(" more")));
+            return new Button("Run") { DataContext = data, ContextMenu = new ContextMenu(items) };
+        }
+
+        private static void ClickItem(Figure figure, string header)
+        {
+            ContextMenu menu = Open(figure);
+            Pixel at = Middle(menu.ItemRect(header));
+            figure.Input.Process(new MouseMove(at));
+            figure.Input.Process(new LeftMouseDown(at));
+            figure.Input.Process(new LeftMouseUp(at));
+        }
+
+        private static void Press(Figure figure, Key key)
+        {
+            figure.Input.Process(new KeyDown(key));
+            figure.Input.Process(new KeyUp(key));
+        }
+
+        [Fact]
+        public void A_chosen_item_runs_with_its_command_and_data_by_the_mouse_and_by_Enter_in_the_menu_and_a_submenu()
+        {
+            foreach (bool deferred in new[] { false, true })
+            {
+                var data = new Actions();
+                string heard = null;
+                Button button = Menued(data, h => heard = h);
+                var stack = new StackPanel();
+                stack.Children.Add(button);
+                Figure figure = Laid(stack);
+                figure.Input.DefersMenuActions = deferred;
+                Action run = () => { foreach (Action a in figure.Input.TakeMenuActions()) a(); };
+                Action openMenu = () => RightClick(figure, Middle(button));
+
+                // by the mouse, in the menu
+                openMenu();
+                Assert.Same(button, Open(figure).PlacementTarget);
+                ClickItem(figure, "Rename"); run();
+                Assert.Equal(42, data.Rename.Ran);
+                openMenu(); ClickItem(figure, "Delete"); run();
+                Assert.Equal(1, data.Deleted);
+                openMenu(); ClickItem(figure, "Show"); run();
+                Assert.Equal("row 7 via Show", heard);
+                openMenu(); ClickItem(figure, "Check"); run();
+                Assert.Equal("checked True", heard);
+                Assert.Null(button.ContextMenu.PlacementTarget);   // done with: let go
+
+                // by the mouse, in the submenu
+                data.Rename.Ran = null;
+                openMenu();
+                Open(figure).PointAt(Middle(Open(figure).ItemRect("More")));
+                ClickItem(figure, "Rename more"); run();
+                Assert.Equal(42, data.Rename.Ran);
+                openMenu(); Open(figure).PointAt(Middle(Open(figure).ItemRect("More")));
+                ClickItem(figure, "Show more"); run();
+                Assert.Equal("row 7 via Show more", heard);
+
+                // by Enter: the first item (an ICommand), then Delete through the submenu
+                data.Rename.Ran = null;
+                button.Focus();
+                Press(figure, Key.Apps);
+                Press(figure, Key.Down);
+                Press(figure, Key.Enter); run();
+                Assert.Equal(42, data.Rename.Ran);
+                Press(figure, Key.Apps);
+                for (int i = 0; i < 5; i++) Press(figure, Key.Down);   // More
+                Press(figure, Key.Right);              // the submenu, its first item highlighted
+                Press(figure, Key.Down);
+                Press(figure, Key.Enter); run();   // Delete more
+                Assert.Equal(2, data.Deleted);
+                Assert.Null(Open(figure));
+            }
+        }
+
+        [Fact]
+        public void A_right_click_chooses_the_row_of_a_list_a_tree_or_a_grid_and_the_keys_open_by_the_current_row()
+        {
+            var kinds = new Func<ItemsControl>[] { () => new ListBox(), () => new TreeView(), () => new DataGrid(new DataGridColumn("Name")) };
+            foreach (Func<ItemsControl> make in kinds)
+            {
+                ItemsControl list = make();
+                list.SelectionMode = SelectionMode.Multiple;
+                list.Height = 200;
+                for (int i = 0; i < 5; i++) list.Items.Add(list is TreeView ? (ViewItem)new TreeViewItem("row " + i) : new ListBoxItem("row " + i));
+                list.ContextMenu = new ContextMenu(new[] { new MenuItem("Open") });
+                var stack = new StackPanel();
+                stack.Children.Add(list);
+                Figure figure = Laid(stack);
+                figure.GetImage(400, 300, 1).Dispose();   // its rows laid out
+                Func<int, Pixel> row = i => Middle(list.ItemRect(list.Items[i]));
+                RightClick(figure, row(2));
+                Assert.Equal(new[] { "row 2" }, list.SelectedItems.Select(x => x.Text).ToArray());
+                Open(figure).Close();
+                list.SelectedItems = new[] { list.Items[1], list.Items[3] };
+                RightClick(figure, row(3));
+                Assert.Equal(new[] { "row 1", "row 3" }, list.SelectedItems.Select(x => x.Text).OrderBy(x => x).ToArray());   // in the selection: kept
+                Open(figure).Close();
+                RightClick(figure, new Pixel(row(4).X, list.LastRect.Bottom - 3));   // below the rows
+                Assert.Equal(2, list.SelectedItems.Count());
+                Assert.Same(list.ContextMenu, Open(figure));
+                Open(figure).Close();
+                list.Focus();
+                figure.Input.Process(new KeyDown(Key.Apps));
+                figure.Input.Process(new KeyUp(Key.Apps));
+                ContextMenu open = Open(figure);
+                Assert.Same(list.ContextMenu, open);
+                Assert.True(open.Anchor.Y < list.LastRect.Bottom - 20, list.GetType().Name + ": below the current row, not the list: " + open.Anchor.Y);
+                open.Close();
+            }
+        }
+
         [Fact]
         public void Its_items_read_the_data_context_of_the_control_and_run_its_commands()
         {

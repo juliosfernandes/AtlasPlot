@@ -2084,6 +2084,15 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode p in parts) { p.Attached.Clear(); if (p.Parent != root) p.Parent = null; }
                 root.Parent = null;
                 view.Root = root;
+                // their context menus go with them (copied when a control that stays has one of them too)
+                List<DesignNode> menus = tops.SelectMany(t => t.SelfAndDescendants()).Select(ContextMenuOf).Where(m => m != null).Distinct().ToList();
+                foreach (DesignNode m in menus)
+                {
+                    DesignNode copy = source.Find(m.Field);
+                    source.Components.Remove(copy);
+                    copy.Parent = null;
+                    view.Components.Add(copy);
+                }
                 // the size of the view: of the controls as drawn
                 var shown = tops.Where(t => t.Info != null && t.Info.Shown).Select(t => t.Info).ToList();
                 if (shown.Count > 0)
@@ -2117,6 +2126,9 @@ namespace AtlasPlot.Designer.Code
                     foreach (DesignAttached a in tops[0].Attached) instance.Attached.Add(new DesignAttached { Owner = a.Owner, Name = a.Name, Code = a.Code });
                     foreach (DesignNode t in tops) parent.Children.Remove(t);
                     foreach (string f in moved) Doc.Locked.Remove(f);
+                    // a menu no control left here has: gone from this view (it is in the new one)
+                    foreach (DesignNode m in Doc.Components.Where(c => menus.Any(x => x.Field == c.Field)).ToList())
+                        if (!new[] { Doc.View }.Concat(Doc.Nodes).Any(o => ContextMenuOf(o) == m)) Doc.Components.Remove(m);
                     instance.Parent = parent;
                     parent.Children.Insert(Math.Min(index, parent.Children.Count), instance);
                     selected = instance;

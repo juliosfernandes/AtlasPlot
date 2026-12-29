@@ -108,6 +108,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
             Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));
             Test("AxesPolar: in the toolbox with the plots, its title and legend, saved and read again", () => PolarAxes(Path.Combine(root, "polar")));
+            Test("a view made of controls with context menus: the menus go with them, copied when shared, and the view compiles", () => ExtractedMenus(Path.Combine(root, "extract-menus")));
         }
 
         private void Tree(string folder)

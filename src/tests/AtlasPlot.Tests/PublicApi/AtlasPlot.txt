@@ -701,6 +701,7 @@ AtlasPlot.Controls.ContextMenu.ItemRect(String text) : ScottPlot.PixelRect
 AtlasPlot.Controls.ContextMenu.Items : System.Collections.Generic.List<AtlasPlot.Controls.MenuItem> { get; }
 AtlasPlot.Controls.ContextMenu.OpenedFrom : ScottPlot.PixelRect? { get; set; }
 AtlasPlot.Controls.ContextMenu.OpensToward : AtlasPlot.Controls.Dock { get; set; }
+AtlasPlot.Controls.ContextMenu.PlacementTarget : AtlasPlot.FigureElement { get; }
 AtlasPlot.Controls.ContextMenu.PointAt(ScottPlot.Pixel pixel) : Void
 AtlasPlot.Controls.ContextMenu.Render(SkiaSharp.SKCanvas canvas, ScottPlot.PixelRect rect, AtlasPlot.Skia.SkiaRenderOptions options) : Void
 AtlasPlot.Controls.ContextMenu.Show(AtlasPlot.Figure figure) : Void

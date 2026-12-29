@@ -735,7 +735,13 @@ namespace AtlasPlot.Interactivity
             if (focused == null || focused.Figure != Figure) return false;
             Figure.Layout(Width, Height);
             FigureElement owner = focused.ContextMenuOwner;
-            if (owner != null && !(owner is Axes)) { owner.ContextMenu.Open(owner, default(Pixel), true); return true; }
+            if (owner != null && !(owner is Axes))
+            {
+                // a list that has the keyboard: below its current row
+                var list = focused as Controls.ItemsControl;
+                owner.ContextMenu.Open(owner, default(Pixel), true, list != null ? list.MenuAnchor : (ScottPlot.PixelRect?)null);
+                return true;
+            }
             var axes = focused as Axes;
             if (axes == null) return false;
             ScottPlot.PixelRect r = axes.LastRect;
@@ -757,6 +763,14 @@ namespace AtlasPlot.Interactivity
             {
                 menuPressedOn = owner;
                 menuPressedAt = mouse.Pixel;
+                // a row of a list, a tree or a grid on the way: chosen first, as in Windows
+                if (owner != null)
+                    for (FigureElement e = under; e != null; e = e.RoutingParent)
+                    {
+                        var list = e as Controls.ItemsControl;
+                        if (list != null) { list.SelectForMenu(mouse.Pixel); break; }
+                        if (e == owner) break;
+                    }
                 return owner != null;
             }
             // a click: released over the same, not dragged
