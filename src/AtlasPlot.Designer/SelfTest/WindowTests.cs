@@ -559,10 +559,10 @@ namespace AtlasPlot.Designer.SelfTest
             layout();
             Check(grid.ShowsEvents && grid.EventRowRect("GotFocus").Height > 0, "a click on Events (the lightning): the events in the table");
             Check(view.InspectorInSight, "a click on Events: the name of the control, the bar and the description still in sight");
-            DesignNode other = s.Doc.Find("go") ?? s.Doc.Root;
-            s.Selected = other;
+            DesignNode next = s.Doc.Find("go") ?? s.Doc.Root;
+            s.Selected = next;
             layout();
-            Check(grid.ShowsEvents && view.InspectorInSight && view.NameBox.Text == other.Field, "another control selected: its events, the name " + view.NameBox.Text);
+            Check(grid.ShowsEvents && view.InspectorInSight && view.NameBox.Text == next.Field, "another control selected: its events, the name " + view.NameBox.Text);
             s.Selected = s.Doc.Find("note");
             layout();
             Click(figure, Center(grid.PropertiesButton.LastRect), false);
