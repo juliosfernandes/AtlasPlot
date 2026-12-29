@@ -644,10 +644,18 @@ namespace AtlasPlot.WinForms
                 ForeColor = System.Drawing.Color.FromArgb(fore.R, fore.G, fore.B),
                 BackColor = System.Drawing.Color.FromArgb(back.R, back.G, back.B),   // a Windows text box is opaque
             };
-            // a password: hidden as the field hides it, never copied or cut (keys and menu), even shown
-            bool password = session.IsPassword;
-            box.PasswordChar = session.PasswordChar;
-            if (password) box.ContextMenuStrip = new ContextMenuStrip();
+            // a password: hidden as the field hides it, never copied or cut (keys and menu), even shown; the program may make
+            // the field one, or no longer one, while it is edited
+            bool password = false;
+            var noMenu = new ContextMenuStrip();
+            Action showPassword = () =>
+            {
+                password = session.IsPassword;
+                if (box.PasswordChar != session.MaskChar) box.PasswordChar = session.MaskChar;
+                box.ContextMenuStrip = password ? noMenu : null;
+            };
+            showPassword();
+            box.Disposed += (s, e) => noMenu.Dispose();
             box.TextChanged += (s, e) => session.SetText(box.Text);
             // the program changed the field (the next row of a list), or shows or hides the password: the box shows it,
             // after the event that did it
@@ -656,7 +664,7 @@ namespace AtlasPlot.WinForms
                 if (nativeSession != session || nativeBox != box || box.IsDisposed) return;
                 string now = session.Text ?? "";
                 if (box.Text != now) box.Text = now;
-                if (box.PasswordChar != session.PasswordChar) box.PasswordChar = session.PasswordChar;
+                showPassword();
                 box.Select(Math.Min(session.SelectionStart, box.TextLength), session.SelectionLength);
             }));
             box.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Tab) e.IsInputKey = true; };   // Tab moves in the figure, not in the form

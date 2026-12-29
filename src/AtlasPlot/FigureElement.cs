@@ -152,10 +152,24 @@ namespace AtlasPlot
                 if (float.IsNaN(Height)) h = Limit(w / ratio, MinHeight, MaxHeight);
                 else w = Limit(h * ratio, MinWidth, MaxWidth);
             }
+            else if (ratio > 0 && float.IsNaN(Width) && size.Width > 0 && size.Height > 0 && (w != size.Width || h != size.Height))
+            {
+                // its own size, held by a limit on one side: both sides by the same factor
+                float f = Math.Min(Math.Min(1, MaxWidth / size.Width), MaxHeight / size.Height);
+                f = Math.Max(f, Math.Max(MinWidth / size.Width, MinHeight / size.Height));
+                w = Limit(size.Width * f, MinWidth, MaxWidth);
+                h = Limit(size.Height * f, MinHeight, MaxHeight);
+            }
             wantedSize = new ScottPlot.PixelSize(w + Margin.Left + Margin.Right, h + Margin.Top + Margin.Bottom);
             wantedPass = pass;
             return wantedSize;
         }
+
+        /// <summary>The room it was last given, inside its margin and before its alignments (NaN: never placed).</summary>
+        internal float OfferedWidth { get; private set; } = float.NaN;
+
+        /// <summary>See <see cref="OfferedWidth"/>.</summary>
+        internal float OfferedHeight { get; private set; } = float.NaN;
 
         /// <summary>Where it sits in <paramref name="room"/>, by its margin, its alignments and its size.</summary>
         internal PixelRect PlaceIn(PixelRect room)
@@ -163,6 +177,8 @@ namespace AtlasPlot
             bool sized = !float.IsNaN(Width) || !float.IsNaN(Height) || HorizontalAlignment != Controls.HorizontalAlignment.Stretch || VerticalAlignment != Controls.VerticalAlignment.Stretch;
             float left = room.Left + Margin.Left, right = Math.Max(left, room.Right - Margin.Right);
             float top = room.Top + Margin.Top, bottom = Math.Max(top, room.Bottom - Margin.Bottom);
+            OfferedWidth = right - left;
+            OfferedHeight = bottom - top;
             ScottPlot.PixelSize wanted = sized ? WantedSize() : default(ScottPlot.PixelSize);
             Sit((int)HorizontalAlignment, float.IsNaN(Width) ? float.NaN : wanted.Width - Margin.Left - Margin.Right, wanted.Width - Margin.Left - Margin.Right, MaxWidth, ref left, ref right);
             Sit((int)VerticalAlignment, float.IsNaN(Height) ? float.NaN : wanted.Height - Margin.Top - Margin.Bottom, wanted.Height - Margin.Top - Margin.Bottom, MaxHeight, ref top, ref bottom);

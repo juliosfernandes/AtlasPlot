@@ -95,7 +95,8 @@ export function initText(element, input, view) {
     });
     input.addEventListener('keyup', e => e.stopPropagation());
     // a password is never copied or cut, even shown (a password input already refuses)
-    for (const type of ['copy', 'cut']) input.addEventListener(type, e => { if (input._password) e.preventDefault(); });
+    // nor dragged out of it (shown, it is an input of text)
+    for (const type of ['copy', 'cut', 'dragstart']) input.addEventListener(type, e => { if (input._password) e.preventDefault(); });
     input.addEventListener('contextmenu', e => { if (input._password) e.preventDefault(); });
     input.addEventListener('input', () => { if (editing) view.invokeMethodAsync('OnNativeText', input.value); });
     input.addEventListener('blur', () => { if (editing) view.invokeMethodAsync('OnNativeEnd'); });
@@ -158,9 +159,12 @@ export function beginEdit(input, x, y, w, h, text, font, size, bold, color, back
 export function moveEdit(input, x, y, w, h) { if (input) place(input, x, y, w, h); }
 
 // the program changed the field while it is edited: the input shows its text and selection
-export function setEdit(input, text, start, length, hidden) {
+export function setEdit(input, text, start, length, password, hidden) {
     if (!input) return;
-    if (input._password) input.type = hidden ? 'password' : 'text';
+    // the program may make the field a password, or no longer one, or show or hide it, while it is edited
+    input._password = !!password;
+    input.type = password && hidden ? 'password' : 'text';
+    input.autocomplete = password ? 'current-password' : 'off';
     if (input.value !== text) input.value = text;
     try { input.setSelectionRange(start, start + length); } catch (e) { }
 }

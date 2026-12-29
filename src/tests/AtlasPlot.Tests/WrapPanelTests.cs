@@ -42,6 +42,37 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
+        public void One_not_stretched_grows_back_when_its_parent_has_more_room()
+        {
+            var wrap = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            for (int i = 0; i < 5; i++) wrap.Children.Add(Box(100, 20));
+            var stack = new StackPanel();
+            stack.Children.Add(wrap);
+            var figure = new Figure { Content = stack };
+            figure.Layout(250, 400);   // two in a line
+            Assert.Equal(200, wrap.LastRect.Width, 1);
+            Assert.Equal(60, wrap.LastRect.Height, 1);
+            figure.Layout(1000, 400);   // all five in one line, centered
+            Assert.Equal(500, wrap.LastRect.Width, 1);
+            Assert.Equal(20, wrap.LastRect.Height, 1);
+            Assert.Equal(250, wrap.LastRect.Left, 1);
+        }
+
+        [Fact]
+        public void A_WrapPanel_in_a_WrapPanel_wraps_in_the_line_it_is_given()
+        {
+            var inner = new WrapPanel();
+            for (int i = 0; i < 10; i++) inner.Children.Add(Box(100, 20));
+            var outer = new WrapPanel();
+            outer.Children.Add(inner);
+            var figure = new Figure { Content = outer };
+            figure.Layout(400, 400);
+            Assert.Equal(400, inner.LastRect.Width, 1);
+            Assert.Equal(60, inner.LastRect.Height, 1);   // four, four and two
+            Assert.True(inner.Children[9].LastRect.Right <= 400.5f);
+        }
+
+        [Fact]
         public void Item_sizes_and_the_vertical_orientation()
         {
             var wrap = new WrapPanel { Orientation = Orientation.Vertical, ItemWidth = 50, ItemHeight = 40 };
