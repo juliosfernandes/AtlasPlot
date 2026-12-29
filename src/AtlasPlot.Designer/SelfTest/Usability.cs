@@ -485,6 +485,26 @@ namespace AtlasPlot.Designer.SelfTest
             Press(AtlasPlot.Interactivity.Key.Enter);
         }
 
+        // the events of a control by the mouse: its lightning clicked (the name and the bar of the inspector stay in sight, the
+        // row Click shown), then the wrench (the properties again)
+        private static void EventsByMouse(DesignNode b)
+        {
+            if (b == null) { Problem("no control for the events"); return; }
+            SelectInOutline(b);
+            Layout();
+            Click(Center(view.Inspector.EventsButton.LastRect));
+            Layout();
+            if (!view.Inspector.ShowsEvents) { Problem("a click on the lightning did not show the events"); return; }
+            if (!view.InspectorInSight) Problem("a click on the lightning hid the name of the control or the bar of the inspector");
+            DesignEvent handler = Node(b.Field).Events.FirstOrDefault(e => e.Name == "Click");
+            if (view.Inspector.EventRowRect("Click").Height <= 0) Problem("the events shown have no row Click in sight");
+            else Note("the row Click: " + (handler != null ? handler.Handler : "no handler"));
+            Click(Center(view.Inspector.PropertiesButton.LastRect));
+            Layout();
+            if (view.Inspector.ShowsEvents || !view.InspectorInSight) Problem("a click on the wrench did not bring the properties back in sight");
+            else Note("the properties again, the name " + view.NameBox.Text);
+        }
+
         // a property of the control selected typed in its cell of the inspector: found with the search box, its cell
         // clicked, the text typed, Enter
         private static bool Property(string name, string value)
@@ -833,24 +853,7 @@ namespace AtlasPlot.Designer.SelfTest
                 Note("the code-behind has a handler: " + (Node(b.Field) != null && Node(b.Field).Events.Any(e => e.Name == "Click")));
             });
 
-            Step("the events in the inspector: a click on its lightning, the handler of Click seen, a click on the wrench", () =>
-            {
-                DesignNode b = Last("Button");
-                if (b == null) return;
-                SelectInOutline(b);
-                Layout();
-                Click(Center(view.Inspector.EventsButton.LastRect));
-                Layout();
-                if (!view.Inspector.ShowsEvents) { Problem("a click on the lightning did not show the events"); return; }
-                if (!view.InspectorInSight) Problem("a click on the lightning hid the name of the control or the bar of the inspector");
-                PixelRect click = view.Inspector.EventRowRect("Click");
-                if (click.Height <= 0) Problem("the events shown have no row Click in sight");
-                else Note("the row Click: " + (Node(b.Field).Events.FirstOrDefault(e => e.Name == "Click") != null ? Node(b.Field).Events.First(e => e.Name == "Click").Handler : "no handler"));
-                Click(Center(view.Inspector.PropertiesButton.LastRect));
-                Layout();
-                if (view.Inspector.ShowsEvents || !view.InspectorInSight) Problem("a click on the wrench did not bring the properties back in sight");
-                else Note("the properties again, the name " + view.NameBox.Text);
-            });
+            Step("the events in the inspector: a click on its lightning, the handler of Click seen, a click on the wrench", () => EventsByMouse(Last("Button")));
 
             Step("the palette: Ctrl+Shift+P, \"layout lines\", Enter", () =>
             {
@@ -1389,6 +1392,8 @@ namespace AtlasPlot.Designer.SelfTest
                 if (views != null && views.SelectedIndex == 2) Note("the double click showed the code-behind");
                 if (views != null) Segment(views, 0);
             });
+
+            Step("the events of Cancel in the inspector: a click on its lightning, its handler seen, a click on the wrench", () => EventsByMouse(Node("cancelButton")));
 
             Step("the code of the designer file: the tab Designer file shows the changes", () =>
             {
