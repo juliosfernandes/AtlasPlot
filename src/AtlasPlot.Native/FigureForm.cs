@@ -810,6 +810,7 @@ namespace AtlasPlot.Native
             switch (vk)
             {
                 case 0x09: return new Key("Tab");
+                case 0x5D: return Key.Apps;   // the menu key
                 case 0x21: return new Key("PageUp");
                 case 0x22: return new Key("PageDown");
                 case 0x23: return new Key("End");

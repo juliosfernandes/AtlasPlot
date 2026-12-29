@@ -14,6 +14,7 @@ Recipes on this page:
 - [Check boxes and radio buttons](#controls-check-boxes-and-radio-buttons)
 - [Sliders](#controls-sliders)
 - [A drawn context menu](#controls-drawn-context-menu)
+- [A menu of a control](#controls-control-menu)
 - [A toolbar for any window](#controls-toolbar-for-any-window)
 - [A list with no room below](#controls-list-with-no-room-below)
 - [A canvas](#controls-canvas-recipe)
@@ -379,6 +380,52 @@ Simulate.RightClick(input, new Pixel(200, 140));
 ContextMenu popup = figure.Elements.OfType<ContextMenu>().First();
 Simulate.Move(input, Center(popup.ItemRect("Line color")));   // opens the submenu
 Simulate.Move(input, Center(popup.ItemRect("Red")));
+```
+
+<a id="controls-control-menu"></a>
+
+## A menu of a control
+
+ContextMenu on any control (or panel, or axes) opens on a right click, with the menu key, or with Shift+F10 beside the control that has the keyboard. Its items read the DataContext of the control that opened it: here one menu is given to three buttons, each with a series as its data, and its items bind their Header and Command to it (Bind). A control with no menu passes the click to the panel around it that has one; an axes with a ContextMenu shows it instead of its own. The second button was right clicked.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-control-menu.png" alt="A menu of a control">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-control-menu.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ControlMenu`</sub>
+
+```cs
+var axes = figure.AddAxes2D();
+var signals = new List<ScottPlot.Plottables.Signal>();
+var menu = new ContextMenu();
+var hide = new MenuItem();
+hide.Bind("Header", new Binding("Name") { StringFormat = "Hide {0}" });
+hide.Bind("Command", new Binding("Hide"));
+var only = new MenuItem();
+only.Bind("Header", new Binding("Name") { StringFormat = "Show only {0}" });
+only.Bind("Command", new Binding("ShowOnly"));
+menu.Items.Add(hide);
+menu.Items.Add(only);
+
+var side = new StackPanel { Spacing = 6, Margin = new Thickness(8), Width = 150 };
+string[] names = { "Pressure", "Temperature", "Flow" };
+for (int i = 0; i < names.Length; i++)
+{
+    ScottPlot.Plottables.Signal signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: i + 1, phase: i));
+    signals.Add(signal);
+    var data = new
+    {
+        Name = names[i],
+        Hide = new FigureCommand(null, () => signal.IsVisible = false),
+        ShowOnly = new FigureCommand(null, () => signals.ForEach(s => s.IsVisible = s == signal)),
+    };
+    side.Children.Add(new Button(names[i]) { DataContext = data, ContextMenu = menu });
+}
+var root = new DockPanel();
+root.Children.Add(side);
+root.Children.Add(axes);
+figure.Content = root;
+
+figure.Layout(640, 480);
+Simulate.RightClick(figure.Input, Center(side.Children[1].LastRect));
 ```
 
 <a id="controls-toolbar-for-any-window"></a>

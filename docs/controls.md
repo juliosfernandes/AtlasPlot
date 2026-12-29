@@ -35,6 +35,11 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
   `RelativeSource`, `Delay` and `UpdateSourceTrigger`. `Bind` returns the `BindingExpression`: `UpdateTarget()`,
   `UpdateSource()`, `Dispose()`. Every element raises `PropertyChanged`, so one can be the source of another. A control taken
   out of its figure stops listening to the source until it is back, and a source does not keep a figure in memory.
+- **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
+  click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click
+  to the first panel around it that has one; an axes with none shows its own menu, and a text field what it showed before. Its
+  items take the `DataContext` of the element that opened it: `item.Bind("Command", new Binding("Save"))` runs any
+  `ICommand` of it, with `CommandParameter` ([recipe](cookbook/controls.md#controls-control-menu)).
 - **A name for screen readers**: a reader (Narrator, NVDA, the browser's) is told what each control is, its text or label
   and its value, and may press or set it; for an axes, its title, its limits and its data. Name a control that shows only an
   icon with `AutomationProperties.SetName(button, "Zoom in")`; an element of your own describes itself with an
@@ -80,7 +85,7 @@ Recipes: [Applications](cookbook/applications.md), [Controls](cookbook/controls.
 | `Gauge` | a value on a dial | `Value`, `Zones`, `ShowNeedle` | — | gauge |
 | `TextBlock` | a line of text | `Text`, `TextAlignment`, `FontWeight`, `Foreground` | — | Label |
 | `Image` | a picture: SVG, PNG, a resource or a drawing ([recipe](cookbook/icons.md#icons-pictures)) | `Source`, `Stretch`, `StretchDirection` | — | Image, PictureBox, `<img>` |
-| `ContextMenu`, `Menu` | drawn menus; the context menu is one | `Items` (`MenuItem`, `Separator`) | `Closed` | ContextMenu, MenuStrip |
+| `ContextMenu`, `Menu` | drawn menus; the context menu is one, and any element's `ContextMenu` | `Items` (`MenuItem`, `Separator`; `DataContext`, `CommandParameter`, `Bind`) | `Closed` | ContextMenu, MenuStrip, ContextMenuStrip |
 | `Ribbon` | Office's ribbon: tabs, groups, galleries, application menu, quick access | `Tabs`, `SelectedIndex`, `IsMinimized`, `QuickAccess`, `ApplicationMenu`, `Style` | `SelectionChanged`, `MinimizedChanged` | Ribbon (WPF, DevExpress, Office) |
 | `RibbonButton`, `RibbonGallery` | a button (large, medium, small; toggle, drop-down, split) and a gallery of a ribbon group: tiles or a list, items to choose or to run | `Command`, `Size`, `Kind`, `IsChecked`, `Items` (`OnClick`, `Category`, `ContextMenu`), `ItemLayout`, `PopupPlacement`, `SelectedIndex` | `Click`, `SelectionChanged`, `ItemMenuOpening` | RibbonButton, RibbonSplitButton, RibbonGallery |
 | `TitleBar` | a window's title bar drawn in the figure; replaces the form's (`TitleBarHost`, `ReplaceTitleBar()`) | `Title`, `Icon`, `ShowMinimize`, `ShowMaximize`, `ShowClose`, `CanMove`, `IsActive`, `Style` | `ButtonClicked` | custom title bar, WindowChrome |

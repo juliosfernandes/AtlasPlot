@@ -713,6 +713,7 @@ namespace AtlasPlot.Blazor
                 case "ArrowRight": return Key.Right;
                 case "ArrowUp": return Key.Up;
                 case "ArrowDown": return Key.Down;
+                case "ContextMenu": return Key.Apps;   // the menu key
             }
             if (!string.IsNullOrEmpty(key) && key.Length == 1 && char.IsLetterOrDigit(key[0])) return Key.Character(key[0]);
             return new Key(key ?? "Unknown");

@@ -124,7 +124,7 @@ namespace AtlasPlot.Designer.Code
             if (parent == null) return false;
             string slot = parent.Slot ?? (parent.Info != null ? parent.Info.Slot : null);
             if (slot == null) return false;
-            string accepts = parent.Info != null && parent.Info.Accepts != null ? parent.Info.Accepts : "Element";
+            string accepts = parent.Info != null && parent.Info.Accepts != null ? parent.Info.Accepts : (parent.Type != null ? AcceptsOf(parent.Type) : null) ?? "Element";
             return accepts == (kind ?? "Element") && CanTake(slot, count);
         }
 

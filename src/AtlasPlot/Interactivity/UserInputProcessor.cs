@@ -721,9 +721,52 @@ namespace AtlasPlot.Interactivity
             return null;
         }
 
+        private FigureElement menuPressedOn;   // the element whose ContextMenu a right press is over
+
+        // the menu key or Shift+F10: the context menu of what has the keyboard, beside it
+        private bool OpenMenuFromKeyboard(IUserAction action)
+        {
+            var down = action as UserActions.KeyDown;
+            if (down == null || OpenMenu != null) return false;
+            if (!down.Key.Equals(Key.Apps) && !(down.Key.Name == "F10" && Keys.Modifiers == Modifiers.Shift)) return false;
+            CheckFocus();
+            var focused = KeyboardFocus as FigureElement;
+            if (focused == null || focused.Figure != Figure) return false;
+            Figure.Layout(Width, Height);
+            FigureElement owner = focused.ContextMenuOwner;
+            if (owner != null && !(owner is Axes)) { owner.ContextMenu.Open(owner, default(Pixel), true); return true; }
+            var axes = focused as Axes;
+            if (axes == null) return false;
+            ScottPlot.PixelRect r = axes.LastRect;
+            var e = new FigureActionEventArgs(FigureIntent.ContextMenu, axes) { Pixel = new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2) };
+            OpenContextMenu(e);
+            return true;
+        }
+
+        // a right click on an element whose ContextMenu (its own or a container's) opens there; an axes opens its own through
+        // the gestures (a right drag zooms it)
+        private bool OpenMenuFromMouse(IUserAction action, IMouseAction mouse)
+        {
+            var button = action as IMouseButtonAction;
+            if (button == null || button.Button != MouseButton.Right || captured != null) return false;
+            FigureElement under = TopmostAt(mouse.Pixel);
+            FigureElement owner = under != null ? under.ContextMenuOwner : null;
+            if (owner is Axes) owner = null;
+            if (button.IsPressed)
+            {
+                menuPressedOn = owner;
+                return owner != null;
+            }
+            bool open = owner != null && owner == menuPressedOn;
+            menuPressedOn = null;
+            if (open) owner.ContextMenu.Open(owner, mouse.Pixel, false);
+            return open;
+        }
+
         private bool ProcessAction(IUserAction action)
         {
             Keys.Process(action);
+            if (OpenMenuFromKeyboard(action)) return true;
             if (action is IKeyboardAction || action is UserActions.TextInput)
             {
                 CheckFocus();
@@ -765,6 +808,7 @@ namespace AtlasPlot.Interactivity
                 return false;   // a handler ran: the figure is drawn again
             }
             if (DragSession != null) return true;   // a handler started a drag
+            if (mouse != null && OpenMenuFromMouse(action, mouse)) return true;
             if (captured == null) FocusWithMouse(action);
 
             // an element that holds the mouse (a pressed button) gets everything until it lets go
@@ -1061,6 +1105,13 @@ namespace AtlasPlot.Interactivity
 
         private void OpenContextMenu(FigureActionEventArgs e)
         {
+            // a menu of the axes' own, set on it, instead of the built-in one
+            if (e.Target != null && e.Target.ContextMenu != null)
+            {
+                e.Target.ContextMenu.Open(e.Target, e.Pixel, false);
+                e.Changed = true;
+                return;
+            }
             var menu = new ContextMenuEventArgs(e.Pixel, e.Target) { Hit = e.Hit };
             menu.Items.Add(new MenuItem(Localization.Get("Autoscale"), () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, e.Target) { Pixel = e.Pixel })));
             menu.Items.Add(new MenuItem(Localization.Get("Autoscale all axes"), () => Perform(new FigureActionEventArgs(FigureIntent.AutoScale, null) { Pixel = e.Pixel })));

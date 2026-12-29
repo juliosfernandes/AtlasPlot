@@ -106,6 +106,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("controls of Windows Forms made the new controls (PictureBox, FlowLayoutPanel)", NewControlsImported);
             Test("a WrapPanel: inserted with controls, saved and read again, copied, a panel changed to it, controls put in it", () => Wraps(Path.Combine(root, "wraps")));
             Test("a password field: its properties, a Text on it a problem, saved and read again, copied", () => Passwords(Path.Combine(root, "passwords")));
+            Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));
         }
 
         private void Tree(string folder)

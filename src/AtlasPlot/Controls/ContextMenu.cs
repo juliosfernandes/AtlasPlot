@@ -183,11 +183,40 @@ namespace AtlasPlot.Controls
             figure.InvalidateFrame();   // opened from code, it asks for the frame that shows it
         }
 
+        /// <summary>
+        /// Opens it for <paramref name="owner"/> (the element whose <see cref="FigureElement.ContextMenu"/> it is): at
+        /// <paramref name="at"/>, or below the element when it was opened from the keyboard. Its items take the owner's
+        /// data context; its look is the figure's context menus' unless set.
+        /// </summary>
+        internal void Open(FigureElement owner, Pixel at, bool fromKeyboard)
+        {
+            Figure figure = owner.Figure;
+            if (figure == null) return;
+            Close();   // open already: once more, for this owner
+            if (!IsSetByHand("Style") && figure.Input != null) styleValue = figure.Input.ContextMenuStyle;
+            Opener = owner;
+            foreach (MenuItem item in Items) item.Attach(this);   // their texts before the panel is measured
+            if (fromKeyboard)
+            {
+                PixelRect r = owner.LastRect;
+                Anchor = new Pixel(r.Left, r.Bottom);
+                OpenedFrom = r;
+                OpensToward = Dock.Bottom;
+            }
+            else
+            {
+                Anchor = at;
+                OpenedFrom = null;
+            }
+            Show(figure);
+        }
+
         /// <summary>Closes the menu.</summary>
         public void Close()
         {
             Figure figure = Figure;
             if (figure == null) return;
+            foreach (MenuItem item in Items) item.Detach();
             figure.Remove(this);
             levels.Clear();
             figure.InvalidateFrame();
@@ -530,6 +559,32 @@ namespace AtlasPlot.Controls
                         return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
                     }
             return default(PixelRect);
+        }
+
+        /// <summary>The rectangle of <paramref name="item"/> in the open panels (empty when not shown): for the designer.</summary>
+        internal PixelRect ItemRect(MenuItem item)
+        {
+            Arrange();
+            foreach (Level l in levels)
+                for (int i = 0; i < l.Items.Count; i++)
+                    if (l.Items[i] == item)
+                    {
+                        SKRect r = ItemRect(l, i);
+                        return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+                    }
+            return default(PixelRect);
+        }
+
+        /// <summary>The rectangle of its first panel (empty when closed): for the designer.</summary>
+        internal PixelRect PanelRect
+        {
+            get
+            {
+                Arrange();
+                if (levels.Count == 0) return default(PixelRect);
+                SKRect r = levels[0].Rect;
+                return new PixelRect(r.Left, r.Right, r.Bottom, r.Top);
+            }
         }
 
         #endregion

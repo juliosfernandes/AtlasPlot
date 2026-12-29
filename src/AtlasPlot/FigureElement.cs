@@ -295,6 +295,32 @@ namespace AtlasPlot
         public string Name { get { return name; } set { SetProperty(ref name, value); } }
         private string name;
 
+        /// <summary>
+        /// The menu it opens, as Avalonia's ContextMenu: on a right click, with the menu key, or with Shift+F10 while it
+        /// has the keyboard (then beside it). An axes shows it instead of its own menu. Null (the default): a control
+        /// passes the click to the first container around it that has one; an axes shows its own menu, and a text field
+        /// what it showed before. Its items take the element's <see cref="DataContext"/>.
+        /// </summary>
+        public Controls.ContextMenu ContextMenu { get { return contextMenu; } set { SetProperty(ref contextMenu, value); } }
+        private Controls.ContextMenu contextMenu;
+
+        /// <summary>
+        /// The element whose <see cref="ContextMenu"/> a right click on this one opens: itself, or the first container
+        /// around it with one; null where an axes or a text field, which have menus of their own, comes first.
+        /// </summary>
+        internal FigureElement ContextMenuOwner
+        {
+            get
+            {
+                for (FigureElement e = this; e != null; e = e.RoutingParent)
+                {
+                    if (e.ContextMenu != null) return e;
+                    if (e is Axes || e is Controls.TextBox || e is Controls.TextArea || e is Controls.ContextMenu) return null;
+                }
+                return null;
+            }
+        }
+
         private object dataContext;
         private bool dataContextSet;
 
@@ -309,7 +335,8 @@ namespace AtlasPlot
             get
             {
                 if (dataContextSet) return dataContext;
-                FigureElement parent = RoutingParent;
+                // a menu opened by a control: the control's
+                FigureElement parent = RoutingParent ?? (this is Controls.ContextMenu ? Opener : null);
                 if (parent != null) return parent.DataContext;
                 return Figure != null ? Figure.DataContext : null;
             }

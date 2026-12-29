@@ -182,15 +182,26 @@ namespace AtlasPlot.Designer.Code
         // what is in it) not shown: drawn again on that tab
         private bool FollowTab()
         {
+            // a context menu, or one of its items, is shown open on the page while selected: drawn again when that changes
+            DesignNode top = selected;
+            while (top != null && top.Parent != null) top = top.Parent;
+            string menu = top != null && Doc != null && Doc.Components.Contains(top) && OwnerOfMenu(top) != null ? top.Field : null;
+            bool again = menu != shownMenu;
+            shownMenu = menu;
             DesignNode tab = selected;
             while (tab != null && !(tab.Info != null && (tab.Info.Kind == "RibbonTab" || tab.Info.Kind == "TabItem"))) tab = tab.Parent;
-            if (tab == null || shownTabs.Contains(tab.Field)) return false;
-            if (tab.Parent != null)
-                foreach (DesignNode sibling in tab.Parent.Children) shownTabs.Remove(sibling.Field);
-            shownTabs.Add(tab.Field);
-            Rebuild();
-            return true;
+            if (tab != null && !shownTabs.Contains(tab.Field))
+            {
+                if (tab.Parent != null)
+                    foreach (DesignNode sibling in tab.Parent.Children) shownTabs.Remove(sibling.Field);
+                shownTabs.Add(tab.Field);
+                again = true;
+            }
+            if (again) Rebuild();
+            return again;
         }
+
+        private string shownMenu;   // the context menu the page shows open (its field), or null
 
         // the properties, events and panel values of the node selected, from the controls the preview made last
         private void DescribeSelected()
@@ -1219,6 +1230,62 @@ namespace AtlasPlot.Designer.Code
         /// <summary>Deletes a node and what is in it (not the root).</summary>
         public void Delete(DesignNode node) { Delete(new[] { node }); }
 
+        #region Context menus
+
+        /// <summary>The menu (a component of the file) that <paramref name="n"/>'s ContextMenu is, or null.</summary>
+        public DesignNode ContextMenuOf(DesignNode n)
+        {
+            if (n == null || Doc == null) return null;
+            string code = n.Get("ContextMenu");
+            if (code == null || !code.StartsWith("this.", StringComparison.Ordinal)) return null;
+            string field = code.Substring(5).Trim();
+            return Doc.Components.FirstOrDefault(c => c.Field == field);
+        }
+
+        /// <summary>The control whose ContextMenu <paramref name="menu"/> is (the first, when several share it), or null.</summary>
+        public DesignNode OwnerOfMenu(DesignNode menu)
+        {
+            if (menu == null || Doc == null || !Doc.Components.Contains(menu)) return null;
+            return new[] { Doc.View }.Concat(Doc.Nodes).FirstOrDefault(n => n != menu && ContextMenuOf(n) == menu);
+        }
+
+        /// <summary>
+        /// Gives <paramref name="n"/> a context menu with one item, as a component of the file (<c>this.n.ContextMenu =
+        /// this.contextMenu1</c>), in one step of undo; the item is selected, to be named. Returns the menu.
+        /// </summary>
+        public DesignNode AddContextMenu(DesignNode n)
+        {
+            if (n == null) throw new ArgumentNullException(nameof(n));
+            if (ContextMenuOf(n) != null) throw new InvalidOperationException(n.Field + " has a context menu already");
+            DesignNode menu = null, item = null;
+            Edit("Added a context menu to " + n.Field, () =>
+            {
+                menu = new DesignNode { Field = Doc.NewFieldName("ContextMenu"), TypeName = "ContextMenu", Type = typeof(ContextMenu), Slot = DesignTypes.SlotOf(typeof(ContextMenu)) };
+                Doc.Components.Add(menu);
+                item = new DesignNode { Field = Doc.NewFieldName("MenuItem"), TypeName = "MenuItem", Type = typeof(MenuItem), Slot = DesignTypes.SlotOf(typeof(MenuItem)), Parent = menu };
+                item.Set("Header", CSharpText.Quote(item.Field));
+                menu.Children.Add(item);
+                AddUsings(new[] { "AtlasPlot.Controls" });
+                n.Set("ContextMenu", "this." + menu.Field);
+                selected = item;
+                others.Clear();
+            });
+            shownMenu = menu.Field;   // the preview shows it open: its item is selected
+            DescribeSelected();
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+            return menu;
+        }
+
+        // the context menus of these nodes (and of what is in them) that no other node has: they go with them
+        private List<DesignNode> MenusOnlyOf(IEnumerable<DesignNode> nodes)
+        {
+            var these = new HashSet<DesignNode>(nodes.SelectMany(t => t.SelfAndDescendants()));
+            return these.Select(ContextMenuOf).Where(m => m != null && !these.Contains(m)).Distinct()
+                .Where(m => !new[] { Doc.View }.Concat(Doc.Nodes).Any(o => !these.Contains(o) && ContextMenuOf(o) == m)).ToList();
+        }
+
+        #endregion
+
         /// <summary>Deletes nodes and what is in them (not the root nor the view), in one step of undo.</summary>
         public void Delete(IEnumerable<DesignNode> nodes)
         {
@@ -1227,13 +1294,15 @@ namespace AtlasPlot.Designer.Code
             DesignNode parent = tops[0].Parent;
             Edit("Deleted " + Names(tops), () =>
             {
-                foreach (DesignNode node in tops)
+                // a control's context menu, no other's, goes with it
+                List<DesignNode> menus = MenusOnlyOf(tops);
+                foreach (DesignNode node in tops.Concat(menus))
                 {
                     if (node.Parent != null) node.Parent.Children.Remove(node);
                     else Doc.Components.Remove(node);
                 }
                 // statements of others that named them would not compile: they go too
-                var gone = new HashSet<string>(tops.SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
+                var gone = new HashSet<string>(tops.Concat(menus).SelectMany(t => t.SelfAndDescendants()).Select(n => n.Field));
                 foreach (DesignNode n in Doc.Nodes)
                 {
                     n.Properties.RemoveAll(p => gone.Any(g => Mentions(p.Code, g)));
@@ -1508,6 +1577,8 @@ namespace AtlasPlot.Designer.Code
         {
             List<DesignNode> tops = TopsOf(nodes);
             if (tops.Count == 0) return null;
+            // their context menus go with them, as components of the copy
+            var menuFields = new HashSet<string>(tops.SelectMany(t => t.SelfAndDescendants()).Select(ContextMenuOf).Where(m => m != null && !tops.Contains(m)).Select(m => m.Field));
             DesignDocument copy = DesignerFile.Read(DesignerFile.Write(Doc));   // a copy to cut from
             var holder = new DesignNode { Field = "copied", TypeName = "StackPanel", Slot = "Children" };
             foreach (DesignNode top in tops)
@@ -1519,15 +1590,15 @@ namespace AtlasPlot.Designer.Code
                 holder.Children.Add(n);
             }
             copy.Root = holder;
-            copy.Components.Clear();
+            copy.Components.RemoveAll(c => !menuFields.Contains(c.Field));
             copy.Extra.Clear();
             copy.View.Properties.Clear();
             copy.View.Events.Clear();
             copy.View.Extra.Clear();
-            var kept = new HashSet<string>(holder.SelfAndDescendants().Select(n => n.Field));
+            var kept = new HashSet<string>(holder.SelfAndDescendants().Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())).Select(n => n.Field));
             var all = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
             all.ExceptWith(kept);
-            foreach (DesignNode n in holder.SelfAndDescendants().Skip(1))
+            foreach (DesignNode n in holder.SelfAndDescendants().Skip(1).Concat(copy.Components.SelectMany(c => c.SelfAndDescendants())))
             {
                 n.Properties.RemoveAll(p => all.Any(f => Mentions(p.Code, f)));
                 foreach (string x in n.Extra.Where(x => all.Any(f => Mentions(x, f))).ToList()) { n.Extra.Remove(x); n.ExtraOrder.Remove(x); }
@@ -1562,7 +1633,7 @@ namespace AtlasPlot.Designer.Code
             {
                 // new names where they are taken, in two passes so button1 → button2 and button2 → button3 do not meet
                 var taken = new HashSet<string>(Doc.Nodes.Select(n => n.Field));
-                List<DesignNode> coming = pasted.SelectMany(p => p.SelfAndDescendants()).ToList();
+                List<DesignNode> coming = pasted.Concat(frag.Components).SelectMany(p => p.SelfAndDescendants()).ToList();
                 var names = new Dictionary<string, string>();
                 foreach (DesignNode n in coming)
                 {
@@ -1581,6 +1652,7 @@ namespace AtlasPlot.Designer.Code
                     if (!sameView) n.Events.Clear();   // the handlers are methods of the other view
                 }
                 foreach (string u in frag.Usings) if (!Doc.Usings.Contains(u)) Doc.Usings.Add(u);
+                Doc.Components.AddRange(frag.Components);   // their context menus
                 foreach (DesignNode p in pasted)
                 {
                     if (into.Info != null) p.Attached.RemoveAll(a => !into.Info.ChildAttachedOwners.Contains(a.Owner));

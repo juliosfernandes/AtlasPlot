@@ -1441,6 +1441,13 @@ namespace AtlasPlot.Designer.Ui
                 items.Add(MenuItem.Submenu("Events", events.ToArray()));
             }
             if ((isView || n == session.Doc.Root) && !session.HasTitleBar) items.Add(new MenuItem("Add title bar", () => Run(() => session.AddTitleBar())));
+            // the menu of a right click on it: added, or chosen to edit (shown open on the page)
+            if (n.Info != null && n.Info.Kind == "Element" && !session.Doc.Components.Contains(n))
+            {
+                DesignNode menu = session.ContextMenuOf(n);
+                if (menu == null) items.Add(new MenuItem("Add context menu", () => Run(() => session.AddContextMenu(n))));
+                else items.Add(new MenuItem("Edit context menu", () => session.Selected = menu));
+            }
             // the data of the view: its type, and the bindings of the controls to its properties
             if (isView)
             {
@@ -2672,7 +2679,8 @@ namespace AtlasPlot.Designer.Ui
             var view = new TreeViewItem(session.Doc.ClassName, "the view") { Tag = session.Doc.View, IsExpanded = !state.Folded.Contains(session.Doc.View.Field), Icon = Fluent.AtlasView };
             if (session.Doc.Root != null) view.Items.Add(OutlineItem(session.Doc.Root, state.Folded));
             outline.Items.Add(view);
-            foreach (DesignNode c in session.Doc.Components) outline.Items.Add(OutlineItem(c, state.Folded));
+            // the components at the end; a context menu inside its control instead
+            foreach (DesignNode c in session.Doc.Components.Where(c => session.OwnerOfMenu(c) == null)) outline.Items.Add(OutlineItem(c, state.Folded));
             outlineOf = session.FilePath;
             outline.ScrollOffset = state.Scroll;
             // the selection as it was, its lines selected where they are: a branch folded over one stays folded, and the
@@ -2691,6 +2699,8 @@ namespace AtlasPlot.Designer.Ui
             else if (n.Type != null) item.Icon = icons.For(n.Type);
             if (n.Problems.Count > 0) item.Text += "  ⚠";
             foreach (DesignNode c in n.Children) item.Items.Add(OutlineItem(c, folded));
+            DesignNode menu = session.ContextMenuOf(n);
+            if (menu != null && session.OwnerOfMenu(menu) == n) item.Items.Add(OutlineItem(menu, folded));   // in no layout: after what it holds
             return item;
         }
 

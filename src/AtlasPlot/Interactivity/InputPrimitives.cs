@@ -64,6 +64,8 @@ namespace AtlasPlot.Interactivity
         public static readonly Key Down = new Key("Down");
         /// <summary>A key the control could not name.</summary>
         public static readonly Key Unknown = new Key("Unknown");
+        /// <summary>The menu key (the one with a menu on it, near the right Ctrl): opens the context menu.</summary>
+        public static readonly Key Apps = new Key("Apps");
 
         /// <summary>A key named <paramref name="name"/>; keys with the same name are equal.</summary>
         public Key(string name) { Name = name; }

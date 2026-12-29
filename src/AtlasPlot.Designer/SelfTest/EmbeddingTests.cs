@@ -64,6 +64,7 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the colors from the window: the buttons of the inspector and the icons as in a designer made in them", () => WindowThemeLook(Path.Combine(root, "window-theme-look")));
             Test("the colors from the window wait while the name or a property is typed", () => WindowThemeWhileTyping(Path.Combine(root, "window-theme-typing")));
             Test("a picture dropped on an image, or double clicked in the project, is its Source", () => PictureOfImage(Path.Combine(root, "image-source")));
+            Test("a context menu: its task, in the outline inside its control, shown open below it with its items on the page", () => ContextMenuOnPage(Path.Combine(root, "context-menu")));
             Test("a drop in a WrapPanel: between two controls, at the end of a line where it wraps, and a control dragged to the front", () => WrapDrops(Path.Combine(root, "wrap-drops")));
             Test("a clipboard another program holds: nothing cut, the copy before kept", () => BusyClipboard(Path.Combine(root, "clipboard-busy")));
             Test("cut in a view, pasted in another", () => CutIntoAnotherView(Path.Combine(root, "clipboard-views")));
@@ -542,6 +543,43 @@ namespace AtlasPlot.Designer.SelfTest
             Check(t != null && t.Index == 2, "margins: between the second and the third " + (t == null ? "" : t.Index.ToString()));
             t = at(kid(0).Right - 5, midY(kid(0)), null);
             Check(t != null && t.Index == 1 && t.Mark.Bottom <= kid(1).Top + 1, "margins: at the end of the first line " + (t == null ? "" : t.Index + " " + t.Mark));
+        }
+
+        private void ContextMenuOnPage(string folder)
+        {
+            string file = CodeTests.ProjectFiles(folder);
+            Figure figure;
+            DesignerView view = Hosted(new HostWindow { Takes = false }, folder, out figure);
+            Check(view.Open(file), "the view open");
+            DesignSession s = view.Session;
+            DesignNode ok = s.Doc.Find("ok");
+            s.Selected = ok;
+            Layout(figure);
+            MenuItem task = view.MenuOf(ok, false).FirstOrDefault(i => i.Header == "Add context menu");
+            Check(task != null, "the task Add context menu");
+            if (task == null) return;
+            task.Invoke();
+            Layout(figure);
+            Layout(figure);
+            DesignNode menu = s.ContextMenuOf(ok);
+            Check(menu != null && s.Selected == menu.Children[0], "added, its item selected");
+            if (menu == null) return;
+            Func<IEnumerable<ViewItem>, IEnumerable<ViewItem>> all = null;
+            all = items => items.SelectMany(i => new[] { i }.Concat(all(i.Items)));
+            ViewItem okLine = all(view.Outline.Items).FirstOrDefault(i => i.Tag == ok);
+            Check(okLine != null && okLine.Items.Any(i => i.Tag == menu) && !view.Outline.Items.Any(i => i.Tag == menu), "in the outline inside ok, not at the top");
+            DesignCanvas canvas = view.Canvas;
+            ScottPlot.PixelRect okRect = canvas.RectOf(ok), itemRect = canvas.RectOf(menu.Children[0]);
+            Check(itemRect.Width > 0 && itemRect.Top >= okRect.Bottom - 2 && Math.Abs(itemRect.Left - okRect.Left) < 40,
+                "shown open below ok, its item on the page: " + itemRect + " under " + okRect);
+            view.MenuOf(menu, false).First(i => i.Header == "Add item").Invoke();
+            Layout(figure);
+            Layout(figure);
+            Check(menu.Children.Count == 2 && canvas.RectOf(menu.Children[1]).Top >= itemRect.Bottom - 1, "an item added below the first");
+            s.Selected = ok;
+            Layout(figure);
+            Layout(figure);
+            Check(canvas.RectOf(menu.Children[0]).Width == 0, "closed when its control is selected");
         }
 
         private void PictureOfImage(string folder)

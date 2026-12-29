@@ -9,6 +9,13 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `ContextMenu` on every element, as in Avalonia: a right click, the menu key or Shift+F10 (then beside the element that has
+  the keyboard) opens it. A control with none passes the click to the first panel around it that has one; an axes with none
+  keeps its own menu, a text field what it had. Its items take the element's `DataContext`: `MenuItem.Bind`,
+  `MenuItem.DataContext`, and a `Command` bound to any `ICommand`, run with `CommandParameter`. `Key.Apps` is the menu key.
+  In the designer, the task Add context menu gives a control one, shown in the outline inside it and open below it on the page
+  while it or one of its items is selected; copy, paste, delete and undo take it along. A ContextMenuStrip of Windows Forms
+  becomes a `ContextMenu`.
 - `Contour2D` (`axes.Plot.Add.Contour2D(xs, ys, zs)`): contour lines on 2D axes, thick ones with `MinorPerMajor` thin ones
   between them, or at the values you choose (`Levels`, `LevelStep`, `MajorLevels`), the value written along the thick lines or
   those of `LabelLevels`, and the curve under the mouse highlighted with its value.
