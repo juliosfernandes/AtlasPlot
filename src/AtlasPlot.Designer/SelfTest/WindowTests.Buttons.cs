@@ -82,6 +82,7 @@ namespace AtlasPlot.Designer.SelfTest
             settings.AddRecent(second);
             var view = new DesignerView(window, settings);
             var figure = new Figure { Content = view };
+            figure.Input.SetSize(1400, 860);   // the size the mouse finds things at: the size drawn below
             Action layout = () => { using (figure.GetImage(1400, 860, 1)) { } };
             layout();
             if (single) view.SingleDocument = true;
