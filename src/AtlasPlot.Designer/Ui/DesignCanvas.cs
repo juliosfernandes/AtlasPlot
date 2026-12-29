@@ -433,7 +433,13 @@ namespace AtlasPlot.Designer.Ui
             NodeInfo e = InfoOf(n);
             var target = new DropTarget { Parent = n, Mark = Shown(e) ? ToCanvas(RectInView(e)) : default(PixelRect) };
             Pixel p = ToView(canvas);
-            if (e != null && e.StackOrientation >= 0 && Shown(e))
+            if (e != null && e.WrapOrientation >= 0 && Shown(e))
+            {
+                List<DesignNode> kids = n.Children.Where(c => c != moving).ToList();
+                int index = WrapIndex(e, kids, p, out target.Mark);
+                target.Index = moving != null && moving.Parent == n ? IndexWith(n, kids, index, moving) : index;
+            }
+            else if (e != null && e.StackOrientation >= 0 && Shown(e))
             {
                 bool across = e.StackOrientation == 1;
                 List<DesignNode> kids = n.Children.Where(c => c != moving).ToList();
@@ -477,6 +483,57 @@ namespace AtlasPlot.Designer.Ui
                 target.Mark = ToCanvas(new PixelRect(cols[target.Column * 2], cols[target.Column * 2 + 1], rows[target.Row * 2 + 1], rows[target.Row * 2]));
             }
             return target;
+        }
+
+        // where a drop at p goes among the children of a WrapPanel: in the line under p (the last below them), before the first
+        // child whose middle is past p, else at the end of that line, where it wraps; the mark is a line at that place
+        private int WrapIndex(NodeInfo panel, List<DesignNode> kids, Pixel p, out PixelRect mark)
+        {
+            bool across = panel.WrapOrientation == 1;
+            PixelRect room = RectInView(panel);
+            // the lines: children shown in order, a new line where one starts before the one before it
+            var lines = new List<List<int>>();
+            NodeInfo before = null;
+            for (int i = 0; i < kids.Count; i++)
+            {
+                NodeInfo k = InfoOf(kids[i]);
+                if (!Shown(k)) continue;
+                if (before == null || (across ? k.Left < before.Left : k.Top < before.Top)) lines.Add(new List<int>());
+                lines[lines.Count - 1].Add(i);
+                before = k;
+            }
+            if (lines.Count == 0)
+            {
+                float at = across ? room.Left + 2 : room.Top + 2;
+                mark = ToCanvas(across ? new PixelRect(at - 1.5f, at + 1.5f, room.Bottom, room.Top) : new PixelRect(room.Left, room.Right, at + 1.5f, at - 1.5f));
+                return kids.Count;
+            }
+            float q = across ? p.Y : p.X, u = across ? p.X : p.Y;
+            for (int l = 0; l < lines.Count; l++)
+            {
+                List<int> line = lines[l];
+                float start = line.Min(i => across ? InfoOf(kids[i]).Top : InfoOf(kids[i]).Left);
+                float end = line.Max(i => across ? InfoOf(kids[i]).Bottom : InfoOf(kids[i]).Right);
+                float next = l + 1 < lines.Count ? lines[l + 1].Min(i => across ? InfoOf(kids[i]).Top : InfoOf(kids[i]).Left) : float.MaxValue;
+                if (q >= (end + next) / 2 && l + 1 < lines.Count) continue;
+                foreach (int i in line)
+                {
+                    NodeInfo k = InfoOf(kids[i]);
+                    float middle = across ? (k.Left + k.Right) / 2 : (k.Top + k.Bottom) / 2;
+                    if (u < middle)
+                    {
+                        float edge = (across ? k.Left : k.Top) - 1;
+                        mark = ToCanvas(across ? new PixelRect(edge - 1.5f, edge + 1.5f, end, start) : new PixelRect(start, end, edge + 1.5f, edge - 1.5f));
+                        return i;
+                    }
+                }
+                NodeInfo last = InfoOf(kids[line[line.Count - 1]]);
+                float after = (across ? last.Right : last.Bottom) + 1;
+                mark = ToCanvas(across ? new PixelRect(after - 1.5f, after + 1.5f, end, start) : new PixelRect(start, end, after + 1.5f, after - 1.5f));
+                return line[line.Count - 1] + 1;
+            }
+            mark = default(PixelRect);
+            return kids.Count;
         }
 
         // pixels of the canvas along the edges of the control that fills a DockPanel where a drop docks into the panel

@@ -103,7 +103,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("the libraries a project refers to", () => References(Path.Combine(root, "references")));
             Test("icons of the toolbox from a folder", () => ToolboxIcons(Path.Combine(root, "icons"), Path.Combine(root, "project")));
             Test("an image: inserted, its picture, saved and read again, copied, pasted, undone", () => Pictures(Path.Combine(root, "pictures")));
-            Test("controls of Windows Forms made the new controls (PictureBox)", NewControlsImported);
+            Test("controls of Windows Forms made the new controls (PictureBox, FlowLayoutPanel)", NewControlsImported);
+            Test("a WrapPanel: inserted with controls, saved and read again, copied, a panel changed to it, controls put in it", () => Wraps(Path.Combine(root, "wraps")));
         }
 
         private void Tree(string folder)

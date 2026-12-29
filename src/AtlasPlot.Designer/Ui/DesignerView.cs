@@ -1508,7 +1508,7 @@ namespace AtlasPlot.Designer.Ui
             bool element = !isView && (n == session.Doc.Root || n.Info == null || n.Info.Kind == null || n.Info.Kind == "Element");
             if (element)
             {
-                Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
+                Type[] panels = { typeof(Grid), typeof(StackPanel), typeof(WrapPanel), typeof(DockPanel), typeof(Canvas), typeof(Border), typeof(ScrollViewer), typeof(GroupBox) };
                 string slot = n.Slot;
                 bool isPanel = slot == "Children" || slot == "Child" || slot == "Content" || slot == "Stack";
                 if (isPanel)

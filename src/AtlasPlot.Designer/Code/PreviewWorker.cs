@@ -442,6 +442,8 @@ namespace AtlasPlot.Designer.Code
             }
             var stack = e as StackPanel;
             if (stack != null) info.StackOrientation = stack.Orientation == Orientation.Horizontal ? 1 : 0;
+            var wrap = e as WrapPanel;
+            if (wrap != null) info.WrapOrientation = wrap.Orientation == Orientation.Horizontal ? 1 : 0;
             info.TabStop = e.Focusable && e.IsTabStop && !(e is Panel) && !(e is UserControl);
             info.TabIndex = e.TabIndex;
             var items = e as ItemsControl;

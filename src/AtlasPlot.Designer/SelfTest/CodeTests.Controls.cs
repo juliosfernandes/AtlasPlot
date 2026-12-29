@@ -87,6 +87,43 @@ namespace Demo
             Check(s.Doc.Find("image1") == null && File.ReadAllText(file) == saved, "the image undone (the file as saved until saved again)");
         }
 
+        private void Wraps(string folder)
+        {
+            string file = DrawingView(folder, "WrapView");
+            var s = new DesignSession();
+            s.Open(file);
+            DesignNode wrap = s.Insert(typeof(AtlasPlot.Controls.WrapPanel), s.Doc.Root);
+            DesignNode a = s.Insert(typeof(AtlasPlot.Controls.Button), wrap), b = s.Insert(typeof(AtlasPlot.Controls.Button), wrap);
+            s.SetValue(wrap, "ItemSpacing", 8f);
+            s.SetValue(wrap, "Orientation", AtlasPlot.Controls.Orientation.Vertical);
+            Check(wrap.Field == "wrapPanel1" && wrap.Slot == "Children" && wrap.Children.Count == 2 && wrap.Get("ItemSpacing") == "8f", "a WrapPanel takes controls: " + wrap.Slot);
+            Check(s.Host.Describe(wrap.Field, s.FilePath).Properties.Select(p => p.Name).Intersect(new[] { "Orientation", "ItemWidth", "ItemHeight", "ItemSpacing", "LineSpacing" }).Count() == 5,
+                "its properties in the inspector");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc) && again.Doc.Find("wrapPanel1").Children.Count == 2, "saved and read again with its controls");
+            List<DesignNode> pasted = s.Paste(s.Copy(new[] { wrap }), s.Doc.Root);
+            Check(pasted.Count == 1 && pasted[0].TypeName == "WrapPanel" && pasted[0].Children.Count == 2 && pasted[0].Get("ItemSpacing") == "8f", "copied and pasted with its controls");
+            s.Undo();
+            Check(s.Doc.Find("wrapPanel2") == null, "the paste undone");
+
+            DesignNode stack = s.Insert(typeof(AtlasPlot.Controls.StackPanel), s.Doc.Root);
+            s.Insert(typeof(AtlasPlot.Controls.Button), stack);
+            s.SetValue(stack, "Spacing", 12f);
+            s.ChangeType(stack, typeof(AtlasPlot.Controls.WrapPanel));
+            Check(stack.TypeName == "WrapPanel" && stack.Get("ItemSpacing") == "12f" && stack.Get("Spacing") == null && stack.Children.Count == 1, "a StackPanel changed to a WrapPanel: its spacing that of the items");
+            s.ChangeType(stack, typeof(AtlasPlot.Controls.StackPanel));
+            Check(stack.TypeName == "StackPanel" && stack.Get("Spacing") == "12f", "and back");
+            s.Undo();
+            s.Undo();
+            Check(stack.TypeName == "StackPanel" && stack.Get("Spacing") == "12f", "both undone");
+            DesignNode put = s.Wrap(new[] { s.Doc.Find("ok") }, typeof(AtlasPlot.Controls.WrapPanel));
+            Check(put.TypeName == "WrapPanel" && put.Children.Count == 1 && put.Children[0].Field == "ok", "a control put in a WrapPanel");
+            s.Undo();
+            Check(s.Doc.Find("ok").Parent == s.Doc.Root, "undone");
+        }
+
         // a form with the controls of Windows Forms that became new controls
         private static string NewControlsForm(string controls, string fields, string settings)
         {
@@ -116,11 +153,19 @@ namespace Demo
                 @"            this.logo = new System.Windows.Forms.PictureBox();
             this.photo = new System.Windows.Forms.PictureBox();
             this.thumb = new System.Windows.Forms.PictureBox();
-            this.icon = new System.Windows.Forms.PictureBox();",
+            this.icon = new System.Windows.Forms.PictureBox();
+            this.tiles = new System.Windows.Forms.FlowLayoutPanel();
+            this.row = new System.Windows.Forms.FlowLayoutPanel();
+            this.column = new System.Windows.Forms.FlowLayoutPanel();
+            this.first = new System.Windows.Forms.Button();",
                 @"        private System.Windows.Forms.PictureBox logo;
         private System.Windows.Forms.PictureBox photo;
         private System.Windows.Forms.PictureBox thumb;
-        private System.Windows.Forms.PictureBox icon;",
+        private System.Windows.Forms.PictureBox icon;
+        private System.Windows.Forms.FlowLayoutPanel tiles;
+        private System.Windows.Forms.FlowLayoutPanel row;
+        private System.Windows.Forms.FlowLayoutPanel column;
+        private System.Windows.Forms.Button first;",
                 @"            this.logo.Image = ((System.Drawing.Image)(resources.GetObject(""logo.Image"")));
             this.logo.Location = new System.Drawing.Point(10, 10);
             this.logo.Name = ""logo"";
@@ -140,7 +185,24 @@ namespace Demo
             this.Controls.Add(this.logo);
             this.Controls.Add(this.photo);
             this.Controls.Add(this.thumb);
-            this.Controls.Add(this.icon);");
+            this.tiles.Controls.Add(this.first);
+            this.tiles.Location = new System.Drawing.Point(120, 10);
+            this.tiles.Name = ""tiles"";
+            this.tiles.Size = new System.Drawing.Size(200, 100);
+            this.first.Name = ""first"";
+            this.first.Text = ""First"";
+            this.row.Location = new System.Drawing.Point(120, 120);
+            this.row.Name = ""row"";
+            this.row.Size = new System.Drawing.Size(200, 40);
+            this.row.WrapContents = false;
+            this.column.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.column.Location = new System.Drawing.Point(120, 170);
+            this.column.Name = ""column"";
+            this.column.Size = new System.Drawing.Size(200, 100);
+            this.Controls.Add(this.icon);
+            this.Controls.Add(this.tiles);
+            this.Controls.Add(this.row);
+            this.Controls.Add(this.column);");
             WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "NewView");
             DesignDocument d = r.Document;
             Func<string, DesignNode> f = name => d.Find(name);
@@ -149,7 +211,11 @@ namespace Demo
             Check(f("photo").TypeName == "Image" && f("photo").Get("Stretch") == "AtlasPlot.Icons.Stretch.Fill", "StretchImage: Fill");
             Check(f("thumb").TypeName == "Image" && f("thumb").Get("Stretch") == "AtlasPlot.Icons.Stretch.None", "Normal: None, at its own size");
             Check(f("icon").TypeName == "Image" && f("icon").Get("Stretch") == "AtlasPlot.Icons.Stretch.None" && f("icon").Get("Width") == null, "AutoSize: None, the size of its picture");
-            Check(r.Report.Any(x => x.Contains("logo") && x.Contains("resources")) && !r.Report.Any(x => x.Contains("SizeMode left out")),
+            Check(f("tiles").TypeName == "WrapPanel" && f("tiles").Get("Orientation") == null && f("tiles").Children.Count == 1 && f("tiles").Children[0].Field == "first",
+                "a FlowLayoutPanel that wraps (by default): a WrapPanel, across, with its controls");
+            Check(f("row").TypeName == "StackPanel" && f("row").Get("Orientation") == "Orientation.Horizontal", "one that does not wrap: a StackPanel across");
+            Check(f("column").TypeName == "WrapPanel" && f("column").Get("Orientation") == "Orientation.Vertical", "TopDown: a WrapPanel down");
+            Check(r.Report.Any(x => x.Contains("logo") && x.Contains("resources")) && !r.Report.Any(x => x.Contains("SizeMode left out") || x.Contains("WrapContents left out")),
                 "its picture in the resources reported, SizeMode understood: " + string.Join(" | ", r.Report));
             string text = DesignerFile.Write(d);
             Check(text == DesignerFile.Write(DesignerFile.Read(text)), "a designer file read back the same");

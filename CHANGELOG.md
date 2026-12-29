@@ -9,6 +9,12 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `WrapPanel`: children one after another, on to a new line where the room ends, as Avalonia's: `Orientation`, `ItemWidth`,
+  `ItemHeight`, `ItemSpacing`, `LineSpacing`. Its height is that of the lines it makes in the width it gets; when that width
+  changes, the figure lays itself out once more (the other panels are measured as before). In the designer a drop between two
+  of its controls, or at the end of a line where it wraps, shows where it goes, controls are reordered by dragging, and it is
+  in Change to and Put in (a StackPanel's `Spacing` becomes its `ItemSpacing`); a FlowLayoutPanel that wraps becomes a
+  `WrapPanel`, one that does not a `StackPanel`.
 - `Image`: a picture in a panel, as Avalonia's: `Source` takes any `IconSource` (left as it is, so other controls can show it
   too), `Stretch` (`None`, `Fill`, `Uniform`, `UniformToFill`) and `StretchDirection` (`UpOnly`, `DownOnly`, `Both`) say how
   it fills its room. With no size it is the size of its picture; given only a width or a height, the other keeps the

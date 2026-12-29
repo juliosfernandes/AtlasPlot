@@ -279,10 +279,23 @@ namespace AtlasPlot.Designer.Code
                         n = Table(c, field);
                         break;
                     case "FlowLayoutPanel":
-                        n = Make(field, "StackPanel");
+                        // wrapping (WrapContents, true by default): a WrapPanel, across by default; else a StackPanel
                         string direction = Prop(c, "FlowDirection") ?? "LeftToRight";
-                        if (direction == "LeftToRight" || direction == "RightToLeft") n.Set("Orientation", "Orientation.Horizontal");
-                        n.Set("Spacing", "6f");
+                        bool across = direction == "LeftToRight" || direction == "RightToLeft";
+                        if (Prop(c, "WrapContents") != "false")
+                        {
+                            n = Make(field, "WrapPanel");
+                            if (!across) n.Set("Orientation", "Orientation.Vertical");
+                            n.Set("ItemSpacing", "6f");
+                            n.Set("LineSpacing", "6f");
+                        }
+                        else
+                        {
+                            n = Make(field, "StackPanel");
+                            if (across) n.Set("Orientation", "Orientation.Horizontal");
+                            n.Set("Spacing", "6f");
+                        }
+                        if (direction == "RightToLeft" || direction == "BottomUp") Result.Report.Add(c.Field + ": its controls go " + direction + " in Windows Forms; here in their order, from the start");
                         foreach (W child in c.Children) { DesignNode k = Control(child); Hold(n, k); }
                         break;
                     case "SplitContainer":
@@ -349,7 +362,7 @@ namespace AtlasPlot.Designer.Code
                 "Location", "Size", "Name", "Text", "Dock", "Anchor", "TabIndex", "TabStop", "Enabled", "Visible", "AutoSize", "AutoScroll",
                 "Checked", "Minimum", "Maximum", "Value", "DecimalPlaces", "Multiline", "ReadOnly", "UseVisualStyleBackColor", "FormattingEnabled",
                 "ColumnCount", "RowCount", "FlowDirection", "Orientation", "SplitterDistance", "Margin", "Padding", "ToolTipText", "ScrollBars",
-                "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image",
+                "TabStop", "SelectedIndex", "PlaceholderText", "Font", "ForeColor", "BackColor", "ImageScalingSize", "GripStyle", "SizeMode", "Image", "WrapContents",
             };
 
             // a control that holds nothing: its equivalent, its text, values and events

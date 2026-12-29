@@ -22,6 +22,7 @@ namespace AtlasPlot.Designer.Ui
         {
             { "TextBlock", new[] { "TextBlock", "Label", "Text" } },
             { "Image", new[] { "Image", "PictureBox", "Picture" } },
+            { "WrapPanel", new[] { "WrapPanel", "FlowLayoutPanel", "StackPanel" } },
             { "TextArea", new[] { "TextArea", "RichTextBox", "MultilineTextBox", "TextBox" } },
             { "NumericUpDown", new[] { "NumericUpDown", "NumericUpDownControl", "DomainUpDown", "SpinButton" } },
             { "ToggleSwitch", new[] { "ToggleSwitch", "ToggleButton", "CheckBox" } },

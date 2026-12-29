@@ -2371,6 +2371,15 @@ AtlasPlot.Controls.WidgetTheme.Dark = 1
 AtlasPlot.Controls.WidgetTheme.Light = 0
 AtlasPlot.Controls.WidgetThemeExtensions : static class
 AtlasPlot.Controls.WidgetThemeExtensions.ApplyWidgetTheme(AtlasPlot.Figure figure, AtlasPlot.Controls.WidgetTheme theme) : static Void
+AtlasPlot.Controls.WrapPanel : class AtlasPlot.Controls.Panel
+AtlasPlot.Controls.WrapPanel.Arrange(ScottPlot.PixelRect rect, Action<AtlasPlot.FigureElement, ScottPlot.PixelRect> place) : protected override Void
+AtlasPlot.Controls.WrapPanel.ItemHeight : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.ItemSpacing : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.ItemWidth : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.LineSpacing : Single { get; set; }
+AtlasPlot.Controls.WrapPanel.Measure() : protected override ScottPlot.PixelSize
+AtlasPlot.Controls.WrapPanel.Orientation : AtlasPlot.Controls.Orientation { get; set; }
+AtlasPlot.Controls.WrapPanel.new()
 AtlasPlot.CoordinateSystem : enum
 AtlasPlot.CoordinateSystem.Cartesian2D = 0
 AtlasPlot.CoordinateSystem.Cartesian3D = 2

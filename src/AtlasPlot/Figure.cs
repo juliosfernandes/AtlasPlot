@@ -523,11 +523,29 @@ namespace AtlasPlot
         public IReadOnlyList<ElementLayout> Layout(float width, float height)
         {
             LayoutPass = nextPass = nextPass == int.MaxValue ? 1 : nextPass + 1;
-            try { return Arrange(width, height); }
-            finally { LayoutPass = 0; }
+            try
+            {
+                LayoutAgain = false;
+                IReadOnlyList<ElementLayout> laid = Arrange(width, height);
+                // a panel whose height depends on the width it gets (a WrapPanel) measured with another width: once more
+                if (LayoutAgain)
+                {
+                    LayoutAgain = false;
+                    LayoutPass = nextPass = nextPass == int.MaxValue ? 1 : nextPass + 1;
+                    laid = Arrange(width, height);
+                }
+                return laid;
+            }
+            finally { LayoutPass = 0; LayoutAgain = false; }
         }
 
         private int nextPass;
+
+        /// <summary>
+        /// Set during a layout by an element that measured itself for a room other than the one it got (a WrapPanel, whose
+        /// height depends on its width): the figure is laid out once more, with what it learned.
+        /// </summary>
+        internal bool LayoutAgain { get; set; }
 
         /// <summary>The number of the layout being done, so sizes are measured once in it; 0 out of a layout.</summary>
         internal int LayoutPass { get; private set; }

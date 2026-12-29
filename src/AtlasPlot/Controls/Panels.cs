@@ -9,6 +9,7 @@ using SkiaSharp;
 using Color = ScottPlot.Color;
 using Colors = ScottPlot.Colors;
 using PixelRect = ScottPlot.PixelRect;
+using Pixel = ScottPlot.Pixel;
 using PixelSize = ScottPlot.PixelSize;
 
 namespace AtlasPlot.Controls
@@ -129,6 +130,170 @@ namespace AtlasPlot.Controls
                 if (Orientation == Orientation.Vertical) { place(c, Room(rect.Left, at, rect.Width, s.Height)); at += s.Height + Spacing; }
                 else { place(c, Room(at, rect.Top, s.Width, rect.Height)); at += s.Width + Spacing; }
             }
+        }
+    }
+
+    /// <summary>
+    /// Puts its children one after another across (the default) or down, as Avalonia's WrapPanel, going on to a new line
+    /// where the room ends, as words in a paragraph: a row of chips, of tiles, of buttons that wraps when the window is narrow.
+    /// Each child is as large as it wants (or <see cref="ItemWidth"/> × <see cref="ItemHeight"/>), each line as tall as its
+    /// tallest child. The height it wants is that of the lines it makes in the width it was given last (its
+    /// <see cref="FigureElement.Width"/>, or <see cref="FigureElement.MaxWidth"/>, before it was ever laid out); when that
+    /// width changes the figure lays itself out once more.
+    /// </summary>
+    public class WrapPanel : Panel
+    {
+        /// <summary>Horizontal (the default): lines of children across, one under the other. Vertical: columns, side by side.</summary>
+        public Orientation Orientation { get { return orientation; } set { SetProperty(ref orientation, value); } }
+        private Orientation orientation = Orientation.Horizontal;
+
+        /// <summary>The width of every child (NaN, the default: each its own).</summary>
+        public float ItemWidth { get { return itemWidth; } set { SetProperty(ref itemWidth, value); } }
+        private float itemWidth = float.NaN;
+
+        /// <summary>The height of every child (NaN, the default: each its own; a line is as tall as its tallest).</summary>
+        public float ItemHeight { get { return itemHeight; } set { SetProperty(ref itemHeight, value); } }
+        private float itemHeight = float.NaN;
+
+        /// <summary>Space between two children of a line, in pixels.</summary>
+        public float ItemSpacing { get { return itemSpacing; } set { SetProperty(ref itemSpacing, value); } }
+        private float itemSpacing;
+
+        /// <summary>Space between two lines, in pixels.</summary>
+        public float LineSpacing { get { return lineSpacing; } set { SetProperty(ref lineSpacing, value); } }
+        private float lineSpacing;
+
+        // the room along its lines it had last (NaN: never laid out)
+        private float lastRoom = float.NaN;
+
+        private bool Across { get { return Orientation == Orientation.Horizontal; } }
+
+        // a child's size, along the lines (u) and across them (v)
+        private void SizeOfItem(FigureElement c, out float u, out float v)
+        {
+            PixelSize s = SizeOf(c);
+            float w = float.IsNaN(ItemWidth) ? s.Width : ItemWidth, h = float.IsNaN(ItemHeight) ? s.Height : ItemHeight;
+            u = Across ? w : h;
+            v = Across ? h : w;
+        }
+
+        // the lines the children make in a room of that length along them: each line's children, length and thickness
+        private List<Tuple<List<FigureElement>, float, float>> Lines(float room)
+        {
+            var lines = new List<Tuple<List<FigureElement>, float, float>>();
+            var line = new List<FigureElement>();
+            float length = 0, thick = 0;
+            foreach (FigureElement c in VisibleChildren)
+            {
+                float u, v;
+                SizeOfItem(c, out u, out v);
+                if (line.Count > 0 && length + ItemSpacing + u > room + 0.01f)
+                {
+                    lines.Add(Tuple.Create(line, length, thick));
+                    line = new List<FigureElement>();
+                    length = thick = 0;
+                }
+                length += (line.Count > 0 ? ItemSpacing : 0) + u;
+                thick = Math.Max(thick, v);
+                line.Add(c);
+            }
+            if (line.Count > 0) lines.Add(Tuple.Create(line, length, thick));
+            return lines;
+        }
+
+        // the room along the lines to measure with: its own size, the room it had, its limit, or none
+        private float MeasureRoom()
+        {
+            float own = Across ? Width : Height, max = Across ? MaxWidth : MaxHeight;
+            if (!float.IsNaN(own)) return own;
+            if (!float.IsNaN(lastRoom)) return Math.Min(lastRoom, max);
+            return max;
+        }
+
+        /// <inheritdoc/>
+        protected override PixelSize Measure()
+        {
+            List<Tuple<List<FigureElement>, float, float>> lines = Lines(MeasureRoom());
+            float along = lines.Count == 0 ? 0 : lines.Max(l => l.Item2);
+            float across = lines.Sum(l => l.Item3) + Math.Max(0, lines.Count - 1) * LineSpacing;
+            return Across ? new PixelSize(along, across) : new PixelSize(across, along);
+        }
+
+        /// <inheritdoc/>
+        protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
+        {
+            float room = Across ? rect.Width : rect.Height;
+            if (float.IsNaN(lastRoom) || Math.Abs(room - lastRoom) > 0.5f)
+            {
+                // measured for another room: the lines it wants may differ, so the figure is laid out once more
+                bool measuredOther = float.IsNaN(Across ? Width : Height) && !Measure().Equals(MeasureFor(room));
+                lastRoom = room;
+                if (measuredOther && Figure != null && Figure.LayoutPass != 0) Figure.LayoutAgain = true;
+            }
+            float at = Across ? rect.Top : rect.Left;
+            foreach (Tuple<List<FigureElement>, float, float> line in Lines(room))
+            {
+                float x = Across ? rect.Left : rect.Top;
+                foreach (FigureElement c in line.Item1)
+                {
+                    float u, v;
+                    SizeOfItem(c, out u, out v);
+                    place(c, Across ? Room(x, at, u, line.Item3) : Room(at, x, line.Item3, u));
+                    x += u + ItemSpacing;
+                }
+                at += line.Item3 + LineSpacing;
+            }
+        }
+
+        // what Measure would say for a room of that length
+        private PixelSize MeasureFor(float room)
+        {
+            float before = lastRoom;
+            lastRoom = room;
+            try { return Measure(); }
+            finally { lastRoom = before; }
+        }
+
+        // where a child dropped at pixel goes among the children shown: the index before which it goes (the number shown: at
+        // the end), and the line between two children, or at the end of a line, that marks it (from, to), also where a line wraps
+        internal int DropIndex(Pixel pixel, out Pixel from, out Pixel to)
+        {
+            PixelRect rect = LastRect;
+            List<FigureElement> shown = VisibleChildren.ToList();
+            from = to = new Pixel(rect.Left, rect.Top);
+            if (shown.Count == 0) { to = Across ? new Pixel(rect.Left, rect.Bottom) : new Pixel(rect.Right, rect.Top); return 0; }
+            float p = Across ? pixel.Y : pixel.X, q = Across ? pixel.X : pixel.Y;
+            int index = 0;
+            foreach (Tuple<List<FigureElement>, float, float> line in Lines(Across ? rect.Width : rect.Height))
+            {
+                FigureElement first = line.Item1[0], last = line.Item1[line.Item1.Count - 1];
+                float start = Across ? first.LastRect.Top - first.Margin.Top : first.LastRect.Left - first.Margin.Left;
+                float end = Across ? last.LastRect.Bottom + last.Margin.Bottom : last.LastRect.Right + last.Margin.Right;
+                foreach (FigureElement c in line.Item1) end = Math.Max(end, Across ? c.LastRect.Bottom + c.Margin.Bottom : c.LastRect.Right + c.Margin.Right);
+                bool lastLine = index + line.Item1.Count == shown.Count;
+                if (p <= end + LineSpacing / 2 || lastLine)
+                {
+                    for (int i = 0; i < line.Item1.Count; i++)
+                    {
+                        PixelRect r = line.Item1[i].LastRect;
+                        float middle = Across ? (r.Left + r.Right) / 2 : (r.Top + r.Bottom) / 2;
+                        if (q < middle)
+                        {
+                            float edge = (Across ? r.Left - line.Item1[i].Margin.Left : r.Top - line.Item1[i].Margin.Top) - (i > 0 ? ItemSpacing / 2 : 0);
+                            from = Across ? new Pixel(edge, start) : new Pixel(start, edge);
+                            to = Across ? new Pixel(edge, end) : new Pixel(end, edge);
+                            return index + i;
+                        }
+                    }
+                    PixelRect after = last.LastRect;
+                    float edgeAfter = Across ? after.Right + last.Margin.Right : after.Bottom + last.Margin.Bottom;
+                    from = Across ? new Pixel(edgeAfter, start) : new Pixel(start, edgeAfter);
+                    to = Across ? new Pixel(edgeAfter, end) : new Pixel(end, edgeAfter);
+                    return index + line.Item1.Count;
+                }
+                index += line.Item1.Count;
+            }
+            return shown.Count;
         }
     }
 

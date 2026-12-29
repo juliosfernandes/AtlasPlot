@@ -263,6 +263,7 @@ namespace AtlasPlot.Designer.Ui
             { "GridSplitter", "<rect x='1.5' y='3' width='5' height='10' rx='1' s/><rect x='9.5' y='3' width='5' height='10' rx='1' s/><path d='M8 4v8' A d/>" },
             { "GroupBox", "<path d='M5 3.5H2.5v10h11v-10H11' s/><path d='M6 3.5h4' A/>" },
             { "ScrollViewer", "<rect x='2' y='2' width='12' height='12' rx='1' s/><rect x='11' y='3.5' width='1.8' height='5' rx='.9' a/>" },
+            { "WrapPanel", "<rect x='1.5' y='2.5' width='5' height='4' rx='.8' s/><rect x='7.5' y='2.5' width='7' height='4' rx='.8' A/><rect x='1.5' y='9.5' width='7' height='4' rx='.8' A/><path d='M10.5 11.5h3' s/>" },
             { "StackPanel", "<rect x='2.5' y='2' width='11' height='3' rx='.8' s/><rect x='2.5' y='6.5' width='11' height='3' rx='.8' A/><rect x='2.5' y='11' width='11' height='3' rx='.8' s/>" },
             { "AutoCompleteBox", "<rect x='1.5' y='2' width='13' height='4.5' rx='1' s/><rect x='1.5' y='7.5' width='13' height='6.5' rx='1' s/><path d='M3.5 10h6M3.5 12h4' A/>" },
             { "Button", "<rect x='1.5' y='4' width='13' height='8' rx='2' a/><path d='M5 8h6' w/>" },
