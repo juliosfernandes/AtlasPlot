@@ -278,5 +278,133 @@ namespace AtlasPlot.Tests
             Assert.Equal(runs.Count, grid.Items.Count);
             Assert.Equal(runs.Select(r => r.Name), grid.Items.Select(i => i.Text));
         }
+
+        public sealed class Node : INotifyPropertyChanged
+        {
+            private ObservableCollection<Node> children = new ObservableCollection<Node>();
+            public string Name { get; set; }
+            public ObservableCollection<Node> Children { get { return children; } set { children = value; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("Children")); } }
+            public event PropertyChangedEventHandler PropertyChanged;
+        }
+
+        private static TreeView Tree(object source, Figure figure)
+        {
+            var tree = new TreeView { ChildrenPath = "Children" };
+            tree.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+            tree.ItemsSource = (System.Collections.IEnumerable)source;
+            if (figure != null) figure.Add(tree, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+            return tree;
+        }
+
+        [Fact]
+        public void An_object_changed_on_another_thread_is_read_again_on_the_list_s_thread()
+        {
+            ObservableCollection<Run> runs = Runs(3);
+            DataGrid grid = Grid(runs, new Figure());
+            Assert.Equal("10", grid.Items[1].Values[0]);   // read, so listened to
+            Task.Run(() => runs[1].Steps = 77).Wait();
+            grid.ItemsSourceApplyPendingForTests();
+            Assert.Equal("77", grid.Items[1].Values[0]);
+        }
+
+        [Fact]
+        public void Children_set_to_another_collection_follow_it_and_the_old_one_is_let_go()
+        {
+            var top = new Node { Name = "top" };
+            Node kept = new Node { Name = "kept" }, dropped = new Node { Name = "dropped" };
+            top.Children.Add(kept);
+            top.Children.Add(dropped);
+            kept.Children.Add(new Node { Name = "under" });
+            ObservableCollection<Node> old = top.Children;
+            TreeView tree = Tree(new[] { top }, new Figure());
+            tree.Items[0].IsExpanded = true;
+            ViewItem keptRow = tree.ShownItemsForTests()[1];
+            keptRow.IsExpanded = true;
+            tree.SelectedItem = keptRow;
+            string read = tree.Items[0].Text;
+            top.Children = new ObservableCollection<Node> { kept, new Node { Name = "new" } };
+            Assert.Equal(new[] { "top", "kept", "under", "new" }, tree.ShownItemsForTests().Select(i => i.Text));
+            Assert.Same(keptRow, tree.SelectedItem);   // the same row, still open and selected
+            old.Add(new Node { Name = "stale" });       // the old collection no longer speaks for the node
+            Assert.Equal(new[] { "top", "kept", "under", "new" }, tree.ShownItemsForTests().Select(i => i.Text));
+        }
+
+        [Fact]
+        public void Branches_read_before_stay_live_after_leaving_and_coming_back_and_an_empty_one_gets_children()
+        {
+            var figure = new Figure();
+            var top = new Node { Name = "top" };
+            top.Children.Add(new Node { Name = "leaf" });
+            TreeView tree = Tree(new[] { top }, null);
+            tree.Items[0].IsExpanded = true;
+            tree.ShownItemsForTests();   // read before the tree is in a figure
+            figure.Add(tree, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+            top.Children.Add(new Node { Name = "added" });
+            Assert.Equal(new[] { "top", "leaf", "added" }, tree.ShownItemsForTests().Select(i => i.Text));
+            figure.Remove(tree);
+            figure.Add(tree, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+            top.Children.Add(new Node { Name = "again" });
+            List<ViewItem> shown = tree.ShownItemsForTests();
+            Assert.Equal(new[] { "top", "leaf", "added", "again" }, shown.Select(i => i.Text));
+            ViewItem leaf = shown[1];
+            Assert.False(leaf.HasChildren);
+            ((Node)leaf.DataItem).Children.Add(new Node { Name = "first child" });   // drawn above, so listened to
+            Assert.True(leaf.HasChildren);
+        }
+
+        [Fact]
+        public void ExpandAll_reads_every_level()
+        {
+            var top = new Node { Name = "top" };
+            var middle = new Node { Name = "middle" };
+            top.Children.Add(middle);
+            middle.Children.Add(new Node { Name = "bottom" });
+            TreeView tree = Tree(new[] { top }, new Figure());
+            tree.ExpandAll();
+            Assert.Equal(new[] { "top", "middle", "bottom" }, tree.ShownItemsForTests().Select(i => i.Text));
+        }
+
+        [Fact]
+        public void A_SelectedValue_set_before_its_object_is_there_is_selected_when_it_comes()
+        {
+            ObservableCollection<Run> runs = Runs(3);
+            var grid = new DataGrid(new DataGridColumn("Name") { Binding = new Binding("Name") });
+            grid.SelectedValue = runs[1];
+            grid.ItemsSource = runs;
+            Assert.Same(runs[1], grid.SelectedValue);
+            var combo = new ComboBox { SelectedValue = runs[2] };
+            combo.ItemsSource = runs;
+            Assert.Same(runs[2], combo.SelectedValue);
+            var late = new Run { Name = "late" };
+            new Figure().Add(grid, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
+            grid.SelectedValue = late;
+            runs.Add(late);
+            grid.ItemsSourceApplyPendingForTests();
+            Assert.Same(late, grid.SelectedValue);
+        }
+
+        [Fact]
+        public void A_choice_whose_object_goes_says_so()
+        {
+            var figure = new Figure();
+            ObservableCollection<Run> runs = Runs(3);
+            var combo = new ComboBox { ItemsSource = runs };
+            var radios = new RadioGroup { ItemsSource = runs };
+            foreach (Control c in new Control[] { combo, radios }) figure.Add(c, new PixelPlacement(new ScottPlot.PixelRect(0, 200, 40, 0)));
+            combo.SelectedValue = runs[2];
+            radios.SelectedValue = runs[2];
+            int comboEvents = 0, radioEvents = 0;
+            combo.SelectionChanged += (s, e) => comboEvents++;
+            radios.SelectionChanged += (s, e) => radioEvents++;
+            runs.RemoveAt(2);
+            Assert.Null(combo.SelectedValue);
+            Assert.Equal(1, comboEvents);
+            Assert.Same(runs[1], radios.SelectedValue);   // one is always chosen: the one now there, and said so
+            Assert.Equal(1, radioEvents);
+            radios.SelectedValue = new Run();               // not there: the choice stays
+            Assert.Same(runs[1], radios.SelectedValue);
+            runs.Clear();
+            Assert.Equal(-1, combo.SelectedIndex);
+        }
     }
 }

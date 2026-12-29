@@ -221,6 +221,7 @@ namespace AtlasPlot.Controls
                 {
                     dataView.Build();
                     if (Figure != null) dataView.Attach();
+                    SelectWanted();
                 }
                 checkedCount = -1;
                 RaisePropertyChanged(nameof(ItemsSource));
@@ -250,15 +251,51 @@ namespace AtlasPlot.Controls
             set
             {
                 if (Equals(SelectedValue, value) && (value != null || SelectedItem == null)) return;
-                SelectedItem = value == null ? null : AllItems.FirstOrDefault(i => Equals(i.DataSource != null ? i.DataItem : i.Tag, value));
+                ViewItem found = ItemOfValue(value);
+                SelectedItem = found;
+                wantedValue = found == null && value != null ? value : null;   // selected when its row comes (a binding made before ItemsSource)
             }
         }
 
-        /// <summary>Reads every row of the <see cref="ItemsSource"/> again (after its objects changed without saying so, or a column's binding did).</summary>
+        /// <summary>
+        /// Reads the <see cref="ItemsSource"/> again: the objects a collection gained or lost without saying so (a
+        /// <c>List</c>), and the texts of every row (after its objects changed without saying so, or a column's binding did).
+        /// </summary>
         public void RefreshItemsSource()
         {
-            foreach (ViewItem item in AllItems) if (item.DataSource != null) item.CellsStale = true;
+            if (dataView != null) dataView.Refresh();
             Invalidate();
+        }
+
+        private object wantedValue;
+        private bool applyingWanted;
+        private ViewItem focusBeforeSource;
+
+        // the row of an object (of the source, or the Tag of an item of the application), among the rows read
+        private ViewItem ItemOfValue(object value)
+        {
+            return value == null ? null : AllItems.FirstOrDefault(i => Equals(i.DataSource != null ? i.DataItem : i.Tag, value));
+        }
+
+        // the source is about to change its rows: the keyboard stays on the row it is on, wherever that row goes
+        internal void SourceRowsChanging()
+        {
+            if (focusBeforeSource == null && focus >= 0 && focus < RowCount) focusBeforeSource = RowOf(focus).Item;
+            rowsStale = sourceChanged = true;
+        }
+
+        private bool sourceChanged;
+
+        // a SelectedValue whose row was not there: selected once it is
+        private void SelectWanted()
+        {
+            if (wantedValue == null) return;
+            ViewItem found = ItemOfValue(wantedValue);
+            if (found == null) return;
+            wantedValue = null;
+            applyingWanted = true;
+            try { SelectedItem = found; }
+            finally { applyingWanted = false; }
         }
 
         // a new row for an object of the source
@@ -298,6 +335,7 @@ namespace AtlasPlot.Controls
         {
             if (dataView == null) return;
             dataView.ApplyPending();
+            if (sourceChanged) { sourceChanged = false; SelectWanted(); }   // the rows changed since the last frame
             if (checkedCount == Items.Count) return;
             if (Items.Any(i => i.DataSource != dataView))
                 throw new InvalidOperationException("Items has items of its own while ItemsSource is set: Items and ItemsSource do not go together");
@@ -492,6 +530,7 @@ namespace AtlasPlot.Controls
             if (alwaysSelected && Selection().Count == 0 && before.Count > 0) Mark(before[0], true);
             List<ViewItem> removed = before.Where(i => !Selection().Contains(i)).ToList();
             if (removed.Count == 0 && Selection().Count == before.Count) return false;
+            if (!applyingWanted) wantedValue = null;   // chosen otherwise since
             Redraw();
             EventHandler<SelectionChangedEventArgs> handler = SelectionChanged;
             if (handler != null)
@@ -1029,6 +1068,12 @@ namespace AtlasPlot.Controls
                 List<ViewItem> top = Sorted(Items.Where(Shows).ToList()).ToList();
                 for (int i = 0; i < top.Count; i++) AddRows(top[i], 0, -1, i == top.Count - 1, false);
                 shows = null;
+            }
+            if (focusBeforeSource != null)
+            {
+                int at = UsesRows ? rows.FindIndex(r => r.Item == focusBeforeSource) : Items.IndexOf(focusBeforeSource);
+                if (at >= 0) focus = at;
+                focusBeforeSource = null;
             }
             if (hover >= RowCount) hover = -1;
             if (focus >= RowCount) focus = RowCount - 1;
@@ -2291,6 +2336,13 @@ namespace AtlasPlot.Controls
         /// <summary>Expands every node (or collapses them).</summary>
         public void ExpandAll(bool expand = true)
         {
+            // the branches of an ItemsSource read on the way down (a branch whose object is above it has no children)
+            bool more = expand;
+            while (more)
+            {
+                more = false;
+                foreach (ViewItem item in AllItems.Where(i => i.ChildrenPending && i.DataSource != null).ToList()) { item.DataSource.LoadChildren(item); more = true; }
+            }
             foreach (ViewItem item in AllItems) if (item.HasChildren) item.IsExpanded = expand;
             Redraw();
         }

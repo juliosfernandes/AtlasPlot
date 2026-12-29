@@ -45,11 +45,14 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   tree reads the children at `ChildrenPath` when a node opens (an object above itself shows none, so a cycle does not go on
   for ever), with the same columns at every level, sorts each branch by the values and keeps the parents of what a filter
   finds. A cell edited in a `DataGrid` is written to the object. The texts of a row are read when it is drawn, so a hundred
-  thousand rows open at once. A collection changed on another thread is shown on the thread of the figure (posted to its
-  `SynchronizationContext`, else at the next frame), made again from the collection as it is then: the rows never change on
-  another thread, and a collection read while another thread changes it is read again later. `Items` holds the rows made of
-  the source; items of your own and an `ItemsSource` together throw. Another source, or the control taken out of its figure,
-  lets go of the events ([recipe](cookbook/lists.md#controls-long-list)).
+  thousand rows open at once. A collection or an object changed on another thread is shown on the thread of the figure
+  (posted to its `SynchronizationContext`, else when the next frame is drawn): the rows are made again from the collection as
+  it is then and the objects that changed are read again; the rows never change on another thread, nothing draws from it,
+  and a collection read while another thread changes it is read again later. A `SelectedValue` set before its object is
+  there is selected when it comes. A `List` that gained or lost objects without saying so is read again by
+  `RefreshItemsSource()`. `Items` holds the rows made of the source; items of your own and an `ItemsSource` together throw.
+  Another source, or the control taken out of its figure, lets go of the events, and a collection that outlives the window
+  does not keep it in memory ([recipe](cookbook/lists.md#controls-long-list)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
   click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click
   to the first panel around it that has one; an axes with none shows its own menu, and a text field what it showed before. Its
