@@ -74,7 +74,7 @@ namespace AtlasPlot.Tests
             foreach (Theme theme in new[] { figure.Theme, Theme.Light(), Theme.Dark() })
             {
                 figure.Theme = theme;
-                using (AtlasPlot.Skia.FigureExport.GetImage(figure, 600, 400, 1)) { }
+                using (figure.GetImage(600, 400, 1)) { }
                 foreach (ScottPlot.Panels.ColorBar bar in new[] { before, after })
                 {
                     Assert.Equal(theme.Text, bar.LabelStyle.ForeColor);
