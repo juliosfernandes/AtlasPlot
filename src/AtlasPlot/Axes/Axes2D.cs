@@ -516,7 +516,7 @@ namespace AtlasPlot
         }
 
         /// <summary>
-        /// The same as <c>axes.Plot.Add.Scatter2D(xs, ys)</c> (<see cref="PlottableAdderExtensions.Scatter2D"/>), the way every other plottable is added.
+        /// The same as <c>axes.Plot.Add.Scatter2D(xs, ys)</c> (<see cref="PlottableAdderExtensions.Scatter2D(ScottPlot.PlottableAdder, double[], double[])"/>), the way every other plottable is added.
         /// </summary>
         [Obsolete("Use axes.Plot.Add.Scatter2D(xs, ys), as for every other plottable.")]
         public Plottables.Scatter2D AddScatter2D(double[] xs, double[] ys)

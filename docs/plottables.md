@@ -6,6 +6,8 @@ A plottable is anything drawn in an axes: a line, a scatter, a heatmap, a surfac
 
 - **2D axes** take any ScottPlot plottable (`axes.Plot.Add.Scatter(...)`, `axes.Add(plottable)`), and AtlasPlot's own
   2D plottables such as `Scatter2D` (namespace `AtlasPlot.Plottables`).
+  A `Scatter2D` can show a third and a fourth variable as the size (`SizeValues`, with `Add.SizeLegend`) and the color
+  (`ColorValues`, with `Add.ColorBar`) of its markers.
   `Contour2D` draws contour lines as on a map: thin ones between thick ones (`MinorPerMajor`), a label on those you
   choose (`LabelLevels`), and the curve under the mouse highlighted with its value.
 - **3D axes** take the 3D plottables (`axes.Plot.Add.Surface(...)`, namespace `AtlasPlot.Plot3D.Plottables`).
@@ -77,6 +79,7 @@ colormap keeps the range of all the data, and so do the axes. Recipe: [Draw a pa
 |---|---|
 | `ax.plot_surface(X, Y, Z)` | `axes.Plot.Add.Surface(xs, ys, zs)` |
 | `ax.contour(X, Y, Z)`, with `zdir="z", offset=...` | `axes.Plot.Add.Contour(xs, ys, zs)`, with `OnFloor = true` or `Z = ...` |
+| `ax.scatter(x, y, s=sizes, c=values)` | `axes.Plot.Add.Scatter2D(xs, ys, sizeValues, colorValues)`; `s` is an area in points², `PointSizes` a diameter in pixels |
 | `ax.contour(X, Y, Z)` and `ax.clabel(...)` on 2D axes | `axes.Plot.Add.Contour2D(xs, ys, zs)`, with `ShowLabels` |
 | `ax.quiver(x, y, z, u, v, w)` | `axes.Plot.Add.VectorField(origins, vectors)` |
 | `ax.bar3d(...)` | `axes.Plot.Add.Bars(xs, ys, heights)` |

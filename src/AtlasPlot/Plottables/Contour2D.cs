@@ -189,11 +189,7 @@ namespace AtlasPlot.Plottables
         public bool ShowHighlightLabel { get; set; } = true;
 
         /// <summary>The label of the curve under the mouse.</summary>
-        public LabelStyle HighlightLabelStyle { get; } = new LabelStyle
-        {
-            FontSize = 12, Bold = true, Alignment = ScottPlot.Alignment.MiddleCenter, ForeColor = Colors.Black,
-            BackgroundColor = Colors.White, BorderColor = new Color(120, 120, 120), BorderWidth = 1, Padding = 4,
-        };
+        public LabelStyle HighlightLabelStyle { get; } = MouseLabel.NewStyle();
 
         /// <summary>The curve under the mouse, or null. While the mouse goes along the same curve its label stays where the mouse came to it.</summary>
         public HitTestResult Highlight
@@ -314,17 +310,7 @@ namespace AtlasPlot.Plottables
         private void DrawHighlightLabel(ScottPlot.RenderPack rp, ContourCurve curve, HitTestResult hit)
         {
             Pixel at = Axes.GetPixel(new Coordinates(hit.Coordinates.X, hit.Coordinates.Y));
-            PixelRect area = rp.DataRect;
-            if (!IsFinite(at) || !area.Contains(at)) return;
-            string text = TextOf(curve.Level);
-            ScottPlot.PixelSize size = HighlightLabelStyle.Measure(text, rp.Paint).Size;
-            ScottPlot.PixelPadding padding = HighlightLabelStyle.PixelPadding;
-            float w = size.Width / 2 + Math.Max(padding.Left, padding.Right) + 2, h = size.Height / 2 + Math.Max(padding.Top, padding.Bottom) + 2;
-            // above the mouse, inside the data area; below it where there is no room
-            float y = at.Y - h - 10;
-            if (y - h < area.Top) y = at.Y + h + 18;
-            float x = Math.Max(area.Left + w, Math.Min(area.Right - w, at.X));
-            HighlightLabelStyle.Render(rp.Canvas, new Pixel(x, y), rp.Paint, text);
+            if (IsFinite(at)) MouseLabel.Draw(rp, HighlightLabelStyle, TextOf(curve.Level), at, 10, 18);
         }
 
         // hit test

@@ -240,5 +240,59 @@ namespace AtlasPlot.Cookbook.Pages
             Scatter2D cloud = axes.Plot.Add.Scatter2D(xs, ys);
             cloud.MarkerSize = 2;
         }
+
+        [Recipe("A third variable as size", "SizeValues gives each point a marker in proportion to its value, by area: twice the value looks twice as large (SizeScale = MarkerSizeScale.Diameter for the diameter instead). SizeRange sets the diameters in pixels, and Add.SizeLegend shows the scale. The small markers are drawn over the large ones.", Svg = true)]
+        public static void ScatterSize(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var random = new Random(4);
+            double[] area = SampleData.RandomUniform(random, 60, 20, 200), rooms = SampleData.RandomNormal(random, 60, 0, 60);
+            double[] price = Array.ConvertAll(area, a => 80 + 4 * a);
+            for (int i = 0; i < price.Length; i++) price[i] += rooms[i];
+            double[] visits = Array.ConvertAll(SampleData.RandomUniform(random, 60, 0.1, 1), u => 500 * u * u * u);
+
+            Scatter2D homes = axes.Plot.Add.Scatter2D(area, price, sizeValues: visits);
+            homes.MarkerColor = ScottPlot.Colors.Teal.WithAlpha(.5);
+            homes.SizeName = "visits";
+            axes.Plot.Add.SizeLegend(homes).Alignment = ScottPlot.Alignment.UpperLeft;
+            axes.Plot.XLabel("floor area [m²]");
+            axes.Plot.YLabel("price [thousands]");
+        }
+
+        [Recipe("A third variable as color", "ColorValues gives each point a value for the Colormap (Viridis when none is set), and Add.ColorBar shows the scale. ColormapRange sets the values at its ends; without it they are the least and the greatest.")]
+        public static void ScatterColor(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.RandomNormal(1, 800), ys = SampleData.RandomNormal(2, 800);
+            var distance = new double[xs.Length];
+            for (int i = 0; i < xs.Length; i++) distance[i] = Math.Sqrt(xs[i] * xs[i] + ys[i] * ys[i]);
+
+            Scatter2D points = axes.Plot.Add.Scatter2D(xs, ys, colorValues: distance);
+            points.Colormap = new ScottPlot.Colormaps.Turbo();
+            points.ColormapRange = new ScottPlot.CoordinateRange(0, 3);
+            points.MarkerSize = 8;
+            axes.Plot.Add.ColorBar(points).Label = "distance to the center";
+        }
+
+        [Recipe("Size and color: four variables", "SizeValues and ColorValues together. The point under the mouse is ringed, over the others, with its values beside it: SizeName and ColorName name them, and HighlightLabelFormatter writes a text of your own.")]
+        public static void ScatterSizeAndColor(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            var random = new Random(8);
+            double[] longitude = SampleData.RandomUniform(random, 90, -52, -44), latitude = SampleData.RandomUniform(random, 90, -25, -20);
+            double[] rain = Array.ConvertAll(SampleData.RandomUniform(random, 90, 0.05, 1), u => 120 * u * u);
+            double[] temperature = Array.ConvertAll(latitude, y => 45 + y + random.NextDouble() * 3);
+
+            Scatter2D stations = axes.Plot.Add.Scatter2D(longitude, latitude, rain, temperature);
+            stations.MarkerStyle.OutlineWidth = 1;
+            stations.MarkerStyle.OutlineColor = ScottPlot.Colors.White;
+            stations.SizeName = "rain [mm]";
+            stations.ColorName = "temperature [°C]";
+            axes.Plot.Add.SizeLegend(stations);
+            axes.Plot.Add.ColorBar(stations).Label = stations.ColorName;
+
+            var input = figure.Input;
+            Simulate.Move(input, axes.GetPixel(longitude[11], latitude[11]));
+        }
     }
 }

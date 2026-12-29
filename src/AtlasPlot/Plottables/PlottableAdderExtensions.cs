@@ -17,6 +17,22 @@ namespace AtlasPlot
         }
 
         /// <summary>
+        /// Points whose markers show a third and a fourth variable: their size (<paramref name="sizeValues"/>, by area) and their
+        /// color through a colormap (<paramref name="colorValues"/>). Either can be left out: <c>Add.Scatter2D(xs, ys, colorValues: t)</c>.
+        /// </summary>
+        public static Plottables.Scatter2D Scatter2D(this ScottPlot.PlottableAdder add, double[] xs, double[] ys, double[] sizeValues = null, double[] colorValues = null)
+        {
+            if (add == null) throw new ArgumentNullException(nameof(add));
+            return Add(add, new Plottables.Scatter2D(xs, ys) { Color = add.GetNextColor(), SizeValues = sizeValues, ColorValues = colorValues });
+        }
+
+        /// <summary>The scale of the sizes of <paramref name="scatter"/> (<see cref="Plottables.Scatter2D.SizeValues"/>), in a corner of the axes.</summary>
+        public static Plottables.SizeLegend SizeLegend(this ScottPlot.PlottableAdder add, Plottables.Scatter2D scatter)
+        {
+            return Add(add, new Plottables.SizeLegend(scatter));
+        }
+
+        /// <summary>
         /// Contour lines of zs[i, j] over (xs[i], ys[j]), at the given <paramref name="levels"/> or at round values: thick lines
         /// with a label, thin ones between them, and the curve under the mouse highlighted, which those of <c>Add.ContourLines</c> do not have.
         /// </summary>
