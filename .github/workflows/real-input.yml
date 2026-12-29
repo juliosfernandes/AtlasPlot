@@ -1,28 +1,13 @@
 name: real-input
 
-# The extension in VS Code stable with a real keyboard and mouse on a Windows runner (ci/real): only by hand, from the
-# Actions tab. Its pictures, recordings and data are in the artifact real-input.
+# THROWAWAY (branch controls-1-shots, never merged): pictures of the designer on the controls of stage 1
 on:
   workflow_dispatch:
-    inputs:
-      test:
-        description: "keys (text, shortcuts, dialogs, caret), focus (the keyboard after a window closes), drag (times), reference (a bare webview)"
-        type: choice
-        options: [keys, focus, drag, reference]
-        default: keys
-      rounds:
-        description: "drag: how many times (only to look into a failure that comes and goes)"
-        type: number
-        default: 1
-      record:
-        description: "drag: recorded with ffmpeg too"
-        type: boolean
-        default: false
 
 jobs:
   real-input:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
@@ -30,37 +15,20 @@ jobs:
       - run: nuget restore src/AtlasPlot.sln
       - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
       - run: msbuild src/AtlasPlot.Designer/AtlasPlot.Designer.csproj /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
-      - run: msbuild src/examples/AtlasPlot.Examples.Designer/AtlasPlot.Examples.Designer.csproj /p:Configuration=Debug /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: The .vsix
-        shell: pwsh
-        working-directory: src/AtlasPlot.VSCode
-        run: |
-          npm ci --no-audit --no-fund
-          Copy-Item -Recurse ..\AtlasPlot.Designer\bin\Release server
-          foreach ($d in @("x86", "arm64")) { if (Test-Path "server\$d") { Remove-Item -Recurse -Force "server\$d" } }
-          npx vsce package --target win32-x64 --out real-input.vsix
-      - name: The test with a real keyboard and mouse
+      - run: msbuild src/examples/AtlasPlot.Examples.Designer/AtlasPlot.Examples.Designer.csproj /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+      - name: Pictures
         shell: pwsh
         run: |
-          & C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /out:drive.exe /r:System.Drawing.dll ci\real\drive.cs
-          .\drive.exe res 1920 1080
-          choco install ffmpeg -y --no-progress | Select-Object -Last 1
-          node ci\real\launch.js install src\AtlasPlot.VSCode\real-input.vsix main
-          switch ("${{ inputs.test }}") {
-            "keys" { pwsh -File ci\real\keys.ps1 }
-            "focus" { pwsh -File ci\real\focus.ps1 }
-            "drag" { if ("${{ inputs.record }}" -eq "true") { pwsh -File ci\real\measure.ps1 -Versions main -Rounds ${{ inputs.rounds }} -Record } else { pwsh -File ci\real\measure.ps1 -Versions main -Rounds ${{ inputs.rounds }} } }
-            "reference" { pwsh -File ci\real\ref.ps1 }
+          $view = "$PWD\src\examples\AtlasPlot.Examples.Designer\Views\StageView.Designer.cs"
+          New-Item -ItemType Directory -Force shots | Out-Null
+          foreach ($pair in @(@("logo", "Image"), @("tiles", "WrapPanel"), @("password", "TextBox"))) {
+            $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", $view, "$PWD\out-$($pair[0])", $pair[0], $pair[1] -Wait -PassThru
+            if (Test-Path "out-$($pair[0])\preview.txt") { Get-Content "out-$($pair[0])\preview.txt" }
+            Write-Host "$($pair[0]): exit $($p.ExitCode)"
+            Get-ChildItem "out-$($pair[0])" | ForEach-Object { Copy-Item $_.FullName "shots\$($pair[0])-$($_.Name)" }
           }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: real-input
-          path: |
-            shots
-            zoom
-            data
-          if-no-files-found: ignore
+          name: stage1-shots
+          path: shots
