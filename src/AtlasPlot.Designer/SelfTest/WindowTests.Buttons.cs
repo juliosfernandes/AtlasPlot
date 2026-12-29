@@ -53,6 +53,7 @@ namespace AtlasPlot.Designer.SelfTest
             public bool Toggle;
             public string Hides;
             public Func<string> Menu;   // the arrow of a split or drop-down button: its menu opened and an item clicked
+            public bool Asks;           // it opens a dialog of the designer, answered with Enter
         }
 
         private static bool InSight(FigureElement e)
@@ -100,11 +101,20 @@ namespace AtlasPlot.Designer.SelfTest
             Func<string, string> said = text => (view.StatusText ?? "").IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0 ? null : "the status bar says: " + view.StatusText;
             Func<string, string> command = name => window.Commands.LastOrDefault() == name ? null : "the window did " + (window.Commands.LastOrDefault() ?? "nothing");
             Action closeRun = () => view.HandleShortcut(new AtlasPlot.Interactivity.Key("F5"), AtlasPlot.Interactivity.KeyModifiers.Shift);
-            int asked = 0;
+            Action enter = () =>
+            {
+                figure.Input.Process(new KeyDown(AtlasPlot.Interactivity.Key.Enter));
+                figure.Input.Process(new KeyUp(AtlasPlot.Interactivity.Key.Enter));
+                layout();
+            };
+            // a view made (with the project open, its name asked by a dialog of the designer) and opened by the window
+            Func<HashSet<string>> views = () => new HashSet<string>(Directory.GetFiles(folder, "*.Designer.cs", SearchOption.AllDirectories));
+            HashSet<string> viewsBefore = views();
             Func<string> newFile = () =>
             {
-                string made = Path.Combine(folder, "Asked" + (++asked) + ".Designer.cs");
-                return File.Exists(made) && window.Opened.LastOrDefault() == made ? null : "not made and opened: " + made + " (opened " + window.Opened.LastOrDefault() + ")";
+                List<string> made = views().Except(viewsBefore).ToList();
+                viewsBefore = views();
+                return made.Count == 1 && window.Opened.LastOrDefault() == made[0] ? null : "made " + made.Count + " views (" + string.Join(", ", made.Select(Path.GetFileName)) + "), opened " + window.Opened.LastOrDefault();
             };
             // an item of the menu open clicked with the mouse (the first that can be), null if there is none
             Func<string> clickMenuItem = () =>
@@ -123,7 +133,7 @@ namespace AtlasPlot.Designer.SelfTest
 
             var checks = new Dictionary<string, ButtonCheck>
             {
-                ["Home/New view"] = new ButtonCheck { Verify = newFile, Menu = newFile },
+                ["Home/New view"] = new ButtonCheck { Before = () => viewsBefore = views(), Asks = true, Verify = newFile, Menu = () => { viewsBefore = views(); string m = clickMenuItem(); if (m != null) return m; enter(); return newFile(); } },
                 ["Home/Open"] = new ButtonCheck { Verify = () => window.Opened.LastOrDefault() == second ? null : "the window was not asked to open " + second },
                 ["Home/Save"] = new ButtonCheck
                 {
@@ -241,7 +251,14 @@ namespace AtlasPlot.Designer.SelfTest
                 string was = state();
                 click();
                 layout();
+                if (c.Asks)
+                {
+                    if (figure.Elements.OfType<Dialog>().Any()) enter();
+                    else failures.Add(name + " opened no dialog");
+                }
                 string wrong = c.Verify();
+                Dialog left = figure.Elements.OfType<Dialog>().LastOrDefault();
+                if (left != null) { wrong = (wrong == null ? "" : wrong + "; ") + "a dialog left open: " + left.Title; left.Close(); layout(); }
                 string hidden = seen(c.Toggle && c.Hides != null ? c.Hides : null);
                 if (c.Toggle)
                 {
@@ -291,22 +308,6 @@ namespace AtlasPlot.Designer.SelfTest
                         tryClick(name, () => { main(); layout(); string m = clickMenuItem(); if (m != null) Check(false, mode + name + ": " + m); }, c);
                         continue;
                     }
-                    if (name == "Home/New view")
-                    {
-                        PixelRect r0 = rect();
-                        var p0 = new Pixel((r0.Left + r0.Right) / 2, r0.Top + 10);
-                        Lines.Add("note  " + mode + "before New view: rect " + r0 + ", part there " + ribbon.PartAt(p0) + ", element there " + figure.ElementAt(p0)
-                            + ", held " + figure.Input.IsHeld + ", drag " + (figure.Input.DragSession != null) + ", tab " + ribbon.SelectedTab.Header + ", minimized " + ribbon.IsMinimized
-                            + ", popup " + ribbon.IsPopupOpen + ", focus " + figure.Input.KeyboardFocus + ", enabled " + item.IsEnabled + ", input enabled " + figure.Input.IsEnabled);
-                        int calls = 0;
-                        EventHandler counter = (o, e) => calls++;
-                        button.Click += counter;
-                        figure.Input.Process(new LeftMouseDown(p0));
-                        Lines.Add("note  " + mode + "after the press: held " + figure.Input.IsHeld + ", calls " + calls);
-                        figure.Input.Process(new LeftMouseUp(p0));
-                        Lines.Add("note  " + mode + "after the release: calls " + calls + ", said " + view.StatusText);
-                        button.Click -= counter;
-                    }
                     tryClick(name, main, c);
                     if (c.Menu != null)
                     {
@@ -351,16 +352,11 @@ namespace AtlasPlot.Designer.SelfTest
             view.ShowLeft(1);
             layout();
             Button[] bar = view.ProjectButtons;
-            Action enter = () =>
-            {
-                figure.Input.Process(new KeyDown(AtlasPlot.Interactivity.Key.Enter));
-                figure.Input.Process(new KeyUp(AtlasPlot.Interactivity.Key.Enter));
-            };
             Func<string, string> madeOnce = name => Directory.GetFileSystemEntries(folder, name, SearchOption.AllDirectories).Length == 1 ? null : "no " + name + " made";
-            tryClick("the project's New view", () => { Click(figure, Center(bar[0].LastRect), false); layout(); enter(); },
-                new ButtonCheck { Verify = () => madeOnce("View1.Designer.cs") ?? (window.Opened.LastOrDefault() != null && window.Opened.Last().EndsWith("View1.Designer.cs", StringComparison.Ordinal) ? null : "not opened") });
-            tryClick("the project's New folder", () => { Click(figure, Center(bar[1].LastRect), false); layout(); enter(); },
-                new ButtonCheck { Verify = () => madeOnce("NewFolder") });
+            tryClick("the project's New view", () => Click(figure, Center(bar[0].LastRect), false),
+                new ButtonCheck { Before = () => viewsBefore = views(), Asks = true, Verify = newFile });
+            tryClick("the project's New folder", () => Click(figure, Center(bar[1].LastRect), false),
+                new ButtonCheck { Asks = true, Verify = () => madeOnce("NewFolder") });
             ViewItem first = null;
             tryClick("the project's Refresh", () => Click(figure, Center(bar[2].LastRect), false),
                 new ButtonCheck { Before = () => first = view.ProjectTreeView.Items.FirstOrDefault(), Verify = () => view.ProjectTreeView.Items.Count > 0 && view.ProjectTreeView.Items[0] != first ? null : "the tree not made again" });
