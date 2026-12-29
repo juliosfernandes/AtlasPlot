@@ -78,7 +78,7 @@ namespace Demo
             using (var provider = new Microsoft.CSharp.CSharpCodeProvider())
             {
                 var options = new System.CodeDom.Compiler.CompilerParameters { GenerateInMemory = true, GenerateExecutable = false };
-                foreach (System.Reflection.Assembly a in new[] { typeof(AtlasPlot.FigureElement).Assembly, typeof(ScottPlot.Plot).Assembly, typeof(SkiaSharp.SKCanvas).Assembly, typeof(object).Assembly, typeof(System.Linq.Enumerable).Assembly })
+                foreach (System.Reflection.Assembly a in new[] { typeof(AtlasPlot.FigureElement).Assembly, typeof(ScottPlot.Plot).Assembly, typeof(SkiaSharp.SKCanvas).Assembly, typeof(object).Assembly, typeof(System.Linq.Enumerable).Assembly, typeof(System.ComponentModel.INotifyPropertyChanged).Assembly })
                     options.ReferencedAssemblies.Add(a.Location);
                 string facade = Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "Facades", "netstandard.dll");
                 if (File.Exists(facade)) options.ReferencedAssemblies.Add(facade);
