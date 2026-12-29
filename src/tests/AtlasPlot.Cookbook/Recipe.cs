@@ -85,6 +85,7 @@ namespace AtlasPlot.Cookbook
         internal Recipe(CookbookCategoryAttribute category, string prefix, MethodInfo method, RecipeAttribute attribute)
         {
             Category = category;
+            ClassName = method.DeclaringType.Name;
             MethodName = method.Name;
             Title = attribute.Title;
             Description = attribute.Description;
@@ -97,6 +98,7 @@ namespace AtlasPlot.Cookbook
         }
 
         public CookbookCategoryAttribute Category { get; private set; }
+        public string ClassName { get; private set; }
         public string MethodName { get; private set; }
 
         /// <summary>Figure file and anchor name: "&lt;slug of its class&gt;-&lt;method name in kebab-case&gt;".</summary>

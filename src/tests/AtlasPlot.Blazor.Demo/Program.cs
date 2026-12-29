@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.JSInterop;
 
 namespace AtlasPlot.Blazor.Demo
 {
@@ -26,7 +27,8 @@ namespace AtlasPlot.Blazor.Demo
 
     /// <summary>
     /// Mobile first: an app bar, the figure filling the screen, the recipes in a drawer (a sidebar on wide screens) and
-    /// the property inspector in a panel under the figure (on the right on wide screens). #frames and #error tell the
+    /// the property inspector in a panel under the figure (on the right on wide screens). A button shows the C# code of the
+    /// recipe under the figure. #frames and #error tell the
     /// smoke test what happened.
     /// </summary>
     public sealed class DemoPage : ComponentBase
@@ -41,8 +43,12 @@ namespace AtlasPlot.Blazor.Demo
         private string renderer = "", fallback = "";
         private bool showRenderer;
         private DateTime lastStatus;
-        private bool drawerOpen, inspectorToggled;
+        private bool drawerOpen, inspectorToggled, codeOpen;
+        private string copied = "";
         private string filter = "";
+
+        [Inject]
+        private IJSRuntime Js { get; set; }
 
         /// <inheritdoc/>
         protected override void OnInitialized()
@@ -54,14 +60,17 @@ namespace AtlasPlot.Blazor.Demo
         {
             selected = index;
             drawerOpen = false;
+            copied = "";
             if (index < 0)
             {
-                figure = recipes.First(r => r.Slug == "layout-insets-both-ways").CreateFigure();
+                figure = Current.CreateFigure();
                 foreach (PlayerOverlay overlay in figure.Elements.OfType<PlayerOverlay>()) overlay.Player.Play();
             }
             else figure = recipes[index].CreateFigure();
             inspected = FigureInspector.CreateFigure(figure);
         }
+
+        private Recipe Current { get { return selected < 0 ? recipes.First(r => r.Slug == "layout-insets-both-ways") : recipes[selected]; } }
 
         private string CurrentTitle { get { return selected < 0 ? "Subplots and insets" : recipes[selected].Title; } }
 
@@ -73,6 +82,18 @@ namespace AtlasPlot.Blazor.Demo
                     ? "A 2D and a 3D axes side by side, with insets and an animation. Pick a recipe from the menu."
                     : recipes[selected].Description;
             }
+        }
+
+        private async Task CopyCode()
+        {
+            string slug = Current.Slug;
+            try
+            {
+                await Js.InvokeVoidAsync("navigator.clipboard.writeText", RecipeSource.Of(Current));
+                copied = "Copied";
+            }
+            catch (JSException) { copied = "Select the text to copy it"; }   // the browser refused
+            if (slug != Current.Slug) copied = "";
         }
 
         private void OnFrame(object sender, EventArgs e)
@@ -110,7 +131,7 @@ namespace AtlasPlot.Blazor.Demo
         protected override void BuildRenderTree(RenderTreeBuilder b)
         {
             b.OpenElement(0, "div");
-            b.AddAttribute(1, "class", "app" + (drawerOpen ? " drawer-open" : "") + (inspectorToggled ? " inspector-toggled" : ""));
+            b.AddAttribute(1, "class", "app" + (drawerOpen ? " drawer-open" : "") + (inspectorToggled ? " inspector-toggled" : "") + (codeOpen ? " code-open" : ""));
 
             // app bar
             b.OpenElement(2, "header");
@@ -129,6 +150,13 @@ namespace AtlasPlot.Blazor.Demo
             b.AddAttribute(98, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => showRenderer = !showRenderer));
             b.AddAttribute(92, "title", renderer.Length > 0 ? renderer : "starting");
             b.AddContent(93, renderer.StartsWith("WebGL") ? "GPU" : (renderer.Length > 0 ? "CPU" : ""));
+            b.CloseElement();
+            b.OpenElement(130, "button");
+            b.AddAttribute(131, "class", "icon code-button");
+            b.AddAttribute(132, "title", codeOpen ? "Hide the C# code" : "Show the C# code");
+            b.AddAttribute(133, "aria-expanded", codeOpen ? "true" : "false");
+            b.AddAttribute(134, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => codeOpen = !codeOpen));
+            b.AddContent(135, "C#");
             b.CloseElement();
             IconButton(b, 10, "inspector-button", "Properties", "⚙", () => inspectorToggled = !inspectorToggled);
             b.AddMarkupContent(11, "<a class=\"icon\" href=\"https://github.com/juliosfernandes/AtlasPlot\" title=\"GitHub\" aria-label=\"GitHub\">"
@@ -201,6 +229,7 @@ namespace AtlasPlot.Blazor.Demo
             });
             b.CloseComponent();
             b.CloseElement();
+            if (codeOpen) Code(b);
             b.AddMarkupContent(50, "<div class=\"hint\">Touch: tap selects, drag rotates (3D) or pans (2D), pinch zooms, two fingers pan, "
                 + "long press opens the menu. Mouse: right drag rotates, middle drag pans, wheel zooms, right click for the menu.</div>");
             b.CloseElement();
@@ -248,6 +277,42 @@ namespace AtlasPlot.Blazor.Demo
             b.AddContent(77, error);
             b.CloseElement();
 
+            b.CloseElement();
+        }
+
+        // the code of the recipe shown, the text its figure was made from
+        private void Code(RenderTreeBuilder b)
+        {
+            b.OpenElement(140, "section");
+            b.AddAttribute(141, "class", "code");
+            b.AddAttribute(142, "aria-label", "C# code");
+            b.OpenElement(143, "div");
+            b.AddAttribute(144, "class", "code-head");
+            b.AddMarkupContent(145, "<code>var figure = new Figure();</code>");
+            b.OpenElement(146, "span");
+            b.AddAttribute(147, "class", "copied");
+            b.AddAttribute(148, "role", "status");
+            b.AddContent(149, copied);
+            b.CloseElement();
+            b.OpenElement(150, "button");
+            b.AddAttribute(151, "class", "text-button copy-code");
+            b.AddAttribute(152, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, CopyCode));
+            b.AddContent(153, "Copy");
+            b.CloseElement();
+            b.OpenElement(154, "a");
+            b.AddAttribute(155, "class", "text-button");
+            b.AddAttribute(156, "href", "https://github.com/juliosfernandes/AtlasPlot/blob/main/docs/cookbook/" + Current.Category.Slug + ".md#" + Current.Slug);
+            b.AddAttribute(157, "target", "_blank");
+            b.AddAttribute(158, "rel", "noopener");
+            b.AddContent(159, "Docs");
+            b.CloseElement();
+            IconButton(b, 160, "close-code", "Hide the code", "✕", () => codeOpen = false);
+            b.CloseElement();
+            b.OpenElement(161, "pre");
+            b.SetKey(Current.Slug);   // another recipe starts from its first line
+            b.AddAttribute(162, "tabindex", "0");
+            b.AddMarkupContent(163, RecipeSource.Html(RecipeSource.Of(Current)));
+            b.CloseElement();
             b.CloseElement();
         }
 
