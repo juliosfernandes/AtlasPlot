@@ -32,6 +32,10 @@ namespace AtlasPlot
                 { "Loop", "Repetir" },
                 { "Export…", "Exportar…" },
 
+                // the label of a point of a scatter
+                { "Size", "Tamanho" },
+                { "Color", "Cor" },
+
                 // the toolbar of an axes
                 { "Select", "Selecionar" },
                 { "Pan", "Mover" },

@@ -24,15 +24,27 @@ namespace AtlasPlot.Plottables
         Selection,
     }
 
+    /// <summary>What of a marker is in proportion to its value of <see cref="Scatter2D.SizeValues"/>.</summary>
+    public enum MarkerSizeScale
+    {
+        /// <summary>Its area, which is what the eye compares: twice the value looks twice as large.</summary>
+        Area,
+
+        /// <summary>Its diameter: twice the value has four times the area.</summary>
+        Diameter,
+    }
+
     /// <summary>
     /// Points (and, optionally, a line through them) in a 2D axes, with the AtlasPlot capabilities that ScottPlot's own
     /// plottables do not have: a click selects a point, a rectangle selects or deselects the points inside it, and the
-    /// point under the mouse is highlighted. Add it with <c>axes.Plot.Add.Scatter2D(xs, ys)</c>.
+    /// point under the mouse is highlighted. A third and a fourth variable can set the size (<see cref="SizeValues"/>) and
+    /// the color (<see cref="ColorValues"/>) of each marker. Add it with <c>axes.Plot.Add.Scatter2D(xs, ys)</c>.
     /// </summary>
-    public class Scatter2D : ScottPlot.IPlottable, IHitTestable, ISelectable, ISelectableRegion, ISelectionPreview, IHighlightable, IDraggable
+    public class Scatter2D : ScottPlot.IPlottable, ScottPlot.IHasColorAxis, IHitTestable, ISelectable, ISelectableRegion, ISelectionPreview, IHighlightable, IDraggable
     {
         private readonly SortedSet<int> selected = new SortedSet<int>();
         private Pixel[] pixels = new Pixel[0];   // where each point was drawn at the last render, in figure pixels
+        private float[] sizes;                   // and with which diameter; null: MarkerSize for all
         private HitTestResult highlight;
 
         /// <summary>Points at (<paramref name="xs"/>[i], <paramref name="ys"/>[i]); the arrays are used, not copied.</summary>
@@ -48,14 +60,20 @@ namespace AtlasPlot.Plottables
         /// <summary>Number of points.</summary>
         public int Count { get { return Xs.Length; } }
 
-        /// <summary>Replaces the points (the selection is cleared).</summary>
+        /// <summary>Replaces the points (the selection is cleared, and the values, colors and sizes per point when their number is another).</summary>
         public void SetData(double[] xs, double[] ys)
         {
             if (xs == null || ys == null || xs.Length != ys.Length) throw new ArgumentException("one y per x");
             Xs = xs;
             Ys = ys;
             pixels = new Pixel[0];
+            sizes = null;
             highlight = null;
+            // what was given per point no longer fits another number of them
+            if (colorValues != null && colorValues.Length != xs.Length) colorValues = null;
+            if (pointColors != null && pointColors.Length != xs.Length) pointColors = null;
+            if (sizeValues != null && sizeValues.Length != xs.Length) sizeValues = null;
+            if (pointSizes != null && pointSizes.Length != xs.Length) pointSizes = null;
             if (selected.Count > 0) { selected.Clear(); OnSelectionChanged(); }
         }
 
@@ -104,6 +122,129 @@ namespace AtlasPlot.Plottables
 
         /// <summary>Color of the point under the mouse.</summary>
         public Color HighlightColor { get; set; } = new Color(255, 190, 0);
+
+        // a color per point
+
+        private double[] colorValues, sizeValues;
+        private Color[] pointColors;
+        private float[] pointSizes;
+
+        /// <summary>
+        /// A value per point, shown as its color through the <see cref="Colormap"/> (null: none). Setting it without a colormap
+        /// sets Viridis. A colorbar shows the scale: <c>axes.Plot.Add.ColorBar(scatter)</c>. A point whose value is NaN is gray.
+        /// </summary>
+        public double[] ColorValues
+        {
+            get { return colorValues; }
+            set
+            {
+                CheckLength(value);
+                colorValues = value;
+                if (value != null && Colormap == null) Colormap = new ScottPlot.Colormaps.Viridis();
+            }
+        }
+
+        /// <summary>If set, the markers are colored by <see cref="ColorValues"/>, or by their Y value without them. The line keeps its color.</summary>
+        public ScottPlot.IColormap Colormap { get; set; }
+
+        /// <summary>The values at the ends of the colormap (null: the least and the greatest of the data).</summary>
+        public ScottPlot.CoordinateRange? ColormapRange { get; set; }
+
+        /// <summary>A color per point, instead of the colormap and <see cref="MarkerColor"/> (null: none).</summary>
+        public Color[] PointColors { get { return pointColors; } set { CheckLength(value); pointColors = value; } }
+
+        /// <summary>What <see cref="ColorValues"/> are, for the label of the point under the mouse.</summary>
+        public string ColorName { get; set; }
+
+        /// <summary>The values at the ends of the colormap, and of a colorbar.</summary>
+        public ScottPlot.Range GetRange()
+        {
+            if (ColormapRange.HasValue) return new ScottPlot.Range(ColormapRange.Value.Min, ColormapRange.Value.Max);
+            double min = double.PositiveInfinity, max = double.NegativeInfinity;
+            foreach (double v in colorValues ?? Ys)
+            {
+                if (double.IsNaN(v) || double.IsInfinity(v)) continue;
+                if (v < min) min = v;
+                if (v > max) max = v;
+            }
+            return min <= max ? new ScottPlot.Range(min, max) : new ScottPlot.Range(0, 0);
+        }
+
+        // a size per point
+
+        /// <summary>
+        /// A value per point, shown as the size of its marker (null: none): in proportion to it, by area
+        /// (<see cref="SizeScale"/>), the greatest with the largest diameter of <see cref="SizeRange"/>. A point whose value is
+        /// zero, negative or NaN has no marker. The small markers are drawn over the large ones, and
+        /// <c>axes.Plot.Add.SizeLegend(scatter)</c> shows the scale.
+        /// </summary>
+        public double[] SizeValues { get { return sizeValues; } set { CheckLength(value); sizeValues = value; } }
+
+        /// <summary>
+        /// The diameters of the markers of <see cref="SizeValues"/>, in pixels: the greatest value has the largest, and those
+        /// that would be smaller than the least are drawn with it, so that they are seen. Default 3 to 40.
+        /// </summary>
+        public ScottPlot.CoordinateRange SizeRange { get; set; } = new ScottPlot.CoordinateRange(3, 40);
+
+        /// <summary>Whether the area of a marker is in proportion to its value (the default) or its diameter.</summary>
+        public MarkerSizeScale SizeScale { get; set; }
+
+        /// <summary>The value drawn with the largest diameter (null: the greatest of the data). Set the same in several scatters to compare their sizes.</summary>
+        public double? SizeValueMax { get; set; }
+
+        /// <summary>The diameter of each marker in pixels, instead of <see cref="SizeValues"/> and <see cref="MarkerSize"/> (null: none); 0 for no marker.</summary>
+        public float[] PointSizes { get { return pointSizes; } set { CheckLength(value); pointSizes = value; } }
+
+        /// <summary>What <see cref="SizeValues"/> are, for the label of the point under the mouse and the title of a <see cref="SizeLegend"/>.</summary>
+        public string SizeName { get; set; }
+
+        /// <summary>The value drawn with the largest diameter: <see cref="SizeValueMax"/>, or the greatest of <see cref="SizeValues"/>; 0 when there is none.</summary>
+        public double GetSizeValueMax()
+        {
+            if (SizeValueMax.HasValue) return SizeValueMax.Value;
+            double max = 0;
+            if (sizeValues != null) foreach (double v in sizeValues) if (v > max && !double.IsInfinity(v)) max = v;
+            return max;
+        }
+
+        /// <summary>The diameter, in pixels, of the marker of a point whose value of <see cref="SizeValues"/> is <paramref name="value"/>.</summary>
+        public float GetMarkerSize(double value) { return GetMarkerSize(value, GetSizeValueMax()); }
+
+        private float GetMarkerSize(double value, double max)
+        {
+            if (!(value > 0) || !(max > 0) || double.IsInfinity(value)) return 0;
+            double part = SizeScale == MarkerSizeScale.Area ? Math.Sqrt(value / max) : value / max;
+            return (float)Math.Max(SizeRange.Min, part * SizeRange.Max);
+        }
+
+        private void CheckLength(Array values)
+        {
+            if (values != null && values.Length != Xs.Length) throw new ArgumentException("one value per point is required");
+        }
+
+        // the label of the point under the mouse
+
+        /// <summary>Writes the values of the point under the mouse beside it, when it has any (<see cref="SizeValues"/>, <see cref="ColorValues"/>) or there is a <see cref="HighlightLabelFormatter"/>. True by default.</summary>
+        public bool ShowHighlightLabel { get; set; } = true;
+
+        /// <summary>The text of the label of the point under the mouse, from its index; null (the default) for its size and color values.</summary>
+        public Func<int, string> HighlightLabelFormatter { get; set; }
+
+        /// <summary>The label of the point under the mouse.</summary>
+        public ScottPlot.LabelStyle HighlightLabelStyle { get; } = MouseLabel.NewStyle();
+
+        private string HighlightText(int index)
+        {
+            if (HighlightLabelFormatter != null) return HighlightLabelFormatter(index);
+            string text = sizeValues == null ? "" : ValueText(SizeName ?? Localization.Get("Size"), sizeValues[index]);
+            if (colorValues != null) text += (text.Length > 0 ? "\n" : "") + ValueText(ColorName ?? Localization.Get("Color"), colorValues[index]);
+            return text;
+        }
+
+        private static string ValueText(string name, double value)
+        {
+            return (name.Length > 0 ? name + ": " : "") + value.ToString("G6", System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         /// <summary>
         /// What a left drag on a point moves: nothing (the default, so the drag zooms), that point, or all the points.
@@ -178,8 +319,29 @@ namespace AtlasPlot.Plottables
             var ys = new List<double>(Xs.Length - removed);
             for (int i = 0; i < Xs.Length; i++)
                 if (!selected.Contains(i)) { xs.Add(Xs[i]); ys.Add(Ys[i]); }
-            SetData(xs.ToArray(), ys.ToArray());   // clears the selection and raises SelectionChanged
+            double[] keptColorValues = Unselected(colorValues), keptSizeValues = Unselected(sizeValues);
+            Color[] keptColors = Unselected(pointColors);
+            float[] keptSizes = Unselected(pointSizes);
+            colorValues = sizeValues = null;
+            pointColors = null;
+            pointSizes = null;
+            var before = new SortedSet<int>(selected);
+            selected.Clear();
+            SetData(xs.ToArray(), ys.ToArray());
+            colorValues = keptColorValues;
+            sizeValues = keptSizeValues;
+            pointColors = keptColors;
+            pointSizes = keptSizes;
+            if (before.Count > 0) OnSelectionChanged();   // once the points and all they have are the new ones
             return removed;
+        }
+
+        private T[] Unselected<T>(T[] values)
+        {
+            if (values == null) return null;
+            var kept = new List<T>(values.Length);
+            for (int i = 0; i < values.Length; i++) if (!selected.Contains(i)) kept.Add(values[i]);
+            return kept.ToArray();
         }
 
         // ScottPlot.IPlottable
@@ -196,7 +358,10 @@ namespace AtlasPlot.Plottables
             get
             {
                 if (string.IsNullOrEmpty(LegendText)) return ScottPlot.LegendItem.None;
-                return new[] { new ScottPlot.LegendItem { LabelText = LegendText, LineStyle = LineStyle, MarkerStyle = MarkerStyle } };
+                ScottPlot.MarkerStyle marker = MarkerStyle;
+                if (Colormap != null && pointColors == null)
+                    marker = new ScottPlot.MarkerStyle(MarkerStyle.Shape, MarkerStyle.Size, Colormap.GetColor(0.5)) { LineWidth = MarkerStyle.LineWidth };
+                return new[] { new ScottPlot.LegendItem { LabelText = LegendText, LineStyle = LineStyle, MarkerStyle = marker } };
             }
         }
 
@@ -224,11 +389,15 @@ namespace AtlasPlot.Plottables
                 drawn[i] = new Pixel(p.X, p.Y);
             }
             pixels = drawn;
+            float[] diameters = Diameters();
+            sizes = diameters;
 
             if (LineStyle.IsVisible && LineStyle.Width > 0 && drawn.Length > 1)
                 ScottPlot.Drawing.DrawLines(canvas, rp.Paint, ThinnedLine(drawn), LineStyle);
 
-            if (MarkerStyle.IsVisible && MarkerStyle.Size > 0)
+            Func<int, Color> colors = Coloring();
+            if (diameters != null || colors != null) DrawEach(rp, drawn, diameters, colors);
+            else if (MarkerStyle.IsVisible && MarkerStyle.Size > 0)
                 ScottPlot.Drawing.DrawMarkers(canvas, rp.Paint, ThinnedMarkers(drawn, rp.DataRect), MarkerStyle);
 
             if (selected.Count > 0)
@@ -237,19 +406,118 @@ namespace AtlasPlot.Plottables
                     foreach (int i in selected)
                     {
                         if (i < 0 || i >= drawn.Length) continue;
-                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectionMarkerSize / 2, halo);
-                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, SelectionMarkerSize / 2, ring);
+                        float r = Math.Max(SelectionMarkerSize, diameters == null ? 0 : diameters[i] + 5) / 2;
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, r, halo);
+                        canvas.DrawCircle(drawn[i].X, drawn[i].Y, r, ring);
                     }
 
             int highlighted = highlight == null ? -1 : highlight.Index;
-            if (highlighted >= 0 && highlighted < drawn.Length)
+            if (highlighted < 0 || highlighted >= drawn.Length) return;
+            float around = HighlightMarkerSize / 2;
+            if (diameters != null || colors != null)
+            {
+                // its size and its color say something: the marker again, over those that cover it, and a ring around it
+                DrawOne(rp, drawn, diameters, colors, highlighted);
+                around = Math.Max(around, (diameters == null ? MarkerStyle.Size : diameters[highlighted]) / 2 + 2);
+                using (var edge = Paint(Colors.Black, SKPaintStyle.Stroke, 4))
+                using (var ring = Paint(HighlightColor, SKPaintStyle.Stroke, 2.5f))
+                {
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, around, edge);
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, around, ring);
+                }
+            }
+            else
                 using (var fill = Paint(HighlightColor, SKPaintStyle.Fill, 0))
                 using (var edge = Paint(Colors.Black, SKPaintStyle.Stroke, 1))
                 {
-                    float r = HighlightMarkerSize / 2;
-                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, fill);
-                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, r, edge);
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, around, fill);
+                    canvas.DrawCircle(drawn[highlighted].X, drawn[highlighted].Y, around, edge);
                 }
+            if (ShowHighlightLabel && IsFinite(drawn[highlighted]))
+                MouseLabel.Draw(rp, HighlightLabelStyle, HighlightText(highlighted), drawn[highlighted], around + 5, around + 5);
+        }
+
+        // the diameter of each marker, or null when all have MarkerSize
+        private float[] Diameters()
+        {
+            if (pointSizes != null) return (float[])pointSizes.Clone();
+            if (sizeValues == null) return null;
+            double max = GetSizeValueMax();
+            return Array.ConvertAll(sizeValues, v => GetMarkerSize(v, max));
+        }
+
+        // the color of each marker, or null when all have MarkerColor
+        private Func<int, Color> Coloring()
+        {
+            Color[] own = pointColors;
+            if (own != null) return i => own[i];
+            ScottPlot.IColormap map = Colormap;
+            if (map == null) return null;
+            double[] values = colorValues ?? Ys;
+            ScottPlot.Range range = GetRange();
+            byte alpha = MarkerStyle.MarkerColor.A;
+            // 256 colors, found once
+            var table = new Color[256];
+            for (int k = 0; k < table.Length; k++) table[k] = map.GetColor(k / 255.0).WithAlpha(alpha);
+            double span = range.Max - range.Min;
+            return i =>
+            {
+                double v = values[i];
+                if (double.IsNaN(v)) return new Color(160, 160, 160, alpha);
+                double part = span > 0 ? (v - range.Min) / span : 0.5;
+                return table[(int)Math.Round(255 * Math.Max(0, Math.Min(1, part)))];
+            };
+        }
+
+        // the markers one by one: in their order when they have one size, the largest first when not, so that none hides a smaller one
+        private void DrawEach(ScottPlot.RenderPack rp, Pixel[] points, float[] diameters, Func<int, Color> colors)
+        {
+            PixelRect area = rp.DataRect;
+            float left = area.Left, right = area.Right, top = Math.Min(area.Top, area.Bottom), bottom = Math.Max(area.Top, area.Bottom);
+            var order = new List<int>(points.Length);
+            for (int i = 0; i < points.Length; i++)
+            {
+                float reach = (diameters == null ? MarkerStyle.Size : diameters[i]) / 2 + MarkerStyle.LineWidth + MarkerStyle.OutlineWidth;
+                Pixel p = points[i];
+                if (p.X >= left - reach && p.X <= right + reach && p.Y >= top - reach && p.Y <= bottom + reach) order.Add(i);
+            }
+            if (diameters != null)
+            {
+                int[] sorted = order.ToArray();
+                Array.Sort(sorted, (a, b) => { int c = diameters[b].CompareTo(diameters[a]); return c != 0 ? c : a.CompareTo(b); });
+                order = new List<int>(sorted);
+            }
+            else if (points.Length >= ThinningCount && MarkerStyle.MarkerColor.A == 255 && pointColors == null)
+            {
+                // of the points on the same pixel, the last covers the others
+                var taken = new HashSet<long>();
+                var kept = new List<int>();
+                for (int k = order.Count - 1; k >= 0; k--)
+                    if (taken.Add((long)Math.Floor(points[order[k]].X) << 32 | (uint)(int)Math.Floor(points[order[k]].Y))) kept.Add(order[k]);
+                kept.Reverse();
+                order = kept;
+            }
+            foreach (int i in order) DrawOne(rp, points, diameters, colors, i);
+        }
+
+        private void DrawOne(ScottPlot.RenderPack rp, Pixel[] points, float[] diameters, Func<int, Color> colors, int index)
+        {
+            float size = MarkerStyle.Size;
+            Color fill = MarkerStyle.FillColor, line = MarkerStyle.LineColor;
+            float diameter = diameters == null ? size : diameters[index];
+            if (!MarkerStyle.IsVisible || !(diameter > 0) || !IsFinite(points[index])) return;
+            try
+            {
+                MarkerStyle.Size = diameter;
+                if (colors != null) MarkerStyle.FillColor = MarkerStyle.LineColor = colors(index);
+                ScottPlot.Drawing.DrawMarker(rp.Canvas, rp.Paint, points[index], MarkerStyle);
+            }
+            finally
+            {
+                MarkerStyle.Size = size;
+                MarkerStyle.FillColor = fill;
+                MarkerStyle.LineColor = line;
+            }
         }
 
         /// <summary>
@@ -324,9 +592,18 @@ namespace AtlasPlot.Plottables
         {
             int best = -1;
             float bestDistance = tolerance;
+            float[] diameters = sizes;
+            if (diameters != null && diameters.Length != pixels.Length) diameters = null;
             for (int i = 0; i < pixels.Length; i++)
             {
                 float d = pixels[i].DistanceFrom(pixel);
+                if (diameters != null)
+                {
+                    // to the edge of the marker; of those the mouse is inside, the smallest, which is drawn over the others
+                    if (!(diameters[i] > 0)) continue;
+                    d = Math.Max(0, d - diameters[i] / 2);
+                    if (d == bestDistance && best >= 0 && diameters[i] > diameters[best]) continue;
+                }
                 if (d <= bestDistance) { bestDistance = d; best = i; }
             }
             if (best < 0) return null;
