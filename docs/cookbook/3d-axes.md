@@ -264,4 +264,4 @@ plot.Axes.Frameless();
 
 ---
 
-← [3D: Contours, volumes, vectors and bars](3d-fields.md) · [Cookbook index](README.md) · [3D: Camera and views](3d-camera.md) →
+← [3D: Contours, volumes, vectors and bars](3d-fields.md) · [Cookbook index](README.md) · [3D: Camera and lighting](3d-camera.md) →

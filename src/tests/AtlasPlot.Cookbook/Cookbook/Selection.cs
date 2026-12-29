@@ -5,10 +5,10 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(6, "selection", "Selection and highlight", "Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; each one draws its selection its own way. Scatter2D is such a plottable; ScottPlot's own plottables are not selectable.")]
+    [CookbookCategory(82, "selection", "Selection, dragging and hit tests", "Plottables that implement ISelectable, ISelectableRegion and IHighlightable can be selected with a click or a rectangle and highlight the point under the mouse; those that implement IDraggable can be moved with a left drag that starts on them. Each one draws its selection and decides what a drag moves. Scatter2D is such a plottable; ScottPlot's own plottables are not. A hit test says what is under the mouse: a HitTestResult with the plottable, the item, the distance and a Tag, the same in 2D and 3D, also in the interaction events (e.Hit, menu.Hit).", Section = "Interaction")]
     public static class Selection
     {
-        [Recipe("Select points with a rectangle", "Ctrl + left drag from left to right selects the points inside the rectangle. Scatter2D rings the selected points and raises SelectionChanged.", Svg = true)]
+        [Recipe("Select and deselect with a rectangle", "Ctrl + left drag from left to right selects the points inside the rectangle (blue), and from right to left deselects them (gray). Scatter2D rings the selected points and raises SelectionChanged. While the rectangle is dragged the points already look as they will be (ISelectionPreview), and SelectionChanged comes when the button is released: here many were selected, and a second drag, still held, is about to deselect some.", Svg = true)]
         public static void SelectRegion(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -17,25 +17,12 @@ namespace AtlasPlot.Cookbook.Pages
 
             var input = figure.Input;
             input.Process(new KeyDown(Key.Control));
-            input.Process(new LeftMouseDown(new Pixel(250, 150)));
-            input.Process(new MouseMove(new Pixel(420, 320)));
-            input.Process(new LeftMouseUp(new Pixel(420, 320)));
-        }
-
-        [Recipe("Deselect with a rectangle", "Ctrl + left drag from right to left deselects the points inside the rectangle (gray while dragging).")]
-        public static void DeselectRegion(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
-
-            var input = figure.Input;
-            input.Process(new KeyDown(Key.Control));
-            input.Process(new LeftMouseDown(new Pixel(150, 100)));   // select a large region...
+            input.Process(new LeftMouseDown(new Pixel(150, 100)));
             input.Process(new MouseMove(new Pixel(500, 380)));
-            input.Process(new LeftMouseUp(new Pixel(500, 380)));
-            input.Process(new LeftMouseDown(new Pixel(380, 300)));   // ...then deselect a part of it
-            input.Process(new MouseMove(new Pixel(260, 180)));
-            input.Process(new LeftMouseUp(new Pixel(260, 180)));
+            input.Process(new LeftMouseUp(new Pixel(500, 380)));     // selected
+
+            input.Process(new LeftMouseDown(new Pixel(380, 300)));
+            input.Process(new MouseMove(new Pixel(260, 180)));       // from right to left, still held: a preview
         }
 
         [Recipe("Click to select a point", "A left click selects the point under the mouse; Ctrl + click adds another (or removes one already selected). A click on nothing clears the selection.")]
@@ -81,29 +68,18 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new LeftMouseUp(new Pixel(450, 360)));
         }
 
-        [Recipe("Select points in 3D with a rectangle", "The same Ctrl + drag selects the points of a 3D scatter whose projection falls inside the rectangle, once its IsSelectionEnabled is true.")]
+        [Recipe("Select and highlight in 3D", "The points of a 3D scatter are selected as in 2D, with a click or with Ctrl + drag (those whose projection falls inside the rectangle), and the one under the mouse is highlighted, once IsSelectionEnabled and IsHighlightEnabled are set: 3D plottables do neither by default, so surfaces shown for their shape do not light up. Axes3D.GetPixel gives the figure pixel of a data point.")]
         public static void SelectRegion3D(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
-            var cloud = axes.Plot.Add.ScatterPoints(SampleData.RandomNormal(1, 400), SampleData.RandomNormal(2, 400), SampleData.RandomNormal(3, 400));
-            cloud.IsSelectionEnabled = true;   // 3D plottables select only when asked to
+            double[] xs = SampleData.RandomNormal(1, 400), ys = SampleData.RandomNormal(2, 400), zs = SampleData.RandomNormal(3, 400);
+            var cloud = axes.Plot.Add.ScatterPoints(xs, ys, zs);
+            cloud.IsSelectionEnabled = true;
+            cloud.IsHighlightEnabled = true;
 
             var input = figure.Input;
-            input.Process(new KeyDown(Key.Control));
-            input.Process(new LeftMouseDown(new Pixel(260, 170)));
-            input.Process(new MouseMove(new Pixel(390, 300)));
-            input.Process(new LeftMouseUp(new Pixel(390, 300)));
-        }
-
-        [Recipe("Highlight in 3D", "The point of a 3D scatter under the mouse is highlighted the same way as in 2D once IsHighlightEnabled is set (3D plottables do not highlight by default). Axes3D.GetPixel gives the figure pixel of a data point.")]
-        public static void Hover3D(Figure figure)
-        {
-            Axes3D axes = figure.AddAxes3D();
-            double[] xs = SampleData.RandomNormal(1, 60), ys = SampleData.RandomNormal(2, 60), zs = SampleData.RandomNormal(3, 60);
-            axes.Plot.Add.ScatterPoints(xs, ys, zs).IsHighlightEnabled = true;
-
-            var input = figure.Input;
-            input.Process(new MouseMove(axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7]))));
+            Simulate.Drag(input, new Pixel(260, 170), new Pixel(390, 300), Key.Control);
+            Simulate.Move(input, axes.GetPixel(new Coordinates3D(xs[7], ys[7], zs[7])));
         }
 
         [Recipe("Delete the selected points", "The Delete key performs the Delete intent, whose default action does nothing: the application says what it deletes. Here ActionStarting removes the selected points.")]
@@ -120,20 +96,6 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Drag(input, new Pixel(250, 150), new Pixel(420, 320), Key.Control);   // select
             Simulate.Key(input, Key.Delete, new Pixel(320, 240));                          // delete
-        }
-
-        [Recipe("A preview while dragging", "While the selection rectangle is dragged, the points it would select already look selected (and, dragged from right to left, the points it would deselect already look deselected): Scatter2D and the 3D scatter show the preview (ISelectionPreview), and nothing is selected until the button is released. Here the button is still down.")]
-        public static void SelectionPreview(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            Scatter2D points = axes.Plot.Add.Scatter2D(SampleData.RandomNormal(1, 300), SampleData.RandomNormal(2, 300));
-            axes.Plot.Title("dragging: " + points.SelectedIndices.Count + " selected so far");
-
-            var input = figure.Input;
-            input.Process(new KeyDown(Key.Control));
-            input.Process(new LeftMouseDown(new Pixel(250, 150)));
-            input.Process(new MouseMove(new Pixel(330, 230)));
-            input.Process(new MouseMove(new Pixel(430, 330)));   // still held: the preview shows
         }
     }
 }

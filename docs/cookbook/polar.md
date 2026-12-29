@@ -98,4 +98,4 @@ figure.Content = root;
 
 ---
 
-← [Layout](layout.md) · [Cookbook index](README.md) · [Mouse and keyboard](interaction.md) →
+← [2D axes](2d-axes.md) · [Cookbook index](README.md) · [3D: Surfaces z = f(x, y)](3d-surfaces.md) →

@@ -100,6 +100,7 @@
     <Compile Include="Cookbook\InputControls.cs" />
     <Compile Include="Cookbook\Interaction.cs" />
     <Compile Include="Cookbook\Layout.cs" />
+    <Compile Include="Cookbook\Pages.cs" />
     <Compile Include="Cookbook\PlotControls.cs" />
     <Compile Include="Cookbook\Plots2D.cs" />
     <Compile Include="Cookbook\Polar.cs" />

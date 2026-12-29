@@ -8,7 +8,7 @@ using MarkerShape = ScottPlot.MarkerShape;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(15, "3d-trisurface", "3D: Triangle meshes", "TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles.")]
+    [CookbookCategory(32, "3d-trisurface", "3D: Triangle meshes and loose points", "TriSurface3D: scattered points triangulated by Delaunay, or explicit triangles. AutoPlot3D takes plain (x, y, z) points and decides how to draw them: a grid surface, a Delaunay surface or a line. Kind says which, Reason says why.", Section = "3D plots")]
     public static class TriSurfaces
     {
         [Recipe("Scattered measurements + Delaunay", "Without triangles, the (x, y) points are triangulated by Delaunay; markers show the samples.")]
@@ -59,7 +59,7 @@ namespace AtlasPlot.Cookbook.Pages
         }
     }
 
-    [CookbookCategory(16, "3d-scatter", "3D: Points and lines", "Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.")]
+    [CookbookCategory(33, "3d-scatter", "3D: Points and lines", "Scatter3D: screen-pixel markers (ScottPlot shapes), lines, and colormap colors.", Section = "3D plots")]
     public static class Scatter
     {
         [Recipe("Marker shapes", "Every MarkerShape; the size is always in pixels, whatever the zoom.", Svg = true)]

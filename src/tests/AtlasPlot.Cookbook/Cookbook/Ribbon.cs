@@ -10,7 +10,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(33, "ribbon", "Ribbon", "Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.")]
+    [CookbookCategory(70, "ribbon", "Ribbon", "Office's ribbon drawn in the figure: tabs of groups of buttons, galleries and controls, docked along the top so the axes take the rest. Commands (FigureCommand) describe once what a button, a menu item, a quick access button and a shortcut do. The ribbon shrinks its groups when the figure is narrow, minimizes to its tabs, and shows key tips with Alt.", Section = "Ribbon")]
     public static class RibbonPage
     {
         // small line icons in the style of the cookbook's SVG assets, drawn with the item's text color
@@ -122,7 +122,7 @@ namespace AtlasPlot.Cookbook.Pages
             ContextMenu.Show(figure, new[] { new MenuItem(grid), new MenuItem(fit), new MenuItem(clear) }, new Pixel(330, 220));
         }
 
-        [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does.")]
+        [Recipe("A narrow ribbon", "When there is not room for every group, the ribbon shrinks them one step at a time, all groups before any takes the next step: large buttons become medium, then medium ones lose their text, then a group folds into one button that opens it below. ReductionPriority decides which groups shrink first (higher first, then from the right). Here a ribbon 230 pixels wide: Style shrinks first and folds; OpenGroup opens it as a click on it does. When even folded the groups do not fit, those on the right go behind a » button that lists them (OpenOverflow opens it from code).")]
         public static void NarrowRibbon(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -152,38 +152,6 @@ namespace AtlasPlot.Cookbook.Pages
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
             ribbon.OpenGroup(style);
-        }
-
-        [Recipe("Groups with no room", "When even folded the groups do not fit, those on the right go behind a » button at the end of the groups; it lists them (also its tooltip), and a choice opens the group below the ribbon. OpenOverflow opens that list as a click on the button does. Here a ribbon 150 pixels wide: only View fits.")]
-        public static void GroupsWithNoRoom(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            double[] ys = SampleData.Sin(40, amplitude: 3);
-            var line = axes.Plot.Add.Signal(ys);
-            line.LegendText = "Signal";
-            axes.Plot.HideLegend();   // until it is asked for
-            var ribbon = new Ribbon();
-            figure.Add(ribbon, AnchorPlacement.TopLeft(150, ribbon.DesiredSize.Height, 10));
-
-            RibbonTab home = ribbon.AddTab("Home");
-            RibbonGroup view = home.AddGroup("View");
-            view.AddLarge(new FigureCommand("Fit", () => axes.Plot.Axes.AutoScale(), FitIcon));
-            view.AddMedium(new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon));
-            view.AddMedium(new FigureCommand("Zoom out", () => axes.Plot.Axes.ZoomOut(1.25, 1.25), ZoomOutIcon));
-            view.AddMedium(FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon));
-            RibbonGroup plots = home.AddGroup("Plots", LineIcon);
-            plots.AddLarge(new FigureCommand("Line", () => line.IsVisible = !line.IsVisible, LineIcon));
-            plots.AddLarge(new FigureCommand("Bars", () => axes.Plot.Add.Bars(ys), BarsIcon));
-            plots.AddLarge(new FigureCommand("Image", () => SampleData.Save(figure), ImageIcon));
-            RibbonGroup style = home.AddGroup("Style", PaletteIcon);
-            style.ReductionPriority = 1;
-            style.AddLarge(new FigureCommand("Red", () => line.Color = ScottPlot.Colors.Red, PaletteIcon));
-            style.AddLarge(FigureCommand.Toggle("Legend", false, on => { if (on) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); }, LegendIcon));
-            style.AddMedium(new FigureCommand("Light theme", () => figure.Theme = Theme.Light()));
-            style.AddMedium(new FigureCommand("Dark theme", () => figure.Theme = Theme.Dark()));
-
-            Simulate.Move(figure.Input, new Pixel(1, 1));
-            ribbon.OpenOverflow();
         }
 
         [Recipe("Galleries", "A RibbonGallery shows its first items in the ribbon and opens all of them in a grid from the arrow at its right; the selected one is outlined, the row in the ribbon is the one that holds it, and SelectionChanged tells when it changes; a click anywhere outside the grid closes it. Items show an IconSource or anything drawn by code (here colormaps), and a ToolTip describes one under its name. An item with an OnClick (or a Click handler) is a button: it runs its action and is not selected, as Reverse here. OpenGallery opens the grid from code. When the ribbon is narrow, the row shows fewer items, then the gallery becomes a button that opens the grid.")]
@@ -494,21 +462,6 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(ribbon.LastRect.Left + 32, ribbon.LastRect.Top + 110));   // over the Insert tab
         }
 
-        [Recipe("A minimized ribbon on the right", "A minimized ribbon on a side is only its rail; a click on a tab opens the tab's panel over the figure, toward it, until something is chosen or the mouse clicks elsewhere. The arrow at the bottom of the rail (or a double click on a tab) restores it.")]
-        public static void MinimizedSideRibbon(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D();
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            RibbonGallery gallery;
-            Ribbon ribbon = SampleRibbon(axes, out gallery);
-            ribbon.IsMinimized = true;
-            ribbon.Style = RibbonStyle.Office();
-            figure.Add(ribbon, DockPlacement.Right);
-
-            Simulate.Move(figure.Input, new Pixel(1, 1));
-            Simulate.Click(figure.Input, new Pixel(ribbon.LastRect.Right - 32, ribbon.LastRect.Top + 70));   // the Home tab
-        }
-
         [Recipe("A ribbon and a menu bar in a window", "Any panel (a FloatingWindow, a Dialog, a ScrollViewer, a GroupBox) docks children along its edges: Add(child, Dock.Top) gives a ribbon or a menu bar a strip between the title and the footer, and the other children stack in what is left. Docked strips come in the order they were added. A menu bar's menus open over the whole figure; a ribbon's popups stay inside the window.")]
         public static void RibbonInWindow(Figure figure)
         {
@@ -572,7 +525,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(1, 1));
         }
 
-        [Recipe("A minimized ribbon", "IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened.")]
+        [Recipe("A minimized ribbon", "IsMinimized (a double click on a tab, or the arrow at the right) leaves only the tabs, and the axes take the room. A click on a tab opens its groups over the figure until something is chosen or the mouse clicks elsewhere. Here the Home tab of a minimized ribbon, opened. On a side of the figure (DockPlacement.Left or Right) a minimized ribbon is only its rail of icons, and a tab opens beside it.")]
         public static void MinimizedRibbon(Figure figure)
         {
             var ribbon = new Ribbon { IsMinimized = true, Style = RibbonStyle.Office() };

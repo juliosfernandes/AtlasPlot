@@ -9,7 +9,7 @@ using PixelRect = ScottPlot.PixelRect;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(11, "containers", "Containers", "Elements that hold other elements: their children are placed by them, clipped to them, and hidden with them. Scroll panels, group boxes and expanders, floating windows, dialogs, and toasts.")]
+    [CookbookCategory(52, "containers", "Containers", "Elements that hold other elements: their children are placed by them, clipped to them, and hidden with them. Scroll panels, group boxes and expanders, floating windows, dialogs, and toasts.", Section = "Layout and containers")]
     public static class Containers
     {
         [Recipe("A scroll panel", "ScrollViewer stacks controls, each as wide as the panel and as high as it wants (or as given), and scrolls them when they do not fit: the wheel, a drag on the panel (a finger) or its scroll bar. Here a side panel anchored to the right, scrolled down a little.")]

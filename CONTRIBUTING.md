@@ -74,8 +74,10 @@ next to it.
 ### Adding a recipe
 
 1. Add a `public static void Name(Figure figure)` method with `[Recipe("Title", "Description")]` to a class marked
-   `[CookbookCategory(order, "slug", "Title", "Description")]` in `src/tests/AtlasPlot.Cookbook/Cookbook`. A new
-   class is a new cookbook page.
+   `[CookbookCategory(order, "slug", "Title", "Description", Section = "...")]` in `src/tests/AtlasPlot.Cookbook/Cookbook`.
+   A new class is a new cookbook page, or joins one with `[CookbookPart(order, "slug", "page")]`; one recipe goes on another
+   page with `[Recipe("...", "...", Page = "page")]`. Look first for a recipe that a line more would make show it: a
+   recipe that only changes a value of another, or shows a step of it, belongs in that one.
 2. Run `python tools/gen_csproj.py` if you added a file.
 3. Run `python tools/make_docs.py` and commit the pages it writes: the CI fails when they are not what the sources say. The figures are
    not committed. The CI draws them on every push to main and puts them in the branch `docs-images`, one commit it replaces, where

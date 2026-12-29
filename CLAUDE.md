@@ -17,7 +17,8 @@
 - ScottPlot is used only as the prebuilt binaries in `libs/ScottPlot` (net461, SkiaSharp 2.88.9). Never add its
   sources; rebuild with the `scottplot` workflow.
 - **Every new feature comes with a cookbook recipe** showing how to use it (`src/tests/AtlasPlot.Cookbook/Cookbook`,
-  rules in CONTRIBUTING.md). A feature is not done until its recipe exists and renders.
+  rules in CONTRIBUTING.md). A feature is not done until its recipe exists and renders. Extend a
+  recipe that is close to it rather than add a similar one.
 - A control or panel that Avalonia has too is named as there: type, properties, methods and events; what changes when moving
   is in the table of docs/controls.md.
 - Algorithms (triangulation, ticks, coordinates, hit tests) have unit tests in `src/tests/AtlasPlot.Tests` (xunit, .NET 8).

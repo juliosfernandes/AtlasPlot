@@ -230,4 +230,4 @@ plot.Legend.IsVisible = true;
 
 ---
 
-← [3D: Points: grid, Delaunay or line](3d-auto.md) · [Cookbook index](README.md) · [3D: Axes, ticks and grids](3d-axes.md) →
+← [3D: Points and lines](3d-scatter.md) · [Cookbook index](README.md) · [3D: Axes, ticks and grids](3d-axes.md) →

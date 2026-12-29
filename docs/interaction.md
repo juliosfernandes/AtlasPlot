@@ -61,7 +61,7 @@ pan and brush modes: `FigureIntent.Pan`, `ZoomToRectangle`, `SelectRegion` or an
 the pointer is still dragged first). Null, the default, leaves it to the bindings, and a finger moves the view. On a
 phone, where a finger cannot hold Ctrl or another button, a mode is how it zooms to a rectangle or selects; two fingers
 still pinch and pan. `AxesToolbar.AddTo(axes)` puts buttons for the modes in the corner of an axes
-([Zoom, pan and select buttons, for a phone](cookbook/interaction.md)).
+([Zoom, pan and select buttons, for a phone](cookbook/plot-controls.md#interaction-phone-toolbar)).
 
 ## Pointer events, routed events and drag and drop
 
@@ -109,7 +109,7 @@ press does not start a gesture. `IHoverable` is told when the mouse comes over i
 the hit test of their axes, so a 3D object behind another does not get the pointer; elements by their rectangle.
 
 - Every 3D plottable has the events `Pressed`, `Released`, `Clicked`, `PointerEntered` and `PointerExited`: listening
-  to them makes it clickable or hoverable ([Clickable 3D objects](cookbook/controls.md)).
+  to them makes it clickable or hoverable ([Clickable 3D objects](cookbook/plot-controls.md#controls-clickable3-d)).
 - `Button2D` is a button on a 2D plot, tied to a point of the data; `Button` is a button placed in the figure.
 - Both are drawn with a `ControlStyle`: corner radius, padding, font, colors for each state (normal, under the mouse,
   pressed, disabled), border and shadow. The presets `Light`, `Dark`, `Accent(color)` and `Outline(color)` are
@@ -237,7 +237,7 @@ What a drag does depends on its intent's `DragKind`:
 The rectangle of each rectangle intent has its look in `input.RectangleStyles`, set with `input.SetRectangleStyle(intent, style)`. `WheelZoomFactor`,
 `RotationDegreesPerPixel`, `DragThreshold` and `DoubleClickMilliseconds` tune the gestures.
 
-Recipes: [Mouse and keyboard](cookbook/interaction.md), [3D: Mouse and keyboard](cookbook/3d-interaction.md).
+Recipes: [Mouse and keyboard](cookbook/interaction.md), also for 3D axes.
 
 ## Changing what an action does
 
@@ -258,10 +258,10 @@ Every action goes through these steps, and each can be changed:
 - **Intercept an intent**: `ActionStarting` sees every action before it runs. Act on any object, ScottPlot's
   plottables included, and set `Cancel` to skip the default; a cancelled click is used up.
 - **Wrap a default action**: keep the old action from `input.DefaultActions[intent]` and set one that handles its
-  own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/dragging.md)).
+  own case and passes the rest on (recipe: [Drag a ScottPlot object](cookbook/selection.md#dragging-drag-scott-plot-line)).
 - **Add a gesture the table cannot express**: implement `IFigureResponse` and add it to `input.Responses`; for a 3D
   axes, derive from `Axes3DResponse`, which works in the axes' viewport pixels (recipes:
-  [3D: Mouse and keyboard](cookbook/3d-interaction.md)).
+  [Your own response](cookbook/interaction.md#3d-interaction-click-to-mark)).
 
 ## Shapes of your own
 

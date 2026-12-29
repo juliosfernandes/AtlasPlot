@@ -1,16 +1,14 @@
 [Home](../README.md) · [Getting started](../getting-started.md) · **[Cookbook](README.md)** · [Figures](../figures.md) · [Axes](../axes.md) · [Layout](../layout.md) · [Plottables](../plottables.md) · [Interaction](../interaction.md) · [Controls](../controls.md) · [Designer](../designer.md) · [Designer code](../writing-designer-code.md) · [Colors & themes](../colors-and-themes.md) · [Rendering & export](../rendering.md) · [Architecture](../architecture.md)
 
-# 3D: Custom plottables
+# 3D: Custom plottables and games
 
-How to create a new plottable by deriving from Plottable3DBase. The full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs.
+How to create a new plottable by deriving from Plottable3DBase (the full Quiver3D source is in src/tests/AtlasPlot.Cookbook/Examples3D/Quiver3D.cs), and a small game made of plottables: a response for the mouse and touch, and a frame update for what moves between frames.
 
 Recipes on this page:
 
 - [Quiver3D: magnetic field of a wire](#3d-custom-wire-field)
-- [Field of a wire: arrows in pixels](#3d-custom-field-pixels)
-- [Field of a wire: arrows in model units](#3d-custom-field-data)
 - [5D bubbles: x, y, z, color and size](#3d-custom-bubbles)
-- [Field of a wire: pixels proportional to |B|](#3d-custom-field-pixels-by-magnitude)
+- [Golf on a surface](#3d-games-golf)
 
 Every recipe starts from `var figure = new Figure();` and runs the code below. The figures on this page are rendered from exactly this code.
 
@@ -18,7 +16,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## Quiver3D: magnetic field of a wire
 
-A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable.
+A user plottable (arrows colored by |B|) with hit testing, hover and a colorbar, added with plot.Add.Plottable. Its arrows are as long as the vectors, in data units; SizeMode = ArrowSizeMode.Pixels gives them a length on screen instead, the same at any zoom.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-wire-field.png" alt="Quiver3D: magnetic field of a wire">
 
@@ -54,40 +52,6 @@ plot.Legend.IsVisible = true;
 plot.Legend.Alignment = Alignment.UpperLeft;
 plot.Camera.Azimuth = -35;
 plot.Camera.Elevation = 40;
-```
-
-<a id="3d-custom-field-pixels"></a>
-
-## Field of a wire: arrows in pixels
-
-Quiver3D with SizeMode = Pixels: every arrow is 18 px on screen at any zoom; color shows |B| = I/(2πr). No arrows inside the minimum radius.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels.png" alt="Field of a wire: arrows in pixels">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixels`</sub>
-
-```cs
-Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-quiver.SizeMode = ArrowSizeMode.Pixels;
-quiver.ArrowLengthPx = 18;
-```
-
-<a id="3d-custom-field-data"></a>
-
-## Field of a wire: arrows in model units
-
-Quiver3D with SizeMode = Data: length = |B| × Scale in plot units (grows with zoom, falls off as 1/r); the minimum radius caps the longest arrow.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-data.png" alt="Field of a wire: arrows in model units">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-data.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldData`</sub>
-
-```cs
-Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-quiver.SizeMode = ArrowSizeMode.Data;
-quiver.Scale = 0.6;   // the longest arrow (at the minimum radius) is |B|max × 0.6 ≈ 0.32 units
 ```
 
 <a id="3d-custom-bubbles"></a>
@@ -129,24 +93,27 @@ plot.Camera.Azimuth = -40;
 plot.Camera.Elevation = 25;
 ```
 
-<a id="3d-custom-field-pixels-by-magnitude"></a>
+<a id="3d-games-golf"></a>
 
-## Field of a wire: pixels proportional to |B|
+## Golf on a surface
 
-Quiver3D with SizeMode = Pixels and PixelLengthByMagnitude: the strongest arrow is 28 px and the others |B|/|B|max of that, at any zoom.
+Press on the ball, pull back and let go: the ball rolls on the peaks surface, pulled by its slopes and slowed by friction, until it drops in the hole. Three holes. SurfaceGolf (in the cookbook's examples) is both the response that aims and the frame update that moves the ball. Left or one-finger drags elsewhere turn the view.
 
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels-by-magnitude.png" alt="Field of a wire: pixels proportional to |B|">
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-games-golf.png" alt="Golf on a surface">
 
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-custom-field-pixels-by-magnitude.png) · source: [`TextLegendCustomGeometry.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/TextLegendCustomGeometry.cs) → `CustomPlottables.FieldPixelsByMagnitude`</sub>
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/3d-games-golf.png) · source: [`Games.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook3D/Games.cs) → `Games.Golf`</sub>
 
 ```cs
-Plot plot = figure.AddAxes3D().Plot;
-Quiver3D quiver = WireField(plot, current: 1.0, minRadius: 0.3);
-quiver.SizeMode = ArrowSizeMode.Pixels;
-quiver.ArrowLengthPx = 28;
-quiver.PixelLengthByMagnitude = true;
+Axes3D axes = figure.AddAxes3D();
+var golf = new SurfaceGolf(axes, SampleData.Peaks);   // the course, the ball, the hole and the rules
+
+var input = figure.Input;
+input.Bindings.Unbind(Gesture.Drag(MouseButton.Left));                  // the left button aims at the ball...
+input.Bindings.BindFirst(Gesture.Drag(MouseButton.Left), FigureIntent.Rotate);   // ...and turns the view elsewhere
+input.Responses.Insert(0, golf);
+figure.FrameUpdates.Add(golf);                         // the ball rolls between frames
 ```
 
 ---
 
-← [3D: Colormaps and palettes](3d-colors.md) · [Cookbook index](README.md) · [3D: Mouse and keyboard](3d-interaction.md) →
+← [3D: Moving and rotating](3d-transform.md) · [Cookbook index](README.md) · [Layout](layout.md) →

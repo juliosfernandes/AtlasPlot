@@ -15,7 +15,7 @@ using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(10, "controls", "Controls and clickable plottables", "Buttons, and plottables that react to the pointer themselves: IClickable (pressed, released, clicked) and IHoverable (the mouse comes and goes). A ControlStyle gives them a modern look: rounded corners, colors for each state, a border and a soft shadow.")]
+    [CookbookCategory(60, "controls", "Buttons and inputs", "Buttons, switches, check boxes, sliders, numbers, lists of choices, text, dates and colors: the controls that set a value or run a command. A style gives each its look, with colors for each state.", Section = "Controls")]
     public static partial class Controls
     {
         [Recipe("Button styles", "Four presets of ControlStyle (Light, Dark, Accent, Outline), any of them changed further: here a green pill and a disabled button. Each button lights up under the mouse and sinks a little while pressed; in the image the mouse is over the second one and the third is held down.")]
@@ -41,7 +41,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new LeftMouseDown(new Pixel(518, 50)));        // "Accent" held down
         }
 
-        [Recipe("A button on the data", "A Button2D is a plottable: tied to a point of the data, it moves with pan and zoom and keeps its size on screen. Its Alignment says which part of it sits on the point (here LowerCenter, above the peak) and Clicked tells when it is clicked; the mouse is over it in the image.")]
+        [Recipe("A button on the data", "A Button2D is a plottable: tied to a point of the data, it moves with pan and zoom and keeps its size on screen. Its Alignment says which part of it sits on the point (here LowerCenter, above the peak) and Clicked tells when it is clicked; the mouse is over it in the image.", Page = "plot-controls")]
         public static void ButtonOnData(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -71,7 +71,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, onButton);
         }
 
-        [Recipe("Clickable 3D objects", "Any 3D plottable becomes clickable by listening to its events: PointerEntered and PointerExited when the mouse comes and goes (here the sphere turns lighter), Clicked when it is pressed and released over it (here it turns orange and the title says which). Where another object covers it, the one in front gets the pointer.")]
+        [Recipe("Clickable 3D objects", "Any 3D plottable becomes clickable by listening to its events: PointerEntered and PointerExited when the mouse comes and goes (here the sphere turns lighter), Clicked when it is pressed and released over it (here it turns orange and the title says which). Where another object covers it, the one in front gets the pointer.", Page = "plot-controls")]
         public static void Clickable3D(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -102,7 +102,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, axes.GetPixel(new Coordinates3D(6, 0, 0)));     // the mouse over the third
         }
 
-        [Recipe("A 3D push button and switch", "Game controls are 3D plottables listening to the pointer. The red button is a cylinder that sinks while pressed (Pressed and Released move its Transform, so nothing is rebuilt) and counts the clicks; the switch is a track and a knob, and a click on either flips it. In the image the switch is on and the button is held down.")]
+        [Recipe("A 3D push button and switch", "Game controls are 3D plottables listening to the pointer. The red button is a cylinder that sinks while pressed (Pressed and Released move its Transform, so nothing is rebuilt) and counts the clicks; the switch is a track and a knob, and a click on either flips it. In the image the switch is on and the button is held down.", Page = "plot-controls")]
         public static void PushButtonAndSwitch(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
@@ -246,7 +246,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseMove(new Pixel(frequency.LastRect.Left + 0.62f * frequency.LastRect.Width, y0)));   // still held: dragging
         }
 
-        [Recipe("A drawn context menu", "The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (MenuItem.Check), shortcuts, separators and submenus (MenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.")]
+        [Recipe("A drawn context menu", "The context menu is drawn in the figure (DrawsContextMenus, on by default), so it looks the same in every control and its ContextMenuStyle is yours: here the Accent preset. Items can have check marks (MenuItem.Check), shortcuts, separators and submenus (MenuItem.Submenu). The arrow keys move through it, Enter chooses, Escape or a click outside closes it.", Page = "menus")]
         public static void DrawnContextMenu(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -273,7 +273,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(popup.ItemRect("Red")));
         }
 
-        [Recipe("A menu of a control", "ContextMenu on any control (or panel, or axes) opens on a right click, with the menu key, or with Shift+F10 beside the control that has the keyboard. Its items read the DataContext of the control that opened it: here one menu is given to three buttons, each with a series as its data, and its items bind their Header and Command to it (Bind). A control with no menu passes the click to the panel around it that has one; an axes with a ContextMenu shows it instead of its own. The second button was right clicked.")]
+        [Recipe("A menu of a control", "ContextMenu on any control (or panel, or axes) opens on a right click, with the menu key, or with Shift+F10 beside the control that has the keyboard. Its items read the DataContext of the control that opened it: here one menu is given to three buttons, each with a series as its data, and its items bind their Header and Command to it (Bind). A control with no menu passes the click to the panel around it that has one; an axes with a ContextMenu shows it instead of its own. The second button was right clicked.", Page = "menus")]
         public static void ControlMenu(Figure figure)
         {
             var axes = figure.AddAxes2D();
@@ -313,7 +313,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.RightClick(figure.Input, Center(side.Children[1].LastRect));
         }
 
-        [Recipe("A toolbar for any window", "A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.")]
+        [Recipe("A toolbar for any window", "A StackPanel lays out a combo box, a date picker, a color picker and a button in a row, each as large as it wants. Here it is docked at the top of a figure; in a Windows Forms window, form.Controls.Add(new ControlHost(toolbar)) puts the same panel among the other controls of a form, where the lists, the calendar and the colors open past its edges.", Page = "menus")]
         public static void ToolbarForAnyWindow(Figure figure)
         {
             var axes = new Axes2D();
@@ -353,7 +353,7 @@ namespace AtlasPlot.Cookbook.Pages
             width.IsDropDownOpen = true;
         }
 
-        [Recipe("A canvas", "Canvas puts each child at distances from its edges, as in Avalonia: Canvas.SetLeft and SetTop from the top left, SetRight and SetBottom from the other edges. A child held by its right edge stays there when the figure grows; one held by both edges of a direction and with no size of its own stretches between them (in Avalonia the left and top win). Here a title at the top left, a button at the top right, a note at the bottom right and a slider stretched along the bottom.")]
+        [Recipe("A canvas", "Canvas puts each child at distances from its edges, as in Avalonia: Canvas.SetLeft and SetTop from the top left, SetRight and SetBottom from the other edges. A child held by its right edge stays there when the figure grows; one held by both edges of a direction and with no size of its own stretches between them (in Avalonia the left and top win). Here a title at the top left, a button at the top right, a note at the bottom right and a slider stretched along the bottom.", Page = "panels")]
         public static void CanvasRecipe(Figure figure)
         {
             var canvas = new Canvas { Background = new Color(248, 250, 252) };
@@ -379,7 +379,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Content = canvas;
         }
 
-        [Recipe("A menu bar and a dropdown", "Menu draws a bar of menus (File, Line, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.")]
+        [Recipe("A menu bar and a dropdown", "Menu draws a bar of menus (File, Line, View...) whose items are MenuItem.Submenu; with a menu open, moving along the bar switches menus. DropDownButton is a button that drops a menu down. Both use a MenuStyle. Docked along the top (DockPlacement.Top) the bar takes its height from the figure: the axes, the anchored controls and the floating windows stay below it. Here the View menu is open and the mouse is on Grid.", Page = "menus")]
         public static void MenuBarAndDropdown(Figure figure)
         {
             var axes = new Axes2D();
@@ -418,7 +418,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(view.ItemRect("Grid")));
         }
 
-        [Recipe("Menu bars on any side", "A Menu follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, Dock.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.")]
+        [Recipe("Menu bars on any side", "A Menu follows the side it is docked on: along the bottom its menus open above it; on the left or right side its titles stand one below the other, as wide as the longest, and their menus open toward the figure (submenus too). DesiredSize gives the strip its size. In a panel, Add(bar, Dock.Left) docks it the same way. Here bars on the left and at the bottom; the left one's View menu is open.", Page = "menus")]
         public static void MenuBarsOnSides(Figure figure)
         {
             var axes = new Axes2D();
@@ -447,7 +447,7 @@ namespace AtlasPlot.Cookbook.Pages
             side.OpenMenu(1);
         }
 
-        [Recipe("A settings panel on hover", "HoverPanel is a button (a gear here; also Tune, Menu, Dots, Info, Palette, or a picture of your own) that opens a panel of controls when the mouse comes over it. The panel stays open while the mouse is over the button or the panel, and closes shortly after it leaves; on a touch screen a tap opens it and a tap outside closes it. Add any controls: they are stacked one per row.")]
+        [Recipe("A settings panel on hover", "HoverPanel is a button (a gear here; also Tune, Menu, Dots, Info, Palette, or a picture of your own) that opens a panel of controls when the mouse comes over it. The panel stays open while the mouse is over the button or the panel, and closes shortly after it leaves; on a touch screen a tap opens it and a tap outside closes it. Add any controls: they are stacked one per row.", Page = "menus")]
         public static void SettingsPanel(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -478,7 +478,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(width.LastRect));                            // into the panel: it stays open
         }
 
-        [Recipe("Panel styles", "PanelStyle presets: Dark (here with dark controls, behind a Tune icon, opening up from the bottom) and Glass, translucent so the plot shows through (behind a Palette icon); any color may have alpha. Side says where the panel opens (Auto: toward the middle of the figure). Both are opened from code with Open.")]
+        [Recipe("Panel styles", "PanelStyle presets: Dark (here with dark controls, behind a Tune icon, opening up from the bottom) and Glass, translucent so the plot shows through (behind a Palette icon); any color may have alpha. Side says where the panel opens (Auto: toward the middle of the figure). Both are opened from code with Open.", Page = "menus")]
         public static void PanelStyles(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -512,7 +512,7 @@ namespace AtlasPlot.Cookbook.Pages
             glass.Open();
         }
 
-        [Recipe("Frosted glass", "BackdropBlur in a PanelStyle or a MenuStyle blurs what lies below the panel or the menu, under a translucent fill: frosted glass. The presets Frosted and FrostedDark set both. The plot below is drawn again, blurred, only where the glass is; vector output (SVG, PDF) leaves the blur out. Here a dark frosted panel and a light frosted menu over a heatmap.")]
+        [Recipe("Frosted glass", "BackdropBlur in a PanelStyle or a MenuStyle blurs what lies below the panel or the menu, under a translucent fill: frosted glass. The presets Frosted and FrostedDark set both. The plot below is drawn again, blurred, only where the glass is; vector output (SVG, PDF) leaves the blur out. Here a dark frosted panel and a light frosted menu over a heatmap.", Page = "menus")]
         public static void FrostedGlass(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -545,36 +545,7 @@ namespace AtlasPlot.Cookbook.Pages
             }, new Pixel(70, 160), MenuStyle.Frosted());
         }
 
-        [Recipe("An interactive legend", "A ListBox of the series: each item has a check box (IsChecked) and a color swatch (Swatch), and its Tag is the plottable. ItemChecked shows and hides the series; ItemHovered makes the series under the mouse thicker. The second series was just unchecked and the mouse is over the fourth.")]
-        public static void InteractiveLegend(Figure figure)
-        {
-            Axes2D axes = figure.AddAxes2D(new FigureRect(0, 0, 0.74, 1));
-            var legend = new ListBox { SelectionMode = SelectionMode.None };
-            for (int k = 0; k < 5; k++)
-            {
-                var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 1 + 0.5 * k, phase: k * 0.6));
-                signal.LineWidth = 1.5f;
-                ViewItem item = legend.Add("Series " + (k + 1));
-                item.IsChecked = true;
-                item.Swatch = signal.Color;
-                item.Tag = signal;
-            }
-            legend.ItemChecked += (sender, e) => ((ScottPlot.IPlottable)e.Item.Tag).IsVisible = e.Item.IsChecked == true;
-            legend.ItemHovered += (sender, e) =>
-            {
-                foreach (ViewItem item in legend.Items)
-                    ((ScottPlot.Plottables.Signal)item.Tag).LineWidth = item == e.Item ? 4 : 1.5f;
-            };
-            figure.Add(legend, new FigureRect(0.76, 0.03, 0.22, 0.4));
-
-            var input = figure.Input;
-            Simulate.Move(input, new Pixel(1, 1));   // lays the figure out
-            ScottPlot.PixelRect second = legend.ItemRect(legend.Items[1]);
-            Simulate.Click(input, new Pixel(second.Left + 16, (second.Top + second.Bottom) / 2));   // its check box
-            Simulate.Move(input, Center(legend.ItemRect(legend.Items[3])));
-        }
-
-        [Recipe("A long list", "Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.")]
+        [Recipe("A long list", "Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.", Page = "lists")]
         public static void LongList(Figure figure)
         {
             var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
@@ -598,7 +569,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
         }
 
-        [Recipe("Select several items", "With SelectionMode.Multiple a list or a tree selects several items: Ctrl adds or removes one, Shift takes a range (Ctrl + Shift adds it), Ctrl + A takes all; Ctrl with the arrows moves without selecting and Space changes the item there. With SelectionMode.Toggle each click adds or removes one, with no key held, as a finger needs. From code: SelectedItems (or SelectedIndexes in a ListBox), Select, Unselect, SelectRange, SelectAll and UnselectAll. SelectionChanged comes once, with AddedItems and RemovedItems. Here the lines of the selected items are drawn thick; two were selected by code and a third with Ctrl.")]
+        [Recipe("Select several items", "With SelectionMode.Multiple a list or a tree selects several items: Ctrl adds or removes one, Shift takes a range (Ctrl + Shift adds it), Ctrl + A takes all; Ctrl with the arrows moves without selecting and Space changes the item there. With SelectionMode.Toggle each click adds or removes one, with no key held, as a finger needs. From code: SelectedItems (or SelectedIndexes in a ListBox), Select, Unselect, SelectRange, SelectAll and UnselectAll. SelectionChanged comes once, with AddedItems and RemovedItems. Here the lines of the selected items are drawn thick; two were selected by code and a third with Ctrl.", Page = "lists")]
         public static void SelectSeveral(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D(new FigureRect(0.3, 0, 0.7, 1));
@@ -626,7 +597,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(figure.Input, Center(list.ItemRect(list.Items[4])), Key.Control);
         }
 
-        [Recipe("The figure as a tree", "A TreeView of the figure: its axes, and in each axes its plottables, with columns for the type and a check box that shows and hides each one. Nodes open and close with their arrow, a double click or the Left and Right keys; ExpandAll opens them all. ListStyle.Frosted is frosted glass over the plot.")]
+        [Recipe("The figure as a tree", "A TreeView of the figure: its axes, and in each axes its plottables, with columns for the type and a check box that shows and hides each one. Nodes open and close with their arrow, a double click or the Left and Right keys; ExpandAll opens them all. ListStyle.Frosted is frosted glass over the plot.", Page = "lists")]
         public static void FigureTree(Figure figure)
         {
             Axes2D plane = figure.AddAxes2D(new FigureRect(0, 0, 0.6, 0.5));
@@ -680,7 +651,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, new Pixel(r.Left + 8 + 2 * 16 + 16 + 8, (r.Top + r.Bottom) / 2));   // its check box: hidden
         }
 
-        [Recipe("Plus and minus boxes, and lines", "A tree in the classic look: ExpanderKind = PlusMinus opens and closes the nodes with a + and − box instead of an arrow, and ShowLines draws the lines that join each node to its parent (ListStyle.TreeLineColor is their color). Each works without the other: on the right, the lines with the arrows, in the dark style.", Svg = true)]
+        [Recipe("Plus and minus boxes, and lines", "A tree in the classic look: ExpanderKind = PlusMinus opens and closes the nodes with a + and − box instead of an arrow, and ShowLines draws the lines that join each node to its parent (ListStyle.TreeLineColor is their color). Each works without the other: on the right, the lines with the arrows, in the dark style.", Svg = true, Page = "lists")]
         public static void TreeLines(Figure figure)
         {
             var classic = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -701,7 +672,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(arrows, new FigureRect(0.52, 0.05, 0.45, 0.6));
         }
 
-        [Recipe("The selection of a tree", "SelectionMode says how many nodes can be selected: None, Single, Multiple (Ctrl, Shift, Ctrl + A), MultipleSameLevel (the same, all on one level of the tree) or Toggle (each click adds or removes one). SelectedItem and SelectedItems read and set the selection, SelectionChanged tells what it added and removed. With AlwaysSelected it is never emptied: Clear leaves one node. HideSelection = true highlights the selected nodes only while the tree has the keyboard focus. A list has the same properties.")]
+        [Recipe("The selection of a tree", "SelectionMode says how many nodes can be selected: None, Single, Multiple (Ctrl, Shift, Ctrl + A), MultipleSameLevel (the same, all on one level of the tree) or Toggle (each click adds or removes one). SelectedItem and SelectedItems read and set the selection, SelectionChanged tells what it added and removed. With AlwaysSelected it is never emptied: Clear leaves one node. HideSelection = true highlights the selected nodes only while the tree has the keyboard focus. A list has the same properties.", Page = "lists")]
         public static void TreeSelection(Figure figure)
         {
             var tree = new TreeView { SelectionMode = SelectionMode.MultipleSameLevel, ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -727,7 +698,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(mode, new FigureRect(0.6, 0.29, 0.36, 0.08));
         }
 
-        [Recipe("Many rows and columns", "Columns that do not fit scroll sideways: with the bar at the bottom, Shift and the wheel, a drag on the rows, or from code (HorizontalScrollOffset, or ScrollIntoView with an item and a column). FrozenColumnCount keeps the first columns in place. Only the cells in sight are drawn, so thousands of rows and columns take no longer than a few. After changing the Items of a node directly (not with Add), call Invalidate, which makes the list of open nodes again. Here 200 stations of 24 readings and 365 columns, scrolled to March 1.")]
+        [Recipe("Many rows and columns", "Columns that do not fit scroll sideways: with the bar at the bottom, Shift and the wheel, a drag on the rows, or from code (HorizontalScrollOffset, or ScrollIntoView with an item and a column). FrozenColumnCount keeps the first columns in place. Only the cells in sight are drawn, so thousands of rows and columns take no longer than a few. After changing the Items of a node directly (not with Add), call Invalidate, which makes the list of open nodes again. Here 200 stations of 24 readings and 365 columns, scrolled to March 1.", Page = "lists")]
         public static void ManyColumns(Figure figure)
         {
             var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true, FrozenColumnCount = 1 };
@@ -749,7 +720,7 @@ namespace AtlasPlot.Cookbook.Pages
             tree.ScrollIntoView(tree.Items[99].Items[12], tree.Columns[60]);
         }
 
-        [Recipe("Show a node of a tree", "ScrollIntoView makes a node visible, as EnsureVisible in Windows Forms: it expands the closed parents (ItemExpanded is raised for each) and scrolls as little as needed, leaving the selection alone. Setting SelectedItem does the same and selects the node. Here every node was closed, and the button's click showed and selected Sensor 7 of Station 12.")]
+        [Recipe("Show a node of a tree", "ScrollIntoView makes a node visible, as EnsureVisible in Windows Forms: it expands the closed parents (ItemExpanded is raised for each) and scrolls as little as needed, leaving the selection alone. Setting SelectedItem does the same and selects the node. Here every node was closed, and the button's click showed and selected Sensor 7 of Station 12.", Page = "lists")]
         public static void ShowNode(Figure figure)
         {
             var tree = new TreeView { ExpanderKind = TreeExpanderKind.PlusMinus, ShowLines = true };
@@ -790,7 +761,7 @@ namespace AtlasPlot.Cookbook.Pages
                 + "<rect x='4' y='13' width='12' height='7' rx='1' fill='" + band + "'/>" + mark + "</svg>");
         }
 
-        [Recipe("A file explorer", "An example only (made with no file system): a TreeView with columns, as Windows Explorer shows a folder in details view. Each ViewItem has an Icon, here SVG text, and folders also an ExpandedIcon, shown while they are open; the columns hold the metadata (date modified, type, size), sizes aligned right. A double click or the arrow opens a folder; the bar above shows the path of the selected item.")]
+        [Recipe("A file explorer", "An example only (made with no file system): a TreeView with columns, as Windows Explorer shows a folder in details view. Each ViewItem has an Icon, here SVG text, and folders also an ExpandedIcon, shown while they are open; the columns hold the metadata (date modified, type, size), sizes aligned right. A double click or the arrow opens a folder; the bar above shows the path of the selected item.", Page = "lists")]
         public static void FileExplorer(Figure figure)
         {
             IconSource folder = IconSource.FromSvg(FolderSvg), open = IconSource.FromSvg(OpenFolderSvg);
@@ -849,7 +820,7 @@ namespace AtlasPlot.Cookbook.Pages
             tree.SelectedItem = tree.AllItems.First(i => i.Text == "temperature_trend.png");
         }
 
-        [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanUserResizeColumns = false keeps every width, DataGridColumn.CanUserResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.")]
+        [Recipe("Resize the columns", "The line at a column's right end in the header can be dragged to change its width (the pointer shows a double arrow over it); a filling column (Width 0) gives or takes the room. CanUserResizeColumns = false keeps every width, DataGridColumn.CanUserResize = false keeps one, MinWidth is the narrowest one can get, and ColumnResized tells when the user changed one. Here the columns have fixed widths and the line after Name was dragged 110 pixels to the right: Name is wider, and the columns after it moved along.", Page = "lists")]
         public static void ResizeColumns(Figure figure)
         {
             var list = new ListBox();
@@ -869,7 +840,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Drag(input, line, new Pixel(line.X + 110, line.Y));
         }
 
-        [Recipe("Sort and reorder the columns", "A click on a header sorts the rows by its column: ascending, then descending, then as they were, with a small arrow in the header. Numbers sort as numbers, texts as the culture compares them; a tree sorts each level under its parent, and Items keeps its order (SortBy does it from code; Sorting with Handled = true lets the application sort Items itself). A header dragged sideways puts its column at another place (DisplayIndex, ColumnReordered), the first column staying first; a line shows where it would go. A double click on the line between two headers fits the column to its content (FitColumn). CanUserSortColumns, CanUserReorderColumns and DataGridColumn.CanUserSort, CanUserReorder say no. Here the tree is sorted by size, descending, and the Kind header is being dragged before Size.")]
+        [Recipe("Sort and reorder the columns", "A click on a header sorts the rows by its column: ascending, then descending, then as they were, with a small arrow in the header. Numbers sort as numbers, texts as the culture compares them; a tree sorts each level under its parent, and Items keeps its order (SortBy does it from code; Sorting with Handled = true lets the application sort Items itself). A header dragged sideways puts its column at another place (DisplayIndex, ColumnReordered), the first column staying first; a line shows where it would go. A double click on the line between two headers fits the column to its content (FitColumn). CanUserSortColumns, CanUserReorderColumns and DataGridColumn.CanUserSort, CanUserReorder say no. Here the tree is sorted by size, descending, and the Kind header is being dragged before Size.", Page = "lists")]
         public static void SortAndReorderColumns(Figure figure)
         {
             var tree = new TreeView();
@@ -900,7 +871,7 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new MouseMove(new Pixel(tree.CellRect(first, 1).Left + 20, y)));
         }
 
-        [Recipe("The menu of the columns", "With two columns or more, the small button at the right end of the header (or a right click on the header) opens the menu of the columns: a check box shows or hides each one (DataGridColumn.IsVisible, ColumnVisibilityChanged; the first always shows), \"Fit the columns to their content\" makes each as wide as its widest text, and \"Restore the columns\" puts back the widths, the order and the columns given, not sorted (ResetColumns). ShowsColumnMenu = false takes the button and the menu away; OpenColumnMenu opens it from code. Here Unit was hidden and the menu is open.")]
+        [Recipe("The menu of the columns", "With two columns or more, the small button at the right end of the header (or a right click on the header) opens the menu of the columns: a check box shows or hides each one (DataGridColumn.IsVisible, ColumnVisibilityChanged; the first always shows), \"Fit the columns to their content\" makes each as wide as its widest text, and \"Restore the columns\" puts back the widths, the order and the columns given, not sorted (ResetColumns). ShowsColumnMenu = false takes the button and the menu away; OpenColumnMenu opens it from code. Here Unit was hidden and the menu is open.", Page = "lists")]
         public static void ColumnMenu(Figure figure)
         {
             var list = new ListBox();
@@ -920,7 +891,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(input, new Pixel(list.LastRect.Right - 12, list.LastRect.Top + 12));
         }
 
-        [Recipe("Search and sort by several columns", "FilterText shows only the rows with a cell that contains the text typed (the case ignored): a search box is one line, search.TextChanged += (s, e) => list.FilterText = search.Text. Filter takes a test of your own (RefreshFilter applies it again after what it looks at changed); in a tree the nodes above a match open while filtered, their IsExpanded kept. A Shift+click on a header sorts by its column after those that sort already, and a small number beside each arrow says in what order (SortColumns; SortBy(column, direction, keepOthers) from code). Items is never changed. Here the search is \"e\", the rows are sorted by team, then by age, descending.")]
+        [Recipe("Search and sort by several columns", "FilterText shows only the rows with a cell that contains the text typed (the case ignored): a search box is one line, search.TextChanged += (s, e) => list.FilterText = search.Text. Filter takes a test of your own (RefreshFilter applies it again after what it looks at changed); in a tree the nodes above a match open while filtered, their IsExpanded kept. A Shift+click on a header sorts by its column after those that sort already, and a small number beside each arrow says in what order (SortColumns; SortBy(column, direction, keepOthers) from code). Items is never changed. Here the search is \"e\", the rows are sorted by team, then by age, descending.", Page = "lists")]
         public static void SearchAndSortColumns(Figure figure)
         {
             var search = new TextBox { PlaceholderText = "Search", Text = "e" };
@@ -944,7 +915,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
         }
 
-        [Recipe("A list of columns with no header", "HeadersVisibility = DataGridHeadersVisibility.None hides the headers of the columns: a list of commands with their shortcuts aligned at the right, as a palette of commands shows them, or any table whose columns speak for themselves.")]
+        [Recipe("A list of columns with no header", "HeadersVisibility = DataGridHeadersVisibility.None hides the headers of the columns: a list of commands with their shortcuts aligned at the right, as a palette of commands shows them, or any table whose columns speak for themselves.", Page = "lists")]
         public static void ListWithoutHeaders(Figure figure)
         {
             var list = new ListBox { HeadersVisibility = DataGridHeadersVisibility.None };
@@ -959,7 +930,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(list, new FigureRect(0.1, 0.1, 0.8, 0.5));
         }
 
-        [Recipe("Keep the columns as the user left them", "SaveColumnLayout writes the widths, the order, the columns shown and the sort as one line of text, and RestoreColumnLayout puts them back, each column found by its header (columns added since keep what they have). ColumnLayoutChanged tells when the user changed any of them: the place to write the line into the settings of the application. Here the line saved from the list on the left (Value moved first after Name, Unit hidden, sorted by value) was restored in the list on the right, which has a column more.")]
+        [Recipe("Keep the columns as the user left them", "SaveColumnLayout writes the widths, the order, the columns shown and the sort as one line of text, and RestoreColumnLayout puts them back, each column found by its header (columns added since keep what they have). ColumnLayoutChanged tells when the user changed any of them: the place to write the line into the settings of the application. Here the line saved from the list on the left (Value moved first after Name, Unit hidden, sorted by value) was restored in the list on the right, which has a column more.", Page = "lists")]
         public static void KeepColumnLayout(Figure figure)
         {
             Func<ListBox> make = () =>
@@ -1077,7 +1048,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(input, new Pixel((box.Left + box.Right) / 2 + 40, (box.Top + box.Bottom) / 2));
         }
 
-        [Recipe("Tabs in a panel", "AddTab splits a HoverPanel into tabs: the controls added after it go in that tab, a click on a tab shows them, and the panel takes their height. Here the Axes tab is shown.")]
+        [Recipe("Tabs in a panel", "AddTab splits a HoverPanel into tabs: the controls added after it go in that tab, a click on a tab shows them, and the panel takes their height. Here the Axes tab is shown.", Page = "menus")]
         public static void PanelTabs(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -1173,7 +1144,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(panel, new PixelPlacement(new ScottPlot.PixelRect(390, 390 + size.Width, 40 + size.Height, 40)));
         }
 
-        [Recipe("A dark theme and tooltips", "figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.")]
+        [Recipe("A dark theme and tooltips", "figure.ApplyWidgetTheme(WidgetTheme.Dark) gives every control of the figure (and its context menu, toasts and tooltips) the dark preset of its style; WidgetTheme.Light goes back. Every control is a Widget: IsEnabled (a disabled control takes no input) and ToolTip, shown when the mouse rests on it. The mouse rests on the slider.", Page = "own-controls")]
         public static void DarkTheme(Figure figure)
         {
             figure.Background = Theme.Dark().Background;
@@ -1216,7 +1187,7 @@ namespace AtlasPlot.Cookbook.Pages
 
         private static Pixel Center(ScottPlot.PixelRect r) { return new Pixel((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2); }
 
-        [Recipe("A title bar", "TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.")]
+        [Recipe("A title bar", "TitleBar is a window's title bar drawn in the figure: an icon, a title, and minimize, maximize (restore) and close buttons, in a TitleBarStyle (Light, Dark, Accent). Docked along the top, a drag on it moves the window, a double click maximizes it and the buttons do what they say, through the window the control gives the figure (Figure.Window); ButtonClicked comes first and can cancel (ask before closing). FigureControl.ReplaceTitleBar() in WinForms (and FigureView.ReplaceTitleBar() in Avalonia) puts one in place of the form's own bar, keeping the resize edges, snapping and the taskbar. Here the mouse is on the close button.", Page = "menus")]
         public static void TitleBarRecipe(Figure figure)
         {
             var bar = new TitleBar("Data viewer — sample.csv")
@@ -1232,7 +1203,7 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Move(figure.Input, new Pixel(bar.LastRect.Right - 20, bar.LastRect.Top + 14));
         }
 
-        [Recipe("Names for a screen reader", "A screen reader (Narrator, NVDA, the browser's) is told of every control and axes: what it is, its text or label, its value, and for an axes its title, limits and data. AutomationProperties.SetName names what shows only a picture, and SetHelpText adds a sentence, as in Avalonia. An element of your own describes itself with an AutomationPeer (OnCreateAutomationPeer).")]
+        [Recipe("Names for a screen reader", "A screen reader (Narrator, NVDA, the browser's) is told of every control and axes: what it is, its text or label, its value, and for an axes its title, limits and data. AutomationProperties.SetName names what shows only a picture, and SetHelpText adds a sentence, as in Avalonia. An element of your own describes itself with an AutomationPeer (OnCreateAutomationPeer).", Page = "own-controls")]
         public static void ScreenReader(Figure figure)
         {
             var play = new Button(IconSource.FromStream(SampleData.Asset("icon-play.svg")));
@@ -1258,7 +1229,7 @@ namespace AtlasPlot.Cookbook.Pages
             AutomationProperties.SetHelpText(play, "Runs the simulation from the start");
         }
 
-        [Recipe("A control of your own", "A control is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.")]
+        [Recipe("A control of your own", "A control is a FigureElement that draws itself on the Skia canvas it is given (ISkiaRenderable) and takes the mouse over it (IInputElement). When the mouse changes only its own look, it calls Invalidate() and returns no redraw: the next frame draws this control again, and the plot below (here a million points) is replayed from what was recorded, not drawn again. Return a result that needs a redraw (InputResult.Done) when your code may have changed anything else, or raise your events with RaiseChanged, which asks for the whole figure when someone listens. Its properties set their fields with SetProperty: a change from code shows at once, without a refresh, as with the library's controls (label.Text = \"…\" is enough). Here the mouse is on the cell 2C.", Page = "own-controls")]
         public static void OwnControl(Figure figure)
         {
             Axes2D axes = figure.AddAxes2D();
@@ -1319,7 +1290,7 @@ namespace AtlasPlot.Cookbook.Pages
             void IHoverable.OnPointerExited(ItemPointerEventArgs e) { SetHover(-1); }
         }
 
-        [Recipe("A control the designer understands", "AtlasPlot.Designer reads attributes on a control of yours, at no cost when the program runs. Those of System.ComponentModel, which Visual Studio knows too: [Browsable(false)] hides a property or an event, [Category] groups the inspector, [Description] is its tip, [DisplayName] the name shown, [DefaultValue] the value never written, [ToolboxItem(false)] keeps a class out of the toolbox. And those of AtlasPlot.Design: [ToolboxGroup] and [ToolboxIcon] (an embedded SVG) place it in the toolbox, [DesignerCaption] says which text takes the name of a control dropped (meter1), [DesignerEditor] asks for an editor of several lines, of a file path or of code. Here two Meter controls; the attributes are on the class Meter below the recipe.")]
+        [Recipe("A control the designer understands", "AtlasPlot.Designer reads attributes on a control of yours, at no cost when the program runs. Those of System.ComponentModel, which Visual Studio knows too: [Browsable(false)] hides a property or an event, [Category] groups the inspector, [Description] is its tip, [DisplayName] the name shown, [DefaultValue] the value never written, [ToolboxItem(false)] keeps a class out of the toolbox. And those of AtlasPlot.Design: [ToolboxGroup] and [ToolboxIcon] (an embedded SVG) place it in the toolbox, [DesignerCaption] says which text takes the name of a control dropped (meter1), [DesignerEditor] asks for an editor of several lines, of a file path or of code. Here two Meter controls; the attributes are on the class Meter below the recipe.", Page = "own-controls")]
         public static void DesignerAttributes(Figure figure)
         {
             var panel = new StackPanel { Spacing = 12, Margin = new Thickness(24) };

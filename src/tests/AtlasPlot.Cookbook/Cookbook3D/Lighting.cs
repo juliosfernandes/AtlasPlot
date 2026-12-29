@@ -6,27 +6,23 @@ using Colormap = ScottPlot.Colormap;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(21, "3d-lighting", "3D: Lighting", "One directional light (plot.Lighting) attached to the camera or fixed in the scene, per-surface ambient light, and unlit surfaces.")]
+    [CookbookPart(37, "3d-lighting", "3d-camera")]
     public static class LightingRecipes
     {
-        [Recipe("Default light (camlight right)", "The light follows the camera, 30° right of and 30° above the view direction, like MATLAB's camlight right.")]
+        [Recipe("Default light and headlight", "The light follows the camera, 30° right of and 30° above the view direction, like MATLAB's camlight right. With AzimuthOffset and ElevationOffset at 0 it shines from the camera, and every face that looks at you is bright.")]
         public static void Default(Figure figure)
         {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 60, 60);
-            surface.SolidColor = new Color(0, 114, 189);
-            plot.Camera.Elevation = 20;
-        }
-
-        [Recipe("Headlight", "AzimuthOffset = ElevationOffset = 0: the light shines from the camera; every face that looks at you is bright.")]
-        public static void Headlight(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 60, 60);
-            surface.SolidColor = new Color(0, 114, 189);
-            plot.Lighting.AzimuthOffset = 0;
-            plot.Lighting.ElevationOffset = 0;
-            plot.Camera.Elevation = 20;
+            GridSpec grid = figure.Grid(1, 2);
+            for (int k = 0; k < 2; k++)
+            {
+                Plot plot = figure.AddAxes3D(grid[0, k]).Plot;
+                plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 60, 60).SolidColor = new Color(0, 114, 189);
+                plot.Camera.Elevation = 20;
+                plot.Title(k == 0 ? "Default" : "Headlight");
+                if (k == 0) continue;
+                plot.Lighting.AzimuthOffset = 0;
+                plot.Lighting.ElevationOffset = 0;
+            }
         }
 
         [Recipe("Grazing light", "Large angles emphasize relief (useful for nearly flat surfaces).")]
@@ -76,17 +72,7 @@ namespace AtlasPlot.Cookbook.Pages
             plot.Legend.IsVisible = true;
         }
 
-        [Recipe("Unlit", "IsLit = false draws the colormap colors without shading: every point matches the colorbar exactly.")]
-        public static void Unlit(Figure figure)
-        {
-            Plot plot = figure.AddAxes3D().Plot;
-            var surface = plot.Add.Function(SampleData.Peaks, -3, 3, -3, 3, 60, 60);
-            surface.Colormap = new Jet();
-            surface.IsLit = false;
-            plot.Add.Colorbar(surface, "z");
-        }
-
-        [Recipe("Colormap with and without light", "Lighting darkens tilted faces and changes how colors read; lit on the left, unlit on the right.")]
+        [Recipe("Colormap with and without light", "Lighting darkens tilted faces and changes how colors read; lit on the left, unlit on the right. With IsLit = false every point matches the colorbar exactly.")]
         public static void ColormapLitVsUnlit(Figure figure)
         {
             Plot plot = figure.AddAxes3D().Plot;

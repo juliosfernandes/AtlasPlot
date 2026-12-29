@@ -961,7 +961,7 @@ namespace AtlasPlot.Examples.Controls
 <sub>source: [`src/examples/AtlasPlot.Examples.Controls/StatusBadge.cs`](../src/examples/AtlasPlot.Examples.Controls/StatusBadge.cs)</sub>
 <!-- /include -->
 
-The cookbook has a recipe of its own: [A control the designer understands](cookbook/controls.md#a-control-the-designer-understands).
+The cookbook has a recipe of its own: [A control the designer understands](cookbook/own-controls.md#controls-designer-attributes).
 
 ## Icons of the toolbox
 

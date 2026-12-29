@@ -2,7 +2,7 @@
 
 # 2D plots
 
-The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines, error bars, dates and logarithmic axes.
+The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines and error bars, and markers that show more variables.
 
 Recipes on this page:
 
@@ -17,9 +17,6 @@ Recipes on this page:
 - [Contour lines over a heatmap](#2d-plots-contour-over-heatmap)
 - [The contour line under the mouse](#2d-plots-contour-highlight)
 - [Error bars](#2d-plots-error-bars)
-- [Dates on the X axis](#2d-plots-dates)
-- [Logarithmic axes](#2d-plots-logarithmic)
-- [A linear and a logarithmic Y axis](#2d-plots-linear-and-logarithmic)
 - [When a plottable fails](#2d-plots-render-failed)
 - [A scatter of many points](#2d-plots-many-points)
 - [A third variable as size](#2d-plots-scatter-size)
@@ -287,70 +284,6 @@ axes.Plot.Add.ErrorBar(xs, ys, errors).Color = points.Color;
 axes.Plot.Add.Line(1, 2, 6, 11.8).LinePattern = ScottPlot.LinePattern.Dotted;
 ```
 
-<a id="2d-plots-dates"></a>
-
-## Dates on the X axis
-
-The X values are dates as numbers (DateTime.ToOADate); DateTimeTicksBottom labels the axis with dates that follow the zoom.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-dates.png" alt="Dates on the X axis">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-dates.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Dates`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-var start = new DateTime(2026, 3, 1);
-var days = new double[120];
-for (int i = 0; i < days.Length; i++) days[i] = start.AddDays(i).ToOADate();
-
-axes.Plot.Add.ScatterLine(days, SampleData.Sin(120, amplitude: 4));
-axes.Plot.Axes.DateTimeTicksBottom();
-```
-
-<a id="2d-plots-logarithmic"></a>
-
-## Logarithmic axes
-
-XScale and YScale = AxisScaleType.Log10 give each power of ten the same room, as Scale does in 3D. The data stays as it is: limits, mouse and labels are in its units, and what is zero or less is not drawn.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.png" alt="Logarithmic axes">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.png) · [SVG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-logarithmic.svg) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.Logarithmic`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-double[] f = Array.ConvertAll(SampleData.Linspace(-1, 4, 200), e => Math.Pow(10, e));
-axes.Plot.Add.ScatterLine(f, Array.ConvertAll(f, x => 100 / Math.Sqrt(1 + x * x / 1600))).LineWidth = 2;
-
-axes.XScale = AxisScaleType.Log10;
-axes.YScale = AxisScaleType.Log10;
-axes.Plot.XLabel("frequency [Hz]");
-axes.Plot.YLabel("gain");
-```
-
-<a id="2d-plots-linear-and-logarithmic"></a>
-
-## A linear and a logarithmic Y axis
-
-SetScale gives any of the four axes of a plot its own scale: here a right axis beside a linear left one.
-
-<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-linear-and-logarithmic.png" alt="A linear and a logarithmic Y axis">
-
-<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/2d-plots-linear-and-logarithmic.png) · source: [`Plots2D.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Plots2D.cs) → `Plots2D.LinearAndLogarithmic`</sub>
-
-```cs
-Axes2D axes = figure.AddAxes2D();
-double[] t = SampleData.Linspace(0, 10, 100);
-ScottPlot.Plottables.Scatter temperature = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 80 - 60 * Math.Exp(-x / 3)));
-ScottPlot.Plottables.Scatter count = axes.Plot.Add.ScatterLine(t, Array.ConvertAll(t, x => 10 * Math.Exp(x)));
-
-count.Axes.YAxis = axes.Plot.Axes.Right;
-axes.SetScale(axes.Plot.Axes.Right, AxisScaleType.Log10);
-axes.Plot.XLabel("time [h]");
-axes.Plot.Axes.Left.Label.Text = "temperature [°C]";
-axes.Plot.Axes.Right.Label.Text = "cells per ml";
-```
-
 <a id="2d-plots-render-failed"></a>
 
 ## When a plottable fails
@@ -471,4 +404,4 @@ Simulate.Move(input, axes.GetPixel(-47.8, -21.8));
 
 ---
 
-← [Quickstart](quickstart.md) · [Cookbook index](README.md) · [Layout](layout.md) →
+← [Quickstart](quickstart.md) · [Cookbook index](README.md) · [2D axes](2d-axes.md) →

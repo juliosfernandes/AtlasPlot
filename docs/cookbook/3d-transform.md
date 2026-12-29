@@ -172,4 +172,4 @@ overlay.OpenSettings();   // shown open for the picture; normally the gear opens
 
 ---
 
-← [3D: Geometry](3d-geometry.md) · [Cookbook index](README.md) · [3D: Typed functions](3d-expression.md) →
+← [3D: Colormaps and palettes](3d-colors.md) · [Cookbook index](README.md) · [3D: Custom plottables and games](3d-custom.md) →

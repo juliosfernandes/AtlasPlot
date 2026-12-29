@@ -3,7 +3,7 @@ using AtlasPlot.Controls;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(4, "polar", "Polar axes", "Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.")]
+    [CookbookCategory(22, "polar", "Polar axes", "Data given as radius and angle: AddPolar adds an axes with circles and spokes and equal scales, so circles stay round.", Section = "2D plots")]
     public static class Polar
     {
         [Recipe("A polar curve", "ToCoordinates turns radii and angles in degrees into points for any ScottPlot plottable. Here a rose, r = cos(3θ).", Svg = true)]
