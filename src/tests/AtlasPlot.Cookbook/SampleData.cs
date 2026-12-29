@@ -45,9 +45,9 @@ namespace AtlasPlot.Cookbook
         /// What the Save buttons and menu items of the recipes do: saves the figure in the temporary folder, as PNG, SVG or
         /// PDF, and says where in a toast.
         /// </summary>
-        public static void Save(Figure figure, string format = "PNG")
+        public static void Save(Figure figure, string format = "PNG", string name = "figure")
         {
-            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "figure." + format.ToLowerInvariant());
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), name + "." + format.ToLowerInvariant());
             if (format == "SVG") figure.SaveSvg(path, 1280, 720);
             else if (format == "PDF") figure.SavePdf(path, 1280, 720);
             else figure.SavePng(path, 1280, 720);
