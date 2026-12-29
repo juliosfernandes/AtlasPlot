@@ -4,6 +4,9 @@ name: real-input
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   real-input:
     runs-on: windows-latest
@@ -16,6 +19,7 @@ jobs:
       - run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net461 -Version 1.0.3 -OutputDirectory refasm
       - run: msbuild src/AtlasPlot.Designer/AtlasPlot.Designer.csproj /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
       - run: msbuild src/examples/AtlasPlot.Examples.Designer/AtlasPlot.Examples.Designer.csproj /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
+      - run: msbuild src/tests/AtlasPlot.RenderTests/AtlasPlot.RenderTests.csproj /p:Configuration=Release /m /v:minimal "/p:TargetFrameworkRootPath=${{ github.workspace }}\\refasm\\Microsoft.NETFramework.ReferenceAssemblies.net461.1.0.3\\build"
       - name: Pictures
         shell: pwsh
         run: |
@@ -27,6 +31,20 @@ jobs:
             Write-Host "$($pair[0]): exit $($p.ExitCode)"
             Get-ChildItem "out-$($pair[0])" | ForEach-Object { Copy-Item $_.FullName "shots\$($pair[0])-$($_.Name)" }
           }
+      - name: The recipes
+        shell: pwsh
+        run: |
+          src\tests\AtlasPlot.RenderTests\bin\Release\AtlasPlot.RenderTests.exe render-output | Select-Object -Last 3
+          foreach ($s in @("icons-pictures", "layout-wrapping", "controls-password-recipe")) { Copy-Item "render-output\cookbook\$s.png" "shots\recipe-$s.png" }
+      - name: To the branch controls-1-shots-out (artifacts cannot be downloaded from the session)
+        if: always()
+        shell: bash
+        run: |
+          cd shots
+          git init -q -b controls-1-shots-out
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "pictures"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" controls-1-shots-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
