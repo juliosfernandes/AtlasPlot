@@ -1,7 +1,7 @@
 """Opens the published Blazor demo in a headless Chromium (Playwright), waits for the figure to be drawn, checks that
 the canvas is not blank and that a mouse wheel step redraws it, and saves a screenshot. Then, as a phone (touch, 390 px
 wide): opens a 3D recipe from the drawer, checks that a one-finger drag rotates the view and that a checkbox in the
-property inspector redraws the figure.
+property inspector redraws the figure. The C# button must show the code of the recipe, and that of the next one chosen.
 Usage: python smoke.py http://localhost:8000/ screenshot.png. Exit code 1 on failure."""
 import io
 import os
@@ -84,6 +84,23 @@ with sync_playwright() as p:
     rotate_big = fps(0, drag)
     print('browser speed: the first page playing %.1f fps; turning a 3D view: trajectory %.1f fps, Interlagos %.1f fps'
           % (play_fps, rotate_small, rotate_big))
+
+    # the code of the recipe, under its figure
+    page.click('.code-button')
+    page.wait_for_selector('.code pre')
+    before_code = page.text_content('.code pre')
+    open_recipe('A tree of panels')
+    page.click('.copy-code')
+    page.wait_for_timeout(500)
+    code, told_copied = page.text_content('.code pre'), page.text_content('.copied')
+    page.screenshot(path=shot.replace('.png', '-code.png'))
+    small = page.query_selector('.figure canvas').bounding_box()['height']
+    page.click('.close-code')
+    page.wait_for_timeout(800)
+    whole = page.query_selector('.figure canvas').bounding_box()['height']
+    coded = 'figure.Content = root;' in code and code != before_code and bool(told_copied) and small > 100 and whole > small and page.query_selector('.code') is None
+    print('code: %d lines, "%s"; the figure %.0f px high with it, %.0f without: %s' % (code.count('\n') + 1, told_copied, small, whole, 'ok' if coded else 'FAILED'))
+    failed = failed or not coded
 
     # a GIF export, downloaded: the browser has one thread, so the export draws and encodes frame by frame
     open_recipe('Draw a part of the data')
