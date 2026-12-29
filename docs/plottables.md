@@ -6,6 +6,8 @@ A plottable is anything drawn in an axes: a line, a scatter, a heatmap, a surfac
 
 - **2D axes** take any ScottPlot plottable (`axes.Plot.Add.Scatter(...)`, `axes.Add(plottable)`), and AtlasPlot's own
   2D plottables such as `Scatter2D` (namespace `AtlasPlot.Plottables`).
+  `Contour2D` draws contour lines as on a map: thin ones between thick ones (`MinorPerMajor`), a label on those you
+  choose (`LabelLevels`), and the curve under the mouse highlighted with its value.
 - **3D axes** take the 3D plottables (`axes.Plot.Add.Surface(...)`, namespace `AtlasPlot.Plot3D.Plottables`).
 
 ## 3D plottables
@@ -55,7 +57,8 @@ that can take the action and hands that same result to `Select`, `BeginDrag` and
 tests twice. Your code sees it too: `e.Hit` in the interaction events and `menu.Hit` in the context menu, and
 `axes.HitTest(pixel)` asks directly. Recipes: [Hit tests](cookbook/hit-tests.md).
 
-Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); the 3D
+Built in: `Scatter2D` implements all five (dragging is off until `DragMode` says what a drag moves); `Contour2D` is
+hit-testable and highlights the curve under the mouse (`Index` is its place in `Curves`); the 3D
 plottables are hit-testable, selectable and highlight under the mouse, and `Scatter3D` also selects regions.
 Recipes: [Selection and highlight](cookbook/selection.md), [Dragging](cookbook/dragging.md).
 
@@ -74,6 +77,7 @@ colormap keeps the range of all the data, and so do the axes. Recipe: [Draw a pa
 |---|---|
 | `ax.plot_surface(X, Y, Z)` | `axes.Plot.Add.Surface(xs, ys, zs)` |
 | `ax.contour(X, Y, Z)`, with `zdir="z", offset=...` | `axes.Plot.Add.Contour(xs, ys, zs)`, with `OnFloor = true` or `Z = ...` |
+| `ax.contour(X, Y, Z)` and `ax.clabel(...)` on 2D axes | `axes.Plot.Add.Contour2D(xs, ys, zs)`, with `ShowLabels` |
 | `ax.quiver(x, y, z, u, v, w)` | `axes.Plot.Add.VectorField(origins, vectors)` |
 | `ax.bar3d(...)` | `axes.Plot.Add.Bars(xs, ys, heights)` |
 | `ax.scatter(x, y, z, c=values, s=sizes)` | `Add.ScatterPoints(xs, ys, zs)` with `ColorValues` and `PointSizes` |

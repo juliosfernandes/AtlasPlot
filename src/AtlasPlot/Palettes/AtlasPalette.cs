@@ -116,6 +116,8 @@ namespace AtlasPlot
                 Styles(p);
                 var own = p as Plottables.Scatter2D;
                 if (own != null) { Line(own.LineStyle); Marker(own.MarkerStyle); }
+                var contour = p as Plottables.Contour2D;
+                if (contour != null) { Line(contour.MajorLineStyle); Line(contour.MinorLineStyle); }
                 var bars = p as ScottPlot.Plottables.BarPlot;
                 if (bars != null) foreach (ScottPlot.Bar bar in bars.Bars) Styles(bar);
                 var pie = p as ScottPlot.Plottables.PieBase;

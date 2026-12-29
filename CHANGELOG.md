@@ -9,6 +9,9 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `Contour2D` (`axes.Plot.Add.Contour2D(xs, ys, zs)`): contour lines on 2D axes, thick ones with `MinorPerMajor` thin ones
+  between them, or at the values you choose (`Levels`, `LevelStep`, `MajorLevels`), the value written along the thick lines or
+  those of `LabelLevels`, and the curve under the mouse highlighted with its value.
 - `TabControl` with `TabItem`: pages one over the other, chosen by tabs along any edge (`TabStripPlacement`), as boxes joined
   to the page or underlined (`UnderlinesTab`). Tabs that do not fit scroll.
   For documents, as an editor of code (`TabStyle.Documents`): a tab with `CanClose` closes by its cross, the middle button or
