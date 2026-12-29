@@ -1,0 +1,19 @@
+name: contour-2d-try
+on:
+  push:
+    branches: [contour-2d-try]
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: mkdir -p /tmp/out && (dotnet run --project ci/try -- /tmp/out 2>&1 | grep -v warning | tail -40 > /tmp/out/run.txt)
+      - run: (dotnet test src/tests/AtlasPlot.Tests 2>&1 | grep -v warning | tail -40 > /tmp/out/test.txt) || true
+      - run: |
+          cd /tmp/out && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm out
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/contour-2d-out
