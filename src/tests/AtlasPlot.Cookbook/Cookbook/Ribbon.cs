@@ -56,6 +56,7 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             var sine = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
             sine.LegendText = "Signal";
+            axes.Plot.HideLegend();   // until it is asked for
 
             var grid = FigureCommand.Toggle("Grid", true, on => axes.Plot.Grid.IsVisible = on, GridIcon);
             var zoomIn = new FigureCommand("Zoom in", () => axes.Plot.Axes.ZoomIn(1.25, 1.25), ZoomInIcon) { Shortcut = "Ctrl+Up" };
@@ -128,6 +129,7 @@ namespace AtlasPlot.Cookbook.Pages
             double[] ys = SampleData.Sin(40, amplitude: 3);
             var line = axes.Plot.Add.Signal(ys);
             line.LegendText = "Signal";
+            axes.Plot.HideLegend();   // until it is asked for
             var ribbon = new Ribbon();
             figure.Add(ribbon, AnchorPlacement.TopLeft(230, ribbon.DesiredSize.Height, 10));   // 230 pixels on any screen
 
@@ -159,6 +161,7 @@ namespace AtlasPlot.Cookbook.Pages
             double[] ys = SampleData.Sin(40, amplitude: 3);
             var line = axes.Plot.Add.Signal(ys);
             line.LegendText = "Signal";
+            axes.Plot.HideLegend();   // until it is asked for
             var ribbon = new Ribbon();
             figure.Add(ribbon, AnchorPlacement.TopLeft(150, ribbon.DesiredSize.Height, 10));
 
@@ -405,8 +408,8 @@ namespace AtlasPlot.Cookbook.Pages
             RibbonGroup surface = ribbon.AddTab("Surface", tools).AddGroup("Surface");
             surface.AddLarge(new FigureCommand("Colors", () => sines.Colormap = new ScottPlot.Colormaps.Turbo(), PaletteIcon));
             surface.AddLarge(FigureCommand.Toggle("Edges", false, on => sines.ShowEdges = on, GridIcon));
-            surface.AddMedium(new FigureCommand("Lit", () => sines.IsLit = true));
-            surface.AddMedium(new FigureCommand("Unlit", () => sines.IsLit = false));
+            surface.AddMedium(new FigureCommand("With light", () => sines.IsLit = true));
+            surface.AddMedium(new FigureCommand("Plain colors", () => sines.IsLit = false));
             figure.ApplyWidgetTheme(WidgetTheme.Dark);
 
             Simulate.Move(figure.Input, new Pixel(1, 1));
@@ -513,6 +516,7 @@ namespace AtlasPlot.Cookbook.Pages
             double[] ys = SampleData.Sin(200, amplitude: 3);
             var signal = axes.Plot.Add.Signal(ys);
             signal.LegendText = "Signal";
+            axes.Plot.HideLegend();   // until it is asked for
             Color[] colors = { new Color(37, 99, 235), new Color(220, 38, 38) };
             var window = new FloatingWindow("Line tools", 40, 30, 340, 0);
             var bar = new Menu(

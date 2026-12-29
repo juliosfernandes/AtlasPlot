@@ -19,6 +19,7 @@ namespace AtlasPlot.Cookbook.Pages
             ((AnchorPlacement)axes.Placement).MarginRight = 250;
             var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
             line.LegendText = "Signal";
+            axes.Plot.HideLegend();   // until it is asked for
             var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
 
             var panel = new ScrollViewer();
@@ -56,7 +57,7 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(side, AnchorPlacement.Left(260, 6));
 
             var info = side.Add(new GroupBox("Series"));
-            info.Add(new TextBlock("200 points, sine, amplitude 3, around 4"));
+            info.Add(new TextBlock("Sine, 200 points"));
             var line = side.Add(new Expander("Line", isExpanded: true) { Group = "settings" });
             line.Add(new Slider("Width", 0.5, 6, 2)).ValueChanged += (sender, e) => signal.LineWidth = (float)((Slider)sender).Value;
             line.Add(new ColorPicker("Color", signal.Color)).ColorChanged += (sender, e) => signal.Color = ((ColorPicker)sender).Color;
@@ -163,14 +164,14 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
-            var dialog = new Dialog("Save the figure", "Choose a name and a format. The image is saved at the size of the figure.", "Save", "Cancel");
+            var dialog = new Dialog("Save the figure", "Choose a name and a format. The image goes to the temporary folder.", "Save", "Cancel");
             var name = dialog.Add(new TextBox("Name", "figure-1"));
             var format = dialog.Add(new SegmentedControl("PNG", "SVG", "PDF"));
             dialog.Closed += (sender, e) =>
             {
                 if (dialog.Result != "Save") { axes.Plot.Title("Not saved"); return; }
                 axes.Plot.Title(name.Text);
-                SampleData.Save(figure, format.SelectedItem);
+                SampleData.Save(figure, format.SelectedItem, name.Text);
             };
             dialog.Show(figure);
 
