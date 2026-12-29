@@ -1108,7 +1108,10 @@ namespace AtlasPlot.Designer.Ui
         {
             if (Figure == null || node == null) return null;
             string message = session.ColumnsAreSimple(node) ? null : "These columns are written with more than the editor shows: on OK they are written again.";
-            ListEditor editor = ListEditor.ShowColumns(Figure, message, session.ColumnsOf(node), columns => Run(() => session.SetColumns(session.Doc.Find(node.Field) ?? node, columns)));
+            // with a data type: the properties of its objects for each column, and Add from data
+            string[] properties = session.ItemProperties(node).Select(x => x.Split('|')).Where(x => x.Length < 4 || x[3].Length == 0).Select(x => x[0]).ToArray();
+            Func<IEnumerable<ColumnSpec>, List<ColumnSpec>> fromData = properties.Length == 0 ? null : (Func<IEnumerable<ColumnSpec>, List<ColumnSpec>>)(have => session.ColumnsFromData(node, have));
+            ListEditor editor = ListEditor.ShowColumns(Figure, message, session.ColumnsOf(node), columns => Run(() => session.SetColumns(session.Doc.Find(node.Field) ?? node, columns)), properties, fromData);
             return editor;
         }
 

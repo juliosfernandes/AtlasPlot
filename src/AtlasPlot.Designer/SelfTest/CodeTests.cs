@@ -109,6 +109,8 @@ namespace AtlasPlot.Designer.SelfTest
             Test("a context menu: added to a control, written, read again, undone, copied with it, renamed, deleted with it", () => ContextMenus(Path.Combine(root, "menus")));
             Test("AxesPolar: in the toolbox with the plots, its title and legend, saved and read again", () => PolarAxes(Path.Combine(root, "polar")));
             Test("ItemsSource in the designer: a collection of the data bound, the columns' properties, children, problems", () => ItemsSources(Path.Combine(root, "items-source")));
+            Test("Typed columns in the designer: written and read, made from the data, edited, sample rows", () => TypedColumns(Path.Combine(root, "typed-columns")));
+            Test("The editor of columns: Add from data, a type, a property and its options", () => TypedColumnsEditor(Path.Combine(root, "typed-columns-editor")));
             Test("a view made of controls with context menus: the menus go with them, copied when shared, and the view compiles", () => ExtractedMenus(Path.Combine(root, "extract-menus")));
         }
 
@@ -2640,6 +2642,27 @@ namespace Demo.Views
 
         /// <summary>Runs made from it.</summary>
         public System.Collections.Generic.List<SampleRunItem> Children { get; } = new System.Collections.Generic.List<SampleRunItem>();
+
+        /// <summary>Finished.</summary>
+        public bool Done { get; set; }
+
+        /// <summary>Looked at, or not yet said.</summary>
+        public bool? Reviewed { get; set; }
+
+        /// <summary>How fast.</summary>
+        public SampleSpeed Speed { get; set; }
+
+        /// <summary>When it started.</summary>
+        public System.DateTime Started { get; set; }
+    }
+
+    /// <summary>How fast a run is, for the designer's tests of the typed columns.</summary>
+    public enum SampleSpeed
+    {
+        /// <summary>Slow.</summary>
+        Slow,
+        /// <summary>Fast.</summary>
+        Fast,
     }
 
     /// <summary>The data of a view in the self-test of bindings.</summary>

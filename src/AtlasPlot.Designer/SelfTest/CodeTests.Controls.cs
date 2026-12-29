@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AtlasPlot.Designer.Code;
+using AtlasPlot.Designer.Ui;
 
 namespace AtlasPlot.Designer.SelfTest
 {
@@ -91,6 +92,67 @@ namespace Demo
             var again = new DesignSession();
             again.Open(file);
             Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again");
+        }
+
+        private void TypedColumns(string folder)
+        {
+            var specs = new[]
+            {
+                new ColumnSpec { Header = "Name", Kind = "Text", BindingPath = "Name" },
+                new ColumnSpec { Header = "Done", Kind = "CheckBox", Width = 70, BindingPath = "Reviewed", IsThreeState = true },
+                new ColumnSpec { Header = "Speed", Kind = "ComboBox", BindingPath = "Speed", Options = new[] { "Slow", "Fast" }, DisplayPath = "Name" },
+                new ColumnSpec { Header = "Steps", Kind = "Numeric", AlignRight = true, BindingPath = "Steps", Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = "st" },
+                new ColumnSpec { Header = "Started", Kind = "Date", BindingPath = "Started", ShowTime = true, DateFormat = "yyyy-MM-dd HH:mm" },
+                new ColumnSpec { Header = "Left", Kind = "Numeric", AlignRight = false },
+            };
+            foreach (ColumnSpec c in specs)
+            {
+                string written = c.Write("grid");
+                ColumnSpec back = ColumnSpec.Read(written);
+                Check(back != null && back.Write("grid") == written, "a " + (c.Kind.Length > 0 ? c.Kind : "text") + " column written and read back: " + written);
+            }
+            Check(specs[3].Write("grid") == "this.grid.Columns.Add(new DataGridNumericColumn(\"Steps\") { Binding = new Binding(\"Steps\"), Minimum = 0, Maximum = 500, Increment = 5, DecimalPlaces = 1, Unit = \"st\" })",
+                "a number column: its options, and no alignment of its own: " + specs[3].Write("grid"));
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetDataType(typeof(SampleRunsModel).FullName);
+            DesignNode grid = s.Insert(typeof(AtlasPlot.Controls.DataGrid), s.Doc.Root);
+            s.Bind(grid, "ItemsSource", "Runs");
+            List<ColumnSpec> made = s.ColumnsFromData(grid);
+            Func<string, string> kindOf = name => made.Where(c => c.BindingPath == name).Select(c => c.Kind + (c.IsThreeState ? "3" : "")).FirstOrDefault();
+            Check(kindOf("Name") == "" && kindOf("Steps") == "Numeric" && kindOf("Done") == "CheckBox" && kindOf("Reviewed") == "CheckBox3" && kindOf("Speed") == "ComboBox" && kindOf("Started") == "Date" && kindOf("Children") == null,
+                "Add from data: a column of the right type per property: " + string.Join(", ", made.Select(c => c.BindingPath + ":" + c.Kind)));
+            s.SetColumns(grid, made);
+            string first = DesignerFile.Write(s.Doc);
+            Check(DesignerFile.Write(DesignerFile.Read(first)) == first && s.ColumnsAreSimple(grid), "the columns from data read back the same, all of them in the editor");
+        }
+
+        private void TypedColumnsEditor(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetDataType(typeof(SampleRunsModel).FullName);
+            DesignNode grid = s.Insert(typeof(AtlasPlot.Controls.DataGrid), s.Doc.Root);
+            s.Bind(grid, "ItemsSource", "Runs");
+            List<ColumnSpec> made = s.ColumnsFromData(grid);
+            // the editor: Add from data, a column's type and property changed, OK
+            var figure = new Figure();
+            figure.Input.SetSize(900, 700);
+            List<ColumnSpec> edited = null;
+            ListEditor editor = ListEditor.ShowColumns(figure, null, new ColumnSpec[0], l => edited = l, new[] { "Name", "Steps" }, have => s.ColumnsFromData(grid, have));
+            editor.PressFromData();
+            editor.SelectAt(0);
+            editor.SetColumnKind("Numeric", "Steps");
+            editor.SetNumberOptions("0", "", 2, 0, "x");
+            editor.Dialog.Close("OK");
+            Check(edited != null && edited.Count == made.Count && edited[0].Kind == "Numeric" && edited[0].BindingPath == "Steps" && edited[0].AlignRight && edited[0].Minimum == 0 && !edited[0].Maximum.HasValue && edited[0].Increment == 2 && edited[0].DecimalPlaces == 0 && edited[0].Unit == "x",
+                "the editor of columns: from data, then a type, a property and its options");
+            s.SetColumns(grid, edited);
+            string text = DesignerFile.Write(s.Doc);
+            Check(text.Contains("new DataGridCheckBoxColumn(\"Reviewed\", 70f) { Binding = new Binding(\"Reviewed\"), IsThreeState = true }") && text.Contains("new DataGridDateColumn(\"Started\""), "written: " + text);
+            Check(DesignerFile.Write(DesignerFile.Read(text)) == text && s.ColumnsAreSimple(grid), "read back the same, all of it in the editor");
         }
 
         private void ExtractedMenus(string folder)

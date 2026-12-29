@@ -16,12 +16,30 @@ namespace AtlasPlot.Designer.Ui
         private Button removeButton;
         private Button upButton;
         private Button downButton;
+        private Button fromDataButton;
         private StackPanel cellsPanel;
         private StackPanel columnPanel;
         private StackPanel columnSizes;
         private NumericUpDown columnWidth;
         private NumericUpDown columnMinWidth;
         private StackPanel columnFlags;
+        private StackPanel columnKindRow;
+        private ComboBox columnType;
+        private AutoCompleteBox columnBinding;
+        private StackPanel checkOptions;
+        private CheckBox threeState;
+        private StackPanel listOptions;
+        private TextBox listItems;
+        private TextBox listDisplay;
+        private StackPanel numberOptions;
+        private TextBox numberMinimum;
+        private TextBox numberMaximum;
+        private NumericUpDown numberIncrement;
+        private NumericUpDown numberDecimals;
+        private TextBox numberUnit;
+        private StackPanel dateOptions;
+        private CheckBox showTime;
+        private TextBox dateFormat;
         private CheckBox alignRight;
         private CheckBox readOnly;
         private CheckBox resizable;
@@ -40,12 +58,30 @@ namespace AtlasPlot.Designer.Ui
             this.removeButton = new Button();
             this.upButton = new Button();
             this.downButton = new Button();
+            this.fromDataButton = new Button();
             this.cellsPanel = new StackPanel();
             this.columnPanel = new StackPanel();
             this.columnSizes = new StackPanel();
             this.columnWidth = new NumericUpDown();
             this.columnMinWidth = new NumericUpDown();
             this.columnFlags = new StackPanel();
+            this.columnKindRow = new StackPanel();
+            this.columnType = new ComboBox();
+            this.columnBinding = new AutoCompleteBox();
+            this.checkOptions = new StackPanel();
+            this.threeState = new CheckBox();
+            this.listOptions = new StackPanel();
+            this.listItems = new TextBox();
+            this.listDisplay = new TextBox();
+            this.numberOptions = new StackPanel();
+            this.numberMinimum = new TextBox();
+            this.numberMaximum = new TextBox();
+            this.numberIncrement = new NumericUpDown();
+            this.numberDecimals = new NumericUpDown();
+            this.numberUnit = new TextBox();
+            this.dateOptions = new StackPanel();
+            this.showTime = new CheckBox();
+            this.dateFormat = new TextBox();
             this.alignRight = new CheckBox();
             this.readOnly = new CheckBox();
             this.resizable = new CheckBox();
@@ -72,6 +108,7 @@ namespace AtlasPlot.Designer.Ui
             this.buttons.Children.Add(this.removeButton);
             this.buttons.Children.Add(this.upButton);
             this.buttons.Children.Add(this.downButton);
+            this.buttons.Children.Add(this.fromDataButton);
 
             // addButton
             this.addButton.Content = "Add";
@@ -93,6 +130,12 @@ namespace AtlasPlot.Designer.Ui
             this.downButton.Icon = Fluent.MoveDown;
             this.downButton.IconSize = 16f;
 
+            // fromDataButton
+            this.fromDataButton.Content = "From data";
+            this.fromDataButton.Icon = Fluent.Library;
+            this.fromDataButton.IconSize = 16f;
+            this.fromDataButton.IsVisible = false;
+
             // cellsPanel
             this.cellsPanel.Spacing = 6f;
             this.cellsPanel.Margin = new Thickness(0f, 8f, 0f, 0f);
@@ -102,8 +145,103 @@ namespace AtlasPlot.Designer.Ui
             this.columnPanel.Spacing = 8f;
             this.columnPanel.Margin = new Thickness(0f, 8f, 0f, 0f);
             DockPanel.SetDock(this.columnPanel, Dock.Bottom);
+            this.columnPanel.Children.Add(this.columnKindRow);
+            this.columnPanel.Children.Add(this.checkOptions);
+            this.columnPanel.Children.Add(this.listOptions);
+            this.columnPanel.Children.Add(this.numberOptions);
+            this.columnPanel.Children.Add(this.dateOptions);
             this.columnPanel.Children.Add(this.columnSizes);
             this.columnPanel.Children.Add(this.columnFlags);
+
+            // columnKindRow
+            this.columnKindRow.Orientation = Orientation.Horizontal;
+            this.columnKindRow.Spacing = 8f;
+            this.columnKindRow.Children.Add(this.columnType);
+            this.columnKindRow.Children.Add(this.columnBinding);
+
+            // columnType
+            this.columnType.Items.AddRange(new[] { "Text", "Text column", "Check box", "List", "Number", "Date" });
+            this.columnType.Width = 140f;
+
+            // columnBinding
+            this.columnBinding.Label = "Shows (property)";
+            this.columnBinding.PlaceholderText = "Property of each object";
+            this.columnBinding.Width = 200f;
+
+            // checkOptions
+            this.checkOptions.Orientation = Orientation.Horizontal;
+            this.checkOptions.Children.Add(this.threeState);
+
+            // threeState
+            this.threeState.Content = "Three states (neither)";
+
+            // listOptions
+            this.listOptions.Orientation = Orientation.Horizontal;
+            this.listOptions.Spacing = 8f;
+            this.listOptions.Children.Add(this.listItems);
+            this.listOptions.Children.Add(this.listDisplay);
+
+            // listItems
+            this.listItems.Label = "Options";
+            this.listItems.PlaceholderText = "A, B, C (empty: the enum's values)";
+            this.listItems.Width = 220f;
+
+            // listDisplay
+            this.listDisplay.Label = "Each option shows";
+            this.listDisplay.PlaceholderText = "Property, or its text";
+            this.listDisplay.Width = 120f;
+
+            // numberOptions
+            this.numberOptions.Orientation = Orientation.Horizontal;
+            this.numberOptions.Spacing = 6f;
+            this.numberOptions.Children.Add(this.numberMinimum);
+            this.numberOptions.Children.Add(this.numberMaximum);
+            this.numberOptions.Children.Add(this.numberIncrement);
+            this.numberOptions.Children.Add(this.numberDecimals);
+            this.numberOptions.Children.Add(this.numberUnit);
+
+            // numberMinimum
+            this.numberMinimum.Label = "Minimum";
+            this.numberMinimum.PlaceholderText = "none";
+            this.numberMinimum.Width = 70f;
+
+            // numberMaximum
+            this.numberMaximum.Label = "Maximum";
+            this.numberMaximum.PlaceholderText = "none";
+            this.numberMaximum.Width = 70f;
+
+            // numberIncrement
+            this.numberIncrement.Label = "Step";
+            this.numberIncrement.Minimum = 0d;
+            this.numberIncrement.Value = 1d;
+            this.numberIncrement.FormatString = "0.####";
+            this.numberIncrement.Width = 90f;
+
+            // numberDecimals
+            this.numberDecimals.Label = "Decimals";
+            this.numberDecimals.Minimum = -1d;
+            this.numberDecimals.Maximum = 15d;
+            this.numberDecimals.Value = -1d;
+            this.numberDecimals.FormatString = "0";
+            this.numberDecimals.Width = 100f;
+
+            // numberUnit
+            this.numberUnit.Label = "Unit";
+            this.numberUnit.Width = 50f;
+
+            // dateOptions
+            this.dateOptions.Orientation = Orientation.Horizontal;
+            this.dateOptions.Spacing = 8f;
+            this.dateOptions.Children.Add(this.showTime);
+            this.dateOptions.Children.Add(this.dateFormat);
+
+            // showTime
+            this.showTime.Content = "Time too";
+
+            // dateFormat
+            this.dateFormat.Label = "Format";
+            this.dateFormat.PlaceholderText = "the culture's";
+            this.dateFormat.Width = 140f;
 
             // columnSizes
             this.columnSizes.Orientation = Orientation.Horizontal;

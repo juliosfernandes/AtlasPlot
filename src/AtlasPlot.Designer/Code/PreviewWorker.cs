@@ -384,7 +384,7 @@ namespace AtlasPlot.Designer.Code
                     for (int i = 1; i <= 3; i++)
                     {
                         int k = i;
-                        string[] values = list.Columns.Skip(1).Select(c => c.Binding != null && c.Binding.Path.Length > 0 ? SampleValue(element, c.Binding.Path, k) : "…").ToArray();
+                        string[] values = list.Columns.Skip(1).Select(c => SampleCell(c, element, k)).ToArray();
                         ViewItem item = list is TreeView ? (ViewItem)new TreeViewItem("Sample " + i, values) : new ListBoxItem("Sample " + i, values);
                         if (list is TreeView && i == 1) item.Add(new TreeViewItem("Sample 1.1", values));
                         list.Items.Add(item);
@@ -447,6 +447,24 @@ namespace AtlasPlot.Designer.Code
             Type generic = t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>) ? t
                 : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
             return generic != null ? generic.GetGenericArguments()[0] : null;
+        }
+
+        // a cell of sample row i, as the column's type shows it: a check box, a number with its unit, a date, an option
+        private static string SampleCell(DataGridColumn c, Type[] element, int i)
+        {
+            var check = c as DataGridCheckBoxColumn;
+            if (check != null) return check.IsThreeState && i == 3 ? "" : i % 2 == 1 ? "True" : "False";
+            var number = c as DataGridNumericColumn;
+            if (number != null) return number.Format(number.Limit(i * 10));
+            var date = c as DataGridDateColumn;
+            if (date != null) return date.Format(DateTime.Today.AddDays(i) + (date.ShowTime ? TimeSpan.FromHours(8 + i) : TimeSpan.Zero));
+            var choice = c as DataGridComboBoxColumn;
+            if (choice != null && choice.ItemsSource != null)
+            {
+                List<object> options = choice.ItemsSource.Cast<object>().ToList();
+                return options.Count > 0 ? choice.Display(options[(i - 1) % options.Count]) : "";
+            }
+            return c.Binding != null && c.Binding.Path.Length > 0 ? SampleValue(element, c.Binding.Path, i) : "…";
         }
 
         // a value of sample row i for a column: of the type of its property (empty when no level has it, as the list shows it)
@@ -875,6 +893,39 @@ namespace AtlasPlot.Designer.Code
                     .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false") + (ElementOf(p.PropertyType).Length > 0 ? "|" + ElementOf(p.PropertyType) : "")).ToArray();
             }
             catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// The column each public property of a type makes, "Name|kind|writable": CheckBox (CheckBox3 for a bool?), Numeric, Date,
+        /// ComboBox (an enum) or "" (a text); null when the type is not found.
+        /// </summary>
+        public string[] ColumnKinds(string typeName, string designerPath)
+        {
+            try
+            {
+                LoadProject(designerPath);
+                Type t = FindType(typeName);
+                if (t == null) return null;
+                return t.GetProperties().Where(p => p.CanRead && p.GetIndexParameters().Length == 0).GroupBy(p => p.Name).Select(g => g.First())
+                    .Select(p => p.Name + "|" + ColumnKindOf(p.PropertyType) + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false")).ToArray();
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static string ColumnKindOf(Type type)
+        {
+            if (type == typeof(bool?)) return "CheckBox3";
+            Type t = Nullable.GetUnderlyingType(type) ?? type;
+            if (t == typeof(bool)) return "CheckBox";
+            if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "Date";
+            if (t.IsEnum) return "ComboBox";
+            switch (Type.GetTypeCode(t))
+            {
+                case TypeCode.Byte: case TypeCode.SByte: case TypeCode.Int16: case TypeCode.UInt16: case TypeCode.Int32: case TypeCode.UInt32:
+                case TypeCode.Int64: case TypeCode.UInt64: case TypeCode.Single: case TypeCode.Double: case TypeCode.Decimal:
+                    return "Numeric";
+            }
+            return "";
         }
 
         // what a collection holds (its IEnumerable<T>), "System.Object" for another collection, "" for anything else

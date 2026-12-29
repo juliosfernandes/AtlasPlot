@@ -47,6 +47,57 @@ namespace AtlasPlot.Designer.Ui
         /// <summary>The editor of a column: its widths and its switches.</summary>
         public StackPanel ColumnPanel { get { return columnPanel; } }
 
+        /// <summary>Adds the columns the data makes (shown when the view has a data type).</summary>
+        public Button FromDataButton { get { return fromDataButton; } }
+
+        /// <summary>The type of the column selected (Text, Text column, Check box, List, Number, Date).</summary>
+        public ComboBox ColumnType { get { return columnType; } }
+
+        /// <summary>The property each object shows in the column selected.</summary>
+        public AutoCompleteBox ColumnBinding { get { return columnBinding; } }
+
+        /// <summary>The options of a check box column.</summary>
+        public StackPanel CheckOptions { get { return checkOptions; } }
+
+        /// <summary>The third state of a check box column.</summary>
+        public CheckBox ThreeState { get { return threeState; } }
+
+        /// <summary>The options of a list column.</summary>
+        public StackPanel ListOptions { get { return listOptions; } }
+
+        /// <summary>The options a list column offers, separated by commas.</summary>
+        public TextBox ListItems { get { return listItems; } }
+
+        /// <summary>What each option of a list column shows.</summary>
+        public TextBox ListDisplay { get { return listDisplay; } }
+
+        /// <summary>The options of a number column.</summary>
+        public StackPanel NumberOptions { get { return numberOptions; } }
+
+        /// <summary>The smallest number (empty: none).</summary>
+        public TextBox NumberMinimum { get { return numberMinimum; } }
+
+        /// <summary>The largest number (empty: none).</summary>
+        public TextBox NumberMaximum { get { return numberMaximum; } }
+
+        /// <summary>What ↑ and ↓ add.</summary>
+        public NumericUpDown NumberIncrement { get { return numberIncrement; } }
+
+        /// <summary>The digits after the point (-1: as the number has).</summary>
+        public NumericUpDown NumberDecimals { get { return numberDecimals; } }
+
+        /// <summary>The unit after the number.</summary>
+        public TextBox NumberUnit { get { return numberUnit; } }
+
+        /// <summary>The options of a date column.</summary>
+        public StackPanel DateOptions { get { return dateOptions; } }
+
+        /// <summary>The hour and minutes too.</summary>
+        public CheckBox ShowTime { get { return showTime; } }
+
+        /// <summary>How the dates are written.</summary>
+        public TextBox DateFormat { get { return dateFormat; } }
+
         /// <summary>The width of the column selected (0: what is left).</summary>
         public NumericUpDown ColumnWidth { get { return columnWidth; } }
 
