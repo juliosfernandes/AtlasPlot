@@ -61,6 +61,32 @@ namespace AtlasPlot.Tests
         }
 
         [Fact]
+        public void A_colorbar_follows_the_theme_but_for_a_color_of_ones_own()
+        {
+            var figure = new Figure();
+            Axes2D axes = figure.AddAxes2D();
+            var heatmap = axes.Plot.Add.Heatmap(new double[,] { { 1, 2 }, { 3, 4 } });
+            ScottPlot.Panels.ColorBar before = axes.Plot.Add.ColorBar(heatmap);
+            before.Label = "value";
+            figure.Theme = Theme.Dark();
+            ScottPlot.Panels.ColorBar after = axes.Plot.Add.ColorBar(heatmap), own = axes.Plot.Add.ColorBar(heatmap);
+            own.Axis.TickLabelStyle.ForeColor = ScottPlot.Colors.Red;
+            foreach (Theme theme in new[] { figure.Theme, Theme.Light(), Theme.Dark() })
+            {
+                figure.Theme = theme;
+                using (AtlasPlot.Skia.FigureExport.GetImage(figure, 600, 400, 1)) { }
+                foreach (ScottPlot.Panels.ColorBar bar in new[] { before, after })
+                {
+                    Assert.Equal(theme.Text, bar.LabelStyle.ForeColor);
+                    Assert.Equal(theme.Text, bar.Axis.TickLabelStyle.ForeColor);
+                    Assert.Equal(theme.Text, bar.Axis.FrameLineStyle.Color);
+                    Assert.Equal(theme.Text, bar.Axis.MajorTickStyle.Color);
+                }
+                Assert.Equal(ScottPlot.Colors.Red, own.Axis.TickLabelStyle.ForeColor);
+            }
+        }
+
+        [Fact]
         public void Text_can_be_read_in_both_themes()
         {
             foreach (Theme theme in new[] { Theme.Light(), Theme.Dark() })
