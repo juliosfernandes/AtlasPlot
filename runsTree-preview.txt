@@ -1,0 +1,25 @@
+Preview: AppDomain of its own, build D:\a\AtlasPlot\AtlasPlot\src\examples\AtlasPlot.Examples.Designer\bin\Release\AtlasPlot.Examples.Designer.exe, generation 1, AtlasPlot.Examples.Designer not in the designer's domain
+Reference OpenTK: the designer's own
+Reference OpenTK.GLControl: the designer's own
+Reference SkiaSharp: the designer's own
+Reference System.Memory: the designer's own
+Reference System.Buffers: the designer's own
+Reference System.Numerics.Vectors: the designer's own
+Reference System.Runtime.CompilerServices.Unsafe: the designer's own
+Reference netstandard: of .NET
+Reference ScottPlot: the designer's own
+Reference SkiaSharp.HarfBuzz: the designer's own
+Reference HarfBuzzSharp: the designer's own
+Reference System.ValueTuple: the designer's own
+Reference System: of .NET
+Reference System.Core: of .NET
+Reference System.Drawing: of .NET
+Reference System.Numerics: of .NET
+Reference System.Xml: of .NET
+Reference System.Xml.Linq: of .NET
+Reference System.Windows.Forms: of .NET
+Reference AtlasPlot: the designer's own
+Reference AtlasPlot.OpenGL: the designer's own
+Reference AtlasPlot.WinForms: the designer's own
+Reference AtlasPlot.Examples.Controls: loaded, 1 controls
+Tried: shown, from the build
