@@ -79,6 +79,9 @@ namespace AtlasPlot.Icons
         /// </summary>
         public virtual SKSize NaturalSize { get { return SKSize.Empty; } }
 
+        /// <summary>True when there is nothing to draw: a picture that could not be read.</summary>
+        internal virtual bool IsEmpty { get { return false; } }
+
         /// <summary>Draws the icon into <paramref name="rect"/> as <see cref="Stretch"/> says, with <paramref name="color"/> as its color (see <see cref="Monochrome"/>).</summary>
         public void Draw(SKCanvas canvas, SKRect rect, Color color) { Draw(canvas, rect, color, true); }
 
@@ -275,6 +278,8 @@ namespace AtlasPlot.Icons
         private float disabledBlack;
 
         internal ImageIcon(SKImage image) { Image = image; }
+
+        internal override bool IsEmpty { get { return Image == null; } }
 
         /// <summary>The image.</summary>
         public SKImage Image { get; private set; }

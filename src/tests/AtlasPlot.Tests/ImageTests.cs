@@ -37,7 +37,11 @@ namespace AtlasPlot.Tests
             Assert.Equal(60, new Image(Wide()) { Width = 120 }.WantedSize().Height, 1);
             Assert.Equal(160, new Image(Wide()) { Height = 80 }.WantedSize().Width, 1);
             Assert.Equal(55, new Image(Wide()) { Width = 120, Height = 55 }.WantedSize().Height, 1);   // both given: as given
-            Assert.Equal(20, new Image(Wide()) { Width = 120, Stretch = Stretch.Fill }.WantedSize().Height, 1);   // stretched: no proportion to keep
+            Assert.Equal(60, new Image(Wide()) { Width = 120, Stretch = Stretch.Fill }.WantedSize().Height, 1);   // Fill too, as Avalonia's
+            ScottPlot.PixelSize held = new Image(Wide()) { MaxWidth = 20 }.WantedSize();   // a limit on one side: both by the same factor
+            Assert.Equal(20, held.Width, 1);
+            Assert.Equal(10, held.Height, 1);
+            Assert.Equal(0, new Image(IconSource.FromStream(new System.IO.MemoryStream(new byte[] { 1, 2, 3 }))).WantedSize().Height, 1);   // not a picture: no room
             Image laid = Laid(new Image(Wide()) { Width = 120 });
             Assert.Equal(60, laid.LastRect.Height, 1);   // in a stack, the height it wants
         }

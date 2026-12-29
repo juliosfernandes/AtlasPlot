@@ -163,8 +163,15 @@ namespace AtlasPlot.Controls
         public float LineSpacing { get { return lineSpacing; } set { SetProperty(ref lineSpacing, value); } }
         private float lineSpacing;
 
-        // the room along its lines it had last (NaN: never laid out)
+        // the room along its lines it was offered last, before its alignment (NaN: never laid out)
         private float lastRoom = float.NaN;
+
+        // the room it is offered along its lines: what its parent gave it, before its alignment shrank it to its measure
+        private float Offered(PixelRect rect)
+        {
+            float offered = Across ? OfferedWidth : OfferedHeight, got = Across ? rect.Width : rect.Height;
+            return float.IsNaN(offered) ? got : Math.Max(offered, got);
+        }
 
         private bool Across { get { return Orientation == Orientation.Horizontal; } }
 
@@ -222,12 +229,13 @@ namespace AtlasPlot.Controls
         /// <inheritdoc/>
         protected override void Arrange(PixelRect rect, Action<FigureElement, PixelRect> place)
         {
-            float room = Across ? rect.Width : rect.Height;
-            if (float.IsNaN(lastRoom) || Math.Abs(room - lastRoom) > 0.5f)
+            float room = Across ? rect.Width : rect.Height, offered = Offered(rect);
+            if (float.IsNaN(lastRoom) || Math.Abs(offered - lastRoom) > 0.5f)
             {
-                // measured for another room: the lines it wants may differ, so the figure is laid out once more
-                bool measuredOther = float.IsNaN(Across ? Width : Height) && !Measure().Equals(MeasureFor(room));
-                lastRoom = room;
+                // measured for another room: the lines it wants may differ, so the figure is laid out once more (a panel
+                // not stretched grows back when its parent has more room: it measures with the room offered, not its own)
+                bool measuredOther = float.IsNaN(Across ? Width : Height) && !Measure().Equals(MeasureFor(offered));
+                lastRoom = offered;
                 if (measuredOther && Figure != null && Figure.LayoutPass != 0) Figure.LayoutAgain = true;
             }
             float at = Across ? rect.Top : rect.Left;
@@ -238,7 +246,9 @@ namespace AtlasPlot.Controls
                 {
                     float u, v;
                     SizeOfItem(c, out u, out v);
-                    place(c, Across ? Room(x, at, u, line.Item3) : Room(at, x, line.Item3, u));
+                    // no wider than the line: a WrapPanel in it wraps there
+                    float given = Math.Min(u, room);
+                    place(c, Across ? Room(x, at, given, line.Item3) : Room(at, x, line.Item3, given));
                     x += u + ItemSpacing;
                 }
                 at += line.Item3 + LineSpacing;

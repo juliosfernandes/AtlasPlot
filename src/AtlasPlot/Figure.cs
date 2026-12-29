@@ -527,8 +527,9 @@ namespace AtlasPlot
             {
                 LayoutAgain = false;
                 IReadOnlyList<ElementLayout> laid = Arrange(width, height);
-                // a panel whose height depends on the width it gets (a WrapPanel) measured with another width: once more
-                if (LayoutAgain)
+                // a panel whose height depends on the width it gets (a WrapPanel) measured with another width: once more, a few
+                // times at most (a WrapPanel in a WrapPanel settles one level a pass)
+                for (int again = 0; again < 3 && LayoutAgain; again++)
                 {
                     LayoutAgain = false;
                     LayoutPass = nextPass = nextPass == int.MaxValue ? 1 : nextPass + 1;

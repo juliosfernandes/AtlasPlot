@@ -62,8 +62,13 @@ namespace AtlasPlot.Controls
                 if (s == null) return SKSize.Empty;
                 SKSize natural;
                 float aspect;
-                try { natural = s.NaturalSize; aspect = s.AspectRatio; }
-                catch (Exception) { return SKSize.Empty; }   // a picture that cannot be read takes no room
+                try
+                {
+                    if (s.IsEmpty) return SKSize.Empty;   // a picture that could not be read takes no room
+                    natural = s.NaturalSize;
+                    aspect = s.AspectRatio;
+                }
+                catch (Exception) { return SKSize.Empty; }
                 if (natural.Width > 0 && natural.Height > 0) return natural;
                 if (!(aspect > 0) || float.IsInfinity(aspect)) aspect = 1;
                 return new SKSize(DrawnHeight * aspect, DrawnHeight);
@@ -85,7 +90,8 @@ namespace AtlasPlot.Controls
             get
             {
                 SKSize size = PictureSize;
-                return size.Width > 0 && size.Height > 0 && Stretch != Stretch.Fill ? size.Width / size.Height : 0;
+                // with one side set, Fill too takes the other from the picture (as Avalonia's)
+                return size.Width > 0 && size.Height > 0 ? size.Width / size.Height : 0;
             }
         }
 

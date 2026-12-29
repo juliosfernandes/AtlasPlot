@@ -103,10 +103,15 @@ namespace AtlasPlot.Tests
             host.SyncTextEditing();
             Assert.NotNull(session);
             Assert.True(session.IsPassword);
-            Assert.Equal('*', session.PasswordChar);
+            Assert.Equal('*', session.MaskChar);
             box.RevealPassword = true;   // the eye: the native box shows the text, still a password
-            Assert.True(session.IsPassword);
-            Assert.Equal('\0', session.PasswordChar);
+            Assert.True(session.IsPassword && session.RevealPassword);
+            Assert.Equal('\0', session.MaskChar);
+            Assert.Equal('*', session.PasswordChar);
+            Assert.True(changes > 0);
+            changes = 0;
+            box.PasswordChar = '\0';   // no longer a password while it is edited: the box is told
+            Assert.False(session.IsPassword);
             Assert.True(changes > 0);
         }
     }

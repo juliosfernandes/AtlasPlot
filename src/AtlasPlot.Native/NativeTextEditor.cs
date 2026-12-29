@@ -16,7 +16,7 @@ namespace AtlasPlot.Native
     /// </summary>
     internal sealed class NativeTextEditor : IDisposable
     {
-        private const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, ES_AUTOHSCROLL = 0x80, ES_NOHIDESEL = 0x100;
+        private const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, ES_AUTOHSCROLL = 0x80, ES_NOHIDESEL = 0x100, ES_NOOLEDRAGDROP = 0x8;
         private const uint WM_USER = 0x400, EM_SETSEL = 0xB1, EM_SETMARGINS = 0xD3, EM_SETBKGNDCOLOR = WM_USER + 67,
             EM_SETCHARFORMAT = WM_USER + 68, EM_SETEVENTMASK = WM_USER + 69, EM_SETUNDOLIMIT = WM_USER + 82, EM_SETTEXTMODE = WM_USER + 89;
         private const int EN_CHANGE = 0x300, GWLP_WNDPROC = -4;
@@ -27,15 +27,18 @@ namespace AtlasPlot.Native
         private readonly Win32.WndProc subclass;   // kept alive: Windows calls it
         private IntPtr hwnd, previousProc;
         private bool changing;
-        private readonly bool password;
+        private bool password;
         private const uint EM_SETPASSWORDCHAR = 0x00CC, WM_CUT = 0x0300, WM_COPY = 0x0301, WM_CONTEXTMENU = 0x007B;
+        // what reads the text of a RichEdit: refused for a password when sent by another thread or program
+        private const uint WM_GETTEXT = 0x000D, EM_GETSELTEXT = 0x043E, EM_STREAMOUT = 0x044A, EM_GETTEXTRANGE = 0x044B, EM_GETTEXTEX = 0x045E;
 
         public NativeTextEditor(FigureForm owner, TextEditSession session)
         {
             this.owner = owner;
             this.session = session;
             if (msftedit == IntPtr.Zero) msftedit = LoadLibrary("Msftedit.dll");
-            hwnd = Win32.CreateWindowEx(0, "RICHEDIT50W", "", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | ES_NOHIDESEL,
+            // no drag of the text out of it (a password shown would leave by it), as the field drawn in the figure
+            hwnd = Win32.CreateWindowEx(0, "RICHEDIT50W", "", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | ES_NOHIDESEL | ES_NOOLEDRAGDROP,
                 0, 0, 10, 10, owner.Handle, new IntPtr(1001), Win32.GetModuleHandle(null), IntPtr.Zero);
             if (hwnd == IntPtr.Zero) throw new InvalidOperationException("The RichEdit control could not be created.");
             // plain text with undo in many steps (set while empty), no margins, the field's font and colors
@@ -57,7 +60,7 @@ namespace AtlasPlot.Native
             SetFormat(0, format);   // SCF_DEFAULT, for what is typed
             // a password: hidden as the field hides it; never copied or cut (Proc)
             password = session.IsPassword;
-            if (password) Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.PasswordChar), IntPtr.Zero);
+            Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.MaskChar), IntPtr.Zero);
             Win32.SetWindowText(hwnd, session.Text ?? "");
             Win32.SendMessage(hwnd, EM_SETEVENTMASK, IntPtr.Zero, new IntPtr(1));   // ENM_CHANGE
             subclass = Proc;
@@ -73,7 +76,9 @@ namespace AtlasPlot.Native
         /// <summary>The field's text and selection, changed by the program, shown in the box.</summary>
         public void ShowField()
         {
-            if (password) Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.PasswordChar), IntPtr.Zero);
+            // the program may have made it a password, or no longer one, or shown or hidden it
+            password = session.IsPassword;
+            Win32.SendMessage(hwnd, EM_SETPASSWORDCHAR, new IntPtr(session.MaskChar), IntPtr.Zero);
             string text = session.Text ?? "";
             Win32.SetWindowText(hwnd, text);
             int start = Math.Min(session.SelectionStart, text.Length);
@@ -113,6 +118,9 @@ namespace AtlasPlot.Native
             {
                 // a password: no copy, no cut, no menu that offers them
                 if (password && (msg == WM_COPY || msg == WM_CUT || msg == WM_CONTEXTMENU)) return IntPtr.Zero;
+                // nor read by another program or thread (Windows refuses that only for its Edit class); Text() is on this one
+                if (password && (msg == WM_GETTEXT || msg == EM_GETSELTEXT || msg == EM_STREAMOUT || msg == EM_GETTEXTRANGE || msg == EM_GETTEXTEX)
+                    && (InSendMessageEx(IntPtr.Zero) & 1) != 0) return IntPtr.Zero;   // ISMEX_SEND
                 if (password && msg == Win32.WM_KEYDOWN)
                 {
                     bool ctrl = Win32.GetKeyState(Win32.VK_CONTROL) < 0, shift = Win32.GetKeyState(Win32.VK_SHIFT) < 0;
@@ -188,6 +196,7 @@ namespace AtlasPlot.Native
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadLibrary(string name);
         [DllImport("user32.dll")] private static extern IntPtr GetFocus();
+        [DllImport("user32.dll")] private static extern uint InSendMessageEx(IntPtr reserved);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CallWindowProc(IntPtr previous, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr hWnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
