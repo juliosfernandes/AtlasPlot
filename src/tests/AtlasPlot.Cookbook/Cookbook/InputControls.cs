@@ -118,6 +118,8 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
             var calendar = new AtlasPlot.Controls.Calendar(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
             figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
+            picker.SelectedDateChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd HH:mm}", picker.SelectedDate);
+            calendar.SelectedDatesChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd}", calendar.SelectedDate);
             Simulate.Move(figure.Input, new Pixel(1, 1));
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
         }

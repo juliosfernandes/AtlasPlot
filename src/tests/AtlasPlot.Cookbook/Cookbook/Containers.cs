@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AtlasPlot.Interactivity;
 using AtlasPlot.Interactivity.UserActions;
 using AtlasPlot.Controls;
 using Color = ScottPlot.Color;
@@ -16,21 +17,23 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
             ((AnchorPlacement)axes.Placement).MarginRight = 250;
-            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
+            line.LegendText = "Signal";
+            var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
 
             var panel = new ScrollViewer();
             figure.Add(panel, AnchorPlacement.Right(236, 6));
             panel.Add(new TextBlock("Display") { FontWeight = FontWeight.Bold });
             panel.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
-            panel.Add(new ToggleSwitch("Markers"));
-            panel.Add(new ToggleSwitch("Legend"));
+            panel.Add(new ToggleSwitch("Markers")).IsCheckedChanged += (sender, e) => line.MarkerSize = ((ToggleSwitch)sender).IsChecked == true ? 6 : 0;
+            panel.Add(new ToggleSwitch("Legend")).IsCheckedChanged += (sender, e) => { if (((ToggleSwitch)sender).IsChecked == true) axes.Plot.ShowLegend(); else axes.Plot.HideLegend(); };
             panel.Add(new TextBlock("Line") { FontWeight = FontWeight.Bold });
             panel.Add(new Slider("Width", 0.5, 6, 1.5)).ValueChanged += (sender, e) => line.LineWidth = (float)((Slider)sender).Value;
             panel.Add(new ColorPicker("Color", line.Color)).ColorChanged += (sender, e) => line.Color = ((ColorPicker)sender).Color;
-            panel.Add(new SegmentedControl("Solid", "Dash", "Dot"));
+            panel.Add(new SegmentedControl("Solid", "Dash", "Dot")).SelectionChanged += (sender, e) => line.LinePattern = patterns[((SegmentedControl)sender).SelectedIndex];
             panel.Add(new TextBlock("Axes") { FontWeight = FontWeight.Bold });
-            panel.Add(new NumericUpDown("Ticks", 5, 2, 12));
-            panel.Add(new ComboBox("Linear", "Log", "Symlog"));
+            panel.Add(new NumericUpDown("Top", 8, 2, 20)).ValueChanged += (sender, e) => axes.Plot.Axes.SetLimitsY(0.5, ((NumericUpDown)sender).Value);
+            panel.Add(new ComboBox("Linear", "Log") { SelectedIndex = 0 }).SelectionChanged += (sender, e) => axes.YScale = ((ComboBox)sender).SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear;
             panel.Add(new Button("Autoscale") { Style = ControlStyle.Accent() }).Click += (sender, e) => axes.Plot.Axes.AutoScale();
 
             var input = figure.Input;
@@ -44,23 +47,28 @@ namespace AtlasPlot.Cookbook.Pages
         {
             Axes2D axes = figure.AddAxes2D(AnchorPlacement.Fill(0));
             ((AnchorPlacement)axes.Placement).MarginLeft = 270;
-            axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var signal = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3).Select(y => y + 4).ToArray());
+            signal.LineWidth = 2;
+            signal.MaximumMarkerSize = 0;
 
             var side = new ScrollViewer { Style = PanelStyle.Light() };
             side.Style.FillColor = new Color(249, 250, 251);
             figure.Add(side, AnchorPlacement.Left(260, 6));
 
             var info = side.Add(new GroupBox("Series"));
-            info.Add(new TextBlock("200 points, sine, amplitude 3"));
+            info.Add(new TextBlock("200 points, sine, amplitude 3, around 4"));
             var line = side.Add(new Expander("Line", isExpanded: true) { Group = "settings" });
-            line.Add(new Slider("Width", 0.5, 6, 2));
-            line.Add(new ColorPicker("Color"));
+            line.Add(new Slider("Width", 0.5, 6, 2)).ValueChanged += (sender, e) => signal.LineWidth = (float)((Slider)sender).Value;
+            line.Add(new ColorPicker("Color", signal.Color)).ColorChanged += (sender, e) => signal.Color = ((ColorPicker)sender).Color;
             var markers = side.Add(new Expander("Markers") { Group = "settings" });
-            markers.Add(new ToggleSwitch("Show"));
-            markers.Add(new NumericUpDown("Size", 5, 1, 20));
+            var show = markers.Add(new ToggleSwitch("Show"));
+            var size = markers.Add(new NumericUpDown("Size", 5, 1, 20));
+            Action mark = () => signal.MaximumMarkerSize = show.IsChecked == true ? (float)size.Value : 0;
+            show.IsCheckedChanged += (sender, e) => mark();
+            size.ValueChanged += (sender, e) => mark();
             var axesBox = side.Add(new Expander("Axes") { Group = "settings" });
-            axesBox.Add(new ToggleSwitch("Grid", true));
-            axesBox.Add(new SegmentedControl("Linear", "Log"));
+            axesBox.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
+            axesBox.Add(new SegmentedControl("Linear", "Log")).SelectionChanged += (sender, e) => axes.YScale = ((SegmentedControl)sender).SelectedIndex == 1 ? AxisScaleType.Log10 : AxisScaleType.Linear;
             foreach (GroupBox box in new GroupBox[] { info, line, markers, axesBox }) box.Style.ShadowColor = ScottPlot.Colors.Transparent;
         }
 
@@ -68,11 +76,11 @@ namespace AtlasPlot.Cookbook.Pages
         public static void Tabs(Figure figure)
         {
             var plot = new Axes2D();
-            plot.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
+            var line = plot.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 
             var settings = new TabItem("Settings");
             settings.Add(new ToggleSwitch("Grid", true)).IsCheckedChanged += (sender, e) => plot.Plot.Grid.IsVisible = ((ToggleSwitch)sender).IsChecked == true;
-            settings.Add(new Slider("Width", 0.5, 6, 1.5));
+            settings.Add(new Slider("Width", 0.5, 6, 1.5)).ValueChanged += (sender, e) => line.LineWidth = (float)((Slider)sender).Value;
 
             var tabs = new TabControl(new TabItem("Signal", plot), settings, new TabItem("Spectrum") { IsEnabled = false });
             tabs.SelectionChanged += (sender, e) => Console.WriteLine("page " + tabs.SelectedIndex);
@@ -125,13 +133,15 @@ namespace AtlasPlot.Cookbook.Pages
         public static void FloatingWindows(Figure figure)
         {
             Axes3D axes = figure.AddAxes3D();
-            axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+            var surface = axes.Plot.Add.Function((x, y) => Math.Sin(x) * Math.Cos(y), -3, 3, -3, 3);
+            surface.ShowEdges = false;
 
             var tools = new FloatingWindow("Tools", 20, 20, 220, 0);
-            tools.Add(new SegmentedControl("Rotate", "Pan", "Zoom"));
-            tools.Add(new Slider("Light", 0, 1, 0.7));
-            tools.Add(new ToggleSwitch("Edges"));
-            tools.Add(new Button("Reset view"));
+            FigureIntent[] drags = { FigureIntent.ZoomToRectangle, FigureIntent.Pan, FigureIntent.Rotate };   // what a left drag does
+            tools.Add(new SegmentedControl("Zoom", "Pan", "Rotate")).SelectionChanged += (sender, e) => figure.Input.DragMode = drags[((SegmentedControl)sender).SelectedIndex];
+            tools.Add(new Slider("Ambient light", 0, 1, surface.Ambient)).ValueChanged += (sender, e) => surface.Ambient = (float)((Slider)sender).Value;
+            tools.Add(new ToggleSwitch("Edges")).IsCheckedChanged += (sender, e) => surface.ShowEdges = ((ToggleSwitch)sender).IsChecked == true;
+            tools.Add(new Button("Top view")).Click += (sender, e) => axes.Plot.SetView(ViewPreset.XY);
             figure.Add(tools);
 
             var info = new FloatingWindow("Info", 20, 260, 220, 120) { IsCollapsed = true };
@@ -154,9 +164,14 @@ namespace AtlasPlot.Cookbook.Pages
             Axes2D axes = figure.AddAxes2D();
             axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
             var dialog = new Dialog("Save the figure", "Choose a name and a format. The image is saved at the size of the figure.", "Save", "Cancel");
-            dialog.Add(new TextBox("Name", "figure-1"));
-            dialog.Add(new SegmentedControl("PNG", "SVG", "PDF"));
-            dialog.Closed += (sender, e) => axes.Plot.Title(dialog.Result == null ? "cancelled" : dialog.Result + "d");
+            var name = dialog.Add(new TextBox("Name", "figure-1"));
+            var format = dialog.Add(new SegmentedControl("PNG", "SVG", "PDF"));
+            dialog.Closed += (sender, e) =>
+            {
+                if (dialog.Result != "Save") { axes.Plot.Title("Not saved"); return; }
+                axes.Plot.Title(name.Text);
+                SampleData.Save(figure, format.SelectedItem);
+            };
             dialog.Show(figure);
 
             var input = figure.Input;
@@ -174,6 +189,13 @@ namespace AtlasPlot.Cookbook.Pages
             var search = new AutoCompleteBox("Find a series…");
             search.ItemsSource.AddRange(new[] { "Pressure", "Temperature", "Tension", "Torque", "Turbidity", "Velocity" });
             dialog.Add(search);
+            dialog.Closed += (sender, e) =>
+            {
+                if (dialog.Result != "Add") return;
+                int n = axes.Plot.GetPlottables().Count();
+                axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3, phase: n)).LegendText = search.Text;
+                axes.Plot.ShowLegend();
+            };
             dialog.Show(figure);
 
             var input = figure.Input;
@@ -238,7 +260,7 @@ namespace AtlasPlot.Cookbook.Pages
             toasts.Show("Figure saved as figure-1.png", ToastKind.Success);
             toasts.Show("3 points deleted", ToastKind.Info, 8, "Undo", () => axes.Plot.Title("undone"));
             toasts.Show("The data has gaps: they are drawn as breaks in the line.", ToastKind.Warning);
-            toasts.Show("Could not reach the server", ToastKind.Error, 0, "Retry", null);
+            toasts.Show("Could not reach the server", ToastKind.Error, 0, "Retry", () => toasts.Show("Connected", ToastKind.Success));
         }
     }
 }
