@@ -140,6 +140,7 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Changed
 
+- A theme colors the text, ticks and frame of a colorbar on 2D axes too: on a dark theme they stayed black.
 - A `TextBox` changed by the program while a box of the system edits it (the next row of a list put in it) shows the change:
   `TextEditSession.FieldChanged`, which the controls of Windows Forms, Avalonia, Blazor and the native window handle.
 - The designer offers the controls made for a plot (`ViewCube`, `LegendView`, `NavigationPad`, `AxesToolbar`): dropped on a

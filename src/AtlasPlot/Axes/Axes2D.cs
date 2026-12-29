@@ -204,15 +204,24 @@ namespace AtlasPlot
         {
             ScottPlot.Color ink = theme.Text;
             Retint(Plot.Axes.Title.Label, ink);
-            foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes())
+            foreach (ScottPlot.IAxis axis in Plot.Axes.GetAxes()) RetintAxis(axis, ink);
+            // the axis of a colorbar is its own, not one of the plot's
+            foreach (ScottPlot.Panels.ColorBar bar in Plot.Axes.GetPanels().OfType<ScottPlot.Panels.ColorBar>())
             {
-                Retint(axis.Label, ink);
-                Retint(axis.TickLabelStyle, ink);
-                if (IsInk(axis.FrameLineStyle.Color)) axis.FrameLineStyle.Color = ink.WithAlpha(axis.FrameLineStyle.Color.A);
-                if (IsInk(axis.MajorTickStyle.Color)) axis.MajorTickStyle.Color = ink.WithAlpha(axis.MajorTickStyle.Color.A);
+                Retint(bar.LabelStyle, ink);
+                RetintAxis(bar.Axis, ink);
             }
             TintMore(ink);
             lastInk = ink;
+        }
+
+        private void RetintAxis(ScottPlot.IAxis axis, ScottPlot.Color ink)
+        {
+            Retint(axis.Label, ink);
+            Retint(axis.TickLabelStyle, ink);
+            if (IsInk(axis.FrameLineStyle.Color)) axis.FrameLineStyle.Color = ink.WithAlpha(axis.FrameLineStyle.Color.A);
+            if (IsInk(axis.MajorTickStyle.Color)) axis.MajorTickStyle.Color = ink.WithAlpha(axis.MajorTickStyle.Color.A);
+            if (IsInk(axis.MinorTickStyle.Color)) axis.MinorTickStyle.Color = ink.WithAlpha(axis.MinorTickStyle.Color.A);
         }
 
         /// <summary>What a kind of axes draws besides, in <paramref name="ink"/>.</summary>
