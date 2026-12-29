@@ -1,9 +1,10 @@
 using System;
 using AtlasPlot.Plottables;
+using Pixel = ScottPlot.Pixel;
 
 namespace AtlasPlot.Cookbook.Pages
 {
-    [CookbookCategory(2, "2d-plots", "2D plots", "The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, error bars, dates and logarithmic axes.")]
+    [CookbookCategory(2, "2d-plots", "2D plots", "The everyday plots of a 2D axes, added with ScottPlot's axes.Plot.Add: lines, bars, histograms, heatmaps, contour lines, error bars, dates and logarithmic axes.")]
     public static class Plots2D
     {
         [Recipe("Lines with a legend", "Add.Scatter draws points and the line through them, Add.ScatterLine the line alone. LegendText names each in the legend.")]
@@ -92,6 +93,76 @@ namespace AtlasPlot.Cookbook.Pages
             heatmap.Colormap = new ScottPlot.Colormaps.Turbo();
             axes.Plot.Add.ColorBar(heatmap);
             axes.Plot.Axes.Margins(0, 0);
+        }
+
+        [Recipe("Contour lines", "Add.Contour2D draws the lines of equal value of zs[i, j] at (xs[i], ys[j]), at round values. MinorPerMajor sets how many thin lines go between two thick ones, here five; the thick ones carry their value, and stop to give it room. LevelCount says about how many lines there are in all.", Svg = true)]
+        public static void ContourLines(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(-3, 3, 121), ys = SampleData.Linspace(-3, 3, 121);
+            var zs = new double[xs.Length, ys.Length];
+            for (int i = 0; i < xs.Length; i++)
+                for (int j = 0; j < ys.Length; j++) zs[i, j] = SampleData.Peaks(xs[i], ys[j]);
+
+            Contour2D contour = axes.Plot.Add.Contour2D(xs, ys, zs);
+            contour.MinorPerMajor = 5;
+            contour.LevelCount = 30;
+            axes.Plot.Add.ColorBar(contour);
+            axes.Plot.Axes.Margins(0, 0);
+        }
+
+        [Recipe("Choose the contour lines and their labels", "LevelStep sets the distance between the lines (Levels lists them one by one), MajorLevels the thick ones and LabelLevels those with a label, thick or thin. LabelFormatter writes the text. Color draws all the lines in one color, without the colormap.")]
+        public static void ContourLevels(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(0, 10, 101), ys = SampleData.Linspace(0, 6, 61);
+            var temperature = new double[xs.Length, ys.Length];
+            for (int i = 0; i < xs.Length; i++)
+                for (int j = 0; j < ys.Length; j++) temperature[i, j] = 20 + 60 * Math.Exp(-((xs[i] - 3) * (xs[i] - 3) + (ys[j] - 3) * (ys[j] - 3)) / 8) + 2 * xs[i];
+
+            Contour2D contour = axes.Plot.Add.Contour2D(xs, ys, temperature);
+            contour.Color = ScottPlot.Colors.SteelBlue;
+            contour.LevelStep = 5;
+            contour.MajorLevels = new double[] { 60 };        // one thick line...
+            contour.LabelLevels = new double[] { 40, 50, 60 };   // ...and a label on it and on two thin ones
+            contour.LabelFormatter = v => v + " °C";
+            axes.Plot.Axes.Margins(0, 0);
+        }
+
+        [Recipe("Contour lines over a heatmap", "The lines over the colors, on the same place of the axes. A heatmap takes its values by row, the first at the top; the contours take zs[i, j] at (xs[i], ys[j]).")]
+        public static void ContourOverHeatmap(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(-3, 3, 100), ys = SampleData.Linspace(-3, 3, 100);
+            var zs = new double[100, 100];
+            var rows = new double[100, 100];
+            for (int i = 0; i < 100; i++)
+                for (int j = 0; j < 100; j++) rows[99 - j, i] = zs[i, j] = SampleData.Peaks(xs[i], ys[j]);
+
+            var heatmap = axes.Plot.Add.Heatmap(rows);
+            heatmap.Extent = new ScottPlot.CoordinateRect(-3, 3, -3, 3);
+            heatmap.Smooth = true;
+            Contour2D contour = axes.Plot.Add.Contour2D(xs, ys, zs);
+            contour.Color = ScottPlot.Colors.White;
+            axes.Plot.Add.ColorBar(heatmap);
+            axes.Plot.Axes.Margins(0, 0);
+        }
+
+        [Recipe("The contour line under the mouse", "Moving the mouse over the contours highlights the curve under it, all along, and writes its value: HighlightColor, HighlightLineWidth, HighlightLabelStyle and ShowHighlightLabel say how. Another curve of the same value stays as it is. A hit test gives the curve too, by its index in Curves.")]
+        public static void ContourHighlight(Figure figure)
+        {
+            Axes2D axes = figure.AddAxes2D();
+            double[] xs = SampleData.Linspace(-3, 3, 121), ys = SampleData.Linspace(-3, 3, 121);
+            var zs = new double[xs.Length, ys.Length];
+            for (int i = 0; i < xs.Length; i++)
+                for (int j = 0; j < ys.Length; j++) zs[i, j] = SampleData.Peaks(xs[i], ys[j]);
+            Contour2D contour = axes.Plot.Add.Contour2D(xs, ys, zs);
+
+            var input = figure.Input;
+            Pixel mouse = axes.GetPixel(0.9, 1.0);
+            Simulate.Move(input, mouse);
+            HitTestResult hit = axes.HitTest(mouse);
+            if (hit != null) axes.Plot.Title("on the line of " + contour.Curves[hit.Index].Level);
         }
 
         [Recipe("Error bars", "Add.ErrorBar draws the uncertainty of each point, here over the markers of Add.ScatterPoints.")]
