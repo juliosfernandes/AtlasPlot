@@ -19,10 +19,6 @@ namespace AtlasPlot.Designer.Ui
         private Button fromDataButton;
         private StackPanel cellsPanel;
         private StackPanel columnPanel;
-        private StackPanel columnSizes;
-        private NumericUpDown columnWidth;
-        private NumericUpDown columnMinWidth;
-        private StackPanel columnFlags;
         private StackPanel columnKindRow;
         private ComboBox columnType;
         private AutoCompleteBox columnBinding;
@@ -40,6 +36,10 @@ namespace AtlasPlot.Designer.Ui
         private StackPanel dateOptions;
         private CheckBox showTime;
         private TextBox dateFormat;
+        private StackPanel columnSizes;
+        private NumericUpDown columnWidth;
+        private NumericUpDown columnMinWidth;
+        private StackPanel columnFlags;
         private CheckBox alignRight;
         private CheckBox readOnly;
         private CheckBox resizable;
@@ -61,10 +61,6 @@ namespace AtlasPlot.Designer.Ui
             this.fromDataButton = new Button();
             this.cellsPanel = new StackPanel();
             this.columnPanel = new StackPanel();
-            this.columnSizes = new StackPanel();
-            this.columnWidth = new NumericUpDown();
-            this.columnMinWidth = new NumericUpDown();
-            this.columnFlags = new StackPanel();
             this.columnKindRow = new StackPanel();
             this.columnType = new ComboBox();
             this.columnBinding = new AutoCompleteBox();
@@ -82,6 +78,10 @@ namespace AtlasPlot.Designer.Ui
             this.dateOptions = new StackPanel();
             this.showTime = new CheckBox();
             this.dateFormat = new TextBox();
+            this.columnSizes = new StackPanel();
+            this.columnWidth = new NumericUpDown();
+            this.columnMinWidth = new NumericUpDown();
+            this.columnFlags = new StackPanel();
             this.alignRight = new CheckBox();
             this.readOnly = new CheckBox();
             this.resizable = new CheckBox();

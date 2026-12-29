@@ -303,7 +303,7 @@ namespace AtlasPlot.Tests
             ObservableCollection<Run> runs = Runs(3);
             DataGrid grid = Grid(runs, new Figure());
             Assert.Equal("10", grid.Items[1].Values[0]);   // read, so listened to
-            Task.Run(() => runs[1].Steps = 77).Wait();
+            Elsewhere(() => runs[1].Steps = 77);
             grid.ItemsSourceApplyPendingForTests();
             Assert.Equal("77", grid.Items[1].Values[0]);
         }
@@ -407,6 +407,16 @@ namespace AtlasPlot.Tests
             runs.Clear();
             Assert.Equal(-1, combo.SelectedIndex);
         }
+        // on a thread of its own (Task.Run(...).Wait() may run the task on the waiting thread itself)
+        private static void Elsewhere(Action action)
+        {
+            Exception failed = null;
+            var t = new Thread(() => { try { action(); } catch (Exception e) { failed = e; } });
+            t.Start();
+            t.Join();
+            if (failed != null) throw new AggregateException(failed);
+        }
+
         // a figure built on a thread of its own, as an application may do before handing it to a window
         private static T OnAnotherThread<T>(Func<T> make)
         {
@@ -430,7 +440,7 @@ namespace AtlasPlot.Tests
             names.Add("c");                          // on the thread that shows it
             list.ItemsSourceApplyPendingForTests();
             Assert.Equal(new[] { "a", "b", "c" }, list.Items.Select(i => i.Text));
-            Task.Run(() => names.Add("d")).Wait();  // from a worker now: shown on this thread
+            Elsewhere(() => names.Add("d"));  // from a worker now: shown on this thread
             list.ItemsSourceApplyPendingForTests();
             Assert.Equal(new[] { "a", "b", "c", "d" }, list.Items.Select(i => i.Text));
             var choices = new ObservableCollection<Run>(Runs(2));
@@ -454,13 +464,13 @@ namespace AtlasPlot.Tests
             figure.Add(list, new PixelPlacement(new ScottPlot.PixelRect(0, 300, 300, 0)));
             var host = new FigureHost(figure);
             host.Tick();                             // the host's timer: this thread shows it
-            Task.Run(() =>
+            Elsewhere(() =>
             {
                 using (Figure.DrawingForExport()) Assert.False(figure.ClaimShowingThread());
                 Assert.False(figure.ClaimShowingThread());   // nor any other thread once a host shows it
                 names.Add("b");
-            }).Wait();
-            Assert.Equal(1, list.Items.Count);       // nothing changed on the worker
+            });
+            Assert.Single(list.Items);       // nothing changed on the worker
             Assert.True(host.Tick());                // the change asked the host for a frame, on its own thread
             list.ItemsSourceApplyPendingForTests();
             Assert.Equal(new[] { "a", "b" }, list.Items.Select(i => i.Text));
@@ -473,7 +483,7 @@ namespace AtlasPlot.Tests
             DataGrid grid = Grid(runs, figure);
             var host = new FigureHost(figure);
             host.Tick();                                         // this thread shows the figure
-            Task.Run(() => { string drawn = grid.Items[1].Values[0]; }).Wait();   // a render thread draws the row
+            Elsewhere(() => { string drawn = grid.Items[1].Values[0]; });   // a render thread draws the row
             Assert.False(grid.Items[1].CellsStale);              // read once, not on every frame
             host.Tick();                                         // its object listened to here
             runs[1].Steps = 99;
