@@ -486,6 +486,7 @@ Menu draws a bar of menus (File, Line, View...) whose items are MenuItem.Submenu
 var axes = new Axes2D();
 var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 line.LegendText = "Signal";
+axes.Plot.HideLegend();   // until it is asked for
 var bar = new Menu(
     MenuItem.Submenu("File",
         MenuItem.Submenu("Export",
@@ -1479,6 +1480,7 @@ axes.Plot.Grid.MinorLineColor = Theme.Dark().Border.WithAlpha((byte)110);
 var line = axes.Plot.Add.Signal(SampleData.Sin(200, amplitude: 3));
 var patterns = new[] { ScottPlot.LinePattern.Solid, ScottPlot.LinePattern.Dashed, ScottPlot.LinePattern.Dotted };
 line.LineWidth = 4;
+line.Color = Theme.Dark().Accent;
 
 var grid = new ToggleSwitch(null, true);
 grid.IsCheckedChanged += (sender, e) => axes.Plot.Grid.IsVisible = grid.IsChecked == true;
