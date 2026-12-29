@@ -39,6 +39,7 @@ namespace AtlasPlot.Designer.Code
             public readonly List<int[]> Cells = new List<int[]>();   // the column and row given to Controls.Add of a table, by child
             public readonly List<W> Panel1 = new List<W>(), Panel2 = new List<W>();
             public readonly List<string> Items = new List<string>();
+            public readonly List<W> Columns = new List<W>();   // the columns of a DataGridView, in order
             public readonly List<string> ColumnStyles = new List<string>(), RowStyles = new List<string>();
             public readonly Dictionary<string, int> Spans = new Dictionary<string, int>();
             public W Parent;
@@ -47,12 +48,15 @@ namespace AtlasPlot.Designer.Code
         private static readonly Regex Init = new Regex(@"void\s+InitializeComponent\s*\(\s*\)\s*\{");
         private static readonly Regex New = new Regex(@"^this\.(\w+)\s*=\s*new\s+([\w.]+)\s*\((.*)\)$", RegexOptions.Singleline);
         private static readonly Regex Add = new Regex(@"^this(?:\.(\w+))?(?:\.(Panel1|Panel2))?\.Controls\.Add\(\s*this\.(\w+)\s*(?:,\s*(\d+)\s*,\s*(\d+)\s*)?\)$");
-        private static readonly Regex AddRange = new Regex(@"^this(?:\.(\w+))?(?:\.(Panel1|Panel2))?\.(Controls|Items|DropDownItems)\.AddRange\(\s*new\s+[\w.]*\s*\[\s*\]\s*\{(.*)\}\s*\)$", RegexOptions.Singleline);
-        private static readonly Regex ItemAdd = new Regex(@"^this\.(\w+)\.(Items|DropDownItems)\.Add\((.*)\)$", RegexOptions.Singleline);
+        private static readonly Regex AddRange = new Regex(@"^this(?:\.(\w+))?(?:\.(Panel1|Panel2))?\.(Controls|Items|DropDownItems|Columns)\.AddRange\(\s*new\s+[\w.]*\s*\[\s*\]\s*\{(.*)\}\s*\)$", RegexOptions.Singleline);
+        private static readonly Regex ItemAdd = new Regex(@"^this\.(\w+)\.(Items|DropDownItems|Columns)\.Add\((.*)\)$", RegexOptions.Singleline);
         private static readonly Regex Style = new Regex(@"^this\.(\w+)\.(ColumnStyles|RowStyles)\.Add\(\s*new\s+[\w.]*(?:ColumnStyle|RowStyle)\s*\((.*)\)\s*\)$");
         private static readonly Regex Span = new Regex(@"^this\.(\w+)\.Set(ColumnSpan|RowSpan|Column|Row)\(\s*this\.(\w+)\s*,\s*(\d+)\s*\)$");
         private static readonly Regex Prop = new Regex(@"^this(?:\.(\w+))?\.(\w+)\s*=\s*(.+)$", RegexOptions.Singleline);
         private static readonly Regex Event = new Regex(@"^this(?:\.(\w+))?\.(\w+)\s*\+=\s*(?:new\s+[\w.<>]+\(\s*)?this\.(\w+)\s*\)?$");
+        // a cell style of the columns of a DataGridView: declared as a local, then its Format and Alignment set
+        private static readonly Regex StyleLocal = new Regex(@"^[\w.]*DataGridViewCellStyle\s+(\w+)\s*=\s*new\s+[\w.]*DataGridViewCellStyle\s*\(\s*\)$");
+        private static readonly Regex StyleSet = new Regex(@"^(\w+)\.(\w+)\s*=\s*(.+)$", RegexOptions.Singleline);
         private static readonly Regex Ignored = new Regex(@"(SuspendLayout|ResumeLayout|PerformLayout|BeginInit|EndInit|ApplyResources|ISupportInitialize)\s*\(|^resources\b|ComponentResourceManager");
 
         /// <summary>
@@ -71,6 +75,7 @@ namespace AtlasPlot.Designer.Code
             nodes["this"] = form;
             Func<string, W> node = f => f == null ? form : (nodes.ContainsKey(f) ? nodes[f] : null);
             var unknownStatements = new List<string>();
+            var cellStyles = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
             foreach (string raw in CSharpText.Statements(text.Substring(open + 1, close - open - 1)))
             {
                 string s = raw.Trim().TrimEnd(';').Trim();
@@ -96,7 +101,8 @@ namespace AtlasPlot.Designer.Code
                     {
                         string p = part.Trim();
                         if (p.Length == 0) continue;
-                        if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null) Attach(parent, node(p.Substring(5)), m.Groups[2].Value);
+                        if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null && m.Groups[3].Value == "Columns") parent.Columns.Add(node(p.Substring(5)));
+                        else if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null) Attach(parent, node(p.Substring(5)), m.Groups[2].Value);
                         else if (p.StartsWith("\"", StringComparison.Ordinal) || p.StartsWith("@\"", StringComparison.Ordinal)) parent.Items.Add(p);
                     }
                 }
@@ -105,7 +111,8 @@ namespace AtlasPlot.Designer.Code
                     W parent = node(m.Groups[1].Value);
                     string p = m.Groups[3].Value.Trim();
                     if (parent == null) continue;
-                    if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null) Attach(parent, node(p.Substring(5)), "");
+                    if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null && m.Groups[2].Value == "Columns") parent.Columns.Add(node(p.Substring(5)));
+                    else if (p.StartsWith("this.", StringComparison.Ordinal) && node(p.Substring(5)) != null) Attach(parent, node(p.Substring(5)), "");
                     else if (p.StartsWith("\"", StringComparison.Ordinal)) parent.Items.Add(p);
                 }
                 else if ((m = Style.Match(s)).Success)
@@ -128,6 +135,8 @@ namespace AtlasPlot.Designer.Code
                     W target = node(m.Groups[1].Success ? m.Groups[1].Value : null);
                     if (target != null) target.Props[m.Groups[2].Value] = m.Groups[3].Value.Trim();
                 }
+                else if ((m = StyleLocal.Match(s)).Success) cellStyles[m.Groups[1].Value] = new Dictionary<string, string>();
+                else if ((m = StyleSet.Match(s)).Success && cellStyles.ContainsKey(m.Groups[1].Value)) cellStyles[m.Groups[1].Value][m.Groups[2].Value] = m.Groups[3].Value.Trim();
                 else unknownStatements.Add(s);
             }
 
@@ -136,7 +145,7 @@ namespace AtlasPlot.Designer.Code
             int[] size = Pair(form.Props.ContainsKey("ClientSize") ? form.Props["ClientSize"] : null);
             if (size != null) { doc.DesignWidth = size[0]; doc.DesignHeight = size[1]; }
             if (form.Props.ContainsKey("Text")) result.Title = CSharpText.Unquote(form.Props["Text"]);
-            var context = new Context { Doc = doc, Result = result, Nodes = nodes };
+            var context = new Context { Doc = doc, Result = result, Nodes = nodes, CellStyles = cellStyles };
             doc.Root = context.Container(form, "root", doc.DesignWidth, doc.DesignHeight, form.Children);
             doc.Root.Parent = null;
             context.MenuOf(form, doc.View);   // the form's own context menu: the view's
@@ -160,6 +169,7 @@ namespace AtlasPlot.Designer.Code
             public DesignDocument Doc;
             public WinFormsImportResult Result;
             public Dictionary<string, W> Nodes;
+            public Dictionary<string, Dictionary<string, string>> CellStyles;
             private readonly Dictionary<string, DesignNode> menus = new Dictionary<string, DesignNode>(StringComparer.Ordinal);
 
             // a ContextMenuStrip of a control: a ContextMenu of the view (a component, made once however many share it)
@@ -431,12 +441,73 @@ namespace AtlasPlot.Designer.Code
                 }
                 string places = Prop(c, "DecimalPlaces");
                 if (type == "NumericUpDown" && places != null && Regex.IsMatch(places, @"^\d+$")) n.Set("FormatString", CSharpText.Quote(int.Parse(places, CultureInfo.InvariantCulture) == 0 ? "0" : "0." + new string('0', int.Parse(places, CultureInfo.InvariantCulture))));
+                if (type == "DataGrid") foreach (W column in c.Columns) n.AddExtra(GridColumn(column).Write(n.Field));
                 if (c.Items.Count > 0 && (type == "ComboBox" || type == "ListBox")) n.AddExtra("this." + n.Field + ".Items.AddRange(new[] { " + string.Join(", ", c.Items) + " })");
                 string selected = Prop(c, "SelectedIndex");
                 if (selected != null && Regex.IsMatch(selected, @"^\d+$") && (type == "ComboBox" || type == "ListBox")) n.Set("SelectedIndex", selected);
                 Events(n, c, type);
                 return n;
             }
+
+            // a column of a DataGridView: a column of the type it is (text, check box, list), or a number or a date where its
+            // cell style formats one, with its header, property, width and switches
+            private ColumnSpec GridColumn(W c)
+            {
+                var spec = new ColumnSpec { Header = Unquoted(Prop(c, "HeaderText")) ?? "", Width = 100 };
+                string property = Unquoted(Prop(c, "DataPropertyName"));
+                if (!string.IsNullOrEmpty(property)) spec.BindingPath = property;
+                Dictionary<string, string> style;
+                string styleName = Prop(c, "DefaultCellStyle");
+                if (styleName == null || !CellStyles.TryGetValue(styleName, out style)) style = new Dictionary<string, string>();
+                string format = style.ContainsKey("Format") ? Unquoted(style["Format"]) : null;
+                switch (c.Type)
+                {
+                    case "DataGridViewCheckBoxColumn":
+                        spec.Kind = "CheckBox";
+                        spec.IsThreeState = Prop(c, "ThreeState") == "true";
+                        spec.Width = 70;
+                        break;
+                    case "DataGridViewComboBoxColumn":
+                        spec.Kind = "ComboBox";
+                        if (c.Items.Count > 0) spec.Options = c.Items.Select(CSharpText.Unquote).Where(x => x != null).ToArray();
+                        string display = Unquoted(Prop(c, "DisplayMember"));
+                        if (!string.IsNullOrEmpty(display)) spec.DisplayPath = display;
+                        if (Prop(c, "DataSource") != null) Result.Report.Add(c.Field + ": the DataSource of a combo box column is set in code (its ItemsSource)");
+                        break;
+                    case "DataGridViewTextBoxColumn":
+                        Match number = Regex.Match(format ?? "", @"^([NnFfCcPp])(\d*)$");
+                        if (format != null && number.Success && !(format == "F" || format == "f"))
+                        {
+                            spec.Kind = "Numeric";
+                            spec.AlignRight = true;
+                            if (number.Groups[2].Value.Length > 0) spec.DecimalPlaces = int.Parse(number.Groups[2].Value, CultureInfo.InvariantCulture);
+                        }
+                        else if (format != null && (Regex.IsMatch(format, @"^[dDgGfFtTMmYy]$") || format.Contains("yy") || format.Contains("dd")))
+                        {
+                            spec.Kind = "Date";
+                            spec.ShowTime = format == "g" || format == "G" || format == "f" || format == "F" || format.Contains("H") || format.Contains("h");
+                            if (format.Length > 1) spec.DateFormat = format;
+                        }
+                        break;
+                    default:
+                        Result.Report.Add(c.Field + ": a " + c.Type + " became a text column");
+                        break;
+                }
+                if (style.ContainsKey("Alignment")) spec.AlignRight = style["Alignment"].EndsWith("Right", StringComparison.Ordinal);
+                int? width = Int(Prop(c, "Width"));
+                if (width.HasValue) spec.Width = width.Value;
+                string fill = Prop(c, "AutoSizeMode");
+                if (fill != null && fill.EndsWith(".Fill", StringComparison.Ordinal)) spec.Width = 0;
+                int? min = Int(Prop(c, "MinimumWidth"));
+                if (min.HasValue) spec.MinWidth = min.Value;
+                if (Prop(c, "ReadOnly") == "true") spec.IsReadOnly = true;
+                if (Prop(c, "Visible") == "false") spec.IsVisible = false;
+                string resizable = Prop(c, "Resizable");
+                if (resizable != null && resizable.EndsWith(".False", StringComparison.Ordinal)) spec.CanUserResize = false;
+                return spec;
+            }
+
+            private static string Unquoted(string code) { return code == null ? null : CSharpText.Unquote(code); }
 
             // a TextBox with PasswordChar or UseSystemPasswordChar: a password field, with no text written in the view
             private bool Password(DesignNode n, W c)

@@ -403,6 +403,67 @@ namespace Demo
 ";
         }
 
+        private void GridColumnsImported()
+        {
+            string form = NewControlsForm(
+                @"            this.runs = new System.Windows.Forms.DataGridView();
+            this.colName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colDone = new System.Windows.Forms.DataGridViewCheckBoxColumn();
+            this.colSpeed = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.colSteps = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStarted = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colGo = new System.Windows.Forms.DataGridViewButtonColumn();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();",
+                @"        private System.Windows.Forms.DataGridView runs;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colName;
+        private System.Windows.Forms.DataGridViewCheckBoxColumn colDone;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colSpeed;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSteps;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colStarted;
+        private System.Windows.Forms.DataGridViewButtonColumn colGo;",
+                @"            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+            dataGridViewCellStyle1.Format = ""N2"";
+            dataGridViewCellStyle2.Format = ""d"";
+            this.runs.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] { this.colName, this.colDone, this.colSpeed, this.colSteps, this.colStarted, this.colGo });
+            this.runs.Location = new System.Drawing.Point(10, 10);
+            this.runs.Name = ""runs"";
+            this.runs.Size = new System.Drawing.Size(380, 200);
+            this.colName.HeaderText = ""Name"";
+            this.colName.DataPropertyName = ""Name"";
+            this.colName.Name = ""colName"";
+            this.colName.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
+            this.colName.ReadOnly = true;
+            this.colDone.HeaderText = ""Done"";
+            this.colDone.DataPropertyName = ""Done"";
+            this.colDone.ThreeState = true;
+            this.colDone.Width = 60;
+            this.colSpeed.HeaderText = ""Speed"";
+            this.colSpeed.Items.AddRange(new object[] { ""Slow"", ""Fast"" });
+            this.colSpeed.Resizable = System.Windows.Forms.DataGridViewTriState.False;
+            this.colSteps.DefaultCellStyle = dataGridViewCellStyle1;
+            this.colSteps.HeaderText = ""Steps"";
+            this.colSteps.MinimumWidth = 50;
+            this.colStarted.DefaultCellStyle = dataGridViewCellStyle2;
+            this.colStarted.HeaderText = ""Started"";
+            this.colStarted.Visible = false;
+            this.colGo.HeaderText = ""Go"";
+            this.Controls.Add(this.runs);");
+            WinFormsImportResult r = WinFormsImport.Convert(form, "Demo", "GridView");
+            DesignNode grid = r.Document.Find("runs");
+            Check(grid != null && grid.TypeName == "DataGrid", "a DataGridView: a DataGrid");
+            List<ColumnSpec> columns = grid == null ? new List<ColumnSpec>() : grid.Extra.Select(ColumnSpec.Read).Where(c => c != null).ToList();
+            Check(columns.Count == 6, "its six columns: " + (grid == null ? "" : string.Join(" | ", grid.Extra)));
+            if (columns.Count != 6) return;
+            Check(columns[0].Kind == "" && columns[0].BindingPath == "Name" && columns[0].Width == 0 && columns[0].IsReadOnly, "a text column: its property, filling, read-only");
+            Check(columns[1].Kind == "CheckBox" && columns[1].IsThreeState && columns[1].Width == 60 && columns[1].BindingPath == "Done", "a check box column, three states");
+            Check(columns[2].Kind == "ComboBox" && columns[2].Options != null && columns[2].Options.SequenceEqual(new[] { "Slow", "Fast" }) && !columns[2].CanUserResize, "a combo box column: its options");
+            Check(columns[3].Kind == "Numeric" && columns[3].DecimalPlaces == 2 && columns[3].AlignRight && columns[3].MinWidth == 50, "N2: a number column, two decimals");
+            Check(columns[4].Kind == "Date" && !columns[4].IsVisible, "d: a date column, hidden as it was");
+            Check(columns[5].Kind == "" && r.Report.Any(x => x.Contains("colGo") && x.Contains("text column")), "a button column: a text column, reported");
+            Check(!r.Report.Any(x => x.Contains("dataGridViewCellStyle") || x.Contains("colName")), "the cell styles and columns understood: " + string.Join(" | ", r.Report));
+        }
+
         private void NewControlsImported()
         {
             string form = NewControlsForm(
