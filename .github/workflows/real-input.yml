@@ -25,7 +25,7 @@ jobs:
         run: |
           $view = "$PWD\src\examples\AtlasPlot.Examples.Designer\Views\StageFiveView.Designer.cs"
           New-Item -ItemType Directory -Force shots | Out-Null
-          foreach ($pair in @(@("postal", "TextBox"))) {
+          foreach ($pair in @(,@("postal", "TextBox"))) {
             $p = Start-Process src/AtlasPlot.Designer/bin/Release/AtlasPlot.Designer.exe -ArgumentList "--screenshots", $view, "$PWD\out-$($pair[0])", $pair[0], $pair[1] -Wait -PassThru
             if (Test-Path "out-$($pair[0])\preview.txt") { Get-Content "out-$($pair[0])\preview.txt" }
             Write-Host "$($pair[0]): exit $($p.ExitCode)"
