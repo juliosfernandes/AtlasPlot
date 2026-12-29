@@ -21,6 +21,9 @@
     <Compile Include="..\AtlasPlot.Cookbook\Recipe.cs;..\AtlasPlot.Cookbook\SampleData.cs;..\AtlasPlot.Cookbook\Simulate.cs" />
     <Compile Include="..\AtlasPlot.Cookbook\Cookbook\*.cs;..\AtlasPlot.Cookbook\Examples2D\*.cs;..\AtlasPlot.Cookbook\Cookbook3D\*.cs;..\AtlasPlot.Cookbook\Examples3D\*.cs" />
     <EmbeddedResource Include="..\AtlasPlot.Cookbook\Assets\*.stl;..\AtlasPlot.Cookbook\Assets\*.csv;..\AtlasPlot.Cookbook\Assets\*.svg" LogicalName="AtlasPlot.Cookbook.Assets.%(Filename)%(Extension)" />
+    <!-- the sources of the recipes, for the page to show their code (RecipeSource) -->
+    <EmbeddedResource Include="..\AtlasPlot.Cookbook\Cookbook\*.cs" LogicalName="AtlasPlot.Cookbook.Source.2D.%(Filename)" WithCulture="false" />
+    <EmbeddedResource Include="..\AtlasPlot.Cookbook\Cookbook3D\*.cs" LogicalName="AtlasPlot.Cookbook.Source.3D.%(Filename)" WithCulture="false" />
     <ProjectReference Include="..\..\AtlasPlot.Blazor\AtlasPlot.Blazor.csproj" />
     <!-- the 2D axes' ScottPlot (a plain reference does not flow through the core's project reference) -->
     <Reference Include="ScottPlot" HintPath="..\..\..\libs\ScottPlot\netstandard2.0\ScottPlot.dll" />

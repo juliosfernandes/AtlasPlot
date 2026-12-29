@@ -510,6 +510,7 @@ jobs:
         run: |
           test -f blazor.png && base64 -w 4000 blazor.png | sed 's/^/BZ:/' || true
           test -f blazor-phone.png && base64 -w 4000 blazor-phone.png | sed 's/^/BP:/' || true
+          test -f blazor-code.png && base64 -w 4000 blazor-code.png | sed 's/^/BC:/' || true
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.scope == 'all'
         with:
