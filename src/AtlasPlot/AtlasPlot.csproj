@@ -268,8 +268,10 @@
     <Compile Include="Plot3D\TickGenerators\NumericAutomatic.cs" />
     <Compile Include="Plottables\Button2D.cs" />
     <Compile Include="Plottables\Contour2D.cs" />
+    <Compile Include="Plottables\MouseLabel.cs" />
     <Compile Include="Plottables\PlottableAdderExtensions.cs" />
     <Compile Include="Plottables\Scatter2D.cs" />
+    <Compile Include="Plottables\SizeLegend.cs" />
     <Compile Include="Primitives\AxisLimits3D.cs" />
     <Compile Include="Primitives\Coordinates3D.cs" />
     <Compile Include="Primitives\MathUtil.cs" />

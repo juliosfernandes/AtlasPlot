@@ -71,6 +71,7 @@ namespace AtlasPlot.Avalonia.Tests
 
             failed += Gestures();
             failed += ControlTests.All();
+            failed += RecipeActionTests.All();
             Console.WriteLine(drawn + " recipes in a FigureView, " + failed + " failed");
             return failed;
         }

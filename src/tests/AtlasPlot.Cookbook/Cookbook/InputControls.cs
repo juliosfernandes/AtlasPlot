@@ -72,10 +72,19 @@ namespace AtlasPlot.Cookbook.Pages
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             row.Add(pin);
             row.Add(show);
+            var signIn = new Button("Sign in") { IsEnabled = false };
+            var status = new TextBlock("");
+            signIn.Click += (s, e) => status.Text = "Signed in as " + user.Text;   // the program reads Text: never shown
+            EventHandler filled = (s, e) => signIn.IsEnabled = user.Text.Length > 0 && password.Text.Length > 0 && pin.Text.Length == 4;
+            user.TextChanged += filled;
+            password.TextChanged += filled;
+            pin.TextChanged += filled;
             var form = new StackPanel { Spacing = 8, Margin = new Thickness(16), Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
             form.Add(user);
             form.Add(password);
             form.Add(row);
+            form.Add(signIn);
+            form.Add(status);
             figure.Content = form;
 
             var input = figure.Input;
@@ -118,6 +127,8 @@ namespace AtlasPlot.Cookbook.Pages
             figure.Add(picker, AnchorPlacement.TopLeft(margin: 10));
             var calendar = new AtlasPlot.Controls.Calendar(new DateTime(2026, 12, 24)) { Culture = CultureInfo.GetCultureInfo("pt-BR") };
             figure.Add(calendar, AnchorPlacement.TopRight(margin: 10));
+            picker.SelectedDateChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd HH:mm}", picker.SelectedDate);
+            calendar.SelectedDatesChanged += (s, e) => figure.Title = string.Format("Chosen: {0:yyyy-MM-dd}", calendar.SelectedDate);
             Simulate.Move(figure.Input, new Pixel(1, 1));
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
         }

@@ -71,6 +71,7 @@ namespace AtlasPlot.Cookbook.Pages
                 Color color = colors[k];
                 string name = names[k];
                 var chip = new Button(names[k]) { Style = ControlStyle.Accent(color) };
+                chip.Click += (s, e) => line.Color = color;   // without dragging it
                 chip.PointerMoved += async (s, e) =>
                 {
                     if (!e.GetCurrentPoint(chip).Properties.IsLeftButtonPressed) return;
