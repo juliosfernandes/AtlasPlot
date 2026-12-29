@@ -9,6 +9,10 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `Scatter2D` shows a third and a fourth variable: `SizeValues` as the size of the markers, by area or by diameter
+  (`SizeScale`, `SizeRange`; `Add.SizeLegend` draws the scale), and `ColorValues` as their color (`Colormap`,
+  `ColormapRange`, `Add.ColorBar`). `PointSizes` and `PointColors` set them one by one. The point under the mouse shows its values
+  (`ShowHighlightLabel`, `HighlightLabelFormatter`), and is found by the edge of its marker.
 - `Contour2D` (`axes.Plot.Add.Contour2D(xs, ys, zs)`): contour lines on 2D axes, thick ones with `MinorPerMajor` thin ones
   between them, or at the values you choose (`Levels`, `LevelStep`, `MajorLevels`), the value written along the thick lines or
   those of `LabelLevels`, and the curve under the mouse highlighted with its value.

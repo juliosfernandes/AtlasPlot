@@ -4073,6 +4073,8 @@ AtlasPlot.PlottableAdderExtensions.Button2D(ScottPlot.PlottableAdder add, AtlasP
 AtlasPlot.PlottableAdderExtensions.Button2D(ScottPlot.PlottableAdder add, String text, Double x, Double y) : static AtlasPlot.Plottables.Button2D
 AtlasPlot.PlottableAdderExtensions.Contour2D(ScottPlot.PlottableAdder add, Double[] xs, Double[] ys, Double[,] zs, Double[] levels = null) : static AtlasPlot.Plottables.Contour2D
 AtlasPlot.PlottableAdderExtensions.Scatter2D(ScottPlot.PlottableAdder add, Double[] xs, Double[] ys) : static AtlasPlot.Plottables.Scatter2D
+AtlasPlot.PlottableAdderExtensions.Scatter2D(ScottPlot.PlottableAdder add, Double[] xs, Double[] ys, Double[] sizeValues = null, Double[] colorValues = null) : static AtlasPlot.Plottables.Scatter2D
+AtlasPlot.PlottableAdderExtensions.SizeLegend(ScottPlot.PlottableAdder add, AtlasPlot.Plottables.Scatter2D scatter) : static AtlasPlot.Plottables.SizeLegend
 AtlasPlot.Plottables.Button2D : class AtlasPlot.IClickable, AtlasPlot.IHitTestable, AtlasPlot.IHoverable, ScottPlot.IPlottable
 AtlasPlot.Plottables.Button2D.Alignment : ScottPlot.Alignment { get; set; }
 AtlasPlot.Plottables.Button2D.Axes : ScottPlot.IAxes { get; set; }
@@ -4150,11 +4152,18 @@ AtlasPlot.Plottables.DragMode.Item = 1
 AtlasPlot.Plottables.DragMode.None = 0
 AtlasPlot.Plottables.DragMode.Plottable = 2
 AtlasPlot.Plottables.DragMode.Selection = 3
-AtlasPlot.Plottables.Scatter2D : class AtlasPlot.IDraggable, AtlasPlot.IHighlightable, AtlasPlot.IHitTestable, AtlasPlot.ISelectable, AtlasPlot.ISelectableRegion, AtlasPlot.ISelectionPreview, ScottPlot.IPlottable
+AtlasPlot.Plottables.MarkerSizeScale : enum
+AtlasPlot.Plottables.MarkerSizeScale.Area = 0
+AtlasPlot.Plottables.MarkerSizeScale.Diameter = 1
+AtlasPlot.Plottables.Scatter2D : class AtlasPlot.IDraggable, AtlasPlot.IHighlightable, AtlasPlot.IHitTestable, AtlasPlot.ISelectable, AtlasPlot.ISelectableRegion, AtlasPlot.ISelectionPreview, ScottPlot.IHasColorAxis, ScottPlot.IPlottable
 AtlasPlot.Plottables.Scatter2D.Axes : ScottPlot.IAxes { get; set; }
 AtlasPlot.Plottables.Scatter2D.BeginDrag(AtlasPlot.HitTestResult hit) : Boolean
 AtlasPlot.Plottables.Scatter2D.ClearSelection() : Void
 AtlasPlot.Plottables.Scatter2D.Color : ScottPlot.Color { get; set; }
+AtlasPlot.Plottables.Scatter2D.ColorName : String { get; set; }
+AtlasPlot.Plottables.Scatter2D.ColorValues : Double[] { get; set; }
+AtlasPlot.Plottables.Scatter2D.Colormap : ScottPlot.IColormap { get; set; }
+AtlasPlot.Plottables.Scatter2D.ColormapRange : ScottPlot.CoordinateRange? { get; set; }
 AtlasPlot.Plottables.Scatter2D.Count : Int32 { get; }
 AtlasPlot.Plottables.Scatter2D.DragMode : AtlasPlot.Plottables.DragMode { get; set; }
 AtlasPlot.Plottables.Scatter2D.DragTo(ScottPlot.Pixel pixel) : Void
@@ -4163,8 +4172,13 @@ AtlasPlot.Plottables.Scatter2D.DraggedIndex : Int32 { get; }
 AtlasPlot.Plottables.Scatter2D.EndDrag() : Void
 AtlasPlot.Plottables.Scatter2D.EndPreview() : Void
 AtlasPlot.Plottables.Scatter2D.GetAxisLimits() : ScottPlot.AxisLimits
+AtlasPlot.Plottables.Scatter2D.GetMarkerSize(Double value) : Single
+AtlasPlot.Plottables.Scatter2D.GetRange() : ScottPlot.Range
+AtlasPlot.Plottables.Scatter2D.GetSizeValueMax() : Double
 AtlasPlot.Plottables.Scatter2D.Highlight : AtlasPlot.HitTestResult { get; set; }
 AtlasPlot.Plottables.Scatter2D.HighlightColor : ScottPlot.Color { get; set; }
+AtlasPlot.Plottables.Scatter2D.HighlightLabelFormatter : Func<Int32, String> { get; set; }
+AtlasPlot.Plottables.Scatter2D.HighlightLabelStyle : ScottPlot.LabelStyle { get; }
 AtlasPlot.Plottables.Scatter2D.HighlightMarkerSize : Single { get; set; }
 AtlasPlot.Plottables.Scatter2D.HitTest(ScottPlot.Pixel pixel, Single tolerance) : AtlasPlot.HitTestResult
 AtlasPlot.Plottables.Scatter2D.IsVisible : Boolean { get; set; }
@@ -4177,6 +4191,8 @@ AtlasPlot.Plottables.Scatter2D.MarkerColor : ScottPlot.Color { get; set; }
 AtlasPlot.Plottables.Scatter2D.MarkerShape : ScottPlot.MarkerShape { get; set; }
 AtlasPlot.Plottables.Scatter2D.MarkerSize : Single { get; set; }
 AtlasPlot.Plottables.Scatter2D.MarkerStyle : ScottPlot.MarkerStyle { get; }
+AtlasPlot.Plottables.Scatter2D.PointColors : ScottPlot.Color[] { get; set; }
+AtlasPlot.Plottables.Scatter2D.PointSizes : Single[] { get; set; }
 AtlasPlot.Plottables.Scatter2D.PreviewRegion(ScottPlot.PixelRect region, Boolean deselect) : Void
 AtlasPlot.Plottables.Scatter2D.RemoveSelected() : Int32
 AtlasPlot.Plottables.Scatter2D.Render(ScottPlot.RenderPack rp) : Void
@@ -4187,10 +4203,31 @@ AtlasPlot.Plottables.Scatter2D.SelectionChanged : event EventHandler
 AtlasPlot.Plottables.Scatter2D.SelectionColor : ScottPlot.Color { get; set; }
 AtlasPlot.Plottables.Scatter2D.SelectionMarkerSize : Single { get; set; }
 AtlasPlot.Plottables.Scatter2D.SetData(Double[] xs, Double[] ys) : Void
+AtlasPlot.Plottables.Scatter2D.ShowHighlightLabel : Boolean { get; set; }
+AtlasPlot.Plottables.Scatter2D.SizeName : String { get; set; }
+AtlasPlot.Plottables.Scatter2D.SizeRange : ScottPlot.CoordinateRange { get; set; }
+AtlasPlot.Plottables.Scatter2D.SizeScale : AtlasPlot.Plottables.MarkerSizeScale { get; set; }
+AtlasPlot.Plottables.Scatter2D.SizeValueMax : Double? { get; set; }
+AtlasPlot.Plottables.Scatter2D.SizeValues : Double[] { get; set; }
 AtlasPlot.Plottables.Scatter2D.ThinningCount : Int32 { get; set; }
 AtlasPlot.Plottables.Scatter2D.Xs : Double[] { get; }
 AtlasPlot.Plottables.Scatter2D.Ys : Double[] { get; }
 AtlasPlot.Plottables.Scatter2D.new(Double[] xs, Double[] ys)
+AtlasPlot.Plottables.SizeLegend : class ScottPlot.IPlottable
+AtlasPlot.Plottables.SizeLegend.Alignment : ScottPlot.Alignment { get; set; }
+AtlasPlot.Plottables.SizeLegend.Axes : ScottPlot.IAxes { get; set; }
+AtlasPlot.Plottables.SizeLegend.FontSize : Single { get; set; }
+AtlasPlot.Plottables.SizeLegend.GetAxisLimits() : ScottPlot.AxisLimits
+AtlasPlot.Plottables.SizeLegend.GetValues() : Double[]
+AtlasPlot.Plottables.SizeLegend.IsVisible : Boolean { get; set; }
+AtlasPlot.Plottables.SizeLegend.LabelFormatter : Func<Double, String> { get; set; }
+AtlasPlot.Plottables.SizeLegend.LegendItems : System.Collections.Generic.IEnumerable<ScottPlot.LegendItem> { get; }
+AtlasPlot.Plottables.SizeLegend.Margin : Single { get; set; }
+AtlasPlot.Plottables.SizeLegend.Render(ScottPlot.RenderPack rp) : Void
+AtlasPlot.Plottables.SizeLegend.Source : AtlasPlot.Plottables.Scatter2D { get; }
+AtlasPlot.Plottables.SizeLegend.Title : String { get; set; }
+AtlasPlot.Plottables.SizeLegend.Values : Double[] { get; set; }
+AtlasPlot.Plottables.SizeLegend.new(AtlasPlot.Plottables.Scatter2D source)
 AtlasPlot.PrimitiveExtensions : static class
 AtlasPlot.PrimitiveExtensions.AspectRatio(ScottPlot.PixelSize size) : static Single
 AtlasPlot.PrimitiveExtensions.ColorAt(ScottPlot.IColormap colormap, Double fraction) : static ScottPlot.Color
