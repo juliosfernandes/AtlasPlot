@@ -36,6 +36,23 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
   `RelativeSource`, `Delay` and `UpdateSourceTrigger`. `Bind` returns the `BindingExpression`: `UpdateTarget()`,
   `UpdateSource()`, `Dispose()`. Every element raises `PropertyChanged`, so one can be the source of another. A control taken
   out of its figure stops listening to the source until it is back, and a source does not keep a figure in memory.
+- **Collections of objects**: as in Avalonia, `ItemsSource` takes any collection: `ListBox`, `TreeView` and `DataGrid`
+  make a row per object, each column showing its `Binding` (`new DataGridColumn("Steps") { Binding = new Binding("Steps") }`;
+  without columns, `DisplayMemberBinding` or the object's `ToString()`), and `ComboBox`, `SegmentedControl` and `RadioGroup`
+  an option per object. An `ObservableCollection` (any `INotifyCollectionChanged`) inserts, removes, moves and replaces only the
+  rows it changed, and an object that raises `INotifyPropertyChanged` is read again: the selection, the scrolling, the order
+  and the open branches stay. `SelectedItem` stays the row; the object is `SelectedValue`, which a binding ties both ways. A
+  tree reads the children at `ChildrenPath` when a node opens (an object above itself shows none, so a cycle does not go on
+  for ever), with the same columns at every level, sorts each branch by the values and keeps the parents of what a filter
+  finds. A cell edited in a `DataGrid` is written to the object. The texts of a row are read when it is drawn, so a hundred
+  thousand rows open at once. A collection or an object changed on another thread is shown on the thread of the figure
+  (posted to its `SynchronizationContext`, else when the next frame is drawn): the rows are made again from the collection as
+  it is then and the objects that changed are read again; the rows never change on another thread, nothing draws from it,
+  and a collection read while another thread changes it is read again later. A `SelectedValue` set before its object is
+  there is selected when it comes. A `List` that gained or lost objects without saying so is read again by
+  `RefreshItemsSource()`. `Items` holds the rows made of the source; items of your own and an `ItemsSource` together throw.
+  Another source, or the control taken out of its figure, lets go of the events, and a collection that outlives the window
+  does not keep it in memory ([recipe](cookbook/lists.md#controls-long-list)).
 - **A menu of its own**: `ContextMenu`, as in Avalonia, on any element (a control, a panel, an axes) opens on a right
   click, with the menu key, or with Shift+F10 beside the element that has the keyboard. A control with none passes the click
   to the first panel around it that has one; an axes with none shows its own menu, and a text field what it showed before. Its
@@ -65,9 +82,9 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `DropDownButton` | a button that drops a menu | `MenuItems`, `IsDropDownOpen`, `MenuStyle` | (the items' `Click`) | DropDownButton, SplitButton |
 | `ToggleSwitch`, `CheckBox` | on/off: a switch or a check box | `IsChecked`, `Content`, `Style` (`Ios`, `Material`, `Fluent`, `Checkbox`...) | `IsCheckedChanged` | ToggleSwitch, CheckBox |
 | `RadioButton` | one choice of several, a control each | `IsChecked`, `GroupName`, `Content` | `IsCheckedChanged` | RadioButton |
-| `RadioGroup` | the choices in one control, one chosen | `Items`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
-| `SegmentedControl` | a row of segments, one chosen | `Items`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
-| `ComboBox` | a drop-down choice | `Items`, `SelectedIndex`, `SelectedItem`, `PlaceholderText` | `SelectionChanged` | ComboBox, `<select>` |
+| `RadioGroup` | the choices in one control, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `Orientation` | `SelectionChanged` | RadioButton group |
+| `SegmentedControl` | a row of segments, one chosen | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex` | `SelectionChanged` | segmented control, ToggleButton group |
+| `ComboBox` | a drop-down choice | `Items`, `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `SelectedIndex`, `SelectedItem`, `PlaceholderText` | `SelectionChanged` | ComboBox, `<select>` |
 | `ColormapPicker` | a combo box of colormaps | `Colormaps`, `Colormap` | `SelectionChanged` | — |
 | `Slider` | a value on a track | `Minimum`, `Maximum`, `Value`, `TickFrequency`, `IsSnapToTickEnabled`, `TickPlacement`, `Orientation` | `ValueChanged` | Slider, TrackBar, `<input type=range>` |
 | `RangeSlider` | a range with two thumbs | `LowerValue`, `UpperValue`, `MinimumRange` | `RangeChanged` | RangeSlider |
@@ -79,7 +96,7 @@ Recipes: [Applications](cookbook/applications.md), [Buttons and inputs](cookbook
 | `ColorPicker`, `ColorView` | a color, and the chooser itself | `Color`, `IsAlphaEnabled`, `PaletteColors` | `ColorChanged` | ColorPicker, `<input type=color>` |
 | `CalendarDatePicker`, `Calendar` | a date (and time), and the calendar | `SelectedDate`, `ShowTime`, `DisplayDateStart`, `DisplayDateEnd` | `SelectedDateChanged`, `SelectedDatesChanged` | DateTimePicker, Calendar |
 | `ChipGroup` | chips that select and remove | `Chips`, `SelectionMode` | `SelectionChanged`, `ChipRemoved` | chips, tags |
-| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `Columns`, `SelectionMode`, `SelectedItem`, `SelectedItems`, `SelectAll`, `ScrollIntoView`, `FrozenColumnCount`, `HeadersVisibility`, `SortBy`, `SortColumns`, `Filter`, `FilterText`, `SaveColumnLayout`, `RestoreColumnLayout`, `FitColumn`, `ResetColumns`, `OpenColumnMenu`, `CanUserSortColumns`, `CanUserReorderColumns`, `ShowsColumnMenu`, `HorizontalScrollBarVisibility`, `AlwaysSelected`, `HideSelection`, `CanDragItems`, `GetDropLocation`; a tree's `ExpanderKind`, `ShowLines` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped`, `Sorting`, `ColumnReordered`, `ColumnResized`, `ColumnVisibilityChanged`, `ColumnLayoutChanged` | ListView, TreeView |
+| `ListBox`, `TreeView` | rows (and nodes), columns, check boxes, rows dragged and dropped | `Items` (`ListBoxItem`, `TreeViewItem`), `ItemsSource`, `DisplayMemberBinding`, `SelectedValue`, `Columns` (`Binding`), a tree's `ChildrenPath`, `SelectionMode`, `SelectedItem`, `SelectedItems`, `SelectAll`, `ScrollIntoView`, `FrozenColumnCount`, `HeadersVisibility`, `SortBy`, `SortColumns`, `Filter`, `FilterText`, `SaveColumnLayout`, `RestoreColumnLayout`, `FitColumn`, `ResetColumns`, `OpenColumnMenu`, `CanUserSortColumns`, `CanUserReorderColumns`, `ShowsColumnMenu`, `HorizontalScrollBarVisibility`, `AlwaysSelected`, `HideSelection`, `CanDragItems`, `GetDropLocation`; a tree's `ExpanderKind`, `ShowLines` | `SelectionChanged`, `ItemChecked`, `ItemActivated`, `ItemsDropped`, `Sorting`, `ColumnReordered`, `ColumnResized`, `ColumnVisibilityChanged`, `ColumnLayoutChanged` | ListView, TreeView |
 | `DataGrid` | a list with cells edited in place | `Columns` (`IsReadOnly`), `BeginEdit`, `CommitEdit`, `CancelEdit` | `CellEditEnding`, `CellEditEnded` | DataGrid |
 | `LegendView` | an axes' legend as a list | `Axes` | `PlottableHovered` | — |
 | `ProgressBar` | progress, a bar or a ring | `Minimum`, `Maximum`, `Value`, `IsIndeterminate`, `ShowProgressText` | — | ProgressBar |

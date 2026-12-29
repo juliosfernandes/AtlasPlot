@@ -123,6 +123,7 @@ namespace AtlasPlot.Designer.Code
                 foreach (DesignNode n in doc.Nodes) { var ribbon = n.Live as Ribbon; if (ribbon != null) ribbon.ShowsEmptyGroups = true; }
                 sampled.Clear();
                 foreach (DesignNode n in doc.Nodes) SampleData(n.Live, n.Field);
+                foreach (DesignNode n in doc.Nodes) SampleRows(n);
                 foreach (string shown in request.ShownTabs ?? new string[0]) ShowTabOf(shown);
                 ShowTabOf(request.Selected);
                 OpenMenuOf(request.Selected, figure, request);
@@ -367,6 +368,109 @@ namespace AtlasPlot.Designer.Code
                 if (chips != null && chips.Chips.Count == 0) { chips.Chips.Add(new Chip("Sample 1", true)); chips.Chips.Add(new Chip("Sample 2")); chips.Invalidate(); sampled.Add(live); }
             }
             catch (Exception) { }   // no sample: the axes as they are
+        }
+
+        // a list, a tree, a grid or a choice bound to an ItemsSource has no data on the page: rows made up to see it (never
+        // written), the column's property in each of its cells
+        private void SampleRows(DesignNode n)
+        {
+            try
+            {
+                if (!n.Extra.Any(x => x.Contains(".Bind(\"ItemsSource\"") || x.Contains(".Bind(@\"ItemsSource\""))) return;
+                var list = n.Live as ItemsControl;
+                if (list != null && list.ItemsSource == null && list.Items.Count == 0)
+                {
+                    Type[] element = SampleTypes(n);
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        int k = i;
+                        string[] values = list.Columns.Skip(1).Select(c => c.Binding != null && c.Binding.Path.Length > 0 ? SampleValue(element, c.Binding.Path, k) : "…").ToArray();
+                        ViewItem item = list is TreeView ? (ViewItem)new TreeViewItem("Sample " + i, values) : new ListBoxItem("Sample " + i, values);
+                        if (list is TreeView && i == 1) item.Add(new TreeViewItem("Sample 1.1", values));
+                        list.Items.Add(item);
+                    }
+                    sampled.Add(list);
+                    return;
+                }
+                var combo = n.Live as ComboBox;
+                if (combo != null && combo.ItemsSource == null && combo.Items.Count == 0) { combo.Items.AddRange(new[] { "Sample 1", "Sample 2" }); combo.SelectedIndex = 0; sampled.Add(combo); return; }
+                var segments = n.Live as SegmentedControl;
+                if (segments != null && segments.ItemsSource == null && segments.Items.Count == 0) { segments.Items.AddRange(new[] { "Sample 1", "Sample 2" }); sampled.Add(segments); return; }
+                var radios = n.Live as RadioGroup;
+                if (radios != null && radios.ItemsSource == null && radios.Items.Count == 0) { radios.Items.AddRange(new[] { "Sample 1", "Sample 2" }); sampled.Add(radios); }
+            }
+            catch (Exception) { }   // no sample: as it is
+        }
+
+        // the types of the objects of a bound ItemsSource, as the type of data of the view says: the element, then the
+        // children's elements down a tree (empty when it is not known)
+        private Type[] SampleTypes(DesignNode n)
+        {
+            var types = new List<Type>();
+            try
+            {
+                string bound = n.Extra.Select(x => System.Text.RegularExpressions.Regex.Match(x, @"\.Bind\(@?""ItemsSource"",\s*new\s+Binding\(@?""([^""]*)""")).Where(m => m.Success).Select(m => m.Groups[1].Value).FirstOrDefault();
+                Type data = doc.DataType != null ? FindType(doc.DataType) : null;
+                Type t = data == null || bound == null ? null : ElementType(PathType(data, bound));
+                string children = n.Get("ChildrenPath") != null ? CSharpText.Unquote(n.Get("ChildrenPath")) : null;
+                while (t != null && !types.Contains(t))
+                {
+                    types.Add(t);
+                    t = children == null ? null : ElementType(PathType(t, children));
+                }
+            }
+            catch (Exception) { }
+            return types.ToArray();
+        }
+
+        private Type FindType(string name)
+        {
+            return (UserAssemblies.Project != null ? UserAssemblies.Project.GetType(name) : null)
+                ?? AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic).Select(a => a.GetType(name)).FirstOrDefault(x => x != null);
+        }
+
+        // the type at the end of a path of properties, or null
+        private static Type PathType(Type t, string path)
+        {
+            foreach (string part in path.Split('.'))
+            {
+                if (t == null) return null;
+                System.Reflection.PropertyInfo p = t.GetProperty(part.Trim());
+                t = p == null ? null : p.PropertyType;
+            }
+            return t;
+        }
+
+        private static Type ElementType(Type t)
+        {
+            if (t == null || t == typeof(string)) return null;
+            Type generic = t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>) ? t
+                : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
+            return generic != null ? generic.GetGenericArguments()[0] : null;
+        }
+
+        // a value of sample row i for a column: of the type of its property (empty when no level has it, as the list shows it)
+        private static string SampleValue(Type[] levels, string path, int i)
+        {
+            if (levels.Length == 0) return path + " " + i;
+            Type t = levels.Select(l => PathType(l, path)).FirstOrDefault(x => x != null);
+            if (t == null) return "";
+            t = Nullable.GetUnderlyingType(t) ?? t;
+            if (t == typeof(bool)) return (i % 2 == 1).ToString();
+            if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return DateTime.Today.AddDays(i).ToString("d");
+            if (t == typeof(TimeSpan)) return TimeSpan.FromMinutes(i * 5).ToString();
+            if (t.IsEnum) { Array values = Enum.GetValues(t); return values.Length > 0 ? values.GetValue((i - 1) % values.Length).ToString() : ""; }
+            switch (Type.GetTypeCode(t))
+            {
+                case TypeCode.Byte: case TypeCode.SByte: case TypeCode.Int16: case TypeCode.UInt16:
+                case TypeCode.Int32: case TypeCode.UInt32: case TypeCode.Int64: case TypeCode.UInt64:
+                    return (i * 10).ToString(System.Globalization.CultureInfo.CurrentCulture);
+                case TypeCode.Single: case TypeCode.Double: case TypeCode.Decimal:
+                    return (i * 0.25).ToString("0.00", System.Globalization.CultureInfo.CurrentCulture);
+                case TypeCode.String: case TypeCode.Char:
+                    return path + " " + i;
+            }
+            return "…";
         }
 
         // a part of a tab selected (the tab, a group, an item), or a page of a TabControl, or what is in it: that tab is shown;
@@ -744,7 +848,10 @@ namespace AtlasPlot.Designer.Code
             catch (Exception) { return new string[0]; }
         }
 
-        /// <summary>The public properties of a type, each "Name|Type|writable" (Type: the short name; writable: true or false).</summary>
+        /// <summary>
+        /// The public properties of a type, each "Name|Type|writable", and "|element" after a collection: the full name of what
+        /// it holds (Type: the short name; writable: true or false).
+        /// </summary>
         public string[] DataProperties(string typeName, string designerPath)
         {
             try
@@ -753,10 +860,30 @@ namespace AtlasPlot.Designer.Code
                 Type t = (UserAssemblies.Project != null ? UserAssemblies.Project.GetType(typeName) : null)
                     ?? AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic).Select(a => a.GetType(typeName)).FirstOrDefault(x => x != null);
                 if (t == null) return null;
-                return t.GetProperties().Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
-                    .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false")).ToArray();
+                // an interface has those of the interfaces it extends; an interface or an abstract class, those of the classes
+                // of the project that are one (a list of them shows those where an object has them)
+                IEnumerable<System.Reflection.PropertyInfo> all = t.GetProperties();
+                if (t.IsInterface) all = all.Concat(t.GetInterfaces().SelectMany(i => i.GetProperties()));
+                if ((t.IsInterface || t.IsAbstract) && UserAssemblies.Project != null)
+                {
+                    Type[] types;
+                    try { types = UserAssemblies.Project.GetTypes(); }
+                    catch (System.Reflection.ReflectionTypeLoadException e) { types = e.Types.Where(x => x != null).ToArray(); }
+                    all = all.Concat(types.Where(x => x != t && !x.IsAbstract && t.IsAssignableFrom(x)).SelectMany(x => x.GetProperties()));
+                }
+                return all.Where(p => p.CanRead && p.GetIndexParameters().Length == 0).GroupBy(p => p.Name).Select(g => g.First())
+                    .Select(p => p.Name + "|" + (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name + "|" + (p.CanWrite && p.GetSetMethod() != null ? "true" : "false") + (ElementOf(p.PropertyType).Length > 0 ? "|" + ElementOf(p.PropertyType) : "")).ToArray();
             }
             catch (Exception) { return null; }
+        }
+
+        // what a collection holds (its IEnumerable<T>), "System.Object" for another collection, "" for anything else
+        private static string ElementOf(Type t)
+        {
+            if (t == typeof(string) || !typeof(System.Collections.IEnumerable).IsAssignableFrom(t)) return "";
+            Type generic = t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>) ? t
+                : t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
+            return generic != null ? generic.GetGenericArguments()[0].FullName ?? "System.Object" : "System.Object";
         }
 
         /// <summary>The controls the toolbox offers: those of AtlasPlot and those of the build of the project.</summary>

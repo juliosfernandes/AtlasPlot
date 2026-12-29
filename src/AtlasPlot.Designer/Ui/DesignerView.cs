@@ -1125,7 +1125,11 @@ namespace AtlasPlot.Designer.Ui
                 case "TextBlock": yield return new[] { "Text", "text" }; break;
                 case "Slider": case "NumericUpDown": case "ProgressBar": case "Knob": case "Gauge": yield return new[] { "Value", "number" }; break;
                 case "CheckBox": case "ToggleSwitch": case "RadioButton": yield return new[] { "IsChecked", "bool" }; break;
-                case "ComboBox": case "ListBox": case "SegmentedControl": yield return new[] { "SelectedIndex", "integer" }; break;
+                case "ComboBox": case "ListBox": case "SegmentedControl": case "RadioGroup": case "DataGrid": case "TreeView":
+                    if (type != "TreeView" && type != "DataGrid" && type != "RadioGroup") yield return new[] { "SelectedIndex", "integer" };
+                    yield return new[] { "ItemsSource", "collection" };
+                    yield return new[] { "SelectedValue", "object" };
+                    break;
                 case "Button": yield return new[] { "Content", "text" }; break;
             }
             yield return new[] { "IsEnabled", "bool" };
@@ -1137,7 +1141,7 @@ namespace AtlasPlot.Designer.Ui
         {
             switch (kind)
             {
-                case "text": return true;
+                case "text": case "object": return true;
                 case "number": return type == "Double" || type == "Single" || type == "Int32" || type == "Int64" || type == "Decimal" || type == "Int16" || type == "Byte";
                 case "integer": return type == "Int32" || type == "Int64" || type == "Int16";
                 case "bool": return type == "Boolean";
@@ -1466,11 +1470,43 @@ namespace AtlasPlot.Designer.Ui
                 {
                     string property = target[0], kind = target[1];
                     string bound = session.BindingOf(n, property);
-                    var paths = props.Select(x => x.Split('|')).Where(x => Fits(kind, x[1])).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.Bind(n, property, x[0]))) { IsChecked = bound == x[0] }).ToList();
+                    var paths = props.Select(x => x.Split('|')).Where(x => kind == "collection" ? x.Length > 3 && x[3].Length > 0 : Fits(kind, x[1])).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.Bind(n, property, x[0]))) { IsChecked = bound == x[0] }).ToList();
                     if (bound != null) { paths.Add(MenuItem.Separator()); paths.Add(new MenuItem("Not bound", () => Run(() => session.Bind(n, property, null)))); }
                     if (paths.Count > 0) bindable.Add(MenuItem.Submenu(property + (bound != null ? " → " + bound : ""), paths.ToArray()));
                 }
                 if (bindable.Count > 0) items.Add(MenuItem.Submenu("Bind", bindable.ToArray()));
+                // the objects of its ItemsSource: what each column shows, where a tree's children are
+                string[] ofObjects = session.ElementProperties(n);
+                if (ofObjects.Length > 0)
+                {
+                    string[][] parts = ofObjects.Select(x => x.Split('|')).ToArray();
+                    string[][] ofAll = session.ItemProperties(n).Select(x => x.Split('|')).ToArray();   // in a tree, the children's too
+                    List<ColumnSpec> columns = DesignSession.HasColumns(n) ? session.ColumnsOf(n) : new List<ColumnSpec>();
+                    var shows = new List<MenuItem>();
+                    for (int c = 0; c < columns.Count; c++)
+                    {
+                        int column = c;
+                        string now = columns[c].BindingPath;
+                        var choices = ofAll.Where(x => x.Length < 4 || x[3].Length == 0).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.SetColumnBinding(n, column, x[0]))) { IsChecked = now == x[0] }).ToList();
+                        if (now != null) { choices.Add(MenuItem.Separator()); choices.Add(new MenuItem("Nothing", () => Run(() => session.SetColumnBinding(n, column, null)))); }
+                        shows.Add(MenuItem.Submenu((columns[c].Header.Length > 0 ? columns[c].Header : "Column " + (c + 1)) + (now != null ? " → " + now : ""), choices.ToArray()));
+                    }
+                    if (shows.Count > 0) items.Add(MenuItem.Submenu("Columns show", shows.ToArray()));
+                    // without columns: what each row or option shows (its DisplayMemberBinding)
+                    if (columns.Count == 0)
+                    {
+                        string display = session.DisplayMemberOf(n);
+                        var texts = ofAll.Where(x => x.Length < 4 || x[3].Length == 0).Select(x => new MenuItem(x[0] + " (" + x[1] + ")", () => Run(() => session.SetDisplayMember(n, x[0]))) { IsChecked = display == x[0] }).ToList();
+                        if (display != null) { texts.Add(MenuItem.Separator()); texts.Add(new MenuItem("Its text (ToString)", () => Run(() => session.SetDisplayMember(n, null)))); }
+                        if (texts.Count > 0) items.Add(MenuItem.Submenu("Items show" + (display != null ? " → " + display : ""), texts.ToArray()));
+                    }
+                    if (n.TypeName.EndsWith("TreeView", StringComparison.Ordinal))
+                    {
+                        string children = n.Get("ChildrenPath") != null ? CSharpText.Unquote(n.Get("ChildrenPath")) : null;
+                        var kids = parts.Where(x => x.Length > 3 && x[3].Length > 0).Select(x => new MenuItem(x[0], () => Run(() => session.SetValue(n, "ChildrenPath", x[0]))) { IsChecked = children == x[0] }).ToList();
+                        if (kids.Count > 0) items.Add(MenuItem.Submenu("Children" + (children != null ? " → " + children : ""), kids.ToArray()));
+                    }
+                }
             }
             // axes: their title and labels typed on the page, log scales, the legend
             string typeName = n.Info != null ? n.Info.TypeName : null;

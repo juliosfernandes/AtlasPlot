@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using AtlasPlot.Animations;
 using AtlasPlot.Automation;
@@ -545,17 +546,21 @@ namespace AtlasPlot.Cookbook.Pages
             }, new Pixel(70, 160), MenuStyle.Frosted());
         }
 
-        [Recipe("A long list", "Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.", Page = "lists")]
+        [Recipe("A long list", "Only the rows in view are drawn, so a ListBox can hold many thousands of items. Here its ItemsSource is a live list of 100 000 objects of the application (an ObservableCollection): each column shows its Binding (\"0.000\" as a StringFormat; AlignRight for numbers), the texts of a row read only when it is drawn. A run added to the collection shows at once, the selection staying on the same rows, and a run whose property changes is drawn again; SelectedValue is the object of the selected row. The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here, in the Dark style, it was scrolled with the wheel, a range selected with Shift, then a run inserted at the top and one renamed.", Page = "lists")]
         public static void LongList(Figure figure)
         {
-            var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
-            list.Columns.Add(new DataGridColumn("#", 70, alignRight: true));
-            list.Columns.Add(new DataGridColumn("Name"));
-            list.Columns.Add(new DataGridColumn("Value", 110, alignRight: true));
             var random = new Random(3);
-            for (int i = 0; i < 10000; i++)
-                list.Add((i + 1).ToString(), "sample " + (i + 1), (random.NextDouble() * 1000).ToString("0.00"));   // Text, then the Values of the other columns
-            figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.92));
+            var runs = new ObservableCollection<SampleRun>();
+            for (int i = 0; i < 100000; i++) runs.Add(new SampleRun("run " + (i + 1), random.Next(100, 5000), random.NextDouble()));
+            var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
+            list.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+            list.Columns.Add(new DataGridColumn("Steps", 90, alignRight: true) { Binding = new Binding("Steps") });
+            list.Columns.Add(new DataGridColumn("Error", 90, alignRight: true) { Binding = new Binding("Error") { StringFormat = "0.000" } });
+            list.ItemsSource = runs;
+            var status = new TextBlock("") { Foreground = ScottPlot.Colors.White };
+            list.SelectionChanged += (sender, e) => status.Text = list.SelectedValue is SampleRun ? "First selected: " + ((SampleRun)list.SelectedValue).Name : "";
+            figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.84));
+            figure.Add(status, new FigureRect(0.05, 0.9, 0.9, 0.06));
             figure.Background = Theme.Dark().Background;
 
             var input = figure.Input;
@@ -566,7 +571,9 @@ namespace AtlasPlot.Cookbook.Pages
             input.Process(new KeyDown(Key.Shift));
             Simulate.Click(input, Center(list.ItemRect(list.Items[18])));
             input.Process(new KeyUp(Key.Shift));
-            Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
+            runs.Insert(0, new SampleRun("a new run", 1200, 0.001));   // the rows move down, the same ones selected
+            runs[16].Name = "renamed";
+            Simulate.Move(input, Center(list.ItemRect(list.Items[22])));
         }
 
         [Recipe("Select several items", "With SelectionMode.Multiple a list or a tree selects several items: Ctrl adds or removes one, Shift takes a range (Ctrl + Shift adds it), Ctrl + A takes all; Ctrl with the arrows moves without selecting and Space changes the item there. With SelectionMode.Toggle each click adds or removes one, with no key held, as a finger needs. From code: SelectedItems (or SelectedIndexes in a ListBox), Select, Unselect, SelectRange, SelectAll and UnselectAll. SelectionChanged comes once, with AddedItems and RemovedItems. Here the lines of the selected items are drawn thick; two were selected by code and a third with Ctrl.", Page = "lists")]
@@ -595,6 +602,29 @@ namespace AtlasPlot.Cookbook.Pages
             list.SelectedIndexes = new[] { 1, 2 };
             Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
             Simulate.Click(figure.Input, Center(list.ItemRect(list.Items[4])), Key.Control);
+        }
+
+        [Recipe("A tree of objects with columns", "A TreeView of objects of the application: ItemsSource holds the top ones, ChildrenPath names the property with the children of each, read when its node opens (so a large or deep tree opens at once, and data that loops back on itself stops there). The columns are the same at every level, a cell empty where a class has no such property (a study has no steps); a click on a header sorts each branch by its values, numbers as numbers. Here the second study was opened and the rows sorted by their steps, fewest first.", Page = "lists")]
+        public static void ObjectTree(Figure figure)
+        {
+            var studies = new ObservableCollection<SampleStudy> { new SampleStudy("Mesh study"), new SampleStudy("Time step study") };
+            studies[0].Children.Add(new SampleRun("coarse", 400, 0.08));
+            studies[0].Children.Add(new SampleRun("fine", 3200, 0.004));
+            var dt = new SampleRun("dt = 0.01", 1000, 0.02);
+            dt.Children.Add(new SampleRun("restart at t = 5", 600, 0.019));
+            studies[1].Children.Add(dt);
+            studies[1].Children.Add(new SampleRun("dt = 0.001", 10000, 0.002));
+            studies[1].Children.Add(new SampleRun("dt = 0.1", 120, 0.31));
+
+            var tree = new TreeView { ChildrenPath = "Children" };
+            tree.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+            tree.Columns.Add(new DataGridColumn("Steps", 80, alignRight: true) { Binding = new Binding("Steps") });
+            tree.Columns.Add(new DataGridColumn("Error", 80, alignRight: true) { Binding = new Binding("Error") { StringFormat = "0.000" } });
+            tree.ItemsSource = studies;
+            figure.Add(tree, AnchorPlacement.Fill(10));
+
+            tree.Items[1].IsExpanded = true;
+            tree.SortBy(tree.Columns[1], System.ComponentModel.ListSortDirection.Ascending);
         }
 
         [Recipe("The figure as a tree", "A TreeView of the figure: its axes, and in each axes its plottables, with columns for the type and a check box that shows and hides each one. Nodes open and close with their arrow, a double click or the Left and Right keys; ExpandAll opens them all. ListStyle.Frosted is frosted glass over the plot.", Page = "lists")]

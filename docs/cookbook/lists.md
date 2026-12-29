@@ -8,6 +8,7 @@ Recipes on this page:
 
 - [A long list](#controls-long-list)
 - [Select several items](#controls-select-several)
+- [A tree of objects with columns](#controls-object-tree)
 - [The figure as a tree](#controls-figure-tree)
 - [Plus and minus boxes, and lines](#controls-tree-lines)
 - [The selection of a tree](#controls-tree-selection)
@@ -28,21 +29,25 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## A long list
 
-Only the rows in view are drawn, so a ListBox can hold many thousands of items. Columns give it a header (a width of 0 takes the room left; AlignRight for numbers). The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here 10 000 rows in the Dark style, scrolled with the wheel, and a range selected with Shift.
+Only the rows in view are drawn, so a ListBox can hold many thousands of items. Here its ItemsSource is a live list of 100 000 objects of the application (an ObservableCollection): each column shows its Binding (\"0.000\" as a StringFormat; AlignRight for numbers), the texts of a row read only when it is drawn. A run added to the collection shows at once, the selection staying on the same rows, and a run whose property changes is drawn again; SelectedValue is the object of the selected row. The wheel, a drag on the rows (a finger) or the scroll bar scroll it; with SelectionMode.Multiple, Ctrl adds an item and Shift a range. Here, in the Dark style, it was scrolled with the wheel, a range selected with Shift, then a run inserted at the top and one renamed.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-long-list.png" alt="A long list">
 
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-long-list.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.LongList`</sub>
 
 ```cs
-var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
-list.Columns.Add(new DataGridColumn("#", 70, alignRight: true));
-list.Columns.Add(new DataGridColumn("Name"));
-list.Columns.Add(new DataGridColumn("Value", 110, alignRight: true));
 var random = new Random(3);
-for (int i = 0; i < 10000; i++)
-    list.Add((i + 1).ToString(), "sample " + (i + 1), (random.NextDouble() * 1000).ToString("0.00"));   // Text, then the Values of the other columns
-figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.92));
+var runs = new ObservableCollection<SampleRun>();
+for (int i = 0; i < 100000; i++) runs.Add(new SampleRun("run " + (i + 1), random.Next(100, 5000), random.NextDouble()));
+var list = new ListBox { Style = ListStyle.Dark(), SelectionMode = SelectionMode.Multiple };
+list.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+list.Columns.Add(new DataGridColumn("Steps", 90, alignRight: true) { Binding = new Binding("Steps") });
+list.Columns.Add(new DataGridColumn("Error", 90, alignRight: true) { Binding = new Binding("Error") { StringFormat = "0.000" } });
+list.ItemsSource = runs;
+var status = new TextBlock("") { Foreground = ScottPlot.Colors.White };
+list.SelectionChanged += (sender, e) => status.Text = list.SelectedValue is SampleRun ? "First selected: " + ((SampleRun)list.SelectedValue).Name : "";
+figure.Add(list, new FigureRect(0.05, 0.04, 0.9, 0.84));
+figure.Add(status, new FigureRect(0.05, 0.9, 0.9, 0.06));
 figure.Background = Theme.Dark().Background;
 
 var input = figure.Input;
@@ -53,7 +58,9 @@ Simulate.Click(input, Center(list.ItemRect(list.Items[14])));
 input.Process(new KeyDown(Key.Shift));
 Simulate.Click(input, Center(list.ItemRect(list.Items[18])));
 input.Process(new KeyUp(Key.Shift));
-Simulate.Move(input, Center(list.ItemRect(list.Items[21])));
+runs.Insert(0, new SampleRun("a new run", 1200, 0.001));   // the rows move down, the same ones selected
+runs[16].Name = "renamed";
+Simulate.Move(input, Center(list.ItemRect(list.Items[22])));
 ```
 
 <a id="controls-select-several"></a>
@@ -90,6 +97,37 @@ figure.Add(new Button("None"), new FigureRect(0.16, 0.63, 0.12, 0.07)).Click += 
 list.SelectedIndexes = new[] { 1, 2 };
 Simulate.Move(figure.Input, new Pixel(1, 1));   // lays the figure out
 Simulate.Click(figure.Input, Center(list.ItemRect(list.Items[4])), Key.Control);
+```
+
+<a id="controls-object-tree"></a>
+
+## A tree of objects with columns
+
+A TreeView of objects of the application: ItemsSource holds the top ones, ChildrenPath names the property with the children of each, read when its node opens (so a large or deep tree opens at once, and data that loops back on itself stops there). The columns are the same at every level, a cell empty where a class has no such property (a study has no steps); a click on a header sorts each branch by its values, numbers as numbers. Here the second study was opened and the rows sorted by their steps, fewest first.
+
+<img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-object-tree.png" alt="A tree of objects with columns">
+
+<sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-object-tree.png) · source: [`Controls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/Controls.cs) → `Controls.ObjectTree`</sub>
+
+```cs
+var studies = new ObservableCollection<SampleStudy> { new SampleStudy("Mesh study"), new SampleStudy("Time step study") };
+studies[0].Children.Add(new SampleRun("coarse", 400, 0.08));
+studies[0].Children.Add(new SampleRun("fine", 3200, 0.004));
+var dt = new SampleRun("dt = 0.01", 1000, 0.02);
+dt.Children.Add(new SampleRun("restart at t = 5", 600, 0.019));
+studies[1].Children.Add(dt);
+studies[1].Children.Add(new SampleRun("dt = 0.001", 10000, 0.002));
+studies[1].Children.Add(new SampleRun("dt = 0.1", 120, 0.31));
+
+var tree = new TreeView { ChildrenPath = "Children" };
+tree.Columns.Add(new DataGridColumn("Name") { Binding = new Binding("Name") });
+tree.Columns.Add(new DataGridColumn("Steps", 80, alignRight: true) { Binding = new Binding("Steps") });
+tree.Columns.Add(new DataGridColumn("Error", 80, alignRight: true) { Binding = new Binding("Error") { StringFormat = "0.000" } });
+tree.ItemsSource = studies;
+figure.Add(tree, AnchorPlacement.Fill(10));
+
+tree.Items[1].IsExpanded = true;
+tree.SortBy(tree.Columns[1], System.ComponentModel.ListSortDirection.Ascending);
 ```
 
 <a id="controls-figure-tree"></a>
@@ -535,28 +573,27 @@ figure.Add(new TextBlock(saved) { FontSize = 11 }, new FigureRect(0.03, 0.55, 0.
 
 ## An editable grid
 
-DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.
+DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. Its ItemsSource here is a list of objects of the application: each column shows its Binding, and an edited cell is written to the object, converted to the type of its property (a text that is no number is refused, the cell showing the object's value again). CellEditEnding can check a text first or refuse it; CellEditEnded tells it changed (here the total below follows). Columns with IsReadOnly are not edited. The Steps of the second run are being edited.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-data-grid-recipe.png" alt="An editable grid">
 
 <sub>[PNG](https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/controls-data-grid-recipe.png) · source: [`InputControls.cs`](../../src/tests/AtlasPlot.Cookbook/Cookbook/InputControls.cs) → `Controls.DataGridRecipe`</sub>
 
 ```cs
-var grid = new DataGrid(
-    new DataGridColumn("Parameter", 150) { IsReadOnly = true },
-    new DataGridColumn("Value", 110, alignRight: true),
-    new DataGridColumn("Unit"));
-grid.Add("Length", "12.5", "m");
-grid.Add("Diameter", "0.3", "m");
-grid.Add("Flow speed", "2.4", "m/s");
-grid.Add("Density", "998", "kg/m³");
-grid.Add("Slope", "4", "°");
-grid.CellEditEnding += (s, e) =>
+var runs = new List<SampleRun>
 {
-    double v;
-    if (e.Column == 1 && !double.TryParse(e.NewText, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) e.Cancel = true;
+    new SampleRun("coarse", 400, 0.08), new SampleRun("medium", 1200, 0.02),
+    new SampleRun("fine", 3200, 0.004), new SampleRun("finest", 9000, 0.001),
 };
-figure.Add(grid, AnchorPlacement.Fill(10));
+var grid = new DataGrid(
+    new DataGridColumn("Run", 150) { Binding = new Binding("Name"), IsReadOnly = true },
+    new DataGridColumn("Steps", 110, alignRight: true) { Binding = new Binding("Steps") },
+    new DataGridColumn("Error", 110, alignRight: true) { Binding = new Binding("Error") });
+grid.ItemsSource = runs;
+var total = new TextBlock("Total: " + runs.Sum(r => r.Steps) + " steps");
+grid.CellEditEnded += (s, e) => total.Text = "Total: " + runs.Sum(r => r.Steps) + " steps";   // the objects have the new values
+figure.Add(grid, new FigureRect(0.02, 0.02, 0.96, 0.8));
+figure.Add(total, new FigureRect(0.02, 0.86, 0.96, 0.08));
 Simulate.Move(figure.Input, new Pixel(1, 1));
 grid.BeginEdit(grid.Items[1], 1);
 ```

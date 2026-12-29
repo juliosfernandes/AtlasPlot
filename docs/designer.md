@@ -397,6 +397,17 @@ The handlers of the events AtlasPlot has too (`Click`, `TextChanged`, `CheckedCh
 do. A list shows what was not taken as it was: a control with no equivalent (a text marks its place), a property, an
 event, the form's own events and title.
 
+## Collections of objects
+
+With the data type of the view set, the task **Bind** of a `ListBox`, `TreeView`, `DataGrid`, `ComboBox`, `SegmentedControl`
+or `RadioGroup` offers its collections for **ItemsSource** and its properties for **SelectedValue**. **Columns show** then
+offers, for each column, the properties of what the collection holds (`Binding = new Binding("Steps")` in the file), and a
+tree's **Children** the collections of its objects (`ChildrenPath`); in a tree whose children are of another class, the
+properties of every level. Without columns (a list, a combo box, segments, radio buttons), **Items show** chooses what each
+row or option shows (`DisplayMemberBinding = new Binding("Name")`). The page shows three sample rows (or two options) where
+the data will be, each value of the type of its property: they are never written. A column, a `ChildrenPath` or an
+**Items show** that names a property the objects do not have is a problem of the tab **Problems**.
+
 ## Context menus
 
 The task **Add context menu** of a control (or a panel, an axes, the view) gives it a `ContextMenu` with one item: a

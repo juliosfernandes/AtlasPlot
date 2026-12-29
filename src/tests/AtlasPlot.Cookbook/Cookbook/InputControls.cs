@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using AtlasPlot.Interactivity;
@@ -133,24 +134,23 @@ namespace AtlasPlot.Cookbook.Pages
             Simulate.Click(figure.Input, Center(picker.LastRect));   // opens the calendar
         }
 
-        [Recipe("An editable grid", "DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. CellEditEnding can check it first (here a value must be a number) or refuse it; CellEditEnded tells it changed. Columns with IsReadOnly are not edited. The Value of the second row is being edited.", Page = "lists")]
+        [Recipe("An editable grid", "DataGrid is a ListBox whose cells can be edited: a double click on a cell (or Enter on a row) puts a text field over it, Enter or a click elsewhere keeps the text. Its ItemsSource here is a list of objects of the application: each column shows its Binding, and an edited cell is written to the object, converted to the type of its property (a text that is no number is refused, the cell showing the object's value again). CellEditEnding can check a text first or refuse it; CellEditEnded tells it changed (here the total below follows). Columns with IsReadOnly are not edited. The Steps of the second run are being edited.", Page = "lists")]
         public static void DataGridRecipe(Figure figure)
         {
-            var grid = new DataGrid(
-                new DataGridColumn("Parameter", 150) { IsReadOnly = true },
-                new DataGridColumn("Value", 110, alignRight: true),
-                new DataGridColumn("Unit"));
-            grid.Add("Length", "12.5", "m");
-            grid.Add("Diameter", "0.3", "m");
-            grid.Add("Flow speed", "2.4", "m/s");
-            grid.Add("Density", "998", "kg/m³");
-            grid.Add("Slope", "4", "°");
-            grid.CellEditEnding += (s, e) =>
+            var runs = new List<SampleRun>
             {
-                double v;
-                if (e.Column == 1 && !double.TryParse(e.NewText, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) e.Cancel = true;
+                new SampleRun("coarse", 400, 0.08), new SampleRun("medium", 1200, 0.02),
+                new SampleRun("fine", 3200, 0.004), new SampleRun("finest", 9000, 0.001),
             };
-            figure.Add(grid, AnchorPlacement.Fill(10));
+            var grid = new DataGrid(
+                new DataGridColumn("Run", 150) { Binding = new Binding("Name"), IsReadOnly = true },
+                new DataGridColumn("Steps", 110, alignRight: true) { Binding = new Binding("Steps") },
+                new DataGridColumn("Error", 110, alignRight: true) { Binding = new Binding("Error") });
+            grid.ItemsSource = runs;
+            var total = new TextBlock("Total: " + runs.Sum(r => r.Steps) + " steps");
+            grid.CellEditEnded += (s, e) => total.Text = "Total: " + runs.Sum(r => r.Steps) + " steps";   // the objects have the new values
+            figure.Add(grid, new FigureRect(0.02, 0.02, 0.96, 0.8));
+            figure.Add(total, new FigureRect(0.02, 0.86, 0.96, 0.08));
             Simulate.Move(figure.Input, new Pixel(1, 1));
             grid.BeginEdit(grid.Items[1], 1);
         }

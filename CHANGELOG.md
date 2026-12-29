@@ -9,6 +9,17 @@ The first version to be published. Compared with the code of earlier commits:
 
 ### Added
 
+- `ItemsSource`, as in Avalonia, on `ListBox`, `TreeView`, `DataGrid`, `ComboBox`, `SegmentedControl` and `RadioGroup`: a row
+  (or option) per object of any collection, each column showing its `DataGridColumn.Binding` (else `DisplayMemberBinding` or
+  `ToString()`). A live collection changes only its rows and an object that says a property changed is read again, the
+  selection, scrolling, order and open branches staying; `SelectedValue` is the object, both ways. A tree reads the children
+  at `ChildrenPath` as a node opens, stops at a cycle, sorts each branch by the values and keeps the parents of what a filter
+  finds; an edited cell is written to the object; the texts of a row are read when it is drawn (a hundred thousand rows open
+  at once). A change on another thread is shown on the thread of the figure. In the designer, with a data type, its
+  collections are offered for `ItemsSource`, their objects' properties for each column and their collections for
+  `ChildrenPath` (in a tree of several classes, the properties of every level), Items show sets `DisplayMemberBinding`;
+  the page shows sample rows of the types of the properties, never written, and Problems tells of a path the objects do not
+  have. Enums sort by their value.
 - The designer offers `AxesPolar` in the group Plots of its toolbox, with its icon, a rose drawn on the page while it has
   no data (never written in the file), and the tasks Title and Legend.
 - `ContextMenu` on every element, as in Avalonia: a right click, the menu key or Shift+F10 (then beside the element that has

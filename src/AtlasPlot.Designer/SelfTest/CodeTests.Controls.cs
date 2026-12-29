@@ -45,6 +45,54 @@ namespace Demo
             return file;
         }
 
+        private void ItemsSources(string folder)
+        {
+            string file = ProjectFiles(folder);
+            var s = new DesignSession();
+            s.Open(file);
+            s.SetDataType(typeof(SampleRunsModel).FullName);
+            Check(s.DataProperties().Contains("Runs|ObservableCollection`1|false|" + typeof(SampleRunItem).FullName), "a collection of the data and what it holds: " + string.Join(", ", s.DataProperties()));
+            DesignNode grid = s.Insert(typeof(AtlasPlot.Controls.DataGrid), s.Doc.Root);
+            s.SetColumns(grid, new List<ColumnSpec> { new ColumnSpec { Header = "Name" }, new ColumnSpec { Header = "Steps" } });
+            s.Bind(grid, "ItemsSource", "Runs");
+            s.Bind(grid, "SelectedValue", "Chosen");
+            Check(s.ElementTypeOf(grid) == typeof(SampleRunItem).FullName && s.ElementProperties(grid).Any(x => x.StartsWith("Steps|Int32", StringComparison.Ordinal)), "the properties of what it holds, for its columns");
+            s.SetColumnBinding(grid, 0, "Name");
+            s.SetColumnBinding(grid, 1, "Steps");
+            string text = DesignerFile.Write(s.Doc);
+            Check(text.Contains("this.dataGrid1.Columns.Add(new DataGridColumn(\"Steps\") { Binding = new Binding(\"Steps\") });")
+                && text.Contains("this.dataGrid1.Bind(\"ItemsSource\", new Binding(\"Runs\"));") && !text.Contains("Sample "), "written: the columns' bindings and the source, no sample rows: " + text);
+            Check(s.ColumnsOf(grid)[1].BindingPath == "Steps" && DesignerFile.Write(DesignerFile.Read(text)) == text, "read back the same");
+            Check(!s.FindProblems().Any(p => p.Field == grid.Field), "no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            s.SetColumnBinding(grid, 1, "Missing");
+            Check(s.FindProblems().Any(p => p.Field == grid.Field && p.Text.Contains("Missing")), "a column showing a property the objects do not have is a problem");
+            DesignNode tree = s.Insert(typeof(AtlasPlot.Controls.TreeView), s.Doc.Root);
+            s.Bind(tree, "ItemsSource", "Runs");
+            s.SetValue(tree, "ChildrenPath", "Kids");
+            Check(s.FindProblems().Any(p => p.Field == tree.Field && p.Text.Contains("ChildrenPath") && p.Text.Contains("Kids")), "children at a path the objects do not have: a problem");
+            s.SetValue(tree, "ChildrenPath", "Children");
+            Check(!s.FindProblems().Any(p => p.Field == tree.Field), "the right path: none");
+            DesignNode studies = s.Insert(typeof(AtlasPlot.Controls.TreeView), s.Doc.Root);
+            s.SetColumns(studies, new List<ColumnSpec> { new ColumnSpec { Header = "Title", BindingPath = "Title" }, new ColumnSpec { Header = "Steps", BindingPath = "Steps" } });
+            s.Bind(studies, "ItemsSource", "Studies");
+            s.SetValue(studies, "ChildrenPath", "Children");
+            Check(s.ItemProperties(studies).Any(x => x.StartsWith("Steps|", StringComparison.Ordinal)) && s.ItemProperties(studies).Any(x => x.StartsWith("Title|", StringComparison.Ordinal)),
+                "a tree of two classes offers what both have: " + string.Join(", ", s.ItemProperties(studies)));
+            Check(!s.FindProblems().Any(p => p.Field == studies.Field), "a column of the children's class is no problem: " + string.Join(" | ", s.FindProblems().Select(p => p.Text)));
+            DesignNode combo = s.Insert(typeof(AtlasPlot.Controls.ComboBox), s.Doc.Root);
+            s.Bind(combo, "ItemsSource", "Runs");
+            s.SetDisplayMember(combo, "Name");
+            Check(DesignerFile.Write(s.Doc).Contains("this." + combo.Field + ".DisplayMemberBinding = new Binding(\"Name\");") && s.DisplayMemberOf(combo) == "Name", "what the options show, written and read");
+            s.SetDisplayMember(combo, "Nope");
+            Check(s.FindProblems().Any(p => p.Field == combo.Field && p.Text.Contains("Nope")), "showing a property the objects do not have is a problem");
+            s.SetDisplayMember(combo, null);
+            Check(s.DisplayMemberOf(combo) == null, "back to ToString()");
+            s.Save();
+            var again = new DesignSession();
+            again.Open(file);
+            Check(DesignerFile.Write(again.Doc) == DesignerFile.Write(s.Doc), "saved and read again");
+        }
+
         private void ExtractedMenus(string folder)
         {
             string file = ProjectFiles(folder);

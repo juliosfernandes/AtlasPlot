@@ -14,6 +14,29 @@ namespace AtlasPlot.Controls
         private readonly double number;
         private readonly string text;
 
+        /// <summary>The key of a value of an object: numbers, dates, times and enums by their value, anything else by its text.</summary>
+        public static CellKey Of(object value)
+        {
+            if (value == null) return new CellKey((string)null);
+            if (value is string) return new CellKey((string)value);
+            if (value is DateTime) return new CellKey(((DateTime)value).Ticks);
+            if (value is DateTimeOffset) return new CellKey(((DateTimeOffset)value).UtcTicks);
+            if (value is TimeSpan) return new CellKey(((TimeSpan)value).Ticks);
+            if (value is bool) return new CellKey((bool)value ? 1 : 0);
+            if (value is Enum) return new CellKey(Convert.ToDouble(Convert.ChangeType(value, Enum.GetUnderlyingType(value.GetType()), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));   // by value, as declared
+            var convertible = value as IConvertible;
+            if (convertible != null && convertible.GetTypeCode() >= TypeCode.SByte && convertible.GetTypeCode() <= TypeCode.Decimal)
+                return new CellKey(convertible.ToDouble(CultureInfo.InvariantCulture));
+            return new CellKey(value.ToString());
+        }
+
+        private CellKey(double value)
+        {
+            text = "";
+            number = value;
+            kind = double.IsNaN(value) ? 0 : 1;
+        }
+
         public CellKey(string cell)
         {
             text = cell ?? "";
