@@ -259,6 +259,19 @@ namespace AtlasPlot.Designer.SelfTest
 
             // the ribbon, tab by tab, from itself
             Ribbon ribbon = view.Ribbon;
+            {
+                PixelRect pr = ribbon.PartRect(ribbon.Tabs[1]);
+                Lines.Add("note  " + mode + "ribbon " + ribbon.LastRect + ", input " + figure.Input.Width + " x " + figure.Input.Height + ", tab Page " + pr
+                    + ", part there " + ribbon.PartAt(Center(pr)) + ", elements " + string.Join(", ", figure.Elements.Select(e => e.GetType().Name))
+                    + ", keyboard " + figure.Input.KeyboardFocus + ", ribbon enabled " + ribbon.IsEnabled + " visible " + ribbon.IsVisible);
+                Click(figure, Center(pr), false);
+                layout();
+                Lines.Add("note  " + mode + "after a click on Page: " + (ribbon.SelectedTab == null ? "none" : ribbon.SelectedTab.Header));
+                figure.Input.Process(new MouseMove(Center(pr)));
+                Click(figure, Center(pr), false);
+                layout();
+                Lines.Add("note  " + mode + "after a move and a click: " + (ribbon.SelectedTab == null ? "none" : ribbon.SelectedTab.Header));
+            }
             var found = new HashSet<string>();
             foreach (RibbonTab tab in ribbon.Tabs)
             {
