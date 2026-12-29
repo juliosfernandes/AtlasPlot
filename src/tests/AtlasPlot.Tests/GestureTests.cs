@@ -120,12 +120,15 @@ namespace AtlasPlot.Tests
             input.Process(new KeyDown(Key.Control));
             Drag(input, new Pixel(axes.GetPixel(-0.5, 0).X, axes.GetPixel(0, 20.5).Y), new Pixel(axes.GetPixel(20.5, 0).X, axes.GetPixel(0, -0.5).Y));
             Assert.Equal(21, points.SelectedIndices.Count);
+            int changes = 0;
+            points.SelectionChanged += (sender, e) => changes++;
             Pixel from = axes.GetPixel(10.5, 10.5), to = axes.GetPixel(4.5, 4.5);
             input.Process(new LeftMouseDown(from));
             input.Process(new MouseMove(to));
-            Assert.Equal(21, points.SelectedIndices.Count);   // only a preview so far
+            Assert.Equal(0, changes);   // the points look deselected already, but it is only a preview
             input.Process(new LeftMouseUp(to));
             Assert.Equal(15, points.SelectedIndices.Count);
+            Assert.Equal(1, changes);
         }
 
         [Fact]

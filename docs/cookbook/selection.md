@@ -27,7 +27,7 @@ Every recipe starts from `var figure = new Figure();` and runs the code below. T
 
 ## Select and deselect with a rectangle
 
-Ctrl + left drag from left to right selects the points inside the rectangle (blue), and from right to left deselects them (gray). Scatter2D rings the selected points and raises SelectionChanged. While the rectangle is dragged the points already look as they will be (ISelectionPreview), and nothing changes until the button is released: here many were selected, and a second drag, still held, is about to deselect some.
+Ctrl + left drag from left to right selects the points inside the rectangle (blue), and from right to left deselects them (gray). Scatter2D rings the selected points and raises SelectionChanged. While the rectangle is dragged the points already look as they will be (ISelectionPreview), and SelectionChanged comes when the button is released: here many were selected, and a second drag, still held, is about to deselect some.
 
 <img src="https://raw.githubusercontent.com/juliosfernandes/AtlasPlot/docs-images/cookbook/selection-select-region.png" alt="Select and deselect with a rectangle">
 
